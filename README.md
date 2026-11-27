@@ -44,35 +44,20 @@ dev sign-in like the staging build does, and build Storybook and serve it at `/s
 developer's `.env`, never in `env.ts`, CI or Vercel: a Vercel build goes by its branch and ignores it, so
 no dashboard variable can turn production into staging.
 
-`VERCEL_AUTOMATION_BYPASS_SECRET` is the third exception. Only [`scripts/shots.mjs`](scripts/shots.mjs) reads
-it (from the environment, else from `.env`), to get through Vercel login on staging. It is not in `env.ts`, CI
-or the hosting provider's build environment, because it is the project's Protection Bypass setting and not the
-app's. It lives in `.env.example` (commented out) and in the main checkout's `.env`.
-
-`WINNIES_CHROMIUM` is the fourth exception: the path of a Chromium for the browser tests and
-[`scripts/shots.mjs`](scripts/shots.mjs) to start, for a machine that brings its own instead of the one
+`WINNIES_CHROMIUM` is the third exception: the path of a Chromium for the browser tests to start, for a machine
+that brings its own instead of the one
 `pnpm exec playwright install chromium` downloads. Unset everywhere but in a cloud session's environment; it lives in `.env.example` (commented out) and nowhere else.
 
-`WINNIES_VISUAL` is the fifth exception. [`scripts/visual-image.mjs`](scripts/visual-image.mjs) and the `visual`
-job in [`ci.yml`](.github/workflows/ci.yml) set it to `container`, and only the screenshot suite's config reads it,
-through [`scripts/visual-env.mjs`](scripts/visual-env.mjs): it refuses to run, or to write a baseline, outside the
-pinned Playwright image (ADR-0004). The app never reads it, so it lives in those two places and not in
-`.env.example`, `env.ts` or the hosting provider.
-
 The other values the tests need (`HARNESS_ENV` in `tests/support/env.ts`) are repeated in those two jobs,
-and `scripts/harness-sync.test.mjs` fails `pnpm test` when the copies, the service images or
-`compose.test.yaml` disagree.
+and the copies, the service images and `compose.test.yaml` must agree.
 
 ## Scripts
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:api` ·
 `pnpm test:build` · `pnpm test:e2e` · `pnpm test:db:up` · `pnpm test:db:down` · `pnpm db:generate` ·
-`pnpm db:migrate` · `pnpm db:studio` · `pnpm favicons:stage` · `pnpm storybook` · `pnpm build-storybook` ·
-`pnpm test:visual:image`
+`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook`
 
-`pnpm favicons:stage` regenerates `public/staging/` from `public/`; `scripts/favicon-tint.test.mjs` fails `pnpm test`
-when a committed copy differs (the rule is in `scripts/favicon-tint.mjs`). After a handoff re-sync, run
-`pnpm strip:metadata`: a design export carries a C2PA manifest that `scripts/attribution.mjs` refuses.
+After a handoff re-sync, run `pnpm strip:metadata`: a design export carries a C2PA manifest that `scripts/attribution.mjs` refuses.
 
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
 login, like every path there): the non-production Vercel build builds it (§ Deployment), and a production build never
@@ -129,35 +114,17 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
     In CI the `e2e` job uploads `playwright-report/` and `test-results/` as the `playwright-report` artifact.
   - CI runs the e2e tests in the `mcr.microsoft.com/playwright:v<X.Y.Z>-noble` image
     (ADR-0004), and the screenshot tests run in the same image (the `visual` job). The image tags and
-    `@playwright/test` in `package.json` move together: `scripts/playwright-pin.test.mjs` fails `pnpm test` when one differs.
+    `@playwright/test` in `package.json` move together.
 - The screenshot tests render every token story in Storybook, run axe on it and compare it with a committed baseline,
-  pixel for pixel. They run inside the pinned Playwright image only: Windows rasterizes fonts differently, so a baseline
-  made on a bare machine never matches CI (ADR-0004). `pnpm test:visual:image` runs them there, under Podman on the human's machine and under Docker in a cloud container.
-  `pnpm test:visual:podman` is the same command pinned to Podman, kept so today's calls work. The motion
+  pixel for pixel. They run in the pinned Playwright image of CI's `visual` job: Windows rasterizes fonts differently, so a baseline
+  made on a bare machine never matches CI (ADR-0004). The motion
   stories (`stories/motion/`, ids starting with `motion-`) are rendered, checked by axe and run through their play
   functions in every variant, but never shot: a still of motion shows its end state only. A story listed in
   `UNSHOT_STORIES` (`.storybook/visual-variants.ts`) is rendered, checked and played the same way and never shot, because
   its picture flaked and was deleted (#358); today that is the icon button's `Focus`. One more variant,
   `browser-prefers-reduced`, runs every story with the browser's own preference for reduced motion emulated,
   shoots nothing, and `withMotion("full")` skips its step and says why under it.
-  - Prerequisite: a container runtime, which the command picks: Docker when `CLAUDE_CODE_REMOTE` is set (a cloud
-    container), else Podman; `--runtime=podman` or `--runtime=docker` names one. On a Windows machine it is Podman, as
-    for the API tests (`podman machine start`); a cloud container needs the Docker daemon running. A missing runtime is reported by name, with a pointer to this section. The first run pulls the image
-    (`mcr.microsoft.com/playwright:v<X.Y.Z>-noble`, about 2 GB) and installs the dependencies inside the container,
-    which takes minutes; later runs reuse them.
-  - The repo is mounted into the container. The Linux `node_modules` live in a named volume
-    (`winnies-visual-node-modules-<hash of the checkout path>`) and the pnpm store in `winnies-visual-pnpm-store`; the
-    Windows `node_modules` are never visible there. `podman volume rm` (`docker volume rm` in a cloud container) frees them.
-  - In a cloud container the script runs the image on the host network, with the container's proxy and its CA bundle,
-    because the proxy listens on loopback; there is nothing to set up.
-  - `pnpm test:visual:image --update` regenerates the baselines in `stories/__screenshots__/<variant>/`. Commit them
-    with the change that moved them: the PR shows each as an image diff, and that is the review. Arguments after the
-    flags go to Vitest (`--project workspace-dark`). A file filter (`--update stories/ui/button.stories.ts`) redraws
-    only the stories in that file, and afterwards the script names every baseline that changed outside the filter and
-    exits 1.
-  - `pnpm test:visual` and `pnpm test:visual:update` are what runs inside the image; run on the host they refuse
-    to start (`scripts/visual-env.mjs`), so a baseline can only come from the container.
-  - A story with no baseline fails the run (`CI=true`, which the script and the `visual` job set); it does not
+  - A story with no baseline fails the run (`CI=true`, which the `visual` job sets); it does not
     write one. Tolerance is zero.
   - A failed comparison leaves the new picture and a diff image in `.vitest/attachments/`. In CI the `visual` job
     uploads that directory as the `visual-diffs` artifact.

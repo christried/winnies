@@ -1,6 +1,6 @@
 // The auto-imports of the app's own code in Storybook, from the engine Nuxt itself uses (`unimport`), with the options
-// Nuxt gives it (node_modules/nuxt/dist/index.mjs, "src/imports/module.ts"). `scripts/storybook-nuxt.test.mjs`
-// compares the result with the names Nuxt wrote into `.nuxt/imports.d.ts`.
+// Nuxt gives it (node_modules/nuxt/dist/index.mjs, "src/imports/module.ts"). The result
+// should match the names Nuxt wrote into `.nuxt/imports.d.ts`.
 import type { UnimportPluginOptions } from "unimport/unplugin";
 import path from "node:path";
 

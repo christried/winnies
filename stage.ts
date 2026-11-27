@@ -6,8 +6,7 @@ import process from "node:process";
 
 /**
  * The branch whose Vercel preview build is the staging build. This is where the build decides it;
- * vercel.json, scripts/staging-wizard.sh and scripts/shots.mjs repeat the branch or origin, and a test
- * keeps those copies equal.
+ * vercel.json repeats the branch.
  */
 export const STAGING_BRANCH = "redesign";
 
@@ -59,8 +58,7 @@ export interface StageBranding {
  * caller passes isStagingBuild(): nuxt.config.ts hands the result to the page as appConfig.brand, never
  * as runtimeConfig, whose NUXT_PUBLIC_* variables could flip production's title at run time (ADR-0005).
  *
- * The staging icons in public/staging/ are generated from public/ by `pnpm favicons:stage`
- * (scripts/favicon-stage.mjs); the colour rule is in scripts/favicon-tint.mjs (#237).
+ * The staging icons in public/staging/ are tinted copies of the ones in public/ (#237).
  *
  * @param staging whether this is the staging build
  * @returns the product name and icon folder of the build
