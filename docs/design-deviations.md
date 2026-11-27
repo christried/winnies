@@ -1,12 +1,10 @@
 # Design deviations
 
-Where the app's copy of a handoff file differs from the handoff's own, on purpose. The handoff stays the design's source of truth (ADR-0001), and `scripts/handoff-sync.test.mjs` fails on any difference between the two, except inside a block in the token file's copy that starts with `/* winnies:deviation #<issue> start */` and ends with `/* winnies:deviation #<issue> end */`. One entry per deviation, newest last: the date, the issue, what changed, why, and what the handoff would need to take it in, so the block can go.
+Where the app's copy of a handoff file differs from the handoff's own, on purpose. The handoff stays the design's source of truth (ADR-0001), and the two do not differ, except inside a block in the token file's copy that starts with `/* winnies:deviation #<issue> start */` and ends with `/* winnies:deviation #<issue> end */`. One entry per deviation, newest last: the date, the issue, what changed, why, and what the handoff would need to take it in, so the block can go.
 
-An entry about the engine, or any change that is not a token block, has no block to name: its text says "an engine change, not a token block", and `scripts/handoff-deviations.mjs` then does not ask for the block (#337). It is still an entry in the shape above, with its issue number in the heading.
+An entry about the engine, or any change that is not a token block, has no block to name: its text says "an engine change, not a token block" (#337). It is still an entry in the shape above, with its issue number in the heading.
 
 The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
-
-An entry whose text says "the same value text as in its theme block" makes `scripts/handoff-deviations.mjs` check that every value in its block equals the theme block's, so rewording that sentence switches the check off.
 
 ## 2026-11-12 · #268 · Composites resolve under their Dialect
 

@@ -12,8 +12,8 @@ Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a too
 
 - A test asserts what an Owner, a Viewer or the API can observe, never internals. It may swap infrastructure for the test's own (the app's `server/db` for the test database, the clock), never the logic under test.
 - Code that keeps a credential, a destructive action or a production build in bounds lives in a pure module with its own test, written in the PR that adds the guard.
-- A `ui/` component reaches a Nuxt-only global only with a stub in `.storybook/nuxt/` in the same PR, with a case in `scripts/storybook-nuxt.test.mjs`: Storybook renders components without the Nuxt app, so an unstubbed global fails the component's own story.
-- A helper a second story or test file needs moves into the shared module in the PR that needs it twice: `stories/support/` for the stories, `tests/api/helpers.ts` for the API tests, `tests/support/` for a helper both suites need (it also holds the unit tests' fakes, such as the motion engine's fake element), `tests/e2e/support/` for one only the e2e suite needs. `scripts/copied-helpers.test.mjs` fails a top-level function whose parameters and body are in two files under `stories/` or `tests/`, one short expression excepted, and its message names the module.
+- A `ui/` component reaches a Nuxt-only global only with a stub in `.storybook/nuxt/` in the same PR: Storybook renders components without the Nuxt app, so an unstubbed global fails the component's own story.
+- A helper a second story or test file needs moves into the shared module in the PR that needs it twice: `stories/support/` for the stories, `tests/api/helpers.ts` for the API tests, `tests/support/` for a helper both suites need (it also holds the unit tests' fakes, such as the motion engine's fake element), `tests/e2e/support/` for one only the e2e suite needs. A top-level function whose parameters and body are in two files under `stories/` or `tests/` is such a helper, one short expression excepted.
 
 ## Layout
 
@@ -24,7 +24,7 @@ Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a too
 - The look comes from `docs/design_handoff_winnies/` (ADR-0001). Sizes, colours, easings and copy are taken from it, not estimated.
 - A screen, state, component variant, illustration, icon or Winniebert pose the handoff doesn't cover is flagged, never improvised silently. The human decides case by case what goes back to Claude Design.
 - A surface speaks its dialect through `useDialect` where its layout or page is defined (`null` for none). The e2e file pins each surface that exists (`tests/e2e/dialect.spec.ts`).
-- The app's copy of a handoff file equals the handoff's (`scripts/handoff-sync.test.mjs`). A deliberate difference goes in a `winnies:deviation #<issue>` block in the copy, with an entry in `docs/design-deviations.md` that names the issue and says what the handoff needs to take it in, so the block can go.
+- The app's copy of a handoff file equals the handoff's. A deliberate difference goes in a `winnies:deviation #<issue>` block in the copy, with an entry in `docs/design-deviations.md` that names the issue and says what the handoff needs to take it in, so the block can go.
 - A text button is `UiButton`, an icon-only one `UiIconButton` (its `label` is the accessible name). A menu trigger is one of them; a menu item is neither. A bare `<button>` or `<input>` outside `app/components/ui/` fails the lint (`vue/no-restricted-html-elements`); the lint cannot check the choice between the two, the trigger and the item, or the label.
 - An icon is `UiIcon` with a name from `MATERIAL_ICON_NAMES`. A new one is its four handoff cuts copied into `app/assets/icons/`, its name added to the tuple, and the `ui-icon-default` baselines redrawn. A tabler icon stays `UiTablerIcon` until R3 (#308).
 

@@ -102,7 +102,7 @@ export default withNuxt(
       ".pnpm-store/**",
       // Claude Code's own folder.
       ".claude/**",
-      // Verbatim copies of the handoff, kept equal by scripts/handoff-sync.test.mjs: Prettier must not reformat them.
+      // Verbatim copies of the handoff: Prettier must not reformat them.
       "app/assets/css/winnies-tokens.css",
       "app/assets/fonts/fonts.css",
     ],
@@ -118,8 +118,8 @@ export default withNuxt(
   },
   {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI, the screenshot config whether it runs in
-    // the container).
+    // environment (the Playwright config only asks whether it runs in CI, the screenshot config which
+    // Chromium to start).
     name: "tests",
     files: ["tests/**", "playwright.config.ts", "vitest.storybook.config.ts"],
     rules: {
