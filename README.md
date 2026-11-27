@@ -51,8 +51,7 @@ app's. It lives in `.env.example` (commented out) and in the main checkout's `.e
 
 `WINNIES_CHROMIUM` is the fourth exception: the path of a Chromium for the browser tests and
 [`scripts/shots.mjs`](scripts/shots.mjs) to start, for a machine that brings its own instead of the one
-`pnpm exec playwright install chromium` downloads. Unset everywhere but in a cloud session's environment
-([`docs/agents/cloud.md`](docs/agents/cloud.md)); it lives in `.env.example` (commented out) and nowhere else.
+`pnpm exec playwright install chromium` downloads. Unset everywhere but in a cloud session's environment; it lives in `.env.example` (commented out) and nowhere else.
 
 `WINNIES_VISUAL` is the fifth exception. [`scripts/visual-image.mjs`](scripts/visual-image.mjs) and the `visual`
 job in [`ci.yml`](.github/workflows/ci.yml) set it to `container`, and only the screenshot suite's config reads it,
@@ -107,11 +106,9 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   against a local Postgres that they empty on every run:
   1. Install [Podman](https://podman.io) with its compose provider (`winget install RedHat.Podman`,
      then `podman machine init` and `podman machine start`). Podman is the prerequisite on this machine and Docker is not used here; a cloud container has Docker
-     instead ([`docs/agents/cloud.md`](docs/agents/cloud.md)).
+     instead.
   2. Create `.env.test` (git-ignored) with the `TEST_DATABASE_URL` line from `.env.example`. The
      other values the tests need are committed in `tests/support/env.ts`.
-     In an agent worktree this step does not apply: Claude Code copies `.env.test` into it from the
-     main checkout (`.worktreeinclude`). A worktree made another way gets no copy and needs one by hand.
   3. `pnpm test:db:up` starts the test database, `pnpm test:api` runs the tests,
      `pnpm test:db:down` removes the database again. The compose project is named `winnies-test`, so
      `up` and `down` act on the same database from every checkout and worktree. `test:db:down` therefore
@@ -145,8 +142,7 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   shoots nothing, and `withMotion("full")` skips its step and says why under it.
   - Prerequisite: a container runtime, which the command picks: Docker when `CLAUDE_CODE_REMOTE` is set (a cloud
     container), else Podman; `--runtime=podman` or `--runtime=docker` names one. On a Windows machine it is Podman, as
-    for the API tests (`podman machine start`); a cloud container needs the Docker daemon running (`docs/agents/cloud.md`
-    § Getting ready, step 3). A missing runtime is reported by name, with a pointer to this section. The first run pulls the image
+    for the API tests (`podman machine start`); a cloud container needs the Docker daemon running. A missing runtime is reported by name, with a pointer to this section. The first run pulls the image
     (`mcr.microsoft.com/playwright:v<X.Y.Z>-noble`, about 2 GB) and installs the dependencies inside the container,
     which takes minutes; later runs reuse them.
   - The repo is mounted into the container. The Linux `node_modules` live in a named volume

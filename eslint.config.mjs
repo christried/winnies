@@ -92,7 +92,6 @@ export default withNuxt(
       "design/**",
       // Exported design-tool output, kept as reference, not maintained source.
       "docs/design_handoff_winnies/**",
-      "docs/winnies_full_process/**",
       // Agent-written research notes, read once, not maintained.
       "docs/research/**",
       ".nuxt/**",
@@ -101,7 +100,7 @@ export default withNuxt(
       "storybook-static/**",
       "**/migrations/**",
       ".pnpm-store/**",
-      // Vendored skills, kept byte for byte as their source ships them (.claude/skills/README.md).
+      // Claude Code's own folder.
       ".claude/**",
       // Verbatim copies of the handoff, kept equal by scripts/handoff-sync.test.mjs: Prettier must not reformat them.
       "app/assets/css/winnies-tokens.css",
@@ -142,9 +141,9 @@ export default withNuxt(
         "TSExportAssignment",
         {
           // Any "!test" string in a story file: a tag in the meta or in one story, a const the tag is read from, a template
-          // literal. A story kept off needs a ticket (docs/agents/delivery.md § A flake at a required check).
+          // literal. A story kept off needs a ticket.
           selector: ":matches(Literal[value=\"!test\"], TemplateElement[value.cooked=\"!test\"])",
-          message: "A story kept off needs a ticket, not a \"!test\" tag: fix the story, or open the ticket (docs/agents/delivery.md § A flake at a required check).",
+          message: "A story kept off needs a ticket, not a \"!test\" tag: fix the story, or open the ticket.",
         },
         {
           // A read of `iterations`: `a.effect.getComputedTiming().iterations`, `t["iterations"]`, `const { iterations } = t`. Not an
@@ -187,7 +186,7 @@ export default withNuxt(
     },
   },
   {
-    // A known exception until R3 (docs/roadmap.md, Engineering backlog, "Two bare controls on today's screens"): the rename
+    // A known exception until R3: the rename
     // button of the Winnie card's name looks like a heading, so UiButton does not fit. It goes with R3's row: delete this
     // block with the button. The file keeps the <input> restriction.
     name: "bare-controls-winnie-card-name",
@@ -197,8 +196,7 @@ export default withNuxt(
     },
   },
   {
-    // A known exception until R3 (docs/roadmap.md, Engineering backlog, "Two bare controls on today's screens" and "A `bare`
-    // variant of `UiTextInput`"): the Counter pill's input goes with the swap of counter-pill.vue for UiCounter. Delete this
+    // A known exception until R3: the Counter pill's input goes with the swap of counter-pill.vue for UiCounter. Delete this
     // block with the input. The file keeps the <button> restriction.
     name: "bare-controls-counter-pill",
     files: ["app/components/counter-pill.vue"],
