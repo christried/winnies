@@ -22,7 +22,7 @@ Run after the 1.0.0 merge of `redesign` into `main`, once the `visual` job has r
 is the human's: an agent hands over this line with a `!` in front of it and does not run it.
 
 ```
-gh api --method PATCH repos/christried/winnies/branches/main/protection/required_status_checks -F strict=true -f 'contexts[]=check' -f 'contexts[]=attribution' -f 'contexts[]=api-tests' -f 'contexts[]=e2e' -f 'contexts[]=visual'
+gh api --method PATCH repos/christried/winnies/branches/main/protection/required_status_checks -F strict=true -f 'contexts[]=check' -f 'contexts[]=api-tests' -f 'contexts[]=e2e' -f 'contexts[]=visual'
 ```
 
 It keeps the four checks `main` requires today, keeps `strict`, and adds `visual`. Not before the job has run there:

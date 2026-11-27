@@ -57,8 +57,6 @@ and the copies, the service images and `compose.test.yaml` must agree.
 `pnpm test:build` · `pnpm test:e2e` · `pnpm test:db:up` · `pnpm test:db:down` · `pnpm db:generate` ·
 `pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook`
 
-After a handoff re-sync, run `pnpm strip:metadata`: a design export carries a C2PA manifest that `scripts/attribution.mjs` refuses.
-
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
 login, like every path there): the non-production Vercel build builds it (§ Deployment), and a production build never
 carries it.

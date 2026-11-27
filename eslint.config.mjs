@@ -108,15 +108,6 @@ export default withNuxt(
     ],
   }),
   {
-    // Command-line tools for agents and hooks: they print, and they read the environment they run in.
-    name: "scripts",
-    files: ["scripts/**"],
-    rules: {
-      "no-console": "off",
-      "node/no-process-env": "off",
-    },
-  },
-  {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
     // environment (the Playwright config only asks whether it runs in CI, the screenshot config which
     // Chromium to start).
