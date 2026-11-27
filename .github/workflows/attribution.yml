@@ -1,14 +1,14 @@
 name: Attribution
 
 # No commit, PR title or PR body may credit an agent, no commit may be authored or committed by one, and no image a
-# change touches may carry a C2PA manifest or metadata naming one (CLAUDE.md § Attribution). The git hooks in .husky/ say so first; this job is the check `--no-verify` cannot skip.
+# change touches may carry a C2PA manifest or metadata naming one. The git hooks in .husky/ say so first; this job is the check `--no-verify` cannot skip.
 # `edited` is listed so a changed PR title or body is checked again.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
   # Every pushed branch, as in ci.yml: a ticket branch merges into its integration branch without a PR, so its commits
   # are checked here before they merge, not on the integration PR after, where fixing one means rewriting the
-  # integration branch. `scripts/ci-wait.mjs` waits for this run too (docs/agents/implementer-frame.md). A branch with a
+  # integration branch. A branch with a
   # PR runs twice per push; Actions minutes are free on a public repo.
   push:
     branches: ["**"]
@@ -69,7 +69,7 @@ jobs:
       # `--ignore-scripts` as in ci.yml's visual job: the postinstall `nuxt prepare` needs the app's environment.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # Conventional Commits with a scope from CLAUDE.md § Commits, over the same commits as the Commits step except
+      # Conventional Commits with a listed scope (scripts/commit-scopes.mjs), over the same commits as the Commits step except
       # those up to ENFORCED_AFTER in the script. One process rather than `commitlint --from --to`, which cannot skip them.
       - name: Commit messages
         run: node scripts/commit-format.mjs "$BASE..$HEAD"

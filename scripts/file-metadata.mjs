@@ -1,5 +1,5 @@
 // What a committed image carries beside its pixels: a C2PA manifest ("Claude provided this file at the request of a user")
-// or metadata that names an agent. CLAUDE.md § Attribution keeps both out of the repository. Pure: no I/O, so
+// or metadata that names an agent. The repository keeps both out. Pure: no I/O, so
 // `scripts/attribution.mjs` (the check) and `scripts/strip-metadata.mjs` (the fix) share one reading of the formats.
 //
 // Read and written as Buffers and never re-encoded: a strip deletes whole metadata pieces and copies every other byte,
@@ -268,7 +268,7 @@ export function assertOnlyMetadataRemoved(path, before, after) {
 }
 
 /**
- * What a file carries that CLAUDE.md § Attribution keeps out.
+ * What a file carries that the repository keeps out.
  *
  * @param path The file's name; its extension picks the format (`.svg`, `.jpg`, `.jpeg`, `.png`). Anything else carries nothing this reads.
  * @param buffer The file's bytes.

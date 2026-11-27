@@ -1,4 +1,4 @@
-// Lints the messages of a commit range against commitlint.config.mjs, in one process (CLAUDE.md § Commits). The Attribution job calls it; the commit-msg hook runs the commitlint CLI on the one message.
+// Lints the messages of a commit range against commitlint.config.mjs, in one process. The Attribution job calls it; the commit-msg hook runs the commitlint CLI on the one message.
 //
 //   node scripts/commit-format.mjs <a>..<b>
 import { execFileSync } from "node:child_process";

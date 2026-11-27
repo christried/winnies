@@ -46,7 +46,7 @@ export default defineConfig({
         browser: {
           enabled: true,
           // Unset, Playwright starts the Chromium it downloaded. A cloud session's container brings its own instead, and
-          // WINNIES_CHROMIUM names it (docs/agents/cloud.md); the pinned image sets none.
+          // WINNIES_CHROMIUM names it; the pinned image sets none.
           provider: playwright({
             launchOptions: { executablePath: process.env.WINNIES_CHROMIUM || undefined },
             // The variant that emulates the browser's own preference for reduced motion (#345); the others keep the defaults.

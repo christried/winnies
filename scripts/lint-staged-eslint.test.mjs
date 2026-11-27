@@ -83,9 +83,7 @@ describe("scripts/lint-staged-eslint.mjs eslintIgnoreCheck", () => {
 
   it.each([
     "docs/design_handoff_winnies/README.md",
-    "docs/winnies_full_process/README.md",
     "docs/research/testing-tooling.md",
-    ".claude/skills/README.md",
     // No config object matches an icon: ESLint's CLI skips it too.
     "public/favicon.ico",
   ])("skips %s", async (file) => {
@@ -94,7 +92,7 @@ describe("scripts/lint-staged-eslint.mjs eslintIgnoreCheck", () => {
 
   it.each([
     "app/app.vue",
-    "scripts/ci-wait.mjs",
+    "scripts/attribution.mjs",
     "eslint.config.mjs",
     // Brackets in a path are not a glob.
     "server/api/winnies/[id].get.ts",

@@ -2,8 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # Every pushed branch, not only main: an implementer's branch has no PR, and `scripts/ci-wait.mjs` waits for its run
-  # before the orchestrator merges it (docs/agents/implementer-frame.md). A branch with a PR runs twice per push;
+  # Every pushed branch, not only main: a ticket branch may have no PR. A branch with a PR runs twice per push;
   # Actions minutes are free on a public repo.
   push:
     branches: ["**"]

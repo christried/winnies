@@ -1,6 +1,5 @@
 // Keeps agents out of the repository's record: no commit, tag, PR or issue text may credit an agent, and no commit may
-// be authored or committed by one, and no committed image may carry a C2PA manifest or metadata naming an agent
-// (CLAUDE.md § Attribution). These callers share the patterns below:
+// be authored or committed by one, and no committed image may carry a C2PA manifest or metadata naming an agent. These callers share the patterns below:
 //
 //   node scripts/attribution.mjs message <file>   .husky/commit-msg: the commit message about to be recorded
 //   node scripts/attribution.mjs identity         .husky/pre-commit: the author and committer git would record
@@ -10,8 +9,6 @@
 //   node scripts/attribution.mjs files <a>...<b>  CI: the images a PR or a push changes, read at <b>
 //   node scripts/attribution.mjs text <file>      CI: a PR's title and body
 //   node scripts/attribution.mjs tool             Claude Code PreToolUse hook: a shell command or a GitHub connector call before it runs (stdin)
-//
-// The `attribution` setting in .claude/settings.json switches Claude Code's own commit and PR trailers and its session link off; it calls nothing here.
 //
 // Exit 0: clean. Exit 1: a finding, one line each. `tool` always exits 0 and answers in JSON, as hooks do.
 import { Buffer } from "node:buffer";
@@ -23,8 +20,8 @@ import { fileURLToPath } from "node:url";
 import { AGENT_NAMES, COVERED_FILES, findFileMetadata, IDENTITY_RULE } from "./file-metadata.mjs";
 
 /**
- * What every finding report starts with. scripts/ci-wait.mjs finds the failing part of a red Attribution run by it, so
- * the report takes it from here: rewording the report cannot leave ci-wait cutting the wrong lines.
+ * What every finding report starts with. A reader of a red Attribution run finds the failing part by it, so
+ * the report takes it from here.
  */
 export const FAILURE_MARKER = "No commit names an agent";
 
@@ -144,7 +141,7 @@ const CONNECTOR_TEXT = [
 /**
  * What a tool call would do against the rule, judged before it runs.
  *
- * A cloud session writes to GitHub through the GitHub connector, not through `gh` (docs/agents/cloud.md), so its
+ * A cloud session writes to GitHub through the GitHub connector, not through `gh`, so its
  * text never passes a shell command.
  *
  * @param {string} name   The tool's name: `Bash`, `PowerShell`, or a connector tool such as `mcp__github__issue_write`.
@@ -281,7 +278,7 @@ function main([mode, argument]) {
         hookSpecificOutput: {
           hookEventName: "PreToolUse",
           permissionDecision: "deny",
-          permissionDecisionReason: `No commit names an agent, and nothing claims one as co-author (CLAUDE.md § Attribution). This call has ${findings.join(", ")}. Remove it and run it again.`,
+          permissionDecisionReason: `No commit names an agent, and nothing claims one as co-author. This call has ${findings.join(", ")}. Remove it and run it again.`,
         },
       }));
     }
@@ -325,11 +322,11 @@ function main([mode, argument]) {
 function report(findings) {
   if (findings.length === 0)
     return 0;
-  console.error(`${FAILURE_MARKER} or has one as author or committer, and nothing claims one as co-author (CLAUDE.md § Attribution).`);
+  console.error(`${FAILURE_MARKER} or has one as author or committer, and nothing claims one as co-author.`);
   for (const finding of findings) console.error(`  ${finding}`);
   // Only the manifest is the CLI's to remove; metadata that names an agent is edited out by hand.
   if (findings.some(finding => finding.includes(": carries a C2PA manifest")))
-    console.error("Strip it: node scripts/strip-metadata.mjs <path> (CLAUDE.md § Attribution).");
+    console.error("Strip it: node scripts/strip-metadata.mjs <path>.");
   return 1;
 }
 

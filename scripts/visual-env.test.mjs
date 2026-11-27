@@ -485,7 +485,6 @@ describe("scripts/visual-env.mjs missingRuntimeMessage", () => {
     expect(line).toContain("`docker`");
     expect(line).toContain("spawnSync docker ENOENT");
     expect(line).toContain("README § Tests");
-    expect(line).toContain("docs/agents/cloud.md");
   });
 });
 

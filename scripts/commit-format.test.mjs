@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lintMessage, parseLog, selectArguments } from "./commit-format.mjs";
-import { parseScopes } from "./commit-scopes.mjs";
+import { SCOPES as scopes } from "./commit-scopes.mjs";
 
-// The rule behind CLAUDE.md § Commits: the commit-msg hook and the Attribution job both lint with this configuration.
-const claudeMd = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
-const scopes = parseScopes(claudeMd);
+// The commit rule: the commit-msg hook and the Attribution job both lint with this configuration.
 
-describe("parseScopes", () => {
-  it("reads the scopes CLAUDE.md lists, in order", () => {
+describe("the commit scopes", () => {
+  it("lists the scopes, in order", () => {
     expect(scopes).toEqual([
       "tokens",
       "motion",
@@ -24,15 +21,6 @@ describe("parseScopes", () => {
       "agents",
     ]);
   });
-
-  it("takes a scope added to the line with no other edit", () => {
-    const edited = claudeMd.replace("`agents`. Add", "`agents`, `commits`. Add");
-    expect(parseScopes(edited)).toEqual([...scopes, "commits"]);
-  });
-
-  it("throws, naming CLAUDE.md, when the line stops parsing", () => {
-    expect(() => parseScopes("## Commits\n\n- Scope list: `ui`, `ci`\n")).toThrow(/CLAUDE\.md § Commits/);
-  });
 });
 
 describe("lintMessage: what the hook and CI refuse", () => {
@@ -47,7 +35,7 @@ describe("lintMessage: what the hook and CI refuse", () => {
     }
   });
 
-  it("refuses a scope CLAUDE.md does not list, and lists the scopes", async () => {
+  it("refuses a scope that is not listed, and lists the scopes", async () => {
     const result = await lintMessage("chore(docs): x");
     expect(result.valid).toBe(false);
     const text = await errorsOf("chore(docs): x");
@@ -81,7 +69,7 @@ describe("lintMessage: what the hook and CI refuse", () => {
       "test",
       "refactor",
     ]) expect(helpUrl).toContain(type);
-    expect(helpUrl).toContain("CLAUDE.md § Commits");
+    expect(helpUrl).toContain("scripts/commit-scopes.mjs");
   });
 
   it("refuses a message that only starts with Merge", async () => {

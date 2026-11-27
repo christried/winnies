@@ -5,7 +5,7 @@ import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { assertOnlyMetadataRemoved, findFileMetadata, stripFileMetadata } from "./file-metadata.mjs";
 
-// The guard behind CLAUDE.md § Attribution for images: a C2PA manifest says "Claude provided this file", and nothing
+// The attribution guard for images: a C2PA manifest says "Claude provided this file", and nothing
 // that draws may change when it goes. The fixtures are built in memory; a fake manifest is any base64 text.
 const MANIFEST = "<metadata><c2pa:manifest>SGVsbG8gQ2xhdWRl+/==</c2pa:manifest></metadata>";
 const svgWith = (body = "<path d=\"M0 0h4v4z\"/>") => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest" viewBox="0 0 4 4">${MANIFEST}${body}</svg>`;

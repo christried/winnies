@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { FAILURE_MARKER, findAttribution, findInCommand, findInFile, findInToolCall, isAgentIdentity, parseFilesRange, pushSelections } from "./attribution.mjs";
 
-// The guard behind CLAUDE.md § Attribution: the git hooks, the CI job and the Claude Code hook all call these.
+// The attribution guard: the git hooks, the CI job and the Claude Code hook all call these.
 describe("findAttribution", () => {
   it("passes an ordinary Conventional Commit", () => {
     expect(findAttribution("feat(ui): add the win toggle\n\nThe Counter sets Won at its Target.")).toEqual([]);
@@ -243,7 +243,7 @@ describe("files, from the command line", () => {
 });
 
 describe("a failing report, from the command line", () => {
-  // scripts/ci-wait.mjs cuts a red Attribution run's log at this marker.
+  // A red Attribution run's log is cut at this marker.
   it("starts with the marker ci-wait looks for", () => {
     const dir = mkdtempSync(join(tmpdir(), "attribution-"));
     try {

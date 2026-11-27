@@ -166,7 +166,7 @@ function readSecret() {
     }
   }
   if (!value) {
-    throw new Refusal(`Staging needs ${SECRET_NAME}, the project's Protection Bypass for Automation secret, and it is not set. It belongs in the main checkout's .env (\`bash scripts/staging-wizard.sh\` writes it; a new agent worktree gets that file copied through .worktreeinclude, one created before the secret was written has none).`);
+    throw new Refusal(`Staging needs ${SECRET_NAME}, the project's Protection Bypass for Automation secret, and it is not set. It belongs in the main checkout's .env (\`bash scripts/staging-wizard.sh\` writes it).`);
   }
   return value;
 }
@@ -583,18 +583,18 @@ async function main() {
 
   let browser;
   try {
-    // Unset, the Chromium Playwright downloaded. A cloud session's container brings its own (docs/agents/cloud.md).
+    // Unset, the Chromium Playwright downloaded. A cloud session's container brings its own.
     browser = await chromium.launch({ executablePath: process.env.WINNIES_CHROMIUM || undefined });
   }
   catch (error) {
     const first = error.message.split("\n")[0];
     throw new Refusal(/Executable doesn't exist|playwright install/i.test(error.message)
-      ? `${oneLine(first, 200)}\nThe e2e browser is missing: run \`pnpm exec playwright install chromium\` once per machine (README, Tests). A cloud session sets WINNIES_CHROMIUM instead (docs/agents/cloud.md).`
+      ? `${oneLine(first, 200)}\nThe e2e browser is missing: run \`pnpm exec playwright install chromium\` once per machine (README, Tests). A cloud session sets WINNIES_CHROMIUM instead.`
       : first);
   }
   try {
     // `context.request` runs in Node and, unlike the browser, does not read HTTPS_PROXY by itself. In a cloud session
-    // the proxy is the only way out, and it is what adds the real bypass header (docs/agents/cloud.md § Staging).
+    // the proxy is the only way out, and it is what adds the real bypass header.
     const proxy = process.env.HTTPS_PROXY
       ? { server: process.env.HTTPS_PROXY }
       : undefined;

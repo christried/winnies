@@ -1,4 +1,4 @@
-// Strips the C2PA manifest from committed images, so `scripts/attribution.mjs` has nothing to refuse (CLAUDE.md § Attribution).
+// Strips the C2PA manifest from committed images, so `scripts/attribution.mjs` has nothing to refuse.
 // A design export carries one; run this after copying a handoff in.
 //
 //   node scripts/strip-metadata.mjs [path...]   no path: every tracked .svg, .jpg, .jpeg and .png

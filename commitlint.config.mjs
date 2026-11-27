@@ -1,9 +1,7 @@
-import { readFileSync } from "node:fs";
 import conventional from "@commitlint/config-conventional";
-import { parseScopes } from "./scripts/commit-scopes.mjs";
+import { SCOPES as scopes } from "./scripts/commit-scopes.mjs";
 
-// CLAUDE.md § Commits is the one list of scopes; the types are the official configuration's.
-const scopes = parseScopes(readFileSync(new URL("./CLAUDE.md", import.meta.url), "utf8"));
+// scripts/commit-scopes.mjs is the one list of scopes; the types are the official configuration's.
 const types = conventional.rules["type-enum"][2];
 
 export default {
@@ -30,10 +28,10 @@ export default {
     },
   ],
   // On top of commitlint's own (Revert, `Merge pull request`, `Merge branch '…' into …`, fixup!): the merges this
-  // repository makes (docs/agents/subagents.md § Supervision). Anchored on the forms, not on a bare "Merge".
+  // repository makes. Anchored on the forms, not on a bare "Merge".
   ignores: [
     message => /^Merge (?:\S+ \(#\d+\)|\S+ into \S+|branch |remote-tracking branch |tag |pull request )/.test(message.split("\n")[0]),
   ],
   // commitlint prints this under every failure as "Get help: …"; it is where the ticket's list of types and scopes goes.
-  helpUrl: `Header: type(scope): summary. Types: ${types.join(", ")}. Scopes: ${scopes.join(", ")} (CLAUDE.md § Commits)`,
+  helpUrl: `Header: type(scope): summary. Types: ${types.join(", ")}. Scopes: ${scopes.join(", ")} (scripts/commit-scopes.mjs)`,
 };

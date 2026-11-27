@@ -294,5 +294,5 @@ export function containerArgs({ runtime, cloud, root, checkout, image, nodeVersi
 export function missingRuntimeMessage(runtime, reason) {
   return runtime === "podman"
     ? `Could not run \`podman\` (${reason}). Install Podman and start its machine: README § Tests.`
-    : `Could not run \`docker\` (${reason}). In a cloud container start the Docker daemon first (\`docs/agents/cloud.md\` § Getting ready, step 3); elsewhere install Docker. README § Tests.`;
+    : `Could not run \`docker\` (${reason}). In a cloud container start the Docker daemon first; elsewhere install Docker. README § Tests.`;
 }

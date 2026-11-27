@@ -45,7 +45,7 @@ describe("the staging identity", () => {
   });
 
   // The documents are held to naming the origin, not to how they word the lines around it (#255).
-  it.each(["README.md", "docs/agents/delivery.md", "scripts/shots.mjs"])("is the origin %s names", (file) => {
+  it.each(["README.md", "scripts/shots.mjs"])("is the origin %s names", (file) => {
     expect(read(file), `${file} does not name ${STAGING_ORIGIN}. ${FIX}`).toContain(STAGING_ORIGIN);
   });
 });
