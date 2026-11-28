@@ -37,7 +37,7 @@ export default defineConfig<ConfigOptions>({
       use: {
         ...devices["Desktop Chrome"],
         // Unset, Playwright starts the Chromium it downloaded (`pnpm exec playwright install chromium`). A cloud
-        // session's container brings its own instead, and WINNIES_CHROMIUM names it (docs/agents/cloud.md).
+        // session's container brings its own instead, and WINNIES_CHROMIUM names it.
         launchOptions: { executablePath: process.env.WINNIES_CHROMIUM || undefined },
       },
     },

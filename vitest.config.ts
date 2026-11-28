@@ -10,7 +10,7 @@ export default defineVitestConfig({
       "tests/**",
       // Agent worktrees (.claude/worktrees/, git-ignored) sit below this root in the main checkout, each with its own copy
       // of the unit tests. In the config because defineVitestConfig builds its projects with their own `exclude`: a CLI
-      // `--exclude` only reaches the root, which has none (scripts/vitest-worktrees.test.mjs, #339).
+      // `--exclude` only reaches the root, which has none (#339).
       ".claude/**",
     ],
   },

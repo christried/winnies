@@ -2,8 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # Every pushed branch, not only main: an implementer's branch has no PR, and `scripts/ci-wait.mjs` waits for its run
-  # before the orchestrator merges it (docs/agents/implementer-frame.md). A branch with a PR runs twice per push;
+  # Every pushed branch, not only main: a ticket branch may have no PR. A branch with a PR runs twice per push;
   # Actions minutes are free on a public repo.
   push:
     branches: ["**"]
@@ -68,7 +67,7 @@ jobs:
 
     # The test database as service containers: Postgres, and Neon's WebSocket proxy in front of it (the
     # Neon driver the app uses only speaks WebSocket). Same images as compose.test.yaml, which says why;
-    # scripts/harness-sync.test.mjs fails the `check` job when they, their environment or the ports differ.
+    # they, their environment and the ports stay the same in both.
     # Only the proxy is reached from the steps; it reaches Postgres by service name.
     services:
       postgres:
@@ -91,8 +90,7 @@ jobs:
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
     # reason as in `check`: `nuxt prepare` runs on install and validates all six app variables. The five
-    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`; scripts/harness-sync.test.mjs
-    # fails the `check` job when a copy differs.
+    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
       # Only has to parse, for `nuxt prepare`; nothing connects to it. The harness gives the build and the
@@ -125,12 +123,12 @@ jobs:
     timeout-minutes: 20
 
     # The pinned image of ADR-0004: its browsers belong to one Playwright version, which must be the repo's
-    # @playwright/test. scripts/playwright-pin.test.mjs fails the `check` job when the two differ.
+    # @playwright/test; the two move together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host --init
 
-    # The same test database as `api-tests` (scripts/harness-sync.test.mjs checks it). In a container job the
+    # The same test database as `api-tests`. In a container job the
     # services are reached by their name and need no published ports.
     services:
       postgres:
@@ -150,7 +148,6 @@ jobs:
           PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/winnies_test
 
     # Plain literals, no `secrets.*`, the same as in `api-tests` bar the host of TEST_DATABASE_URL
-    # (scripts/harness-sync.test.mjs checks that too).
     env:
       # The host is the proxy's service name, not localhost: tests/support/neon-local.mjs dials the proxy
       # at the host of this URL (and refuses any host but `localhost` and `neon-proxy`).
@@ -199,12 +196,12 @@ jobs:
     timeout-minutes: 20
 
     # Read-only on purpose: this job compares against the committed baselines and never writes or pushes one. Baselines
-    # come out of `pnpm test:visual:podman --update` on the maintainer's machine, in this same image (ADR-0004).
+    # come out of this same image (ADR-0004).
     permissions:
       contents: read
 
     # The same pinned image as `e2e`, so a pass under Podman is a pass here: font rasterization is the whole point.
-    # scripts/playwright-pin.test.mjs fails the `check` job when either image and `@playwright/test` differ.
+    # Both images and `@playwright/test` move together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host --init
@@ -213,8 +210,6 @@ jobs:
       # Set by Actions already; explicit because a missing baseline must fail here, never be written (Vitest writes the
       # reference it did not find unless CI is set).
       CI: "true"
-      # What scripts/visual-env.mjs reads: the suite and its baselines belong to the pinned image.
-      WINNIES_VISUAL: container
 
     steps:
       - uses: actions/checkout@v4
@@ -227,7 +222,7 @@ jobs:
           cache: pnpm
 
       # Storybook and Vitest build nothing, so there is no compiler step, and `nuxt prepare` (the postinstall hook) needs
-      # the app's environment, which this job does not have. The same install scripts/visual-container.sh runs.
+      # the app's environment, which this job does not have.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 

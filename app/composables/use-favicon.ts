@@ -9,7 +9,7 @@ export interface FaviconInput {
   complete: boolean;
 }
 
-/** The icon file of each state, in public/ and in public/staging/ (scripts/favicon-tint.mjs lists the same files). */
+/** The icon file of each state, in public/ and in public/staging/. */
 export const FAVICON_FILE: Record<FaviconState, string> = {
   idle: "favicon.svg",
   running: "favicon-running.svg",

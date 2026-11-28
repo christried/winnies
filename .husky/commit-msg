@@ -1,2 +1,0 @@
-node scripts/attribution.mjs message "$1"
-pnpm exec commitlint --edit "$1"
