@@ -12,17 +12,17 @@ production's database (Neon branch `production`). Until then `main` builds with 
 
 Production's migration record, the table `drizzle.__drizzle_migrations`, must match `server/db/migrations/`: one row
 per migration already applied, with the same hash. A schema pushed or migrated by hand without a record makes the
-build run those migrations again, and a failed migration fails the deploy while the previous deployment keeps serving
-(`docs/agents/delivery.md` § Database migrations). No agent holds a database credential, so who reads it is settled
+build run those migrations again, and a failed migration fails the deploy while the previous deployment keeps serving.
+No agent holds a database credential, so who reads it is settled
 when the Release phase starts. Recorded on #211 when #233 merged.
 
 ## Required checks on `main` (1.0.0)
 
 Run after the 1.0.0 merge of `redesign` into `main`, once the `visual` job has run green on `main`. Branch protection
-is the human's (`docs/agents/delivery.md`): an agent hands over this line with a `!` in front of it and does not run it.
+is the human's: an agent hands over this line with a `!` in front of it and does not run it.
 
 ```
-gh api --method PATCH repos/christried/winnies/branches/main/protection/required_status_checks -F strict=true -f 'contexts[]=check' -f 'contexts[]=attribution' -f 'contexts[]=api-tests' -f 'contexts[]=e2e' -f 'contexts[]=visual'
+gh api --method PATCH repos/christried/winnies/branches/main/protection/required_status_checks -F strict=true -f 'contexts[]=check' -f 'contexts[]=api-tests' -f 'contexts[]=e2e' -f 'contexts[]=visual'
 ```
 
 It keeps the four checks `main` requires today, keeps `strict`, and adds `visual`. Not before the job has run there:

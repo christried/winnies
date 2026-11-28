@@ -1,12 +1,10 @@
 # Motion is a hand-rolled Web Animations engine
 
-All motion in the redesign runs through a port of the handoff's framework-free engine (`docs/design_handoff_winnies/reference/motion/winnies-motion.js`) to TypeScript: plain Web Animations API, recipes kept under their spec names, with a thin `useWinniesMotion()` composable that each surface's layout creates once and provides. No animation library. The springs are already written out as CSS `linear()` curves in the tokens, the engine is about 320 lines, and every kilobyte also lands on the Overlay, which runs for hours in an OBS browser source.
+All motion runs through a TypeScript port of the handoff's framework-free engine (`docs/design_handoff_winnies/reference/motion/winnies-motion.js`): plain Web Animations API, recipes kept under their spec names, with a thin `useWinniesMotion()` composable that each surface's layout creates once and provides. No animation library. The springs are already CSS `linear()` curves in the tokens, the engine is about 320 lines, and every kilobyte also lands on the Overlay, which runs for hours in an OBS browser source.
 
-## Considered options
+Vue is only the adapter: a loop directive, `<Transition :css="false">` hooks for enter and leave, template refs for one-shots.
 
-- **Vue-native rewrite (directives and `<Transition>` presets, no engine object).** Rejected: it scatters the recipes across components and loses the one-to-one mapping to the spec's moment IDs. Vue is only the adapter: a loop directive, `<Transition :css="false">` hooks for enter and leave, template refs for one-shots.
-- **Motion (`motion.dev`, `motion-v`) or GSAP.** Rejected: a dependency for what WAAPI already does, and their spring physics drift from the spec's exact `linear()` curves.
-- **Remotion or HyperFrames.** Not applicable: they render video files, not live interface motion. They remain candidates for Landing video.
+Rejected: a Vue-native rewrite without an engine object (it scatters the recipes and loses the one-to-one mapping to the spec's moment IDs); Motion (`motion.dev`, `motion-v`) or GSAP (a dependency for what WAAPI already does, and their spring physics drift from the spec's `linear()` curves). Remotion and HyperFrames are not applicable: they render video files, not live interface motion. They remain candidates for Landing video.
 
 ## Consequences
 

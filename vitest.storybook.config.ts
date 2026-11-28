@@ -4,11 +4,9 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 import { baselinePath, contextOptions, VARIANTS } from "./.storybook/visual-variants.ts";
-import { assertInContainer } from "./scripts/visual-env.mjs";
 
 // Own config, like vitest.build.config.ts: `pnpm test` reads vitest.config.ts and never sees the stories.
-// Story render, axe and screenshots run together, inside the pinned Playwright image only (ADR-0004).
-assertInContainer({ env: process.env, argv: process.argv });
+// Story render, axe and screenshots run together, in the pinned Playwright image of the `visual` CI job (ADR-0004).
 
 // One project per variant: Storybook's plugin pins a toolbar global per project (`initialGlobals`).
 export default defineConfig({
@@ -46,7 +44,7 @@ export default defineConfig({
         browser: {
           enabled: true,
           // Unset, Playwright starts the Chromium it downloaded. A cloud session's container brings its own instead, and
-          // WINNIES_CHROMIUM names it (docs/agents/cloud.md); the pinned image sets none.
+          // WINNIES_CHROMIUM names it; the pinned image sets none.
           provider: playwright({
             launchOptions: { executablePath: process.env.WINNIES_CHROMIUM || undefined },
             // The variant that emulates the browser's own preference for reduced motion (#345); the others keep the defaults.

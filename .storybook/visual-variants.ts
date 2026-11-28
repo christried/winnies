@@ -7,7 +7,7 @@
  * The rule is the one for reduced motion: a variant is shot only where its picture differs from the Workspace shot of
  * the same theme, and the shots were compared byte for byte to decide it (#265). Light and dark under Workspace are the
  * reference and are shot for every story. A story added later is shot in every variant that shoots all stories, and its
- * baselines are regenerated with `pnpm test:visual:image --update`. The motion stories (`UNSHOT_PREFIXES`) and the
+ * baselines come from the pinned Playwright image (ADR-0004). The motion stories (`UNSHOT_PREFIXES`) and the
  * stories in `UNSHOT_STORIES` are the exception: they are rendered and run in every variant, and shot in none. One
  * variant, `browser-prefers-reduced`, shoots nothing and runs every story, with the browser's own preference for
  * reduced motion emulated (#345, #377): a story that passes with full motion must also pass there.
