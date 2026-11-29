@@ -126,8 +126,7 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
     write one. Tolerance is zero.
   - A failed comparison leaves the new picture and a diff image in `.vitest/attachments/`. In CI the `visual` job
     uploads that directory as the `visual-diffs` artifact.
-- The one flow automation cannot cover, signing in with Discord, is checked by hand before a release:
-  [`docs/release-checklist.md`](docs/release-checklist.md).
+- The one flow automation cannot cover is signing in with Discord.
 
 ## Deployment
 
