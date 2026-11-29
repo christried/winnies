@@ -7,8 +7,8 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { readWinnie, winnieWith } from "./helpers";
 
-// The reset behind `/api/dev/sign-in?seed=reset` (#236) deletes by `ownerId` and nothing else, and the staging
-// rule of delivery.md (agents may change only a dev Owner's data) depends on that. The test server blanks
+// The reset behind `/api/dev/sign-in?seed=reset` (#236) deletes by `ownerId` and nothing else, so it never
+// touches a real Owner's data. The test server blanks
 // WINNIES_STAGE, so the route is not there to call; the reset itself runs here, against the test database,
 // and every Owner is read back through the API. The app's server/db reads DATABASE_URL, which no test process
 // holds, so the reset gets the test database in its place (tests/support/db.ts).
