@@ -5,7 +5,7 @@ import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy
 // The Share menu (#396, frame 08b, #186; copy from #187 as #189 amends it): the nav's Share button opens a popover dialog
 // with the current Winnie's Shared View and Overlay addresses, each with Copy and Open in a new tab. Copy reads "Copied!"
 // in place for 2 seconds and shows no toast (R31). A blocked clipboard selects the address and shows a sticky error toast
-// that names the key to press. Both results are said in the Workspace's live region (`useLiveRegion`). The words a
+// that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
 // screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
 const props = defineProps<{
   /** The current Winnie's Shared View address; its Overlay is this plus `/overlay`. */
@@ -86,9 +86,8 @@ async function copy(link: ShareLink, event: MouseEvent) {
   }
   catch {
     selectAddress(link.key);
-    const message = clipboardBlockedMessage(browserPlatform());
-    useToast().error(message);
-    announce(message);
+    // The sticky toast is an alert, which a screen reader reads out: the live region does not say it a second time.
+    useToast().error(clipboardBlockedMessage(browserPlatform()));
     return;
   }
   copied.value = link.key;

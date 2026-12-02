@@ -4,6 +4,7 @@ import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import LiveRegion from "../../app/components/live-region.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
 
@@ -157,10 +158,11 @@ export const ClipboardBlocked: Story = {
       const [, overlayCopy] = within(dialog).getAllByRole("button", { name: "Copy" });
       await userEvent.click(overlayCopy!);
 
-      // The address is selected, and the live region says the toast's text, which names the key to press.
+      // The address is selected. The sticky toast (an alert, the container's) says why; the live region stays silent, so
+      // it is announced once.
       await waitFor(() => expect(window.getSelection()?.toString()).toBe(OVERLAY_URL));
-      const message = "Couldn’t copy, the link is selected, press (Ctrl\\+C|⌘C) yourself or don’t, whatever\\.";
-      await waitFor(() => expect(regionOf(canvasElement).textContent?.trim()).toMatch(new RegExp(`^${message}$`)));
+      await frames(6);
+      expect(regionOf(canvasElement).textContent).not.toContain("Couldn’t copy");
       expect(overlayCopy).toHaveTextContent(/^\s*Copy\s*$/);
     });
 

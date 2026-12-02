@@ -49,5 +49,6 @@ test("a blocked clipboard selects the Overlay address and shows the sticky toast
   const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
   await expect(ownerPage.getByRole("alert").filter({ hasText: message })).toBeVisible();
   expect(await ownerPage.evaluate(() => window.getSelection()?.toString())).toBe(overlay);
-  await expect(ownerPage.locator("[data-live-region]")).toHaveText(message);
+  // Said once: the toast is an alert, so the live region does not repeat it.
+  await expect(ownerPage.locator("[data-live-region]")).toHaveText("");
 });
