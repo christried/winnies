@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { CreatedRow } from "./create-winnie-fixtures";
+import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { pageWithoutCaret } from "../support/ui-kit";
-import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "./create-winnie-fixtures";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.

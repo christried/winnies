@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { DeleteWinnieFixture } from "./delete-winnie.fixtures";
+import type { DeleteWinnieFixture } from "../support/shell-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
@@ -8,7 +8,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { SEVERAL_CHALLENGES } from "./delete-winnie.fixtures";
+import { SEVERAL_CHALLENGES } from "../support/shell-fixtures";
 
 // The Delete Winnie modal of #400, one story per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog
 // is presentational: the Workspace's container deletes and tells it `pending` and `failed`. Here a small harness plays

@@ -1,7 +1,8 @@
-// The fixtures of the Create Winnie stories (#398): what the server answers, invented. The form under the stories is the
+// The fixtures of the Create Winnie form's stories (#398, and the welcome's, #399): what the server answers, invented. The form under the stories is the
 // product's (`createWinnieForm`); only its request and its clock are the stories' own.
 
 import { fakeFetchError } from "../../tests/support/fetch-error";
+import { CURRENT_WINNIE } from "./shell-fixtures";
 
 /** The clock the Quota's countdown is worded by. */
 export const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
@@ -10,10 +11,10 @@ export const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 export interface CreatedRow { id: string; name: string }
 
 /** A name that fits. */
-export const NAME = "Kitty vs. the world";
+export const NAME = CURRENT_WINNIE.name;
 
 /** Frame 13c's: 39 characters. */
-export const LONG_NAME = "Kitty vs. the world: Soulsborne edition";
+export const LONG_NAME = `${NAME}: Soulsborne edition`;
 
 /**
  * The server creates the Winnie.
@@ -55,5 +56,8 @@ export async function atQuota(): Promise<CreatedRow> {
   });
 }
 
-/** What the form says under the field for a failure that is neither the name nor the Quota; no story reaches it. */
-export const FAILURE = "Something went wrong. Please try again.";
+/**
+ * The form's sentence for a failure that is neither the name's nor the Quota's. No story reaches it, so it is not the
+ * product's copy (`apiErrorMessage` words that).
+ */
+export const FAILURE = "(a failure no story reaches)";

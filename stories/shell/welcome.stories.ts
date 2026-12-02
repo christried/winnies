@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { CreatedRow } from "./create-winnie-fixtures";
+import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
@@ -7,9 +7,9 @@ import AppNav from "../../app/components/app-nav.vue";
 import WelcomeCard from "../../app/components/welcome-card.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { atQuota, created, FAILURE, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
-import { atQuota, created, FAILURE, LONG_NAME, NAME, NOW } from "./create-winnie-fixtures";
 
 // The welcome, frame 02 (#399): an Owner with no Winnies, the nav's no-winnies form, the welcome card and the footer, as
 // `app/pages/index.vue` lays them out. The card's form is the product's (`createWinnieForm`, the same as Create

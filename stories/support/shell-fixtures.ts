@@ -75,3 +75,12 @@ export const CURRENT_WINNIE = WINNIES[0]!;
 
 /** The Shared View address of the current Winnie, as the container builds it from the request's origin. */
 export const SHARE_URL = `https://winnies.example/shared/${CURRENT_WINNIE.shareSlug}`;
+
+/** What the Delete Winnie modal is told about the Winnie it deletes (#400, frames 14a to 14c). */
+export interface DeleteWinnieFixture {
+  name: string;
+  challengeCount: number;
+}
+
+/** The handoff's Winnie of frames 14a to 14c, the current one: eight Challenges. */
+export const SEVERAL_CHALLENGES: DeleteWinnieFixture = { name: CURRENT_WINNIE.name, challengeCount: 8 };
