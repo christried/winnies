@@ -101,9 +101,9 @@ export const Owner: Story = {
     const nav = navOf(canvasElement);
     expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
     expect(within(nav).getByText(`v${VERSION}`)).toBeVisible();
-    // Today's picker, Share control and theme control, as they are.
+    // The picker, the Share menu's trigger and the theme control.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Copy share links" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Share" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
 
     const report = within(nav).getByRole("link", { name: "Report an issue" });
