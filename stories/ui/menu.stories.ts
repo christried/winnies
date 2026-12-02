@@ -6,6 +6,7 @@ import UiButton from "../../app/components/ui/button.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiMenuItem from "../../app/components/ui/menu-item.vue";
 import UiMenu from "../../app/components/ui/menu.vue";
+import { FALLBACK_MARGIN } from "../../app/utils/menu-nav";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { frames, withMotion } from "../support/motion-play";
@@ -138,15 +139,15 @@ const item = (menuEl: HTMLElement, name: string | RegExp) => within(menuEl).getB
  * Expects an `align="end"` panel where it goes on a page of any width (#376). Its right edge is on the trigger's right
  * edge where the page has room for the whole panel left of that edge, as the runner's 1440px page has. Where it has not,
  * as a phone's 390px page, the panel moves right just as far as it takes to stay whole on the page: its left edge is at
- * `edge`, which is 0 with anchor positioning (the browser keeps it in the viewport) and the fallback's 8px margin without.
+ * `edge`, which is 0 with anchor positioning (the browser keeps it in the viewport) and the fallback's margin without.
  * @param panel the open menu
  * @param trigger its trigger
  * @param edge the least distance of the panel's left edge from the viewport's
  */
 function expectEndAligned(panel: HTMLElement, trigger: HTMLElement, edge: number) {
   const box = panel.getBoundingClientRect();
-  const left = Math.max(edge, trigger.getBoundingClientRect().right - box.width);
-  expect(Math.abs(box.left - left)).toBeLessThanOrEqual(1);
+  const expectedLeft = Math.max(edge, trigger.getBoundingClientRect().right - box.width);
+  expect(Math.abs(box.left - expectedLeft)).toBeLessThanOrEqual(1);
 }
 
 export const Closed: Story = {
@@ -513,7 +514,7 @@ export const Fallback: Story = {
     expect(wrapper.style.top).not.toBe("");
     expect(wrapper.style.left).not.toBe("");
     expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom);
-    expectEndAligned(panel, trigger, 8);
+    expectEndAligned(panel, trigger, FALLBACK_MARGIN);
 
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
@@ -528,7 +529,7 @@ export const Fallback: Story = {
 // The runner's page is 1440px wide (.storybook/vitest.setup.ts). These two play `Open` and `Fallback` again on a phone's
 // 390px, where the page leaves less room left of the trigger's right edge than the panel is wide (#376). They take no
 // picture (`UNSHOT_STORIES`): the page is the one of `Open` and `Fallback`, only narrower.
-const narrow = {
+const narrowViewport = {
   viewport: {
     options: {
       narrow: {
@@ -540,6 +541,6 @@ const narrow = {
   },
 };
 
-export const OpenNarrow: Story = { ...Open, parameters: narrow };
+export const OpenNarrow: Story = { ...Open, parameters: narrowViewport };
 
-export const FallbackNarrow: Story = { ...Fallback, parameters: narrow };
+export const FallbackNarrow: Story = { ...Fallback, parameters: narrowViewport };
