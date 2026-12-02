@@ -4,6 +4,8 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, createWinnie, expectValidationError, readChallenges } from "./helpers";
 
+const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+
 function counter(owner: SignedInOwner | undefined, challengeId: string, body: unknown): Promise<Response> {
   return api(`/api/challenges/${challengeId}/counter`, { as: owner, method: "PATCH", json: body });
 }
@@ -175,7 +177,16 @@ describe("changing the Target", () => {
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
     await patchStatus(owner, challenge.id, "won");
 
-    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 0 }), { count: 5, status: "todo", target: 0 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: null }), { count: 5, status: "todo", target: 0 });
+  });
+
+  it("a Target of 1 and of 9999 is accepted", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 9999 }), { count: 0, status: "todo", target: 9999 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 1 }), { count: 0, status: "todo", target: 1 });
   });
 
   it("giving a Challenge without a Counter a Target starts it at 0", async () => {
@@ -199,13 +210,13 @@ describe("an invalid Counter request", () => {
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
   });
 
-  it("target rejects a negative value", async () => {
+  it("target rejects anything but a whole number from 1 to 9999", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
 
-    await expectValidationError(await counter(owner, challenge.id, { op: "target", target: -1 }), "target", "Target cannot be negative");
-    await expectValidationError(await counter(owner, challenge.id, { op: "target", target: 1.5 }), "target", "Invalid input: expected int, received number");
+    for (const target of [0, -1, 1.5, 10000, "5"])
+      await expectValidationError(await counter(owner, challenge.id, { op: "target", target }), "target", TARGET_MESSAGE);
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ target: 5 });
   });

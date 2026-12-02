@@ -97,6 +97,8 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeVisible();
   // The text is recomputed every second; 10 s is headroom for a loaded machine.
   await expect(timeText).not.toHaveText("00:00", { timeout: 10_000 });
+  // Started, it reads `H:MM:SS`, also under an hour.
+  await expect(timeText).toHaveText(/^0:\d{2}:\d{2}$/);
 
   // The start is on the server, not only on this page.
   await visit(ownerPage, "/");

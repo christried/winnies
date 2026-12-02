@@ -107,6 +107,14 @@ _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Landing and the Changelog; never on the Shared View or the Overlay.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
 
+**Face**:
+The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
+_Avoid_: face-disc (the design handoff's name for it), emoji, avatar
+
+**Fatigue**:
+How worn a Face or Winniebert looks, in six stages read off a Challenge Timer's accumulated time.
+_Avoid_: tiredness, mood (Winniebert's whole expression, of which Fatigue is one part)
+
 ## Relationships
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).

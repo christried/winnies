@@ -54,6 +54,7 @@ const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.ch
 
       <TimerDisplay
         :seconds="seconds"
+        :started="hasStarted(challenge)"
         size="challenge"
         :status="isWon ? 'won' : isRunning ? 'running' : 'idle'"
       />

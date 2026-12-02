@@ -2,7 +2,8 @@ import type { z } from "zod";
 import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { CHALLENGE_STATUSES } from "../../../shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH } from "../../../shared/constants";
+import { targetSchema } from "../../../shared/schemas/challenge";
 
 import { winnie } from "./winnie";
 
@@ -47,11 +48,10 @@ export const insertChallengeSchema = createInsertSchema(challenge,
   // this is just refinement of not-omitted columns
   {
     game: string => string.min(1, "Game is required")
-      .max(30, "Game is too long"),
-    spec: string => string.max(40, "Spec is too long").optional(),
-    target: number => number
-      .min(0, "Target cannot be negative")
-      .optional(),
+      .max(MAX_CHALLENGE_TEXT_LENGTH, "Game is too long"),
+    spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, "Spec is too long").optional(),
+    // Left out means no Counter (stored as 0)
+    target: () => targetSchema.optional(),
   })
   .omit({
     id: true,
