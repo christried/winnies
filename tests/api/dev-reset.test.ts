@@ -5,7 +5,7 @@ import { DUMMY_WINNIES } from "../../server/dev/dummy-winnies";
 import { resetDummyWinnies } from "../../server/dev/reset-dummy-winnies";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { readWinnie, winnieWith } from "./helpers";
+import { createWinnie, postWinnie, readWinnie, winnieWith } from "./helpers";
 
 // The reset behind `/api/dev/sign-in?seed=reset` (#236) deletes by `ownerId` and nothing else, so it never
 // touches a real Owner's data. The test server blanks
@@ -70,5 +70,23 @@ describe("resetting a dev Owner's Winnies", () => {
     expect(second).toHaveLength(DUMMY_WINNIES.length);
     expect(second.map(w => w.id).filter(id => first.some(w => w.id === id))).toEqual([]);
     expect(await readAll(other)).toEqual(before);
+  });
+
+  it("gives that Owner a whole Quota again and leaves another Owner's Quota as it was", async () => {
+    const devOwner = await signInAsOwner();
+    const other = await signInAsOwner();
+    for (const owner of [devOwner, other]) {
+      for (let i = 1; i <= 10; i++)
+        await createWinnie(owner, `Winnie ${i}`);
+      expect((await postWinnie(owner, { name: "Eleventh" })).status).toBe(429);
+    }
+
+    await resetDummyWinnies(devOwner.user.id, NOW);
+
+    // The dummy set itself counts into no Quota: ten more can be created after it
+    for (let i = 1; i <= 10; i++)
+      await createWinnie(devOwner, `Winnie after the reset ${i}`);
+    expect((await postWinnie(devOwner, { name: "Eleventh" })).status).toBe(429);
+    expect((await postWinnie(other, { name: "Eleventh" })).status).toBe(429);
   });
 });
