@@ -64,7 +64,7 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
 
 test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus goes back to the button that opened it", async ({ ownerPage }) => {
   await visit(ownerPage, "/");
-  const trigger = ownerPage.getByRole("button", { name: "Create new Winnie" });
+  const trigger = ownerPage.getByRole("button", { name: "Create Winnie" });
   const dialog = ownerPage.getByRole("dialog");
 
   const closers = [

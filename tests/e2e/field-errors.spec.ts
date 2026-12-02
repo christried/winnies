@@ -33,7 +33,7 @@ test("the add row refuses an empty Game with a message tied to the input", async
 
 test("Create Winnie refuses an empty name with a message tied to the input", async ({ ownerPage }) => {
   await visit(ownerPage, "/");
-  await ownerPage.getByRole("button", { name: "Create new Winnie" }).click();
+  await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
   const name = dialog.getByRole("textbox", { name: "Winnie name" });

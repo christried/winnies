@@ -245,7 +245,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
   // No Winnie, no card; the Owner is still in a working Workspace.
   await expect(ownerPage.getByRole("button", { name: "More actions" })).toHaveCount(0);
-  await expect(ownerPage.getByRole("button", { name: "Create new Winnie" })).toBeVisible();
+  await expect(ownerPage.getByRole("button", { name: "Create Winnie" })).toBeVisible();
 
   // It is gone on the server, not only on this page.
   await visit(ownerPage, "/");
