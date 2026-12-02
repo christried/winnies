@@ -1,6 +1,7 @@
 import type { InsertWinnie } from "../schema";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
+import { winnieCopyName } from "../../../shared/utils/winnie-copy-name";
 import { challenge, winnie } from "../schema";
 import { claimQuota } from "./quota";
 
@@ -51,6 +52,63 @@ export function createWinnie(
       throw createError({ statusCode: 500, statusMessage: "The Winnie could not be created." });
 
     return newWinnie;
+  });
+}
+
+/**
+ * Copies a Winnie's definition into a new Not started Winnie of the same Owner (#177): each Challenge's Game,
+ * Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at start
+ * empty, the Share Link is new, and the original is not touched. The copy is one Winnie and one Challenge per
+ * copied Challenge in the Owner's Quotas; when either is short, nothing is copied.
+ * @param ownerId The Winnie's Owner, who owns the copy and whose Quotas it counts into.
+ * @param winnieId The Winnie being duplicated.
+ * @returns The copy with its Challenges in position order; throws a 429 with a `QuotaRefusal` when a Quota is short.
+ */
+export function duplicateWinnie(ownerId: string, winnieId: string) {
+  return db.transaction(async (tx) => {
+    const original = await tx.query.winnie.findFirst({
+      where: eq(winnie.id, winnieId),
+      with: {
+        challenges: {
+          orderBy: [challenge.position],
+        },
+      },
+    });
+
+    if (!original)
+      throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
+
+    await claimQuota(tx, ownerId, { winnies: 1, challenges: original.challenges.length });
+
+    const [copy] = await tx.insert(winnie)
+      .values({
+        ownerId,
+        name: winnieCopyName(original.name),
+      })
+      .returning();
+
+    if (!copy)
+      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be duplicated." });
+
+    // drizzle rejects an empty `values`
+    const challenges = original.challenges.length === 0
+      ? []
+      : await tx.insert(challenge)
+          .values(original.challenges.map(({ game, spec, target, pinned, position }) => ({
+            winnieId: copy.id,
+            game,
+            spec,
+            target,
+            pinned,
+            position,
+            // The rest is left to defaults for a fresh Challenge
+          })))
+          .returning();
+
+    return {
+      ...copy,
+      challenges: challenges.sort((a, b) => a.position - b.position),
+    };
   });
 }
 
