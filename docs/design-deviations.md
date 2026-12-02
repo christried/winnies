@@ -29,3 +29,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Winniebert is R3b's (spec #384, Out of Scope), and the copy follows the spec and #185 over `06-copy.md`.
 
 **What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body and a signed-out 404 with "winnies home"; Winniebert and the numerals come with R3b. Then this entry goes.
+
+## 2026-12-02 · #399 · The welcome leaves out Winniebert and follows the spec's copy
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without Winniebert. Its body has no "…up to 50 of them…" and its third step reads "Share your Winnie" in place of "Put the Overlay on stream" (#187, #189). The nav is its no-winnies form: no Create Winnie and no disabled Share (#326). The name field and Create Winnie are the kit's `UiTextInput` (through `WinnieNameField`) and `UiButton` at its `md` size side by side, not the frame's raised input and 56px button inside one sunken bar, so the field's message, counter and Quota state are Create Winnie's own. This is a component change, not a token block.
+
+**Why.** Winniebert is R3b's (spec #384, Out of Scope), the copy follows the spec over `06-copy.md`, and the welcome's form is Create Winnie's (#399).
+
+**What the handoff needs to take it in.** Frame 02 with the spec's body, steps and nav, and its create bar drawn with the kit's field and button; Winniebert comes with R3b. Then this entry goes.

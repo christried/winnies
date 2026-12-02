@@ -3,18 +3,21 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 const NAME = "Kitty vs. the world";
+/** A Winnie the Owner already has: with none, the nav has no Create Winnie and the welcome makes the first (#399). */
+const OTHER = "Soulslike marathon";
 
 test("opens the Workspace already signed in as a fresh Owner", async ({ ownerPage }) => {
   await visit(ownerPage, "/");
 
   await expect(ownerPage.getByRole("button", { name: "Account, Test Owner" })).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
-  await expect(ownerPage.getByRole("button", { name: "Create Winnie" })).toBeVisible();
-  // A fresh Owner has no Winnie yet.
+  // A fresh Owner has no Winnie yet, so the welcome greets them (welcome.spec.ts).
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Welcome, Test Owner!" })).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
 });
 
 test("creates a Winnie and sees it", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
   const winnie = ownerPage.getByRole("button", { name: NAME, exact: true });
   await expect(winnie).toHaveCount(0);
@@ -40,6 +43,7 @@ test("creates a Winnie and sees it", async ({ ownerPage }) => {
 });
 
 test("Create Winnie takes a long name, counts it near the limit and refuses it past the limit", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
   await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
   const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });

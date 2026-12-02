@@ -12,7 +12,11 @@ useDialect(user.value ? null : "showcase");
 // A failed load of the Owner's Winnies is not "no Winnies" (#185, #402): the body shows the 500, and Try again
 // loads again, back onto the Winnie the selection cookie still names.
 const winnieStore = useWinnieStore();
-const { loadState } = storeToRefs(winnieStore);
+const { loadState, winnies } = storeToRefs(winnieStore);
+// An Owner with no Winnies is welcomed (#399), also after deleting their last one.
+const body = computed(() => user.value
+  ? workspaceBody(loadState.value, winnies.value.length)
+  : "winnie");
 const route = useRoute();
 const retrying = ref(false);
 
@@ -32,13 +36,17 @@ async function retry() {
   <div class="flex flex-col gap-2">
     <AppHeader />
 
-    <main v-if="loadState === 'failed'">
+    <main v-if="body === 'failed'">
       <ErrorState
         kind="server"
         :path="route.path"
         :retrying
         @retry="retry()"
       />
+    </main>
+
+    <main v-else-if="body === 'welcome'">
+      <WorkspaceWelcome />
     </main>
 
     <template v-else>

@@ -4,7 +4,7 @@ import { useWinnieStore } from "~/stores/winnies";
 // The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
 // `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
 const winnieStore = useWinnieStore();
-const { winnies, currentWinnie } = storeToRefs(winnieStore);
+const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
@@ -18,10 +18,8 @@ const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
 const signingIn = ref(false);
 
-// An Owner with no Winnie still gets the full nav until the Welcome (#399) is there to create the first one.
-const form = computed<NavForm>(() => user.value
-  ? "owner"
-  : "signed-out");
+// An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome creates the first one (#399, #326).
+const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
 const shareUrl = computed(() => currentWinnie.value
   ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`

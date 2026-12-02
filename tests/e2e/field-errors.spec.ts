@@ -32,6 +32,8 @@ test("the add row refuses an empty Game with a message tied to the input", async
 });
 
 test("Create Winnie refuses an empty name with a message tied to the input", async ({ ownerPage }) => {
+  // With no Winnie the nav has no Create Winnie: the welcome is where the first one is made (#399).
+  await seedWinnie(ownerPage.request, { name: "Soulslike marathon" });
   await visit(ownerPage, "/");
   await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
 

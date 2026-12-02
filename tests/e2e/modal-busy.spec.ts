@@ -5,6 +5,8 @@ import { expect, test, visit } from "./fixtures";
 // closed, and when it is idle every way of closing it hands the focus back to the button that opened it.
 
 const NAME = "Kitty vs. the world";
+/** A Winnie the Owner already has, so the nav offers Create Winnie. */
+const OTHER = "Soulslike marathon";
 
 test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes when the request finishes", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
@@ -63,6 +65,8 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
 });
 
 test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus goes back to the button that opened it", async ({ ownerPage }) => {
+  // With no Winnie the nav has no Create Winnie: the welcome is where the first one is made (#399).
+  await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
   const trigger = ownerPage.getByRole("button", { name: "Create Winnie" });
   const dialog = ownerPage.getByRole("dialog");
@@ -84,6 +88,7 @@ test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus 
 });
 
 test("a Winnie being created locks the field and ignores Esc, a scrim click and Cancel, then closes when the request finishes", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: OTHER });
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
