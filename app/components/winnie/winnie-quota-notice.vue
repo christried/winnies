@@ -19,8 +19,7 @@ defineProps<{
       aria-hidden="true"
       class="flex size-10 flex-none items-center justify-center rounded-full bg-complete text-on-accent shadow-[0_3px_0_-1px_var(--color-complete-lip)]"
     >
-      <!-- The handoff draws `schedule`; it ships with the nav (#394). Until then the clock is `timer`. -->
-      <UiIcon name="timer" fill />
+      <UiIcon name="schedule" fill />
     </span>
     <p class="m-0 min-w-0 text-[17px] leading-[1.45] [font-weight:var(--font-weight-heavy)] [text-wrap:pretty]">
       {{ message }}
