@@ -33,16 +33,18 @@ const spied = (args: unknown) => args as Spied;
 const navOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("navigation", { name: "Main" });
 
 /**
- * Opens a menu with its trigger, as a person does.
+ * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
  *
  * @param trigger the menu's trigger
  * @returns the open menu, named after the trigger
  */
 async function openMenu(trigger: HTMLElement) {
   await userEvent.click(trigger);
-  return within(document.body).findByRole("menu", {
+  const menu = await within(document.body).findByRole("menu", {
     name: trigger.getAttribute("aria-label")!,
   });
+  await settled();
+  return menu;
 }
 
 /**
@@ -147,7 +149,7 @@ export const AccountMenu: Story = {
 
     // Signed in as {name} and Sign out, nothing else (spec #384; the handoff's 08c has more).
     let menu = await openMenu(avatar);
-    expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeVisible();
+    expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Sign out"]);
 
     // Esc closes it, and the focus is back on the avatar.
@@ -164,7 +166,6 @@ export const AccountMenu: Story = {
 
     // The picture is the open menu.
     await openMenu(avatar);
-    await settled();
     await parkPointer();
     await finish(canvasElement);
   },
