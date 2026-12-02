@@ -1,14 +1,15 @@
 // The invented data the run's stories render (spec #406): the handoff's sample Winnie "Kitty vs. the world" with its eight
-// Challenges (README § Sample data). The first ticket that needed them made this file; later ones extend it. The shell's
-// data stays in `shell-fixtures.ts`, which this file builds on, so the nav of a run frame shows the same Owner and Winnies
-// as the shell's stories. Every name here is made up.
+// Challenges (README § Sample data), and frame 03's Winnie without any. The first ticket that needed them made this file
+// (#414); later ones extend it. The shell's data stays in `shell-fixtures.ts`, which this file builds on, so the nav of a
+// run frame shows the same Owner and Winnies as the shell's stories. Every name here is made up.
 
+import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { ChallengeStatus } from "../../shared/constants";
 import type { FixtureWinnie } from "./shell-fixtures";
-import { CURRENT_WINNIE } from "./shell-fixtures";
+import { CURRENT_WINNIE, WINNIES } from "./shell-fixtures";
 
 /**
- * A Challenge as `/api/winnies/:id` sends it (the store's `ChallengeRow`), with ISO timestamps. Spelled out here: the
+ * A Challenge as `/api/winnies/:id` sends it (the store's `FixtureChallenge`), with ISO timestamps. Spelled out here: the
  * stories' type check cannot read the store.
  */
 export interface FixtureChallenge {
@@ -36,6 +37,29 @@ export interface FixtureRunWinnie extends FixtureWinnie {
 
 /** When every fixture row was made and last changed. */
 const MADE = "2026-10-03T18:00:00.000Z";
+
+/**
+ * Frame 03's Winnie (`03-no-challenges-*.jpg`): just created, never started, no Challenges.
+ */
+export const EMPTY_WINNIE: FixtureRunWinnie = {
+  id: "00000000-0000-4000-8000-000000000006",
+  name: "Retro weekend",
+  ownerId: CURRENT_WINNIE.ownerId,
+  shareSlug: "10000000-0000-4000-8000-000000000006",
+  playersOn: false,
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  firstCompletedAt: null,
+  createdAt: MADE,
+  updatedAt: MADE,
+  challenges: [],
+};
+
+/** The Owner's Winnies with frame 03's on top, newest first as the store keeps them. */
+export const RUN_WINNIES: readonly FixtureWinnie[] = [
+  EMPTY_WINNIE,
+  ...WINNIES,
+];
 
 /** The Challenge Timer's clock time a running fixture row started at: the fake clock's start (`FAKE_START`). */
 const RUNNING_SINCE = "2026-01-01T09:59:50.000Z";
@@ -123,6 +147,23 @@ export const SAMPLE_CHALLENGES: readonly FixtureChallenge[] = [
     accumulatedSeconds: hms(0, 41, 51),
   }),
 ];
+
+/**
+ * The server adds the Challenge to frame 03's Winnie, as `/api/winnies/:id/challenges` answers.
+ * @param body what the add row sends
+ * @returns the created row
+ */
+export async function added(body: AddChallengeBody): Promise<FixtureChallenge> {
+  return challenge(100, EMPTY_WINNIE.id, { game: body.game, spec: body.spec, target: body.target ?? 0 });
+}
+
+/**
+ * The server never answers: the add row stays busy.
+ * @returns a promise that never settles
+ */
+export function hangingAdd(): Promise<FixtureChallenge> {
+  return new Promise(() => {});
+}
 
 /** Frame 04's Winnie (`04-mid-run-*.jpg`): its Total Timer runs, and so does Elden Ring's Challenge Timer. */
 export const SAMPLE_WINNIE: FixtureRunWinnie = {

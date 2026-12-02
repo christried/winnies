@@ -16,6 +16,7 @@ export type MaterialIconSize = (typeof MATERIAL_ICON_SIZES)[number];
 export const MATERIAL_ICON_NAMES = [
   "add",
   "arrow_back",
+  "arrow_upward",
   "bug_report",
   "cast",
   "check",

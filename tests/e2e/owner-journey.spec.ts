@@ -19,23 +19,28 @@ function rowOf(page: Page, game: string) {
   return page.getByRole("listitem").filter({ hasText: game });
 }
 
-// The add row's form is always open since #258 took the collapse out; the click on its title is harmless, no longer required.
+// The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target, and Add Challenge.
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
-  await page.getByText(/Create your (first|next) Challenge/).click();
-  await page.getByPlaceholder("Game").fill(challenge.game);
+  const addRow = page.getByRole("form", { name: "Add Challenge" });
+  const game = addRow.getByRole("textbox", { name: "Game" });
+  await game.fill(challenge.game);
   if (challenge.spec !== undefined)
-    await page.getByPlaceholder("Win Condition").fill(challenge.spec);
+    await addRow.getByRole("textbox", { name: "Win Condition" }).fill(challenge.spec);
 
   if (challenge.target !== undefined) {
-    const counterToggle = page.getByRole("button", { name: "Counter target" });
-    await counterToggle.click();
-    await expect(counterToggle).toHaveAttribute("aria-pressed", "true");
-    await page.getByPlaceholder("Target", { exact: true }).fill(String(challenge.target));
+    const counter = addRow.getByRole("switch", { name: "Counter" });
+    await counter.click();
+    await expect(counter).toHaveAttribute("aria-checked", "true");
+    await addRow.getByRole("spinbutton", { name: "Target" }).fill(String(challenge.target));
   }
 
-  await page.getByRole("button", { name: "Add challenge" }).click();
+  await addRow.getByRole("button", { name: "Add Challenge" }).click();
   // Ends once the row is there, so the caller never races its own next add.
   await expect(rowOf(page, challenge.game)).toBeVisible();
+  // The row is cleared, its switch off, and the caret is back in Game for the next one.
+  await expect(game).toHaveValue("");
+  await expect(game).toBeFocused();
+  await expect(addRow.getByRole("switch", { name: "Counter" })).toHaveAttribute("aria-checked", "false");
 }
 
 // A paused timer must not move. There is no event for "nothing happened", so wait one full tick of the
@@ -51,10 +56,14 @@ const TIME_TEXT = /^\d{1,2}:\d{2}(:\d{2})?$/;
 test("adds a timer Challenge and a Counter Challenge", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByText("Create your first Challenge")).toBeVisible();
+  const empty = ownerPage.getByRole("heading", { name: "Create your first Challenge" });
+  await expect(empty).toBeVisible();
+  // The empty state's button puts the caret in the add row's Game.
+  await ownerPage.getByRole("button", { name: "Add your first Challenge" }).click();
+  await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeFocused();
 
-  // The timer Challenge first: the form keeps its Target field open after a Counter Challenge is added.
   await addChallengeThroughForm(ownerPage, { game: "Speedrun", spec: "Any%" });
+  await expect(empty).toHaveCount(0);
   await addChallengeThroughForm(ownerPage, { game: "Boss Rush", spec: "Beat 3 bosses", target: 3 });
 
   const expectBothRows = async () => {

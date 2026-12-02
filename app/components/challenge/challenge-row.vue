@@ -99,7 +99,6 @@ defineExpose({
 
 <template>
   <div
-    data-row
     :data-state="look.state"
     class="relative"
   >

@@ -1,157 +1,147 @@
 <script setup lang="ts">
-import type { FetchError } from "ofetch";
-import { useForm } from "vee-validate";
-import { z } from "zod";
-import { insertChallengeSchema } from "~~/server/db/schema";
-import { MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import type { AddChallengeField, AddChallengeForm } from "~/utils/add-challenge-form";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import { softCounter } from "~/utils/winnie-name";
 
-const winnieStore = useWinnieStore();
-const { currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
+// The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Win Condition, the Counter
+// switch that reveals Target, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
+// draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a story
+// renders every state from fixtures. The row when full or at the Challenge Quota is #415's, hiding it on Complete #424's.
 
-const atCap = computed(() => totalCount.value >= MAX_CHALLENGES_PER_WINNIE);
+const props = defineProps<{
+  /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
+  form: AddChallengeForm;
+}>();
 
-// empty number input one hands back "" rather than undefined
-const formSchema = insertChallengeSchema.extend({
-  target: z.preprocess(
-    value => value === ""
-      ? undefined
-      : value,
-    insertChallengeSchema.shape.target,
-  ),
-});
+// One form per row for its whole life, so its refs are read once.
+const { game, spec, counter, target, errors, refused, pending } = props.form;
 
-const { handleSubmit, defineField, errors, setErrors, isSubmitting, resetForm } = useForm({
-  validationSchema: zodSchema(formSchema),
-});
+const m = useWinniesMotion();
+const bar = useTemplateRef<HTMLElement>("bar");
+const gameField = useTemplateRef("gameField");
+const specField = useTemplateRef("specField");
+const targetField = useTemplateRef("targetField");
 
-// Blur and change only
-const validateLazily = { validateOnModelUpdate: false };
+const fieldOf = (field: AddChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 
-const [game, gameAttrs] = defineField("game", validateLazily);
-const [spec, specAttrs] = defineField("spec", validateLazily);
-const [target, targetAttrs] = defineField("target", validateLazily);
-
-// The preprocess above makes the field's input type `unknown`; the number input shows a number or nothing.
-const targetValue = computed(() => target.value as number | undefined);
-
-const counterChecked = ref(false);
 /**
- * Handles clicking on the toggle button for adding a counter target to the new Challenge creation
+ * The soft limit's counter, within 10 characters of 80 (#172): the input draws it whenever `counter` is set.
+ * @param value the text in the field
+ * @returns the limit to count against, or undefined for no counter
  */
-function onCounterToggle() {
-  counterChecked.value = !counterChecked.value;
-  target.value = undefined;
+function counterOf(value: string) {
+  return softCounter(value, MAX_CHALLENGE_TEXT_LENGTH)
+    ? MAX_CHALLENGE_TEXT_LENGTH
+    : undefined;
 }
 
-const gameInput = useTemplateRef("gameInput");
-const onSubmit = handleSubmit(async (values) => {
-  if (!currentWinnie.value)
+// The switch's hint (06-copy `add.placeholders`), in its tooltip.
+const counterHint = computed(() => counter.value && target.value !== ""
+  ? `Shows a counter like 0 / ${target.value}`
+  : "Add a number to count progress");
+
+// A refused submit puts the focus on the field it is about. The input shakes by itself when its message appears or
+// changes (R33); a refusal with the same message changes nothing it sees, so that one is shaken here.
+watch(() => {
+  const r = refused.value;
+  return [r, r && errors.value[r.field]] as const;
+}, async ([r, message], [before, previousMessage]) => {
+  if (!r || r === before)
     return;
-
-  try {
-    const createdChallenge = await $fetch(
-      `/api/winnies/${currentWinnie.value.id}/challenges`,
-      { method: "POST", body: values },
-    );
-
-    winnieStore.addChallenge(createdChallenge);
-
-    resetForm();
-    gameInput.value?.focus();
-  }
-  catch (error) {
-    const fetchError = error as FetchError;
-
-    if (fetchError.data?.data?.fieldErrors)
-      setErrors(fetchError.data.data.fieldErrors);
-    else
-      toastApiError(error);
-  }
+  await nextTick();
+  const field = fieldOf(r.field);
+  field?.focus();
+  if (message && message === previousMessage)
+    field?.shake();
 });
 
-const showSkeleton = useDelayed(pending);
+/** Sends the row; once added, the caret goes back to the cleared Game for the next one. */
+async function submit() {
+  if (await props.form.submit())
+    gameField.value?.focus();
+}
+
+/** Puts the caret in Game and nudges the row (the empty state's "Add your first Challenge", WW `onFocusAdd`). */
+function focus() {
+  gameField.value?.focus();
+  m.jelly("resp", bar.value, 0.4);
+}
+
+defineExpose({ focus });
 </script>
 
 <template>
-  <div v-if="showSkeleton" class="h-24 w-full" />
-  <div
-    v-else
-    tabindex="0"
+  <form
+    ref="bar"
+    data-stag
+    aria-label="Add Challenge"
+    novalidate
+    class="relative z-2 flex flex-wrap items-start gap-3 rounded-(--row-radius) bg-surface p-3 shadow-raised"
+    @submit.prevent="submit()"
   >
-    <div v-if="totalCount > 0" class="text-center font-semibold">
-      Create your next Challenge
-    </div>
-    <div v-else class="text-center text-2xl font-bold">
-      Create your first Challenge
-    </div>
-    <div>
-      <form
-        class="flex flex-col items-center gap-2 md:flex-row md:items-start"
-        @submit="onSubmit"
-      >
-        <UiTextInput
-          ref="gameInput"
-          v-model="game"
-          v-bind="gameAttrs"
-          class="w-full"
-          label="Game"
-          hide-label
-          placeholder="Game"
-          :disabled="atCap"
-          :error="errors.game"
-        />
-        <UiTextInput
-          v-model="spec"
-          v-bind="specAttrs"
-          class="w-full"
-          label="Win Condition"
-          hide-label
-          placeholder="Win Condition"
-          :disabled="atCap"
-          :error="errors.spec"
-        />
-        <div class="flex items-center gap-2">
-          <UiTextInput
-            v-if="counterChecked"
-            :model-value="targetValue"
-            v-bind="targetAttrs"
-            variant="number"
-            :min="MIN_TARGET"
-            :max="MAX_TARGET"
-            label="Target"
-            hide-label
-            placeholder="Target"
-            :disabled="atCap"
-            :error="errors.target"
-            @update:model-value="target = $event"
+    <UiTextInput
+      ref="gameField"
+      :model-value="game"
+      class="min-w-[140px] flex-[1.1]"
+      label="Game"
+      hide-label
+      placeholder="Game"
+      autocomplete="off"
+      :counter="counterOf(game)"
+      :readonly="pending"
+      :error="errors.game"
+      @update:model-value="form.input('game', String($event ?? ''))"
+    />
+    <UiTextInput
+      ref="specField"
+      :model-value="spec"
+      class="min-w-[140px] flex-[1.5]"
+      label="Win Condition"
+      hide-label
+      placeholder="Win Condition (optional)"
+      autocomplete="off"
+      :counter="counterOf(spec)"
+      :readonly="pending"
+      :error="errors.spec"
+      @update:model-value="form.input('spec', String($event ?? ''))"
+    />
+    <div class="flex h-(--input-h) flex-none items-center gap-2 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted">
+      <UiTooltip :text="counterHint">
+        <template #default="{ trigger }">
+          <UiSwitch
+            v-bind="trigger"
+            :model-value="counter"
+            label="Counter"
+            :disabled="pending"
+            @update:model-value="form.setCounter($event)"
           />
-          <div>
-            <!-- The glyph stays tabler: countOn and countOff have no Material counterpart (#308), and R3 swaps the button for the switch. -->
-            <UiIconButton
-              type="button"
-              label="Counter target"
-              :pressed="counterChecked"
-              :disabled="atCap || isSubmitting"
-              @click="onCounterToggle"
-            >
-              <UiTablerIcon :name="counterChecked ? 'countOn' : 'countOff'" :size="28" />
-            </UiIconButton>
-          </div>
-
-          <div>
-            <UiIconButton
-              type="submit"
-              label="Add challenge"
-              icon="add"
-              variant="primary"
-              :disabled="atCap || isSubmitting"
-            />
-          </div>
-        </div>
-      </form>
-      <p v-if="atCap" class="mt-4 text-center">
-        Limit reached ({{ MAX_CHALLENGES_PER_WINNIE }} challenges per Winnie)
-      </p>
+        </template>
+      </UiTooltip>
+      <span aria-hidden="true">Counter</span>
     </div>
-  </div>
+    <UiTextInput
+      v-if="counter"
+      ref="targetField"
+      :model-value="target"
+      class="w-45! flex-none"
+      variant="number"
+      label="Target"
+      hide-label
+      placeholder="Target (optional)"
+      :min="MIN_TARGET"
+      :max="MAX_TARGET"
+      :readonly="pending"
+      :error="errors.target"
+      @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
+    />
+    <UiButton
+      type="submit"
+      variant="pinned"
+      icon="add"
+      class="flex-none"
+      :busy="pending"
+    >
+      Add Challenge
+    </UiButton>
+  </form>
 </template>

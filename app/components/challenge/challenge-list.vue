@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import type { ChallengeRow } from "~/stores/winnies";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
+import { addChallengeForm } from "~/utils/add-challenge-form";
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
+
+const m = useWinniesMotion();
 
 // DRAG & DROP
 
@@ -45,10 +49,69 @@ async function onDragend() {
     items.value = [...challenges.value];
   }
 }
+
+// THE ADD ROW (#414)
+
+/**
+ * The list's rows with their keys, as the motion engine's `capture` and `flip` take them.
+ * @returns each row's id and element
+ */
+function rowEls(): [string, HTMLElement][] {
+  const list = parent.value as HTMLElement | undefined;
+  return [
+    ...(list?.children ?? []),
+  ]
+    .filter((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.row)
+    .map(el => [el.dataset.row!, el]);
+}
+
+/**
+ * Puts the created Challenge in the list: the new row enters and the others make room (R13).
+ * @param created the row the server created
+ */
+async function showAdded(created: ChallengeRow) {
+  const prev = m.capture(rowEls());
+  winnieStore.addChallenge(created);
+  await nextTick();
+  m.enterRow(rowEls().find(([id]) => id === created.id)?.[1] ?? null);
+  m.flip(prev, rowEls());
+}
+
+const form = addChallengeForm<ChallengeRow>({
+  add: async (body) => {
+    if (!currentWinnie.value)
+      throw new Error("No Winnie to add the Challenge to.");
+    const created = await $fetch(`/api/winnies/${currentWinnie.value.id}/challenges`, { method: "POST", body });
+    return created;
+  },
+  onAdded: created => void showAdded(created),
+  failed: thrown => toastApiError(thrown),
+});
+
+// Another Winnie gets an empty row: half-typed text belongs to the Winnie it was typed for.
+watch(() => currentWinnie.value?.id, () => form.reset());
+
+const addRow = useTemplateRef("addRow");
+
+const showSkeleton = useDelayed(pending);
 </script>
 
 <template>
-  <ChallengeAddRow v-if="currentWinnie" />
+  <template v-if="currentWinnie">
+    <div v-if="showSkeleton" class="h-24 w-full" />
+    <ChallengeAddRow
+      v-else
+      ref="addRow"
+      :form
+    />
+  </template>
+
+  <ChallengeHeading v-if="currentWinnie" />
+
+  <ChallengeEmpty
+    v-if="currentWinnie && totalCount === 0"
+    @add="addRow?.focus()"
+  />
 
   <ul
     v-show="totalCount > 0"
@@ -58,6 +121,7 @@ async function onDragend() {
     <li
       v-for="challenge in items"
       :key="challenge.id"
+      :data-row="challenge.id"
     >
       <WorkspaceChallengeRow :challenge="challenge" />
     </li>

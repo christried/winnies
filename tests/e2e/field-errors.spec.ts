@@ -12,23 +12,34 @@ test("the add row refuses an empty Game with a message tied to the input", async
   const game = ownerPage.getByRole("textbox", { name: "Game" });
   await expect(game).not.toHaveAttribute("aria-invalid", "true");
 
-  // Emptied, not untouched: a field nobody has typed in holds `undefined`, which zod refuses with its own default
-  // wording ("Invalid input: expected string, received undefined"), today's behaviour and not this ticket's to change.
-  // Playwright's `fill("")` on an empty input fires no event, so a character goes in first.
-  await game.fill("x");
-  await game.fill("");
-  await ownerPage.getByRole("button", { name: "Add challenge" }).click();
+  // Untouched and spaces alike: the row checks the trimmed game itself (#414).
+  await ownerPage.getByRole("button", { name: "Add Challenge" }).click();
 
   const alert = ownerPage.getByRole("alert");
-  await expect(alert).toHaveText("Game is required");
+  await expect(alert).toHaveText("Type a game first, then add it.");
   await expect(game).toHaveAttribute("aria-invalid", "true");
-  await expect(game).toHaveAccessibleDescription("Game is required");
+  await expect(game).toHaveAccessibleDescription("Type a game first, then add it.");
+  await expect(game).toBeFocused();
 
-  // The form validates on blur and change, so a value and a blur take the message away.
-  await game.fill("Speedrun");
-  await game.blur();
+  // An edit takes the message away; spaces only are refused again, by Enter.
+  await game.fill("   ");
   await expect(alert).toHaveCount(0);
   await expect(game).not.toHaveAttribute("aria-invalid", "true");
+  await game.press("Enter");
+  await expect(alert).toHaveText("Type a game first, then add it.");
+});
+
+test("the add row refuses a game past 80 characters and says how long it is", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: NAME });
+  await visit(ownerPage, "/");
+  const game = ownerPage.getByRole("textbox", { name: "Game" });
+
+  await game.fill("g".repeat(81));
+  await game.press("Enter");
+
+  await expect(ownerPage.getByRole("alert")).toHaveText("Keep it to 80 characters. This one has 81.");
+  await expect(game).toHaveValue("g".repeat(81));
+  await expect(ownerPage.getByRole("heading", { name: "Create your first Challenge" })).toBeVisible();
 });
 
 test("Create Winnie refuses an empty name with a message tied to the input", async ({ ownerPage }) => {
