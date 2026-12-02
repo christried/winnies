@@ -109,7 +109,7 @@ export default defineNuxtPlugin(() => {
       });
       if (user.value)
         user.value.theme = saved.theme;
-    }, "Couldn't save theme.");
+    }, "Couldn’t save theme.");
   }
 
   function setReduceMotion(next: Preference["reduceMotion"]) {
@@ -120,7 +120,7 @@ export default defineNuxtPlugin(() => {
       });
       if (user.value)
         user.value.reduceMotion = saved.reduceMotion;
-    }, "Couldn't save Reduce motion.");
+    }, "Couldn’t save Reduce motion.");
   }
 
   return {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { retryIn } from "./retry-in";
 
-// The Quota's countdown (#172): until the oldest counted creation turns 24 hours old, rounded up to the minute, worded
+// The Quota's wait (#172): until the oldest counted creation turns 24 hours old, rounded up to the minute, worded
 // once when the message opens.
 const NOW = Date.parse("2026-12-02T10:00:00.000Z");
 const later = (ms: number) => new Date(NOW + ms).toISOString();

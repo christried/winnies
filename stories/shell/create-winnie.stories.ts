@@ -222,8 +222,8 @@ export const NameTooLong: Story = {
 };
 
 export const Quota: Story = {
-  name: "13d Create Winnie, daily quota reached",
-  render: frame("Create Winnie, daily quota reached", atQuota),
+  name: "13d Create Winnie, Quota reached",
+  render: frame("Create Winnie, Quota reached", atQuota),
   async play({ canvasElement }) {
     let dialog = await open(canvasElement);
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);

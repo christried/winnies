@@ -5,7 +5,7 @@ import { createWinnieForm } from "~/utils/create-winnie-form";
 
 /**
  * The Create Winnie form wired to the product (#398): POSTs `/api/winnies`, selects the new Winnie, says so in a toast,
- * and words the Quota's countdown by the surface clock. The modal's container and the welcome (#399) each call it once
+ * and words the Quota's wait by the surface clock. The modal's container and the welcome (#399) each call it once
  * in their setup and hand its state to the presentational parts (`WinnieNameField`, `WinnieQuotaNotice`).
  * @param onCreated what the caller does after the store has the new Winnie, e.g. close the modal
  * @returns the form's state and actions

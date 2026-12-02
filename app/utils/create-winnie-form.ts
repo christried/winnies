@@ -18,7 +18,7 @@ export interface CreateWinnieFormDeps<T> {
   create: (name: string) => Promise<T>;
   /** After the server created it. */
   onCreated: (created: T) => void;
-  /** The surface clock's reading, for the Quota's countdown. */
+  /** The surface clock's reading, for the Quota's wait. */
   now: () => number;
   /** The sentence for any other failure; the product's is `apiErrorMessage`. */
   failureMessage: (thrown: unknown) => string;

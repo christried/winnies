@@ -89,7 +89,7 @@ describe("createWinnieForm", () => {
     expect(f.error.value).toBeUndefined();
   });
 
-  it("replaces the form with the Quota, its countdown worded once from retryAt", async () => {
+  it("replaces the form with the Quota, its wait worded once from retryAt", async () => {
     const retryAt = new Date(NOW + (3 * 60 + 11) * 60_000 + 20_000).toISOString();
     const { f, onCreated } = form(async () => {
       throw fetchError(429, {

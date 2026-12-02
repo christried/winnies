@@ -155,7 +155,7 @@ export const NameTooLong: Story = {
 };
 
 export const Quota: Story = {
-  name: "02 Welcome, daily quota reached",
+  name: "02 Welcome, Quota reached",
   render: frame(atQuota),
   async play({ canvasElement }) {
     const card = cardOf(canvasElement);

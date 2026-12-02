@@ -4,7 +4,7 @@
 import { fakeFetchError } from "../../tests/support/fetch-error";
 import { CURRENT_WINNIE } from "./shell-fixtures";
 
-/** The clock the Quota's countdown is worded by. */
+/** The clock the Quota's wait is worded by. */
 export const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 
 /** A row as `/api/winnies` answers it, with only what the form reads. */
@@ -35,7 +35,7 @@ export function hanging(): Promise<CreatedRow> {
 
 /**
  * The Winnie Quota refuses, as `/api/winnies` does at its tenth creation in 24 hours: the oldest one frees up in
- * 3 h 11 min 20 s, which the countdown rounds up to 3 h 12 min.
+ * 3 h 11 min 20 s, which the wording rounds up to 3 h 12 min.
  * @returns never; it throws what `$fetch` throws
  */
 export async function atQuota(): Promise<CreatedRow> {
