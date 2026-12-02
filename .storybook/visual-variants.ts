@@ -89,7 +89,7 @@ export const UNSHOT_STORIES: readonly string[] = [
   "ui-icon-button--focus",
   "ui-menu--open-narrow",
   "ui-menu--fallback-narrow",
-  // #396: both end with the menu closed, so their picture is the nav's; their plays are what they are for.
+  // #396: all three end with the popover closed, so their picture adds nothing; their plays are what they are for.
   "shell-share-menu--copy",
   "shell-share-menu--clipboard-blocked",
   "ui-popover--close-on-focus-out",
