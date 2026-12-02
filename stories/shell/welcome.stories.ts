@@ -6,14 +6,15 @@ import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import WelcomeCard from "../../app/components/welcome-card.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
+import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 
 // The welcome, frame 02 (#399): an Owner with no Winnies, the nav's no-winnies form, the welcome card and the footer, as
 // `app/pages/index.vue` lays them out. The card's form is the product's (`createWinnieForm`, the same as Create
-// Winnie's); its request is a fixture. Winniebert is left out until R3b (docs/design-deviations.md).
+// Winnie's); its request is a fixture. Winniebert stands above the title, Ready, as in the handoff.
 
 /**
  * The Workspace with no Winnies: the card holds the product's form, with a fixture for its request.
@@ -36,7 +37,7 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
       });
     },
   });
-  return () => () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
+  return () => () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
       h("header", [
         h(AppNav, {
@@ -51,7 +52,7 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
       ]),
       h(AppFooter, { version: VERSION }),
     ]),
-  ]);
+  ]));
 }
 
 const meta = {
@@ -77,6 +78,16 @@ export const Default: Story = {
     expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(TITLE);
     const card = cardOf(canvasElement);
     expect(within(card).getByText(BODY)).toBeVisible();
+
+    // Winniebert, Ready and 180 wide, above the title. He is decorative, so the card keeps its name.
+    const [winniebert, ...others] = winniebertsIn(canvasElement);
+    expect(others).toHaveLength(0);
+    expect(winniebert).toHaveAttribute("data-mood", "ready");
+    expect(winniebert).toHaveAttribute("aria-hidden", "true");
+    expect(winniebert!.querySelector("[data-winniebert-band]")).toBeNull();
+    expect(innerOf(winniebert!).offsetWidth).toBe(180);
+    expect(card.contains(winniebert!)).toBe(true);
+    expect(winniebert!.compareDocumentPosition(canvas.getByRole("heading", { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(card.textContent).not.toMatch(/up to 50|Overlay/);
 
     // The three steps, in order.
@@ -104,7 +115,7 @@ export const Default: Story = {
     await userEvent.clear(field);
 
     await parkPointer();
-    await finish(canvasElement);
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -129,7 +140,7 @@ export const NameRequired: Story = {
     await userEvent.click(createOf(card));
     await within(card).findByRole("alert");
     await parkPointer();
-    await finish(canvasElement);
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -150,7 +161,7 @@ export const NameTooLong: Story = {
     expect(await within(card).findByRole("alert")).toHaveTextContent("Keep it to 30 characters. This one has 39.");
 
     await parkPointer();
-    await finish(canvasElement);
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -170,6 +181,6 @@ export const Quota: Story = {
     await waitFor(() => expect(card.contains(document.activeElement)).toBe(true));
 
     await parkPointer();
-    await finish(canvasElement);
+    await stillForThePicture(canvasElement);
   },
 };

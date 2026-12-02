@@ -3,8 +3,8 @@ import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 
 // The welcome, frame 02 (#399, copy #187 as amended by #189): the Workspace's body while the Owner has no Winnies. Its
 // field and Create Winnie are Create Winnie's (#398): the same `WinnieNameField` and `WinnieQuotaNotice`, fed by the same
-// `createWinnieForm`. It only draws: the container is `WorkspaceWelcome`. Winniebert is left out until R3b
-// (docs/design-deviations.md).
+// `createWinnieForm`. It only draws: the container is `WorkspaceWelcome`. Winniebert (#410) stands above the title, Ready: the
+// page does not know a Winnie, so his Mood is fixed.
 
 const props = defineProps<{
   /** The Owner's display name. */
@@ -32,6 +32,9 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
     aria-labelledby="welcome-title"
     class="relative flex flex-col items-center gap-[18px] rounded-(--card-radius) bg-surface px-6 pt-[52px] pb-12 text-center shadow-raised-lg sm:px-10"
   >
+    <div class="relative mb-2">
+      <UiWinniebert mood="ready" />
+    </div>
     <h1
       id="welcome-title"
       class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"

@@ -13,7 +13,8 @@ import { winniebertLook } from "~/utils/winniebert";
 // Motion, all of it the engine's and none of it under reduced motion (WinniesWorkspace.dc.html's `data-nini` wrapper
 // breathes and moves, its `data-nbeat` wrapper beats):
 // - A03 breathe on the outer wrapper, or the slower Snooze loop in Snooze.
-// - T07 the Fatigue beat on the inner wrapper at every beat of the surface clock while a Fatigue stage shows.
+// - T07 the Fatigue beat on the inner wrapper at every beat of the surface clock while a Fatigue stage shows, unless
+//   `beat` is false.
 // - T08 the stage change on the inner wrapper when one Fatigue stage follows another.
 // - C01's Cheer: the hop, and the Cheer face for `--dur-cheer`, then the given Mood again (`cheer()`).
 // - C02's double jump and its 50-particle burst (`celebrate()`).
@@ -25,7 +26,9 @@ const props = withDefaults(defineProps<{
   size?: number;
   /** False to leave the headband off a Fatigue stage, as the 500 page's Sweating */
   headband?: boolean;
-}>(), { size: 180, headband: true });
+  /** False to stand still on the clock's beat at a Fatigue stage: the 500 page's, which the prototype gives no beat wrapper */
+  beat?: boolean;
+}>(), { size: 180, headband: true, beat: true });
 
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
@@ -49,9 +52,9 @@ watch(() => props.mood, (next, prev) => {
     m.stageChange(inner.value);
 }, { flush: "post" });
 
-useBeat((beat) => {
-  if (stage.value >= 0)
-    m.beat(inner.value, stage.value as FatigueStage, beat !== "sec");
+useBeat((tick) => {
+  if (props.beat && stage.value >= 0)
+    m.beat(inner.value, stage.value as FatigueStage, tick !== "sec");
 });
 
 // Each Cheer restarts the wait, and only the latest one ends it.
