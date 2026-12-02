@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
+import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
+
+defineEmits<{
+  /** The full add row's "start a new Winnie" (#415): the page opens Create Winnie. */
+  create: [];
+}>();
 
 const winnieStore = useWinnieStore();
 const { challenges, currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
+const clock = useSurfaceClock();
 
 // DRAG & DROP
 
@@ -86,7 +93,11 @@ const form = addChallengeForm<ChallengeRow>({
   },
   onAdded: created => void showAdded(created),
   failed: thrown => toastApiError(thrown),
+  now: () => clock.now.value,
 });
+
+// At 50 the row is locked (#415). The Challenge Quota never locks it ahead: the refusal of an add says so.
+const full = computed(() => totalCount.value >= MAX_CHALLENGES_PER_WINNIE);
 
 // Another Winnie gets an empty row: half-typed text belongs to the Winnie it was typed for.
 watch(() => currentWinnie.value?.id, () => form.reset());
@@ -103,6 +114,8 @@ const showSkeleton = useDelayed(pending);
       v-else
       ref="addRow"
       :form
+      :full
+      @create="$emit('create')"
     />
   </template>
 

@@ -5,12 +5,12 @@ import { h } from "vue";
 import { addRowHarness } from "../support/add-row-harness";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { added } from "../support/run-fixtures";
+import { added, atChallengeQuota } from "../support/run-fixtures";
 import { pageWithoutCaret } from "../support/ui-kit";
 
 // The add row (#414, 03-components.md `add-challenge-row`): each story ends in one of its states, reached the way an
 // Owner reaches it. The form is the product's (`addChallengeForm`); its request is a fixture that records what was sent.
-// The row when full or at the Challenge Quota is #415's.
+// The full row is frame 09's (`limit-reached.stories.ts`); the Challenge Quota's refusal is here (#415).
 
 const meta = {
   title: "Run/Add row",
@@ -179,6 +179,42 @@ export const TooLong: Story = {
     ]);
     expect(spy).not.toHaveBeenCalled();
     await waitFor(() => expect(f.game).toHaveFocus());
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Quota: Story = {
+  name: "Challenge Quota",
+  render: () => {
+    const Row = addRowHarness(atChallengeQuota, { empty: false });
+    return () => pageWithoutCaret("Add row, Challenge Quota", h("div", { style: "box-sizing:border-box;width:100%;max-width:1080px" }, [
+      h(Row),
+    ]));
+  },
+  async play({ canvasElement }) {
+    const f = fieldsOf(canvasElement);
+
+    // The Quota is never shown ahead: the row is open until an add is refused.
+    expect(f.game).not.toHaveAttribute("aria-disabled");
+    await userEvent.type(f.game, "Hades");
+    await userEvent.type(f.spec, "Heat 16 clear{Enter}");
+
+    // The refusal is the row's message, with the wait; what was typed stays, and the row stays enabled.
+    const alert = await within(f.form).findByRole("alert");
+    expect(alert).toHaveTextContent("You can create 200 Challenges per day. Try again in 3 h 12 min.");
+    expect(f.game).toHaveValue("Hades");
+    expect(f.spec).toHaveValue("Heat 16 clear");
+    expect(f.game).toBeEnabled();
+    expect(f.add).toBeEnabled();
+    expect(f.game).not.toHaveAttribute("aria-invalid");
+
+    // An edit takes the message away; trying again brings it back.
+    await userEvent.type(f.spec, "!");
+    expect(within(f.form).queryByRole("alert")).toBeNull();
+    await userEvent.click(f.add);
+    await within(f.form).findByRole("alert");
 
     await parkPointer();
     await finish(canvasElement);
