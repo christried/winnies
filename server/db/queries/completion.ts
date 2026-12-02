@@ -54,13 +54,13 @@ export async function completeIfAllWon(tx: Tx, winnieId: string): Promise<Comple
   const [countingData] = await tx
     .select({
       total: count(),
-      unwon: count(sql`case when ${challenge.status} <> 'won' then 1 end`),
+      open: count(sql`case when ${challenge.status} <> 'won' then 1 end`),
     })
     .from(challenge)
     .where(eq(challenge.winnieId, winnieId));
 
   // A Winnie without Challenges is not Complete
-  const complete = Boolean(countingData && countingData.total > 0 && countingData.unwon === 0);
+  const complete = Boolean(countingData && countingData.total > 0 && countingData.open === 0);
 
   if (complete) {
     await stopEverything(tx, winnieId);
