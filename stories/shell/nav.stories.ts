@@ -75,7 +75,7 @@ export const SignedOut: Story = {
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
     // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
-    expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
     expect(nav.textContent).not.toMatch(/beta/i);
@@ -102,9 +102,9 @@ export const Owner: Story = {
     expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
     expect(within(nav).getByText(`v${VERSION}`)).toBeVisible();
     // The picker, the Share menu's trigger and the theme control.
-    expect(within(nav).getByRole("button", { name: CURRENT_WINNIE.name })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Share" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
 
     const report = within(nav).getByRole("link", { name: "Report an issue" });
     expect(report).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
@@ -129,7 +129,7 @@ export const NoWinnies: Story = {
     // Only the wordmark, Report an issue, the theme control and the avatar (#326).
     expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
     expect(within(nav).getByRole("link", { name: "Report an issue" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
     expect(within(nav).getAllByRole("link")).toHaveLength(2);

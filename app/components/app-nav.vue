@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { ThemePreference } from "~~/shared/constants";
+import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The nav (#394, 03-components.md `site-nav`, the prototype's header): a raised pill with the wordmark on the left and
 // the controls on the right. One component in the three forms of spec #384, and only a drawing: the container
@@ -18,6 +19,12 @@ const props = withDefaults(defineProps<{
   version: string;
   /** The theme preference in force. */
   themePreference: ThemePreference;
+  /** What the system prefers, the theme "Match system" resolves to. */
+  systemTheme?: ResolvedTheme;
+  /** The Preference's Reduce motion, without the device's. */
+  reduceMotion?: boolean;
+  /** The device asks for reduced motion. */
+  deviceReducesMotion?: boolean;
   /** The signed-in Owner; the two Owner forms need one. */
   user?: NavUser | null;
   /** The Owner's Winnies, for the picker. */
@@ -29,6 +36,9 @@ const props = withDefaults(defineProps<{
   /** A sign-in is under way. */
   signingIn?: boolean;
 }>(), {
+  systemTheme: "light",
+  reduceMotion: false,
+  deviceReducesMotion: false,
   user: null,
   winnies: () => [],
   currentWinnie: null,
@@ -43,6 +53,8 @@ defineEmits<{
   create: [];
   /** The theme control chose a preference. */
   theme: [preference: ThemePreference];
+  /** Reduce motion was flipped. */
+  motion: [reduceMotion: boolean];
   /** Sign in with Discord was pressed. */
   signIn: [];
   /** Sign out was chosen. */
@@ -54,6 +66,18 @@ const owner = computed(() => props.form === "owner");
 const accountUser = computed(() => props.form === "signed-out"
   ? null
   : props.user);
+
+const themeController = useTemplateRef("themeController");
+
+/** Closes the nav's popovers that stay open on their own: the container calls it on a page change. */
+function closePopovers() {
+  themeController.value?.close();
+}
+
+defineExpose({
+  /** Closes the theme popover; the focus stays where it is. */
+  closePopovers,
+});
 </script>
 
 <template>
@@ -69,6 +93,7 @@ const accountUser = computed(() => props.form === "signed-out"
       :winnies="[...winnies]"
       class="ms-1.5"
       @update:current-winnie="winnie => $emit('select', winnie)"
+      @create="$emit('create')"
     />
 
     <div class="min-w-2 flex-1" />
@@ -95,7 +120,15 @@ const accountUser = computed(() => props.form === "signed-out"
 
     <ShareMenu v-if="owner && currentWinnie && shareUrl" :share-url="shareUrl" />
 
-    <ThemeController :preference="themePreference" @change="preference => $emit('theme', preference)" />
+    <ThemeController
+      ref="themeController"
+      :preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      @change="preference => $emit('theme', preference)"
+      @motion="value => $emit('motion', value)"
+    />
 
     <AccountControl
       :user="accountUser"

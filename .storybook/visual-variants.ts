@@ -93,6 +93,11 @@ export const UNSHOT_STORIES: readonly string[] = [
   "shell-share-menu--copy",
   "shell-share-menu--clipboard-blocked",
   "ui-popover--close-on-focus-out",
+  // #397: these end with the popover closed, so their picture is the nav's; their plays are what they are for.
+  "shell-theme-popover--wipe",
+  "shell-theme-popover--reduce-motion",
+  "shell-theme-popover--closing",
+  "shell-theme-popover--signed-out",
 ];
 
 /** Whether a story rendered in this variant is also compared with a baseline. */

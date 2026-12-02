@@ -1,48 +1,23 @@
 <script setup lang="ts">
-import type { FetchError } from "ofetch";
-import { useForm } from "vee-validate";
-import z from "zod";
-import { winnieNameSchema } from "~~/shared/schemas/winnie";
-import { useWinnieStore } from "~/stores/winnies";
+// The container of Create Winnie (#398): the form wired to the product (`useCreateWinnie`), drawn by `CreateWinnieModal`.
+// The nav opens it through `open()`; it closes itself once the Winnie is created and selected.
 
 const emit = defineEmits<{
-  /** Emitted once the server has created the Winnie. */
+  /** Emitted once the server has created the Winnie and it is the current one. */
   created: [];
 }>();
 
-const winnieStore = useWinnieStore();
 const modal = useTemplateRef("modal");
-const formError = ref("");
 
-const { handleSubmit, errors, setErrors, isSubmitting, defineField, resetForm } = useForm({
-  validationSchema: zodSchema(z.object({ name: winnieNameSchema })),
+const form = useCreateWinnie(() => {
+  modal.value?.close();
+  emit("created");
 });
-
-const [name, nameAttrs] = defineField("name");
-
-const onSubmit = handleSubmit(async (values) => {
-  formError.value = "";
-
-  try {
-    const winnie = await $fetch("/api/winnies", { method: "POST", body: values });
-
-    winnieStore.addWinnie(winnie);
-    emit("created");
-  }
-  catch (error) {
-    const fetchError = error as FetchError;
-
-    if (fetchError.data?.data?.fieldErrors)
-      setErrors(fetchError.data.data.fieldErrors);
-    else
-      formError.value = apiErrorMessage(fetchError);
-  }
-});
+const { name, error, refusals, formError, pending, quota } = form;
 
 defineExpose({
   open: () => {
-    resetForm();
-    formError.value = "";
+    form.reset();
     modal.value?.open();
   },
   close: () => modal.value?.close(),
@@ -50,28 +25,15 @@ defineExpose({
 </script>
 
 <template>
-  <UiModal
+  <WinnieCreateWinnieModal
     ref="modal"
-    title="Create a new Winnie"
-    action-label="Create"
-    busy-label="Creating…"
-    :pending="isSubmitting"
-    @action="onSubmit"
-  >
-    <form class="flex flex-col gap-2" @submit="onSubmit">
-      <UiTextInput
-        v-model="name"
-        v-bind="nameAttrs"
-        autofocus
-        :readonly="isSubmitting"
-        label="Winnie name"
-        hide-label
-        placeholder="e.g. Kitty vs. the world"
-        :error="errors.name"
-      />
-      <UiFieldMessage v-if="formError" variant="error">
-        {{ formError }}
-      </UiFieldMessage>
-    </form>
-  </UiModal>
+    :name="name"
+    :error="error"
+    :refusals="refusals"
+    :form-error="formError"
+    :pending="pending"
+    :quota="quota"
+    @update:name="form.input"
+    @submit="form.submit"
+  />
 </template>

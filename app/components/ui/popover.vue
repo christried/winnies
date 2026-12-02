@@ -218,10 +218,13 @@ function removeListeners() {
   document.removeEventListener("pointerdown", onPointerdown);
 }
 
-// What the caller binds onto its trigger (`v-bind="trigger"`).
+// What the caller binds onto its trigger (`v-bind="trigger"`). A `group` panel has no `aria-haspopup` value of its own
+// ("true" would mean a menu): its trigger is a disclosure, `aria-expanded` and `aria-controls` only.
 const trigger = computed(() => ({
   "id": triggerId,
-  "aria-haspopup": "dialog",
+  "aria-haspopup": props.role === "dialog"
+    ? "dialog"
+    : undefined,
   "aria-expanded": shown.value
     ? "true"
     : "false",

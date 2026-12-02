@@ -167,6 +167,11 @@ defineExpose({
    * @returns nothing
    */
   select: () => input.value?.select(),
+  /**
+   * Shakes the well once more (R33), for a refusal whose message is the one already shown: a new message shakes by itself.
+   * @returns nothing
+   */
+  shake: () => m.shake(input.value),
 });
 </script>
 

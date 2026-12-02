@@ -3,6 +3,7 @@ import { MOTION_COOKIE, THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { openingTag } from "./support/served-html";
+import { pickTheme } from "./support/theme-popover";
 
 // The Preference rule (#391; #326, decisions 1 and 3). Signed in, the account decides theme and Reduce motion and
 // the cookies only mirror it; signed out, the cookies decide. Today's Complete celebration, on the Workspace and
@@ -47,13 +48,12 @@ test("a choice made signed out holds between visits, is replaced by the account'
   const sharedView = `/shared/${winnie.shareSlug}`;
   await saveToAccount(ownerPage, { theme: "light", reduceMotion: false });
 
-  // Signed out: the theme chosen with today's control, Reduce motion by its cookie (its switch is a later ticket).
+  // Signed out: the theme chosen in the popover, Reduce motion by its cookie (the device-free switch is covered in theme.spec.ts).
   await context.addCookies([
     { name: MOTION_COOKIE, value: "true", url: baseURL! },
   ]);
   await visit(page, sharedView);
-  await page.getByRole("button", { name: "Theme: System. Change theme" }).click();
-  await page.getByRole("button", { name: "Theme: Light. Change theme" }).click();
+  await pickTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   // The next visit, still signed out
