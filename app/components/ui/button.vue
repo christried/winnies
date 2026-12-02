@@ -1,6 +1,7 @@
 <!-- app/components/ui/button.vue -->
 <script setup lang="ts">
 import type { MaterialIconName } from "~/utils/material-icons";
+import { CLAY_LIP, CLAY_LIVELY, clayCursor } from "~/utils/clay";
 
 const props = withDefaults(defineProps<{
   /** The colour: `primary` for the one action of a surface, `secondary` for the rest, `ghost` for a quiet one such as Cancel. */
@@ -59,30 +60,11 @@ const VARIANT_CLASSES = {
   ghost: "bg-transparent text-text",
 } as const satisfies Record<NonNullable<typeof props.variant>, string>;
 
-const LIP = "[box-shadow:0_var(--btn-lip)_0_-1px_var(--lip),inset_0_4px_6px_var(--color-highlight)]";
-// A disabled button has no lift and a lip of 2px.
-const LIP_DISABLED = "[box-shadow:0_2px_0_-1px_var(--lip)]";
-
-// What hover and press do. They are left off a busy or disabled button, so no selector has to rule those out. R01: the
-// lift is half of `--hover-lift` (Workspace -2px, Showcase -4px and a tilt, Broadcast and reduced motion none, by the
-// token), and the lip grows as far as the button rises. R02: the press collapses the lip, at once. A toggled-on button
-// (`aria-pressed="true"`, #310) holds that press-down look, so it matches where `:active` does and never lifts.
-const LIVELY_CLASSES = {
-  clay: "hovering:[&:not(:is(:active,.is-active,[aria-pressed=true]))]:[translate:0_calc(var(--hover-lift)/2)] "
-    + "hovering:[&:not(:is(:active,.is-active,[aria-pressed=true]))]:[box-shadow:0_calc(var(--btn-lip)-var(--hover-lift)/2)_0_-1px_var(--lip),inset_0_4px_6px_var(--color-highlight)] "
-    + "showcase:hovering:[&:not(:is(:active,.is-active,[aria-pressed=true]))]:-rotate-1 "
-    + "[&:is(:active,.is-active,[aria-pressed=true])]:[translate:0_calc(var(--btn-lip)-1px)] "
-    + "[&:is(:active,.is-active,[aria-pressed=true])]:[box-shadow:0_1px_0_-1px_var(--lip)] "
-    + "[&:is(:active,.is-active,[aria-pressed=true])]:[transition-duration:var(--dur-instant)]",
-  ghost: "hovering:[&:not(:is(:active,.is-active,[aria-pressed=true]))]:bg-[color-mix(in_oklab,var(--color-text)_9%,transparent)] "
-    + "[&:is(:active,.is-active,[aria-pressed=true])]:bg-[color-mix(in_oklab,var(--color-text)_14%,transparent)] "
-    + "[&:is(:active,.is-active,[aria-pressed=true])]:shadow-well",
-} as const;
-
-// A disabled button is dimmed, and says so with its cursor as a busy one does with its own.
-const DISABLED_CLASSES = "cursor-not-allowed opacity-45";
-const BUSY_CLASSES = "cursor-progress";
-const IDLE_CLASSES = "cursor-pointer";
+// The lip, the lift, the press and the cursors are the clay every pressable control shares: `utils/clay.ts`. A ghost
+// button has no lip and no lift; its hover and press change the colour instead.
+const GHOST_LIVELY = "hovering:[&:not(:is(:active,.is-active,[aria-pressed=true]))]:bg-[color-mix(in_oklab,var(--color-text)_9%,transparent)] "
+  + "[&:is(:active,.is-active,[aria-pressed=true])]:bg-[color-mix(in_oklab,var(--color-text)_14%,transparent)] "
+  + "[&:is(:active,.is-active,[aria-pressed=true])]:shadow-well";
 
 const SIZE_CLASSES = {
   sm: "h-(--btn-h-sm) px-4 text-sm [--btn-lip:4px]",
@@ -121,18 +103,14 @@ const hasLeading = computed(() => !props.iconOnly && (props.busy || !!props.icon
 
 // A busy or disabled link is not clickable, and a busy button is not `disabled`, so it keeps its focus.
 const inert = computed(() => props.busy || props.disabled);
-const cursor = computed(() => props.disabled
-  ? DISABLED_CLASSES
-  : props.busy
-    ? BUSY_CLASSES
-    : IDLE_CLASSES);
+const cursor = computed(() => clayCursor(props.disabled, props.busy));
 const clay = computed(() => props.variant !== "ghost");
 // What hover and press do, for a button that is neither busy nor disabled.
 const lively = computed(() => inert.value
   ? ""
-  : LIVELY_CLASSES[clay.value
-    ? "clay"
-    : "ghost"]);
+  : clay.value
+    ? CLAY_LIVELY.glossy
+    : GHOST_LIVELY);
 
 /**
  * A press. A busy or disabled button swallows it, and `preventDefault` is what stops a busy submit button from
@@ -162,7 +140,7 @@ function onClick(event: MouseEvent) {
     class="relative inline-flex flex-none appearance-none items-center justify-center gap-2 rounded-pill border-0 [font-family:var(--btn-font)] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap no-underline [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
     :class="[
       VARIANT_CLASSES[variant],
-      clay ? (disabled ? LIP_DISABLED : LIP) : '',
+      clay ? (disabled ? CLAY_LIP.disabled : CLAY_LIP.glossy) : '',
       lively,
       iconOnly ? ICON_ONLY_CLASSES[size] : SIZE_CLASSES[size],
       hasLeading ? LEADING_CLASSES[size] : '',
