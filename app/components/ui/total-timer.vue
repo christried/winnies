@@ -50,7 +50,7 @@ watch(text, (next) => {
 async function onBeat() {
   const changed = changedTimerSlots(drawn, text.value);
   const beat = timerTickBeat(changed);
-  if (!beat || props.state !== "running" || clock.hidden.value)
+  if (!beat || props.state !== "running")
     return;
   await nextTick();
   const el = root.value;
@@ -66,13 +66,10 @@ async function onBeat() {
     : el);
 }
 
-let unsubscribe: (() => void) | null = null;
-onMounted(() => {
-  unsubscribe = clock.onBeat(() => {
-    void onBeat();
-  });
+// `useBeat` hears no beat in a hidden tab, so the digits there move without a hop.
+useBeat(() => {
+  void onBeat();
 });
-onBeforeUnmount(() => unsubscribe?.());
 
 // By state, the ink of the digits; colours snap, so nothing here transitions.
 const ink = computed(() => ({

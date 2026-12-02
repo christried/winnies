@@ -2,6 +2,7 @@ import type { AnimateCall } from "../../tests/support/fake-motion";
 import type { ClockBeat, ClockSource, SurfaceClock } from "./use-surface-clock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref, watch } from "vue";
+import { fakeVisibility } from "../../tests/support/fake-clock";
 import { fakeElement, fakeEnv, fakeLayer, WORKSPACE } from "../../tests/support/fake-motion";
 import { render } from "../../tests/support/ssr-render";
 import { createSurfaceMotion } from "../utils/motion/surface";
@@ -19,26 +20,6 @@ function at(iso: string) {
 }
 
 const ms = (iso: string) => Date.parse(iso);
-
-// A tab whose visibility the test flips.
-function fakeVisibility(hidden = false) {
-  let current = hidden;
-  const subscribers = new Set<() => void>();
-  return {
-    hidden: () => current,
-    subscribe: (cb: () => void) => {
-      subscribers.add(cb);
-      return () => subscribers.delete(cb);
-    },
-    set(value: boolean) {
-      current = value;
-      [...subscribers].forEach(cb => cb());
-    },
-    get subscribers() {
-      return subscribers.size;
-    },
-  };
-}
 
 // A clock on the offset source, and a record of what it reported.
 function setup(init: { source?: ClockSource; hidden?: boolean } = {}) {
