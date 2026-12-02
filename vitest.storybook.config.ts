@@ -18,6 +18,9 @@ export default defineConfig({
       // pre-bundled, and the first story iframe never gets ready.
       tsconfig: ".storybook/tsconfig.json",
       optimizeDeps: {
+        // The scan does not find zod behind `shared/schemas` (the add row's Target check, #414): found mid-run, it is
+        // optimized late and Vite reloads every story iframe, which then never gets ready.
+        include: ["zod"],
         rolldownOptions: {
           tsconfig: path.resolve(".storybook/tsconfig.json"),
         },
