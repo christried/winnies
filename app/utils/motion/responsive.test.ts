@@ -1219,4 +1219,37 @@ describe("themeWipe", () => {
     h.log[1]?.animation.finish();
     expect(layer.children).toHaveLength(0);
   });
+
+  it("a wipe cancelled mid-way still swaps once and takes its disc away", () => {
+    const h = motionHarness();
+    const layer = h.layer;
+    const swap = vi.fn();
+    h.m.themeWipe(layer, 300, 100, "red", swap);
+    h.log[0]?.animation.cancel();
+    expect(swap).toHaveBeenCalledOnce();
+    expect(layer.children).toHaveLength(0);
+    layer.flushFrames();
+    expect(h.log).toHaveLength(1);
+  });
+
+  it("a fade cancelled after the swap takes the disc away and does not swap again", () => {
+    const h = motionHarness();
+    const layer = h.layer;
+    const swap = vi.fn();
+    h.m.themeWipe(layer, 300, 100, "red", swap);
+    h.log[0]?.animation.finish();
+    layer.flushFrames();
+    h.log[1]?.animation.cancel();
+    expect(swap).toHaveBeenCalledOnce();
+    expect(layer.children).toHaveLength(0);
+  });
+
+  it("a finished grow that is cancelled later does not swap again", () => {
+    const h = motionHarness();
+    const swap = vi.fn();
+    h.m.themeWipe(h.layer, 300, 100, "red", swap);
+    h.log[0]?.animation.finish();
+    h.log[0]?.animation.cancel();
+    expect(swap).toHaveBeenCalledOnce();
+  });
 });

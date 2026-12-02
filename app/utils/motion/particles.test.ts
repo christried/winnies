@@ -309,6 +309,14 @@ describe("burst", () => {
     h.log[2]?.animation.finish();
     expect(h.layer.children).toHaveLength(0);
   });
+
+  it("a cancelled particle leaves the layer too", () => {
+    const h = motionHarness();
+    h.m.burst("resp", source(h), { n: 2 });
+    h.log[0]?.animation.cancel();
+    h.log[1]?.animation.finish();
+    expect(h.layer.children).toHaveLength(0);
+  });
 });
 
 describe("rain", () => {
@@ -366,6 +374,13 @@ describe("rain", () => {
     const h = motionHarness();
     h.m.rain("cel", { n: 2 });
     h.log.forEach(c => c.animation.finish());
+    expect(h.layer.children).toHaveLength(0);
+  });
+
+  it("a cancelled piece leaves the layer too", () => {
+    const h = motionHarness();
+    h.m.rain("cel", { n: 2 });
+    h.log.forEach(c => c.animation.cancel());
     expect(h.layer.children).toHaveLength(0);
   });
 });

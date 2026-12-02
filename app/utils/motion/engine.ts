@@ -180,6 +180,23 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     const er = el.getBoundingClientRect();
     return { L, x: (er.left + er.width * ox - lr.left) / sc, y: (er.top + er.height * oy - lr.top) / sc };
   }
+  // A one-shot that leaves something behind (a particle, the wipe's disc, a half-swapped theme) settles whether it
+  // finishes or is cancelled (review of R1): the engine's own `quiet` and a caller's `getAnimations().cancel()` cancel it,
+  // and a cancelled animation never fires `onfinish`.
+  /**
+   * Runs `done` once, when the animation finishes or is cancelled.
+   * @param a the animation
+   * @param done what settles it
+   */
+  function settle(a: Animation, done: () => void) {
+    let settled = false;
+    a.onfinish = a.oncancel = () => {
+      if (settled)
+        return;
+      settled = true;
+      done();
+    };
+  }
   function spawn(L: HTMLElement, x: number, y: number, shape: ParticleShape, col: string, sz: number) {
     const p = L.ownerDocument.createElement("div");
     Object.assign(p.style, {
@@ -236,11 +253,11 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       const dx = Math.cos(ang) * dist;
       const dy = Math.sin(ang) * dist;
       const r = (Math.random() - 0.5) * (opt.spin ?? 240);
-      p.animate([
+      settle(p.animate([
         { transform: "translate(-50%,-50%) scale(.2) rotate(0deg)", opacity: 1 },
         { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${r}deg)`, opacity: 1, offset: 0.55 },
         { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + (opt.gravity ?? 80)}px)) scale(.7) rotate(${r * 1.4}deg)`, opacity: 0 },
-      ], { duration: (opt.dur || tk().D.burst) * (0.75 + Math.random() * 0.5), easing: tk().E.out, delay: Math.random() * (opt.stagger || 60) }).onfinish = () => p.remove();
+      ], { duration: (opt.dur || tk().D.burst) * (0.75 + Math.random() * 0.5), easing: tk().E.out, delay: Math.random() * (opt.stagger || 60) }), () => p.remove());
     }
   };
   m.rain = (tier, opt: RainOptions = {}) => {
@@ -258,11 +275,11 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       const p = spawn(L, x, -40, cycle(SHAPES, i), cycle(CONF, i), sz);
       const sway = (Math.random() - 0.5) * 160;
       const r = (Math.random() - 0.5) * 720;
-      p.animate([
+      settle(p.animate([
         { transform: "translate(-50%,0) rotate(0deg)", opacity: 1 },
         { transform: `translate(calc(-50% + ${sway}px), ${H * 0.55}px) rotate(${r * 0.5}deg)`, opacity: 1, offset: 0.6 },
         { transform: `translate(calc(-50% + ${-sway * 0.4}px), ${H + 60}px) rotate(${r}deg)`, opacity: 0.2 },
-      ], { duration: (opt.dur || tk().D.celebrate * 1.4) * (0.7 + Math.random() * 0.6), easing: "cubic-bezier(.3,.2,.6,1)", delay: Math.random() * (opt.spread || 900) }).onfinish = () => p.remove();
+      ], { duration: (opt.dur || tk().D.celebrate * 1.4) * (0.7 + Math.random() * 0.6), easing: "cubic-bezier(.3,.2,.6,1)", delay: Math.random() * (opt.spread || 900) }), () => p.remove());
     }
   };
 
@@ -841,17 +858,29 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       transform: "scale(0)",
     });
     layer.appendChild(c);
-    c.animate([
+    const grow = c.animate([
       { transform: "scale(0)" },
       { transform: "scale(1)" },
-    ], { duration: tk().D.theme, easing: tk().E["in-out"], fill: "forwards" }).onfinish = () => {
+    ], { duration: tk().D.theme, easing: tk().E["in-out"], fill: "forwards" });
+    // Finished, the disc covers the page: swap, then fade it out. Cancelled (reduce, another wipe's `quiet`), the page
+    // still takes the chosen theme and the disc goes at once, so no half-applied theme is left.
+    let swapped = false;
+    grow.onfinish = () => {
+      swapped = true;
       swap();
       view.requestAnimationFrame(() => {
-        c.animate([
+        settle(c.animate([
           { opacity: 1 },
           { opacity: 0 },
-        ], { duration: tk().D.base, easing: tk().E.out, fill: "forwards" }).onfinish = () => c.remove();
+        ], { duration: tk().D.base, easing: tk().E.out, fill: "forwards" }), () => c.remove());
       });
+    };
+    // A grow cancelled after it finished (it holds its end with `fill: forwards`) has swapped already.
+    grow.oncancel = () => {
+      if (!swapped)
+        swap();
+      swapped = true;
+      c.remove();
     };
   };
 
