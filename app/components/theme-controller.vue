@@ -2,6 +2,18 @@
 import type { ThemePreference } from "~~/shared/constants";
 import type { MaterialIconName } from "~/utils/material-icons";
 
+// Today's theme button, moved into the nav as it is (#394); #397 replaces it with the theme popover. It only draws and
+// reports: its caller holds `usePreference()`, so a story renders it without the Nuxt app.
+const props = defineProps<{
+  /** The preference in force. */
+  preference: ThemePreference;
+}>();
+
+const emit = defineEmits<{
+  /** The next preference was chosen. */
+  change: [preference: ThemePreference];
+}>();
+
 /** How one preference is presented. */
 interface ThemeOption {
   /** Tooltip, accessible name and screen-reader announcement */
@@ -16,19 +28,17 @@ const OPTIONS: Record<ThemePreference, ThemeOption> = {
   dark: { label: "Dark", icon: "dark_mode" },
 };
 
-const { theme: preference, setTheme } = usePreference();
-
 // Filled only after a click, so nothing is announced on page load
 const announcement = ref("");
 
 /**
  * Advances to the next preference: system → light → dark → system.
  */
-async function cycle() {
-  const next = nextThemePreference(preference.value);
+function cycle() {
+  const next = nextThemePreference(props.preference);
 
   announcement.value = `${OPTIONS[next].label} theme`;
-  await setTheme(next);
+  emit("change", next);
 }
 </script>
 
