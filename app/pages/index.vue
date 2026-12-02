@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useWinnieStore } from "~/stores/winnies";
+
 useCompletion();
 useRefreshOnReturn();
 
@@ -6,16 +8,45 @@ useRefreshOnReturn();
 // The server knows the user, so the served HTML already carries the right one.
 const user = useCurrentUser();
 useDialect(user.value ? null : "showcase");
+
+// A failed load of the Owner's Winnies is not "no Winnies" (#185, #402): the body shows the 500, and Try again
+// loads again, back onto the Winnie the selection cookie still names.
+const winnieStore = useWinnieStore();
+const { loadState } = storeToRefs(winnieStore);
+const route = useRoute();
+const retrying = ref(false);
+
+/** Try again: fetches the Owner's Winnies again. */
+async function retry() {
+  retrying.value = true;
+  try {
+    await winnieStore.init();
+  }
+  finally {
+    retrying.value = false;
+  }
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
     <AppHeader />
 
-    <WinnieCard />
+    <main v-if="loadState === 'failed'">
+      <ErrorState
+        kind="server"
+        :path="route.path"
+        :retrying
+        @retry="retry()"
+      />
+    </main>
 
-    <WinnieCompleteBanner />
+    <template v-else>
+      <WinnieCard />
 
-    <ChallengeList />
+      <WinnieCompleteBanner />
+
+      <ChallengeList />
+    </template>
   </div>
 </template>
