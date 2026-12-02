@@ -53,13 +53,13 @@ async function onDragend() {
   <ul
     v-show="totalCount > 0"
     ref="parent"
+    class="flex flex-col gap-(--row-gap)"
   >
     <li
       v-for="challenge in items"
       :key="challenge.id"
-      class="border-b transition-all duration-150 last:border-0"
     >
-      <ChallengeRow :challenge="challenge" />
+      <WorkspaceChallengeRow :challenge="challenge" />
     </li>
   </ul>
 </template>

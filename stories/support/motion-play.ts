@@ -174,6 +174,18 @@ export const isLoop = (a: Animation): boolean => a.effect?.getComputedTiming().i
 export const isRunningLoop = (a: Animation): boolean => isLoop(a) && a.playState === "running";
 
 /**
+ * Cancels every loop on an element and below it, for a picture: a loop never ends, so a shot would catch it at a
+ * different frame each run. Cancelled, each element stands as the server and reduced motion draw it (a running ring at
+ * half opacity, a sticker at its tilt, a face's accents where the static layer has them).
+ *
+ * @param root the story's canvas
+ */
+export function stillLoops(root: Element): void {
+  for (const a of root.getAnimations({ subtree: true }).filter(isLoop))
+    a.cancel();
+}
+
+/**
  * The loops running on an element and below it, or in the whole document: infinite, running now, and still running two
  * frames later. `v-loop`'s host pauses a loop when an observer reports its frame off-screen, and the report comes after a
  * frame, so a read taken in the frame the loop was made passes on a loop that is about to be paused (#355). The same

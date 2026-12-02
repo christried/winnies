@@ -29,7 +29,7 @@ test("a Winnie's Workspace shows its toast in the bottom right, and Dismiss remo
   // The stack is the live region and is in the page before the first toast, so the card that comes is announced.
   await expect(ownerPage.getByRole("region", { name: "Notifications" })).toHaveAttribute("aria-live", "polite");
 
-  await ownerPage.getByRole("button", { name: "Challenge actions" }).click();
+  await ownerPage.getByRole("button", { name: "More options for Speedrun" }).click();
   await ownerPage.getByText("Reset timer", { exact: true }).click();
 
   const toast = ownerPage.getByRole("status").filter({ hasText: "Timer reset" });
