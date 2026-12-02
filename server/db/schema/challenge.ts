@@ -27,6 +27,8 @@ export const challenge = pgTable("challenge", {
   // Timer
   accumulatedSeconds: integer().notNull().default(0),
   runningSince: timestamp({ withTimezone: true }),
+  // Pause memory: the Timer ran when Pause Winnie stopped it, so Start Winnie resumes it (#180)
+  resumeOnStart: boolean().notNull().default(false),
 
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => sql`now()`),
@@ -62,6 +64,7 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     count: true,
     accumulatedSeconds: true,
     runningSince: true,
+    resumeOnStart: true,
     createdAt: true,
     updatedAt: true,
   });
