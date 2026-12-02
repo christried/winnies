@@ -21,10 +21,9 @@ export const timerActionSchema = z.object({
 });
 
 export const updateChallengeSchema = insertChallengeSchema
-  // Changing the target re-clamps count and re-derives status, so it is a
-  // counter operation with its own query, not part of an edit.
-  .omit({ target: true })
   .extend({
+    // null is an empty Target: no Counter, stored as 0. Left out, the Target stays as it is.
+    target: targetSchema.nullable(),
     pinned: z.boolean(),
     status: z.enum(CHALLENGE_STATUSES),
   })

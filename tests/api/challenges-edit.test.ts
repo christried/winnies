@@ -1,8 +1,31 @@
-import type { ChallengeRow } from "../support/rows";
+import type { SignedInOwner } from "../support/owner";
+import type { ChallengeRow, CompletionResult } from "../support/rows";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, patchChallenge, readChallenges } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, findChallenge, ISO, patchChallenge, readChallenges, readWinnie, winnieWith } from "./helpers";
+
+const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+
+// An accepted edit: the answer, checked against what the Owner then reads on the Winnie.
+async function editOk(owner: SignedInOwner, winnieId: string, challengeId: string, body: unknown): Promise<ChallengeRow & Partial<CompletionResult>> {
+  const response = await patchChallenge(owner, challengeId, body);
+  expect(response.status).toBe(200);
+  const answered: ChallengeRow & Partial<CompletionResult> = await response.json();
+  const stored = findChallenge(await readWinnie(owner, winnieId), challengeId);
+  expect(answered).toMatchObject(stored);
+  return answered;
+}
+
+// Puts a Counter at a count, through the Counter's own route.
+async function countTo(owner: SignedInOwner, challengeId: string, count: number): Promise<void> {
+  const response = await api(`/api/challenges/${challengeId}/counter`, {
+    as: owner,
+    method: "PATCH",
+    json: { op: "set", count },
+  });
+  expect(response.status).toBe(200);
+}
 
 describe("editing a Challenge", () => {
   it("an Owner edits a Challenge's game and spec", async () => {
@@ -85,11 +108,6 @@ describe("editing a Challenge", () => {
     expect(empty.status).toBe(422);
     expect(await empty.text()).toContain("Nothing to update");
 
-    // The Target is not editable here; it is a Counter operation.
-    const target = await patchChallenge(owner, challenge.id, { target: 3 });
-    expect(target.status).toBe(422);
-    expect(await target.text()).toContain("Nothing to update");
-
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ target: 5 });
   });
 
@@ -113,6 +131,248 @@ describe("editing a Challenge", () => {
 
     expect(edited.status).toBe(200);
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ status: "won", game: "Hollow Knight", pinned: false });
+  });
+});
+
+describe("editing a Challenge in one write", () => {
+  it("an edit of the game, of the Win Condition or of the Target alone leaves the other two", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
+
+    expect(await editOk(owner, winnieId, challenge.id, { game: "Celeste" }))
+      .toMatchObject({
+        game: "Celeste",
+        spec: "no hits",
+        target: 5,
+        count: 0,
+        status: "todo",
+      });
+    expect(await editOk(owner, winnieId, challenge.id, { spec: "all strawberries" }))
+      .toMatchObject({
+        game: "Celeste",
+        spec: "all strawberries",
+        target: 5,
+        count: 0,
+        status: "todo",
+      });
+    expect(await editOk(owner, winnieId, challenge.id, { target: 8 }))
+      .toMatchObject({
+        game: "Celeste",
+        spec: "all strawberries",
+        target: 8,
+        count: 0,
+        status: "todo",
+      });
+  });
+
+  it("an edit of all three stores all three", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
+    await countTo(owner, challenge.id, 2);
+
+    expect(await editOk(owner, winnieId, challenge.id, { game: "Celeste", spec: "all strawberries", target: 8 }))
+      .toMatchObject({
+        game: "Celeste",
+        spec: "all strawberries",
+        target: 8,
+        count: 2,
+        status: "todo",
+      });
+  });
+
+  it("a Target of 1 and of 9999 is accepted, and a Challenge without a Counter gets one at 0", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [challenge] } = await winnieWith(owner, [
+      { game: "Hollow Knight" },
+      { game: "Stays Open" },
+    ]);
+
+    expect(await editOk(owner, winnie.id, challenge.id, { target: 9999 })).toMatchObject({ target: 9999, count: 0, status: "todo" });
+    expect(await editOk(owner, winnie.id, challenge.id, { target: 1 })).toMatchObject({ target: 1, count: 0, status: "todo" });
+  });
+
+  it("a refused game leaves the Win Condition and the Target unchanged", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
+    await countTo(owner, challenge.id, 4);
+
+    await expectValidationError(await patchChallenge(owner, challenge.id, {
+      game: "a".repeat(81),
+      spec: "all strawberries",
+      target: 3,
+    }), "game", "Game is too long");
+    await expectValidationError(await patchChallenge(owner, challenge.id, { game: "", spec: "all strawberries", target: 3 }), "game", "Game is required");
+
+    expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
+      game: "Hollow Knight",
+      spec: "no hits",
+      target: 5,
+      count: 4,
+      status: "todo",
+    });
+  });
+
+  it("a refused Win Condition leaves the game and the Target unchanged", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
+    await countTo(owner, challenge.id, 4);
+
+    await expectValidationError(await patchChallenge(owner, challenge.id, {
+      game: "Celeste",
+      spec: "a".repeat(81),
+      target: 3,
+    }), "spec", "Spec is too long");
+
+    expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
+      game: "Hollow Knight",
+      spec: "no hits",
+      target: 5,
+      count: 4,
+      status: "todo",
+    });
+  });
+
+  it("a refused Target leaves the game and the Win Condition unchanged", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits", target: 5 });
+
+    for (const target of [0, 10_000, -1, 2.5, "3"]) {
+      await expectValidationError(await patchChallenge(owner, challenge.id, {
+        game: "Celeste",
+        spec: "all strawberries",
+        target,
+      }), "target", TARGET_MESSAGE);
+    }
+
+    expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
+      game: "Hollow Knight",
+      spec: "no hits",
+      target: 5,
+      count: 0,
+      status: "todo",
+    });
+  });
+
+  it("a Target lowered to the count, or below it, wins the Challenge", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [toTheCount, belowTheCount] } = await winnieWith(owner, [
+      { game: "To the count", target: 5 },
+      { game: "Below the count", target: 5 },
+      { game: "Stays Open" },
+    ]);
+    await countTo(owner, toTheCount.id, 3);
+    await countTo(owner, belowTheCount.id, 4);
+
+    expect(await editOk(owner, winnie.id, toTheCount.id, { game: "Celeste", target: 3 }))
+      .toMatchObject({
+        game: "Celeste",
+        target: 3,
+        count: 3,
+        status: "won",
+        firstCompletedAt: null,
+        firstCompletedNow: false,
+      });
+    expect(await editOk(owner, winnie.id, belowTheCount.id, { target: 2 }))
+      .toMatchObject({
+        target: 2,
+        count: 2,
+        status: "won",
+        firstCompletedAt: null,
+        firstCompletedNow: false,
+      });
+  });
+
+  it("a Target raised on a Won Challenge un-wins it and keeps its count", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 3 });
+    await countTo(owner, challenge.id, 3);
+    expect((await readChallenges(owner, winnieId))[0]?.status).toBe("won");
+
+    expect(await editOk(owner, winnieId, challenge.id, { spec: "no hits", target: 5 }))
+      .toMatchObject({
+        spec: "no hits",
+        target: 5,
+        count: 3,
+        status: "todo",
+      });
+  });
+
+  it("an empty Target removes the Counter, and un-wins a Challenge its Counter had won", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [open, won] } = await winnieWith(owner, [
+      { game: "Open", target: 5 },
+      { game: "Won", target: 2 },
+    ]);
+    await countTo(owner, open.id, 4);
+    await countTo(owner, won.id, 2);
+
+    expect(await editOk(owner, winnie.id, open.id, { target: null })).toMatchObject({ target: 0, status: "todo" });
+    expect(await editOk(owner, winnie.id, won.id, { target: null })).toMatchObject({ target: 0, status: "todo" });
+  });
+
+  it("an edit that sends the Target a Won Challenge already has leaves it Won", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [byCounter, byToggle] } = await winnieWith(owner, [
+      { game: "Won by its Counter", target: 3 },
+      { game: "Won without a Counter" },
+      { game: "Stays Open" },
+    ]);
+    await countTo(owner, byCounter.id, 3);
+    expect((await patchChallenge(owner, byToggle.id, { status: "won" })).status).toBe(200);
+
+    expect(await editOk(owner, winnie.id, byCounter.id, { game: "Celeste", target: 3 }))
+      .toMatchObject({
+        game: "Celeste",
+        target: 3,
+        count: 3,
+        status: "won",
+      });
+    expect(await editOk(owner, winnie.id, byToggle.id, { game: "Hades", target: null }))
+      .toMatchObject({ game: "Hades", target: 0, status: "won" });
+  });
+
+  it("an edit that wins the last Open Challenge completes the Winnie and sets first completed at once", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [won, last] } = await winnieWith(owner, [
+      { game: "Won already" },
+      { game: "Last Open", target: 5 },
+    ]);
+    expect((await patchChallenge(owner, won.id, { status: "won" })).status).toBe(200);
+    await countTo(owner, last.id, 2);
+    expect((await readWinnie(owner, winnie.id)).firstCompletedAt).toBeNull();
+
+    const winning = await editOk(owner, winnie.id, last.id, { game: "Celeste", spec: "any%", target: 2 });
+    expect(winning).toMatchObject({
+      game: "Celeste",
+      spec: "any%",
+      target: 2,
+      count: 2,
+      status: "won",
+      firstCompletedNow: true,
+    });
+    expect(winning.firstCompletedAt).toMatch(ISO);
+    const completed = await readWinnie(owner, winnie.id);
+    expect(completed.challenges.map(challenge => challenge.status)).toEqual(["won", "won"]);
+    expect(completed.firstCompletedAt).toBe(winning.firstCompletedAt);
+
+    // Raising the Target un-wins and clears nothing; winning by an edit again sets nothing new.
+    expect(await editOk(owner, winnie.id, last.id, { target: 4 })).toMatchObject({ status: "todo", count: 2 });
+    expect((await readWinnie(owner, winnie.id)).firstCompletedAt).toBe(winning.firstCompletedAt);
+
+    expect(await editOk(owner, winnie.id, last.id, { target: 1 }))
+      .toMatchObject({
+        status: "won",
+        count: 1,
+        firstCompletedAt: winning.firstCompletedAt,
+        firstCompletedNow: false,
+      });
+    expect((await readWinnie(owner, winnie.id)).firstCompletedAt).toBe(winning.firstCompletedAt);
   });
 });
 
