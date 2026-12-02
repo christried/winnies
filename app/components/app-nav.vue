@@ -93,6 +93,7 @@ defineExpose({
       :winnies="[...winnies]"
       class="ms-1.5"
       @update:current-winnie="winnie => $emit('select', winnie)"
+      @create="$emit('create')"
     />
 
     <div class="min-w-2 flex-1" />

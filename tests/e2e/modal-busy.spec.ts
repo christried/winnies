@@ -74,11 +74,50 @@ test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus 
   ];
   for (const close of closers) {
     await trigger.click();
-    await expect(dialog.getByRole("heading", { name: "Create a new Winnie" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Create Winnie" })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toBeFocused();
 
     await close();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   }
+});
+
+test("a Winnie being created locks the field and ignores Esc, a scrim click and Cancel, then closes when the request finishes", async ({ ownerPage }) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await ownerPage.route("**/api/winnies", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    await gate;
+    await route.continue();
+  });
+
+  await visit(ownerPage, "/");
+  await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });
+  const field = dialog.getByRole("textbox", { name: "Winnie name" });
+  await field.fill(NAME);
+  await field.press("Enter");
+
+  const busy = dialog.getByRole("button", { name: "Creating…" });
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  await expect(field).toHaveAttribute("readonly", "");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+
+  await ownerPage.keyboard.press("Escape");
+  await ownerPage.keyboard.press("Escape");
+  await ownerPage.mouse.click(5, 5);
+  // A negative cannot be awaited: see the delete's test.
+  await ownerPage.waitForTimeout(600);
+  await expect(dialog).toBeVisible();
+
+  release();
+  await expect(dialog).toBeHidden();
+  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toBeVisible();
 });
