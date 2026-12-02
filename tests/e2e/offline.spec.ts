@@ -66,7 +66,7 @@ test("going offline shows the banner, and a change made then is rolled back with
 
   // Nothing was queued: the server never started it.
   await visit(ownerPage, "/");
-  await expect(speedrunRow(ownerPage).getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(speedrunRow(ownerPage).getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
 });
 
 test("“Last saved” counts up from the last write of this tab", async ({ ownerPage }) => {

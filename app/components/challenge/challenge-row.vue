@@ -125,7 +125,7 @@ defineExpose({
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] -rotate-10 opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+          class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] [transform:rotate(-10deg)] opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
         />
 
         <!-- Today's drag handle (`@formkit/drag-and-drop` finds it by its class) until #421 and #422 make it a control
@@ -203,7 +203,7 @@ defineExpose({
           v-loop="'stick'"
           data-sticker
           aria-hidden="true"
-          class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] rotate-12 items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)]"
+          class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)]"
         >★</span>
       </div>
     </div>
