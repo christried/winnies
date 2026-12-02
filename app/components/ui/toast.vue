@@ -1,6 +1,7 @@
 <!-- app/components/ui/toast.vue -->
 <script setup lang="ts">
 import type { MaterialIconName } from "~/utils/material-icons";
+import type { ToastAction } from "~/utils/toast-action";
 import type { ToastKind, ToastTimer } from "~/utils/toast-timer";
 import { createToastTimer, TOAST_TTL } from "~/utils/toast-timer";
 
@@ -12,6 +13,8 @@ const props = defineProps<{
   kind: ToastKind;
   /** Milliseconds before it asks to be dismissed. Left out, the time of its `kind` (`TOAST_TTL`); `null` stays until dismissed. Read once, at mount. */
   ttl?: number | null;
+  /** One button beside the message (#392). Pressed once, it runs and then dismisses the toast or replaces its text. */
+  action?: ToastAction;
 }>();
 
 const emit = defineEmits<{
@@ -50,6 +53,29 @@ function dismiss() {
   dismissed = true;
   timer?.stop();
   emit("dismiss");
+}
+
+let acted = false;
+/** The text that took the message's place, once an action with `replaceWith` ran. */
+const replacement = ref<string>();
+const showAction = computed(() => props.action !== undefined && replacement.value === undefined);
+
+/** Runs the caller's action, once. Then it asks to be dismissed, or shows the replacement text and drops the button. */
+async function act() {
+  const action = props.action;
+  if (acted || !action)
+    return;
+  acted = true;
+  action.run();
+  if (action.replaceWith === undefined) {
+    dismiss();
+    return;
+  }
+  replacement.value = action.replaceWith;
+  // The pressed button leaves the DOM and the focus with it: Dismiss takes it, so it stays in the toast that still holds
+  // the countdown, and leaving the toast lets the countdown go as before.
+  await nextTick();
+  root.value?.querySelector<HTMLElement>("[data-toast-dismiss]")?.focus();
 }
 
 // The timer is time, not motion: it runs under reduced motion too. Browser only, so the server renders no timer.
@@ -102,8 +128,11 @@ function onFocusOut(event: FocusEvent) {
     ref="root"
     :role="kind === 'error' ? 'alert' : 'status'"
     :data-kind="kind"
-    class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-surface-raised py-2.5 ps-3 pe-2 text-sm leading-[1.4] font-strong text-text"
-    :class="kind !== 'error' && 'shadow-popover'"
+    class="grid w-full items-center gap-3 rounded-xl bg-surface-raised py-2.5 ps-3 pe-2 text-sm leading-[1.4] font-strong text-text"
+    :class="[
+      showAction ? 'grid-cols-[auto_minmax(0,1fr)_auto_auto]' : 'grid-cols-[auto_minmax(0,1fr)_auto]',
+      kind !== 'error' && 'shadow-popover',
+    ]"
     :style="kind === 'error' ? RING : undefined"
     @pointerenter="onPointer(true)"
     @pointerleave="onPointer(false)"
@@ -122,11 +151,24 @@ function onFocusOut(event: FocusEvent) {
       />
     </span>
     <div class="min-w-0 [text-wrap:pretty] [overflow-wrap:anywhere]">
-      <slot />
+      <template v-if="replacement === undefined">
+        <slot />
+      </template>
+      <template v-else>
+        {{ replacement }}
+      </template>
     </div>
+    <UiButton
+      v-if="action && replacement === undefined"
+      size="sm"
+      @click="act"
+    >
+      {{ action.label }}
+    </UiButton>
     <UiIconButton
       icon="close"
       label="Dismiss"
+      data-toast-dismiss
       variant="ghost"
       size="sm"
       @click="dismiss"

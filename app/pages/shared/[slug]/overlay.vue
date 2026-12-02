@@ -13,6 +13,7 @@ const FIREWORK_PARTICLE_COUNT = 25;
 
 const route = useRoute();
 const slug = route.params.slug as string;
+const { motionReduced } = usePreference();
 
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
@@ -121,7 +122,7 @@ const fireworkCanvas = useTemplateRef<HTMLCanvasElement>("fireworkCanvas");
  * Fireworks go brrr
  */
 async function startFireworks() {
-  if (fireworks || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (fireworks || motionReduced.value)
     return;
 
   // The canvas only exists once the panel has rendered.

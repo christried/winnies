@@ -20,9 +20,9 @@ export function useCompletion() {
   watch(() => winnieStore.firstCompletions, () => celebrate());
 }
 
-/** Runs the celebration unless the visitor asked for less motion. */
+/** Runs the celebration unless the Preference or the device asks for less motion. */
 async function celebrate() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (usePreference().motionReduced.value)
     return;
 
   const { default: confetti } = await import("canvas-confetti");

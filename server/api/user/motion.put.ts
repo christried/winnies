@@ -6,5 +6,8 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!result.success)
     throwValidationError(result.error);
 
-  return updateUserReduceMotion(event.context.user.id, result.data.reduceMotion);
+  const saved = await updateUserReduceMotion(event.context.user.id, result.data.reduceMotion);
+  await refreshSessionCache(event);
+
+  return saved;
 });
