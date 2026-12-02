@@ -306,6 +306,33 @@ describe("a hidden tab", () => {
     clock.stop();
   });
 
+  // #429: a throttled tab's last tick can be a minute old. The tick that catches up on return reports the boundaries
+  // crossed while hidden; a listener that moved on it would replay a minute or an hour that ended long ago.
+  it("delivers the tick that catches up on return as still hidden, then reads shown", () => {
+    at("2026-11-12T12:00:00.000Z");
+    const { clock, visibility } = setup();
+    const seen: { beat: ClockBeat; hidden: boolean }[] = [];
+    clock.onBeat(beat => seen.push({ beat, hidden: clock.hidden.value }));
+    clock.start();
+    visibility.set(true);
+
+    at("2026-11-12T13:00:10.500Z");
+    visibility.set(false);
+
+    expect(seen).toEqual([
+      { beat: "hour", hidden: true },
+    ]);
+    expect(clock.hidden.value).toBe(false);
+    expect(clock.now.value).toBe(ms("2026-11-12T13:00:10.500Z"));
+
+    vi.advanceTimersByTime(500);
+    expect(seen).toEqual([
+      { beat: "hour", hidden: true },
+      { beat: "sec", hidden: false },
+    ]);
+    clock.stop();
+  });
+
   it("starts out hidden when the tab already is", () => {
     const { clock } = setup({ hidden: true });
 

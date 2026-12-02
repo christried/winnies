@@ -23,7 +23,11 @@ export interface SurfaceClock {
   now: Readonly<Ref<number>>;
   /** The latest tick's beat; "sec" until the first tick. */
   beat: Readonly<Ref<ClockBeat>>;
-  /** `document.hidden`; false on the server and until the clock is started. */
+  /**
+   * `document.hidden`; false on the server and until the clock is started. It still reads true during the tick that
+   * catches up when the tab comes back: a beat listener that moves nothing while it is true never replays a boundary
+   * crossed while nobody looked (#429).
+   */
   hidden: Readonly<Ref<boolean>>;
   /** Real milliseconds between ticks, 1000 / rate. A function because the motion instance takes `() => number`. */
   interval: () => number;
@@ -134,13 +138,22 @@ export function createSurfaceClock(options: SurfaceClockOptions): SurfaceClock {
   }
 
   function onVisibilityChange() {
-    hidden.value = visibility.hidden();
+    const next = visibility.hidden();
     // Back in view: the browser may have throttled the timer, so read the source at once instead of waiting for it.
-    if (!hidden.value && running) {
+    // That tick still belongs to the hidden spell (#429): it carries every boundary crossed while nobody looked, so its
+    // listeners read `hidden` true and move no digit. The tab reads shown right after it.
+    if (!next && running) {
       if (timer !== null)
         clearTimeout(timer);
-      fire();
+      try {
+        fire();
+      }
+      finally {
+        hidden.value = next;
+      }
+      return;
     }
+    hidden.value = next;
   }
 
   return {

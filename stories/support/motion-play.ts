@@ -141,6 +141,26 @@ export function withDialect(value: "broadcast" | "showcase" | null, fn: () => Pr
   return withAttribute(document.body, "data-dialect", value, fn);
 }
 
+/**
+ * Hides or shows the tab as far as the page can tell: `document.hidden` reads the value and a `visibilitychange` goes
+ * out at once, so its listeners (the surface clock, `v-loop`'s host) run before this returns. Showing removes the
+ * override, and the document reads its own value again.
+ *
+ * @param hidden true to hide the tab, false to show it
+ */
+export function setTabHidden(hidden: boolean): void {
+  if (hidden) {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => true,
+    });
+  }
+  else {
+    delete (document as { hidden?: boolean }).hidden;
+  }
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 /** Every animation in the document, CSS transitions included. */
 export const animations = (): Animation[] => document.getAnimations();
 
