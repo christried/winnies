@@ -1,0 +1,1 @@
+ALTER TABLE "challenge" ADD COLUMN "resume_on_start" boolean DEFAULT false NOT NULL;
