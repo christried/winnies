@@ -82,19 +82,25 @@ describe("sortChallenges", () => {
     expect(mapToIds(sortChallenges(challenges))).toEqual(["active", "won"]);
   });
 
-  it("keeps a won challenge inside the pinned block, at the bottom of it", () => {
+  it("sorts a won pinned challenge into the won group, by position, and leaves it pinned", () => {
     const challenges: TestChallenge[] = [
+      {
+        id: "won",
+        pinned: false,
+        status: "won",
+        position: 2,
+      },
       {
         id: "pinned-won",
         pinned: true,
         status: "won",
-        position: 0,
+        position: 1,
       },
       {
         id: "pinned-open",
         pinned: true,
         status: "todo",
-        position: 1,
+        position: 3,
       },
       {
         id: "open",
@@ -104,11 +110,43 @@ describe("sortChallenges", () => {
       },
     ];
 
-    expect(mapToIds(sortChallenges(challenges))).toEqual([
+    const sorted = sortChallenges(challenges);
+
+    expect(mapToIds(sorted)).toEqual([
       "pinned-open",
-      "pinned-won",
       "open",
+      "pinned-won",
+      "won",
     ]);
+    expect(sorted.find(challenge => challenge.id === "pinned-won")?.pinned).toBe(true);
+  });
+
+  it("puts a challenge back into its old place in the pinned group when it is un-won", () => {
+    const pinnedFirst: TestChallenge = {
+      id: "a",
+      pinned: true,
+      status: "todo",
+      position: 0,
+    };
+    const pinnedSecond: TestChallenge = {
+      id: "b",
+      pinned: true,
+      status: "won",
+      position: 1,
+    };
+    const pinnedThird: TestChallenge = {
+      id: "c",
+      pinned: true,
+      status: "todo",
+      position: 2,
+    };
+
+    expect(mapToIds(sortChallenges([pinnedFirst, pinnedSecond, pinnedThird]))).toEqual(["a", "c", "b"]);
+    expect(mapToIds(sortChallenges([
+      pinnedFirst,
+      { ...pinnedSecond, status: "todo" },
+      pinnedThird,
+    ]))).toEqual(["a", "b", "c"]);
   });
 
   it("handles an empty list without throwing", () => {

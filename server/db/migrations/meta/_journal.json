@@ -29,6 +29,27 @@
       "when": 1794419164306,
       "tag": "0003_same_korg",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796223272948,
+      "tag": "0004_pretty_goblin_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796224907299,
+      "tag": "0005_little_doctor_faustus",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796225813284,
+      "tag": "0006_damp_screwball",
+      "breakpoints": true
     }
   ]
 }

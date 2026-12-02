@@ -32,5 +32,5 @@ function onDelete() {
     </UiMenuItem>
   </UiMenu>
 
-  <WinnieDeleteWinnieModal ref="deleteWinnie" @deleted="deleteWinnie?.close()" />
+  <WorkspaceDeleteWinnieModal ref="deleteWinnie" @deleted="deleteWinnie?.close()" />
 </template>

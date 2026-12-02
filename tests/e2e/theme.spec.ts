@@ -2,21 +2,20 @@ import type { Page } from "@playwright/test";
 import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { openingTag } from "./support/served-html";
+import { servedHtml, servedThemeOf } from "./support/served-html";
+import { openThemePopover, pickTheme, themeButton } from "./support/theme-popover";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
 // rendered by the server for Light and Dark, an inline <head> script resolves Match system before the first
-// paint, and the Overlay is light only. Served HTML is read raw (`request.get`), which is what a browser
+// paint, and the Overlay is light only. Signed in, the account decides and a cookie never outranks it (#391). Served HTML is read raw (`request.get`), which is what a browser
 // gets before any script runs.
 
 /** The `data-theme` on the opening <html> tag of a served page, or undefined when the server left it off. */
 async function servedTheme(page: Page, path: string) {
-  const response = await page.request.get(path);
-  expect(response.ok()).toBe(true);
-  const html = await response.text();
+  const html = await servedHtml(page, path);
   // Only <html> may carry it: the whole body holds at most one.
   expect(html.match(/\sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
-  return openingTag(html, "html").match(/\sdata-theme="([^"]*)"/)?.[1];
+  return servedThemeOf(html);
 }
 
 /** Whether the app's own scripts ran: Nuxt's client entry puts `useNuxtApp` on the window (what `visit` waits on). */
@@ -83,7 +82,7 @@ test.describe("a cookie outside the three values", () => {
   });
 });
 
-test("a system cookie leaves the attribute off, whatever the account says", async ({ browser, ownerPage, owner, baseURL }) => {
+test("a system cookie does not outrank the account: the Owner gets the account's dark", async ({ browser, ownerPage, owner, baseURL }) => {
   await ownerPage.request.put("/api/user/theme", {
     data: { theme: "dark" },
   });
@@ -91,6 +90,18 @@ test("a system cookie leaves the attribute off, whatever the account says", asyn
   await fresh.addCookies([
     ...owner.cookies,
     { name: THEME_COOKIE, value: "system", url: baseURL! },
+  ]);
+  const page = await fresh.newPage();
+
+  expect(await servedTheme(page, "/")).toBe("dark");
+  await fresh.close();
+});
+
+test("a dark cookie does not outrank the account: an Owner on Match system gets no attribute", async ({ browser, owner, baseURL }) => {
+  const fresh = await browser.newContext();
+  await fresh.addCookies([
+    ...owner.cookies,
+    { name: THEME_COOKIE, value: "dark", url: baseURL! },
   ]);
   const page = await fresh.newPage();
 
@@ -186,7 +197,7 @@ test.describe("the Overlay is light only", () => {
 test.describe("after hydration the attribute is never removed", () => {
   test.use({ colorScheme: "light" });
 
-  test("cycling the theme control through all three steps leaves a value on <html> at every moment", async ({ page, ownerPage }) => {
+  test("picking all three themes in the popover leaves a value on <html> at every moment", async ({ page, ownerPage }) => {
     const winnie = await seedWinnie(ownerPage.request, { name: "Theme test Winnie" });
     // Records every mutation of data-theme that left the attribute absent, from before any script runs.
     await page.addInitScript(() => {
@@ -207,16 +218,97 @@ test.describe("after hydration the attribute is never removed", () => {
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "light");
 
-    // system -> light -> dark -> system (which resolves to the OS: light).
-    await page.getByRole("button", { name: "Theme: System. Change theme" }).click();
+    // system -> light -> dark -> system (which resolves to the OS: light), the popover open throughout.
+    await expect(themeButton(page)).toHaveAccessibleName("Theme: Match system");
+    await pickTheme(page, "Light");
     await expect(html).toHaveAttribute("data-theme", "light");
-    await page.getByRole("button", { name: "Theme: Light. Change theme" }).click();
+    await pickTheme(page, "Dark");
     await expect(html).toHaveAttribute("data-theme", "dark");
-    await page.getByRole("button", { name: "Theme: Dark. Change theme" }).click();
+    await pickTheme(page, "Match system");
     await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(page.getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
+    await expect(themeButton(page)).toHaveAccessibleName("Theme: Match system");
 
     const removals = await page.evaluate(() => (window as unknown as { __themeRemovals: string[] }).__themeRemovals);
     expect(removals).toEqual([]);
+  });
+});
+
+test.describe("the theme popover in the Workspace", () => {
+  test.use({ colorScheme: "light" });
+
+  test("a pick plays the wipe, swaps the page, keeps the popover open and is saved as the Preference", async ({ ownerPage }) => {
+    await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
+    await visit(ownerPage, "/");
+    const html = ownerPage.locator("html");
+    await expect(html).toHaveAttribute("data-theme", "light");
+
+    const popover = await openThemePopover(ownerPage);
+    const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/theme") && response.ok());
+    await popover.getByRole("radio", { name: "Dark" }).click();
+    // The wipe's disc is in the particle layer until the page has swapped.
+    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(1);
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await saved;
+    await expect(popover).toBeVisible();
+    await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
+
+    // Saved to the account: a fresh page load renders it.
+    await visit(ownerPage, "/");
+    await expect(html).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("a wipe cancelled mid-way leaves the page in the chosen theme", async ({ ownerPage }) => {
+    await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
+    await visit(ownerPage, "/");
+    const html = ownerPage.locator("html");
+    await expect(html).toHaveAttribute("data-theme", "light");
+
+    await pickTheme(ownerPage, "Dark");
+    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(1);
+    // The device asking for reduced motion mid-wipe quiets the surface, which cancels the wipe.
+    await ownerPage.emulateMedia({ reducedMotion: "reduce" });
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
+    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(0);
+  });
+
+  test("Reduce motion is saved as the Preference and takes effect at once", async ({ ownerPage }) => {
+    await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
+    await visit(ownerPage, "/");
+    const html = ownerPage.locator("html");
+    await expect(html).not.toHaveAttribute("data-motion");
+
+    const popover = await openThemePopover(ownerPage);
+    const motion = popover.getByRole("switch", { name: "Reduce motion" });
+    await expect(motion).toHaveAttribute("aria-checked", "false");
+    const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/motion") && response.ok());
+    await motion.click();
+    await expect(html).toHaveAttribute("data-motion", "reduce");
+    await expect(motion).toHaveAttribute("aria-checked", "true");
+    await saved;
+
+    await visit(ownerPage, "/");
+    await expect(html).toHaveAttribute("data-motion", "reduce");
+  });
+
+  test("with the device asking for reduced motion, the switch is on, locked and says why", async ({ ownerPage }) => {
+    await ownerPage.emulateMedia({ reducedMotion: "reduce" });
+    await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
+    await visit(ownerPage, "/");
+
+    const popover = await openThemePopover(ownerPage);
+    const motion = popover.getByRole("switch", { name: "Reduce motion" });
+    await expect(motion).toHaveAttribute("aria-checked", "true");
+    await expect(motion).toBeDisabled();
+    await expect(popover.getByText("Your device asks for reduced motion.")).toBeVisible();
+  });
+
+  test("Esc closes the popover with the focus back on the button", async ({ page }) => {
+    await visit(page, "/");
+    // A signed-out visitor gets the same button.
+    await openThemePopover(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("group", { name: "Theme" })).toBeHidden();
+    await expect(themeButton(page)).toBeFocused();
   });
 });

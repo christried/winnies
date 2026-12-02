@@ -6,8 +6,8 @@ import type { ChallengeStatus } from "../../shared/constants";
 // Every row is one the app itself could have written (see dummy-winnies.test.ts).
 
 export interface DummyChallenge {
-  game: string; // 1 to 30 characters
-  spec: string; // the Win Condition, "" for none, up to 40 characters
+  game: string; // 1 to 80 characters
+  spec: string; // the Win Condition, "" for none, up to 80 characters
   status: ChallengeStatus;
   pinned: boolean;
   target: number; // 0 = no Counter
@@ -145,8 +145,8 @@ export const DUMMY_WINNIES: DummyWinnie[] = [
     runningForSeconds: null,
     challenges: [
       {
-        game: "Teenage Mutant Ninja Turtles 2",
-        spec: "Beat every boss without taking a hit now",
+        game: "Teenage Mutant Ninja Turtles: Shredder's Revenge, Dimension Shellshock, Story 1P",
+        spec: "Gnarly difficulty, solo, every Radical Mode challenge, no continues or deaths :)",
         status: "won",
         pinned: false,
         target: 0,

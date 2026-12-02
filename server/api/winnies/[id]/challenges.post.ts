@@ -1,6 +1,5 @@
 import { createChallenge } from "~~/server/db/queries/challenge";
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
-import { assertChallengeQuota } from "~~/server/db/queries/quota";
 import { insertChallengeSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -14,7 +13,5 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw createError({ statusCode: 403, statusMessage: "Not your Winnie. You cannot create a Challenge here." });
 
-  await assertChallengeQuota(winnieId);
-
-  return createChallenge(winnieId, requestBody.data);
+  return createChallenge(event.context.user.id, winnieId, requestBody.data);
 });

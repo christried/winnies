@@ -21,7 +21,7 @@ async function copyUrl() {
   }
   catch {
     urlInput.value?.select();
-    useToast().error("Couldn't copy — the link is selected, press Ctrl+C yourself or don't, whatever.");
+    useToast().error(clipboardBlockedMessage(browserPlatform()));
   }
 }
 </script>

@@ -13,8 +13,25 @@ export const CHALLENGE_STATUSES = ["todo", "active", "won"] as const;
 export type ChallengeStatus = typeof CHALLENGE_STATUSES[number];
 // the [number] means "the type of any element" and that's nice
 
+// The Quota: creations in any rolling 24 hours, per Owner (#172)
 export const MAX_WINNIES_PER_DAY = 10;
+export const MAX_CHALLENGES_PER_DAY = 200;
+// The limit of Challenges on one Winnie
 export const MAX_CHALLENGES_PER_WINNIE = 50;
+
+// What the record of creations counts
+export const CREATION_KINDS = ["winnie", "challenge"] as const;
+/**
+ * A kind of creation the Quota counts.
+ */
+export type CreationKind = typeof CREATION_KINDS[number];
+
+// Field limits: Game and Win Condition share one, the Winnie name has its own
+export const MAX_CHALLENGE_TEXT_LENGTH = 80;
+export const MAX_WINNIE_NAME_LENGTH = 30;
+// A Counter's Target; an empty Target means no Counter
+export const MIN_TARGET = 1;
+export const MAX_TARGET = 9999;
 
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;

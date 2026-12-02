@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { CreateWinnieForm } from "~/utils/create-winnie-form";
+
+// The Create Winnie modal, frames 13a to 13e (#398). It only draws: the form comes in as one prop, a
+// `createWinnieForm` (the product's container is `WorkspaceCreateWinnieModal`), so a story renders every state from fixtures.
+
+const props = defineProps<{
+  /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
+  form: CreateWinnieForm;
+}>();
+
+// One form per modal for its whole life, so its refs are read once.
+const { name, error, refusals, formError, pending, quota } = props.form;
+
+const modal = useTemplateRef("modal");
+const actions = useTemplateRef<HTMLElement>("actions");
+
+// The form goes from under the focus when the Quota state replaces it: the focus moves to "Got it", its one action.
+onQuotaReplacesForm(props.form, () => actions.value?.querySelector("button")?.focus());
+
+defineExpose({
+  open: () => modal.value?.open(),
+  close: () => modal.value?.close(),
+});
+</script>
+
+<template>
+  <UiModal
+    ref="modal"
+    title="Create Winnie"
+    icon="add"
+    action-label="Create Winnie"
+    busy-label="Creating…"
+    :pending="pending"
+    @action="form.submit()"
+  >
+    <WinnieQuotaNotice
+      v-if="quota"
+      :message="quota.message"
+      :retry="quota.retry"
+    />
+    <form
+      v-else
+      class="flex flex-col gap-4"
+      novalidate
+      @submit.prevent="form.submit()"
+    >
+      <p class="m-0">
+        Name it after the challenge you’re taking on. You can rename it any time.
+      </p>
+      <div class="flex flex-col">
+        <WinnieNameField
+          :model-value="name"
+          autofocus
+          :error="error"
+          :refusals="refusals"
+          :readonly="pending"
+          @update:model-value="form.input"
+        />
+        <UiFieldMessage v-if="formError" variant="error">
+          {{ formError }}
+        </UiFieldMessage>
+      </div>
+    </form>
+    <template v-if="quota" #actions>
+      <div ref="actions" class="contents">
+        <UiButton @click="modal?.close()">
+          Got it
+        </UiButton>
+      </div>
+    </template>
+  </UiModal>
+</template>

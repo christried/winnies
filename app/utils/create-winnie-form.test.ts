@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+import { fakeFetchError } from "../../tests/support/fetch-error";
+import { createWinnieForm } from "./create-winnie-form";
+
+// The Create Winnie form behind the modal (#398) and the welcome (#399): what an Owner sees after a submit. The request
+// is the test's own; the server's answers are the shapes `/api/winnies` sends (`shared/types/quota.ts`, `throwValidationError`).
+
+const NOW = Date.parse("2026-12-02T10:00:00.000Z");
+
+interface Row { id: string; name: string }
+
+/**
+ * A failed `$fetch`: ofetch puts the response body on `data`.
+ * @param status the HTTP status
+ * @param body the response body the server sent
+ * @returns what `$fetch` throws
+ */
+function fetchError(status: number, body: unknown) {
+  return fakeFetchError({
+    response: { status },
+    data: body,
+  });
+}
+
+function form(create: (name: string) => Promise<Row>) {
+  const onCreated = vi.fn();
+  const f = createWinnieForm<Row>({
+    create,
+    onCreated,
+    now: () => NOW,
+    failureMessage: thrown => (thrown as { data?: { message?: string } }).data?.message ?? "Something went wrong.",
+  });
+  return { f, onCreated };
+}
+
+describe("createWinnieForm", () => {
+  it("sends the trimmed name and hands on what the server created", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f, onCreated } = form(create);
+
+    f.name.value = "  Kitty vs. the world ";
+    expect(await f.submit()).toBe(true);
+
+    expect(create).toHaveBeenCalledWith("Kitty vs. the world");
+    expect(onCreated).toHaveBeenCalledWith({ id: "w1", name: "Kitty vs. the world" });
+    expect(f.pending.value).toBe(false);
+  });
+
+  it("is busy while the request runs and ignores a second submit", async () => {
+    let finish!: (row: Row) => void;
+    const create = vi.fn(() => new Promise<Row>((resolve) => {
+      finish = resolve;
+    }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    const first = f.submit();
+    expect(f.pending.value).toBe(true);
+    expect(await f.submit()).toBe(false);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    finish({ id: "w1", name: "Kitty" });
+    expect(await first).toBe(true);
+    expect(f.pending.value).toBe(false);
+  });
+
+  it("refuses an empty name without a request, and counts each refusal so the field shakes every time", async () => {
+    const create = vi.fn();
+    const { f } = form(create);
+
+    expect(await f.submit()).toBe(false);
+    expect(f.error.value).toBe("Give your Winnie a name.");
+    expect(f.refusals.value).toBe(1);
+
+    await f.submit();
+    expect(f.refusals.value).toBe(2);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a name past the limit, and lets the next edit take the message away", async () => {
+    const { f } = form(vi.fn());
+
+    f.name.value = "Kitty vs. the world: Soulsborne edition";
+    await f.submit();
+    expect(f.error.value).toBe("Keep it to 30 characters. This one has 39.");
+
+    f.input("Kitty vs. the world");
+    expect(f.name.value).toBe("Kitty vs. the world");
+    expect(f.error.value).toBeUndefined();
+  });
+
+  it("replaces the form with the Quota, its wait worded once from retryAt", async () => {
+    const retryAt = new Date(NOW + (3 * 60 + 11) * 60_000 + 20_000).toISOString();
+    const { f, onCreated } = form(async () => {
+      throw fetchError(429, {
+        statusCode: 429,
+        message: "You can create 10 Winnies per day.",
+        data: {
+          message: "You can create 10 Winnies per day.",
+          reason: "winnie-quota",
+          limit: 10,
+          left: 0,
+          retryAt,
+        },
+      });
+    });
+
+    f.name.value = "Kitty";
+    expect(await f.submit()).toBe(false);
+
+    expect(f.quota.value).toEqual({ message: "You can create 10 Winnies per day.", retry: "Try again in 3 h 12 min." });
+    expect(f.error.value).toBeUndefined();
+    expect(f.formError.value).toBeUndefined();
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("puts the server's field message on the field", async () => {
+    const { f } = form(async () => {
+      throw fetchError(422, {
+        statusCode: 422,
+        message: "x",
+        data: {
+          message: "x",
+          fieldErrors: {
+            name: ["Name is required"],
+          },
+        },
+      });
+    });
+
+    f.name.value = "Kitty";
+    await f.submit();
+
+    expect(f.error.value).toBe("Name is required");
+    expect(f.refusals.value).toBe(1);
+  });
+
+  it("says any other failure under the form and keeps the name", async () => {
+    const { f } = form(async () => {
+      throw fetchError(500, { statusCode: 500, message: "Server Error" });
+    });
+
+    f.name.value = "Kitty";
+    await f.submit();
+
+    expect(f.formError.value).toBe("Server Error");
+    expect(f.name.value).toBe("Kitty");
+    expect(f.quota.value).toBeNull();
+  });
+
+  it("starts over empty on reset", async () => {
+    const { f } = form(async () => {
+      throw fetchError(500, { statusCode: 500, message: "Server Error" });
+    });
+    f.name.value = "Kitty";
+    await f.submit();
+    f.name.value = "";
+    await f.submit();
+
+    f.reset();
+
+    expect([
+      f.name.value,
+      f.error.value,
+      f.formError.value,
+      f.quota.value,
+    ]).toEqual(["", undefined, undefined, null]);
+  });
+});

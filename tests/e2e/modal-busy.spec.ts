@@ -5,6 +5,8 @@ import { expect, test, visit } from "./fixtures";
 // closed, and when it is idle every way of closing it hands the focus back to the button that opened it.
 
 const NAME = "Kitty vs. the world";
+/** A Winnie the Owner already has, so the nav offers Create Winnie. */
+const OTHER = "Soulslike marathon";
 
 test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes when the request finishes", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
@@ -38,8 +40,8 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
   await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Delete Winnie" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
 
   const busy = dialog.getByRole("button", { name: "Deleting…" });
   await expect(busy).toBeVisible();
@@ -63,8 +65,10 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
 });
 
 test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus goes back to the button that opened it", async ({ ownerPage }) => {
+  // With no Winnie the nav has no Create Winnie: the welcome is where the first one is made (#399).
+  await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
-  const trigger = ownerPage.getByRole("button", { name: "Create new Winnie" });
+  const trigger = ownerPage.getByRole("button", { name: "Create Winnie" });
   const dialog = ownerPage.getByRole("dialog");
 
   const closers = [
@@ -74,11 +78,51 @@ test("Esc, a scrim click and Cancel close an idle Create Winnie modal and focus 
   ];
   for (const close of closers) {
     await trigger.click();
-    await expect(dialog.getByRole("heading", { name: "Create a new Winnie" })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Create Winnie" })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Winnie name" })).toBeFocused();
 
     await close();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   }
+});
+
+test("a Winnie being created locks the field and ignores Esc, a scrim click and Cancel, then closes when the request finishes", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: OTHER });
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await ownerPage.route("**/api/winnies", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    await gate;
+    await route.continue();
+  });
+
+  await visit(ownerPage, "/");
+  await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });
+  const field = dialog.getByRole("textbox", { name: "Winnie name" });
+  await field.fill(NAME);
+  await field.press("Enter");
+
+  const busy = dialog.getByRole("button", { name: "Creating…" });
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  await expect(field).toHaveAttribute("readonly", "");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+
+  await ownerPage.keyboard.press("Escape");
+  await ownerPage.keyboard.press("Escape");
+  await ownerPage.mouse.click(5, 5);
+  // A negative cannot be awaited: see the delete's test.
+  await ownerPage.waitForTimeout(600);
+  await expect(dialog).toBeVisible();
+
+  release();
+  await expect(dialog).toBeHidden();
+  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toBeVisible();
 });

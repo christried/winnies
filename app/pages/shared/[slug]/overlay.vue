@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { elapsedSeconds, formatDuration } from "~~/shared/utils/timer";
+import { elapsedSeconds, formatChallengeDuration, formatDuration, hasStarted } from "~~/shared/utils/timer";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own.
@@ -13,6 +13,7 @@ const FIREWORK_PARTICLE_COUNT = 25;
 
 const route = useRoute();
 const slug = route.params.slug as string;
+const { motionReduced } = usePreference();
 
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
@@ -90,9 +91,7 @@ const challengeRows = computed(() => (pages.value[pageIndex.value] ?? pages.valu
     ...challenge,
     running,
     won: challenge.status === "won",
-    // challenge not started --> show no time
-    showTime: running || seconds > 0,
-    time: formatDuration(seconds),
+    time: formatChallengeDuration(seconds, hasStarted(challenge)),
   };
 }));
 
@@ -123,7 +122,7 @@ const fireworkCanvas = useTemplateRef<HTMLCanvasElement>("fireworkCanvas");
  * Fireworks go brrr
  */
 async function startFireworks() {
-  if (fireworks || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (fireworks || motionReduced.value)
     return;
 
   // The canvas only exists once the panel has rendered.
@@ -243,11 +242,7 @@ onUnmounted(stopFireworks);
           {{ row.count }}/{{ row.target }}
         </span>
 
-        <span
-          v-if="row.showTime"
-          class="font-mono tabular-nums"
-        >
-
+        <span class="font-mono tabular-nums">
           {{ row.time }}
         </span>
       </li>

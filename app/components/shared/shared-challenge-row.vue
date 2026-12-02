@@ -50,6 +50,7 @@ const seconds = computed(() => elapsedSeconds(props.challenge, props.now));
 
     <TimerDisplay
       :seconds="seconds"
+      :started="hasStarted(challenge)"
       size="challenge"
       :status="challenge.runningSince ? 'running' : 'idle'"
     />

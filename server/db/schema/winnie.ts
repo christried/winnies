@@ -23,6 +23,9 @@ export const winnie = pgTable("winnie", {
   totalAccumulatedSeconds: integer().notNull().default(0),
   totalRunningSince: timestamp({ withTimezone: true }),
 
+  // Set by the write that first makes the Winnie Complete; nothing clears it (#182)
+  firstCompletedAt: timestamp({ withTimezone: true }),
+
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => sql`now()`),
 
@@ -48,6 +51,7 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   playersOn: true,
   totalAccumulatedSeconds: true,
   totalRunningSince: true,
+  firstCompletedAt: true,
   createdAt: true,
   updatedAt: true,
 });

@@ -6,7 +6,8 @@ interface ApiErrorBody {
 }
 
 const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
-const OFFLINE_MESSAGE = "You appear to be offline — that change was not saved.";
+/** A write that got no answer for lack of network was rolled back (#401, #326); this replaces the usual error. */
+const OFFLINE_MESSAGE = "You appear to be offline, that change was not saved.";
 
 /**
  * Extracts a human-readable sentence out of whatever a failed request threw.
@@ -18,8 +19,7 @@ const OFFLINE_MESSAGE = "You appear to be offline — that change was not saved.
 export function apiErrorMessage(error: unknown, fallback = FALLBACK_MESSAGE): string {
   const fetchError = error as FetchError<ApiErrorBody> | undefined;
 
-  // funny check to see if user is offline
-  if (!fetchError?.response && import.meta.client && !navigator.onLine)
+  if (isNetworkFailure(error))
     return OFFLINE_MESSAGE;
 
   return fetchError?.data?.message

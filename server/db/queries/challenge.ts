@@ -1,27 +1,33 @@
 import type { InsertChallenge } from "../schema";
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
-import { stopEverything } from "./completion";
+import { completeIfAllWon } from "./completion";
+import { claimChallengeOn } from "./quota";
 
 /**
- * Appends a Challenge to the end of a Winnie's Challenge list.
+ * Appends a Challenge to the end of a Winnie's Challenge list and takes it out of the Owner's Challenge Quota.
+ * @param ownerId The Winnie's Owner, whose Quota it counts into.
  * @param winnieId The Winnie it belongs to.
  * @param inputValues The validated body.
- * @returns The created Challenge-row.
+ * @returns The created Challenge-row; throws a 429 when the Winnie is full or the Quota is used up.
  */
-export async function createChallenge(winnieId: string, inputValues: InsertChallenge) {
-  const [createdChallenge] = await db.insert(challenge)
-    .values(
-      { ...inputValues, winnieId, position:
-        sql`(select coalesce(max(${challenge.position}), -1) + 1 from ${challenge} where ${challenge.winnieId} = ${winnieId})` },
-    )
-    .returning();
+export function createChallenge(ownerId: string, winnieId: string, inputValues: InsertChallenge) {
+  return db.transaction(async (tx) => {
+    await claimChallengeOn(tx, ownerId, winnieId);
 
-  if (!createdChallenge)
-    throw createError({ statusCode: 500, statusMessage: "The Challenge could not be created." });
+    const [createdChallenge] = await tx.insert(challenge)
+      .values(
+        { ...inputValues, winnieId, position:
+          sql`(select coalesce(max(${challenge.position}), -1) + 1 from ${challenge} where ${challenge.winnieId} = ${winnieId})` },
+      )
+      .returning();
 
-  return createdChallenge;
+    if (!createdChallenge)
+      throw createError({ statusCode: 500, statusMessage: "The Challenge could not be created." });
+
+    return createdChallenge;
+  });
 }
 
 /**
@@ -45,7 +51,7 @@ export async function updateChallenge(
 /**
  * Deletes one challenge and reports whether that completed the Winnie.
  * @param challengeId The challenge being deleted.
- * @returns The deleted id and if the Winnie is completed, or undefined when no row matched.
+ * @returns The deleted id, if the Winnie is completed and its first completed at, or undefined when no row matched.
  */
 export function deleteChallenge(challengeId: string) {
   return db.transaction(async (tx) => {
@@ -56,30 +62,22 @@ export function deleteChallenge(challengeId: string) {
     if (!deletedChallengeData)
       return undefined;
 
-    const [counts] = await tx.select({
-      total: count(),
-      unwon: count(sql`case when ${challenge.status} <> 'won' then 1 end`),
-    })
-      .from(challenge)
-      .where(eq(challenge.winnieId, deletedChallengeData.winnieId));
-
     // deleting the last unwon challenge completes Winnie
     // deleting the last challenge must not
-    const complete = Boolean(counts && counts.total > 0 && counts.unwon === 0);
+    const completion = await completeIfAllWon(tx, deletedChallengeData.winnieId);
 
-    if (complete)
-      await stopEverything(tx, deletedChallengeData.winnieId);
-
-    return { id: deletedChallengeData.id, complete };
+    return { id: deletedChallengeData.id, ...completion };
   });
 }
 
 /**
- * Copies a Challenge's definition and drops the copy directly below the original.
+ * Copies a Challenge's definition and drops the copy directly below the original. The copy is a creation:
+ * it counts into the Owner's Challenge Quota.
+ * @param ownerId The Challenge's Owner, whose Quota the copy counts into.
  * @param challengeId The Challenge being duplicated.
- * @returns The new Challenge row.
+ * @returns The new Challenge row; throws a 429 when the Winnie is full or the Quota is used up.
  */
-export function duplicateChallenge(challengeId: string) {
+export function duplicateChallenge(ownerId: string, challengeId: string) {
   return db.transaction(async (tx) => {
     const originalChallenge = await tx.query.challenge.findFirst({
       where: eq(challenge.id, challengeId),
@@ -87,6 +85,9 @@ export function duplicateChallenge(challengeId: string) {
 
     if (!originalChallenge)
       throw createError({ statusCode: 500, statusMessage: "The Challenge could not be duplicated." });
+
+    // The copy joins the original's Winnie, so that Winnie's limit applies, as it does to adding
+    await claimChallengeOn(tx, ownerId, originalChallenge.winnieId);
 
     // Make room
     await tx.update(challenge)

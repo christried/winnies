@@ -85,7 +85,20 @@ export const UNSHOT_PREFIXES = ["motion-", "storybook-"] as const;
  * 2026-11-15 (#358). The play function checks the ring in the DOM instead: its colour, width and offset. The menu's two
  * narrow stories play `Open` and `Fallback` again at 390px (#376): their page is those stories' page, only narrower.
  */
-export const UNSHOT_STORIES: readonly string[] = ["ui-icon-button--focus", "ui-menu--open-narrow", "ui-menu--fallback-narrow"];
+export const UNSHOT_STORIES: readonly string[] = [
+  "ui-icon-button--focus",
+  "ui-menu--open-narrow",
+  "ui-menu--fallback-narrow",
+  // #396: all three end with the popover closed, so their picture adds nothing; their plays are what they are for.
+  "shell-share-menu--copy",
+  "shell-share-menu--clipboard-blocked",
+  "ui-popover--close-on-focus-out",
+  // #397: these end with the popover closed, so their picture is the nav's; their plays are what they are for.
+  "shell-theme-popover--wipe",
+  "shell-theme-popover--reduce-motion",
+  "shell-theme-popover--closing",
+  "shell-theme-popover--signed-out",
+];
 
 /** Whether a story rendered in this variant is also compared with a baseline. */
 export function shotIn(variant: Pick<Variant, "only" | "skip">, storyId: string) {

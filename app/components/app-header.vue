@@ -1,99 +1,63 @@
 <script lang="ts" setup>
 import { useWinnieStore } from "~/stores/winnies";
-import WinniePicker from "./winnie-picker.vue";
 
+// The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
+// `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
 const winnieStore = useWinnieStore();
-const { winnies, currentWinnie } = storeToRefs(winnieStore);
-const { selectWinnie } = winnieStore;
+const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
-
-const newWinnie = useTemplateRef("newWinnie");
-
+const { appVersion } = useRuntimeConfig().public;
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
-const shareUrl = computed(() =>
-  currentWinnie.value
-    ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
-    : "",
-);
+const createWinnie = useTemplateRef("createWinnie");
+const nav = useTemplateRef("nav");
 
-/** Copies the current Winnie's share link to the clipboard. */
-async function copyShareLink() {
-  if (!shareUrl.value)
-    return;
+// The theme popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
+const route = useRoute();
+watch(() => route.fullPath, () => nav.value?.closePopovers());
+const signingIn = ref(false);
 
-  try {
-    // doesn't work without a browser I think
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
+// An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome creates the first one (#399, #326).
+const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
-    await navigator.clipboard.writeText(shareUrl.value);
-    useToast().success("Share view link copied");
-  }
-  catch {
-    useToast().error("Couldn't copy the link");
-  }
-}
-/** Copies the current Winnie's stream overlay link to the clipboard. */
-async function copyOverlayLink() {
-  if (!shareUrl.value)
-    return;
+const shareUrl = computed(() => currentWinnie.value
+  ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
+  : "");
 
-  try {
-    // doesn't work without a browser I think
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
-
-    await navigator.clipboard.writeText(`${shareUrl.value}/overlay`);
-    useToast().success("Stream overlay link copied");
-  }
-  catch {
-    useToast().error("Couldn't copy the link");
-  }
+/** Leaves for Discord's sign-in. */
+async function signIn() {
+  signingIn.value = true;
+  await signInWithDiscord();
 }
 </script>
 
 <template>
-  <header class="mb-2 flex flex-wrap items-center justify-center gap-2">
-    <AppWordmark />
-    <template v-if="user">
-      <WinniePicker
-        v-if="currentWinnie"
-        :current-winnie="currentWinnie"
-        :winnies
-        class="md:ms-auto"
-        @update:current-winnie="winnie => selectWinnie(winnie.id)"
-      />
-      <div>
-        <UiIconButton
-          icon="add"
-          label="Create new Winnie"
-          @click="newWinnie?.open()"
-        />
-
-        <WinnieNewWinnieModal ref="newWinnie" @created="newWinnie?.close()" />
-      </div>
-
-      <div v-if="currentWinnie">
-        <UiMenu>
-          <template #trigger="{ trigger }">
-            <UiIconButton
-              v-bind="trigger"
-              icon="share"
-              label="Copy share links"
-            />
-          </template>
-          <UiMenuItem icon="visibility" @click="copyShareLink()">
-            Shared view
-          </UiMenuItem>
-          <UiMenuItem icon="cast" @click="copyOverlayLink()">
-            Stream overlay
-          </UiMenuItem>
-        </UiMenu>
-      </div>
-    </template>
-
-    <AccountControl />
-    <ThemeController />
+  <header>
+    <AppNav
+      ref="nav"
+      :form
+      :version="appVersion"
+      :theme-preference="preference"
+      :system-theme
+      :reduce-motion
+      :device-reduces-motion
+      :user
+      :winnies
+      :current-winnie
+      :share-url
+      :signing-in
+      @select="winnie => winnieStore.selectWinnie(winnie.id)"
+      @create="createWinnie?.open()"
+      @theme="setTheme"
+      @motion="setReduceMotion"
+      @sign-in="signIn()"
+      @sign-out="signOutToLanding()"
+    />
+    <WorkspaceCreateWinnieModal
+      v-if="user"
+      ref="createWinnie"
+      @created="createWinnie?.close()"
+    />
   </header>
 </template>

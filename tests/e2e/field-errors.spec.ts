@@ -32,19 +32,25 @@ test("the add row refuses an empty Game with a message tied to the input", async
 });
 
 test("Create Winnie refuses an empty name with a message tied to the input", async ({ ownerPage }) => {
+  // With no Winnie the nav has no Create Winnie: the welcome is where the first one is made (#399).
+  await seedWinnie(ownerPage.request, { name: "Soulslike marathon" });
   await visit(ownerPage, "/");
-  await ownerPage.getByRole("button", { name: "Create new Winnie" }).click();
+  await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
 
-  const dialog = ownerPage.getByRole("dialog");
+  const dialog = ownerPage.getByRole("dialog", { name: "Create Winnie" });
   const name = dialog.getByRole("textbox", { name: "Winnie name" });
-  // Emptied, not untouched: see the add row's test.
-  await name.fill("x");
-  await name.fill("");
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  // Untouched and spaces alike: the form checks the trimmed name itself (#398).
+  await dialog.getByRole("button", { name: "Create Winnie" }).click();
 
-  await expect(dialog.getByRole("alert")).toHaveText("Name is required");
+  await expect(dialog.getByRole("alert")).toHaveText("Give your Winnie a name.");
   await expect(name).toHaveAttribute("aria-invalid", "true");
-  await expect(name).toHaveAccessibleDescription("Name is required");
+  await expect(name).toHaveAccessibleDescription("Give your Winnie a name.");
   // Refused, so the dialog stays.
   await expect(dialog).toBeVisible();
+
+  // An edit takes the message away; spaces only are refused again, by Enter.
+  await name.fill("   ");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await name.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText("Give your Winnie a name.");
 });

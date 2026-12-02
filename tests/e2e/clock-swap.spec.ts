@@ -7,7 +7,8 @@ import { expect, test, visit } from "./fixtures";
 // intended change, row timers that now keep counting in a hidden tab, is never asserted here.
 
 const NAME = "Clock swap Winnie";
-const TIME_TEXT = /^\d{1,2}:\d{2}(:\d{2})?$/;
+// A started Challenge Timer reads `H:MM:SS` on every surface, under an hour too.
+const TIME_TEXT = /^\d{1,2}:\d{2}:\d{2}$/;
 // A running Winnie's tab title: `mm:ss · <brand>`, or `h:mm:ss · <brand>` from an hour on.
 const RUNNING_TITLE = /^\d+:\d{2}(:\d{2})? · /;
 

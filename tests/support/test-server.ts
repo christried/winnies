@@ -8,6 +8,7 @@ import { buildFixture, createTestContext, getServerLogs, loadFixture, startServe
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 import { createTestDb } from "./db";
 import { readTestEnv, serverEnv, TEST_SERVER_PORT } from "./env";
+import { testPagesConfig } from "./test-pages";
 
 // The one built server both suites run against (the API tests and the e2e tests), started once per
 // run from the suite's global setup: `setup()` of @nuxt/test-utils/e2e would build and start it in
@@ -223,6 +224,8 @@ async function buildAndStart(buildEnv: Record<string, string>): Promise<{ stop: 
     logLevel: 0,
     port: TEST_SERVER_PORT,
     env: { ...buildEnv, NODE_OPTIONS: nodeOptions },
+    // The pages only the server under test has (a render that fails, for the 500's tests).
+    nuxtConfig: testPagesConfig,
   });
   // test-utils' default compatibility date would override the app's own.
   delete context.options.nuxtConfig.compatibilityDate;

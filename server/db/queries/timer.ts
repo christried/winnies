@@ -3,24 +3,54 @@ import { db } from "..";
 import { challenge, winnie } from "../schema";
 
 /**
- * Query Function called when starting a Winnie timer (the total one).
+ * Query Function called when starting a Winnie timer (the total one). Resumes the Challenge Timers
+ * that Pause Winnie remembered (#180).
  * @param winnieId The ID of the Winnie being started/continued.
- * @returns The touched Winnie rows — empty when it was already running, complete or empty.
+ * @returns The touched Winnie rows — empty when it was complete or empty.
  */
 export function startWinnieTimer(winnieId: string) {
-  return db.update(winnie).set({
-    // coalesce -> Postgres function to return the first argument that isn't NULL --> makes this IDEMPOTENT
-    totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())`,
-  }).where(and(
-    eq(winnie.id, winnieId),
-    sql`exists (select 1 from ${challenge}
-                where ${challenge.winnieId} = ${winnie.id}
-                  and ${challenge.status} <> 'won')`,
-  )).returning({ id: winnie.id });
+  return db.transaction(async (tx) => {
+    const started = await tx.update(winnie).set({
+      // coalesce -> Postgres function to return the first argument that isn't NULL --> makes this IDEMPOTENT
+      totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())`,
+    }).where(and(
+      eq(winnie.id, winnieId),
+      sql`exists (select 1 from ${challenge}
+                  where ${challenge.winnieId} = ${winnie.id}
+                    and ${challenge.status} <> 'won')`,
+    )).returning({ id: winnie.id });
+
+    if (started.length === 0)
+      return started;
+
+    // Winning drops the mark, so every marked Challenge is still Open
+    await tx.update(challenge)
+      .set({ runningSince: sql`coalesce(${challenge.runningSince}, now())`, status: "active" })
+      .where(and(eq(challenge.winnieId, winnieId), eq(challenge.resumeOnStart, true), ne(challenge.status, "won")));
+
+    await forgetPause(tx, winnieId);
+
+    return started;
+  });
+}
+
+// Drizzle does not export a transaction type, so derive it from db.transaction
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Drops a Winnie's pause memory. Runs whenever its Total Timer starts, by any route.
+ * @param tx The open transaction of the start.
+ * @param winnieId The Winnie whose Total Timer starts.
+ */
+async function forgetPause(tx: Tx, winnieId: string) {
+  await tx.update(challenge)
+    .set({ resumeOnStart: false })
+    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.resumeOnStart, true)));
 }
 
 /**
- * Stops a Winnie's total timer and every running challenge timer under it.
+ * Stops a Winnie's total timer and every running challenge timer under it, and remembers which
+ * ones ran so that Start Winnie resumes them.
  * @param winnieId The Winnie being paused.
  * @returns The total-timer rows the stop touched.
  */
@@ -30,6 +60,7 @@ export function stopWinnieTimer(winnieId: string) {
       .set({
         accumulatedSeconds: sql`${challenge.accumulatedSeconds} + extract(epoch from (now() - ${challenge.runningSince}))::int`,
         runningSince: null,
+        resumeOnStart: true,
       })
       .where(and(eq(challenge.winnieId, winnieId), isNotNull(challenge.runningSince)));
 
@@ -99,6 +130,9 @@ export function startChallengeAndWinnieTimers(challengeId: string) {
     await tx.update(winnie)
       .set({ totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())` })
       .where(eq(winnie.id, startedChallenge.winnieId));
+
+    // Starting a Challenge while Paused starts only that one
+    await forgetPause(tx, startedChallenge.winnieId);
 
     return [startedChallenge];
   });

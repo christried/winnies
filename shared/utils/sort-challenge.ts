@@ -10,9 +10,9 @@ export interface SortableChallenge {
 }
 
 // GROUPS:
-// 0 = PINNED
+// 0 = PINNED (a Pinned Challenge that is not won)
 // 1 = RUNNING
-// 2 = WON
+// 2 = WON (a Won Challenge, Pinned or not: a Pin survives the win, so un-winning brings it back)
 
 /**
  * Places a challenge into a group.
@@ -20,30 +20,19 @@ export interface SortableChallenge {
  * @returns 0 for pinned, 1 for open, 2 for won.
  */
 function groupOf(challenge: SortableChallenge): number {
-  if (challenge.pinned)
-    return 0;
+  if (challenge.status === "won")
+    return 2;
 
-  return challenge.status === "won"
-    ? 2
+  return challenge.pinned
+    ? 0
     : 1;
 }
 
 /**
- * Lowers a won challenge to the bottom of its display block. Useful for Pins.
- * @param challenge The challenge being ranked.
- * @returns A group: 1 when the challenge is won, otherwise 0.
- */
-function wonRank(challenge: SortableChallenge): number {
-  return challenge.status === "won"
-    ? 1
-    : 0;
-}
-
-/**
- * Puts challenges into the correct order while maintaining pins of won Challenges:
- * Pins > Todo > Won
+ * Puts challenges into the correct order: Pinned > open > Won. A Won Pinned Challenge belongs to the Won Group and
+ * stays pinned. Inside a group the order is the stored position, so pinning, winning and un-winning never rewrite it.
  * @param challenges The challenges to order.
- * @returns A new array holding the same challenges with the correct oder.
+ * @returns A new array holding the same challenges with the correct order.
  */
 export function sortChallenges<T extends SortableChallenge>(challenges: T[]): T[] {
   const challengesCopy = [...challenges];
@@ -54,12 +43,6 @@ export function sortChallenges<T extends SortableChallenge>(challenges: T[]): T[
 
     if (groupDifference !== 0)
       return groupDifference;
-
-    // If in same group, compares if it is won (0 or 1)
-    const wonRankDifference = wonRank(firstChallenge) - wonRank(secondChallenge);
-
-    if (wonRankDifference !== 0)
-      return wonRankDifference;
 
     return firstChallenge.position - secondChallenge.position;
   });

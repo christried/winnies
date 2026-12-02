@@ -1,21 +1,8 @@
-import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow } from "../support/rows";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, expectValidationError, readChallenges } from "./helpers";
-
-function patchChallenge(owner: SignedInOwner | undefined, challengeId: string, body: unknown): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "PATCH", json: body });
-}
-
-function duplicateChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/duplicate`, { as: owner, method: "POST" });
-}
-
-function deleteChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "DELETE" });
-}
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, patchChallenge, readChallenges } from "./helpers";
 
 describe("editing a Challenge", () => {
   it("an Owner edits a Challenge's game and spec", async () => {
@@ -54,22 +41,22 @@ describe("editing a Challenge", () => {
     expect((await readChallenges(owner, winnieId))[0]?.pinned).toBe(false);
   });
 
-  it("a game of 1 and of 30 characters and a spec of 40 characters are accepted", async () => {
+  it("a game of 1 and of 80 characters and a spec of 80 characters are accepted", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight" });
 
     expect((await patchChallenge(owner, challenge.id, { game: "a" })).status).toBe(200);
     expect((await patchChallenge(owner, challenge.id, {
-      game: "a".repeat(30),
+      game: "a".repeat(80),
     })).status).toBe(200);
     expect((await patchChallenge(owner, challenge.id, {
-      spec: "b".repeat(40),
+      spec: "b".repeat(80),
     })).status).toBe(200);
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
-      game: "a".repeat(30),
-      spec: "b".repeat(40),
+      game: "a".repeat(80),
+      spec: "b".repeat(80),
     });
   });
 
@@ -80,10 +67,10 @@ describe("editing a Challenge", () => {
 
     await expectValidationError(await patchChallenge(owner, challenge.id, { game: "" }), "game", "Game is required");
     await expectValidationError(await patchChallenge(owner, challenge.id, {
-      game: "a".repeat(31),
+      game: "a".repeat(81),
     }), "game", "Game is too long");
     await expectValidationError(await patchChallenge(owner, challenge.id, {
-      spec: "a".repeat(41),
+      spec: "a".repeat(81),
     }), "spec", "Spec is too long");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ game: "Hollow Knight", spec: "no hits" });
@@ -269,7 +256,12 @@ describe("deleting a Challenge", () => {
     const deleted = await deleteChallenge(owner, first.id);
 
     expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ id: first.id, complete: false });
+    expect(await deleted.json()).toEqual({
+      id: first.id,
+      complete: false,
+      firstCompletedAt: null,
+      firstCompletedNow: false,
+    });
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([second.id]);
   });
 
@@ -281,7 +273,12 @@ describe("deleting a Challenge", () => {
     const deleted = await deleteChallenge(owner, challenge.id);
 
     expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ id: challenge.id, complete: false });
+    expect(await deleted.json()).toEqual({
+      id: challenge.id,
+      complete: false,
+      firstCompletedAt: null,
+      firstCompletedNow: false,
+    });
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
 

@@ -6,8 +6,6 @@ import { expectValidationError, postWinnie } from "./helpers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const QUOTA_MESSAGE = "You can create 10 Winnies per day. Try again tomorrow.";
-
 async function listedIds(owner: SignedInOwner): Promise<string[]> {
   const listed = await (await api("/api/winnies", { as: owner })).json();
   return listed.map((winnie: { id: string }) => winnie.id);
@@ -141,67 +139,5 @@ describe("creating a Winnie", () => {
     expect(created.status).toBe(200);
     expect((await created.json()).ownerId).toBe(owner.user.id);
     expect(await listedIds(other)).toEqual([]);
-  });
-});
-
-describe("the Quota", () => {
-  async function createTen(owner: SignedInOwner): Promise<string[]> {
-    const ids: string[] = [];
-    for (let i = 1; i <= 10; i++) {
-      const created = await postWinnie(owner, { name: `Winnie ${i}` });
-      expect(created.status).toBe(200);
-      ids.push((await created.json()).id);
-    }
-    return ids;
-  }
-
-  it("the 11th Winnie inside 24 hours is refused with 429", async () => {
-    const owner = await signInAsOwner();
-    await createTen(owner);
-
-    const refused = await postWinnie(owner, { name: "One too many" });
-
-    expect(refused.status).toBe(429);
-    const body = await refused.json();
-    expect(body.statusMessage).toBe(QUOTA_MESSAGE);
-    expect(body.data.message).toBe(QUOTA_MESSAGE);
-    expect(await listedIds(owner)).toHaveLength(10);
-  });
-
-  it("at the limit, an invalid name is a 422, not a 429", async () => {
-    const owner = await signInAsOwner();
-    await createTen(owner);
-
-    const refused = await postWinnie(owner, { name: "" });
-
-    await expectValidationError(refused, "name", "Name is required");
-  });
-
-  it("the Quota is per Owner: another Owner can still create at the limit", async () => {
-    const atLimit = await signInAsOwner();
-    const other = await signInAsOwner();
-    await createTen(atLimit);
-
-    const created = await postWinnie(other, { name: "Mine" });
-
-    expect(created.status).toBe(200);
-  });
-
-  // Pins today's counting: the Quota counts the Owner's existing Winnies created in the last day,
-  // so a delete gives a creation back. The glossary describes the decided behaviour (creations are
-  // counted, deleting gives nothing back); a later ticket builds it and updates this test.
-  it("deleting one Winnie gives a creation back", async () => {
-    const owner = await signInAsOwner();
-    const ids = await createTen(owner);
-    expect((await postWinnie(owner, { name: "Eleventh" })).status).toBe(429);
-
-    const deleted = await api(`/api/winnies/${ids[0]}`, { as: owner, method: "DELETE" });
-    expect(deleted.status).toBe(200);
-
-    expect((await postWinnie(owner, { name: "Eleventh, again" })).status).toBe(200);
-    const refused = await postWinnie(owner, { name: "Twelfth" });
-    expect(refused.status).toBe(429);
-    expect((await refused.json()).statusMessage).toBe(QUOTA_MESSAGE);
-    expect(await listedIds(owner)).toHaveLength(10);
   });
 });

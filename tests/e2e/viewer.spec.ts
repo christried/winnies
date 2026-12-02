@@ -51,7 +51,7 @@ test("a Share Link opened signed out shows the same Winnie as the Owner's", asyn
   }
 
   // The Viewer is signed out: no Workspace controls.
-  await expect(page.getByRole("button", { name: "Create new Winnie" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
 });
 
 test("the Shared View shows a change the Owner makes within the polling cadence, without a reload", async ({ page, ownerPage }) => {

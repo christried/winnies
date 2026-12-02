@@ -2,13 +2,9 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createWinnie, expectError, expectValidationError, NOT_SIGNED_IN } from "./helpers";
+import { createWinnie, expectError, expectValidationError, listWinnies, NOT_SIGNED_IN } from "./helpers";
 
 const NOT_YOUR_WINNIE = "Not your Winnie.";
-
-async function listed(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
-  return (await api("/api/winnies", { as: owner })).json();
-}
 
 function rename(id: string, name: unknown, as?: SignedInOwner) {
   return api(`/api/winnies/${id}`, {
@@ -42,7 +38,7 @@ describe("listing Winnies", () => {
     const second = await createWinnie(owner, "Second");
     await createWinnie(other, "Someone else's");
 
-    const winnies = await listed(owner);
+    const winnies = await listWinnies(owner);
 
     expect(winnies.map(winnie => winnie.id)).toEqual([second.id, first.id]);
   });
@@ -93,7 +89,7 @@ describe("renaming a Winnie", () => {
 
     expect(renamed.status).toBe(200);
     expect(await renamed.json()).toMatchObject({ id: winnie.id, name: "Renamed", ownerId: owner.user.id });
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Renamed"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Renamed"]);
   });
 
   it("an empty name is a validation error and the name stays", async () => {
@@ -102,7 +98,7 @@ describe("renaming a Winnie", () => {
 
     await expectValidationError(await rename(winnie.id, "", owner), "name", "Name is required");
 
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Before"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
 
   it("a name of only spaces is treated as empty and the name stays", async () => {
@@ -111,7 +107,7 @@ describe("renaming a Winnie", () => {
 
     await expectValidationError(await rename(winnie.id, "   ", owner), "name", "Name is required");
 
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Before"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
 
   it("a name of 31 characters is refused and the name stays", async () => {
@@ -120,7 +116,7 @@ describe("renaming a Winnie", () => {
 
     await expectValidationError(await rename(winnie.id, "x".repeat(31), owner), "name", "Name is too long");
 
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Before"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
 
   it("a name of 30 characters is accepted", async () => {
@@ -130,7 +126,7 @@ describe("renaming a Winnie", () => {
     const renamed = await rename(winnie.id, "x".repeat(30), owner);
 
     expect(renamed.status).toBe(200);
-    expect((await listed(owner)).map(w => w.name)).toEqual([
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual([
       "x".repeat(30),
     ]);
   });
@@ -142,7 +138,7 @@ describe("renaming a Winnie", () => {
     const renamed = await rename(winnie.id, `  ${"x".repeat(30)}  `, owner);
 
     expect(renamed.status).toBe(200);
-    expect((await listed(owner)).map(w => w.name)).toEqual([
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual([
       "x".repeat(30),
     ]);
   });
@@ -155,7 +151,7 @@ describe("renaming a Winnie", () => {
 
     expect(refused.status).toBe(422);
     expect((await refused.json()).data.fieldErrors.name).toHaveLength(1);
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Before"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
 
   it("a signed-out rename is rejected and changes nothing", async () => {
@@ -166,7 +162,7 @@ describe("renaming a Winnie", () => {
 
     expect(rejected.status).toBe(401);
     expect(await rejected.text()).toContain(NOT_SIGNED_IN);
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Before"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
 });
 
@@ -180,7 +176,7 @@ describe("deleting a Winnie", () => {
 
     expect(deleted.status).toBe(200);
     expect(await deleted.json()).toEqual({ id: winnie.id });
-    expect((await listed(owner)).map(w => w.id)).toEqual([kept.id]);
+    expect((await listWinnies(owner)).map(w => w.id)).toEqual([kept.id]);
     // Today a deleted Winnie reads as someone else's, not as missing.
     await expectNotYourWinnie(await api(`/api/winnies/${winnie.id}`, { as: owner }));
   });
@@ -203,7 +199,7 @@ describe("deleting a Winnie", () => {
 
     expect(rejected.status).toBe(401);
     expect(await rejected.text()).toContain(NOT_SIGNED_IN);
-    expect((await listed(owner)).map(w => w.id)).toEqual([winnie.id]);
+    expect((await listWinnies(owner)).map(w => w.id)).toEqual([winnie.id]);
   });
 });
 
@@ -228,7 +224,7 @@ describe("another Owner", () => {
 
     await expectNotYourWinnie(await rename(winnie.id, "Hijacked", intruder));
 
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Mine"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Mine"]);
   });
 
   it("cannot delete the Winnie", async () => {
@@ -236,7 +232,7 @@ describe("another Owner", () => {
 
     await expectNotYourWinnie(await api(`/api/winnies/${winnie.id}`, { as: intruder, method: "DELETE" }));
 
-    expect((await listed(owner)).map(w => w.id)).toEqual([winnie.id]);
+    expect((await listWinnies(owner)).map(w => w.id)).toEqual([winnie.id]);
   });
 
   it("is told about an invalid name before being told the Winnie is not theirs", async () => {
@@ -244,13 +240,13 @@ describe("another Owner", () => {
 
     await expectValidationError(await rename(winnie.id, "", intruder), "name", "Name is required");
 
-    expect((await listed(owner)).map(w => w.name)).toEqual(["Mine"]);
+    expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Mine"]);
   });
 
   it("does not see the Winnie in their own list", async () => {
     const { intruder } = await ownerAndIntruder();
 
-    expect(await listed(intruder)).toEqual([]);
+    expect(await listWinnies(intruder)).toEqual([]);
   });
 
   it("gets the same answer for an unknown id as for someone else's Winnie", async () => {

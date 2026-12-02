@@ -1,3 +1,4 @@
+import type { ToastAction } from "~/utils/toast-action";
 import type { ToastKind } from "~/utils/toast-timer";
 
 /**
@@ -13,6 +14,8 @@ export interface Toast {
    * time of its kind (`TOAST_TTL`) applies.
    */
   ttl?: number | null;
+  /** One button beside the message: it runs once, then dismisses the toast or replaces its text (#392). */
+  action?: ToastAction;
 }
 const toasts = ref<Toast[]>([]);
 
@@ -21,10 +24,10 @@ const toasts = ref<Toast[]>([]);
  * `UiToast` itself, after the time of their kind (`TOAST_TTL`), or by the user by interacting with dismiss
  *
  * @returns The Toast composable plus the ref holding all toasts, the possibility to dismiss specific toasts
- * and methods to create new toasts of all kinds
+ * and methods to create new toasts of all kinds, each with an optional action
  */
 export function useToast() {
-  function pushNewToast(message: string, kind: Toast["kind"]) {
+  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction) {
     const last = toasts.value.at(-1);
     if (last?.message === message && last.kind === kind)
       return;
@@ -33,6 +36,7 @@ export function useToast() {
       id: crypto.randomUUID(),
       message,
       kind,
+      action,
     });
   }
 
@@ -43,8 +47,8 @@ export function useToast() {
   return {
     toasts: readonly(toasts),
     dismiss,
-    error: (message: string) => pushNewToast(message, "error"),
-    success: (message: string) => pushNewToast(message, "success"),
-    info: (message: string) => pushNewToast(message, "info"),
+    error: (message: string, action?: ToastAction) => pushNewToast(message, "error", action),
+    success: (message: string, action?: ToastAction) => pushNewToast(message, "success", action),
+    info: (message: string, action?: ToastAction) => pushNewToast(message, "info", action),
   };
 }

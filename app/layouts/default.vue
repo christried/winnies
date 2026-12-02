@@ -18,6 +18,7 @@ if (user.value)
 // A layout cannot inject the clock it provides, so it reads its own.
 const { now } = clock;
 const { brand } = useAppConfig();
+const { appVersion } = useRuntimeConfig().public;
 useHead({
   title: computed(() => {
     const winnie = currentWinnie.value;
@@ -42,9 +43,10 @@ useFavicon(() => ({
   <div ref="root" class="min-h-dvh">
     <div class="mx-auto flex max-w-270 flex-col gap-2 p-4">
       <slot />
-      <AppFooter />
+      <AppFooter :version="appVersion" />
     </div>
     <ParticleLayer />
+    <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>
 </template>

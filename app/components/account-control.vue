@@ -1,24 +1,25 @@
 <script lang="ts" setup>
-const user = useCurrentUser();
-const signingIn = ref(false);
-
-const userShorthand = computed(() => {
-  return user.value?.name.slice(0, 2).toUpperCase();
+// The nav's account control (#394): Sign in with Discord for a visitor, the avatar and its menu for an Owner. It only
+// draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
+const props = withDefaults(defineProps<{
+  /** The signed-in Owner; `null` draws Sign in with Discord. */
+  user: NavUser | null;
+  /** A sign-in is under way: the button stays pressed-off until the page leaves for Discord. */
+  signingIn?: boolean;
+}>(), {
+  signingIn: false,
 });
 
-/**
- * Handles clicks on the sign in button at the top right and navigates to providers defined in authClient.
- */
-async function onSignIn() {
-  signingIn.value = true;
-  await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
-}
+defineEmits<{
+  /** Sign in with Discord was pressed. */
+  signIn: [];
+  /** Sign out was chosen in the account menu. */
+  signOut: [];
+}>();
 
-/** Processes logging out the current User. */
-async function onSignOut() {
-  await authClient.signOut();
-  await reloadNuxtApp({ path: "/" });
-}
+const initial = computed(() => props.user
+  ? avatarInitial(props.user.name)
+  : "");
 </script>
 
 <template>
@@ -26,33 +27,37 @@ async function onSignOut() {
     v-if="!user"
     variant="primary"
     :disabled="signingIn"
-    @click="onSignIn()"
+    @click="$emit('signIn')"
   >
     Sign in with Discord
   </UiButton>
 
   <UiMenu
     v-else
-    :heading="`Logged in as ${user.name}`"
+    :heading="`Signed in as ${user.name}`"
   >
     <template #trigger="{ trigger }">
-      <!-- The avatar is the glyph: a ghost icon button with the picture (or the initials) inside the circle. -->
+      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac. -->
       <UiIconButton
         v-bind="trigger"
-        label="Account Menu"
+        :label="`Account, ${user.name}`"
         variant="ghost"
       >
-        <img
-          v-if="user.image"
-          alt=""
-          :src="user.image"
-          class="size-9 rounded-full object-cover"
+        <span
+          class="flex size-12 items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[19px] leading-none [font-weight:var(--font-weight-display)] text-on-accent [box-shadow:0_5px_0_-1px_var(--color-pinned-lip)]"
         >
-        <span v-else class="text-sm">{{ userShorthand }}</span>
+          <img
+            v-if="user.image"
+            alt=""
+            :src="user.image"
+            class="size-full object-cover"
+          >
+          <template v-else>{{ initial }}</template>
+        </span>
       </UiIconButton>
     </template>
-    <UiMenuItem @click="onSignOut()">
-      Log out
+    <UiMenuItem icon="logout" @click="$emit('signOut')">
+      Sign out
     </UiMenuItem>
   </UiMenu>
 </template>

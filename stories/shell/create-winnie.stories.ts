@@ -1,0 +1,283 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { CreatedRow } from "../support/create-winnie-fixtures";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { defineComponent, h } from "vue";
+import UiButton from "../../app/components/ui/button.vue";
+import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
+import { createWinnieForm } from "../../app/utils/create-winnie-form";
+import { finish, parkPointer, settled } from "../support/component-checks";
+import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
+import { frames, withMotion } from "../support/motion-play";
+import { withMotionSurface } from "../support/motion-surface";
+import { pageWithoutCaret } from "../support/ui-kit";
+
+// Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
+// way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
+
+/** What the story's modal hands out. */
+interface ModalApi { open: () => void; close: () => void }
+let current: ModalApi | null = null;
+
+/**
+ * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
+ * on success, as `WorkspaceCreateWinnieModal` does.
+ * @param create the server's answer
+ * @returns the component
+ */
+function harness(create: (name: string) => Promise<CreatedRow>) {
+  return defineComponent({
+    name: "CreateWinnieHarness",
+    setup(_, { expose }) {
+      let modal: ModalApi | null = null;
+      const form = createWinnieForm<CreatedRow>({
+        create,
+        onCreated: () => modal?.close(),
+        now: () => NOW,
+        failureMessage: () => FAILURE,
+      });
+      expose({
+        open: () => {
+          form.reset();
+          modal?.open();
+        },
+        close: () => modal?.close(),
+      });
+      return () => h(CreateWinnieModal, {
+        ref: (instance: unknown) => {
+          modal = instance as ModalApi | null;
+        },
+        form,
+      });
+    },
+  });
+}
+
+/**
+ * A full-screen frame: the page with the nav's Create Winnie button that opens the modal.
+ * @param title the page's heading
+ * @param create the server's answer
+ * @returns the render function
+ */
+function frame(title: string, create: (name: string) => Promise<CreatedRow>) {
+  const Harness = harness(create);
+  return () => () => pageWithoutCaret(
+    title,
+    h(UiButton, {
+      variant: "pinned",
+      icon: "add",
+      onClick: () => current?.open(),
+    }, () => "Create Winnie"),
+    h(Harness, {
+      ref: (instance: unknown) => {
+        current = instance as ModalApi | null;
+      },
+    }),
+  );
+}
+
+const meta = {
+  title: "Shell/Create Winnie",
+  decorators: [withMotionSurface],
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const TITLE = "Create Winnie";
+const SUBTITLE = "Name it after the challenge you’re taking on. You can rename it any time.";
+
+const triggerOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("button", { name: TITLE });
+const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: "Winnie name" });
+const scrimOf = () => document.querySelector<HTMLElement>("[data-scrim]")!;
+
+/**
+ * Opens the modal with the page's button and waits for the focus in the field.
+ * @param canvasElement the story's canvas
+ * @returns the dialog
+ */
+async function open(canvasElement: HTMLElement) {
+  await userEvent.click(triggerOf(canvasElement));
+  const dialog = await within(canvasElement).findByRole("dialog", { name: TITLE });
+  await waitFor(() => expect(fieldOf(dialog)).toHaveFocus());
+  return dialog;
+}
+
+/**
+ * Waits until the modal is closed and the focus is back on the page's button.
+ * @param canvasElement the story's canvas
+ */
+async function expectClosed(canvasElement: HTMLElement) {
+  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
+  expect(triggerOf(canvasElement)).toHaveFocus();
+}
+
+export const Default: Story = {
+  name: "13a Create Winnie",
+  render: frame("Create Winnie", created),
+  async play({ canvasElement }) {
+    // Esc cancels.
+    let dialog = await open(canvasElement);
+    await userEvent.keyboard("{Escape}");
+    await expectClosed(canvasElement);
+
+    // The pointer's Cancel and the scrim do too.
+    dialog = await open(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await expectClosed(canvasElement);
+    dialog = await open(canvasElement);
+    await userEvent.click(scrimOf());
+    await expectClosed(canvasElement);
+
+    // Enter submits a name, and the created Winnie closes it.
+    dialog = await open(canvasElement);
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectClosed(canvasElement);
+
+    // The frame: empty, the placeholder, no counter, no message.
+    dialog = await open(canvasElement);
+    await settled();
+    expect(within(dialog).getByText(SUBTITLE)).toBeVisible();
+    expect(fieldOf(dialog)).toHaveValue("");
+    expect(fieldOf(dialog)).toHaveAttribute("placeholder", "e.g. Kitty vs. the world");
+    expect(fieldOf(dialog)).not.toHaveAttribute("aria-describedby");
+    // Cancel and Create Winnie, then Close last in the tab order.
+    const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Cancel",
+      "Create Winnie",
+      "Close",
+    ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const NameRequired: Story = {
+  name: "13b Create Winnie, name required",
+  render: frame("Create Winnie, name required", created),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const field = fieldOf(dialog);
+
+    // By pointer: the message says what to do and is tied to the field.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create Winnie" }));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Give your Winnie a name.");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription("Give your Winnie a name.");
+
+    // By keyboard, refused again with the message already there: the field shakes again all the same.
+    await withMotion("full", async () => {
+      await settled();
+      expect(field.getAnimations()).toHaveLength(0);
+      field.focus();
+      await userEvent.keyboard("{Enter}");
+      await frames(2);
+      expect(field.getAnimations()).not.toHaveLength(0);
+    });
+    expect(alert).toHaveTextContent("Give your Winnie a name.");
+    expect(dialog).toBeVisible();
+
+    // Spaces only are no name either.
+    await userEvent.type(field, "   {Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Give your Winnie a name.");
+
+    // The frame: emptied and refused.
+    await userEvent.clear(field);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create Winnie" }));
+    await within(dialog).findByRole("alert");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const NameTooLong: Story = {
+  name: "13c Create Winnie, name too long",
+  render: frame("Create Winnie, name too long", created),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const field = fieldOf(dialog);
+
+    // No counter far from the limit, `n / 30` within 10 of it.
+    await userEvent.type(field, "a".repeat(19));
+    expect(within(dialog).queryByText(/\/ 30/)).toBeNull();
+    await userEvent.type(field, "a");
+    expect(within(dialog).getByText("20 / 30")).toBeVisible();
+
+    // The field takes any length; past the limit the counter says so, and Enter is refused with the count.
+    await userEvent.clear(field);
+    await userEvent.type(field, LONG_NAME);
+    expect(field).toHaveValue(LONG_NAME);
+    expect(within(dialog).getByText("39 / 30")).toBeVisible();
+    expect(within(dialog).getByText("over the limit")).toHaveClass("sr-only");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Keep it to 30 characters. This one has 39.");
+    expect(dialog).toBeVisible();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Quota: Story = {
+  name: "13d Create Winnie, Quota reached",
+  render: frame("Create Winnie, Quota reached", atQuota),
+  async play({ canvasElement }) {
+    let dialog = await open(canvasElement);
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+
+    // The form is replaced: the notice, worded once, and "Got it" alone, with the focus.
+    const status = await within(dialog).findByRole("status");
+    expect(status).toHaveTextContent("You can create 10 Winnies per day. Try again in 3 h 12 min.");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByText(SUBTITLE)).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
+    const gotIt = within(dialog).getByRole("button", { name: "Got it" });
+    await waitFor(() => expect(gotIt).toHaveFocus());
+
+    // By keyboard, Got it closes it; opened again it is the form.
+    await userEvent.keyboard("{Enter}");
+    await expectClosed(canvasElement);
+    dialog = await open(canvasElement);
+
+    // By pointer, again to the frame.
+    await userEvent.type(fieldOf(dialog), NAME);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create Winnie" }));
+    await within(dialog).findByRole("status");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Busy: Story = {
+  name: "13e Create Winnie, busy",
+  render: frame("Create Winnie, busy", hanging),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const field = fieldOf(dialog);
+    await userEvent.type(field, `${NAME}{Enter}`);
+
+    const busy = await within(dialog).findByRole("button", { name: "Creating…" });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(field).toHaveAttribute("readonly"));
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
+
+    // Typing, Esc twice, the scrim and Cancel do nothing.
+    await userEvent.type(field, "!");
+    expect(field).toHaveValue(NAME);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(scrimOf());
+    await userEvent.click(cancel);
+    // Longer than the leave (R07, 160 ms): a modal that was closing would be gone.
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(dialog).toBeVisible();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

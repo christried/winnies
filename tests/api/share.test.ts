@@ -32,11 +32,12 @@ describe("reading a Share Link", () => {
     expect(Object.keys(body.winnie).sort()).toEqual([
       "challenges",
       "createdAt",
+      "firstCompletedAt",
       "name",
       "totalAccumulatedSeconds",
       "totalRunningSince",
     ]);
-    expect(body.winnie).toMatchObject({ name: "Share me", totalAccumulatedSeconds: 0 });
+    expect(body.winnie).toMatchObject({ name: "Share me", totalAccumulatedSeconds: 0, firstCompletedAt: null });
     expect(body.winnie.createdAt).toMatch(ISO);
     expect(body.winnie.totalRunningSince).toMatch(ISO);
 
@@ -102,6 +103,32 @@ describe("reading a Share Link", () => {
     expect(signedOut.status).toBe(200);
     expect(signedIn.status).toBe(200);
     expect((await signedIn.json()).winnie).toEqual((await signedOut.json()).winnie);
+  });
+
+  it("the Share Link's data says when the Winnie first became Complete, and keeps saying it after an un-win", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1] } = await winnieWith(owner, [
+      { game: "One" },
+    ], "Won once");
+    const setStatus = async (status: string) => {
+      const response = await api(`/api/challenges/${c1.id}`, {
+        as: owner,
+        method: "PATCH",
+        json: { status },
+      });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const won = await setStatus("won");
+    expect(won.firstCompletedAt).toMatch(ISO);
+
+    const complete = await (await share(winnie.shareSlug)).json();
+    expect(complete.winnie.firstCompletedAt).toBe(won.firstCompletedAt);
+
+    await setStatus("todo");
+    const reopened = await (await share(winnie.shareSlug)).json();
+    expect(reopened.winnie.challenges[0].status).toBe("todo");
+    expect(reopened.winnie.firstCompletedAt).toBe(won.firstCompletedAt);
   });
 });
 

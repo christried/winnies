@@ -1,10 +1,17 @@
 import type { Serialize, Simplify } from "nitropack/types";
+import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
 /** A Challenge as it arrives as JSON, so its timestamps are ISO strings. */
 export type ChallengeRow = Simplify<Serialize<SelectChallenge>>;
+
+/** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
+export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
+
+/** Where the load of the Owner's Winnies stands: not yet tried, arrived, or failed (#402). */
+export type WinniesLoadState = "unloaded" | "loaded" | "failed";
 
 export interface WinnieWithChallenges extends WinnieRow {
   challenges: ChallengeRow[];
@@ -13,13 +20,21 @@ export interface WinnieWithChallenges extends WinnieRow {
 export const useWinnieStore = defineStore("winnies", () => {
   const winnies = ref<WinnieRow[]>([]);
   const currentWinnie = ref<WinnieWithChallenges | null>(null);
+  // A selection cookie nobody can read counts as none: Nuxt's own decode would throw and fail every page (#402).
   const currentWinnieId = useCookie<string | null>("winnies:current-id", {
     default: () => null,
+    decode: currentWinnieIdOf,
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 365,
   });
 
   const pending = ref(false);
+
+  /**
+   * Where the load of the Owner's Winnies stands (#402): `unloaded` before `init`, `loaded` once the list (and the
+   * selected Winnie) arrived, `failed` when it did not. Only `loaded` with an empty list means "no Winnies".
+   */
+  const loadState = ref<WinniesLoadState>("unloaded");
 
   // Inline-rename editor state
   const renaming = ref(false);
@@ -40,6 +55,9 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   const isComplete = computed(() => isWinnieComplete(challenges.value));
 
+  /** How often a response to this Owner's own action set a Winnie's first completed at: each one is celebrated. */
+  const firstCompletions = ref(0);
+
   const request = useRequestFetch();
 
   // WINNIE LEVEL ACTIONS
@@ -47,27 +65,32 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Fills the store for the signed-in user.
    * Also selects the last used (cookie) Winnie if available otherwise first in list
-   * otherwise null so the picker button does not render.
+   * otherwise null so the picker button does not render. A failed first load sets `loadState` to `failed` and changes
+   * nothing else; a failed reload after a load changes nothing at all.
    */
   async function init() {
     try {
-      winnies.value = await request<WinnieRow[]>("/api/winnies");
+      const loaded = await request<WinnieRow[]>("/api/winnies");
+      const saved = currentWinnieId.value;
+      const pick = saved && loaded.some(w => w.id === saved)
+        ? saved
+        : loaded[0]?.id;
+
+      if (pick)
+        currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${pick}`);
+      else
+        currentWinnie.value = null;
+
+      winnies.value = loaded;
+      currentWinnieId.value = pick ?? null;
+      loadState.value = "loaded";
     }
     catch {
-      winnies.value = []; // hopefully fixes the signed out SSR failure in Vercel?
-      currentWinnieId.value = null;
-      return;
+      // Not "no Winnies" (#185): the selection cookie stays, so Try again lands on the same Winnie. A reload of a
+      // Workspace that is showing (back online, #401) keeps it: the offline banner already says why it is stale.
+      if (loadState.value !== "loaded")
+        loadState.value = "failed";
     }
-
-    const saved = currentWinnieId.value;
-    const stillExists = saved && winnies.value.some(w => w.id === saved);
-
-    if (stillExists)
-      await selectWinnie(saved);
-    else if (winnies.value.length)
-      await selectWinnie(winnies.value[0]!.id);
-    else
-      currentWinnieId.value = null;
   }
 
   /**
@@ -236,22 +259,54 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnie.value?.challenges.push(created);
   }
 
-  /** Replaces one challenge with the server version of it. */
-  function replaceChallenge(updatedChallenge: ChallengeRow) {
+  /**
+   * Takes what a completing write answered about the current Winnie's first completed at.
+   * @param answer The answer of a win, a Counter change or a delete.
+   */
+  function applyCompletion(answer: CompletionAnswer) {
+    const winnie = currentWinnie.value;
+
+    // The current Winnie and its entry in the list are two objects
+    for (const row of [
+      winnie,
+      winnies.value.find(w => w.id === winnie?.id),
+    ]) {
+      if (row)
+        row.firstCompletedAt = answer.firstCompletedAt;
+    }
+
+    if (answer.firstCompletedNow)
+      firstCompletions.value += 1;
+  }
+
+  /**
+   * Replaces one challenge with the server version of it.
+   * @param updatedChallenge The row a write returned; a write that won it also says what that did to the Winnie.
+   */
+  function replaceChallenge(updatedChallenge: ChallengeRow & Partial<CompletionAnswer>) {
+    const { firstCompletedAt, firstCompletedNow, ...row } = updatedChallenge;
     const challengeList = currentWinnie.value?.challenges;
-    const index = challengeList?.findIndex(challenge => challenge.id === updatedChallenge.id) ?? -1;
+    const index = challengeList?.findIndex(challenge => challenge.id === row.id) ?? -1;
 
     if (challengeList && index !== -1)
-      challengeList[index] = updatedChallenge;
+      challengeList[index] = row;
+
+    if (firstCompletedAt !== undefined && firstCompletedNow !== undefined)
+      applyCompletion({ firstCompletedAt, firstCompletedNow });
   }
-  /** Removes a challenge the server has deleted. */
-  function removeChallenge(deletedId: string) {
+
+  /**
+   * Removes a challenge the server has deleted.
+   * @param deleted What the delete answered: the Challenge's id, and what the delete did to the Winnie.
+   */
+  function removeChallenge(deleted: { id: string } & CompletionAnswer) {
     const winnie = currentWinnie.value;
 
     if (!winnie)
       return;
 
-    winnie.challenges = winnie.challenges.filter(challenge => challenge.id !== deletedId);
+    winnie.challenges = winnie.challenges.filter(challenge => challenge.id !== deleted.id);
+    applyCompletion(deleted);
   }
 
   /** Resets a Challenge timer to 0 in the store after the server reset it. */
@@ -389,6 +444,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnieId,
     currentWinnie,
     pending,
+    loadState,
     renaming,
     renameDraft,
     init,
@@ -411,6 +467,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     runningCount,
     percentComplete,
     isComplete,
+    firstCompletions,
     editingChallengeId,
     addChallenge,
     replaceChallenge,

@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { DATE_FORMAT, DATE_LOCALE } from "~~/shared/constants";
 
+// The Winnie picker (#395, frame 08a, 03-components.md `winnie-picker`): the nav's trigger with the current Winnie's name
+// and a caret, and a menu headed "Your Winnies" with every Winnie of the Owner, the current one checked, and Create
+// Winnie at the bottom. Spec #384 over the handoff: no count in the heading, "created dd.mm.yy" rather than won
+// progress, a Running marker, no leading list icon. The keys (arrows, Home, End, type-ahead, Esc) are `UiMenu`'s. It only
+// draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 const props = defineProps<{
   /** The selected Winnie, shown on the trigger */
   currentWinnie: WinnieRow;
@@ -9,61 +14,61 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /**
-   * Emits the new currentWinnie so parent component can update the store.
-   */
+  /** Another Winnie was picked. */
   "update:currentWinnie": [winnie: WinnieRow];
+  /** Create Winnie was chosen. */
+  "create": [];
 }>();
 
-const otherWinnies = computed(() =>
-  props.winnies.filter(w => w.id !== props.currentWinnie.id),
-);
-
 /**
- * Reports the choice. The menu has closed by itself.
- * @param winnie The entry that was clicked.
+ * Reports a pick of another Winnie. The menu has closed by itself; the current one switches nothing.
+ * @param winnie The entry that was chosen.
  */
 function selectWinnie(winnie: WinnieRow): void {
-  emit("update:currentWinnie", winnie);
+  if (winnie.id !== props.currentWinnie.id)
+    emit("update:currentWinnie", winnie);
 }
 
 /**
- * Formats a Winnie's creation date.
+ * The item's meta.
  * @param value The `createdAt` off a Winnie as an ISO string.
- * @returns The date in the user's local time.
+ * @returns "created dd.mm.yy" in the user's local time.
  */
-function shortDate(value: string) {
-  return new Date(value).toLocaleDateString(DATE_LOCALE, DATE_FORMAT);
+function created(value: string) {
+  return `created ${new Date(value).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`;
 }
 </script>
 
 <template>
-  <span v-if="otherWinnies.length < 1" class="pointer-events-none">
-    {{ currentWinnie.name }}
-  </span>
   <UiMenu
-    v-else
     wide
     align="start"
+    heading="Your Winnies"
   >
     <template #trigger="{ trigger }">
-      <!-- A name and a caret, so not an icon button. The accessible name stays the Winnie's name. -->
+      <!-- A name and a caret. The name is in the accessible name after the control's own, so the label is in the name. -->
       <UiButton
         v-bind="trigger"
         variant="secondary"
         trailing-icon="expand_more"
+        :aria-label="`Switch Winnie, ${currentWinnie.name}`"
       >
         <span class="max-w-56 truncate">{{ currentWinnie.name }}</span>
       </UiButton>
     </template>
 
-    <UiMenuItem
-      v-for="winnie in otherWinnies"
+    <WinniePickerItem
+      v-for="winnie in winnies"
       :key="winnie.id"
-      :meta="shortDate(winnie.createdAt)"
+      :name="winnie.name"
+      :meta="created(winnie.createdAt)"
+      :running="winnie.totalRunningSince != null"
+      :current="winnie.id === currentWinnie.id"
       @click="selectWinnie(winnie)"
-    >
-      {{ winnie.name }}
+    />
+    <UiMenuItem separator />
+    <UiMenuItem icon="add" @click="emit('create')">
+      Create Winnie
     </UiMenuItem>
   </UiMenu>
 </template>
