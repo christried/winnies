@@ -56,6 +56,12 @@ test("a sign-in cancelled on Discord lands on / with no toast", async ({ page })
 
 test("a failed sign-in lands on / with a sticky toast whose Try again starts the sign-in again", async ({ page }) => {
   const visits = await discordAnswers(page, "server_error");
+  // The toast comes after hydration: the server rendered no toast, so one in the first client render would be a mismatch.
+  const hydrationComplaints: string[] = [];
+  page.on("console", (message) => {
+    if (/hydration/i.test(message.text()))
+      hydrationComplaints.push(message.text());
+  });
   await visit(page, "/");
 
   await signInAndReturn(page);
@@ -64,6 +70,8 @@ test("a failed sign-in lands on / with a sticky toast whose Try again starts the
   await expect(toast).toBeVisible();
   // The address no longer carries the error, so a reload does not bring the toast back.
   await expect.poll(() => new URL(page.url()).search).toBe("");
+
+  expect(hydrationComplaints).toEqual([]);
 
   await toast.getByRole("button", { name: "Try again" }).click();
   await expect.poll(visits).toBe(2);
