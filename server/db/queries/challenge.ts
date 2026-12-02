@@ -2,7 +2,7 @@ import type { InsertChallenge } from "../schema";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
-import { completeIfAllWon } from "./completion";
+import { completeIfAllWon, winChallengeIn } from "./completion";
 import { claimChallengeOn } from "./quota";
 
 /**
@@ -31,21 +31,75 @@ export function createChallenge(ownerId: string, winnieId: string, inputValues: 
 }
 
 /**
- * Edits a challenge's descriptive fields only.
- * @param challengeId The challenge being edited.
- * @param inputValues The validated body.
- * @returns The updated row, or undefined when no row matched.
+ * Edits a Challenge in one write: its game, Win Condition and pin, and its Target with the rule the
+ * Counter's target change has. A Target that is the stored one changes nothing, so an edit that sends
+ * a Won Challenge's fields back as they are leaves it Won. A win made here is a Won like any other
+ * and may complete the Winnie.
+ * @param challengeId The Challenge being edited.
+ * @param inputValues The validated body; a `target` of null removes the Counter, one left out keeps it.
+ * @returns The updated row, with the Winnie's first completed at when the new Target won it, or undefined when no row matched.
  */
-export async function updateChallenge(
+export function updateChallenge(
   challengeId: string,
-  inputValues: Partial<Pick<InsertChallenge, "game" | "spec">> & { pinned?: boolean },
+  inputValues: Partial<Pick<InsertChallenge, "game" | "spec">> & { pinned?: boolean; target?: number | null },
 ) {
-  const [updatedChallenge] = await db.update(challenge)
-    .set(inputValues)
-    .where(eq(challenge.id, challengeId))
-    .returning();
+  const { target: requestedTarget, ...descriptive } = inputValues;
 
-  return updatedChallenge;
+  return db.transaction(async (tx) => {
+    // Locked, so the Target is compared with the one this write replaces
+    const [stored] = await tx.select().from(challenge).where(eq(challenge.id, challengeId)).for("update");
+    if (!stored)
+      return undefined;
+
+    const target = requestedTarget === undefined
+      ? stored.target
+      : requestedTarget ?? 0;
+    const targetChanges = target !== stored.target;
+
+    // Nothing but the Target it already has: there is nothing to set, and drizzle refuses an empty SET
+    if (!targetChanges && Object.keys(descriptive).length === 0)
+      return stored;
+
+    const [updatedChallenge] = await tx.update(challenge)
+      .set({
+        ...descriptive,
+        ...(targetChanges
+          ? targetChange(target)
+          : {}),
+      })
+      .where(eq(challenge.id, challengeId))
+      .returning();
+
+    // Reaching the new Target wins the Challenge (and maybe the Winnie), in this same write
+    if (targetChanges && updatedChallenge?.status === "won")
+      return await winChallengeIn(tx, challengeId) ?? updatedChallenge;
+
+    return updatedChallenge;
+  });
+}
+
+/**
+ * What a new Target does to a Challenge: the count never exceeds it, a count that reaches it is Won,
+ * and a Won Challenge whose count is below it is Open again.
+ * @param target The validated new Target; 0 removes the Counter.
+ * @returns The columns to set.
+ */
+function targetChange(target: number) {
+  // The new target is the parameter, never challenge.target
+  const next = sql`case when ${target}::int = 0 then ${challenge.count} else least(${challenge.count}, ${target}::int) end`;
+
+  return {
+    target,
+    count: next,
+    status: sql`
+      case
+        when ${target}::int > 0 and ${next} >= ${target}::int then 'won'
+        when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
+        when ${challenge.status} = 'won' then 'todo'
+        else ${challenge.status}
+      end
+    `,
+  };
 }
 
 /**
@@ -181,22 +235,8 @@ export async function setChallengeCounter(challengeId: string, count: number) {
  * @returns The updated row or undefined.
  */
 export async function setChallengeTarget(challengeId: string, target: number) {
-  // The new target is the parameter, never challenge.target
-  const next = sql`case when ${target}::int = 0 then ${challenge.count} else least(${challenge.count}, ${target}::int) end`;
-
   const [row] = await db.update(challenge)
-    .set({
-      target,
-      count: next,
-      status: sql`
-        case
-          when ${target}::int > 0 and ${next} >= ${target}::int then 'won'
-          when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-          when ${challenge.status} = 'won' then 'todo'
-          else ${challenge.status}
-        end
-      `,
-    })
+    .set(targetChange(target))
     .where(eq(challenge.id, challengeId))
     .returning();
 

@@ -18,29 +18,37 @@ export interface CompletionResult {
  * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
  */
 export function winChallenge(challengeId: string) {
-  return db.transaction(async (tx) => {
-    const [wonChallenge] = await tx.update(challenge)
-      .set({
-        status: "won",
-        count: sql`case when ${challenge.target} > 0 then ${challenge.target} else ${challenge.count} end`,
-        accumulatedSeconds: sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`,
-        runningSince: null,
-        // A Won Challenge is not resumed by Start Winnie
-        resumeOnStart: false,
-      })
-      .where(eq(challenge.id, challengeId))
-      .returning();
+  return db.transaction(tx => winChallengeIn(tx, challengeId));
+}
 
-    if (!wonChallenge)
-      return undefined;
+/**
+ * Wins a single Challenge inside a write that is already open and, if it was the last one, completes the whole Winnie.
+ * @param tx The open transaction of the write that wins the Challenge.
+ * @param challengeId The Challenge being won.
+ * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
+ */
+export async function winChallengeIn(tx: Tx, challengeId: string) {
+  const [wonChallenge] = await tx.update(challenge)
+    .set({
+      status: "won",
+      count: sql`case when ${challenge.target} > 0 then ${challenge.target} else ${challenge.count} end`,
+      accumulatedSeconds: sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`,
+      runningSince: null,
+      // A Won Challenge is not resumed by Start Winnie
+      resumeOnStart: false,
+    })
+    .where(eq(challenge.id, challengeId))
+    .returning();
 
-    const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId);
+  if (!wonChallenge)
+    return undefined;
 
-    return {
-      ...wonChallenge,
-      ...completion,
-    };
-  });
+  const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId);
+
+  return {
+    ...wonChallenge,
+    ...completion,
+  };
 }
 
 /**
