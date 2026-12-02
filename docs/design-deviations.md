@@ -21,3 +21,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The reference's `tick` clamps the duration alone, to 95% of the interval, and adds the stagger delay on top. A slot's rollover can then end after the next beat has ticked the same digit: at 250 ms the last digit's rollover ends at 312.5 ms and the next beat ticks it at 250 ms, and at 1000 ms the full hour's last digit (250 ms of delay plus 950 ms) ends at 1200 ms while the next second ticks it at 1000 ms, so once an hour its hop is cut off mid-way. Two tick animations on one digit are what the 95% clamp is there to prevent (`04-motion-and-sound.md`, rule 5). Found by the Ticks story's play function in a real browser (#305).
 
 **What the handoff needs to take it in.** In `tick` (`reference/motion/winnies-motion.js`), set each rollover slot's `duration` to `Math.max(1, Math.min(dur, iv * 0.95 - delay))`, with `delay` taken out into a constant, and describe in `04-motion-and-sound.md` that the hour rollover's last digits move for a shorter time than `--dur-hour`, and the minute rollover's last digit for 20 ms less than `--dur-minute`, at a 1000 ms interval. Then this entry goes.
+
+## 2026-12-02 · #402 · The error pages leave out Winniebert and follow the spec's copy
+
+**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the card without Winniebert and without the 404's "4·4" numerals, whose zero is Winniebert. The 404's body ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). This is a component change, not a token block.
+
+**Why.** Winniebert is R3b's (spec #384, Out of Scope), and the copy follows the spec and #185 over `06-copy.md`.
+
+**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body and a signed-out 404 with "winnies home"; Winniebert and the numerals come with R3b. Then this entry goes.

@@ -27,12 +27,6 @@ async function signIn() {
   signingIn.value = true;
   await signInWithDiscord();
 }
-
-/** Signs the Owner out and reloads the page as a visitor's. */
-async function signOut() {
-  await authClient.signOut();
-  await reloadNuxtApp({ path: "/" });
-}
 </script>
 
 <template>
@@ -50,7 +44,7 @@ async function signOut() {
       @create="newWinnie?.open()"
       @theme="setTheme"
       @sign-in="signIn()"
-      @sign-out="signOut()"
+      @sign-out="signOutToLanding()"
     />
     <WinnieNewWinnieModal
       v-if="user"
