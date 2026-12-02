@@ -1,6 +1,6 @@
 // What a blocked clipboard tells the Owner (#396; 06-copy A8 as #187 amends it): the address is selected, and the toast
-// names the key that copies it, "⌘C" on macOS and "Ctrl+C" everywhere else. Pure, so a node test runs it; the caller
-// reads the platform (`navigator.userAgentData.platform`, else `navigator.platform`).
+// names the key that copies it, "⌘C" on macOS and "Ctrl+C" everywhere else. The wording is pure, so a node
+// test runs it; `browserPlatform` reads the platform for it. The Share menu and the Shared View's Copy link both say it.
 
 /**
  * The copy shortcut of a platform.
@@ -22,4 +22,26 @@ export function copyShortcut(platform: string): "⌘C" | "Ctrl+C" {
  */
 export function clipboardBlockedMessage(platform: string): string {
   return `Couldn’t copy, the link is selected, press ${copyShortcut(platform)} yourself or don’t, whatever.`;
+}
+
+/** `navigator.userAgentData`, which Chromium has and the DOM types do not. */
+interface UserAgentData {
+  /** e.g. "macOS", "Windows". */
+  platform?: string;
+}
+
+/** The navigator, with what Chromium has beyond the DOM types. */
+interface PlatformNavigator extends Navigator {
+  /** Absent outside Chromium. */
+  userAgentData?: UserAgentData;
+}
+
+/**
+ * The browser's platform, for the toast's key.
+ *
+ * @returns e.g. "macOS", "MacIntel", "Win32"
+ */
+export function browserPlatform(): string {
+  const nav = navigator as PlatformNavigator;
+  return nav.userAgentData?.platform || nav.platform || "";
 }

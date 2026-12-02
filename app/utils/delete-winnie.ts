@@ -1,3 +1,5 @@
+import { plural } from "./plural";
+
 /** What the Delete Winnie modal says when the delete failed (#187). Nothing was removed, so the button offers Try again. */
 export const DELETE_WINNIE_ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.";
 
@@ -10,8 +12,5 @@ export function deleteWinnieBody(challengeCount: number): string {
   const final = "This cannot be undone.";
   if (challengeCount === 0)
     return final;
-  const challenges = challengeCount === 1
-    ? "1 Challenge"
-    : `${challengeCount} Challenges`;
-  return `This also deletes its ${challenges}. ${final}`;
+  return `This also deletes its ${plural(challengeCount, "Challenge")}. ${final}`;
 }

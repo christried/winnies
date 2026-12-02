@@ -1,5 +1,6 @@
 import type { TickBeat, TickKind } from "./motion/types";
 import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
+import { plural } from "./plural";
 // The pure side of `UiTotalTimer` (#320): what the digits say, which slots changed, which beat that is, and what a
 // screen reader hears. The component only renders it and calls `m.tick`. Nothing here reads a clock or the DOM.
 
@@ -102,12 +103,6 @@ export function timerTickKind(variant: TimerVariant, inOverlay: boolean): TickKi
       : "row";
   }
   return "total";
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1
-    ? ""
-    : "s"}`;
 }
 
 /**

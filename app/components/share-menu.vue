@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
-import { clipboardBlockedMessage } from "~/utils/clipboard-copy";
+import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy";
 
 // The Share menu (#396, frame 08b, #186; copy from #187 as #189 amends it): the nav's Share button opens a popover dialog
 // with the current Winnie's Shared View and Overlay addresses, each with Copy and Open in a new tab. Copy reads "Copied!"
@@ -56,27 +56,6 @@ let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 const { announce } = useLiveRegion();
 const m = useWinniesMotion();
 
-/** `navigator.userAgentData`, which Chromium has and the DOM types do not. */
-interface UserAgentData {
-  /** e.g. "macOS", "Windows". */
-  platform?: string;
-}
-
-/** The navigator, with what Chromium has beyond the DOM types. */
-interface PlatformNavigator extends Navigator {
-  /** Absent outside Chromium. */
-  userAgentData?: UserAgentData;
-}
-
-/**
- * The browser's platform, for the toast's key.
- * @returns e.g. "macOS", "MacIntel", "Win32"
- */
-function platform(): string {
-  const nav = navigator as PlatformNavigator;
-  return nav.userAgentData?.platform || nav.platform || "";
-}
-
 /**
  * Selects the text of an address, for the Owner to copy by hand.
  * @param key which address
@@ -107,7 +86,7 @@ async function copy(link: ShareLink, event: MouseEvent) {
   }
   catch {
     selectAddress(link.key);
-    const message = clipboardBlockedMessage(platform());
+    const message = clipboardBlockedMessage(browserPlatform());
     useToast().error(message);
     announce(message);
     return;
