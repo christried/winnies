@@ -97,6 +97,9 @@ export interface Box {
   bottom: number;
 }
 
+/** The least distance, in px, of a menu from the viewport's edges in a browser without anchor positioning. */
+export const FALLBACK_MARGIN = 8;
+
 /**
  * The fixed `top` and `left` of a menu in a browser without anchor positioning: below the trigger, above it when it fits
  * there and not below, the left or right edge lined up as `align` says, and kept `margin` inside the viewport.
@@ -115,7 +118,7 @@ export function fallbackPlacement(
   viewport: Extent,
   align: "start" | "end",
   gap: number,
-  margin = 8,
+  margin = FALLBACK_MARGIN,
 ): { top: number; left: number } {
   const below = trigger.bottom + gap;
   const above = trigger.top - gap - size.height;

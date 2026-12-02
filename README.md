@@ -118,8 +118,9 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   made on a bare machine never matches CI (ADR-0004). The motion
   stories (`stories/motion/`, ids starting with `motion-`) are rendered, checked by axe and run through their play
   functions in every variant, but never shot: a still of motion shows its end state only. A story listed in
-  `UNSHOT_STORIES` (`.storybook/visual-variants.ts`) is rendered, checked and played the same way and never shot, because
-  its picture flaked and was deleted (#358); today that is the icon button's `Focus`. One more variant,
+  `UNSHOT_STORIES` (`.storybook/visual-variants.ts`) is rendered, checked and played the same way and never shot. Today
+  that is the icon button's `Focus`, whose picture flaked and was deleted (#358), and the menu's `Open` and `Fallback`
+  on a 390px page, whose picture would be that of the 1440px stories, only narrower (#376). One more variant,
   `browser-prefers-reduced`, runs every story with the browser's own preference for reduced motion emulated,
   shoots nothing, and `withMotion("full")` skips its step and says why under it.
   - A story with no baseline fails the run (`CI=true`, which the `visual` job sets); it does not
