@@ -2,7 +2,10 @@
 // The error card of frames 16a and 16b (#402, 03-components.md `error-page`, the prototype's `is404` and `is500`
 // sections): the 404 with the requested path, and the 500 with its ref and Try again. One drawing for the error page
 // (`app/error.vue`) and for a failed load of the Workspace (`app/pages/index.vue`), which shows the 500 in its body.
-// Winniebert and the 404's "4·4" are left out until R3b brings him (spec #384, docs/design-deviations.md).
+// The 404 draws "4·4" with Winniebert, Ready, as the zero; the 500 draws him Sweating, without his headband (#410). The
+// page does not read the Winnies store, so his Mood is fixed. On show the 404's numerals wave and the 500's Winniebert
+// shakes (the prototype's `m.wave` after 380 ms and `m.shake` after 520 ms). The 500 gives him no beat wrapper, so he
+// breathes and does not beat with the clock.
 const props = withDefaults(defineProps<{
   /** The 404 (`not-found`) or the 500 (`server`). */
   kind: "not-found" | "server";
@@ -25,7 +28,22 @@ defineEmits<{
   retry: [];
 }>();
 
+/** What the 404's two numerals share: Mochiy at 170px. Each has its own tilt, colour and lip. */
+const NUMERAL = "inline-block [font-family:var(--font-display)] text-[170px] leading-[1.2] [font-weight:var(--font-weight-display)]";
+
 const notFound = computed(() => props.kind === "not-found");
+
+const m = useWinniesMotion();
+const vLoop = useLoopDirective();
+const numerals = useTemplateRef<HTMLElement>("numerals");
+const shaker = useTemplateRef<HTMLElement>("shaker");
+let entrance: ReturnType<typeof setTimeout> | undefined;
+onMounted(() => {
+  entrance = notFound.value
+    ? setTimeout(() => m.wave(numerals.value?.querySelectorAll("[data-dg]") ?? [], 2.4), 380)
+    : setTimeout(() => m.shake(shaker.value), 520);
+});
+onBeforeUnmount(() => clearTimeout(entrance));
 const reportHref = computed(() => notFound.value
   ? REPORT_ISSUE_URL
   : reportIssueUrl({ ref: props.errorRef, path: props.path }));
@@ -34,8 +52,59 @@ const reportHref = computed(() => notFound.value
 <template>
   <section
     aria-labelledby="error-state-title"
-    class="relative flex flex-col items-center gap-4 rounded-(--card-radius) bg-surface px-6 pt-[52px] pb-[52px] text-center shadow-raised-lg sm:px-10"
+    class="relative flex flex-col items-center gap-4 rounded-(--card-radius) bg-surface px-6 pb-[52px] text-center shadow-raised-lg sm:px-10"
+    :class="notFound ? 'pt-9' : 'pt-[52px]'"
   >
+    <div
+      v-if="notFound"
+      ref="numerals"
+      aria-hidden="true"
+      data-error-numerals
+      class="relative flex items-center justify-center gap-5"
+    >
+      <span
+        data-dg
+        class="inline-block origin-bottom"
+      >
+        <span v-loop="{ name: 'bob', delay: 0 }" class="inline-block">
+          <span
+            data-numeral
+            :class="NUMERAL"
+            class="-rotate-6 text-accent [text-shadow:0_3px_0_var(--color-accent-lip),0_6px_0_var(--color-accent-lip),0_10px_0_var(--color-accent-lip),0_18px_22px_rgba(0,0,0,.18)]"
+          >4</span>
+        </span>
+      </span>
+      <span
+        data-dg
+        class="mt-[30px] inline-block origin-bottom"
+      >
+        <UiWinniebert mood="ready" :size="150" />
+      </span>
+      <span
+        data-dg
+        class="inline-block origin-bottom"
+      >
+        <span v-loop="{ name: 'bob', delay: 1300 }" class="inline-block">
+          <span
+            data-numeral
+            :class="NUMERAL"
+            class="rotate-5 text-pinned [text-shadow:0_3px_0_var(--color-pinned-lip),0_6px_0_var(--color-pinned-lip),0_10px_0_var(--color-pinned-lip),0_18px_22px_rgba(0,0,0,.18)]"
+          >4</span>
+        </span>
+      </span>
+    </div>
+    <div
+      v-else
+      ref="shaker"
+      class="relative mb-2.5"
+    >
+      <UiWinniebert
+        mood="sweating"
+        :size="170"
+        :headband="false"
+        :beat="false"
+      />
+    </div>
     <h1
       id="error-state-title"
       class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"

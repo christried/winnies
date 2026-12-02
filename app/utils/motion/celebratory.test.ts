@@ -112,10 +112,10 @@ describe("won", () => {
 });
 
 describe("the other celebratory recipes", () => {
-  it("niniJump hops twice by default", () => {
+  it("winniebertJump hops twice by default", () => {
     const h = motionHarness();
     const el = h.el();
-    h.m.niniJump(el);
+    h.m.winniebertJump(el);
     expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual([
       [
         el,
@@ -131,9 +131,9 @@ describe("the other celebratory recipes", () => {
     ]);
   });
 
-  it("niniJump takes n and follows the gain", () => {
+  it("winniebertJump takes n and follows the gain", () => {
     const h = motionHarness({ tokens: SHOWCASE });
-    h.m.niniJump(h.el(), 5);
+    h.m.winniebertJump(h.el(), 5);
     expect(h.log[0]?.options.iterations).toBe(5);
     expect(h.log[0]?.keyframes[2]).toEqual({ transform: `translateY(${-90 * 1.6}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 });
   });
@@ -141,9 +141,9 @@ describe("the other celebratory recipes", () => {
   it.each([
     ["Workspace", undefined, -24],
     ["Showcase", SHOWCASE, -24 * 1.6],
-  ])("niniHop (%s)", (_name, tokens, hop) => {
+  ])("winniebertHop (%s)", (_name, tokens, hop) => {
     const h = motionHarness({ tokens });
-    h.m.niniHop(h.el());
+    h.m.winniebertHop(h.el());
     expect(h.log[0]?.keyframes).toEqual([
       NONE,
       { transform: `translateY(${hop}px) scale(.95,1.06)`, offset: 0.4 },
@@ -203,8 +203,8 @@ describe("the other celebratory recipes", () => {
       cfg: { cel: false },
     });
     h.m.won(h.el(), h.el());
-    h.m.niniJump(h.el());
-    h.m.niniHop(h.el());
+    h.m.winniebertJump(h.el());
+    h.m.winniebertHop(h.el());
     h.m.unfurl(h.el());
     h.m.flash(h.el());
     h.m.bannerDrop(h.el());

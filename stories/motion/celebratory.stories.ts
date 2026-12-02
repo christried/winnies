@@ -28,7 +28,7 @@ const Celebratory = defineComponent({
       },
       jump: () => {
         reset(jumper.value);
-        m.niniJump(jumper.value);
+        m.winniebertJump(jumper.value);
         m.burst("cel", jumper.value, {
           n: 50,
           size: 30,
@@ -38,10 +38,10 @@ const Celebratory = defineComponent({
           dur: m.T().D.celebrate,
         });
       },
-      // S02 is a Responsive moment: its burst is "resp" while niniHop itself is "cel".
+      // S02 is a Responsive moment: its burst is "resp" while winniebertHop itself is "cel".
       hop: () => {
         reset(hopper.value);
-        m.niniHop(hopper.value);
+        m.winniebertHop(hopper.value);
         m.burst("resp", hopper.value, { n: 16 });
       },
       unfurl: () => {
