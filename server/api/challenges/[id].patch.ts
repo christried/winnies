@@ -13,7 +13,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!owned)
     throw createError({ statusCode: 403, statusMessage: "Not your challenge" });
 
-  // Winning may complete the whole Winnie as well
+  // Winning may complete the whole Winnie as well, also a win an edit makes by lowering the Target
   const updatedChallenge = result.data.status === "won"
     ? await winChallenge(id)
     : result.data.status
