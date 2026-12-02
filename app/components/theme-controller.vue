@@ -3,7 +3,7 @@ import type { ThemePreference } from "~~/shared/constants";
 import type { MaterialIconName } from "~/utils/material-icons";
 
 // Today's theme button, moved into the nav as it is (#394); #397 replaces it with the theme popover. It only draws and
-// reports: its caller holds `useTheme()`, so a story renders it without the Nuxt app.
+// reports: its caller holds `usePreference()`, so a story renders it without the Nuxt app.
 const props = defineProps<{
   /** The preference in force. */
   preference: ThemePreference;

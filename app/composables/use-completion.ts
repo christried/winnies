@@ -10,19 +10,19 @@ export function useCompletion() {
       if (winnieId !== previousId)
         return;
 
-      if (complete && previousComplete === false) {
+      // Completing stops every timer on the server
+      if (complete && previousComplete === false)
         winnieStore.refreshCurrentWinnie();
-
-        celebrate();
-      }
     },
-    // Can set `immediate: true` if we want to celebrate() upon opening an already won Winnie
   );
+
+  // Only the first Complete of a Winnie is celebrated, and only where the Owner's own action caused it (#182)
+  watch(() => winnieStore.firstCompletions, () => celebrate());
 }
 
-/** Runs the celebration unless the visitor asked for less motion. */
+/** Runs the celebration unless the Preference or the device asks for less motion. */
 async function celebrate() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (usePreference().motionReduced.value)
     return;
 
   const { default: confetti } = await import("canvas-confetti");

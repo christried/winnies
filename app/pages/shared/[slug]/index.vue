@@ -22,7 +22,7 @@ watch(shared, (value) => {
 }, { immediate: true });
 
 const { now } = useSurfaceClock();
-const { preference: themePreference, setPreference } = useTheme();
+const { theme: themePreference, setTheme } = usePreference();
 useRefreshOnReturn();
 
 const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
@@ -75,7 +75,7 @@ const freshness = computed(() => {
         <UiTablerIcon name="eye" />
         <span>View only</span>
       </div>
-      <ThemeController :preference="themePreference" @change="setPreference" />
+      <ThemeController :preference="themePreference" @change="setTheme" />
     </header>
 
     <SharedWinnieCard :winnie="shared.winnie" :now="now" />

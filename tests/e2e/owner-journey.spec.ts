@@ -114,6 +114,32 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   await expectFrozen(timeText);
 });
 
+test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, without a reload", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+      { game: "Platformer", spec: "All stars" },
+    ],
+  });
+  await visit(ownerPage, "/");
+
+  const running = rowOf(ownerPage, "Speedrun");
+  const idle = rowOf(ownerPage, "Platformer");
+  await running.getByRole("button", { name: "Start timer" }).click();
+  await expect(running.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+
+  await ownerPage.getByRole("button", { name: "Pause Winnie" }).click();
+  await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
+  await expect(running.getByRole("button", { name: "Start timer" })).toBeVisible();
+
+  await ownerPage.getByRole("button", { name: "Start Winnie" }).click();
+  await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
+  await expect(running.getByRole("button", { name: "Pause timer" })).toBeVisible();
+  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(idle.getByRole("button", { name: "Start timer" })).toBeVisible();
+});
+
 test("counts a Counter to its Target and wins the timer Challenge until the Winnie is Complete", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: NAME,

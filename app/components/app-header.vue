@@ -7,7 +7,7 @@ const winnieStore = useWinnieStore();
 const { winnies, currentWinnie } = storeToRefs(winnieStore);
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
-const { preference, setPreference } = useTheme();
+const { theme: preference, setTheme } = usePreference();
 const requestUrl = useRequestURL();
 
 const newWinnie = useTemplateRef("newWinnie");
@@ -25,7 +25,7 @@ const shareUrl = computed(() => currentWinnie.value
 /** Leaves for Discord's sign-in. */
 async function signIn() {
   signingIn.value = true;
-  await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
+  await signInWithDiscord();
 }
 
 /** Signs the Owner out and reloads the page as a visitor's. */
@@ -48,7 +48,7 @@ async function signOut() {
       :signing-in
       @select="winnie => winnieStore.selectWinnie(winnie.id)"
       @create="newWinnie?.open()"
-      @theme="setPreference"
+      @theme="setTheme"
       @sign-in="signIn()"
       @sign-out="signOut()"
     />

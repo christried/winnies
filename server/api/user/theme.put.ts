@@ -6,5 +6,8 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!result.success)
     throwValidationError(result.error);
 
-  return updateUserTheme(event.context.user.id, result.data.theme);
+  const saved = await updateUserTheme(event.context.user.id, result.data.theme);
+  await refreshSessionCache(event);
+
+  return saved;
 });
