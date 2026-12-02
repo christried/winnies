@@ -66,9 +66,11 @@
   --p-lilac-200: #E4D9FF;                                        /* pinned tape stripe */
   --p-blob-pink: #FFC2DA; --p-blob-lilac: #E3D4FF;               /* Showcase clay-swirl blobs · light */
   --p-blob-pink-night: #4A2140; --p-blob-lilac-night: #2E2350;   /* Showcase clay-swirl blobs · dark */
-  /* Nini (mascot) · fixed, never themed: she stays white in dark mode */
-  --p-nini-hi: #FFFFFF; --p-nini-mid: #FFEFF5; --p-nini-low: #FAD0DF; --p-nini-lip: #F2B3CB; --p-nini-lip-angry: #E88A9A;
-  --p-nini-band: #FF6FAE; --p-nini-band-knot: #E0558F; --p-nini-crown: #FFC23D;
+  /* winnies:deviation #409 start · see docs/design-deviations.md */
+  /* Winniebert (mascot) · fixed, never themed: it stays white in dark mode */
+  --p-winniebert-hi: #FFFFFF; --p-winniebert-mid: #FFEFF5; --p-winniebert-low: #FAD0DF; --p-winniebert-lip: #F2B3CB; --p-winniebert-lip-angry: #E88A9A;
+  --p-winniebert-band: #FF6FAE; --p-winniebert-band-knot: #E0558F; --p-winniebert-crown: #FFC23D;
+  /* winnies:deviation #409 end */
   /* confetti particles (♥ ★ ● ✿) */
   --p-confetti-1: #FF6FAE; --p-confetti-2: #FFC23D; --p-confetti-3: #9BE3B4; --p-confetti-4: #CDB8FF; --p-confetti-5: #A8DEFF;
 
@@ -321,7 +323,9 @@
   --input-h: 54px; --input-radius: var(--radius-pill); --input-pad-x: 22px;
   --row-h: 76px; --row-radius: var(--radius-2xl); --row-gap: 14px; --row-pad: 0 16px 0 12px; --row-ring: var(--border-state);
   --face-row: 54px; --face-overlay: 44px; --face-lip: 5px;
-  --nini-workspace: 180px; --nini-min: 96px;
+  /* winnies:deviation #409 start · see docs/design-deviations.md */
+  --winniebert-workspace: 180px; --winniebert-min: 96px;
+  /* winnies:deviation #409 end */
   --toggle-size: 52px;
   --card-radius: var(--radius-4xl); --card-pad: 30px;
   --nav-h: 76px; --nav-radius: var(--radius-2xl);
@@ -362,7 +366,9 @@
   --lip-lg: 12px; --lip-xl: 16px;
   --card-radius: 64px;
   --wordmark-size: 120px;
-  --nini-workspace: 320px;
+  /* winnies:deviation #409 start · see docs/design-deviations.md */
+  --winniebert-workspace: 320px;
+  /* winnies:deviation #409 end */
   --text-6xl: 72px;
   --hop-wordmark: -22px;
   --hover-lift: -8px;

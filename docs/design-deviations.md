@@ -45,3 +45,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** `UiIcon` has no 20px size: its nearest are `sm` (18px) and `md` (24px), and the `offline` state pill already draws the same icon at `sm`.
 
 **What the handoff needs to take it in.** The banner's icon at 18px in frame 11, or a 20px icon size in the kit. Then this entry goes.
+
+## 2026-12-02 · #409 · The mascot's tokens and recipes are named Winniebert
+
+**What changed.** In `app/assets/css/winnies-tokens.css`, three `winnies:deviation #409` blocks rename the mascot's tokens: `--p-nini-hi`, `-mid`, `-low`, `-lip`, `-lip-angry`, `-band`, `-band-knot` and `-crown` are `--p-winniebert-*`, and `--nini-workspace` (also under Showcase) and `--nini-min` are `--winniebert-workspace` and `--winniebert-min`. The values are the handoff's. In the motion engine (`app/utils/motion/engine.ts`), the recipes `niniJump` and `niniHop` are `winniebertJump` and `winniebertHop`, with the handoff's keyframes and timing. This is a rename, not a change of look or motion.
+
+**Why.** The mascot is Winniebert, and names in code follow the glossary (`GLOSSARY.md`, `CODING_STANDARDS.md` § Copy); spec #406 names everything `winniebert` in code. `CODING_STANDARDS.md` § Motion carries the exception for the two recipes.
+
+**What the handoff needs to take it in.** The tokens renamed to `--p-winniebert-*`, `--winniebert-workspace` and `--winniebert-min` in `tokens/winnies-tokens.css` and `02-tokens.md`, and the recipes to `winniebertJump` and `winniebertHop` in `reference/motion/winnies-motion.js` and `04-motion-and-sound.md`. Then the blocks and this entry go.

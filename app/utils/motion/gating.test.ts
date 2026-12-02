@@ -344,14 +344,14 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.won(e, h.el()),
   ],
   [
-    "niniJump",
+    "winniebertJump",
     "cel",
-    (h, e) => h.m.niniJump(e),
+    (h, e) => h.m.winniebertJump(e),
   ],
   [
-    "niniHop",
+    "winniebertHop",
     "cel",
-    (h, e) => h.m.niniHop(e),
+    (h, e) => h.m.winniebertHop(e),
   ],
   [
     "unfurl",
@@ -541,12 +541,12 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
     (h, e) => h.m.won(e, e),
   ],
   [
-    "niniJump",
-    (h, e) => h.m.niniJump(e),
+    "winniebertJump",
+    (h, e) => h.m.winniebertJump(e),
   ],
   [
-    "niniHop",
-    (h, e) => h.m.niniHop(e),
+    "winniebertHop",
+    (h, e) => h.m.winniebertHop(e),
   ],
   [
     "unfurl",
