@@ -117,7 +117,8 @@ export const Frame14aConfirm: Story = {
   render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    expect(within(dialog).getByRole("heading", { name: TITLE })).toBeVisible();
+    // In the document, not "visible": under full motion the card is still fading in.
+    expect(within(dialog).getByRole("heading", { name: TITLE })).toBeInTheDocument();
     expect(dialog).toHaveTextContent("This also deletes its 8 Challenges. This cannot be undone.");
     // The safe action takes the first focus (07-accessibility.md, Delete Winnie).
     const cancel = within(dialog).getByRole("button", { name: "Cancel" });
