@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import type { CSSProperties } from "vue";
 import type { TooltipTrigger } from "~/utils/tooltip";
+import { anchorPositioningSupported, fallbackPlacement } from "~/utils/anchored-popover";
 import { bodyDialect } from "~/utils/motion/surface";
-import { anchorPositioningSupported, TOOLTIP_DELAY_MS, tooltipPlacement } from "~/utils/tooltip";
+import { TOOLTIP_DELAY_MS, TOOLTIP_GAP } from "~/utils/tooltip";
 
 // The handoff's tooltip (#311, 03-components.md `tooltip`, R10): a cocoa bubble over its trigger that a resting mouse or
 // the keyboard's focus brings up. It has no wrapper: the default slot hands the caller a `trigger` to `v-bind` onto the
@@ -37,7 +38,7 @@ const anchorName = `--tip-${id}`;
 const popover = useTemplateRef<HTMLElement>("popover");
 const bubble = useTemplateRef<HTMLElement>("bubble");
 
-// `anchored` where CSS places the bubble, `fixed` where `tooltipPlacement` does. Read when the bubble shows, so a story can
+// `anchored` where CSS places the bubble, `fixed` where `fallbackPlacement` does. Read when the bubble shows, so a story can
 // stub the support check before the component mounts and a browser's answer is never frozen at import.
 const placement = ref<"anchored" | "fixed">();
 const fixed = ref<Corner>();
@@ -59,10 +60,12 @@ function place() {
   // P is B's size and carries no scale: R10's pop-in on the first frame must not shrink the measure, and `offsetWidth`
   // would round a bubble of 114.4px to 114 and let it sit 0.4px past the margin.
   const { width, height } = el.getBoundingClientRect();
-  const { left, top } = tooltipPlacement(
+  // Above and centred; below only where it fits there and not above, where the bubble at least leaves the trigger uncovered.
+  const { left, top } = fallbackPlacement(
     trigger.getBoundingClientRect(),
     { width, height },
     { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+    { side: "above", align: "center", gap: TOOLTIP_GAP },
   );
   fixed.value = { left, top };
 }

@@ -108,6 +108,7 @@ watch(() => props.toasts.map(t => t.id), (ids) => {
       :data-toast-id="t.id"
       :kind="t.kind"
       :ttl="t.ttl"
+      :action="t.action"
       class="pointer-events-auto"
       @dismiss="emit('dismiss', t.id)"
     >

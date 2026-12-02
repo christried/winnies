@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { ToastAction } from "../../app/utils/toast-action";
 import type { ToastKind } from "../../app/utils/toast-timer";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
@@ -20,6 +21,7 @@ interface Toast {
   message: string;
   kind: ToastKind;
   ttl?: number | null;
+  action?: ToastAction;
 }
 
 const FRAME_W = 520;
@@ -47,6 +49,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// The error's action (#392): the stack hands it to its card.
+const tryAgain = fn();
+
 const THREE: Toast[] = [
   {
     id: "a",
@@ -65,6 +70,7 @@ const THREE: Toast[] = [
     kind: "error",
     message: "Couldn't copy the link",
     ttl: null,
+    action: { label: "Try again", run: tryAgain },
   },
 ];
 
@@ -109,7 +115,7 @@ export const Three: Story = {
     toasts: THREE,
     onDismiss: (args as unknown as { onDismiss: () => void }).onDismiss,
   }))),
-  async play({ canvasElement }) {
+  async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
     await canvas.findAllByRole("status");
     // The dom order is the prop order, and the newest is the lowest.
@@ -120,6 +126,15 @@ export const Three: Story = {
     expectLiveRegion(canvasElement);
     // Nothing animated in at mount.
     expect(animations()).toHaveLength(0);
+
+    // The error carries its action: pressed, it runs once and the card asks the stack's parent to dismiss it.
+    const onDismiss = (args as unknown as { onDismiss: ReturnType<typeof fn> }).onDismiss;
+    tryAgain.mockClear();
+    onDismiss.mockClear();
+    await userEvent.click(within(toastOf(canvasElement, "c")!).getByRole("button", { name: "Try again" }));
+    expect(tryAgain).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith("c");
 
     await parkPointer();
     await finish(canvasElement);
