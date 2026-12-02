@@ -15,6 +15,7 @@ const { schedule, flush } = useCounterPersist(props.challenge.id);
  * @param delta Either 1 or -1, matching the pill's increment or decrement.
  */
 function adjust(delta: 1 | -1) {
+  const shown = props.challenge;
   const next = nextCount(props.challenge, delta);
 
   winnieStore.replaceChallenge({
@@ -25,7 +26,7 @@ function adjust(delta: 1 | -1) {
       : props.challenge.status,
   });
 
-  schedule(next);
+  schedule(next, shown);
 }
 
 /**
@@ -33,6 +34,7 @@ function adjust(delta: 1 | -1) {
  * @param value The number the field parsed and emitted.
  */
 async function commitCounter(value: number) {
+  const shown = props.challenge;
   const clamped = Math.min(Math.max(value, 0), props.challenge.target);
 
   winnieStore.replaceChallenge({
@@ -43,7 +45,7 @@ async function commitCounter(value: number) {
       : props.challenge.status,
   });
 
-  schedule(clamped);
+  schedule(clamped, shown);
   await flush();
 }
 </script>
