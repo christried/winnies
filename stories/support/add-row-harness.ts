@@ -8,6 +8,7 @@ import { defineComponent, h, ref } from "vue";
 import ChallengeAddRow from "../../app/components/challenge/challenge-add-row.vue";
 import ChallengeEmpty from "../../app/components/challenge/challenge-empty.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
+import UiFace from "../../app/components/ui/face.vue";
 import { addChallengeForm } from "../../app/utils/add-challenge-form";
 import { QUOTA_NOW } from "./run-fixtures";
 
@@ -53,6 +54,8 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
                 ? [
                     h(ChallengeEmpty, {
                       onAdd: () => addRow.value?.focus(),
+                    }, {
+                      face: () => h(UiFace, { mood: "ready", size: 72 }),
                     }),
                   ]
                 : [],

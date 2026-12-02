@@ -11,7 +11,7 @@ import { OWNER, VERSION } from "../support/shell-fixtures";
 
 // Frame 03, a Winnie without Challenges (#414, `03-no-challenges-*.jpg`): the nav, the add row, the list's heading and
 // the empty state, then the footer, as `app/pages/index.vue` lays them out. The summary above the add row reads the store
-// and is not drawn until #412 builds it from props; the empty state's Face is #408's (its slot keeps the space).
+// and is not drawn until #412 builds it from props. The empty state's Face is #408's, Ready at 72 px.
 
 const meta = {
   title: "Run/No challenges",
@@ -61,6 +61,10 @@ export const Frame03NoChallenges: Story = {
     expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
     expect(canvas.getByRole("heading", { level: 3, name: "Create your first Challenge" })).toBeVisible();
     expect(canvas.getByText(BODY)).toBeVisible();
+    // The Face, Ready and decorative.
+    const face = canvasElement.querySelector<HTMLElement>("[data-face]")!;
+    expect(face).toHaveAttribute("aria-hidden", "true");
+    expect(face.getBoundingClientRect().width).toBe(72);
     // No cap anywhere (#185).
     expect(canvas.getByRole("main").textContent).not.toMatch(/\/ 50|Limit/);
 

@@ -13,7 +13,7 @@ defineEmits<{
     data-stag
     class="flex flex-col items-center gap-3.5 rounded-(--row-radius) bg-surface-sunken px-6 pt-11 pb-[46px] text-center shadow-well sm:px-10"
   >
-    <!-- The Face slot: #408's Face, Ready, 72px, goes here. Until then the space is kept, so the frame does not move. -->
+    <!-- The Face slot: the caller puts #408's Face there, Ready, 72px. Empty, the space is kept, so the frame does not move. -->
     <slot name="face">
       <div aria-hidden="true" class="size-[72px]" />
     </slot>

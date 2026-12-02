@@ -124,7 +124,11 @@ const showSkeleton = useDelayed(pending);
   <ChallengeEmpty
     v-if="currentWinnie && totalCount === 0"
     @add="addRow?.focus()"
-  />
+  >
+    <template #face>
+      <UiFace mood="ready" :size="72" />
+    </template>
+  </ChallengeEmpty>
 
   <ul
     v-show="totalCount > 0"
