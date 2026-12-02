@@ -1,4 +1,5 @@
 import type { TickBeat, TickKind } from "./motion/types";
+import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
 // The pure side of `UiTotalTimer` (#320): what the digits say, which slots changed, which beat that is, and what a
 // screen reader hears. The component only renders it and calls `m.tick`. Nothing here reads a clock or the DOM.
 
@@ -33,15 +34,9 @@ function whole(seconds: number): number {
  * @returns `14:32:07`, `59:59`, `0:52:40`, `00:00`
  */
 export function formatTimerText(seconds: number, variant: TimerVariant, notStarted: boolean): string {
-  if (variant === "row" && notStarted)
-    return "00:00";
-  const s = whole(seconds);
-  const hours = Math.floor(s / 3600);
-  const mm = String(Math.floor(s / 60) % 60).padStart(2, "0");
-  const ss = String(s % 60).padStart(2, "0");
-  if (variant === "row" || hours > 0)
-    return `${hours}:${mm}:${ss}`;
-  return `${mm}:${ss}`;
+  if (variant === "row")
+    return formatChallengeDuration(seconds, !notStarted);
+  return formatDuration(whole(seconds));
 }
 
 /**

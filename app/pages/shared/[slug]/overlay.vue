@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { elapsedSeconds, formatDuration } from "~~/shared/utils/timer";
+import { elapsedSeconds, formatChallengeDuration, formatDuration, hasStarted } from "~~/shared/utils/timer";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own.
@@ -90,9 +90,7 @@ const challengeRows = computed(() => (pages.value[pageIndex.value] ?? pages.valu
     ...challenge,
     running,
     won: challenge.status === "won",
-    // challenge not started --> show no time
-    showTime: running || seconds > 0,
-    time: formatDuration(seconds),
+    time: formatChallengeDuration(seconds, hasStarted(challenge)),
   };
 }));
 
@@ -243,11 +241,7 @@ onUnmounted(stopFireworks);
           {{ row.count }}/{{ row.target }}
         </span>
 
-        <span
-          v-if="row.showTime"
-          class="font-mono tabular-nums"
-        >
-
+        <span class="font-mono tabular-nums">
           {{ row.time }}
         </span>
       </li>
