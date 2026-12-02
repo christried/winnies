@@ -1,16 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import ErrorState from "../../app/components/error-state.vue";
-import { finish, parkPointer } from "../support/component-checks";
+import { parkPointer } from "../support/component-checks";
+import { isRunningLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
+import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 
 // The error page (#402), frames 16a (404) and 16b (500), for an Owner and for a visitor: the nav that fits the session,
 // the error card and the footer, as `app/error.vue` lays them out. An error page has no current Winnie, so an Owner's
-// nav is its no-winnies form. Winniebert and the 404's "4·4" are left out until R3b (docs/design-deviations.md).
+// nav is its no-winnies form. The 404 draws "4·4" with Winniebert as the zero; the 500 draws Winniebert, Sweating and without his headband. An error page does not read the Winnies store, so his Mood is fixed.
 
 /** The path the 404 was asked for. Invented. */
 const MISSING_PATH = "/shared/kitty-vs-the-wrld";
@@ -39,7 +41,7 @@ const onRetry = (args: unknown) => (args as { onRetry: ReturnType<typeof fn> }).
  * @returns the page
  */
 function errorPage(signedIn: boolean, card: Record<string, unknown>) {
-  return h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
+  return h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
       h("header", [
         h(AppNav, {
@@ -58,7 +60,7 @@ function errorPage(signedIn: boolean, card: Record<string, unknown>) {
       ]),
       h(AppFooter, { version: VERSION }),
     ]),
-  ]);
+  ]));
 }
 
 /**
@@ -87,17 +89,75 @@ function checkPage(canvasElement: HTMLElement, heading: string, signedIn: boolea
   return card;
 }
 
+/** The page's entrance (the 404's wave at 380 ms, the 500's shake at 520 ms) has started, so a picture finds it ended. */
+const entranceDone = () => new Promise(resolve => setTimeout(resolve, 700));
+
+/**
+ * The checks of the 404's zero: Winniebert, Ready and 150 wide, between two decorative "4"s that are not read aloud.
+ *
+ * @param card the error card
+ * @param canvasElement the story's canvas
+ */
+async function checkNotFoundNumerals(card: HTMLElement, canvasElement: HTMLElement) {
+  const [winniebert, ...others] = winniebertsIn(canvasElement);
+  expect(others).toHaveLength(0);
+  expect(winniebert).toHaveAttribute("data-mood", "ready");
+  expect(winniebert).toHaveAttribute("aria-hidden", "true");
+  expect(innerOf(winniebert!).offsetWidth).toBe(150);
+
+  // One decorative row of three: "4", Winniebert, "4". The heading, not the row, names the card.
+  const row = winniebert!.closest("[data-error-numerals]")!;
+  expect(row).toHaveAttribute("aria-hidden", "true");
+  expect(row.textContent?.replaceAll(/s/g, "")).toBe("44");
+  expect(row.querySelectorAll("[data-numeral]")).toHaveLength(2);
+  expect(card.contains(row)).toBe(true);
+
+  // A05: the numerals bob on their own beat, and Winniebert breathes.
+  await withMotion("full", async () => {
+    await waitFor(() => {
+      for (const numeral of row.querySelectorAll<HTMLElement>("[data-numeral]"))
+        expect(numeral.parentElement!.getAnimations().filter(isRunningLoop)).toHaveLength(1);
+      expect(winniebert!.getAnimations().filter(isRunningLoop)).toHaveLength(1);
+    }, { timeout: 4000 });
+  });
+}
+
+/**
+ * The checks of the 500's mascot: Winniebert, Sweating, 170 wide and without his headband. The prototype gives the page
+ * no beat wrapper, so he breathes and does not beat with the clock.
+ *
+ * @param canvasElement the story's canvas
+ */
+async function checkServerMascot(canvasElement: HTMLElement) {
+  const [winniebert, ...others] = winniebertsIn(canvasElement);
+  expect(others).toHaveLength(0);
+  expect(winniebert).toHaveAttribute("data-mood", "sweating");
+  expect(winniebert).toHaveAttribute("aria-hidden", "true");
+  expect(winniebert!.querySelector("[data-winniebert-band]")).toBeNull();
+  expect(innerOf(winniebert!).offsetWidth).toBe(170);
+  expect(canvasElement.querySelector("[data-error-numerals]")).toBeNull();
+
+  await withMotion("full", async () => {
+    await waitFor(() => expect(winniebert!.getAnimations().filter(isRunningLoop)).toHaveLength(1), { timeout: 4000 });
+    // The clock beats every second; two seconds on, the body has felt none of it.
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    expect(innerOf(winniebert!).getAnimations()).toHaveLength(0);
+  });
+}
+
 export const NotFoundOwner: Story = {
   render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
   async play({ canvasElement }) {
     const card = checkPage(canvasElement, "This page wandered off.", true);
     expect(within(card).getByText("There’s nothing at this address. The link might have a typo.")).toBeVisible();
+    await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByText(MISSING_PATH)).toBeVisible();
     expect(within(card).getByRole("link", { name: "Go to your Workspace" })).toHaveAttribute("href", "/");
     expect(within(card).getByRole("link", { name: "Report an issue" })).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -105,11 +165,13 @@ export const NotFoundVisitor: Story = {
   render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
   async play({ canvasElement }) {
     const card = checkPage(canvasElement, "This page wandered off.", false);
+    await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
     expect(within(card).queryByRole("link", { name: "Go to your Workspace" })).toBeNull();
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -123,6 +185,7 @@ export const ServerErrorOwner: Story = {
   async play({ args, canvasElement }) {
     const card = checkPage(canvasElement, "Something broke on our side.", true);
     expect(within(card).getByText("Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.")).toBeVisible();
+    await checkServerMascot(canvasElement);
     expect(within(card).getByText(`Error 500 · ref ${REF}`)).toBeVisible();
 
     const report = new URL(within(card).getByRole("link", { name: "Report an issue" }).getAttribute("href")!);
@@ -133,7 +196,8 @@ export const ServerErrorOwner: Story = {
     expect(onRetry(args)).toHaveBeenCalledOnce();
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -146,10 +210,12 @@ export const ServerErrorVisitor: Story = {
   }),
   async play({ canvasElement }) {
     const card = checkPage(canvasElement, "Something broke on our side.", false);
+    await checkServerMascot(canvasElement);
     expect(within(card).getByText(`Error 500 · ref ${REF}`)).toBeVisible();
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -166,7 +232,8 @@ export const ClientError: Story = {
     expect(card.textContent).not.toContain("ref");
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
 
@@ -182,6 +249,7 @@ export const TryingAgain: Story = {
     expect(within(card).getByRole("button", { name: "Trying again…" })).toBeVisible();
 
     await parkPointer();
-    await finish(canvasElement);
+    await entranceDone();
+    await stillForThePicture(canvasElement);
   },
 };
