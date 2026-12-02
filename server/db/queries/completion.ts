@@ -25,6 +25,8 @@ export function winChallenge(challengeId: string) {
         count: sql`case when ${challenge.target} > 0 then ${challenge.target} else ${challenge.count} end`,
         accumulatedSeconds: sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`,
         runningSince: null,
+        // A Won Challenge is not resumed by Start Winnie
+        resumeOnStart: false,
       })
       .where(eq(challenge.id, challengeId))
       .returning();

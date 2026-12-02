@@ -31,3 +31,19 @@ export async function signInAsOwner(): Promise<SignedInOwner> {
     cookies: await test.getCookies({ userId: user.id }),
   };
 }
+
+/**
+ * Signs the same Owner in once more, as a second device would: a new session of the same user.
+ *
+ * @param owner the Owner already signed in
+ * @returns the same Owner with a session of its own
+ */
+export async function signInAgain(owner: SignedInOwner): Promise<SignedInOwner> {
+  const test = (await testAuth.$context).test;
+
+  return {
+    user: owner.user,
+    headers: await test.getAuthHeaders({ userId: owner.user.id }),
+    cookies: await test.getCookies({ userId: owner.user.id }),
+  };
+}
