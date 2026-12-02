@@ -7,7 +7,7 @@ import UiTotalTimer from "../../app/components/ui/total-timer.vue";
 import { expectQuietAfter } from "../support/component-checks";
 import { chip } from "../support/html";
 import { page, readout, section } from "../support/motion-kit";
-import { clickReplay, frames, tickFaults, withMotion } from "../support/motion-play";
+import { clickReplay, frames, setTabHidden, tickFaults, withMotion } from "../support/motion-play";
 import { FAKE_START, useMotionStory, withMotionSurface } from "../support/motion-surface";
 
 // The Total Timer's ticks as the app's own component draws them (#320), on a clock at rate 4: a beat every 250 ms, so a
@@ -15,6 +15,9 @@ import { FAKE_START, useMotionStory, withMotionSurface } from "../support/motion
 // running timer is shown four ways: the Workspace's Total, the Overlay's Total, a row, and a row in the Overlay. A
 // Replay moves the clock to where a run starts and lets it count six beats; the component does the rest, so this is
 // also the human's manual QA: it rolls a minute and an hour. Never shot: a still of motion shows its end state.
+// "Back from a hidden tab" (#429) hides the tab, lets the clock count two silent beats, then moves the source a minute
+// on with no timer fired, as a browser that throttled the tab would, and shows the tab again: the digits catch up
+// without a hop, because the tick that catches up still belongs to the hidden spell.
 
 type Run = "second" | "minute" | "hour";
 type Display = "workspace" | "overlay" | "row" | "ov-row";
@@ -63,6 +66,8 @@ const TotalTimerMotion = defineComponent({
     let settle: ((completed: boolean) => void) | null = null;
     let running = false;
     let beatsLeft = 0;
+    // True while this story has hidden the tab, so an unmount mid-run shows it again.
+    let hiding = false;
 
     const setRun = (value: string) => {
       // Set on the element, not through a vnode prop: a play function waits for it right after the click.
@@ -117,9 +122,48 @@ const TotalTimerMotion = defineComponent({
       clock.start();
       clock.stop();
     });
+    /** Resolves after the clock's next `n` beats. */
+    function nextBeats(n: number): Promise<void> {
+      return new Promise<void>((resolve) => {
+        let left = n;
+        const stop = clock.onBeat(() => {
+          left--;
+          if (left > 0)
+            return;
+          stop();
+          resolve();
+        });
+      });
+    }
+
+    /** A run in a hidden tab whose timer the browser throttled, and the return to it (#429). */
+    async function hiddenReturn() {
+      if (running)
+        finish(false);
+      cancelTicks();
+      clock.stop();
+      // Half a second into 12:57: the beats land between the source's seconds, as they do on a real page.
+      source.set(FAKE_START + (RUNS.minute.start * 1000) + 500);
+      setTabHidden(true);
+      hiding = true;
+      clock.start();
+      setRun("hidden-return");
+      await nextBeats(2);
+      // The browser held the timer back: the source slept through a minute boundary and no timer fired.
+      source.set(source.now() + 61_000);
+      setTabHidden(false);
+      hiding = false;
+      // The clock caught up as the tab came back; nothing ticks after it, so all that moves is the catch-up's doing.
+      clock.stop();
+      await frames(3);
+      setRun("idle");
+    }
+
     onBeforeUnmount(() => {
       stopBeats();
       finish(false);
+      if (hiding)
+        setTabHidden(false);
     });
 
     // A timer on the surface it belongs to; the text sits on a chip, because axe cannot judge it over the backdrop.
@@ -184,6 +228,13 @@ const TotalTimerMotion = defineComponent({
         replay: () => void replay("hour"),
       }, [
         readout("starts", () => "59:57, the third beat is 1:00:00"),
+      ]),
+      section({
+        id: "hidden-return",
+        title: "Back from a hidden tab",
+        replay: () => void hiddenReturn(),
+      }, [
+        readout("starts", () => "12:57 hidden, two silent beats, then a minute on and shown: the digits catch up still"),
       ]),
     ]);
   },
@@ -369,20 +420,8 @@ export const HiddenTab: StoryObj<typeof meta> = {
   async play({ canvasElement }) {
     await ready(canvasElement);
     const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
-    const setHidden = (hidden: boolean) => {
-      if (hidden) {
-        Object.defineProperty(document, "hidden", {
-          configurable: true,
-          get: () => true,
-        });
-      }
-      else {
-        delete (document as { hidden?: boolean }).hidden;
-      }
-      document.dispatchEvent(new Event("visibilitychange"));
-    };
     await withMotion("full", async () => {
-      setHidden(true);
+      setTabHidden(true);
       const stop = sample(canvasElement);
       let seen: Record<Display, Seen> | undefined;
       try {
@@ -394,12 +433,42 @@ export const HiddenTab: StoryObj<typeof meta> = {
       finally {
         seen = stop();
         // The clock has stopped by now, so this wakes nothing.
-        setHidden(false);
+        setTabHidden(false);
       }
       // The clock kept running in the hidden tab: the digits advanced, in silence.
       for (const id of DISPLAYS) {
         // Six beats from 14:32:11; a late timer under load may read a second more, so only "at least three on".
         expect(digitsOf(canvasElement, id)! >= "14:32:14", id).toBe(true);
+        expect(seen[id].slots.size, `${id} slots`).toBe(0);
+        expect(seen[id].well, `${id} well`).toBe(false);
+      }
+    });
+  },
+};
+
+// #429: a throttled tab's last tick can be a minute old, and the tick that catches up on its return crossed every
+// boundary of the hidden spell. Before the fix the timers hopped for it, a minute rollover that had ended long ago,
+// wells included. The clock now delivers that tick as still hidden: the digits catch up, and nothing moves.
+export const HiddenTabReturn: StoryObj<typeof meta> = {
+  async play({ canvasElement }) {
+    await ready(canvasElement);
+    const runState = () => canvasElement.querySelector<HTMLElement>("[data-run]")?.dataset.run;
+    await withMotion("full", async () => {
+      const stop = sample(canvasElement);
+      let seen: Record<Display, Seen> | undefined;
+      try {
+        await clickReplay(canvasElement, "hidden-return");
+        await waitFor(() => expect(runState()).toBe("hidden-return"));
+        await waitFor(() => expect(runState()).toBe("idle"), { timeout: 6000 });
+        await frames(2);
+      }
+      finally {
+        seen = stop();
+      }
+      for (const id of DISPLAYS) {
+        // From 12:57.5, two beats and a minute on: the clock ticked through it all and caught up. A row reads
+        // `0:13:59`, so only the minutes and seconds are compared.
+        expect(digitsOf(canvasElement, id)!.slice(-5) >= "13:58", id).toBe(true);
         expect(seen[id].slots.size, `${id} slots`).toBe(0);
         expect(seen[id].well, `${id} well`).toBe(false);
       }
