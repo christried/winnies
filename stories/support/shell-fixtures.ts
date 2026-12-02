@@ -62,7 +62,13 @@ export const WINNIES: readonly FixtureWinnie[] = [
   winnie(1, "Kitty vs. the world", "2025-12-28T18:00:00.000Z", true),
   winnie(2, "Soulslike marathon", "2025-12-14T18:00:00.000Z"),
   winnie(3, "Every boss, no hits", "2025-11-30T18:00:00.000Z"),
+  winnie(4, "Cozy Sunday", "2025-11-16T18:00:00.000Z", true),
+  // The longest name a Winnie can have (30 characters): the picker cuts it and shows it whole in a tooltip (#395).
+  winnie(5, "Celeste golden strawberry hunt", "2025-11-02T18:00:00.000Z"),
 ];
+
+/** The Winnie with a name of the full 30 characters. */
+export const LONG_NAME_WINNIE = WINNIES[4]!;
 
 /** The Winnie the Workspace shows. */
 export const CURRENT_WINNIE = WINNIES[0]!;

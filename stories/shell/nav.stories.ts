@@ -102,7 +102,7 @@ export const Owner: Story = {
     expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
     expect(within(nav).getByText(`v${VERSION}`)).toBeVisible();
     // Today's picker, Share control and theme control, as they are.
-    expect(within(nav).getByRole("button", { name: CURRENT_WINNIE.name })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Copy share links" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
 
