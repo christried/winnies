@@ -31,6 +31,7 @@ defineExpose({
   <UiModal
     ref="modal"
     :title="`Delete ${name}?`"
+    icon="delete"
     :action-label="failed ? 'Try again' : 'Delete Winnie'"
     busy-label="Deleting…"
     destructive
