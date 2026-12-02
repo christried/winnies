@@ -4,6 +4,7 @@ import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import WinniePicker from "../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { withDialect } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
 
@@ -166,18 +167,21 @@ export const CutName: Story = {
     await settled();
     expect(tooltips()).toHaveLength(0);
 
-    // The 30-character name is cut, and the focus shows it whole.
-    await userEvent.keyboard("{End}{ArrowUp}");
-    const long = within(menu).getByRole("menuitem", {
-      name: new RegExp(LONG_NAME_WINNIE.name),
-    });
-    expect(long).toHaveFocus();
-    await waitFor(() => expect(tooltips()).toHaveLength(1));
-    expect(tooltips()[0]).toHaveTextContent(LONG_NAME_WINNIE.name);
+    // The 30-character name is cut, and the focus shows it whole. In the Workspace's dialect: under Broadcast no tooltip
+    // ever shows (the Overlay has none, R10).
+    await withDialect(null, async () => {
+      await userEvent.keyboard("{End}{ArrowUp}");
+      const long = within(menu).getByRole("menuitem", {
+        name: new RegExp(LONG_NAME_WINNIE.name),
+      });
+      expect(long).toHaveFocus();
+      await waitFor(() => expect(tooltips()).toHaveLength(1));
+      expect(tooltips()[0]).toHaveTextContent(LONG_NAME_WINNIE.name);
 
-    // Leaving it hides the tooltip.
-    await userEvent.keyboard("{ArrowUp}");
-    await waitFor(() => expect(tooltips()).toHaveLength(0));
+      // Leaving it hides the tooltip.
+      await userEvent.keyboard("{ArrowUp}");
+      await waitFor(() => expect(tooltips()).toHaveLength(0));
+    });
 
     await userEvent.keyboard("{Escape}");
     await parkPointer();
