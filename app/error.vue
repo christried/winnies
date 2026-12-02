@@ -26,7 +26,7 @@ const { toasts, dismiss } = useToast();
 const user = useCurrentUser();
 const route = useRoute();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, setTheme } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const signingIn = ref(false);
 
 const { brand } = useAppConfig();
@@ -61,9 +61,13 @@ function retry() {
           :form="user ? 'no-winnies' : 'signed-out'"
           :version="appVersion"
           :theme-preference="preference"
+          :system-theme
+          :reduce-motion
+          :device-reduces-motion
           :user
           :signing-in
           @theme="setTheme"
+          @motion="setReduceMotion"
           @sign-in="signIn()"
           @sign-out="signOutToLanding()"
         />
