@@ -7,10 +7,15 @@ const winnieStore = useWinnieStore();
 const { winnies, currentWinnie } = storeToRefs(winnieStore);
 const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
-const { theme: preference, setTheme } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
 const newWinnie = useTemplateRef("newWinnie");
+const nav = useTemplateRef("nav");
+
+// The theme popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
+const route = useRoute();
+watch(() => route.fullPath, () => nav.value?.closePopovers());
 const signingIn = ref(false);
 
 // An Owner with no Winnie still gets the full nav until the Welcome (#399) is there to create the first one.
@@ -38,9 +43,13 @@ async function signOut() {
 <template>
   <header>
     <AppNav
+      ref="nav"
       :form
       :version="appVersion"
       :theme-preference="preference"
+      :system-theme
+      :reduce-motion
+      :device-reduces-motion
       :user
       :winnies
       :current-winnie
@@ -49,6 +58,7 @@ async function signOut() {
       @select="winnie => winnieStore.selectWinnie(winnie.id)"
       @create="newWinnie?.open()"
       @theme="setTheme"
+      @motion="setReduceMotion"
       @sign-in="signIn()"
       @sign-out="signOut()"
     />
