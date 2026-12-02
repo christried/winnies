@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { MaterialIconName } from "~/utils/material-icons";
 import { nextFocusIndex } from "~/utils/focus-trap";
 
 const props = defineProps<{
@@ -16,6 +17,11 @@ const props = defineProps<{
   busyLabel: string;
   /** When action is destructive, render button in other colour than primary */
   destructive?: boolean;
+  /**
+   * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry. The action
+   * button leads with the same icon.
+   */
+  icon?: MaterialIconName;
 }>();
 
 const emit = defineEmits<{
@@ -24,6 +30,16 @@ const emit = defineEmits<{
    * the mutation resolves. open and close are passed to parent using defineExpose below
    */
   action: [];
+}>();
+
+defineSlots<{
+  /** The body, under the title. */
+  default: () => unknown;
+  /**
+   * Replaces Cancel and the action, for a state that has its own buttons (Create Winnie's Quota: "Got it" alone). The
+   * buttons close through the exposed `close()`.
+   */
+  actions?: () => unknown;
 }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
@@ -186,33 +202,55 @@ defineExpose({ open, close });
           :aria-busy="pending || undefined"
           class="relative grid w-full max-w-[520px] grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 rounded-[40px] bg-surface px-7 pt-6.5 pb-7 shadow-raised-lg"
         >
-          <h2
-            :id="titleId"
-            class="col-start-1 row-start-1 m-0 min-w-0 [font-family:var(--font-display)] text-[25px] leading-[1.4] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
-          >
-            {{ title }}
-          </h2>
+          <div class="col-start-1 row-start-1 flex min-w-0 items-start gap-3.5">
+            <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it. -->
+            <span
+              v-if="icon"
+              aria-hidden="true"
+              class="flex size-12 flex-none items-center justify-center rounded-full"
+              :class="destructive
+                ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
+                : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
+            >
+              <UiIcon
+                :name="icon"
+                size="lg"
+                :weight="700"
+                :fill="destructive"
+              />
+            </span>
+            <h2
+              :id="titleId"
+              class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-[25px] leading-[1.4] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
+              :class="icon && 'mt-1.5'"
+            >
+              {{ title }}
+            </h2>
+          </div>
           <div class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted">
             <slot />
           </div>
           <div class="col-span-2 row-start-3 flex justify-end gap-2.5">
-            <UiButton
-              data-modal-cancel
-              variant="ghost"
-              type="button"
-              :disabled="pending"
-              @click="requestClose"
-            >
-              Cancel
-            </UiButton>
-            <UiButton
-              :variant="destructive ? 'danger' : 'primary'"
-              :busy="pending"
-              :busy-label="busyLabel"
-              @click="emit('action')"
-            >
-              {{ actionLabel }}
-            </UiButton>
+            <slot name="actions">
+              <UiButton
+                data-modal-cancel
+                variant="ghost"
+                type="button"
+                :disabled="pending"
+                @click="requestClose"
+              >
+                Cancel
+              </UiButton>
+              <UiButton
+                :variant="destructive ? 'danger' : 'primary'"
+                :icon="icon"
+                :busy="pending"
+                :busy-label="busyLabel"
+                @click="emit('action')"
+              >
+                {{ actionLabel }}
+              </UiButton>
+            </slot>
           </div>
           <UiIconButton
             class="col-start-2 row-start-1 self-start"

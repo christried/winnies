@@ -10,3 +10,11 @@ export const SIGN_IN_FAILED_MESSAGE = "Couldn’t sign you in with Discord.";
 export async function signInWithDiscord() {
   await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
 }
+
+/**
+ * Signs the Owner out and loads `/` again as a visitor's page.
+ */
+export async function signOutToLanding() {
+  await authClient.signOut();
+  await reloadNuxtApp({ path: "/" });
+}

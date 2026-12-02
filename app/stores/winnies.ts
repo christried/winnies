@@ -10,6 +10,9 @@ export type ChallengeRow = Simplify<Serialize<SelectChallenge>>;
 /** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
 export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
 
+/** Where the load of the Owner's Winnies stands: not yet tried, arrived, or failed (#402). */
+export type WinniesLoadState = "unloaded" | "loaded" | "failed";
+
 export interface WinnieWithChallenges extends WinnieRow {
   challenges: ChallengeRow[];
 }
@@ -24,6 +27,12 @@ export const useWinnieStore = defineStore("winnies", () => {
   });
 
   const pending = ref(false);
+
+  /**
+   * Where the load of the Owner's Winnies stands (#402): `unloaded` before `init`, `loaded` once the list (and the
+   * selected Winnie) arrived, `failed` when it did not. Only `loaded` with an empty list means "no Winnies".
+   */
+  const loadState = ref<WinniesLoadState>("unloaded");
 
   // Inline-rename editor state
   const renaming = ref(false);
@@ -54,27 +63,29 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Fills the store for the signed-in user.
    * Also selects the last used (cookie) Winnie if available otherwise first in list
-   * otherwise null so the picker button does not render.
+   * otherwise null so the picker button does not render. A failed load sets `loadState` to `failed` and changes nothing else.
    */
   async function init() {
     try {
-      winnies.value = await request<WinnieRow[]>("/api/winnies");
+      const loaded = await request<WinnieRow[]>("/api/winnies");
+      const saved = currentWinnieId.value;
+      const pick = saved && loaded.some(w => w.id === saved)
+        ? saved
+        : loaded[0]?.id;
+
+      if (pick)
+        currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${pick}`);
+      else
+        currentWinnie.value = null;
+
+      winnies.value = loaded;
+      currentWinnieId.value = pick ?? null;
+      loadState.value = "loaded";
     }
     catch {
-      winnies.value = []; // hopefully fixes the signed out SSR failure in Vercel?
-      currentWinnieId.value = null;
-      return;
+      // Not "no Winnies" (#185): the selection cookie stays, so Try again lands on the same Winnie.
+      loadState.value = "failed";
     }
-
-    const saved = currentWinnieId.value;
-    const stillExists = saved && winnies.value.some(w => w.id === saved);
-
-    if (stillExists)
-      await selectWinnie(saved);
-    else if (winnies.value.length)
-      await selectWinnie(winnies.value[0]!.id);
-    else
-      currentWinnieId.value = null;
   }
 
   /**
@@ -428,6 +439,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnieId,
     currentWinnie,
     pending,
+    loadState,
     renaming,
     renameDraft,
     init,
