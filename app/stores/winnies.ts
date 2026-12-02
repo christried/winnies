@@ -63,7 +63,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Fills the store for the signed-in user.
    * Also selects the last used (cookie) Winnie if available otherwise first in list
-   * otherwise null so the picker button does not render. A failed load sets `loadState` to `failed` and changes nothing else.
+   * otherwise null so the picker button does not render. A failed first load sets `loadState` to `failed` and changes
+   * nothing else; a failed reload after a load changes nothing at all.
    */
   async function init() {
     try {
@@ -83,8 +84,10 @@ export const useWinnieStore = defineStore("winnies", () => {
       loadState.value = "loaded";
     }
     catch {
-      // Not "no Winnies" (#185): the selection cookie stays, so Try again lands on the same Winnie.
-      loadState.value = "failed";
+      // Not "no Winnies" (#185): the selection cookie stays, so Try again lands on the same Winnie. A reload of a
+      // Workspace that is showing (back online, #401) keeps it: the offline banner already says why it is stale.
+      if (loadState.value !== "loaded")
+        loadState.value = "failed";
     }
   }
 
