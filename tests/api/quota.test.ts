@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ageCreations } from "../support/creations";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, expectValidationError, postChallenge, postWinnie, readChallenges } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, listWinnies, postChallenge, postWinnie, readChallenges } from "./helpers";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -28,18 +28,6 @@ function deleteWinnie(owner: SignedInOwner, winnieId: string): Promise<Response>
   return api(`/api/winnies/${winnieId}`, { as: owner, method: "DELETE" });
 }
 
-function deleteChallenge(owner: SignedInOwner, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "DELETE" });
-}
-
-function duplicateChallenge(owner: SignedInOwner, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/duplicate`, { as: owner, method: "POST" });
-}
-
-async function listed(owner: SignedInOwner): Promise<{ id: string }[]> {
-  return (await api("/api/winnies", { as: owner })).json();
-}
-
 describe("the Winnie Quota", () => {
   it("counts creations: after 10 Winnies, deleting one gives nothing back", async () => {
     const owner = await signInAsOwner();
@@ -49,7 +37,7 @@ describe("the Winnie Quota", () => {
     const refused = await postWinnie(owner, { name: "Eleventh" });
 
     expect(refused.status).toBe(429);
-    expect(await listed(owner)).toHaveLength(9);
+    expect(await listWinnies(owner)).toHaveLength(9);
   });
 
   it("the refusal names the Quota and the moment the oldest counted Winnie turns 24 hours old", async () => {

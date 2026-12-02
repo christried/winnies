@@ -4,15 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { signInAgain, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, expectError, expectSettledSeconds, findChallenge, ISO, MIN_RUN_MS, readWinnie, SERVER_NOW, winnieWith } from "./helpers";
-
-function winnieTimer(owner: SignedInOwner | undefined, winnieId: string, action: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/timer`, {
-    as: owner,
-    method: "POST",
-    json: { action },
-  });
-}
+import { challengeTimerOk, expectError, expectSettledSeconds, findChallenge, ISO, MIN_RUN_MS, readWinnie, SERVER_NOW, winnieTimer, winnieWith } from "./helpers";
 
 async function winnieTimerOk(owner: SignedInOwner, winnieId: string, action: "start" | "stop"): Promise<TimerResponse> {
   const response = await winnieTimer(owner, winnieId, action);

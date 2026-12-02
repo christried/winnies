@@ -163,3 +163,65 @@ export async function expectError(response: Response, status: number, message: s
   expect(body.statusMessage).toBe(message);
   return body as { statusMessage: string; data?: unknown };
 }
+
+// The raw requests more than one file makes. Each takes nobody as the Owner too, for the tests of a signed-out call.
+
+/**
+ * Starts or stops a Winnie's Total Timer.
+ *
+ * @param owner the Owner who runs it, or nobody
+ * @param winnieId the Winnie whose Total Timer it is
+ * @param action what to do, as sent
+ * @returns the raw response
+ */
+export function winnieTimer(owner: SignedInOwner | undefined, winnieId: string, action: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/timer`, {
+    as: owner,
+    method: "POST",
+    json: { action },
+  });
+}
+
+/**
+ * Edits a Challenge.
+ *
+ * @param owner the Owner who edits it, or nobody
+ * @param challengeId the Challenge to edit
+ * @param body what to send, as is
+ * @returns the raw response
+ */
+export function patchChallenge(owner: SignedInOwner | undefined, challengeId: string, body: unknown): Promise<Response> {
+  return api(`/api/challenges/${challengeId}`, { as: owner, method: "PATCH", json: body });
+}
+
+/**
+ * Duplicates a Challenge.
+ *
+ * @param owner the Owner who duplicates it, or nobody
+ * @param challengeId the Challenge to copy
+ * @returns the raw response
+ */
+export function duplicateChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/duplicate`, { as: owner, method: "POST" });
+}
+
+/**
+ * Deletes a Challenge.
+ *
+ * @param owner the Owner who deletes it, or nobody
+ * @param challengeId the Challenge to delete
+ * @returns the raw response
+ */
+export function deleteChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
+  return api(`/api/challenges/${challengeId}`, { as: owner, method: "DELETE" });
+}
+
+/**
+ * The Owner's Winnies as the list answers them.
+ *
+ * @param owner the Owner whose list it is
+ * @returns the listed Winnies
+ */
+export async function listWinnies(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
+  return (await api("/api/winnies", { as: owner })).json();
+}

@@ -1,21 +1,8 @@
-import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow } from "../support/rows";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, expectValidationError, readChallenges } from "./helpers";
-
-function patchChallenge(owner: SignedInOwner | undefined, challengeId: string, body: unknown): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "PATCH", json: body });
-}
-
-function duplicateChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/duplicate`, { as: owner, method: "POST" });
-}
-
-function deleteChallenge(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "DELETE" });
-}
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, patchChallenge, readChallenges } from "./helpers";
 
 describe("editing a Challenge", () => {
   it("an Owner edits a Challenge's game and spec", async () => {

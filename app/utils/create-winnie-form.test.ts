@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { fakeFetchError } from "../../tests/support/fetch-error";
 import { createWinnieForm } from "./create-winnie-form";
 
 // The Create Winnie form behind the modal (#398) and the welcome (#399): what an Owner sees after a submit. The request
@@ -15,10 +16,8 @@ interface Row { id: string; name: string }
  * @returns what `$fetch` throws
  */
 function fetchError(status: number, body: unknown) {
-  return Object.assign(new Error(`${status}`), {
-    status,
-    statusCode: status,
-    response: {},
+  return fakeFetchError({
+    response: { status },
     data: body,
   });
 }

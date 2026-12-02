@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, createChallenge, createWinnie, expectError, MIN_RUN_MS, NOT_SIGNED_IN, readWinnie, winnieWith } from "./helpers";
+import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieTimer, winnieWith } from "./helpers";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -18,28 +18,12 @@ async function duplicated(owner: SignedInOwner, winnieId: string): Promise<Winni
   return response.json();
 }
 
-function patchChallenge(owner: SignedInOwner, challengeId: string, json: unknown): Promise<Response> {
-  return api(`/api/challenges/${challengeId}`, { as: owner, method: "PATCH", json });
-}
-
 function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
   return api(`/api/challenges/${challengeId}/counter`, {
     as: owner,
     method: "PATCH",
     json: { op: "set", count },
   });
-}
-
-function winnieTimer(owner: SignedInOwner, winnieId: string, action: "start" | "stop"): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/timer`, {
-    as: owner,
-    method: "POST",
-    json: { action },
-  });
-}
-
-async function listed(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
-  return (await api("/api/winnies", { as: owner })).json();
 }
 
 // A Challenge of a fresh copy: the definition of the original, nothing of its play.
@@ -157,8 +141,8 @@ describe("who can duplicate", () => {
 
     const body = await expectError(refused, 403, "Not your Winnie.");
     expect(body.data).toBeUndefined();
-    expect(await listed(other)).toEqual([]);
-    expect(await listed(owner)).toHaveLength(1);
+    expect(await listWinnies(other)).toEqual([]);
+    expect(await listWinnies(owner)).toHaveLength(1);
   });
 
   it("a visitor who is not signed in gets a 401", async () => {
@@ -169,7 +153,7 @@ describe("who can duplicate", () => {
 
     expect(refused.status).toBe(401);
     expect(await refused.text()).toContain(NOT_SIGNED_IN);
-    expect(await listed(owner)).toHaveLength(1);
+    expect(await listWinnies(owner)).toHaveLength(1);
   });
 });
 
@@ -193,7 +177,7 @@ describe("the Quotas", () => {
         retryAt: new Date(Date.parse((await readWinnie(owner, winnie.id)).createdAt) + DAY_MS).toISOString(),
       },
     });
-    expect(await listed(owner)).toHaveLength(10);
+    expect(await listWinnies(owner)).toHaveLength(10);
   });
 
   it("with fewer Challenges left than the Winnie holds, nothing is copied and the refusal says how many are left", async () => {
@@ -223,7 +207,7 @@ describe("the Quotas", () => {
     expect(await refused.json()).toMatchObject({
       data: { reason: "challenge-quota", limit: 200, left: 2 },
     });
-    expect(await listed(owner)).toHaveLength(6);
+    expect(await listWinnies(owner)).toHaveLength(6);
 
     // The refusal took nothing: the 2 Challenges left are enough for the smaller Winnie
     const copy = await duplicated(owner, two.winnie.id);

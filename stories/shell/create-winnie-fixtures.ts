@@ -1,6 +1,8 @@
 // The fixtures of the Create Winnie stories (#398): what the server answers, invented. The form under the stories is the
 // product's (`createWinnieForm`); only its request and its clock are the stories' own.
 
+import { fakeFetchError } from "../../tests/support/fetch-error";
+
 /** The clock the Quota's countdown is worded by. */
 export const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 
@@ -37,9 +39,8 @@ export function hanging(): Promise<CreatedRow> {
  */
 export async function atQuota(): Promise<CreatedRow> {
   const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
-  throw Object.assign(new Error("429"), {
-    status: 429,
-    response: {},
+  throw fakeFetchError({
+    response: { status: 429 },
     data: {
       statusCode: 429,
       message: "You can create 10 Winnies per day.",
