@@ -13,7 +13,7 @@ defineProps<{
 </script>
 
 <template>
-  <!-- The prototype's icon is 20px; UiIcon's nearest size is sm (18px), as the `offline` state pill draws it. -->
+  <!-- The prototype's icon is 20px; UiIcon's nearest size is sm (18px), as the `offline` state pill draws it (docs/design-deviations.md, #401). -->
   <div
     data-offline-banner
     class="flex min-h-10 max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 self-center rounded-[20px] bg-offline-surface py-2 pr-[18px] pl-3 font-body text-sm leading-tight [font-weight:var(--font-weight-heavy)] text-offline-text [box-shadow:0_4px_0_-2px_var(--color-gone-border)]"

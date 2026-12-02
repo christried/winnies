@@ -24,11 +24,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-02 · #402 · The error pages leave out Winniebert and follow the spec's copy
 
-**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the card without Winniebert and without the 404's "4·4" numerals, whose zero is Winniebert. The 404's body ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). This is a component change, not a token block.
+**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the card without Winniebert and without the 404's "4·4" numerals, whose zero is Winniebert. The 404's body ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). A signed-in Owner's error page always has the nav's no-winnies form: no picker, no Share and no Create Winnie, also when the Owner has Winnies (the spec asks for "the nav that fits the session"). This is a component change, not a token block.
 
-**Why.** Winniebert is R3b's (spec #384, Out of Scope), and the copy follows the spec and #185 over `06-copy.md`.
+**Why.** Winniebert is R3b's (spec #384, Out of Scope), and the copy follows the spec and #185 over `06-copy.md`. The error page is its own shell and does not read the Winnies store: a store that throws must not take the error page down with it, so the page cannot know the Owner's Winnies.
 
-**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body and a signed-out 404 with "winnies home"; Winniebert and the numerals come with R3b. Then this entry goes.
+**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body, a signed-out 404 with "winnies home", and an Owner's nav without picker, Share and Create Winnie; Winniebert and the numerals come with R3b. Then this entry goes.
 
 ## 2026-12-02 · #399 · The welcome leaves out Winniebert and follows the spec's copy
 
@@ -37,3 +37,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Winniebert is R3b's (spec #384, Out of Scope), the copy follows the spec over `06-copy.md`, and the welcome's form is Create Winnie's (#399).
 
 **What the handoff needs to take it in.** Frame 02 with the spec's body, steps and nav, and its create bar drawn with the kit's field and button; Winniebert comes with R3b. Then this entry goes.
+
+## 2026-12-02 · #401 · The offline banner's icon is 18px
+
+**What changed.** Frame 11's offline banner (`app/components/offline-banner.vue`) draws `cloud_off` at 18px, `UiIcon`'s `sm` size. The prototype's `offline` pill under the nav draws it at 20px. This is a component change, not a token block.
+
+**Why.** `UiIcon` has no 20px size: its nearest are `sm` (18px) and `md` (24px), and the `offline` state pill already draws the same icon at `sm`.
+
+**What the handoff needs to take it in.** The banner's icon at 18px in frame 11, or a 20px icon size in the kit. Then this entry goes.
