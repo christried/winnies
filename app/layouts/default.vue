@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatDuration } from "~~/shared/utils/timer";
+import type { TabTitleWinnie } from "~/utils/tab-title";
 
 // First, before the await below: a provide after an await is lost.
 const root = useTemplateRef<HTMLElement>("root");
@@ -19,23 +19,26 @@ if (user.value)
 const { now } = clock;
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
-useHead({
-  title: computed(() => {
-    const winnie = currentWinnie.value;
-    if (!winnie?.totalRunningSince)
-      return brand.name;
+// The selected Winnie as the tab shows it (#426): title and favicon, once per second off the clock, hidden or not.
+const tab = computed<TabTitleWinnie | null>(() => {
+  const winnie = currentWinnie.value;
+  if (!winnie)
+    return null;
 
-    const seconds = elapsedSeconds(
-      { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
-      now.value,
-    );
-    return `${formatDuration(seconds)} · ${brand.name}`;
-  }),
+  return {
+    name: winnie.name,
+    state: winnieState(winnie),
+    totalSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now.value),
+  };
+});
+useHead({
+  title: computed(() => tabTitle(tab.value, brand.name)),
 });
 
+const { motionReduced } = usePreference();
 useFavicon(() => ({
-  running: currentWinnie.value?.totalRunningSince != null,
-  complete: winnieStore.isComplete,
+  state: faviconState(tab.value?.state ?? null, motionReduced.value),
+  seconds: tab.value?.totalSeconds ?? null,
 }));
 </script>
 
