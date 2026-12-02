@@ -1,4 +1,4 @@
-import type { NavForm } from "./site-links";
+import type { NavForm } from "./nav";
 import type { WinniesLoadState } from "~/stores/winnies";
 
 /** What the Workspace's body shows: the 500 of a failed load, the welcome, or the current Winnie. */
