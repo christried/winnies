@@ -30,7 +30,12 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
   }, {
     counter: challenge.target > 0
-      ? () => h(CounterPill, { value: challenge.count, target: challenge.target, label: challenge.game })
+      ? () => h(CounterPill, {
+          class: "flex items-center",
+          value: challenge.count,
+          target: challenge.target,
+          label: challenge.game,
+        })
       : undefined,
     menu: () => h(UiIconButton, {
       icon: "more_vert",

@@ -28,7 +28,8 @@ const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.ch
     @win="winnieStore.toggleWin(challenge.id)"
   >
     <template v-if="challenge.target > 0" #counter>
-      <ChallengeCounter :challenge="challenge" />
+      <!-- Today's pill stacks its parts; on the row it lies flat until #417 brings the handoff's Counter. -->
+      <ChallengeCounter :challenge="challenge" class="flex items-center" />
     </template>
     <template #menu>
       <ChallengeOverflowMenu :challenge="challenge" />
