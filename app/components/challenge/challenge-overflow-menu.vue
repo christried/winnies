@@ -93,8 +93,10 @@ async function duplicate() {
  */
 async function remove() {
   try {
-    await $fetch(`/api/challenges/${props.challenge.id}`, { method: "DELETE" });
-    winnieStore.removeChallenge(props.challenge.id);
+    const deleted = await $fetch(`/api/challenges/${props.challenge.id}`, { method: "DELETE" });
+
+    if (deleted)
+      winnieStore.removeChallenge(deleted);
   }
   catch (error) {
     toastApiError(error);

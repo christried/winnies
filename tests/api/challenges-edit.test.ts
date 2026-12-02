@@ -269,7 +269,12 @@ describe("deleting a Challenge", () => {
     const deleted = await deleteChallenge(owner, first.id);
 
     expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ id: first.id, complete: false });
+    expect(await deleted.json()).toEqual({
+      id: first.id,
+      complete: false,
+      firstCompletedAt: null,
+      firstCompletedNow: false,
+    });
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([second.id]);
   });
 
@@ -281,7 +286,12 @@ describe("deleting a Challenge", () => {
     const deleted = await deleteChallenge(owner, challenge.id);
 
     expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ id: challenge.id, complete: false });
+    expect(await deleted.json()).toEqual({
+      id: challenge.id,
+      complete: false,
+      firstCompletedAt: null,
+      firstCompletedNow: false,
+    });
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
 
