@@ -31,8 +31,17 @@ async function confirmDelete() {
     return;
   }
 
-  await winnieStore.removeWinnie(id);
-  deleting.value = false;
+  // The Winnie is gone on the server, whatever happens next: a failed load of the Winnie the store falls back to gets
+  // its own toast, and the modal still closes instead of staying on "Deleting…".
+  try {
+    await winnieStore.removeWinnie(id);
+  }
+  catch (error) {
+    toastApiError(error);
+  }
+  finally {
+    deleting.value = false;
+  }
   emit("deleted");
   useToast().success(`Deleted ${name}.`);
 }

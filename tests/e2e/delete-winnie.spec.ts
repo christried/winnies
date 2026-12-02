@@ -77,3 +77,21 @@ test("a failed delete keeps the Winnie and the modal, and Try again deletes it",
   await visit(ownerPage, "/");
   await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
 });
+
+test("the modal closes after the delete also when the Winnie it falls back to fails to load", async ({ ownerPage }) => {
+  const other = await seedWinnie(ownerPage.request, { name: "Cozy Sunday" });
+  const dialog = await openDelete(ownerPage, []);
+  // The delete goes through; the load of the Winnie the Workspace falls back to does not.
+  await ownerPage.route(`**/api/winnies/${other.id}`, route => route.request().method() === "GET"
+    ? route.fulfill({
+        status: 500,
+        json: { message: "down" },
+      })
+    : route.fallback());
+
+  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "down" })).toBeVisible();
+});
