@@ -19,12 +19,12 @@ function drawing(svg: string): string {
 
 describe("faviconState", () => {
   it.each([
-    ["notStarted", false, "notStarted"],
+    ["not-started", false, "not-started"],
     ["running", false, "running"],
     ["paused", false, "paused"],
     ["complete", false, "complete"],
-    ["notStarted", true, "notStarted"],
-    ["running", true, "runningReduced"],
+    ["not-started", true, "not-started"],
+    ["running", true, "running-reduced"],
     ["paused", true, "paused"],
     ["complete", true, "complete"],
   ] as const)("a %s Winnie with Reduce motion %s shows %s", (state, reduced, favicon) => {
@@ -32,18 +32,18 @@ describe("faviconState", () => {
   });
 
   it.each([false, true])("no Winnie shows the Not started icon (Reduce motion %s)", (reduced) => {
-    expect(faviconState(null, reduced)).toBe("notStarted");
+    expect(faviconState(null, reduced)).toBe("not-started");
   });
 });
 
 describe("faviconHref", () => {
   it.each([
-    ["notStarted", "/", "/favicon.svg"],
+    ["not-started", "/", "/favicon.svg"],
     ["paused", "/", "/favicon-paused.svg"],
     ["complete", "/", "/favicon-complete.svg"],
-    ["runningReduced", "/", "/favicon-reduced-running.svg"],
+    ["running-reduced", "/", "/favicon-reduced-running.svg"],
     ["paused", "/staging/", "/staging/favicon-paused.svg"],
-    ["runningReduced", "/staging/", "/staging/favicon-reduced-running.svg"],
+    ["running-reduced", "/staging/", "/staging/favicon-reduced-running.svg"],
   ] as const)("%s from %s is the file %s", (state, iconDir, href) => {
     expect(faviconHref({ state, seconds: 12 }, iconDir)).toBe(href);
   });

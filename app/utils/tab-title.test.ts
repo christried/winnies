@@ -27,7 +27,7 @@ describe("tabTitle", () => {
     ],
     [
       "Not started",
-      { name: NAME, state: "notStarted", totalSeconds: 0 },
+      { name: NAME, state: "not-started", totalSeconds: 0 },
       "Kitty vs. the world · Winnies",
     ],
   ] as const)("%s reads %s", (_case, winnie, title) => {
@@ -39,7 +39,7 @@ describe("tabTitle", () => {
   });
 
   it("names the build's product name, so staging is told apart", () => {
-    expect(tabTitle({ name: NAME, state: "notStarted", totalSeconds: 0 }, "Winnies Staging")).toBe("Kitty vs. the world · Winnies Staging");
+    expect(tabTitle({ name: NAME, state: "not-started", totalSeconds: 0 }, "Winnies Staging")).toBe("Kitty vs. the world · Winnies Staging");
     expect(tabTitle(null, "Winnies Staging")).toBe("Winnies Staging");
   });
 });

@@ -25,11 +25,10 @@ const tab = computed<TabTitleWinnie | null>(() => {
   if (!winnie)
     return null;
 
-  const total = { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince };
   return {
     name: winnie.name,
-    state: winnieState(total, winnieStore.isComplete),
-    totalSeconds: elapsedSeconds(total, now.value),
+    state: winnieState(winnie),
+    totalSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now.value),
   };
 });
 useHead({

@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { WinnieState } from "../../shared/utils/mood";
 
 // The favicon of a Winnie (#176, #426, handoff 05-assets.md § Favicons). Four Winnie states, and the Running one
 // twice: with a ring that fills with the seconds, drawn here as an SVG once per second off the surface clock, hidden
@@ -7,7 +7,7 @@ import type { WinnieState } from "../../shared/utils/winnie-state";
 // tinted copy in public/staging/.
 
 /** Which icon the browser tab shows. */
-export type FaviconState = "notStarted" | "running" | "runningReduced" | "paused" | "complete";
+export type FaviconState = "not-started" | "running" | "running-reduced" | "paused" | "complete";
 
 /** What the favicon draws. */
 export interface FaviconInput {
@@ -21,11 +21,11 @@ export interface FaviconInput {
 
 /** The icon file of each state, in public/ and in public/staging/. */
 export const FAVICON_FILE: Record<FaviconState, string> = {
-  notStarted: "favicon.svg",
-  running: "favicon-running.svg",
-  runningReduced: "favicon-reduced-running.svg",
-  paused: "favicon-paused.svg",
-  complete: "favicon-complete.svg",
+  "not-started": "favicon.svg",
+  "running": "favicon-running.svg",
+  "running-reduced": "favicon-reduced-running.svg",
+  "paused": "favicon-paused.svg",
+  "complete": "favicon-complete.svg",
 };
 
 /**
@@ -36,9 +36,9 @@ export const FAVICON_FILE: Record<FaviconState, string> = {
  */
 export function faviconState(state: WinnieState | null, reduced: boolean): FaviconState {
   if (!state)
-    return "notStarted";
+    return "not-started";
   if (state === "running" && reduced)
-    return "runningReduced";
+    return "running-reduced";
   return state;
 }
 

@@ -1,4 +1,4 @@
-import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { WinnieState } from "../../shared/utils/mood";
 import { formatDuration } from "../../shared/utils/timer";
 
 // The Workspace's tab title (#176, #426): the Winnie state read from another tab. The layout feeds it once per second
@@ -32,7 +32,7 @@ export function tabTitle(winnie: TabTitleWinnie | null, productName: string): st
       return `❚❚ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
     case "complete":
       return `✿ Complete · ${winnie.name}`;
-    case "notStarted":
+    case "not-started":
       return `${winnie.name} · ${productName}`;
   }
 }

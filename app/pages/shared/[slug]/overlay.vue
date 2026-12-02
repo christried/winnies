@@ -115,7 +115,7 @@ useFavicon(() => ({
     ? "complete"
     : totalIsRunning.value
       ? "running"
-      : "notStarted",
+      : "not-started",
   seconds: null,
 }));
 

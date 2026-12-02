@@ -34,7 +34,7 @@ useFavicon(() => ({
     ? "complete"
     : shared.value?.winnie.totalRunningSince != null
       ? "running"
-      : "notStarted",
+      : "not-started",
   seconds: null,
 }));
 
