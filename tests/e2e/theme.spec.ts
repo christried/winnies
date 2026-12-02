@@ -14,7 +14,7 @@ import { openThemePopover, pickTheme, themeButton } from "./support/theme-popove
 async function servedTheme(page: Page, path: string) {
   const html = await servedHtml(page, path);
   // Only <html> may carry it: the whole body holds at most one.
-  expect(html.match(/sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  expect(html.match(/\sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
   return servedThemeOf(html);
 }
 
