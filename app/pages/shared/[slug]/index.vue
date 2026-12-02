@@ -28,9 +28,14 @@ useRefreshOnReturn();
 const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
 const isComplete = computed(() => isWinnieComplete(challenges.value));
 
+// Today's three still icons until this surface gets the Winnie state's (#176); the ring does not tick here.
 useFavicon(() => ({
-  running: shared.value?.winnie.totalRunningSince != null,
-  complete: isComplete.value,
+  state: isComplete.value
+    ? "complete"
+    : shared.value?.winnie.totalRunningSince != null
+      ? "running"
+      : "notStarted",
+  seconds: null,
 }));
 
 // Poll the same endpoint the initial load used.
