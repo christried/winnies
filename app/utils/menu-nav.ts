@@ -1,6 +1,7 @@
-// What a menu does with a key, as pure functions (#313): which item a key moves to, where opening puts the focus, and
-// where a menu without anchor positioning goes. `ui/menu.vue` reads the DOM into flags and labels and calls these, so
-// the rules are pinned by a node test and the component keeps only the wiring. No import from Vue or Nuxt.
+// What a menu does with a key, as pure functions (#313): which item a key moves to and where opening puts the focus.
+// Where a menu without anchor positioning goes is `anchored-popover`'s, shared with the tooltip (#393). `ui/menu.vue`
+// reads the DOM into flags and labels and calls these, so the rules are pinned by a node test and the component keeps
+// only the wiring. No import from Vue or Nuxt.
 
 /**
  * The index of the item a key moves to. A disabled item is never a target.
@@ -81,54 +82,4 @@ export function initialIndex(enabled: boolean[], current: boolean[]): number {
   return marked >= 0
     ? marked
     : enabled.indexOf(true);
-}
-
-/** A width and a height in pixels. */
-export interface Extent {
-  width: number;
-  height: number;
-}
-
-/** A rectangle in viewport pixels, as `getBoundingClientRect` gives it. */
-export interface Box {
-  top: number;
-  left: number;
-  right: number;
-  bottom: number;
-}
-
-/** The least distance, in px, of a menu from the viewport's edges in a browser without anchor positioning. */
-export const FALLBACK_MARGIN = 8;
-
-/**
- * The fixed `top` and `left` of a menu in a browser without anchor positioning: below the trigger, above it when it fits
- * there and not below, the left or right edge lined up as `align` says, and kept `margin` inside the viewport.
- *
- * @param trigger the trigger's box
- * @param size the menu's width and height
- * @param viewport the viewport's width and height
- * @param align `start` lines up the left edges, `end` the right edges
- * @param gap the space between trigger and menu
- * @param margin the least distance to the viewport's edges
- * @returns the offsets for `position: fixed`
- */
-export function fallbackPlacement(
-  trigger: Box,
-  size: Extent,
-  viewport: Extent,
-  align: "start" | "end",
-  gap: number,
-  margin = FALLBACK_MARGIN,
-): { top: number; left: number } {
-  const below = trigger.bottom + gap;
-  const above = trigger.top - gap - size.height;
-  const fitsBelow = below + size.height <= viewport.height - margin;
-  const top = !fitsBelow && above >= margin
-    ? above
-    : below;
-  const wanted = align === "start"
-    ? trigger.left
-    : trigger.right - size.width;
-  const left = Math.max(margin, Math.min(wanted, viewport.width - size.width - margin));
-  return { top, left };
 }

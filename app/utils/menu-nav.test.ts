@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackPlacement, initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "./menu-nav";
+import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "./menu-nav";
 
 describe("moveIndex", () => {
   const all = [true, true, true];
@@ -128,38 +128,5 @@ describe("initialIndex", () => {
   it("gives -1 when no item is enabled", () => {
     expect(initialIndex([false, false], [true, false])).toBe(-1);
     expect(initialIndex([], [])).toBe(-1);
-  });
-});
-
-describe("fallbackPlacement", () => {
-  const size = { width: 260, height: 200 };
-  const viewport = { width: 1000, height: 800 };
-  const box = (left: number, top: number, width = 40, height = 40) => ({
-    left,
-    top,
-    right: left + width,
-    bottom: top + height,
-  });
-
-  it("puts the menu below the trigger with the right edge lined up for `end`", () => {
-    expect(fallbackPlacement(box(600, 100), size, viewport, "end", 12)).toEqual({ top: 152, left: 380 });
-  });
-
-  it("lines up the left edge for `start`", () => {
-    expect(fallbackPlacement(box(100, 100), size, viewport, "start", 12)).toEqual({ top: 152, left: 100 });
-  });
-
-  it("goes above the trigger when it does not fit below and does fit above", () => {
-    expect(fallbackPlacement(box(100, 650), size, viewport, "start", 12)).toEqual({ top: 438, left: 100 });
-  });
-
-  it("stays below when it fits neither way", () => {
-    const tall = { width: 260, height: 700 };
-    expect(fallbackPlacement(box(100, 400), tall, viewport, "start", 12).top).toBe(452);
-  });
-
-  it("keeps the menu inside the viewport at both sides", () => {
-    expect(fallbackPlacement(box(2, 100), size, viewport, "end", 12, 16).left).toBe(16);
-    expect(fallbackPlacement(box(980, 100), size, viewport, "start", 12, 16).left).toBe(1000 - 260 - 16);
   });
 });

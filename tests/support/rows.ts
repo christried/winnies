@@ -17,3 +17,11 @@ export interface TimerResponse {
   winnie: WinnieRow;
   serverNow: string;
 }
+
+/** What a write that can complete a Winnie adds to its answer */
+export interface CompletionResult {
+  /** The Winnie's first completed at after the write */
+  firstCompletedAt: string | null;
+  /** Whether this write set it */
+  firstCompletedNow: boolean;
+}

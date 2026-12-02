@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHALLENGE_STATUSES } from "#shared/constants";
+import { targetSchema } from "../../shared/schemas/challenge";
 import { themePreferenceSchema } from "../../shared/schemas/user";
 import { insertChallengeSchema } from "../db/schema";
 
@@ -46,7 +47,8 @@ export const counterSchema = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("target"),
-    target: z.number().int().min(0, "Target cannot be negative"),
+    // null is an empty Target: no Counter, stored as 0
+    target: targetSchema.nullable(),
   }),
   z.object({
     // Absolute value instead of increments

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { createChallenge, createWinnie, expectValidationError, postChallenge, readChallenges } from "./helpers";
 
+const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+
 describe("adding a Challenge", () => {
   it("an Owner adds a Challenge with only a game", async () => {
     const owner = await signInAsOwner();
@@ -72,20 +74,20 @@ describe("adding a Challenge", () => {
 
     await expectValidationError(await postChallenge(owner, winnieId, { game: "" }), "game", "Game is required");
     await expectValidationError(await postChallenge(owner, winnieId, {
-      game: "a".repeat(31),
+      game: "a".repeat(81),
     }), "game", "Game is too long");
     await expectValidationError(await postChallenge(owner, winnieId, {}), "game", "Invalid input: expected string, received undefined");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
 
-  it("a game of 1 and of 30 characters is accepted", async () => {
+  it("a game of 1 and of 80 characters is accepted", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 
     expect((await postChallenge(owner, winnieId, { game: "a" })).status).toBe(200);
     expect((await postChallenge(owner, winnieId, {
-      game: "a".repeat(30),
+      game: "a".repeat(80),
     })).status).toBe(200);
     expect(await readChallenges(owner, winnieId)).toHaveLength(2);
   });
@@ -106,20 +108,20 @@ describe("adding a Challenge", () => {
 
     await expectValidationError(await postChallenge(owner, winnieId, {
       game: "Hollow Knight",
-      spec: "a".repeat(41),
+      spec: "a".repeat(81),
     }), "spec", "Spec is too long");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
 
-  it("a spec of 0 and of 40 characters is accepted", async () => {
+  it("a spec of 0 and of 80 characters is accepted", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 
     expect((await postChallenge(owner, winnieId, { game: "Hollow Knight", spec: "" })).status).toBe(200);
     expect((await postChallenge(owner, winnieId, {
       game: "Hollow Knight",
-      spec: "a".repeat(40),
+      spec: "a".repeat(80),
     })).status).toBe(200);
     expect(await readChallenges(owner, winnieId)).toHaveLength(2);
   });
@@ -128,8 +130,8 @@ describe("adding a Challenge", () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 
-    await expectValidationError(await postChallenge(owner, winnieId, { game: "Hollow Knight", target: -1 }), "target", "Target cannot be negative");
-    await expectValidationError(await postChallenge(owner, winnieId, { game: "Hollow Knight", target: 1.5 }), "target", "Invalid input: expected int, received number");
+    for (const target of [0, -1, 1.5, 10000, 2147483648, "5"])
+      await expectValidationError(await postChallenge(owner, winnieId, { game: "Hollow Knight", target }), "target", TARGET_MESSAGE);
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
@@ -144,14 +146,14 @@ describe("adding a Challenge", () => {
     expect(await added.json()).toMatchObject({ target: 1, count: 0, status: "todo" });
   });
 
-  it("a Target beyond the 32-bit integer range is rejected today", async () => {
+  it("a Target of 9999 is the largest Counter", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 
-    const added = await postChallenge(owner, winnieId, { game: "Hollow Knight", target: 2147483648 });
+    const added = await postChallenge(owner, winnieId, { game: "Hollow Knight", target: 9999 });
 
-    await expectValidationError(added, "target", "Too big: expected number to be <=2147483647");
-    expect(await readChallenges(owner, winnieId)).toEqual([]);
+    expect(added.status).toBe(200);
+    expect(await added.json()).toMatchObject({ target: 9999, count: 0, status: "todo" });
   });
 });
 

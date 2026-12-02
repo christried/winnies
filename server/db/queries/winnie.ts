@@ -96,6 +96,7 @@ export function findWinnieBySlug(shareSlug: string) {
       name: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
+      firstCompletedAt: true,
       createdAt: true,
     },
     with: {

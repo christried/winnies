@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { db } from "../db";
 import { challenge, winnie } from "../db/schema";
 import { DUMMY_WINNIES } from "./dummy-winnies";
@@ -31,6 +32,10 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
           ownerId,
           totalAccumulatedSeconds: dummy.totalAccumulatedSeconds,
           totalRunningSince: startedAt(now, dummy.runningForSeconds),
+          // The app sets it in the write that completes a Winnie, so a Complete dummy has one
+          firstCompletedAt: isWinnieComplete(dummy.challenges)
+            ? createdAt
+            : null,
           createdAt,
           updatedAt: createdAt,
         })

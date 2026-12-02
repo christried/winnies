@@ -17,7 +17,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
     ? await adjustChallengeCount(challengeId, requestBody.data.delta)
     : requestBody.data.op === "set"
       ? await setChallengeCounter(challengeId, requestBody.data.count)
-      : await setChallengeTarget(challengeId, requestBody.data.target);
+      : await setChallengeTarget(challengeId, requestBody.data.target ?? 0);
 
   if (!updatedChallenge)
     throw createError({ statusCode: 500, statusMessage: "The challenge could not be updated." });

@@ -485,7 +485,7 @@ async function walkEdges(canvasElement: HTMLElement, placementOf: "anchored" | "
         const t = mid!.getBoundingClientRect();
         const b = bubbleOf(mid!).getBoundingClientRect();
         if (placementOf === "fixed") {
-          // Placed by `tooltipPlacement`: centred, with the gap, to the pixel.
+          // Placed by `fallbackPlacement`: centred, with the gap, to the pixel.
           expect(Math.abs((b.left + b.right) / 2 - (t.left + t.right) / 2)).toBeLessThanOrEqual(1);
           expect(Math.abs(t.top - b.bottom - 10)).toBeLessThanOrEqual(1);
         }

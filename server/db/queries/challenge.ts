@@ -1,8 +1,8 @@
 import type { InsertChallenge } from "../schema";
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
-import { stopEverything } from "./completion";
+import { completeIfAllWon } from "./completion";
 
 /**
  * Appends a Challenge to the end of a Winnie's Challenge list.
@@ -45,7 +45,7 @@ export async function updateChallenge(
 /**
  * Deletes one challenge and reports whether that completed the Winnie.
  * @param challengeId The challenge being deleted.
- * @returns The deleted id and if the Winnie is completed, or undefined when no row matched.
+ * @returns The deleted id, if the Winnie is completed and its first completed at, or undefined when no row matched.
  */
 export function deleteChallenge(challengeId: string) {
   return db.transaction(async (tx) => {
@@ -56,21 +56,11 @@ export function deleteChallenge(challengeId: string) {
     if (!deletedChallengeData)
       return undefined;
 
-    const [counts] = await tx.select({
-      total: count(),
-      unwon: count(sql`case when ${challenge.status} <> 'won' then 1 end`),
-    })
-      .from(challenge)
-      .where(eq(challenge.winnieId, deletedChallengeData.winnieId));
-
     // deleting the last unwon challenge completes Winnie
     // deleting the last challenge must not
-    const complete = Boolean(counts && counts.total > 0 && counts.unwon === 0);
+    const completion = await completeIfAllWon(tx, deletedChallengeData.winnieId);
 
-    if (complete)
-      await stopEverything(tx, deletedChallengeData.winnieId);
-
-    return { id: deletedChallengeData.id, complete };
+    return { id: deletedChallengeData.id, ...completion };
   });
 }
 
