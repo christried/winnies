@@ -35,4 +35,10 @@ describe("retryIn", () => {
     expect(retryIn(later(0), NOW)).toBe("in 1 min");
     expect(retryIn(later(-5 * SECOND), NOW)).toBe("in 1 min");
   });
+
+  it("never words more than 24 hours: a clock behind the server's cannot make the Quota's wait longer than it is", () => {
+    expect(retryIn(later(24 * HOUR), NOW)).toBe("in 24 h");
+    expect(retryIn(later(24 * HOUR + 5 * SECOND), NOW)).toBe("in 24 h");
+    expect(retryIn(later(30 * HOUR), NOW)).toBe("in 24 h");
+  });
 });

@@ -79,9 +79,7 @@ test("with the Quota used up the welcome says when to try again", async ({ owner
   await welcome.getByRole("textbox", { name: "Winnie name" }).fill(NAME);
   await welcome.getByRole("button", { name: "Create Winnie" }).click();
 
-  // The database stamps the creations, and its clock may run a few seconds ahead of the browser's (a Podman VM does):
-  // the countdown rounds up, so that reads as one minute more.
-  await expect(welcome.getByRole("status")).toHaveText(/^You can create 10 Winnies per day\. Try again in 24 h( 1 min)?\.$/);
+  await expect(welcome.getByRole("status")).toHaveText(/^You can create 10 Winnies per day\. Try again in 24 h\.$/);
   await expect(welcome.getByRole("textbox")).toHaveCount(0);
   await expect(welcome.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
 });

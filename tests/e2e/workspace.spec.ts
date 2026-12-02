@@ -80,9 +80,7 @@ test("at the Winnie Quota, Create Winnie says when to try again and Got it close
   await dialog.getByRole("button", { name: "Create Winnie" }).click();
 
   // The form is replaced. The oldest of the ten was created moments ago, so the Quota frees one in 24 hours.
-  // The database stamps the creations, and its clock may run a few seconds ahead of the browser's (a Podman VM does):
-  // the countdown rounds up, so that reads as one minute more.
-  await expect(dialog.getByRole("status")).toHaveText(/^You can create 10 Winnies per day\. Try again in 24 h( 1 min)?\.$/);
+  await expect(dialog.getByRole("status")).toHaveText(/^You can create 10 Winnies per day\. Try again in 24 h\.$/);
   await expect(dialog.getByRole("textbox")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0);
   const gotIt = dialog.getByRole("button", { name: "Got it" });
