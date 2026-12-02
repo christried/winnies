@@ -111,9 +111,13 @@ _Avoid_: Nini (the design handoff's name for it), mascot as a name
 The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
+**Mood**:
+The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, or Party.
+_Avoid_: emotion, state (the Winnie state), expression as a name
+
 **Fatigue**:
-How worn a Face or Winniebert looks, in six stages read off a Challenge Timer's accumulated time.
-_Avoid_: tiredness, mood (Winniebert's whole expression, of which Fatigue is one part)
+How worn a Face or Winniebert looks, in six stages read off a Challenge Timer's accumulated time: Fired up, Locked in, Sweating, Fumes, Grumpy, Fuming. It is the part of a Mood that depends on time.
+_Avoid_: tiredness, mood (the whole expression, of which Fatigue is one part)
 
 ## Relationships
 
