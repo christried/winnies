@@ -38,8 +38,8 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
   await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Delete Winnie" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
+  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
 
   const busy = dialog.getByRole("button", { name: "Deleting…" });
   await expect(busy).toBeVisible();

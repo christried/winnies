@@ -210,13 +210,13 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Delete Winnie" })).toBeVisible();
-  await expect(dialog.getByText(NAME)).toBeVisible();
-  // Exact: the dialog also holds a backdrop button named "close".
-  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
+  await expect(dialog).toContainText("This also deletes its 1 Challenge. This cannot be undone.");
+  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
 
   await expect(dialog).toBeHidden();
   await expect(winnie).toHaveCount(0);
+  await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
   // No Winnie, no card; the Owner is still in a working Workspace.
   await expect(ownerPage.getByRole("button", { name: "More actions" })).toHaveCount(0);
   await expect(ownerPage.getByRole("button", { name: "Create new Winnie" })).toBeVisible();
