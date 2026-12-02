@@ -4,7 +4,7 @@ import { expect, test, visit } from "./fixtures";
 import { openingTag } from "./support/served-html";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
-// The Reduce motion preference (#262): the account's value and the cookie decide `data-motion` on <html>,
+// The Reduce motion preference (#262, #391): the account's value, or signed out the cookie, decides `data-motion` on <html>,
 // and the server writes it, so the first paint is already still. What each page shows is read two ways: the
 // served HTML's <html> tag (server rendering, not hydration) and the hydrated document. `--dur-base` is the
 // token file's one duration that is 240ms normally and 0ms under `[data-motion="reduce"]`; Playwright's
@@ -101,9 +101,12 @@ test("a cookie nobody can read is ignored: signed out it is off, signed in it fo
   expectReduced(await motionOn(ownerPage, "/"));
 });
 
-test("the cookie wins over the account: preference on, cookie false, no attribute", async ({ ownerPage, baseURL }) => {
+test("the account wins over the cookie, both ways", async ({ ownerPage, baseURL }) => {
   await setAccountMotion(ownerPage, true);
   await setMotionCookie(ownerPage, "false", baseURL);
+  expectReduced(await motionOn(ownerPage, "/"));
 
+  await setAccountMotion(ownerPage, false);
+  await setMotionCookie(ownerPage, "true", baseURL);
   expectNotReduced(await motionOn(ownerPage, "/"));
 });

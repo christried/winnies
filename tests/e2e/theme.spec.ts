@@ -6,7 +6,7 @@ import { openingTag } from "./support/served-html";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
 // rendered by the server for Light and Dark, an inline <head> script resolves Match system before the first
-// paint, and the Overlay is light only. Served HTML is read raw (`request.get`), which is what a browser
+// paint, and the Overlay is light only. Signed in, the account decides and a cookie never outranks it (#391). Served HTML is read raw (`request.get`), which is what a browser
 // gets before any script runs.
 
 /** The `data-theme` on the opening <html> tag of a served page, or undefined when the server left it off. */
@@ -83,7 +83,7 @@ test.describe("a cookie outside the three values", () => {
   });
 });
 
-test("a system cookie leaves the attribute off, whatever the account says", async ({ browser, ownerPage, owner, baseURL }) => {
+test("a system cookie does not outrank the account: the Owner gets the account's dark", async ({ browser, ownerPage, owner, baseURL }) => {
   await ownerPage.request.put("/api/user/theme", {
     data: { theme: "dark" },
   });
@@ -91,6 +91,18 @@ test("a system cookie leaves the attribute off, whatever the account says", asyn
   await fresh.addCookies([
     ...owner.cookies,
     { name: THEME_COOKIE, value: "system", url: baseURL! },
+  ]);
+  const page = await fresh.newPage();
+
+  expect(await servedTheme(page, "/")).toBe("dark");
+  await fresh.close();
+});
+
+test("a dark cookie does not outrank the account: an Owner on Match system gets no attribute", async ({ browser, owner, baseURL }) => {
+  const fresh = await browser.newContext();
+  await fresh.addCookies([
+    ...owner.cookies,
+    { name: THEME_COOKIE, value: "dark", url: baseURL! },
   ]);
   const page = await fresh.newPage();
 

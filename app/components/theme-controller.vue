@@ -16,7 +16,7 @@ const OPTIONS: Record<ThemePreference, ThemeOption> = {
   dark: { label: "Dark", icon: "dark_mode" },
 };
 
-const { preference, setPreference } = useTheme();
+const { theme: preference, setTheme } = usePreference();
 
 // Filled only after a click, so nothing is announced on page load
 const announcement = ref("");
@@ -28,7 +28,7 @@ async function cycle() {
   const next = nextThemePreference(preference.value);
 
   announcement.value = `${OPTIONS[next].label} theme`;
-  await setPreference(next);
+  await setTheme(next);
 }
 </script>
 
