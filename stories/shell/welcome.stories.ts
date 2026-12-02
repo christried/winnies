@@ -31,15 +31,8 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
         failureMessage: () => FAILURE,
       });
       return () => h(WelcomeCard, {
-        "ownerName": OWNER.name,
-        "name": form.name.value,
-        "error": form.error.value,
-        "refusals": form.refusals.value,
-        "formError": form.formError.value,
-        "pending": form.pending.value,
-        "quota": form.quota.value,
-        "onUpdate:name": form.input,
-        "onSubmit": form.submit,
+        ownerName: OWNER.name,
+        form,
       });
     },
   });

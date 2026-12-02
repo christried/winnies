@@ -43,17 +43,10 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
         close: () => modal?.close(),
       });
       return () => h(CreateWinnieModal, {
-        "ref": (instance: unknown) => {
+        ref: (instance: unknown) => {
           modal = instance as ModalApi | null;
         },
-        "name": form.name.value,
-        "error": form.error.value,
-        "refusals": form.refusals.value,
-        "formError": form.formError.value,
-        "pending": form.pending.value,
-        "quota": form.quota.value,
-        "onUpdate:name": form.input,
-        "onSubmit": form.submit,
+        form,
       });
     },
   });

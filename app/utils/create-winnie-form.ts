@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
-import { ref } from "vue";
+import type { QuotaRefusal } from "../../shared/types/quota";
+import { nextTick, ref, watch } from "vue";
 import { retryIn } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 
@@ -44,16 +45,18 @@ export interface CreateWinnieForm {
   reset: () => void;
 }
 
+/** What `/api/winnies` answers a refused creation with, in `data`: the Quota's refusal, or a validation error's fields. */
+type CreationRefusal = Partial<QuotaRefusal> & {
+  fieldErrors?: Record<string, string[] | undefined>;
+};
+
 interface FailedFetch {
   data?: {
-    data?: {
-      reason?: string;
-      message?: string;
-      retryAt?: string | null;
-      fieldErrors?: Record<string, string[] | undefined>;
-    };
+    data?: CreationRefusal;
   };
 }
+
+const WINNIE_QUOTA: QuotaRefusal["reason"] = "winnie-quota";
 
 /**
  * The Create Winnie form (#398), for the modal and the welcome (#399) alike: the name's soft limit and empty check
@@ -97,7 +100,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     catch (thrown) {
       const refusal = (thrown as FailedFetch).data?.data;
       const fieldError = refusal?.fieldErrors?.name?.[0];
-      if (refusal?.reason === "winnie-quota") {
+      if (refusal?.reason === WINNIE_QUOTA) {
         quota.value = {
           message: refusal.message ?? "",
           retry: refusal.retryAt
@@ -136,4 +139,19 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     submit,
     reset,
   };
+}
+
+/**
+ * Runs `moveFocus` once the Quota state has replaced the form: the field went from under the focus, so the modal and the
+ * welcome each put it on what they show instead.
+ * @param form the form whose Quota state is watched
+ * @param moveFocus puts the focus on the replacement, after it is rendered
+ */
+export function onQuotaReplacesForm(form: CreateWinnieForm, moveFocus: () => void): void {
+  watch(form.quota, async (quota, before) => {
+    if (!quota || before)
+      return;
+    await nextTick();
+    moveFocus();
+  });
 }

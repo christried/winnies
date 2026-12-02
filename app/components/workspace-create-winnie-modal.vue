@@ -13,7 +13,6 @@ const form = useCreateWinnie(() => {
   modal.value?.close();
   emit("created");
 });
-const { name, error, refusals, formError, pending, quota } = form;
 
 defineExpose({
   open: () => {
@@ -27,13 +26,6 @@ defineExpose({
 <template>
   <WinnieCreateWinnieModal
     ref="modal"
-    :name="name"
-    :error="error"
-    :refusals="refusals"
-    :form-error="formError"
-    :pending="pending"
-    :quota="quota"
-    @update:name="form.input"
-    @submit="form.submit"
+    :form
   />
 </template>

@@ -1,38 +1,20 @@
 <script setup lang="ts">
-import type { CreateWinnieQuota } from "~/utils/create-winnie-form";
+import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 
 // The welcome, frame 02 (#399, copy #187 as amended by #189): the Workspace's body while the Owner has no Winnies. Its
 // field and Create Winnie are Create Winnie's (#398): the same `WinnieNameField` and `WinnieQuotaNotice`, fed by the same
 // `createWinnieForm`. It only draws: the container is `WorkspaceWelcome`. Winniebert is left out until R3b
 // (docs/design-deviations.md).
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   /** The Owner's display name. */
   ownerName: string;
-  /** The message on the field. */
-  error?: string;
-  /** Refused submits so far: each one shakes the field. */
-  refusals?: number;
-  /** A failure that is not the name's, under the field. */
-  formError?: string;
-  /** The request is in flight. */
-  pending?: boolean;
-  /** Set when the Winnie Quota refused: the field and the button are replaced by the notice. */
-  quota?: CreateWinnieQuota | null;
-}>(), {
-  error: undefined,
-  refusals: 0,
-  formError: undefined,
-  pending: false,
-  quota: null,
-});
-
-const emit = defineEmits<{
-  /** Enter in the field or Create Winnie. The caller checks and sends. */
-  submit: [];
+  /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
+  form: CreateWinnieForm;
 }>();
 
-const name = defineModel<string>("name", { required: true });
+// One form per card for its whole life, so its refs are read once.
+const { name, error, refusals, formError, pending, quota } = props.form;
 
 const STEPS = [
   { label: "Name your Winnie", disc: "bg-accent" },
@@ -42,12 +24,7 @@ const STEPS = [
 
 // The field goes from under the focus when the Quota state replaces it: the focus moves to the notice, which says why.
 const notice = useTemplateRef<HTMLElement>("notice");
-watch(() => props.quota, async (quota, before) => {
-  if (!quota || before)
-    return;
-  await nextTick();
-  notice.value?.focus();
-});
+onQuotaReplacesForm(props.form, () => notice.value?.focus());
 </script>
 
 <template>
@@ -78,16 +55,17 @@ watch(() => props.quota, async (quota, before) => {
       v-else
       class="mt-2 flex w-full max-w-[620px] flex-col items-stretch gap-3 text-left sm:flex-row sm:items-start"
       novalidate
-      @submit.prevent="emit('submit')"
+      @submit.prevent="form.submit()"
     >
       <div class="flex min-w-0 flex-1 flex-col">
         <WinnieNameField
-          v-model="name"
+          :model-value="name"
           hide-label
           placeholder="Name your Winnie, e.g. Kitty vs. the world"
           :error="error"
           :refusals="refusals"
           :readonly="pending"
+          @update:model-value="form.input"
         />
         <UiFieldMessage v-if="formError" variant="error">
           {{ formError }}
