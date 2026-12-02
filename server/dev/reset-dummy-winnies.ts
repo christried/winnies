@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { db } from "../db";
-import { challenge, winnie } from "../db/schema";
+import { challenge, creation, winnie } from "../db/schema";
 import { DUMMY_WINNIES } from "./dummy-winnies";
 
 const HOUR_MS = 3_600_000;
@@ -16,13 +16,15 @@ function startedAt(now: number, seconds: number | null): Date | null {
 /**
  * Replaces one dev Owner's Winnies with the dummy set (#236).
  * The delete is by `ownerId` and nothing else: Challenges go by the cascade, and no other table or Owner is touched.
- * Ids and Share Link slugs are new after every reset.
+ * Ids and Share Link slugs are new after every reset. The Owner's record of creations goes too, and the dummy set
+ * adds none (it is older than 24 hours), so a reset leaves that Owner a whole Quota, as it always did.
  * @param ownerId The dev Owner `?as=` named.
  * @param now The reset's moment, in ms; the dummy set's offsets count back from it.
  */
 export async function resetDummyWinnies(ownerId: string, now = Date.now()): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(winnie).where(eq(winnie.ownerId, ownerId));
+    await tx.delete(creation).where(eq(creation.ownerId, ownerId));
 
     for (const dummy of DUMMY_WINNIES) {
       const createdAt = new Date(now - dummy.createdHoursAgo * HOUR_MS);

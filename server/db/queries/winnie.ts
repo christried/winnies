@@ -2,6 +2,7 @@ import type { InsertWinnie } from "../schema";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { challenge, winnie } from "../schema";
+import { claimQuota } from "./quota";
 
 /**
  * Lists every Winnie owned by a specific user.
@@ -34,19 +35,23 @@ export function findWinnieWithChallenges(winnieId: string) {
 }
 
 /**
- * Creates a Winnie in the DB.
+ * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
- * @returns The created row including all of the db-generated data such as the ID.
+ * @returns The created row including all of the db-generated data such as the ID; throws a 429 when the Quota is used up.
  */
-export async function createWinnie(
+export function createWinnie(
   inputValues: InsertWinnie & { ownerId: string },
 ) {
-  const [newWinnie] = await db.insert(winnie).values(inputValues).returning();
+  return db.transaction(async (tx) => {
+    await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
 
-  if (!newWinnie)
-    throw createError({ statusCode: 500, statusMessage: "The Winnie could not be created." });
+    const [newWinnie] = await tx.insert(winnie).values(inputValues).returning();
 
-  return newWinnie;
+    if (!newWinnie)
+      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be created." });
+
+    return newWinnie;
+  });
 }
 
 /**
