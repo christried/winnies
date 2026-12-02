@@ -1,0 +1,233 @@
+import type { SignedInOwner } from "../support/owner";
+import type { WinnieRow } from "../support/rows";
+import { setTimeout as sleep } from "node:timers/promises";
+import { describe, expect, it } from "vitest";
+import { signInAsOwner } from "../support/owner";
+import { api } from "./api";
+import { challengeTimerOk, createChallenge, createWinnie, expectError, MIN_RUN_MS, NOT_SIGNED_IN, readWinnie, winnieWith } from "./helpers";
+
+const DAY_MS = 24 * 3_600_000;
+
+function duplicate(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/duplicate`, { as: owner, method: "POST" });
+}
+
+async function duplicated(owner: SignedInOwner, winnieId: string): Promise<WinnieRow> {
+  const response = await duplicate(owner, winnieId);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+function patchChallenge(owner: SignedInOwner, challengeId: string, json: unknown): Promise<Response> {
+  return api(`/api/challenges/${challengeId}`, { as: owner, method: "PATCH", json });
+}
+
+function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/counter`, {
+    as: owner,
+    method: "PATCH",
+    json: { op: "set", count },
+  });
+}
+
+function winnieTimer(owner: SignedInOwner, winnieId: string, action: "start" | "stop"): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/timer`, {
+    as: owner,
+    method: "POST",
+    json: { action },
+  });
+}
+
+async function listed(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
+  return (await api("/api/winnies", { as: owner })).json();
+}
+
+// A Challenge of a fresh copy: the definition of the original, nothing of its play.
+function freshCopyOf(original: WinnieRow["challenges"][number]) {
+  return {
+    game: original.game,
+    spec: original.spec,
+    target: original.target,
+    pinned: original.pinned,
+    position: original.position,
+    count: 0,
+    status: "todo",
+    accumulatedSeconds: 0,
+    runningSince: null,
+    resumeOnStart: false,
+  };
+}
+
+describe("duplicating a Winnie", () => {
+  it("copies a Running Winnie's Challenges in order as Not started, and leaves the original as it was", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [won, pinned, counter, running] } = await winnieWith(owner, [
+      { game: "Won one", spec: "any%" },
+      { game: "Pinned one" },
+      { game: "Counter one", spec: "collect stars", target: 5 },
+      { game: "Running one" },
+    ], "Speedrun night");
+
+    // Timed and Won, Pinned, a Counter on its way, and a Timer running with the Total
+    await challengeTimerOk(owner, won.id, "start");
+    await sleep(MIN_RUN_MS);
+    expect((await patchChallenge(owner, won.id, { status: "won" })).status).toBe(200);
+    expect((await patchChallenge(owner, pinned.id, { pinned: true })).status).toBe(200);
+    expect((await setCount(owner, counter.id, 2)).status).toBe(200);
+    await challengeTimerOk(owner, running.id, "start");
+
+    const before = await readWinnie(owner, winnie.id);
+    expect(before.totalRunningSince).not.toBeNull();
+    expect(before.challenges[0]!.accumulatedSeconds).toBeGreaterThan(0);
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy.id).not.toBe(winnie.id);
+    expect(copy.shareSlug).not.toBe(before.shareSlug);
+    expect(copy).toMatchObject({
+      name: "Speedrun night (copy)",
+      totalAccumulatedSeconds: 0,
+      totalRunningSince: null,
+      firstCompletedAt: null,
+    });
+    expect(copy.challenges).toMatchObject(before.challenges.map(freshCopyOf));
+    expect(copy.challenges.map(c => c.id)).not.toContain(won.id);
+    // What the Owner reads afterwards is what the answer said
+    expect(await readWinnie(owner, copy.id)).toEqual(copy);
+
+    expect(await readWinnie(owner, winnie.id)).toEqual(before);
+  });
+
+  it("a Complete Winnie's copy starts with first completed at empty", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [only] } = await winnieWith(owner, [
+      { game: "Only one" },
+    ]);
+    expect((await patchChallenge(owner, only.id, { status: "won" })).status).toBe(200);
+    expect((await readWinnie(owner, winnie.id)).firstCompletedAt).not.toBeNull();
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy.firstCompletedAt).toBeNull();
+    expect(copy.challenges).toMatchObject([
+      { game: "Only one", status: "todo" },
+    ]);
+  });
+
+  it("a paused Winnie's copy remembers no Challenge Timer to resume", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1] } = await winnieWith(owner, [
+      { game: "Paused one" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    expect((await winnieTimer(owner, winnie.id, "stop")).status).toBe(200);
+    expect((await readWinnie(owner, winnie.id)).challenges[0]!.resumeOnStart).toBe(true);
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy.challenges[0]!.resumeOnStart).toBe(false);
+  });
+
+  it("a Winnie with no Challenges gives an empty copy", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Empty");
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy).toMatchObject({ name: "Empty (copy)", challenges: [] });
+  });
+
+  it("cuts the name part of a 30-character name, so the copy's name is 30 characters", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "A name of exactly thirty chars");
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy.name).toBe("A name of exactly thirt (copy)");
+  });
+});
+
+describe("who can duplicate", () => {
+  it("another Owner gets a 403 and nothing is copied", async () => {
+    const owner = await signInAsOwner();
+    const other = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Mine");
+
+    const refused = await duplicate(other, winnie.id);
+
+    const body = await expectError(refused, 403, "Not your Winnie.");
+    expect(body.data).toBeUndefined();
+    expect(await listed(other)).toEqual([]);
+    expect(await listed(owner)).toHaveLength(1);
+  });
+
+  it("a visitor who is not signed in gets a 401", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Mine");
+
+    const refused = await duplicate(undefined, winnie.id);
+
+    expect(refused.status).toBe(401);
+    expect(await refused.text()).toContain(NOT_SIGNED_IN);
+    expect(await listed(owner)).toHaveLength(1);
+  });
+});
+
+describe("the Quotas", () => {
+  it("at the Winnie Quota, nothing is copied and the refusal says when to try again", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ], "First");
+    for (let i = 2; i <= 10; i++)
+      await createWinnie(owner, `Winnie ${i}`);
+
+    const refused = await duplicate(owner, winnie.id);
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: {
+        reason: "winnie-quota",
+        limit: 10,
+        left: 0,
+        retryAt: new Date(Date.parse((await readWinnie(owner, winnie.id)).createdAt) + DAY_MS).toISOString(),
+      },
+    });
+    expect(await listed(owner)).toHaveLength(10);
+  });
+
+  it("with fewer Challenges left than the Winnie holds, nothing is copied and the refusal says how many are left", async () => {
+    const owner = await signInAsOwner();
+    const three = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+      { game: "Three" },
+    ], "Three of them");
+    const two = await winnieWith(owner, [
+      { game: "Fits" },
+      { game: "Fits too" },
+    ], "Two of them");
+    // 193 more: 198 of the 200 used, 2 left
+    for (let w = 0; w < 4; w++) {
+      const { id } = await createWinnie(owner, `Filler ${w}`);
+      const added = w === 3
+        ? 43
+        : 50;
+      for (let c = 0; c < added; c++)
+        await createChallenge(owner, id, { game: `Game ${w}-${c}` });
+    }
+
+    const refused = await duplicate(owner, three.winnie.id);
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: { reason: "challenge-quota", limit: 200, left: 2 },
+    });
+    expect(await listed(owner)).toHaveLength(6);
+
+    // The refusal took nothing: the 2 Challenges left are enough for the smaller Winnie
+    const copy = await duplicated(owner, two.winnie.id);
+    expect(copy.challenges.map(c => c.game)).toEqual(["Fits", "Fits too"]);
+    expect((await duplicate(owner, two.winnie.id)).status).toBe(429);
+  }, 180_000);
+});
