@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// The container of the Delete Winnie modal (#400): it reads the current Winnie from the store, deletes it and tells the
+// presentational dialog whether the delete is in flight or has failed.
 const emit = defineEmits<{
   /** Emitted once the server has deleted the Winnie successfully. */
   deleted: [];
@@ -7,61 +9,56 @@ const emit = defineEmits<{
 const winnieStore = useWinnieStore();
 const { currentWinnie, totalCount } = storeToRefs(winnieStore);
 
-const modal = useTemplateRef("modal");
+const dialog = useTemplateRef("dialog");
 const deleting = ref(false);
-const formError = ref("");
+const failed = ref(false);
 
-/** Deletes the current Winnie, then lets the store fall back. */
+/** Deletes the current Winnie, then lets the store fall back. A failure removes nothing and offers Try again. */
 async function confirmDelete() {
   if (!currentWinnie.value || deleting.value)
     return;
 
   deleting.value = true;
-  formError.value = "";
+  failed.value = false;
+  const { id, name } = currentWinnie.value;
 
   try {
-    const deletedWinnieId = currentWinnie.value.id;
-
-    await $fetch(`/api/winnies/${deletedWinnieId}`, { method: "DELETE" });
-    await winnieStore.removeWinnie(deletedWinnieId);
-
-    emit("deleted");
-    useToast().success("Winnie deleted");
+    await $fetch(`/api/winnies/${id}`, { method: "DELETE" });
   }
-  catch (error) {
-    formError.value = apiErrorMessage(error);
-  }
-  finally {
+  catch {
+    failed.value = true;
     deleting.value = false;
+    return;
   }
+
+  await winnieStore.removeWinnie(id);
+  deleting.value = false;
+  emit("deleted");
+  useToast().success(`Deleted ${name}.`);
 }
+
+// Read once on open: after the delete the store moves on to another Winnie while the modal still plays its leave.
+const shownName = ref("");
+const shownCount = ref(0);
 
 defineExpose({
   open: () => {
-    formError.value = "";
-    modal.value?.open();
+    failed.value = false;
+    shownName.value = currentWinnie.value?.name ?? "";
+    shownCount.value = totalCount.value;
+    dialog.value?.open();
   },
-  close: () => modal.value?.close(),
+  close: () => dialog.value?.close(),
 });
 </script>
 
 <template>
-  <UiModal
-    ref="modal"
-    title="Delete Winnie"
-    action-label="Delete"
-    busy-label="Deleting…"
-    destructive
+  <WinnieDeleteWinnieDialog
+    ref="dialog"
+    :name="shownName"
+    :challenge-count="shownCount"
     :pending="deleting"
-    @action="confirmDelete"
-  >
-    <p>
-      Delete <strong>{{ currentWinnie?.name }}</strong>? This also deletes its
-      {{ totalCount }} challenges. This cannot be undone.
-    </p>
-
-    <UiFieldMessage v-if="formError" variant="error">
-      {{ formError }}
-    </UiFieldMessage>
-  </UiModal>
+    :failed="failed"
+    @confirm="confirmDelete"
+  />
 </template>
