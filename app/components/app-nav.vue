@@ -9,7 +9,8 @@ import type { ThemePreference } from "~~/shared/constants";
 //
 // - `owner`: the picker, Report an issue, Create Winnie, Share, the theme control and the avatar.
 // - `no-winnies`: the wordmark, Report an issue, the theme control and the avatar (#326; the handoff's frame 02 differs).
-// - `signed-out`: the wordmark, Report an issue, the theme control and Sign in with Discord.
+// - `signed-out`: the wordmark, the theme control and Sign in with Discord (spec #384, user story 72; the prototype
+//   also has Report an issue).
 const props = withDefaults(defineProps<{
   /** Which of the three forms. */
   form: NavForm;
@@ -73,6 +74,7 @@ const accountUser = computed(() => props.form === "signed-out"
     <div class="min-w-2 flex-1" />
 
     <UiButton
+      v-if="form !== 'signed-out'"
       variant="ghost"
       icon="bug_report"
       :href="REPORT_ISSUE_URL"

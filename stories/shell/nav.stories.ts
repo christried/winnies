@@ -74,6 +74,10 @@ export const SignedOut: Story = {
     expect(within(nav).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
+    // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
+    expect(within(nav).getByRole("button", { name: "Theme: System. Change theme" })).toBeVisible();
+    expect(within(nav).getAllByRole("link")).toHaveLength(1);
+    expect(within(nav).getAllByRole("button")).toHaveLength(2);
     expect(nav.textContent).not.toMatch(/beta/i);
 
     await userEvent.click(within(nav).getByRole("button", { name: "Sign in with Discord" }));

@@ -8,6 +8,7 @@ test("/ signed out shows the sign-in button and no Workspace controls", async ({
   await expect(page.getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Account/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
   await expect(page).toHaveTitle("Winnies");
 });
