@@ -1,6 +1,7 @@
 <!-- app/components/ui/menu.vue -->
 <script setup lang="ts">
-import { fallbackPlacement, initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils/menu-nav";
+import { anchorPositioningSupported, fallbackPlacement } from "~/utils/anchored-popover";
+import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils/menu-nav";
 
 // The handoff's raised popover (#313, 03-components.md `menu`): a `role="menu"` of `UiMenuItem`s that opens from its
 // trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
@@ -129,13 +130,13 @@ function place() {
   if (!trigger || !el)
     return;
   // `offsetWidth` and `offsetHeight` are layout sizes: R04's scale on the first frame must not shrink the measure.
-  fixed.value = fallbackPlacement(
+  const { top, left } = fallbackPlacement(
     trigger.getBoundingClientRect(),
     { width: el.offsetWidth, height: el.offsetHeight },
     { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
-    props.align,
-    GAP,
+    { side: "below", align: props.align, gap: GAP },
   );
+  fixed.value = { top, left };
 }
 
 /** Opens the popover, mounts the panel, and puts the focus on the marked item, else the first, else the panel itself. */
@@ -155,7 +156,7 @@ async function open() {
     return;
   // Closed and opened again before the leave began: the same panel is still there, and `close` made it inert.
   el.inert = false;
-  if (!(props.anchored ?? CSS.supports("position-area", "bottom"))) {
+  if (!(props.anchored ?? anchorPositioningSupported())) {
     place();
     await nextTick();
   }

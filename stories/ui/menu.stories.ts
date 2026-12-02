@@ -6,7 +6,7 @@ import UiButton from "../../app/components/ui/button.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiMenuItem from "../../app/components/ui/menu-item.vue";
 import UiMenu from "../../app/components/ui/menu.vue";
-import { FALLBACK_MARGIN } from "../../app/utils/menu-nav";
+import { FALLBACK_MARGIN } from "../../app/utils/anchored-popover";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { frames, withMotion } from "../support/motion-play";
