@@ -1,6 +1,6 @@
 // Helpers for the play functions of the component stories (#307). Like the motion helpers, they take control of the
 // motion preference themselves, so a play function runs the same in every variant.
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { animations, frames, withMotion } from "./motion-play";
 import { realPointer } from "./real-pointer";
 
@@ -84,4 +84,15 @@ export async function repaint(canvasElement: HTMLElement) {
   await frames();
   canvasElement.style.willChange = "";
   await frames();
+}
+
+/**
+ * Waits until a `UiPopover`'s panel is gone and checks that its trigger says so.
+ *
+ * @param trigger the popover's trigger
+ * @param panel finds the panel, null once it is closed
+ */
+export async function expectPopoverClosed(trigger: HTMLElement, panel: () => HTMLElement | null): Promise<void> {
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
 }

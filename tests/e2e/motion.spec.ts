@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
 import { expect, test, visit } from "./fixtures";
+import { saveToAccount } from "./support/preference";
 import { openingTag } from "./support/served-html";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -40,14 +41,6 @@ async function motionOn(page: Page, path: string): Promise<MotionOnPage> {
   };
 }
 
-/** Puts the preference on the Owner's account, as the switch will later. */
-async function setAccountMotion(ownerPage: Page, reduceMotion: boolean) {
-  const response = await ownerPage.request.put("/api/user/motion", {
-    data: { reduceMotion },
-  });
-  expect(response.ok()).toBe(true);
-}
-
 async function setMotionCookie(page: Page, value: string, baseURL: string | undefined) {
   await page.context().addCookies([
     { name: MOTION_COOKIE, value, url: baseURL! },
@@ -68,7 +61,7 @@ function expectNotReduced(surface: MotionOnPage) {
 
 test("the account's preference on: a fresh browser gets it on the Workspace, the Shared View and the Overlay", async ({ ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
-  await setAccountMotion(ownerPage, true);
+  await saveToAccount(ownerPage, { reduceMotion: true });
 
   expectReduced(await motionOn(ownerPage, "/"));
   expectReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}`));
@@ -96,17 +89,17 @@ test("a cookie nobody can read is ignored: signed out it is off, signed in it fo
   await setMotionCookie(page, "banana", baseURL);
   expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}`));
 
-  await setAccountMotion(ownerPage, true);
+  await saveToAccount(ownerPage, { reduceMotion: true });
   await setMotionCookie(ownerPage, "banana", baseURL);
   expectReduced(await motionOn(ownerPage, "/"));
 });
 
 test("the account wins over the cookie, both ways", async ({ ownerPage, baseURL }) => {
-  await setAccountMotion(ownerPage, true);
+  await saveToAccount(ownerPage, { reduceMotion: true });
   await setMotionCookie(ownerPage, "false", baseURL);
   expectReduced(await motionOn(ownerPage, "/"));
 
-  await setAccountMotion(ownerPage, false);
+  await saveToAccount(ownerPage, { reduceMotion: false });
   await setMotionCookie(ownerPage, "true", baseURL);
   expectNotReduced(await motionOn(ownerPage, "/"));
 });

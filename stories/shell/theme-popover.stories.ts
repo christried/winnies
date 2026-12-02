@@ -3,7 +3,7 @@ import type { ThemePreference } from "../../shared/constants";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { layerEl, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -101,9 +101,11 @@ async function openTheme(canvasElement: HTMLElement) {
   return group;
 }
 
-async function expectClosed(canvasElement: HTMLElement) {
-  await waitFor(() => expect(popoverOf(canvasElement)).toBeNull());
-  expect(triggerOf(canvasElement)).toHaveAttribute("aria-expanded", "false");
+function expectClosed(canvasElement: HTMLElement) {
+  return expectPopoverClosed(
+    triggerOf(canvasElement),
+    () => popoverOf(canvasElement),
+  );
 }
 
 export const Open: Story = {

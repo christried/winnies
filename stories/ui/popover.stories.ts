@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode } from "vue";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiPopover from "../../app/components/ui/popover.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 
@@ -79,9 +79,11 @@ async function openIt(canvasElement: HTMLElement) {
   return dialog;
 }
 
-async function expectClosed(canvasElement: HTMLElement) {
-  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
-  expect(triggerOf(canvasElement)).toHaveAttribute("aria-expanded", "false");
+function expectClosed(canvasElement: HTMLElement) {
+  return expectPopoverClosed(
+    triggerOf(canvasElement),
+    () => within(canvasElement).queryByRole("dialog"),
+  );
 }
 
 export const Dialog: Story = {

@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { MOTION_COOKIE, THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { openingTag } from "./support/served-html";
+import { saveToAccount } from "./support/preference";
+import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { pickTheme } from "./support/theme-popover";
 
 // The Preference rule (#391; #326, decisions 1 and 3). Signed in, the account decides theme and Reduce motion and
@@ -12,12 +13,10 @@ import { pickTheme } from "./support/theme-popover";
 
 /** What the server rendered on <html> for a path: `data-theme` (undefined for Match system) and whether motion is reduced. */
 async function served(page: Page, path: string) {
-  const response = await page.request.get(path);
-  expect(response.ok()).toBe(true);
-  const tag = openingTag(await response.text(), "html");
+  const html = await servedHtml(page, path);
   return {
-    theme: tag.match(/\sdata-theme="([^"]*)"/)?.[1],
-    reduced: tag.includes("data-motion=\"reduce\""),
+    theme: servedThemeOf(html),
+    reduced: openingTag(html, "html").includes("data-motion=\"reduce\""),
   };
 }
 
@@ -28,19 +27,6 @@ async function preferenceCookies(page: Page) {
     theme: cookies.find(cookie => cookie.name === THEME_COOKIE)?.value,
     reduceMotion: cookies.find(cookie => cookie.name === MOTION_COOKIE)?.value,
   };
-}
-
-async function saveToAccount(page: Page, preference: { theme?: string; reduceMotion?: boolean }) {
-  if (preference.theme !== undefined) {
-    expect((await page.request.put("/api/user/theme", {
-      data: { theme: preference.theme },
-    })).ok()).toBe(true);
-  }
-  if (preference.reduceMotion !== undefined) {
-    expect((await page.request.put("/api/user/motion", {
-      data: { reduceMotion: preference.reduceMotion },
-    })).ok()).toBe(true);
-  }
 }
 
 test("a choice made signed out holds between visits, is replaced by the account's at sign-in and stays replaced after sign-out", async ({ page, context, owner, ownerPage, baseURL }) => {

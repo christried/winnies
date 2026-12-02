@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { openingTag } from "./support/served-html";
+import { servedHtml, servedThemeOf } from "./support/served-html";
 import { openThemePopover, pickTheme, themeButton } from "./support/theme-popover";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
@@ -12,12 +12,10 @@ import { openThemePopover, pickTheme, themeButton } from "./support/theme-popove
 
 /** The `data-theme` on the opening <html> tag of a served page, or undefined when the server left it off. */
 async function servedTheme(page: Page, path: string) {
-  const response = await page.request.get(path);
-  expect(response.ok()).toBe(true);
-  const html = await response.text();
+  const html = await servedHtml(page, path);
   // Only <html> may carry it: the whole body holds at most one.
-  expect(html.match(/\sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
-  return openingTag(html, "html").match(/\sdata-theme="([^"]*)"/)?.[1];
+  expect(html.match(/sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  return servedThemeOf(html);
 }
 
 /** Whether the app's own scripts ran: Nuxt's client entry puts `useNuxtApp` on the window (what `visit` waits on). */
