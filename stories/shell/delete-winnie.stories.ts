@@ -3,7 +3,7 @@ import type { DeleteWinnieFixture } from "./delete-winnie.fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
-import WinnieDeleteWinnieDialog from "../../app/components/winnie/delete-winnie-dialog.vue";
+import DeleteWinnieModal from "../../app/components/winnie/delete-winnie-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
@@ -51,7 +51,7 @@ const Harness = defineComponent({
       open: () => dialog.value?.open(),
       attempts: () => attempts.value,
     });
-    return () => h(WinnieDeleteWinnieDialog, {
+    return () => h(DeleteWinnieModal, {
       ref: dialog,
       name: props.winnie.name,
       challengeCount: props.winnie.challengeCount,

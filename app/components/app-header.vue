@@ -10,7 +10,7 @@ const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
-const newWinnie = useTemplateRef("newWinnie");
+const createWinnie = useTemplateRef("createWinnie");
 const nav = useTemplateRef("nav");
 
 // The theme popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
@@ -48,16 +48,16 @@ async function signIn() {
       :share-url
       :signing-in
       @select="winnie => winnieStore.selectWinnie(winnie.id)"
-      @create="newWinnie?.open()"
+      @create="createWinnie?.open()"
       @theme="setTheme"
       @motion="setReduceMotion"
       @sign-in="signIn()"
       @sign-out="signOutToLanding()"
     />
-    <WinnieNewWinnieModal
+    <WorkspaceCreateWinnieModal
       v-if="user"
-      ref="newWinnie"
-      @created="newWinnie?.close()"
+      ref="createWinnie"
+      @created="createWinnie?.close()"
     />
   </header>
 </template>

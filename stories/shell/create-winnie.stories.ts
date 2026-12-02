@@ -20,7 +20,7 @@ let current: ModalApi | null = null;
 
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
- * on success, as `NewWinnieModal` does.
+ * on success, as `WorkspaceCreateWinnieModal` does.
  * @param create the server's answer
  * @returns the component
  */

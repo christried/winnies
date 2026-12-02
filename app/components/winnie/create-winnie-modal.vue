@@ -2,7 +2,7 @@
 import type { CreateWinnieQuota } from "~/utils/create-winnie-form";
 
 // The Create Winnie modal, frames 13a to 13e (#398). It only draws: the form's state comes in as props from
-// `createWinnieForm` (the product's container is `NewWinnieModal`), so a story renders every state from fixtures.
+// `createWinnieForm` (the product's container is `WorkspaceCreateWinnieModal`), so a story renders every state from fixtures.
 
 const props = withDefaults(defineProps<{
   /** The message on the field. */
