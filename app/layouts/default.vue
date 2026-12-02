@@ -46,6 +46,7 @@ useFavicon(() => ({
       <AppFooter :version="appVersion" />
     </div>
     <ParticleLayer />
+    <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>
 </template>
