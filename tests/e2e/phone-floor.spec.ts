@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
+import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
@@ -251,12 +252,18 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectReachable(phone.getByRole("link", { name: "Go to your Workspace", exact: true }));
 });
 
-test("the 500 for an Owner", async ({ phone, baseURL }) => {
-  // A selection cookie that is not valid percent-encoding makes the server's render fail (error-pages.spec.ts).
-  await phone.context().addCookies([
-    { name: "winnies:current-id", value: "%E0%A4%A", url: baseURL! },
-  ]);
-  const response = await phone.goto("/");
+test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
+  // A page only the server under test has, whose render always fails (tests/support/test-pages.ts).
+  const visited = await visitor.goto(BROKEN_RENDER_PATH);
+  expect(visited?.status()).toBe(500);
+  await expect(visitor.getByRole("heading", { level: 1, name: "Something broke on our side." })).toBeVisible();
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(visitor.getByRole("button", { name: "Try again" }));
+  await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+
+  const response = await phone.goto(BROKEN_RENDER_PATH);
   expect(response?.status()).toBe(500);
   await expect(phone.getByRole("heading", { level: 1, name: "Something broke on our side." })).toBeVisible();
   await expectNoSidewaysScroll(phone);

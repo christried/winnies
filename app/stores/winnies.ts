@@ -20,8 +20,10 @@ export interface WinnieWithChallenges extends WinnieRow {
 export const useWinnieStore = defineStore("winnies", () => {
   const winnies = ref<WinnieRow[]>([]);
   const currentWinnie = ref<WinnieWithChallenges | null>(null);
+  // A selection cookie nobody can read counts as none: Nuxt's own decode would throw and fail every page (#402).
   const currentWinnieId = useCookie<string | null>("winnies:current-id", {
     default: () => null,
+    decode: currentWinnieIdOf,
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 365,
   });

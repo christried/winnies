@@ -15,12 +15,15 @@ import { browserEnv } from "~/utils/motion/env";
 export default defineNuxtPlugin(() => {
   const user = useCurrentUser();
 
-  // `unknown`: a cookie is whatever the browser sends, read by `decidePreference`
+  // `unknown`: a cookie is whatever the browser sends, read by `decidePreference`. `decodeCookieValue` reads one
+  // that is not valid percent-encoding as absent, where Nuxt's own decode would throw and fail the page.
   const themeCookie = useCookie<unknown>(THEME_COOKIE, {
+    decode: decodeCookieValue,
     maxAge: THEME_COOKIE_MAX_AGE,
     sameSite: "lax",
   });
   const motionCookie = useCookie<unknown>(MOTION_COOKIE, {
+    decode: decodeCookieValue,
     maxAge: MOTION_COOKIE_MAX_AGE,
     sameSite: "lax",
   });
