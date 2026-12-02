@@ -1,6 +1,7 @@
 import type { Decorator, Preview } from "@storybook/vue3-vite";
 import { setup } from "@storybook/vue3-vite";
 import { attributesApplied } from "../stories/support/html";
+import { NuxtLinkStub } from "./nuxt/nuxt-link";
 import "./preview.css";
 
 /**
@@ -40,6 +41,8 @@ const withWinniesAttributes: Decorator = (story, context) => {
 const UNRESOLVED = /^Failed to resolve (?:component|directive): /;
 
 setup((app) => {
+  // The one Nuxt component a story may render: the shell links with it (`nuxt/nuxt-link.ts`).
+  app.component("NuxtLink", NuxtLinkStub);
   app.config.warnHandler = (message, _instance, trace) => {
     if (UNRESOLVED.test(message))
       throw new Error(`${message}\nA story renders without the Nuxt app: a component in it can use only what .storybook/nuxt/ resolves. Add a stub there, or take a prop instead of the Nuxt component.`);

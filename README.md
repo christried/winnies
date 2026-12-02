@@ -68,8 +68,8 @@ the check that fails on a violation is the `visual` job (`pnpm test:visual`, see
 and fails on one (`a11y.test` is `"error"`). `pnpm build-storybook` builds the static Storybook, which only proves every
 story compiles. A story can import a `.vue` file of `app/` and it renders without the Nuxt app: `.storybook/nuxt/`
 resolves its auto-imports as Nuxt does (composables, utils, Vue APIs, components in templates, `~/`, `#shared/`,
-`#components`, `import.meta.dev`), with a stub for `Icon` and for `useState` and nothing else. A component that reaches
-another Nuxt-only name (`useRoute`, `NuxtLink`, `$fetch`, ...) fails its own story, in the browser and in the `visual`
+`#components`, `import.meta.dev`), with a stub for `Icon`, `NuxtLink` (a plain `<a>`) and `useState` and nothing else. A
+component that reaches another Nuxt-only name (`useRoute`, `$fetch`, ...) fails its own story, in the browser and in the `visual`
 job; the fix is a stub beside `useState` or a prop instead of the global.
 
 A Storybook that outlives the shell that started it (a stopped background task leaves it listening) keeps port 6006. On Windows, `Get-NetTCPConnection -LocalPort 6006 -State Listen | Select-Object OwningProcess` in PowerShell names the process, and `Stop-Process -Id <that id>` ends it.
