@@ -134,6 +134,21 @@ async function expectClosed(canvasElement: HTMLElement, wrapper = wrapperOf(canv
 
 const item = (menuEl: HTMLElement, name: string | RegExp) => within(menuEl).getByRole("menuitem", { name });
 
+/**
+ * Expects an `align="end"` panel where it goes on a page of any width (#376). Its right edge is on the trigger's right
+ * edge where the page has room for the whole panel left of that edge, as the runner's 1440px page has. Where it has not,
+ * as a phone's 390px page, the panel moves right just as far as it takes to stay whole on the page: its left edge is at
+ * `edge`, which is 0 with anchor positioning (the browser keeps it in the viewport) and the fallback's 8px margin without.
+ * @param panel the open menu
+ * @param trigger its trigger
+ * @param edge the least distance of the panel's left edge from the viewport's
+ */
+function expectEndAligned(panel: HTMLElement, trigger: HTMLElement, edge: number) {
+  const box = panel.getBoundingClientRect();
+  const left = Math.max(edge, trigger.getBoundingClientRect().right - box.width);
+  expect(Math.abs(box.left - left)).toBeLessThanOrEqual(1);
+}
+
 export const Closed: Story = {
   render: () => () => page("Menu closed", menu({}, plainItems())),
   async play({ canvasElement }) {
@@ -173,11 +188,10 @@ export const Open: Story = {
     expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(item(panel, /^Reset timer/)).toBeDisabled();
 
-    // Placed below the trigger with its right edge on the trigger's right edge (`align="end"`), 260px wide.
+    // Placed below the trigger with its right edge on the trigger's right edge (`align="end"`) where the page has room, 260px wide.
     const box = panel.getBoundingClientRect();
-    const triggerBox = trigger.getBoundingClientRect();
-    expect(box.top).toBeGreaterThanOrEqual(triggerBox.bottom);
-    expect(Math.abs(box.right - triggerBox.right)).toBeLessThanOrEqual(1);
+    expect(box.top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom);
+    expectEndAligned(panel, trigger, 0);
     expect(box.width).toBeCloseTo(260, 0);
 
     // The danger item is Cherry.
@@ -486,17 +500,20 @@ export const Fallback: Story = {
   render: () => () => page("Menu fallback", menu({ anchored: false }, plainItems())),
   async play({ canvasElement }) {
     const trigger = triggerOf(canvasElement);
+    // The fallback measures the trigger once, when the menu opens. The heading and the buttons are in the display font, so
+    // a font that arrives later moves the trigger from under the menu (#376): the page is laid out in its own fonts first.
+    await frames();
+    await document.fonts.ready;
     const panel = await openByClick(canvasElement);
     await settled();
 
-    // Without anchor positioning the wrapper is put with a fixed `top` and `left`, below the trigger and lined up on its right.
+    // Without anchor positioning the wrapper is put with a fixed `top` and `left`, below the trigger and lined up on its
+    // right where the page has room.
     const wrapper = wrapperOf(canvasElement);
     expect(wrapper.style.top).not.toBe("");
     expect(wrapper.style.left).not.toBe("");
-    const box = panel.getBoundingClientRect();
-    const triggerBox = trigger.getBoundingClientRect();
-    expect(box.top).toBeGreaterThanOrEqual(triggerBox.bottom);
-    expect(Math.abs(box.right - triggerBox.right)).toBeLessThanOrEqual(1);
+    expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().bottom);
+    expectEndAligned(panel, trigger, 8);
 
     await userEvent.keyboard("{Escape}");
     await expectClosed(canvasElement);
@@ -507,3 +524,22 @@ export const Fallback: Story = {
     await finish(canvasElement);
   },
 };
+
+// The runner's page is 1440px wide (.storybook/vitest.setup.ts). These two play `Open` and `Fallback` again on a phone's
+// 390px, where the page leaves less room left of the trigger's right edge than the panel is wide (#376). They take no
+// picture (`UNSHOT_STORIES`): the page is the one of `Open` and `Fallback`, only narrower.
+const narrow = {
+  viewport: {
+    options: {
+      narrow: {
+        name: "Narrow",
+        styles: { width: "390px", height: "900px" },
+      },
+    },
+    defaultViewport: "narrow",
+  },
+};
+
+export const OpenNarrow: Story = { ...Open, parameters: narrow };
+
+export const FallbackNarrow: Story = { ...Fallback, parameters: narrow };

@@ -82,9 +82,10 @@ export const UNSHOT_PREFIXES = ["motion-", "storybook-"] as const;
 /**
  * Story ids that are rendered, checked and played in every variant, and shot in none, matched exactly. The icon button's
  * Focus picture flaked on a commit that changed nothing, and no cause was found; the human deleted the picture on
- * 2026-11-15 (#358). The play function checks the ring in the DOM instead: its colour, width and offset.
+ * 2026-11-15 (#358). The play function checks the ring in the DOM instead: its colour, width and offset. The menu's two
+ * narrow stories play `Open` and `Fallback` again at 390px (#376): their page is those stories' page, only narrower.
  */
-export const UNSHOT_STORIES: readonly string[] = ["ui-icon-button--focus"];
+export const UNSHOT_STORIES: readonly string[] = ["ui-icon-button--focus", "ui-menu--open-narrow", "ui-menu--fallback-narrow"];
 
 /** Whether a story rendered in this variant is also compared with a baseline. */
 export function shotIn(variant: Pick<Variant, "only" | "skip">, storyId: string) {
