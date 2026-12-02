@@ -114,6 +114,108 @@ export const Error: Story = {
   play: context => kindPlay("error", context),
 };
 
+// One action on a toast of any kind (#392). An error that carries one stays sticky; using the action dismisses the toast,
+// unless the caller asks for its text to be replaced instead.
+const actionSpies = {
+  run: fn(),
+  dismiss: fn(),
+};
+
+const ERROR_WITH_ACTION = "Couldn’t sign you in with Discord.";
+
+export const ErrorWithAction: Story = {
+  render: () => () => page("Toast error with action", labelled("kind error, action Try again", h(UiToast, {
+    kind: "error",
+    action: { label: "Try again", run: actionSpies.run },
+    onDismiss: actionSpies.dismiss,
+  }, () => ERROR_WITH_ACTION))),
+  async play({ canvasElement }) {
+    for (const spy of Object.values(actionSpies))
+      spy.mockClear();
+    const toast = await within(canvasElement).findByRole("alert");
+    const action = within(toast).getByRole("button", { name: "Try again" });
+
+    // Pressed: the caller's action runs once, and the toast asks to be dismissed once.
+    await userEvent.click(action);
+    expect(actionSpies.run).toHaveBeenCalledTimes(1);
+    expect(actionSpies.dismiss).toHaveBeenCalledTimes(1);
+    // The parent decides: here it keeps the toast, and a second press runs nothing more.
+    expect(toast).toBeVisible();
+    await userEvent.click(action);
+    expect(actionSpies.run).toHaveBeenCalledTimes(1);
+    expect(actionSpies.dismiss).toHaveBeenCalledTimes(1);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+const SUCCESS_WITH_ACTION = "Your Overlay updates live. No need to refresh OBS.";
+const REPLACED = "Copied. Paste it into your OBS Browser Source.";
+// The held toast's time, and a focus that holds it for longer than that.
+const ACTION_TTL = 2000;
+const HOLD_ACTION_MS = 2600;
+const RESUME_ACTION_TIMEOUT_MS = 3000;
+
+const successSpies = {
+  heldRun: fn(),
+  heldDismiss: fn(),
+  replacedRun: fn(),
+  replacedDismiss: fn(),
+};
+
+export const SuccessWithAction: Story = {
+  render: () => () => page("Toast success with action", labelled(
+    "kind success, ttl 2000; then one whose action replaces its text",
+    h(UiToast, {
+      "kind": "success",
+      "ttl": ACTION_TTL,
+      "action": { label: "Copy Overlay link", run: successSpies.heldRun },
+      "onDismiss": successSpies.heldDismiss,
+      "data-testid": "held",
+    }, () => SUCCESS_WITH_ACTION),
+    h(UiToast, {
+      "kind": "success",
+      "ttl": null,
+      "action": { label: "Copy Overlay link", run: successSpies.replacedRun, replaceWith: REPLACED },
+      "onDismiss": successSpies.replacedDismiss,
+      "data-testid": "replaced",
+    }, () => SUCCESS_WITH_ACTION),
+  )),
+  async play({ canvasElement }) {
+    for (const spy of Object.values(successSpies))
+      spy.mockClear();
+    await parkPointer();
+    const canvas = within(canvasElement);
+    const held = await canvas.findByTestId("held");
+    const replaced = await canvas.findByTestId("replaced");
+    const actionOf = (toast: HTMLElement) => within(toast).getByRole("button", { name: "Copy Overlay link" });
+
+    // The action is in the tab order, and while it has the focus the countdown is held, longer than the whole time.
+    await tabTo(actionOf(held));
+    await sleep(HOLD_ACTION_MS);
+    expect(successSpies.heldDismiss).not.toHaveBeenCalled();
+    actionOf(held).blur();
+    await waitFor(() => expect(successSpies.heldDismiss).toHaveBeenCalledTimes(1), { timeout: RESUME_ACTION_TIMEOUT_MS });
+    expect(successSpies.heldRun).not.toHaveBeenCalled();
+
+    // Pressed from the keyboard, an action that replaces the text runs once and keeps the toast: the new text in place of
+    // the message, no button any more, and the focus on Dismiss, still in the toast.
+    await tabTo(actionOf(replaced));
+    await userEvent.keyboard("{Enter}");
+    expect(successSpies.replacedRun).toHaveBeenCalledTimes(1);
+    expect(successSpies.replacedDismiss).not.toHaveBeenCalled();
+    expect(replaced).toHaveAttribute("role", "status");
+    expect(within(replaced).getByText(REPLACED)).toBeVisible();
+    expect(within(replaced).queryByText(SUCCESS_WITH_ACTION)).toBeNull();
+    expect(within(replaced).queryByRole("button", { name: "Copy Overlay link" })).toBeNull();
+    await waitFor(() => expect(dismissOf(replaced)).toHaveFocus());
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 const LONG_TEXT = "The server took longer than it should have to answer, so this change was not saved. Check your connection and "
   + "try it again in a moment; nothing you typed was lost on this page.";
 const NO_SPACES = "Winnie_".repeat(10).slice(0, 70);
