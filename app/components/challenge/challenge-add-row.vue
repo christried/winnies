@@ -3,7 +3,7 @@ import type { FetchError } from "ofetch";
 import { useForm } from "vee-validate";
 import { z } from "zod";
 import { insertChallengeSchema } from "~~/server/db/schema";
-import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
+import { MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET } from "#shared/constants";
 
 const winnieStore = useWinnieStore();
 const { currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
@@ -116,6 +116,8 @@ const showSkeleton = useDelayed(pending);
             :model-value="targetValue"
             v-bind="targetAttrs"
             variant="number"
+            :min="MIN_TARGET"
+            :max="MAX_TARGET"
             label="Target"
             hide-label
             placeholder="Target"

@@ -16,6 +16,12 @@ export type ChallengeStatus = typeof CHALLENGE_STATUSES[number];
 export const MAX_WINNIES_PER_DAY = 10;
 export const MAX_CHALLENGES_PER_WINNIE = 50;
 
+// Field limits: Game and Win Condition share one, the Winnie name has its own (shared/schemas/winnie.ts)
+export const MAX_CHALLENGE_TEXT_LENGTH = 80;
+// A Counter's Target; an empty Target means no Counter
+export const MIN_TARGET = 1;
+export const MAX_TARGET = 9999;
+
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
+import { MAX_TARGET, MIN_TARGET } from "#shared/constants";
 
 const props = defineProps<{
   /** The challenge being edited needed to seed the form */
@@ -12,7 +13,8 @@ const winnieStore = useWinnieStore();
 const draft = reactive({
   game: props.challenge.game,
   spec: props.challenge.spec,
-  target: props.challenge.target,
+  // v-model.number hands back "" once the field is emptied
+  target: props.challenge.target as number | "",
 });
 
 /**
@@ -32,10 +34,12 @@ async function saveChellengeEdit() {
     }
 
     // Changing the target may win the challenge, so use other endpoint to confirm if it does.
-    if (draft.target !== target) {
+    // An empty Target (the input hands back "") means no Counter, which is null on the wire and 0 in the row
+    const nextTarget = draft.target || null;
+    if ((nextTarget ?? 0) !== target) {
       const updatedChallenge = await $fetch(`/api/challenges/${id}/counter`, {
         method: "PATCH",
-        body: { op: "target", target: draft.target },
+        body: { op: "target", target: nextTarget },
       });
 
       winnieStore.replaceChallenge(updatedChallenge);
@@ -77,7 +81,8 @@ function cancel() {
       variant="number"
       label="Target"
       hide-label
-      min="0"
+      :min="MIN_TARGET"
+      :max="MAX_TARGET"
     />
 
     <UiIconButton

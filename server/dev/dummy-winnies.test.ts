@@ -49,7 +49,11 @@ describe("the dummy set", () => {
       expect(winnieNameSchema.safeParse(w.name).success, w.name).toBe(true);
     }
     for (const c of allChallenges) {
-      expect(insertChallengeSchema.pick({ game: true, spec: true, target: true }).safeParse(c).success, c.game).toBe(true);
+      // A row stores 0 for no Counter; the schema takes that as a Target left out
+      const target = c.target === 0
+        ? undefined
+        : c.target;
+      expect(insertChallengeSchema.pick({ game: true, spec: true, target: true }).safeParse({ ...c, target }).success, c.game).toBe(true);
     }
 
     const challengeFields = insertChallengeSchema.pick({ game: true, spec: true });

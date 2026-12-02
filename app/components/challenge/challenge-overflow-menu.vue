@@ -15,7 +15,7 @@ const counterLabel = computed(() => props.challenge.target > 0
 const pinLabel = computed(() => props.challenge.pinned ? "Unpin" : "Pin");
 
 /**
- * Toggles the counter on/off. Sets Target to 0 if it had one!
+ * Toggles the counter on/off. Sends an empty Target (null) if it had one, which removes the Counter.
  */
 async function toggleCounter() {
   try {
@@ -24,7 +24,7 @@ async function toggleCounter() {
       body: {
         op: "target",
         target: props.challenge.target > 0
-          ? 0
+          ? null
           : 1,
       },
     });
