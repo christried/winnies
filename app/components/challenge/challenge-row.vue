@@ -72,20 +72,15 @@ const SURFACE_CLASSES = {
 } as const;
 
 // T07: on every beat of the surface clock a running Face beats at its Fatigue stage, a minute's or an hour's beat with
-// `minuteOnly`, as the prototype's `runTick` does. A hidden tab beats nothing (#429): the clock keeps ticking there and
-// its catch-up tick on return still reads hidden. The subscription moves onto the scoped `useBeat` once #409 lands it.
-let unsubscribe: (() => void) | null = null;
-onMounted(() => {
-  unsubscribe = clock.onBeat((beat) => {
-    if (clock.hidden.value || look.value.state !== "running")
-      return;
-    const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
-    if (stage < 0)
-      return;
-    m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
-  });
+// `minuteOnly`, as the prototype's `runTick` does. `useBeat` hears nothing in a hidden tab (#429).
+useBeat((beat) => {
+  if (look.value.state !== "running")
+    return;
+  const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
+  if (stage < 0)
+    return;
+  m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
 });
-onBeforeUnmount(() => unsubscribe?.());
 
 defineExpose({
   /** The row's middle layer: C01's jelly and R17's landing (`playWon`'s `mid`). */
