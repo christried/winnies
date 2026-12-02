@@ -3,9 +3,10 @@ import type { FaceMood, WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish } from "../support/component-checks";
 import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { realPointer } from "../support/real-pointer";
 import { challenge, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
 import { page } from "../support/ui-kit";
@@ -107,6 +108,17 @@ function rowOf(canvasElement: HTMLElement, game: string): HTMLElement {
   const item = within(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-name]")?.textContent === game);
   expect(item, game).toBeDefined();
   return item!;
+}
+
+/**
+ * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
+ * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
+ * picture never settles.
+ * @param canvasElement the story's canvas
+ */
+async function pointerOnHeading(canvasElement: HTMLElement) {
+  const pointer = await realPointer();
+  await pointer?.hover(within(canvasElement).getByRole("heading", { level: 1 }));
 }
 
 const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.getAttribute("data-mood");
@@ -246,7 +258,7 @@ export const States: Story = {
     }));
 
     stillLoops(canvasElement);
-    await parkPointer();
+    await pointerOnHeading(canvasElement);
     await finish(canvasElement);
   },
 };
@@ -271,7 +283,7 @@ export const Complete: Story = {
       expect(within(row).getByRole("button", { name: `Won, ${c.game}` })).toBeDisabled();
     }
     stillLoops(canvasElement);
-    await parkPointer();
+    await pointerOnHeading(canvasElement);
     await finish(canvasElement);
   },
 };
