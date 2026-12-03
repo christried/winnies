@@ -9,6 +9,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { gamesIn, gripOf, reorderHarness } from "../support/reorder-harness";
 import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
+import { pointerOnHeading } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 
@@ -225,6 +226,9 @@ export const Reorders: Story = {
       expect(save).toHaveBeenCalledTimes(2);
     });
 
+    // The pointer is wherever the story before left it: on the heading, no row is lifted by its hover.
+    await pointerOnHeading(canvasElement);
+    await settled();
     stillLoops(canvasElement);
     await finish(canvasElement);
   },
