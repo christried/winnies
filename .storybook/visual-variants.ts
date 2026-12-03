@@ -104,6 +104,8 @@ export const UNSHOT_STORIES: readonly string[] = [
   // what they are for.
   "ui-winniebert--mood-change",
   "ui-winniebert--unmount",
+  // #435: it ends with the popover closed, so its picture is frame 17b's; its play is what it is for.
+  "shared-frames--theme-popover",
 ];
 
 /** Whether a story rendered in this variant is also compared with a baseline. */

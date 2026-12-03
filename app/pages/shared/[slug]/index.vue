@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import type { SharedWinnie } from "~/utils/shared-view";
+
 definePageMeta({ layout: "shared" });
 
 const route = useRoute();
 
 const shareUrl = computed(() => `${useRequestURL().origin}/shared/${route.params.slug}`);
 
+// The page stays rendered on the server with its data (spec #432 "First load"): `lazy` lets a navigation in the
+// browser go on before the answer, and the server's render still waits for it.
 const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`, {
   lazy: true,
 });
@@ -25,14 +29,16 @@ const { now } = useSurfaceClock();
 const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 useRefreshOnReturn();
 
-const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
-const isComplete = computed(() => isWinnieComplete(challenges.value));
+// The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
+const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
+const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
 // Poll the same endpoint the initial load used.
 const { connection, lastGoodAt } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
+// Today's freshness text, until the freshness line's ticket (#437).
 const freshness = computed(() => {
   if (connection.value === "reconnecting")
     return "Reconnecting…";
@@ -50,44 +56,44 @@ const freshness = computed(() => {
 </script>
 
 <template>
-  <SharedGone v-if="error || gone" :url="shareUrl" />
-
-  <div v-else-if="shared" class="flex flex-col gap-3">
-    <header class="flex flex-wrap items-center justify-center gap-2">
-      <AppWordmark />
-      <div class="ms-auto flex items-center gap-1">
-        <UiTablerIcon name="eye" />
-        <span>View only</span>
-      </div>
-      <ThemeController
-        :preference="themePreference"
-        :system-theme
-        :reduce-motion
-        :device-reduces-motion
-        @change="setTheme"
-        @motion="setReduceMotion"
-      />
-    </header>
-
-    <SharedWinnieCard :winnie="shared.winnie" :now="now" />
-
-    <div v-if="isComplete" class="flex items-center gap-2">
-      <UiTablerIcon name="trophy" />
-      Win-challenge complete
-    </div>
-
-    <ul>
-      <li
-        v-for="challenge in challenges"
-        :key="challenge.id"
-        class="border-b last:border-0"
-      >
-        <SharedChallengeRow :challenge="challenge" :now="now" />
-      </li>
-    </ul>
-    <footer class="flex items-center gap-2">
-      <SharedCopyLink :url="shareUrl" class="flex-1" />
-      <span>{{ freshness }}</span>
-    </footer>
+  <div v-if="error || gone" class="relative flex flex-col gap-6">
+    <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
+    <SharedHeader
+      :theme-preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      :view-only="false"
+      @theme="setTheme"
+      @motion="setReduceMotion"
+    />
+    <SharedGone :url="shareUrl" />
   </div>
+
+  <SharedView
+    v-else-if="winnie"
+    :winnie="winnie"
+    :theme-preference="themePreference"
+    :system-theme="systemTheme"
+    :reduce-motion="reduceMotion"
+    :device-reduces-motion="deviceReducesMotion"
+    @theme="setTheme"
+    @motion="setReduceMotion"
+  >
+    <!-- Today's Complete line, until Complete's ticket (#440). -->
+    <template v-if="isComplete" #complete>
+      <div class="flex items-center gap-2 px-4">
+        <UiTablerIcon name="trophy" />
+        Win-challenge complete
+      </div>
+    </template>
+
+    <!-- Today's Copy link and freshness text, until their tickets (#442, #437). -->
+    <template #footer>
+      <footer class="flex items-center gap-2">
+        <SharedCopyLink :url="shareUrl" class="flex-1" />
+        <span>{{ freshness }}</span>
+      </footer>
+    </template>
+  </SharedView>
 </template>
