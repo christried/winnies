@@ -592,3 +592,29 @@ describe("stampIn on a surface whose reduced motion takes the calm variants (the
     expect(h.log).toEqual([]);
   });
 });
+
+describe("bannerDrop on a surface whose reduced motion takes the calm variants (the Overlay, #450)", () => {
+  it("fades the Complete banner in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const e = h.el();
+    h.m.bannerDrop(e);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.bannerDrop(h.el());
+    expect(h.log).toEqual([]);
+  });
+});
