@@ -29,6 +29,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   });
 
   const pending = ref(false);
+  /** A Winnie switch runs, its exit included: from the pick until the picked Winnie is shown or the load failed. */
+  const switching = ref(false);
 
   /**
    * Where the load of the Owner's Winnies stands (#402): `unloaded` before `init`, `loaded` once the list (and the
@@ -122,6 +124,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     const loading = request<WinnieWithChallenges>(`/api/winnies/${id}`);
     // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
     loading.catch(() => {});
+    if (!silent)
+      switching.value = true;
 
     try {
       // The 200 ms of the skeleton count from the end of the exit, as in the handoff's prototype (WW 819-821).
@@ -137,6 +141,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     finally {
       if (!silent) {
         pending.value = false;
+        switching.value = false;
       }
     }
   }
@@ -492,6 +497,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnieId,
     currentWinnie,
     pending,
+    switching,
     loadState,
     renaming,
     init,

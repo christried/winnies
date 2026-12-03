@@ -35,7 +35,8 @@ export function useCompletion(parts: CompletionParts) {
     void playCompleteBurst(m, {
       area: parts.area()?.el(),
       celebrate: () => parts.summary()?.celebrate(),
-      shown: () => winnieStore.currentWinnieId === id && winnieStore.isComplete,
+      // A switch begun during the wait stops it, already while its exit plays (#428).
+      shown: () => winnieStore.currentWinnieId === id && winnieStore.isComplete && !winnieStore.switching,
     });
   }, { flush: "post" });
 }
