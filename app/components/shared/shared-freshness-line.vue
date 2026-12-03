@@ -4,17 +4,12 @@ import type { MaterialIconName } from "~/utils/material-icons";
 
 // The Shared View's freshness line (#437; frames 17b and 17d, SharedView.dc.html's freshness bar): a disc and two
 // lines that say how old the page's data is. What it reads is `freshnessLine`'s (`~/utils/freshness-line`); this draws
-// it, in the raised bar under the list, whose end holds what the page puts in the slot (Copy link). No live region: a
+// it, in the raised bar under the list. No live region: a
 // screen reader never hears the seconds or the stale state; Reconnecting and Back live are announced by the banner
 // (#173, #441).
 const props = defineProps<{
   /** What the line shows */
   look: FreshnessLook;
-}>();
-
-defineSlots<{
-  /** What sits at the bar's end: Copy link */
-  default?: () => unknown;
 }>();
 
 /** How a tone's disc draws. */
@@ -91,6 +86,5 @@ watch(() => props.look.tone, (tone, before) => {
         <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted">{{ look.detail }}</span>
       </div>
     </div>
-    <slot />
   </div>
 </template>

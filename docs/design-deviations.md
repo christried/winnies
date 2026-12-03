@@ -134,6 +134,22 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
 
+## 2026-12-03 · #440 · Frame 17i's Complete card names no Owner, and C05's gold ring lives in the summary
+
+**What changed.** The Shared View's Complete card (`app/components/shared/shared-complete.vue`) says "8 Challenges Won. The Total Timer stopped at 14:31:57." (`sharedCompleteLine` in `app/utils/shared-view.ts`) where frame 17i and `SharedView.dc.html`'s `completeLine` say "kittyspeedruns won all 8 Challenges. The Total Timer stopped at 14:32:07.". C05's gold ring is a hidden layer of the summary card (`app/components/shared/shared-summary.vue`, `data-complete-ring`) that `m.highlight` shows and fades, where the prototype adds the ring with `heroHl` for 3 s. This is a component change, not a token block.
+
+**Why.** No public surface names the Owner in 1.0 (#184), and #187 gives the card no line of its own. The ring is drawn the same with either; a layer that is always there keeps the server's render the reduced-motion end state ("Banner + 100%", C05) without a timer to take it away.
+
+**What the handoff needs to take it in.** Frame 17i and the `completeLine` of `SharedView.dc.html` without the Owner, with the line's wording, and `06-copy.md` section C with it as a `sv.complete` string. Then this entry goes.
+
+## 2026-12-03 · #442 · Copy link sits in the header, and the link shows only when the clipboard refuses
+
+**What changed.** The Shared View's Copy link (`app/components/shared/shared-copy-link.vue`) is a button in the header, between "View only" and the theme control, where frames 17f and 17g draw it at the end of the freshness bar beside a field that always shows the Share Link. The field is not drawn at rest: it appears beside the button only when the clipboard refuses, selected and ringed with the focus colour, with the sticky error toast. The button is `UiButton` at its `md` size (50px) in the Pink primary, Matcha with a check while it reads "Copied!". Under 640px wide it shows only its icon, and its label stays its accessible name. This is a component change, not a token block.
+
+**Why.** Spec #432 and #442 put Copy link in the header ("The header holds the wordmark, the "View only" marker, Copy link and R3a's theme popover"), where a permanent field for the link would not fit a phone's header.
+
+**What the handoff needs to take it in.** Frames 17b to 17g and `SharedView.dc.html` with Copy link in the header and the freshness bar without the link field and the button, and frame 17g with the field showing beside the button in the header. Then this entry goes.
+
 ## 2026-12-03 · #449 · The WON! stamp's second line, its silence and its queue
 
 **What changed.** The Overlay's WON! stamp (`app/components/overlay/overlay-won-stamp.vue`) reads "WON · {game}" under "WON!", where OverlayFrame.dc.html and frame 18d draw the game alone. It is no live region: the prototype's is a `status`. Its time is one for every motion setting (`app/utils/overlay-paging.ts`): 2.7 s, then the exit, where the prototype holds it 2.2 s under reduced motion. Several Wons play one after another, which the prototype has no case for: a Won that waits for its stamp keeps its open row and is not yet counted in the pill, and between two stamps the card waits 1.33 s for the first row's travel to the Won Group. Before a stamp on another page the card waits 1.32 s for the flip, also under reduced motion, where the prototype waits for the flip's own animations. This is a component change, not a token block.

@@ -96,3 +96,19 @@ export async function expectPopoverClosed(trigger: HTMLElement, panel: () => HTM
   await waitFor(() => expect(panel()).toBeNull());
   expect(trigger).toHaveAttribute("aria-expanded", "false");
 }
+
+/**
+ * Puts a clipboard in place of the browser’s for the time of `run`, and the browser’s back after.
+ *
+ * @param clipboard the stand-in, or `undefined` for a browser that has none
+ * @param run what happens meanwhile
+ */
+export async function withClipboard(clipboard: unknown, run: () => Promise<void>) {
+  Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
+  try {
+    await run();
+  }
+  finally {
+    delete (navigator as { clipboard?: unknown }).clipboard;
+  }
+}

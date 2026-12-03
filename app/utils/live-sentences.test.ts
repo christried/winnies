@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPLETE_SENTENCE, winnieStateSentence, wonSentence } from "./live-sentences";
+import { COMPLETE_SENTENCE, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 // What the Workspace's live region says when the Winnie starts or pauses (#412; the maintainer's wording, without the
 // Winnie's name).
@@ -44,5 +44,70 @@ describe("wonSentence", () => {
   // The Won that completes the Winnie is said by the Complete sentence instead (#424).
   it("says nothing for the last Won", () => {
     expect(wonSentence("Hades", 8, 8)).toBeNull();
+  });
+});
+
+// The Shared View says Complete when a snapshot shows the Winnie become Complete, a first Complete or a later one, and
+// nothing about starting or pausing (spec #432: Reconnecting, Back live, a Won and Complete, nothing else).
+describe("sharedSentence", () => {
+  const news = {
+    from: "running",
+    to: "running",
+    wonGames: [],
+    won: 3,
+    total: 8,
+  } as const;
+
+  it("says a Won with the progress", () => {
+    expect(sharedSentence({
+      ...news,
+      wonGames: ["Elden Ring"],
+      won: 4,
+    })).toBe("Elden Ring won. 4 of 8.");
+  });
+
+  it("says each Won of one snapshot in Workspace order and the progress once", () => {
+    expect(sharedSentence({
+      ...news,
+      wonGames: ["Elden Ring", "Hades"],
+      won: 5,
+    })).toBe("Elden Ring won. Hades won. 5 of 8.");
+  });
+
+  it.each(["not-started", "running", "paused"] as const)("%s to Complete says Complete", (from) => {
+    expect(sharedSentence({
+      ...news,
+      from,
+      to: "complete",
+      won: 8,
+    })).toBe("Complete. Every Challenge Won!");
+  });
+
+  it("says the Won that completes the Winnie and then Complete, in place of the progress", () => {
+    expect(sharedSentence({
+      ...news,
+      to: "complete",
+      wonGames: ["Elden Ring"],
+      won: 8,
+    }))
+      .toBe("Elden Ring won. Complete. Every Challenge Won!");
+  });
+
+  it("says nothing for a snapshot with no Won and no Complete: counts, Started, Paused, an un-win", () => {
+    expect(sharedSentence(news)).toBeNull();
+    expect(sharedSentence({ ...news, from: "paused", to: "running" })).toBeNull();
+    expect(sharedSentence({ ...news, from: "running", to: "paused" })).toBeNull();
+    expect(sharedSentence({
+      ...news,
+      from: "complete",
+      to: "paused",
+      won: 7,
+    })).toBeNull();
+    expect(sharedSentence({
+      ...news,
+      from: "complete",
+      to: "complete",
+      won: 8,
+    })).toBeNull();
   });
 });
