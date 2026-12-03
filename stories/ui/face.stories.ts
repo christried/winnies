@@ -11,7 +11,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { colourOf, findButton, labelled, page, row } from "../support/ui-kit";
 
 // The app's own UiFace (#408): the handoff's `face-disc` (03-components.md, 05-assets.md § Faces, ClayFace.dc.html's
-// disc), at the 50px of the Workspace's row and edit card. No screen places it yet; the Challenge row does (#416). The
+// disc), at the 50px of the Workspace's row and edit card, where the Challenge row places it (#416). The
 // chips name the glossary's Moods; the buttons of `MoodChange` are story chrome.
 //
 // The picture: the accents (sweat, vein, steam, zzz, sparkles) loop for the play and are cancelled after it, so the shot

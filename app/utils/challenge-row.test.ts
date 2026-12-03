@@ -17,7 +17,7 @@ function challenge(over: Partial<RowChallenge> = {}): RowChallenge {
 // The three cues of each state (07-accessibility.md, "Non-colour cues"): a colour, a shape or an icon, and a word. The
 // colour and the shape are the row's; this reads which state it is in and the words a screen reader hears for it.
 describe("challengeRowLook", () => {
-  it("reads an untouched Challenge as open and not started, with no word", () => {
+  it("reads an Open Challenge that never ran as open and not started, with no word", () => {
     expect(challengeRowLook(challenge())).toEqual({
       state: "open",
       timer: "notStarted",
