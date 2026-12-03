@@ -9,7 +9,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { colourOf, findButton, labelled, page } from "../support/ui-kit";
 
 // The app's own UiCounter (#319): the handoff's counter (03-components.md, `counter`; `.w-counter` in the reference CSS and
-// the counter card, where the prototype wins). No screen uses it yet; R3 swaps it for today's pill. The names of the
+// the counter card, where the prototype wins), the Challenge row's Counter since #417. The names of the
 // games and the headings are story strings. The rules (clamp, win, un-win) are the caller's: `Wired` applies the app's own
 // `nextCount` and `isWonByCounter`, never a copy of them.
 
@@ -36,10 +36,23 @@ function counter(args: Spied, props: Record<string, unknown>) {
   return h(UiCounter, { onStep: args.onStep, onSet: args.onSet, ...props });
 }
 
-const findInput = (scope: HTMLElement, name = "Counter") => within(scope).findByRole("spinbutton", { name });
+const findInput = (scope: HTMLElement, name = "Counter") => within(scope).findByRole("textbox", { name });
 
 const wellOf = (scope: HTMLElement) => scope.querySelector<HTMLElement>("[data-well]")!;
 const countOf = (scope: HTMLElement) => scope.querySelector<HTMLElement>("[data-count]")!;
+
+/**
+ * Presses a button at its bound in full motion and checks that the well shakes (R33's shake, the prototype's `step`).
+ * Under reduced motion nothing animates, so the check runs in full motion and waits for the shake to end.
+ */
+async function expectBoundShake(scope: HTMLElement, button: HTMLElement) {
+  await withMotion("full", async () => {
+    const before = new Set(animations());
+    await userEvent.click(button);
+    await waitFor(() => expect(animations().some(a => !before.has(a) && (a.effect as KeyframeEffect).target === wellOf(scope))).toBe(true));
+    await settled();
+  });
+}
 
 export const Normal: Story = {
   render: args => () => page("Counter", labelled("value 87, target 120", counter(spied(args), { value: 87, target: 120 }))),
@@ -49,7 +62,7 @@ export const Normal: Story = {
     const input = await findInput(canvasElement);
     const decrease = await findButton(canvasElement, "Decrease");
     const increase = await findButton(canvasElement, "Increase");
-    expect(input).toHaveValue(87);
+    expect(input).toHaveValue("87");
     // The two buttons and the count are one widget, and a screen reader hears them as a group, not three loose controls.
     const group = within(canvasElement).getByRole("group");
     expect(group).toBe(canvasElement.querySelector("[data-counter]"));
@@ -64,7 +77,7 @@ export const Normal: Story = {
     expect(onStep).toHaveBeenNthCalledWith(2, -1);
     // The component holds no count of its own: the parent did not change the prop, so nothing moved. In full motion the
     // buttons' own release jelly plays, but the count and the well, which are this component's, are not animated.
-    expect(input).toHaveValue(87);
+    expect(input).toHaveValue("87");
     await withMotion("full", async () => {
       await userEvent.click(increase);
       await frames(3);
@@ -91,13 +104,17 @@ export const AtTarget: Story = {
     const increase = await findButton(canvasElement, "Increase");
     const decrease = await findButton(canvasElement, "Decrease");
     expect(getComputedStyle(wellOf(canvasElement)).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
-    expect(increase).toBeDisabled();
+    // At its bound a button stays a button (#417): it asks nothing and the well shakes instead.
+    expect(increase).toBeEnabled();
 
     await userEvent.click(increase);
     expect(onStep).not.toHaveBeenCalled();
     await userEvent.click(decrease);
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(onStep).toHaveBeenLastCalledWith(-1);
+
+    await expectBoundShake(canvasElement, increase);
+    expect(onStep).toHaveBeenCalledTimes(1);
 
     await parkPointer();
     await finish(canvasElement);
@@ -110,7 +127,7 @@ export const Editing: Story = {
     const { onSet } = spied(args);
     onSet.mockClear();
     const input = await findInput(canvasElement);
-    expect(input).toHaveValue(88);
+    expect(input).toHaveValue("88");
 
     await expectQuietAfter(async () => {
       // Enter saves, and the shown count goes back to what the parent holds: this parent never takes it.
@@ -118,7 +135,7 @@ export const Editing: Story = {
       await userEvent.type(input, "95{Enter}");
       expect(onSet).toHaveBeenCalledTimes(1);
       expect(onSet).toHaveBeenLastCalledWith(95);
-      await waitFor(() => expect(input).toHaveValue(88));
+      await waitFor(() => expect(input).toHaveValue("88"));
       expect(input).not.toHaveFocus();
     });
 
@@ -130,7 +147,7 @@ export const Editing: Story = {
     await userEvent.tab();
     expect(onSet).toHaveBeenCalledTimes(1);
     expect(onSet).toHaveBeenLastCalledWith(96);
-    await waitFor(() => expect(input).toHaveValue(88));
+    await waitFor(() => expect(input).toHaveValue("88"));
 
     // Esc gives the edit up: nothing is asked and nothing animates.
     onSet.mockClear();
@@ -138,7 +155,7 @@ export const Editing: Story = {
     await userEvent.type(input, "97{Escape}");
     await frames(3);
     expect(onSet).not.toHaveBeenCalled();
-    expect(input).toHaveValue(88);
+    expect(input).toHaveValue("88");
     expect(input).not.toHaveFocus();
     expect(animations()).toHaveLength(0);
 
@@ -146,13 +163,13 @@ export const Editing: Story = {
     await userEvent.clear(input);
     await userEvent.type(input, "{Enter}");
     expect(onSet).not.toHaveBeenCalled();
-    await waitFor(() => expect(input).toHaveValue(88));
+    await waitFor(() => expect(input).toHaveValue("88"));
 
     // The count the parent already holds is not news.
     await userEvent.clear(input);
     await userEvent.type(input, "88{Enter}");
     expect(onSet).not.toHaveBeenCalled();
-    expect(input).toHaveValue(88);
+    expect(input).toHaveValue("88");
 
     // Enter blurs the field, and that blur must not save a second time.
     await userEvent.clear(input);
@@ -160,7 +177,7 @@ export const Editing: Story = {
     await frames(3);
     expect(onSet).toHaveBeenCalledTimes(1);
     expect(onSet).toHaveBeenLastCalledWith(99);
-    await waitFor(() => expect(input).toHaveValue(88));
+    await waitFor(() => expect(input).toHaveValue("88"));
 
     // The picture: the card's own ring, an outline of the thin border at 2px, and none of the input's own box-shadow ring.
     (document.activeElement as HTMLElement | null)?.blur();
@@ -247,14 +264,16 @@ export const Edges: Story = {
     await frames(3);
     expect(animations()).toHaveLength(0);
 
-    // Nothing to take away at 0: Decrease is off and Increase asks.
+    // Nothing to take away at 0: Decrease asks nothing and Increase asks.
     const zero = caseOf(canvasElement, "0 of 5");
-    expect(await findButton(zero, "Decrease")).toBeDisabled();
+    await userEvent.click(await findButton(zero, "Decrease"));
+    expect(onStep).not.toHaveBeenCalled();
     await userEvent.click(await findButton(zero, "Increase"));
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(onStep).toHaveBeenLastCalledWith(1);
 
-    // At the Target, however it got there, nothing more can be added; one can still take away.
+    // At the Target, however it got there, nothing more can be added; one can still take away. Every button stays a
+    // button: one at its bound shakes the well instead.
     for (const id of [
       "1 of 1",
       "2 of 2",
@@ -262,11 +281,12 @@ export const Edges: Story = {
       "7 of 5",
     ]) {
       const box = caseOf(canvasElement, id);
-      expect(await findButton(box, "Increase")).toBeDisabled();
+      await userEvent.click(await findButton(box, "Increase"));
+      expect(onStep, id).toHaveBeenCalledTimes(1);
       expect(await findButton(box, "Decrease")).toBeEnabled();
       expect(getComputedStyle(wellOf(box)).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
     }
-    expect(await findInput(caseOf(canvasElement, "7 of 5"))).toHaveValue(7);
+    expect(await findInput(caseOf(canvasElement, "7 of 5"))).toHaveValue("7");
     expect(getComputedStyle(wellOf(zero)).backgroundColor).not.toBe(colourOf("--color-won", "backgroundColor"));
 
     // The longest count: the well grows past its minimum and nothing clips, scrolls or runs past the page.
@@ -317,25 +337,25 @@ export const Wired: Story = {
     const status = () => canvasElement.querySelector("[data-status]")!;
     const firstKeyframe = (a: Animation) => (a.effect as KeyframeEffect).getKeyframes()[0]!.transform;
     const rolling = () => animations().find(a => (a.effect as KeyframeEffect).target === countOf(canvasElement));
-    expect(input).toHaveValue(1);
+    expect(input).toHaveValue("1");
     expect(status()).toHaveTextContent("Open");
 
     // Reduced first: a finished full-motion animation would stay in the document and fail the quiet check.
     await expectQuietAfter(async () => {
       await userEvent.click(increase);
       await userEvent.click(increase);
-      await waitFor(() => expect(input).toHaveValue(3));
+      await waitFor(() => expect(input).toHaveValue("3"));
       expect(status()).toHaveTextContent("Won");
       expect(getComputedStyle(well).backgroundColor).toBe(matcha);
-      expect(increase).toBeDisabled();
-      // The button that switched itself off must not drop the keyboard to the page.
-      expect(document.activeElement).toBe(input);
+      // At the Target, Increase asks nothing more.
+      await userEvent.click(increase);
+      expect(input).toHaveValue("3");
 
       await userEvent.click(decrease);
-      await waitFor(() => expect(input).toHaveValue(2));
+      await waitFor(() => expect(input).toHaveValue("2"));
       expect(status()).toHaveTextContent("Open");
       await userEvent.click(decrease);
-      await waitFor(() => expect(input).toHaveValue(1));
+      await waitFor(() => expect(input).toHaveValue("1"));
     });
 
     await withDialect(null, async () => {
@@ -348,11 +368,11 @@ export const Wired: Story = {
           expect(firstKeyframe(roll!)).toBe("translateY(70%)");
         });
         await settled();
-        expect(input).toHaveValue(2);
+        expect(input).toHaveValue("2");
 
         // R24: reaching the Target jellies the well and sparks on the surface's layer.
         await userEvent.click(increase);
-        await waitFor(() => expect(input).toHaveValue(3));
+        await waitFor(() => expect(input).toHaveValue("3"));
         await waitFor(() => {
           expect(animations().some(a => (a.effect as KeyframeEffect).target === well && a.playState === "running")).toBe(true);
           expect(particleCount()).toBeGreaterThan(0);
@@ -368,7 +388,7 @@ export const Wired: Story = {
           expect(roll).toBeDefined();
           expect(firstKeyframe(roll!)).toBe("translateY(-70%)");
         });
-        await waitFor(() => expect(input).toHaveValue(2));
+        await waitFor(() => expect(input).toHaveValue("2"));
         expect(status()).toHaveTextContent("Open");
         expect(getComputedStyle(well).backgroundColor).not.toBe(matcha);
         expect(particleCount()).toBe(0);
@@ -380,14 +400,15 @@ export const Wired: Story = {
     // Typed counts go through the caller's rules too: above the Target is clamped, below nothing is clamped to 0.
     await userEvent.clear(input);
     await userEvent.type(input, "999{Enter}");
-    await waitFor(() => expect(input).toHaveValue(3));
+    await waitFor(() => expect(input).toHaveValue("3"));
     expect(status()).toHaveTextContent("Won");
 
     await userEvent.clear(input);
     await userEvent.type(input, "0{Enter}");
-    await waitFor(() => expect(input).toHaveValue(0));
+    await waitFor(() => expect(input).toHaveValue("0"));
     expect(status()).toHaveTextContent("Open");
-    expect(decrease).toBeDisabled();
+    await expectBoundShake(canvasElement, decrease);
+    expect(input).toHaveValue("0");
 
     // Nothing changed, so nothing plays: the caller clamped -3 to the count it already held.
     // (Animations of the steps above that have finished stay in the document, so only a new one counts.)
@@ -396,13 +417,13 @@ export const Wired: Story = {
       await userEvent.clear(input);
       await userEvent.type(input, "-3{Enter}");
       await frames(3);
-      expect(input).toHaveValue(0);
+      expect(input).toHaveValue("0");
       expect(animations().filter(a => !before.has(a))).toHaveLength(0);
     });
 
     await userEvent.clear(input);
     await userEvent.type(input, "1{Enter}");
-    await waitFor(() => expect(input).toHaveValue(1));
+    await waitFor(() => expect(input).toHaveValue("1"));
     expect(status()).toHaveTextContent("Open");
 
     await settled();
