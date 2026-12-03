@@ -10,8 +10,7 @@ import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SI
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
-// Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the toolbar says: shot in
-// broadcast-light only (`.storybook/visual-variants.ts`).
+// Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the toolbar says.
 
 const meta = {
   title: "Overlay/Card",

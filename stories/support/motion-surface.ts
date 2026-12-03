@@ -1,6 +1,6 @@
 // What a motion story renders under (#306): the same surface a layout makes, with a clock a story can steer. It lives
 // here and not in `.storybook/preview.ts` because it is opt-in per story file (`decorators: [withMotionSurface]`): the
-// token stories' baselines must not gain a wrapper or a particle layer. Vue and Storybook are imported by name, and the
+// token stories must not gain a wrapper or a particle layer. Vue and Storybook are imported by name, and the
 // app's composables by relative path, as the composables' own unit tests do; `.storybook/nuxt-globals.d.ts` types the
 // Nuxt auto-imports those files mention and the stories never reach.
 import type { Decorator } from "@storybook/vue3-vite";

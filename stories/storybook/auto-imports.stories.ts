@@ -6,7 +6,7 @@ import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 
 // A plumbing check, not a design (#307): that Storybook resolves the app's auto-imports as Nuxt does. The fixture has no
 // import in it; it calls an app composable (`useSurfaceClock`), a Vue API (`computed`) and renders a component
-// (`<UiIcon>`). The surface is the decorator's, with its clock frozen at FAKE_START. Never shot: see UNSHOT_PREFIXES.
+// (`<UiIcon>`). The surface is the decorator's, with its clock frozen at FAKE_START.
 
 const meta = {
   title: "Storybook/Auto-imports",

@@ -527,8 +527,8 @@ export const Fallback: Story = {
 };
 
 // The runner's page is 1440px wide (.storybook/vitest.setup.ts). These two play `Open` and `Fallback` again on a phone's
-// 390px, where the page leaves less room left of the trigger's right edge than the panel is wide (#376). They take no
-// picture (`UNSHOT_STORIES`): the page is the one of `Open` and `Fallback`, only narrower.
+// 390px, where the page leaves less room left of the trigger's right edge than the panel is wide (#376). The page is
+// the one of `Open` and `Fallback`, only narrower.
 const narrowViewport = {
   viewport: {
     options: {

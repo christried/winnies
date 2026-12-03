@@ -75,7 +75,7 @@ job; the fix is a stub beside `useState` or a prop instead of the global.
 A Storybook that outlives the shell that started it (a stopped background task leaves it listening) keeps port 6006. On Windows, `Get-NetTCPConnection -LocalPort 6006 -State Listen | Select-Object OwningProcess` in PowerShell names the process, and `Stop-Process -Id <that id>` ends it.
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
-`api-tests` job), the browser tests (the `e2e` job) and the screenshot tests (the `visual` job) on every pull request.
+`api-tests` job), the browser tests (the `e2e` job) and the story run (the `visual` job) on every pull request.
 
 ## Tests
 
@@ -85,6 +85,8 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   It reads `.output`, so it needs the build first; CI runs it after `pnpm build`.
   The Storybook token test, `tests/build/storybook-tokens.test.ts`, reads `storybook-static` the same way, so it needs
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).
+  The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's seven variants and
+  fails if a picture or a screenshot matcher comes back (ADR-0006).
 - The API tests build the app, start it, and call it over HTTP, signed in as a throwaway Owner,
   against a local Postgres that they empty on every run:
   1. Install [Podman](https://podman.io) with its compose provider (`winget install RedHat.Podman`,
@@ -111,22 +113,16 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   - A failed test leaves its trace in `test-results/`: `pnpm exec playwright show-trace <trace.zip>`.
     In CI the `e2e` job uploads `playwright-report/` and `test-results/` as the `playwright-report` artifact.
   - CI runs the e2e tests in the `mcr.microsoft.com/playwright:v<X.Y.Z>-noble` image
-    (ADR-0004), and the screenshot tests run in the same image (the `visual` job). The image tags and
-    `@playwright/test` in `package.json` move together.
-- The screenshot tests render every token story in Storybook, run axe on it and compare it with a committed baseline,
-  pixel for pixel. They run in the pinned Playwright image of CI's `visual` job: Windows rasterizes fonts differently, so a baseline
-  made on a bare machine never matches CI (ADR-0004). The motion
-  stories (`stories/motion/`, ids starting with `motion-`) are rendered, checked by axe and run through their play
-  functions in every variant, but never shot: a still of motion shows its end state only. A story listed in
-  `UNSHOT_STORIES` (`.storybook/visual-variants.ts`) is rendered, checked and played the same way and never shot. Today
-  that is the icon button's `Focus`, whose picture flaked and was deleted (#358), and the menu's `Open` and `Fallback`
-  on a 390px page, whose picture would be that of the 1440px stories, only narrower (#376). One more variant,
-  `browser-prefers-reduced`, runs every story with the browser's own preference for reduced motion emulated,
-  shoots nothing, and `withMotion("full")` skips its step and says why under it.
-  - A story with no baseline fails the run (`CI=true`, which the `visual` job sets); it does not
-    write one. Tolerance is zero.
-  - A failed comparison leaves the new picture and a diff image in `.vitest/attachments/`. In CI the `visual` job
-    uploads that directory as the `visual-diffs` artifact.
+    (ADR-0004). The image tags and `@playwright/test` in `package.json` move together.
+- The story run, `pnpm test:visual`, renders every story in Storybook in each of seven variants, runs its play function
+  and runs axe on it. It takes no picture: the maintainer checks the look on staging (ADR-0006). The variants are in
+  `.storybook/visual-variants.ts`: light and dark for each of the three Dialects, and `browser-prefers-reduced`, which
+  emulates the browser's own preference for reduced motion, so `withMotion("full")` skips its step there and says why
+  under it. A story with no play function is rendered and checked by axe.
+  - It runs on a bare machine, natively on Windows, with the Chromium of `pnpm exec playwright install chromium`; it needs
+    no database, no `.env` and no container. In CI the `visual` job runs it in the pinned image, whose browsers are
+    installed there.
+  - One story file in one variant: `pnpm test:visual --project workspace-light stories/ui/button.stories.ts`.
 - The one flow automation cannot cover is signing in with Discord.
 
 ## Deployment

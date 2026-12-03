@@ -1,8 +1,7 @@
 // The handoff's three gameplay stand-ins (Gameplay.dc.html, `bright`, `dark` and `busy`), each a 1920 × 1080 picture
-// in plain CSS that the Overlay's frames are shot over (spec #432: 18a, 18b and 18i over the busy one, 18b also over the
+// in plain CSS that the Overlay's frames are drawn over (spec #432: 18a, 18b and 18i over the busy one, 18b also over the
 // bright and the dark one). The markup is the handoff file's, without its image slots, copied by a script.
-// Unlike the handoff's file, the bright and the dark floor are flat, pixel-aligned stripes with no 3D tilt: a pattern
-// drawn through `perspective() rotateX()` is resampled, and that rounding differs between machines (one pixel, #447).
+// Unlike the handoff's file, the bright and the dark floor are flat, pixel-aligned stripes with no 3D tilt (#447).
 import { h } from "vue";
 
 /** Which stand-in. */

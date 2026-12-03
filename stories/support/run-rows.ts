@@ -1,7 +1,7 @@
 // The Challenge rows of the run's stories (#416): the app's presentational `ChallengeRow` with its slots filled as the
 // Workspace fills them, without the store. The Counter is the app's `UiCounter`, which asks the story for a count. The
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
-// trigger alone, as the stories drawn before #418 have it in their baselines (its `UiMenu` wraps the trigger in a box).
+// trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
 import type { GroupPlace } from "../../app/utils/reorder";
 import type { FaceMood } from "../../shared/utils/mood";
@@ -152,7 +152,7 @@ export const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.ge
 /**
  * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
  * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
- * picture never settles.
+ * story never settles.
  * @param canvasElement the story's canvas
  */
 export async function pointerOnHeading(canvasElement: HTMLElement) {

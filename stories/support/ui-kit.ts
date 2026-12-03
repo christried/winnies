@@ -45,12 +45,12 @@ export function pageWithCss(css: string, title: string, ...body: VNode[]): VNode
   ]);
 }
 
-// A focused field draws a blinking caret, which differs between two shots. The rule is the story page's, never the
+// A focused field draws a blinking caret, so a story with a focused field would end in either phase. The rule is the story page's, never the
 // component's: the caret is part of the product.
 const NO_CARET = "input{caret-color:transparent !important}";
 
 /**
- * A story's page for a field: the page, with the rule that stops a focused field's caret from blinking between two shots.
+ * A story's page for a field: the page, with the rule that stops a focused field's caret from blinking.
  *
  * @param title the landmark's name and the heading
  * @param body what the story shows

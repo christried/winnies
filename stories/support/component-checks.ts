@@ -35,8 +35,8 @@ export async function settled() {
 }
 
 /**
- * Stops every spinner at its first frame. The spin loop never ends, so a picture of a busy button would catch it at a
- * different angle each run: the pictures show the icon, the plays check that it turns. A spinner is the icon of
+ * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its story at any
+ * angle: the story ends on the icon, the plays check that it turns. A spinner is the icon of
  * anything that says `aria-busy`: a busy button or link, the loading state pill (#321).
  */
 export function freezeSpinners(canvasElement: HTMLElement) {
@@ -49,8 +49,8 @@ export function freezeSpinners(canvasElement: HTMLElement) {
 }
 
 /**
- * Leaves the page as its picture should find it: nothing focused, every spinner still, no animation half-run, and the
- * page painted from scratch, not on top of what the interaction left (the shot compares at the pixel).
+ * Leaves the page at its rest: nothing focused, every spinner still, no animation half-run, and the page painted
+ * from scratch, not on top of what the interaction left.
  */
 export async function finish(canvasElement: HTMLElement) {
   (document.activeElement as HTMLElement | null)?.blur();
@@ -64,7 +64,7 @@ export async function finish(canvasElement: HTMLElement) {
 
 /**
  * Moves the runner's real mouse out of the way. It stays where the last story left it, and over a control it would draw
- * the hover ring in the picture: which story ran before would decide the baseline.
+ * the hover ring: which story ran before would decide how this one ends.
  */
 export async function parkPointer() {
   const pointer = await realPointer();
@@ -73,9 +73,9 @@ export async function parkPointer() {
 
 /**
  * Paints the canvas again from scratch while the focus stays where it is. The ring is drawn over a page that was already
- * painted, and the shot compares at the pixel: on some runners the anti-aliased edge pixels of that increment differ from
- * a fresh paint. Promoting the canvas to its own layer and back makes the browser raster it anew. `finish()` of the
- * shared checks does it by hiding the body, which would also drop the focus; the ring is this picture.
+ * painted, and on some runners the anti-aliased edge pixels of that increment differ from a fresh paint. Promoting the
+ * canvas to its own layer and back makes the browser raster it anew. `finish()` of the shared checks does it by hiding
+ * the body, which would also drop the focus; the ring is what this story ends on.
  *
  * @param canvasElement the story's canvas
  */

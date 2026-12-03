@@ -109,7 +109,7 @@ export default withNuxt(
   }),
   {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI, the screenshot config which
+    // environment (the Playwright config only asks whether it runs in CI, the story config which
     // Chromium to start).
     name: "tests",
     files: ["tests/**", "playwright.config.ts", "vitest.storybook.config.ts"],

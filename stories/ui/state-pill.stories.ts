@@ -115,7 +115,7 @@ export const Loading: Story = {
 
     expect(loading).toHaveAttribute("aria-busy", "true");
     expect(running).not.toHaveAttribute("aria-busy");
-    // A picture of a spinner would catch it at a different angle each run: `finish` holds it at its first frame.
+    // A spinner would end the story at any angle: `finish` holds it at its first frame.
     await finish(canvasElement);
   },
 };

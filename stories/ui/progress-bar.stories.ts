@@ -14,10 +14,9 @@ import { page } from "../support/ui-kit";
 // that they never disturb each other. No screen uses it yet; R3 places it. The label is a story string: the real copy
 // is R3's. The buttons of the stateful stories are story chrome, not product copy.
 //
-// The picture of a running bar: Playwright's screenshot cancels an infinite animation, so the stripes sit at their
-// first keyframe, `translateX(0)`, which is the layer's own resting place (as the timer's gloss does). A finite
-// animation must have finished before the shot, so every play that starts one ends after `anim.finished`. `Running`
-// ends with the loop on and holds; `RunningChanging` ends with it cleared, as a shot with it on did not.
+// A running bar ends its story with the stripes paused at their first keyframe, `translateX(0)`, which is the layer's own
+// resting place (as the timer's gloss does). Every play that starts a finite animation ends after `anim.finished`.
+// `Running` ends with the loop on and paused; `RunningChanging` ends with it cleared.
 
 const LABEL = "Won Challenges";
 
@@ -281,8 +280,7 @@ export const Running: Story = {
       for (const bar of bars)
         await waitFor(async () => expect(await runningLoops(partsOf(bar).stripes)).toHaveLength(1), { timeout: 4000 });
 
-      // The loop runs for the plays above; the picture needs it still. Playwright's screenshot is meant to cancel an
-      // infinite animation, but CI caught the stripes a pixel off in some runs, so the loop is paused at its first frame.
+      // The loop runs for the plays above; the story ends with it paused at its first frame.
       freezeStripes(canvasElement);
     }));
 
@@ -298,7 +296,7 @@ function changingPage(title: string, state: { won: number; total: number; runnin
   return () => page(
     title,
     h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, [
-      // Only where the loop runs: the play clears it last, so the shot has no animation in flight (see the header).
+      // Only where the loop runs: the play clears it last, so the story ends with no animation in flight (see the header).
       ...state.running
         ? [
             control("Toggle running", () => {
@@ -438,8 +436,7 @@ export const RunningChanging: Story = {
       expect(fill.getAnimations()).toHaveLength(0);
       expectOffset(bar, 50);
 
-      // The loop is cleared last: two green compares of a shot with the loop still running did not hold (a few pixels
-      // at the buttons' corners differ, as the compositor rasters with an animation in flight).
+      // The loop is cleared last, so the story ends with no animation in flight.
       await userEvent.click(control$(canvasElement, "toggle"));
       await waitFor(() => expect(stripes.getAnimations()).toHaveLength(0));
       await frames();

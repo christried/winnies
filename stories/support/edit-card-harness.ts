@@ -75,7 +75,7 @@ export function editCardSlot(challenge: FixtureChallenge, options: EditCardOptio
 
 /**
  * Waits until the card's Face has started its accents' loops (Snooze's zzz). `v-loop` starts a loop once an observer has
- * seen its element on screen, a frame or more after the card opened: a picture stilled before that would catch the loop
+ * seen its element on screen, a frame or more after the card opened: a story stilled before that would catch the loop
  * starting. Under reduced motion, the browser's or the page's (`<html data-motion="reduce">`), no loop starts, and there is
  * nothing to wait for.
  * @param canvasElement the story's canvas

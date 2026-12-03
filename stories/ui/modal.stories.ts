@@ -14,7 +14,7 @@ import { withMotionSurface } from "../support/motion-surface";
 // reference CSS differs), a native <dialog> that plays R06 on open and R07 on close, traps the focus, and ignores every
 // way of closing it while its request is in flight. Every string below is story copy, not product copy.
 
-// A focused field draws a blinking caret, which differs between two shots. The rule is the story page's, never the
+// A focused field draws a blinking caret, so a story with a focused field would end in either phase. The rule is the story page's, never the
 // component's: the caret is part of the product.
 const NO_CARET = "input{caret-color:transparent !important}";
 
@@ -185,7 +185,7 @@ export const Default: Story = {
       }
     });
 
-    // The picture is of the open modal: the shot of a closed one would be the page.
+    // The story ends on the open modal: a closed one would leave the page alone.
     await withMotion("full", async () => {
       expect(dialogOf(canvasElement).open).toBe(true);
     });

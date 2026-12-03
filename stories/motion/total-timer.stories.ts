@@ -14,7 +14,7 @@ import { FAKE_START, useMotionStory, withMotionSurface } from "../support/motion
 // run of six takes 1.5 s, and the rollovers keep their shape above a 120 ms interval (R1's ticks story says why). One
 // running timer is shown four ways: the Workspace's Total, the Overlay's Total, a row, and a row in the Overlay. A
 // Replay moves the clock to where a run starts and lets it count six beats; the component does the rest, so this is
-// also the human's manual QA: it rolls a minute and an hour. Never shot: a still of motion shows its end state.
+// also the human's manual QA: it rolls a minute and an hour.
 // "Back from a hidden tab" (#429) hides the tab, lets the clock count two silent beats, then moves the source a minute
 // on with no timer fired, as a browser that throttled the tab would, and shows the tab again: the digits catch up
 // without a hop, because the tick that catches up still belongs to the hidden spell.

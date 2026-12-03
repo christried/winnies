@@ -9,8 +9,8 @@ import { challengeList } from "../support/run-rows";
 import { page, sleep } from "../support/ui-kit";
 
 // The Fatigue beat on a running Challenge row (T07, #416): every beat of the surface clock, the Face of a running
-// Challenge beats at its Fatigue stage. A hidden tab beats nothing (#429). The clock runs at its real rate here, so the
-// story is never shot: its Challenge Timer moves.
+// Challenge beats at its Fatigue stage. A hidden tab beats nothing (#429). The clock runs at its real rate here: its
+// Challenge Timer moves.
 
 const RUNNING = SAMPLE_CHALLENGES.filter(c => c.runningSince !== null);
 

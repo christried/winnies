@@ -12,7 +12,7 @@ import { HoldClock, holdStill } from "../support/winniebert-picture";
 // The Overlay's row (#447, the handoff's `overlay-row`) in each of its states, on the card's own surface: open and never
 // started (a muted 00:00), open and paused with a Counter, running (the ring and the `timer` badge), Won (Matcha and the
 // `check` badge) and Won by its Counter (the Matcha well). Light and Broadcast whatever the toolbar says, as the Overlay
-// is; shot in broadcast-light only (`.storybook/visual-variants.ts`).
+// is.
 
 const meta = {
   title: "Overlay/Row",

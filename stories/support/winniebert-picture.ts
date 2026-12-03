@@ -1,6 +1,6 @@
-// What a story that draws Winniebert shares (#409, #410): the clock of the surface it renders under, and the stillness a
-// picture needs. A baseline compares at the pixel, so no Fatigue beat may be caught halfway and no loop may stand at a
-// phase of its own: each Winniebert stands as the handoff's static compositions draw it.
+// What a story that draws Winniebert shares (#409, #410): the clock of the surface it renders under, and the stillness its
+// end needs: no Fatigue beat is caught halfway and no loop stands at a phase of its own, so each Winniebert stands as
+// the handoff's static compositions draw it.
 import type { SurfaceClock } from "../../app/composables/use-surface-clock";
 import { defineComponent } from "vue";
 import { finish } from "./component-checks";
@@ -54,7 +54,7 @@ export async function stillForThePicture(canvasElement: HTMLElement) {
 
 /**
  * Stops the clock so no beat is to come, and fixes every loop in the canvas at its first frame with `freezeLoops`, which
- * leaves nothing to play when the shot's taller viewport brings it back into view (a cancelled loop would play again
+ * leaves nothing to play when it comes back into view (a cancelled loop would play again
  * there, and a paused one is resumed). For a frame taller than the viewport, with rows below the fold (#412, #416). The focus stays where it is: a picture of an
  * open field takes this, then `repaint`; any other then `finish`.
  *
