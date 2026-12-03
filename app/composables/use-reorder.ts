@@ -25,8 +25,11 @@ export interface ReorderOptions {
   commit: (ids: string[]) => Promise<void> | void;
   /** Saves the order; a rejection puts the saved one back. */
   save: (ids: string[]) => Promise<unknown>;
-  /** A row was picked up. */
-  onPick?: (id: string) => void;
+  /**
+   * A row is being picked up. The rows are measured once this has resolved, so what it changes in the list (an open edit
+   * card closes, #419) is in the DOM by then (`await nextTick()`).
+   */
+  onPick?: (id: string) => Promise<void> | void;
   /** The save failed and the saved order is back. */
   onFail?: (error: unknown) => void;
 }
@@ -46,7 +49,7 @@ export interface Reorder {
   /** An order is on its way to the server: nothing is picked up until it has answered. */
   saving: Ref<boolean>;
   /** Starts a drag: the grip's `grab`. */
-  grab: (event: PointerEvent, id: string) => void;
+  grab: (event: PointerEvent, id: string) => Promise<void>;
   /** Puts the rows in an order, the others sliding to their places (FLIP) and the moved row landing (R21). */
   settle: (ids: string[], id: string) => Promise<void>;
   /** Saves an order; on failure puts `saved` back, the moved row flying home (R22). */
@@ -88,6 +91,8 @@ export function useReorder(o: ReorderOptions): Reorder {
   const saving = ref(false);
 
   let drag: Drag | null = null;
+  // A grip was pressed and the list is still answering `onPick`: the row is not in the hand yet.
+  let grabbing: { pointerId: number } | null = null;
   // The drag-over animations still running, so a row that turns round starts from where it is.
   const overs = new Map<HTMLElement, Animation>();
 
@@ -213,11 +218,27 @@ export function useReorder(o: ReorderOptions): Reorder {
   function onUp(event: PointerEvent) {
     if (event.pointerId === drag?.pointerId)
       end(false);
+    else
+      letGo(event);
   }
 
   function onCancel(event: PointerEvent) {
     if (event.pointerId === drag?.pointerId)
       end(true);
+    else
+      letGo(event);
+  }
+
+  /**
+   * The pointer left before the row was in the hand: nothing was picked up.
+   * @param event the pointer's release
+   */
+  function letGo(event: PointerEvent) {
+    if (!grabbing || event.pointerId !== grabbing.pointerId)
+      return;
+    grabbing = null;
+    stopListening();
+    picked.value = null;
   }
 
   function stopListening() {
@@ -226,15 +247,38 @@ export function useReorder(o: ReorderOptions): Reorder {
     window.removeEventListener("pointercancel", onCancel);
   }
 
-  function grab(event: PointerEvent, id: string) {
-    if (drag || saving.value || picked.value)
+  async function grab(event: PointerEvent, id: string) {
+    if (drag || grabbing || saving.value || picked.value)
       return;
+    const mine = { pointerId: event.pointerId };
+    grabbing = mine;
+    picked.value = id;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    await o.onPick?.(id);
+    if (grabbing !== mine)
+      return;
+    grabbing = null;
+    if (!start(event, id)) {
+      stopListening();
+      picked.value = null;
+    }
+  }
+
+  /**
+   * Takes the row in the hand: measures the list as it lies now and lifts the row (R19).
+   * @param event the pointer that went down on the grip
+   * @param id the row
+   * @returns false when the row is not in the list
+   */
+  function start(event: PointerEvent, id: string): boolean {
     const els = o.rows();
     const from = els.findIndex(([key]) => key === id);
     const el = els[from]?.[1];
     const list = el?.parentElement;
     if (!el || !list)
-      return;
+      return false;
 
     const groups = o.groups();
     const measured = els.map(([, row], index) => {
@@ -260,16 +304,13 @@ export function useReorder(o: ReorderOptions): Reorder {
       mid,
       pick: m.pick(mid),
     };
-    picked.value = id;
     slot.value = { top: measured[from]!.top - listTop, height: measured[from]!.height };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    o.onPick?.(id);
+    return true;
   }
 
   onScopeDispose(() => {
     stopListening();
+    grabbing = null;
     drag?.pick?.cancel();
     drag = null;
   });

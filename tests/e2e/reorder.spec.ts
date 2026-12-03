@@ -75,3 +75,20 @@ test("a save that fails puts the row back and says so in a sticky toast", async 
   await visit(ownerPage, "/");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
 });
+
+test("picking a row up closes the open edit card without saving it", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Reorder test Winnie",
+    challenges: GAMES.map(game => ({ game })),
+  });
+  await visit(ownerPage, "/");
+
+  await ownerPage.locator("li [data-name]", { hasText: "Celeste" }).click();
+  const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
+  await card.getByRole("textbox", { name: "Game" }).fill("Celeste B-Sides");
+
+  await dragOnto(ownerPage, "Hades", "Cuphead");
+
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Celeste", "Cuphead", "Hades"]);
+});

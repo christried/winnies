@@ -60,7 +60,10 @@ const reorder = useReorder({
     await nextTick();
   },
   save: ids => props.save(ids),
-  onPick: id => emit("pick", id),
+  onPick: async (id) => {
+    emit("pick", id);
+    await nextTick();
+  },
   onFail: error => emit("fail", error),
 });
 const { picked, slot } = reorder;
@@ -92,7 +95,7 @@ defineExpose({
         <slot
           :challenge="challenge"
           :dragging="picked === challenge.id"
-          :grab="(event: PointerEvent) => reorder.grab(event, challenge.id)"
+          :grab="(event: PointerEvent) => void reorder.grab(event, challenge.id)"
         />
       </li>
     </ul>

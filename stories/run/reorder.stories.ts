@@ -150,7 +150,7 @@ export const Frame07DraggingMidReorder: Story = {
     const pitch = pitchOf(canvasElement);
 
     // The handoff's frame: Super Mario 64, the first Open row, held 1.62 rows further down.
-    carry(canvasElement, "Super Mario 64", pitch * 1.62);
+    await carry(canvasElement, "Super Mario 64", pitch * 1.62);
     holdStill(canvasElement);
     await finish(canvasElement);
 
@@ -195,7 +195,7 @@ export const Reorders: Story = {
     const pitch = pitchOf(canvasElement);
 
     await step("a drag creates no animation when reduced, and a pointer taken away drops nothing", async () => {
-      await expectQuietAfter(() => carry(canvasElement, "Cuphead", pitch).cancel());
+      await expectQuietAfter(async () => (await carry(canvasElement, "Cuphead", pitch)).cancel());
       expect(gamesIn(canvasElement)).toEqual(GAMES);
       await expectAtRest(canvasElement);
       expect(save).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ export const Reorders: Story = {
     const order = [...GAMES];
 
     await step("a row dropped one row further down lands in that slot, and the order is saved", async () => {
-      carry(canvasElement, "Super Mario 64", pitch).drop();
+      (await carry(canvasElement, "Super Mario 64", pitch)).drop();
       order.splice(1, 2, "Cuphead", "Super Mario 64");
       await waitFor(() => expect(gamesIn(canvasElement)).toEqual(order));
       await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
@@ -230,14 +230,14 @@ export const Reorders: Story = {
 
     await step("a row carried past its Group's edge lands at that edge", async () => {
       // Celeste, far below the Won rows: it stays the last Open row.
-      carry(canvasElement, "Celeste", 2000).drop();
+      (await carry(canvasElement, "Celeste", 2000)).drop();
       order.splice(3, 2, "Dark Souls III", "Celeste");
       await waitFor(() => expect(gamesIn(canvasElement)).toEqual(order));
       await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
       await settled();
 
       // Tetris Effect, far above the list: it is the first Won row, under every Open one.
-      carry(canvasElement, "Tetris Effect", -2000).drop();
+      (await carry(canvasElement, "Tetris Effect", -2000)).drop();
       order.splice(5, 3, "Tetris Effect", "Hollow Knight", "Hades");
       await waitFor(() => expect(gamesIn(canvasElement)).toEqual(order));
       await waitFor(() => expect(save).toHaveBeenCalledTimes(3));
@@ -247,14 +247,14 @@ export const Reorders: Story = {
     });
 
     await step("a Group of one keeps its grip, and its row has nowhere to go", async () => {
-      carry(canvasElement, "Elden Ring", pitch * 3).drop();
+      (await carry(canvasElement, "Elden Ring", pitch * 3)).drop();
       await settled();
       expect(gamesIn(canvasElement)).toEqual(order);
       await expectAtRest(canvasElement);
     });
 
     await step("a row put back where it was saves nothing", async () => {
-      carry(canvasElement, "Cuphead", pitch * 0.3).drop();
+      (await carry(canvasElement, "Cuphead", pitch * 0.3)).drop();
       await settled();
       expect(gamesIn(canvasElement)).toEqual(order);
       expect(save).toHaveBeenCalledTimes(3);
@@ -281,7 +281,7 @@ export const SaveFails: Story = {
     await pointer?.hover(canvas.getByRole("heading", { level: 1 }));
 
     // The list shows the new order while the save is on its way.
-    carry(canvasElement, "Dark Souls III", -pitchOf(canvasElement) * 2).drop();
+    (await carry(canvasElement, "Dark Souls III", -pitchOf(canvasElement) * 2)).drop();
     const moved = [
       "Elden Ring",
       "Super Mario 64",
@@ -297,7 +297,7 @@ export const SaveFails: Story = {
     expect(failed).not.toHaveBeenCalled();
 
     // Nothing is picked up until the server has answered.
-    carry(canvasElement, "Celeste", -2000).drop();
+    (await carry(canvasElement, "Celeste", -2000)).drop();
     await settled();
     expect(gamesIn(canvasElement)).toEqual(moved);
     expect(save).toHaveBeenCalledTimes(1);
@@ -310,7 +310,7 @@ export const SaveFails: Story = {
     await expectAtRest(canvasElement);
 
     // The list takes a new drag again.
-    carry(canvasElement, "Celeste", 2000).drop();
+    (await carry(canvasElement, "Celeste", 2000)).drop();
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(gamesIn(canvasElement)).toEqual([
       "Elden Ring",

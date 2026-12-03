@@ -8,7 +8,7 @@ import type { WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
 import type { RowDrag } from "./run-rows";
 import { within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import ChallengeRows from "../../app/components/challenge/challenge-rows.vue";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { challengeRow } from "./run-rows";
@@ -102,11 +102,14 @@ export interface HeldRow {
  * @param dy how far it is carried, in px, down being positive
  * @returns the held row
  */
-export function carry(canvasElement: HTMLElement, game: string, dy: number): HeldRow {
+export async function carry(canvasElement: HTMLElement, game: string, dy: number): Promise<HeldRow> {
   const grip = gripOf(canvasElement, game);
   const box = grip.getBoundingClientRect();
   const y = box.top + box.height / 2;
   pointer("pointerdown", grip, y);
+  // The list closes an open edit card before it measures its rows: the row is in the hand a tick later.
+  await nextTick();
+  await nextTick();
   // Two steps, as a hand moves: the slot opens on the way.
   pointer("pointermove", window, y + dy / 2);
   pointer("pointermove", window, y + dy);
