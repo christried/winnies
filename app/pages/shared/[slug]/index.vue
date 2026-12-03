@@ -59,14 +59,7 @@ const freshness = computed(() => {
 </script>
 
 <template>
-  <div v-if="error || gone" class="flex flex-col items-center gap-2 py-16">
-    <p class="font-semibold">
-      This Winnie doesn't exist. Does it? Did it?
-    </p>
-    <p>
-      The link may have been deleted by its owner.
-    </p>
-  </div>
+  <SharedGone v-if="error || gone" :url="shareUrl" />
 
   <div v-else-if="shared" class="flex flex-col gap-3">
     <header class="flex flex-wrap items-center justify-center gap-2">

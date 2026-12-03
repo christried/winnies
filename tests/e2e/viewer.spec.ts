@@ -7,6 +7,7 @@ import { expect, test, visit } from "./fixtures";
 // default `page` is a signed-out browser context, which is the Viewer.
 // Changed on purpose by #433 (#173): the poll runs every 5 s instead of 10 s, and it goes on while the Winnie is
 // Complete, so an un-win reaches the Viewer.
+// A deleted Winnie's Share Link is pinned in gone.spec.ts since #443, which split its copy into three lines.
 
 const NAME = "Viewer test Winnie";
 // One Challenge with a counter, one with a Win Condition and no counter, one with neither.
@@ -97,17 +98,6 @@ test("an un-win of a Complete Winnie reaches the Shared View without a reload", 
   await expect(page.getByText(/^2 \/ 3 won/)).toBeVisible({ timeout: POLL_WAIT_MS });
   await expect(page.getByText("Win-challenge complete")).toHaveCount(0);
   expect(navigations).toBe(0);
-});
-
-test("a deleted Winnie's Share Link shows the gone state", async ({ page, ownerPage }) => {
-  const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
-  await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
-
-  await visit(page, `/shared/${winnie.shareSlug}`);
-
-  await expect(page.getByText("This Winnie doesn't exist. Does it? Did it?")).toBeVisible();
-  await expect(page.getByText("View only")).toHaveCount(0);
-  await expect(page.getByText(NAME, { exact: true })).toHaveCount(0);
 });
 
 test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", async ({ page, ownerPage }) => {
