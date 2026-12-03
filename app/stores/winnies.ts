@@ -1,6 +1,7 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { EditFocus } from "~/utils/edit-challenge-form";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -46,7 +47,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   // The one open edit card (#419): which Challenge, and which field took the focus on opening (Add counter's is Target).
   // Opening another closes this one, and its unsaved draft goes with it, as Cancel does.
   const editingChallengeId = ref<string | null>(null);
-  const editingFocus = ref<"game" | "target">("game");
+  const editingFocus = ref<EditFocus>("game");
 
   const totalCount = computed(() => challenges.value.length);
   const wonCount = computed(() => challenges.value.filter(c => c.status === "won").length);
@@ -189,7 +190,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param challengeId the Challenge to edit
    * @param focus the field that takes the focus: Game, or Target for Add counter
    */
-  function startEdit(challengeId: string, focus: "game" | "target" = "game") {
+  function startEdit(challengeId: string, focus: EditFocus = "game") {
     editingChallengeId.value = challengeId;
     editingFocus.value = focus;
   }
@@ -389,8 +390,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
-  /** Ids of Challenges whose Won or un-win is in flight: a second press waits for the first to land. */
-  const challengesBeingWon = new Set<string>();
+  /** Ids of Challenges whose Won or un-win request is in flight: a second press waits for the first to land. */
+  const winRequestsInFlight = new Set<string>();
 
   /**
    * Wins or Un-Wins a Challenge. The list shows the change once the server took it, and then moves the row (#420).
@@ -400,10 +401,10 @@ export const useWinnieStore = defineStore("winnies", () => {
   async function toggleWin(challengeId: string, moment?: () => Promise<void>) {
     const challenge = currentWinnie.value?.challenges.find(c => c.id === challengeId);
 
-    if (!challenge || challengesBeingWon.has(challengeId))
+    if (!challenge || winRequestsInFlight.has(challengeId))
       return;
 
-    challengesBeingWon.add(challengeId);
+    winRequestsInFlight.add(challengeId);
 
     try {
       const answer = $fetch(`/api/challenges/${challengeId}`, {
@@ -427,14 +428,14 @@ export const useWinnieStore = defineStore("winnies", () => {
       toastApiError(error);
     }
     finally {
-      challengesBeingWon.delete(challengeId);
+      winRequestsInFlight.delete(challengeId);
     }
   }
 
   // CHALLENGE TIMER ACTIONS
 
-  /** Ids of challenges which are currently toggling their timers so this cant be done twice by accident */
-  const challengesBeingToggled = ref(new Set<string>());
+  /** Ids of Challenges whose timer start or stop request is in flight, so it cannot be sent twice by accident */
+  const timerRequestsInFlight = ref(new Set<string>());
 
   /** Starts or stops one challenge, starting the total too when needed. */
   async function toggleChallengeTimer(challengeId: string) {
@@ -442,7 +443,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const challenge = winnie?.challenges.find(c => c.id === challengeId);
 
     if (!winnie || !challenge || challenge.status === "won" || isComplete.value
-      || challengesBeingToggled.value.has(challengeId)) {
+      || timerRequestsInFlight.value.has(challengeId)) {
       return;
     }
 
@@ -466,7 +467,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.runningSince = null;
     }
 
-    challengesBeingToggled.value.add(challengeId);
+    timerRequestsInFlight.value.add(challengeId);
 
     try {
       const updatedWinnieData = await $fetch(`/api/challenges/${challengeId}/timer`, {
@@ -487,7 +488,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       toastApiError(error);
     }
     finally {
-      challengesBeingToggled.value.delete(challengeId);
+      timerRequestsInFlight.value.delete(challengeId);
     }
   }
 
@@ -534,7 +535,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     toggleWin,
 
     // CHALLENGE Timer Exports
-    challengesBeingToggled,
+    timerRequestsInFlight,
     toggleChallengeTimer,
   };
 });

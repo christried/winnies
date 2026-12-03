@@ -3,6 +3,9 @@ import { ref } from "vue";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { challengeTextProblem } from "./add-challenge-form";
 
+/** The field of the edit card that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
+export type EditFocus = "game" | "target";
+
 /** A field of the edit card that can carry a message. */
 export type EditChallengeField = "game" | "spec" | "target";
 

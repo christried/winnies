@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { VNode } from "vue";
+import type { EditFocus } from "../../app/utils/edit-challenge-form";
 import type { FaceMood } from "../../shared/utils/mood";
 import type { EditCardOptions } from "../support/edit-card-harness";
 import type { FixtureChallenge } from "../support/run-fixtures";
@@ -56,7 +57,7 @@ function editablePage(title: string, args: unknown, save?: EditCardOptions["save
       // The open card: its Challenge and its slot, made once per opening so the form lives as long as the card.
       const open = shallowRef<{ id: string; slot: (props: { mood: FaceMood }) => VNode } | null>(null);
       const close = () => (open.value = null);
-      const startEdit = (id: string, focus: "game" | "target" = "game") => {
+      const startEdit = (id: string, focus: EditFocus = "game") => {
         const challenge = challenges.value.find(c => c.id === id)!;
         open.value = {
           id,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FaceMood } from "#shared/utils/mood";
-import type { EditChallengeField, EditChallengeForm } from "~/utils/edit-challenge-form";
+import type { EditChallengeField, EditChallengeForm, EditFocus } from "~/utils/edit-challenge-form";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<{
   /** The Face's Mood, as the row showed it */
   mood: FaceMood;
   /** The field that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
-  focus?: "game" | "target";
+  focus?: EditFocus;
 }>(), { focus: "game" });
 
 const emit = defineEmits<{

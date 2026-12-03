@@ -11,7 +11,7 @@ const props = defineProps<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, editingChallengeId, editingFocus, challengesBeingToggled } = storeToRefs(winnieStore);
+const { currentWinnie, editingChallengeId, editingFocus, timerRequestsInFlight } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const row = useTemplateRef("row");
@@ -20,7 +20,7 @@ const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
-const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.challenge.id));
+const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
 /** R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). */
 async function hopName() {
