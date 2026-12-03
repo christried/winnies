@@ -8,7 +8,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { LONG_NAME } from "../support/run-fixtures";
-import { SHARED_COMPLETE, SHARED_LONG, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { SHARED_COMPLETE, SHARED_EMPTY, SHARED_LONG, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { OWNER } from "../support/shell-fixtures";
 import { page } from "../support/ui-kit";
 
@@ -25,15 +25,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/** A Winnie made the same day as the sample, never started, with no Challenges. */
-const SHARED_EMPTY: SharedWinnie = {
-  ...SHARED_SAMPLE,
-  name: "Speedrun Saturday",
-  totalAccumulatedSeconds: 0,
-  totalRunningSince: null,
-  challenges: [],
-};
 
 /**
  * The summary of a Winnie on a page.

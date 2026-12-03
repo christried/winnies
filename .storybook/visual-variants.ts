@@ -108,6 +108,8 @@ export const UNSHOT_STORIES: readonly string[] = [
   "shared-frames--theme-popover",
   // #442: it ends as frame 17b does, with Copy link back to its label; its play is what it is for.
   "shared-frames--copy-link",
+  // #436: it ends on a list of one row, which no frame draws; its play is what it is for.
+  "shared-frames--first-challenge-arrives",
   // #447: it ends on one row, which `overlay-row--states` already shows; its play is what it is for.
   "overlay-row--count-rolls",
 ];

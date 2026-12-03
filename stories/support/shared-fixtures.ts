@@ -46,6 +46,14 @@ export const SHARED_SAMPLE = sharedWinnie(SAMPLE_WINNIE);
 export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
 /** The sample Winnie Complete. */
 export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
+/** Frame 17h's Winnie: made the same day as the sample, never started, with no Challenges. */
+export const SHARED_EMPTY: SharedWinnie = {
+  ...SHARED_SAMPLE,
+  name: "Speedrun Saturday",
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  challenges: [],
+};
 /** The sample Winnie with a 30-character name and two Challenges of 80-character games and Win Conditions. */
 export const SHARED_LONG = sharedWinnie(LONG_WINNIE);
 
