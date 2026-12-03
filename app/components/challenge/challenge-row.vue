@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WinnieState } from "#shared/utils/mood";
+import type { FaceMood, WinnieState } from "#shared/utils/mood";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
@@ -17,7 +17,9 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // pin glyph. The words are read after the game. Every control carries the game in its accessible name (#326).
 //
 // Three slots carry what has a ticket of its own and reads the store: `counter` (#417), `menu` (#418) and `editor`
-// (#419), which takes the place of the title, the Counter and the timer while it is open.
+// (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles included, and draws
+// the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
+// Edit.
 //
 // Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
 // change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. The Won travel (C01, R17, R18) is the
@@ -36,6 +38,8 @@ const emit = defineEmits<{
   play: [next: boolean];
   /** Mark the Challenge Won (`true`) or undo it (`false`), asked for by the Win toggle */
   win: [next: boolean];
+  /** Open the edit card, asked for by a click on the game */
+  edit: [];
 }>();
 
 const slots = defineSlots<{
@@ -43,8 +47,11 @@ const slots = defineSlots<{
   counter?: () => unknown;
   /** The overflow menu, whose trigger is named "More options for {game}" */
   menu?: () => unknown;
-  /** The open editor, in place of the title, the Counter and the timer */
-  editor?: () => unknown;
+  /** The open edit card, in place of the whole row */
+  editor?: (props: {
+    /** The row's Face, which the card draws */
+    mood: FaceMood;
+  }) => unknown;
 }>();
 
 const vLoop = useLoopDirective();
@@ -114,7 +121,13 @@ defineExpose({
       data-mid
       class="origin-bottom"
     >
+      <slot
+        v-if="slots.editor"
+        name="editor"
+        :mood="mood"
+      />
       <div
+        v-else
         class="relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
         :class="SURFACE_CLASSES[look.state]"
       >
@@ -146,44 +159,45 @@ defineExpose({
 
         <UiFace ref="face" :mood="mood" />
 
-        <slot v-if="slots.editor" name="editor" />
-        <template v-else>
-          <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
-            <div class="flex min-w-0 items-center gap-2">
-              <span data-name class="block min-w-0 truncate font-display text-[19px]/[1.45]">{{ challenge.game }}</span>
-              <UiIcon
-                v-if="look.pinGlyph"
-                data-pin
-                name="push_pin"
-                size="sm"
-                fill
-                class="flex-none text-pinned-text"
-              />
-              <span
-                v-if="look.words.length"
-                data-words
-                class="sr-only"
-              >{{ look.words.join(", ") }}</span>
-            </div>
+        <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
+          <div class="flex min-w-0 items-center gap-2">
             <span
-              v-if="challenge.spec"
-              class="truncate font-body text-[14px]/[1.3] font-[500] text-text-muted"
-            >{{ challenge.spec }}</span>
-          </div>
-
-          <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
-            <slot name="counter" />
-          </div>
-
-          <div class="flex justify-end">
-            <UiTotalTimer
-              variant="row"
-              :timer="challenge"
-              :state="look.timer"
-              :label="controlName('Challenge Timer', game)"
+              data-name
+              class="block min-w-0 cursor-text truncate font-display text-[19px]/[1.45]"
+              @click="emit('edit')"
+            >{{ challenge.game }}</span>
+            <UiIcon
+              v-if="look.pinGlyph"
+              data-pin
+              name="push_pin"
+              size="sm"
+              fill
+              class="flex-none text-pinned-text"
             />
+            <span
+              v-if="look.words.length"
+              data-words
+              class="sr-only"
+            >{{ look.words.join(", ") }}</span>
           </div>
-        </template>
+          <span
+            v-if="challenge.spec"
+            class="truncate font-body text-[14px]/[1.3] font-[500] text-text-muted"
+          >{{ challenge.spec }}</span>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
+          <slot name="counter" />
+        </div>
+
+        <div class="flex justify-end">
+          <UiTotalTimer
+            variant="row"
+            :timer="challenge"
+            :state="look.timer"
+            :label="controlName('Challenge Timer', game)"
+          />
+        </div>
 
         <UiPlayToggle
           :running="look.state === 'running'"

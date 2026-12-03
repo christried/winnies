@@ -22,6 +22,8 @@ const [parent, items] = useDragAndDrop(challenges.value, {
   dragHandle: ".drag-grip",
   draggingClass: "opacity-80",
   dropZoneClass: "border-2",
+  // Picking up any row closes the open edit card without saving it, as Cancel does (#419)
+  onDragstart: () => winnieStore.stopEdit(),
   onDragend,
 });
 
