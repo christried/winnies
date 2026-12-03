@@ -63,16 +63,23 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     leave: (m, el) => m.menuOut(el),
   });
 
+  // The side of the trigger an anchored panel opens on, measured by `open()` as the fallback measures it (#430).
+  // `flip-block` alone does not do it on a phone: the browser flips only to a fallback that fits on both axes, and a
+  // 260px menu lined up with the right edge of a trigger less than 260px from the screen's left edge fits on neither
+  // side, so it stayed below, ran off the bottom of the screen, and no scroll reached it. Sideways the browser keeps the
+  // panel whole on the page (#376) whichever side it opens on.
+  const side = ref<"top" | "bottom">("bottom");
+
   /**
    * The wrapper's placement. The popover's UA box is reset in the class, and its `margin: auto` with it: the margin here
-   * is the gap, applied inside the area `position-area` picks next to the anchor. `flip-block` moves it above the
-   * trigger where there is no room below.
+   * is the gap, applied inside the area `position-area` picks next to the anchor. `flip-block` still moves it to the
+   * other side where the page scrolls or resizes under an open panel.
    */
   const placement = computed(() => fixed.value
     ? `position-area:none;margin:0;top:${fixed.value.top}px;left:${fixed.value.left}px`
-    : `position-anchor:--${id};position-area:${options.align() === "start"
-      ? "bottom span-right"
-      : "bottom span-left"};position-try-fallbacks:flip-block;margin-block:var(--space-3)`);
+    : `position-anchor:--${id};position-area:${side.value} ${options.align() === "start"
+      ? "span-right"
+      : "span-left"};position-try-fallbacks:flip-block;margin-block:var(--space-3)`);
 
   // The trigger element the caller drew, found by the id the slot handed out.
   const triggerEl = () => document.getElementById(triggerId);
@@ -101,14 +108,18 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
       close({ focusTrigger: false });
   }
 
-  /** Measures the panel and puts the wrapper beside the trigger, for a browser that cannot do it with anchors. */
-  function place() {
+  /**
+   * Measures the panel against its trigger and the viewport. With anchor positioning it picks the side; without, it puts
+   * the wrapper beside the trigger.
+   * @param anchored whether the browser places the panel by its anchor
+   */
+  function place(anchored: boolean) {
     const trigger = triggerEl();
     const el = options.panel.value;
     if (!trigger || !el)
       return;
     // `offsetWidth` and `offsetHeight` are layout sizes: R04's scale on the first frame must not shrink the measure.
-    const { top, left } = fallbackPlacement(
+    const { top, left, side: went } = fallbackPlacement(
       trigger.getBoundingClientRect(),
       { width: el.offsetWidth, height: el.offsetHeight },
       { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
@@ -118,7 +129,14 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
         gap: GAP,
       },
     );
-    fixed.value = { top, left };
+    if (anchored) {
+      side.value = went === "above"
+        ? "top"
+        : "bottom";
+    }
+    else {
+      fixed.value = { top, left };
+    }
   }
 
   /** Opens the popover, mounts and places the panel, and hands it to `focusFirst`. */
@@ -140,10 +158,8 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
       return;
     // Closed and opened again before the leave began: the same panel is still there, and `close` made it inert.
     el.inert = false;
-    if (!(options.anchored() ?? anchorPositioningSupported())) {
-      place();
-      await nextTick();
-    }
+    place(options.anchored() ?? anchorPositioningSupported());
+    await nextTick();
     options.focusFirst(el);
   }
 

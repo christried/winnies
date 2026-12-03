@@ -12,7 +12,7 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Win Condition · Counter ·
 // Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its stories need
 // no Nuxt app; `WorkspaceChallengeRow` is its container. Below the `sm` breakpoint the grid's 448px do not fit, so the
-// row wraps: grip, Face and title on the first line, the rest under them (the 390px floor; #430 owns the run's).
+// row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
 //
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
 // running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape and the
@@ -248,7 +248,8 @@ defineExpose({
 
         <!-- Picked up with the keyboard (6a, WorkspaceP6.dc.html): the 4px Lilac ring 7px out with the lifted row's
              shadow, and the chip over the grip with the place in the Group and the keys. The chip's ink is the
-             prototype's literal, white on the light Lilac and cocoa on the dark one. -->
+             prototype's literal, white on the light Lilac and cocoa on the dark one. Below `sm` the chip on one line is
+             wider than the row: it stops 8px short of the row's edge and its keys go to a second line (#430). -->
         <template v-if="pickedUp">
           <span
             data-pick-ring
@@ -258,7 +259,7 @@ defineExpose({
           <span
             data-pick-chip
             aria-hidden="true"
-            class="absolute -top-[17px] left-10 z-3 flex h-[30px] items-center gap-1.5 rounded-[15px] bg-focus pr-[13px] pl-[9px] font-body text-[13px]/[1] font-[800] whitespace-nowrap text-(--p-white) shadow-[0_3px_0_-1px_rgba(0,0,0,.25)] dark:text-(--p-cocoa-900)"
+            class="absolute -top-[17px] left-10 z-3 flex h-[30px] items-center gap-1.5 rounded-[15px] bg-focus pr-[13px] pl-[9px] font-body text-[13px]/[1] font-[800] whitespace-nowrap text-(--p-white) shadow-[0_3px_0_-1px_rgba(0,0,0,.25)] max-sm:h-auto max-sm:max-w-[calc(100%-48px)] max-sm:flex-wrap max-sm:py-2 dark:text-(--p-cocoa-900)"
           >
             <UiIcon
               name="pan_tool"
