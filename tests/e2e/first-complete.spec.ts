@@ -80,6 +80,8 @@ async function seedCompleteWinnie(page: Page, name: string) {
     ],
   });
   await ownerRequest(page.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  // A Total Timer stopped within its first second keeps no time and reads as Not started, not Paused: let it count one.
+  await page.waitForTimeout(1500);
   for (const id of winnie.challengeIds)
     await ownerRequest(page.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
   return winnie;
