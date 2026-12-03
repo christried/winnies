@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { AddChallengeField, AddChallengeForm } from "~/utils/add-challenge-form";
+import type { AddChallengeForm } from "~/utils/add-challenge-form";
+import type { ChallengeField } from "~/utils/challenge-fields";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
@@ -36,7 +37,7 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 
-const fieldOf = (field: AddChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
+const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 
 /**
  * The soft limit's counter, within 10 characters of 80 (#172): the input draws it whenever `counter` is set.
