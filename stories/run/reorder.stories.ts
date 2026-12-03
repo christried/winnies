@@ -1,21 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import AppNav from "../../app/components/app-nav.vue";
-import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
 import { winnieState } from "../../shared/utils/mood";
-import { addRowHarness } from "../support/add-row-harness";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
 import { carry, gamesIn, gripOf, reorderHarness } from "../support/reorder-harness";
-import { added, SAMPLE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
-import { OWNER, VERSION } from "../support/shell-fixtures";
-import { summaryHarness } from "../support/summary-harness";
+import { SAMPLE_WINNIE } from "../support/run-fixtures";
+import { workspaceFrame } from "../support/run-frame";
 import { page } from "../support/ui-kit";
-import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { holdStill } from "../support/winniebert-picture";
 
 // Reordering with a pointer (#421): frame 07 of the Workspace (`07-dragging-mid-reorder-*.jpg`) and what a drag does. The
 // list is the product's `ChallengeRows` over the handoff's sample Winnie (`stories/support/reorder-harness.ts`): one
@@ -112,34 +107,9 @@ async function expectAtRest(canvasElement: HTMLElement) {
 
 export const Frame07DraggingMidReorder: Story = {
   name: "07 Dragging mid-reorder",
-  render: (args) => {
-    const Summary = summaryHarness(SAMPLE_WINNIE);
-    const AddRow = addRowHarness(added, { empty: false });
-    const Rows = rowsOf(args);
-    // The Workspace as `app/pages/index.vue` lays it out, as frames 04 and 05 draw it.
-    return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
-      h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
-        h("header", [
-          h(AppNav, {
-            form: "owner",
-            version: VERSION,
-            themePreference: "system",
-            user: OWNER,
-            winnies: SAMPLE_WINNIES,
-            currentWinnie: SAMPLE_WINNIE,
-            shareUrl: `https://winnies.example/shared/${SAMPLE_WINNIE.shareSlug}`,
-          }),
-        ]),
-        h("main", { class: "flex flex-col gap-2" }, [
-          h(Summary),
-          h(AddRow),
-          h(ChallengeHeading),
-          h(Rows),
-        ]),
-        h(AppFooter, { version: VERSION }),
-      ]),
-    ]));
-  },
+  render: args => workspaceFrame(SAMPLE_WINNIE, {}, {
+    rows: rowsOf(args),
+  }),
   async play({ canvasElement, args }) {
     spied(args).onSave.mockClear();
     const canvas = within(canvasElement);

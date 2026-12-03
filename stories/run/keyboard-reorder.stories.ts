@@ -69,7 +69,9 @@ async function expectSaid(args: unknown, text: string) {
 
 export const Frame10aKeyboardReorder: Story = {
   name: "10a Keyboard reorder",
-  render: args => workspaceFrame(SAMPLE_WINNIE, {}, rowsOf(args)),
+  render: args => workspaceFrame(SAMPLE_WINNIE, {}, {
+    rows: rowsOf(args),
+  }),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SAMPLE.length));

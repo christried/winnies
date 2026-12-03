@@ -1,7 +1,8 @@
 // A full-screen frame of the run (spec #406): the Workspace of a Winnie between the nav and the footer, as
 // `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the Challenge rows
 // (#416), from the run's fixtures. The page sits in `HoldClock`, so a play can stop the clock with `holdStill` before the
-// picture. Frames 04, 05 and 06a draw the same page in `stories/run/workspace-frames.stories.ts`.
+// picture. Every frame of the Workspace draws it: 04, 05, 06a and 08d (`stories/run/workspace-frames.stories.ts`), 07
+// (`reorder.stories.ts`), 10a, 06b/06c, 08e and 12.
 import type { Component, VNode } from "vue";
 import type { FixtureRunWinnie } from "./run-fixtures";
 import type { RowListeners } from "./run-rows";
@@ -17,15 +18,24 @@ import { OWNER, VERSION } from "./shell-fixtures";
 import { summaryHarness } from "./summary-harness";
 import { HoldClock } from "./winniebert-picture";
 
+/** How a frame differs from the plain Workspace. */
+export interface WorkspaceFrameOptions {
+  /** The list in place of the plain rows, such as the reordering one (`reorderHarness`) */
+  rows?: Component;
+  /** The summary's rename starts open (frame 06a) */
+  renaming?: boolean;
+}
+
 /**
  * The Workspace of a Winnie.
  * @param winnie the Winnie on show
  * @param on what the story hears of the rows
- * @param rows the list in place of the plain rows, such as the reordering one (`reorderHarness`)
+ * @param options the list in place of the plain rows, and whether the rename starts open
  * @returns the render function
  */
-export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, rows?: Component): () => VNode {
-  const Summary = summaryHarness(winnie);
+export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, options: WorkspaceFrameOptions = {}): () => VNode {
+  const { rows, renaming = false } = options;
+  const Summary = summaryHarness(winnie, { renaming });
   const AddRow = addRowHarness(added, { empty: false });
   return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [

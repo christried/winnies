@@ -1,23 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FixtureRunWinnie } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
-import AppNav from "../../app/components/app-nav.vue";
-import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
-import { winnieState } from "../../shared/utils/mood";
-import { addRowHarness } from "../support/add-row-harness";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { added, PAUSED_WINNIE, SAMPLE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
-import { challengeList } from "../support/run-rows";
-import { OWNER, VERSION } from "../support/shell-fixtures";
-import { summaryHarness } from "../support/summary-harness";
-import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { workspaceFrame } from "../support/run-frame";
+import { holdStill } from "../support/winniebert-picture";
 
 // Frames 04, 05, 06a and 08d of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
 // `06a-inline-edit-rename-winnie-*.jpg`, `08d-menu-winnie-overflow-*.jpg`): the handoff's sample Winnie between the nav and the footer, as
-// `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the eight Challenge
+// `app/pages/index.vue` lays it out (`workspaceFrame`): the summary (#412), the add row (#414), the list's heading and the eight Challenge
 // rows (#416). The clock stands still at the fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's
 // Challenge Timer 3:12:44 in frame 04.
 
@@ -31,42 +22,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const SHARE_URL = `https://winnies.example/shared/${SAMPLE_WINNIE.shareSlug}`;
-
-const AddRow = addRowHarness(added, { empty: false });
-
-/**
- * The Workspace of the sample Winnie.
- * @param winnie the Winnie on show
- * @param renaming whether its rename is open
- * @returns the render function
- */
-function frame(winnie: FixtureRunWinnie, renaming = false) {
-  const Summary = summaryHarness(winnie, { renaming });
-  return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
-    h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
-      h("header", [
-        h(AppNav, {
-          form: "owner",
-          version: VERSION,
-          themePreference: "system",
-          user: OWNER,
-          winnies: SAMPLE_WINNIES,
-          currentWinnie: winnie,
-          shareUrl: SHARE_URL,
-        }),
-      ]),
-      h("main", { class: "flex flex-col gap-2" }, [
-        h(Summary),
-        h(AddRow),
-        h(ChallengeHeading),
-        challengeList(winnie.challenges, winnieState(winnie)),
-      ]),
-      h(AppFooter, { version: VERSION }),
-    ]),
-  ]));
-}
 
 const summaryOf = (canvasElement: HTMLElement) => within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
 
@@ -89,7 +44,7 @@ async function checkRows(canvasElement: HTMLElement, running: string | null) {
 
 export const Frame04MidRun: Story = {
   name: "04 Mid-run",
-  render: () => frame(SAMPLE_WINNIE),
+  render: () => workspaceFrame(SAMPLE_WINNIE),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
     expect(summary.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
@@ -105,7 +60,7 @@ export const Frame04MidRun: Story = {
 
 export const Frame05EverythingPaused: Story = {
   name: "05 Everything paused",
-  render: () => frame(PAUSED_WINNIE),
+  render: () => workspaceFrame(PAUSED_WINNIE),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
     expect(summary.getByText("Paused", { exact: true })).toBeVisible();
@@ -119,7 +74,7 @@ export const Frame05EverythingPaused: Story = {
 
 export const Frame06aRenameWinnie: Story = {
   name: "06a Rename Winnie",
-  render: () => frame(SAMPLE_WINNIE, true),
+  render: () => workspaceFrame(SAMPLE_WINNIE, {}, { renaming: true }),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
     const input = summary.getByRole("textbox", { name: "Winnie name" });
@@ -151,7 +106,7 @@ async function openWinnieMenu(canvasElement: HTMLElement) {
 
 export const Frame08dWinnieMenu: Story = {
   name: "08d Winnie menu",
-  render: () => frame(SAMPLE_WINNIE),
+  render: () => workspaceFrame(SAMPLE_WINNIE),
   async play({ canvasElement }) {
     let menu = await openWinnieMenu(canvasElement);
     // Reset all timers is cut (#177).
