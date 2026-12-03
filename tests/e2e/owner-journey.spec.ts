@@ -204,7 +204,8 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // At the Target "+" stays a button: it shakes the Counter and changes nothing.
   await increase.click();
   await expect(count).toHaveValue("2");
-  await expect(ownerPage.getByText(/1 \/ 2 won/)).toBeVisible();
+  // Anchored: the live region also says "1 / 2 won." after the Won it announces.
+  await expect(ownerPage.getByText(/^1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
   await expect(banner).toHaveCount(0);
 
@@ -214,7 +215,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
 
   await expect(banner).toBeVisible();
-  await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
+  await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
   await expect(speedrun.getByRole("button", { name: "Won, Speedrun" })).toBeDisabled();
   // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
   await expect(ownerPage.getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
@@ -223,7 +224,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // Complete is on the server, not only on this page.
   await visit(ownerPage, "/");
   await expect(banner).toBeVisible();
-  await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
+  await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
 });
 
 test("types a count past the Target, which wins, and takes one away, which un-wins", async ({ ownerPage }) => {
