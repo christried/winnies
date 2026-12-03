@@ -30,7 +30,7 @@ test("the Winnie picker switches to the Winnie picked, and the Workspace keeps i
 
   await expect(menu).toBeHidden();
   await expect(ownerPage.getByRole("button", { name: `Switch Winnie, ${other}` })).toBeFocused();
-  await expect(ownerPage.getByRole("button", { name: other, exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: other, exact: true })).toBeVisible();
 
   // The pick holds over a reload.
   await visit(ownerPage, "/");
