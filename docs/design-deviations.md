@@ -206,6 +206,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** A frame of the Shared View's Loading under the Reconnecting banner, and one of the Overlay's skeleton with the chip, or other ones the code then follows. Then this entry goes.
 
+## 2026-12-03 · #454 · The Shared View's change highlight has a Reset chip
+
+**What changed.** A Challenge Timer the Owner set back to zero gets the gold ring and a "Reset" chip on the Shared View (`app/utils/snapshot-comparison.ts`, `app/utils/change-highlight.ts`), also in the catch-up after Back live. The chip order of spec #432 ("Won" or "Open"; the count; "Started" or "Paused") becomes "Won" or "Open"; the count; "Reset"; "Started" or "Paused", and a reset stands for the timer's change: a running timer that was reset shows "Reset" and no "Paused", and one reset and started again between two polls shows "Reset" and no "Started". This is a component change, not a token block.
+
+**Why.** Spec #456 (user stories 26 and 27): a reset read as "Paused", or not at all for a paused timer, though the timer went back to 00:00.
+
+**What the handoff needs to take it in.** "Reset" among B01's chips in frame 17c, `01-screen-index.md`, `03-components.md` and `06-copy.md`'s `sv.update.chips`, with the chip order above. Then this entry goes.
+
 ## 2026-12-03 · #458 · The Landing's nav, hero and footer without Twitch, Beta or the desktop-only line
 
 **What changed.** The Landing at `/` (`app/components/landing/`) differs from frame 19a and `LandingPage.dc.html` in these places. The hero has no Sign in with Twitch "Soon" button, which amends #170, where the disabled button was kept; the final call loses it too. The hero has no "Now in beta · free while it lasts" badge and no "Desktop only for now. Phones, we see you." line. The nav holds the 40px wordmark, the theme popover with Reduce motion and Sign in with Discord: none of the prototype's section links (How it works, Example run, For streamers, Changelog), no Beta chip, and the theme popover in place of the prototype's three-way switch. The nav's button reads "Sign in with Discord" and "Redirecting to Discord…", not the short "Sign in" and "Redirecting…". The footer is the kit's footer (`app-footer.vue`) with the 32px wordmark before its links: Imprint, Privacy Policy, Changelog, GitHub, and "winnies v{version}" with nothing after it. The buttons are the kit's `UiButton` sizes (`md` 50px in the nav, `lg` 62px in the hero) where the prototype draws 54px and 68px. This is a component change, not a token block.
