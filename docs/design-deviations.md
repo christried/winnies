@@ -78,6 +78,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.
 
+## 2026-12-03 · #424 · Frame 10's Complete area has no block reserved for statistics
+
+**What changed.** The Complete area (`app/components/winnie/winnie-complete-area.vue`) is the prototype's left column only: the "Complete" pill, "Every Challenge Won!", the line and the two buttons, across the card's full width. The prototype's right column, the dashed block of six tiles "Reserved for statistics (P6)", is not built, and the card keeps no room for it: it ends after the two buttons. The line ends "Share it, or run it again." (#187 as #189 amends it), not "Share it, or line up the next run.". This is a component change, not a token block.
+
+**Why.** Statistics are not part of the product (#177), and spec #406 asks for an area that reserves no space for them.
+
+**What the handoff needs to take it in.** Frame 10 and `03-components.md` `completion-area` without the statistics block and its `completion-stats` reservation, with the line's new end. Then this entry goes.
+
 ## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
 
 **What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.

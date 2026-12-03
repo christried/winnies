@@ -30,6 +30,8 @@ const emit = defineEmits<{
    * the mutation resolves. open and close are passed to parent using defineExpose below
    */
   action: [];
+  /** The leave has played and the dialog has closed, so the focus is back on what opened it. */
+  closed: [];
 }>();
 
 defineSlots<{
@@ -156,6 +158,7 @@ function finish() {
     return;
   window.removeEventListener("keydown", onKeydown);
   dialog.value?.close();
+  emit("closed");
 }
 
 /** The dialog closed some way we did not start. Idempotent after `finish`. */
