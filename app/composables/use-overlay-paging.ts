@@ -1,12 +1,13 @@
 import type { PageFill, PagingEvent, PagingRow, PagingState, PagingStep } from "~/utils/overlay-paging";
 import { pageFill, pageOf, pagingAfter, pagingStart, shownRows } from "~/utils/overlay-paging";
 
-// The Overlay's pages (#448, spec #432 "Overlay: paging") and the WON! stamp's queue (#449). Every rule is in
+// The Overlay's pages (#448, spec #432 "Overlay: paging"), the WON! stamp's queue (#449) and the hold of the Complete
+// entrance (#450). Every rule is in
 // `~/utils/overlay-paging`: this file only feeds it the Challenges, the Wons the page reports and its own timer, and
 // carries out the one action each step answers with.
 
 /** What a step is fed, before the Challenges and the time are added. */
-type PagingInput = { kind: "timer" } | { kind: "rows" } | { kind: "wons"; ids: readonly string[] };
+type PagingInput = { kind: "timer" } | { kind: "rows" } | { kind: "wons"; ids: readonly string[]; complete: boolean };
 
 /**
  * Pages a Winnie's Challenges five at a time, turns the page every 10 s and plays a new Won's stamp.
@@ -15,8 +16,8 @@ type PagingInput = { kind: "timer" } | { kind: "rows" } | { kind: "wons"; ids: r
  * @returns `shown`, every Challenge as the card shows it, in the Workspace's order, a Won held open or in its slot
  *   while its stamp is to come or on; `rows`, the page of them on show; `page` and `pages`; `turn`, which counts the
  *   flips the card plays (a page that changes without it changes in place); `fill`, how the active dot fills, null for
- *   one page; `stamp`, the Won whose stamp shows and whether it is leaving, or null; and `won`, which the page calls
- *   with the Challenges a snapshot made Won
+ *   one page; `stamp`, the Won whose stamp shows and whether it is leaving, or null; `entrance`, true while the
+ *   Complete entrance plays; and `won`, which the page calls with the Challenges a snapshot made Won
  */
 export function useOverlayPaging<T extends PagingRow>(challenges: Ref<readonly T[]>) {
   const clock = useServerClock();
@@ -64,13 +65,15 @@ export function useOverlayPaging<T extends PagingRow>(challenges: Ref<readonly T
     turn: computed(() => state.value.turn),
     fill,
     stamp,
+    entrance: computed(() => state.value.entrance?.phase === "on"),
     /**
      * Queues the stamps of the Challenges a snapshot made Won. Called before the snapshot renders, so a Won row never
      * shows in the Won Group ahead of its stamp.
      * @param ids their ids, in Workspace order
+     * @param complete the snapshot showed the Winnie's first completion: the Complete entrance follows the stamps
      */
-    won(ids: readonly string[]) {
-      send({ kind: "wons", ids });
+    won(ids: readonly string[], complete = false) {
+      send({ kind: "wons", ids, complete });
     },
   };
 }
