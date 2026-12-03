@@ -94,11 +94,11 @@ test("back online, the banner leaves and the Workspace shows the server’s stat
 
   // Another tab renames the Winnie meanwhile (the test's request context is not the page's network).
   await ownerRequest(ownerPage.request, "PATCH", `/api/winnies/${seeded.id}`, { name: "Cozy Sunday" });
-  await expect(ownerPage.getByRole("button", { name: "Cozy Sunday", exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Cozy Sunday", exact: true })).toHaveCount(0);
 
   await ownerPage.context().setOffline(false);
   await expect(banner(ownerPage)).toHaveCount(0);
-  await expect(ownerPage.getByRole("button", { name: "Cozy Sunday", exact: true }).first()).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Cozy Sunday", exact: true })).toBeVisible();
 });
 
 test("a request that gets no answer shows the banner, and one that gets an answer takes it away", async ({ ownerPage }) => {

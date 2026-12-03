@@ -18,6 +18,12 @@ function rowOf(page: Page, game: string) {
   return page.getByRole("listitem").filter({ hasText: game });
 }
 
+// The summary's state pill (#412): "Running", "Running · N" from two running Challenges, "Paused", "Complete", none
+// while Not started.
+function pillOf(page: Page) {
+  return page.locator("[data-hero]").getByText(/^(Running|Paused|Complete)/);
+}
+
 // The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target, and Add Challenge.
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
@@ -101,7 +107,7 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   // The label flips at the click and the button is disabled while the request runs: enabled again
   // means the server has answered.
   await expect(row.getByRole("button", { name: "Pause timer" })).toBeEnabled();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(pillOf(ownerPage)).toHaveText("Running");
   // Starting a Challenge Timer starts the Total Timer too.
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeVisible();
   // The text is recomputed every second; 10 s is headroom for a loaded machine.
@@ -112,11 +118,12 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   // The start is on the server, not only on this page.
   await visit(ownerPage, "/");
   await expect(row.getByRole("button", { name: "Pause timer" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(pillOf(ownerPage)).toHaveText("Running");
 
   await row.getByRole("button", { name: "Pause timer" }).click();
   await expect(row.getByRole("button", { name: "Start timer" })).toBeEnabled();
-  await expect(ownerPage.getByText("1 running")).toHaveCount(0);
+  // The Challenge pauses, the Total Timer runs on.
+  await expect(pillOf(ownerPage)).toHaveText("Running");
 
   await visit(ownerPage, "/");
   await expect(row.getByRole("button", { name: "Start timer" })).toBeVisible();
@@ -137,15 +144,23 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   const idle = rowOf(ownerPage, "Platformer");
   await running.getByRole("button", { name: "Start timer" }).click();
   await expect(running.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+  // A Total Timer paused in its first second holds nothing, and the Winnie reads Not started, with no pill: let it run
+  // past one.
+  await expect(running.getByText(TIME_TEXT)).not.toHaveText("00:00", { timeout: 10_000 });
 
+  // The live region says so (#412).
+  const live = ownerPage.locator("[data-live-region]");
   await ownerPage.getByRole("button", { name: "Pause Winnie" }).click();
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
   await expect(running.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(pillOf(ownerPage)).toHaveText("Paused");
+  await expect(live).toHaveText("Winnie paused.");
 
   await ownerPage.getByRole("button", { name: "Start Winnie" }).click();
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
   await expect(running.getByRole("button", { name: "Pause timer" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(pillOf(ownerPage)).toHaveText("Running");
+  await expect(live).toHaveText("Winnie started.");
   await expect(idle.getByRole("button", { name: "Start timer" })).toBeVisible();
 });
 
@@ -196,8 +211,9 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(banner).toBeVisible();
   await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
   await expect(speedrun.getByRole("button", { name: "Start timer" })).toBeDisabled();
-  // No timer ran in this test, so this was "Start Winnie" all along: a Complete Winnie cannot start.
-  await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeDisabled();
+  // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
+  await expect(ownerPage.getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
+  await expect(pillOf(ownerPage)).toHaveText("Complete");
 
   // Complete is on the server, not only on this page.
   await visit(ownerPage, "/");
@@ -205,28 +221,61 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
 });
 
-test("renames a Winnie and sees the new name", async ({ ownerPage }) => {
+test("renames a Winnie with a click on its name: Esc cancels, a blur saves", async ({ ownerPage }) => {
   const renamed = "Kitty beats the world";
   await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
 
-  await ownerPage.getByRole("button", { name: "More actions" }).click();
-  await ownerPage.getByRole("menuitem", { name: "Rename" }).click();
+  const title = (name: string) => ownerPage.getByRole("heading", { level: 1, name, exact: true });
+  const editor = ownerPage.getByRole("textbox", { name: "Winnie name" });
 
-  // The editor has no accessible name; it is the focused input, with the old name selected.
-  const editor = ownerPage.locator("input:focus");
+  // A single click opens the rename with the hint; Esc cancels.
+  await title(NAME).click();
+  await expect(editor).toBeFocused();
   await expect(editor).toHaveValue(NAME);
+  await expect(ownerPage.getByText("Enter saves · Esc cancels")).toBeVisible();
   await editor.fill(renamed);
-  // It commits on Enter; leaving the field without it cancels.
-  await editor.press("Enter");
+  await editor.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(title(NAME)).toBeVisible();
 
-  await expect(ownerPage.getByRole("button", { name: renamed, exact: true })).toBeVisible();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  // A blur saves.
+  await title(NAME).click();
+  await editor.fill(renamed);
+  await editor.blur();
+  await expect(title(renamed)).toBeVisible();
+  await expect(title(NAME)).toHaveCount(0);
 
   // The new name is on the server, not only on this page.
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("button", { name: renamed, exact: true })).toBeVisible();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(title(renamed)).toBeVisible();
+
+  // The menu's Rename opens it too, and Enter saves.
+  await ownerPage.getByRole("button", { name: "More actions" }).click();
+  await ownerPage.getByRole("menuitem", { name: "Rename" }).click();
+  await expect(editor).toBeFocused();
+  await editor.fill(NAME);
+  await editor.press("Enter");
+  await expect(title(NAME)).toBeVisible();
+});
+
+test("a rename that fails to save stays open with its error", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: NAME });
+  await visit(ownerPage, "/");
+  await ownerPage.route("**/api/winnies/*", route => route.request().method() === "PATCH"
+    ? route.fulfill({
+        status: 500,
+        json: { statusMessage: "Something went wrong. Please try again." },
+      })
+    : route.fallback());
+
+  await ownerPage.getByRole("heading", { level: 1, name: NAME }).click();
+  const editor = ownerPage.getByRole("textbox", { name: "Winnie name" });
+  await editor.fill("Kitty beats the world");
+  await editor.press("Enter");
+
+  await expect(ownerPage.getByText("Something went wrong. Please try again.")).toBeVisible();
+  await expect(editor).toHaveValue("Kitty beats the world");
 });
 
 test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage }) => {
@@ -238,7 +287,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   });
   await visit(ownerPage, "/");
 
-  const winnie = ownerPage.getByRole("button", { name: NAME, exact: true });
+  const winnie = ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true });
   await expect(winnie).toBeVisible();
 
   await ownerPage.getByRole("button", { name: "More actions" }).click();

@@ -179,7 +179,7 @@ test("Create Winnie from the nav: the modal fits and its actions are reached", a
   await field.fill(NAME);
   await tap(dialog.getByRole("button", { name: "Create Winnie" }));
   await expect(dialog).toBeHidden();
-  await expect(phone.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });
 
@@ -217,7 +217,7 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
   await tap(field);
   await field.fill(NAME);
   await tap(welcome.getByRole("button", { name: "Create Winnie" }));
-  await expect(phone.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });
 
