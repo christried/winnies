@@ -113,7 +113,7 @@ test("the account menu says who is signed in, and Sign out signs out", async ({ 
 
   await avatar.click();
   await menu.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(ownerPage.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
   await expect(avatar).toHaveCount(0);
 });
 

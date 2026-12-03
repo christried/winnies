@@ -99,7 +99,7 @@ What a Share Link's Shared View and Overlay show once its Winnie is deleted, or 
 _Avoid_: not found, deleted page, 404
 
 **Landing**:
-What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace. Planned (#124).
+What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace.
 
 **Changelog**:
 The public page at `/changelog` that lists each release, newest first, and what comes next.
