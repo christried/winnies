@@ -226,6 +226,7 @@ export interface WinniesMotion {
   tape: (el: MaybeEl) => void;
   sticker: (el: MaybeEl, delay?: number) => Animation | null;
   pick: (el: MaybeEl) => Animation | null;
+  over: (el: MaybeEl, from: number, to: number) => Animation | null;
   drop: (el: MaybeEl) => Animation | null;
   revert: (outer: MaybeEl, mid: MaybeEl, dy: number) => void;
   roll: (el: MaybeEl, dir: number) => Animation | null;
