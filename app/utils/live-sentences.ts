@@ -40,3 +40,17 @@ export function wonSentence(game: string, won: number, total: number): string | 
     return null;
   return `${game} Won. ${won} / ${total} won.`;
 }
+
+/**
+ * What the Shared View's live region says when a snapshot shows the Winnie become Complete (spec #432, #440): a first
+ * Complete or a later one after an un-win. The Shared View says nothing about starting or pausing, so this is the one
+ * Winnie-state sentence it has.
+ * @param from the Winnie state in the snapshot before
+ * @param to the Winnie state in the snapshot now
+ * @returns `COMPLETE_SENTENCE` when the Winnie has just become Complete, else null
+ */
+export function sharedCompleteSentence(from: WinnieState, to: WinnieState): string | null {
+  return to === "complete" && from !== "complete"
+    ? COMPLETE_SENTENCE
+    : null;
+}

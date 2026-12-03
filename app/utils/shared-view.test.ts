@@ -1,6 +1,6 @@
 import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
-import { sharedSummary } from "./shared-view";
+import { sharedCompleteLine, sharedSummary } from "./shared-view";
 
 // The Shared View's summary, read off one snapshot of `/api/share/:slug` (#435, frame 17b): the Winnie state, the won
 // count, the running count for the pill and the count beside the list's heading. The payload carries no Owner (#184).
@@ -93,5 +93,16 @@ describe("the Shared View's summary", () => {
         challenge(),
       ],
     })).state).toBe("paused");
+  });
+});
+
+// The line on the Shared View's Complete card (frame 17i), without the Owner the handoff names (#184).
+describe("sharedCompleteLine", () => {
+  it("says how many Challenges were Won and where the Total Timer stopped", () => {
+    expect(sharedCompleteLine(8, 52327)).toBe("8 Challenges Won. The Total Timer stopped at 14:32:07.");
+  });
+
+  it("says one Challenge in the singular, and the time under an hour as MM:SS", () => {
+    expect(sharedCompleteLine(1, 125)).toBe("1 Challenge Won. The Total Timer stopped at 02:05.");
   });
 });

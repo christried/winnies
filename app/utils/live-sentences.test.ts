@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPLETE_SENTENCE, winnieStateSentence, wonSentence } from "./live-sentences";
+import { COMPLETE_SENTENCE, sharedCompleteSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 // What the Workspace's live region says when the Winnie starts or pauses (#412; the maintainer's wording, without the
 // Winnie's name).
@@ -44,5 +44,22 @@ describe("wonSentence", () => {
   // The Won that completes the Winnie is said by the Complete sentence instead (#424).
   it("says nothing for the last Won", () => {
     expect(wonSentence("Hades", 8, 8)).toBeNull();
+  });
+});
+
+// The Shared View says Complete when a snapshot shows the Winnie become Complete, a first Complete or a later one, and
+// nothing about starting or pausing (spec #432: Reconnecting, Back live, a Won and Complete, nothing else).
+describe("sharedCompleteSentence", () => {
+  it.each(["not-started", "running", "paused"] as const)("%s to Complete says Complete", (from) => {
+    expect(sharedCompleteSentence(from, "complete")).toBe("Complete. Every Challenge Won!");
+  });
+
+  it.each([
+    ["complete", "complete"],
+    ["paused", "running"],
+    ["running", "paused"],
+    ["complete", "paused"],
+  ] as const)("%s to %s says nothing", (from, to) => {
+    expect(sharedCompleteSentence(from, to)).toBeNull();
   });
 });
