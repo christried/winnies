@@ -31,17 +31,26 @@ export interface RowListeners {
   editor?: (challenge: FixtureChallenge) => ((props: { mood: FaceMood }) => VNode) | undefined;
 }
 
+/** What a list that reorders its rows gives each of them (`ChallengeRows`' slot, #421). */
+export interface RowDrag {
+  dragging: boolean;
+  grab: (event: PointerEvent) => void;
+}
+
 /**
  * One Challenge row as the Workspace draws it.
  * @param challenge the Challenge
  * @param state the Winnie state, which makes every Face Party when Complete
  * @param on what the story hears of the play and Win toggles, the Counter and the menu
+ * @param drag the reordering list's part, for a row that can be picked up
  * @returns the row
  */
-export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on: RowListeners = {}): VNode {
+export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on: RowListeners = {}, drag?: RowDrag): VNode {
   return h(ChallengeRow, {
     challenge,
     winnieState: state,
+    dragging: drag?.dragging,
+    onGrab: drag?.grab,
     onPlay: (next: boolean) => on.onPlay?.(challenge.id, next),
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),

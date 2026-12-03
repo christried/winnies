@@ -33,7 +33,6 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.18",
-    "@formkit/drag-and-drop": "^0.7.0",
     "@neondatabase/serverless": "^1.2.0",
     "@nuxt/content": "3.16.2",
     "@pinia/nuxt": "1.0.3",
