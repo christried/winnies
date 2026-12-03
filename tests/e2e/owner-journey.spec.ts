@@ -145,8 +145,8 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   await running.getByRole("button", { name: "Start timer" }).click();
   await expect(running.getByRole("button", { name: "Pause timer" })).toBeEnabled();
   // A Total Timer paused in its first second holds nothing, and the Winnie reads Not started, with no pill: let it run
-  // past one.
-  await expect(running.getByText(TIME_TEXT)).not.toHaveText("00:00", { timeout: 10_000 });
+  // past one. The page's clock may run a little ahead of the server's, so wait for two seconds on the page.
+  await expect(running.getByText(TIME_TEXT)).not.toHaveText(/^(0:)?00:0[01]$/, { timeout: 10_000 });
 
   // The live region says so (#412).
   const live = ownerPage.locator("[data-live-region]");
