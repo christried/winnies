@@ -45,6 +45,11 @@ export interface MotionCfg {
   reduced: boolean;
   dialect: MotionDialect;
   calm?: boolean;
+  /**
+   * Reduced motion plays a recipe's calm variant instead of nothing, where the recipe has one (the Overlay, spec #432:
+   * "Reduced motion uses the calm variants"). Today that is the card entrance (B07).
+   */
+  reducedIsCalm?: boolean;
   /** The clock's current tick interval in milliseconds. */
   interval: number;
 }
