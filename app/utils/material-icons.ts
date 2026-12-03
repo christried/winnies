@@ -40,6 +40,7 @@ export const MATERIAL_ICON_NAMES = [
   "info",
   "light_mode",
   "link_off",
+  "lock",
   "logout",
   "more_horiz",
   "more_vert",

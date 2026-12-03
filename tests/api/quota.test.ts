@@ -178,4 +178,26 @@ describe("the Challenge Quota", () => {
     // The Challenge Quota is no Winnie Quota: the Owner made four Winnies and can make a fifth
     expect((await postWinnie(owner, { name: "Fifth" })).status).toBe(200);
   }, 180_000);
+
+  it("an add's refusal says when the oldest counted Challenge turns 24 hours old, and that moment comes nearer as it ages", async () => {
+    const owner = await signInAsOwner();
+    const { winnieIds, challenges } = await createTwoHundred(owner);
+    const last = winnieIds[3]!;
+    const oldest = Date.parse(challenges[0]!.createdAt);
+    // Room on the last Winnie, so the Quota is what refuses
+    expect((await deleteChallenge(owner, challenges[199]!.id)).status).toBe(200);
+
+    const refused = await postChallenge(owner, last, { game: "One too many" });
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).data).toMatchObject({
+      reason: "challenge-quota",
+      retryAt: dayAfter(challenges[0]!.createdAt),
+    });
+
+    // Twenty hours later the add row's wait is about four hours, not a day
+    await ageCreations(owner, "challenge", 20, 1);
+    const later = await postChallenge(owner, last, { game: "One too many" });
+    expect(later.status).toBe(429);
+    expect((await later.json()).data.retryAt).toBe(new Date(oldest + DAY_MS - 20 * 3_600_000).toISOString());
+  }, 180_000);
 });

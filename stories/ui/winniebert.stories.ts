@@ -6,15 +6,16 @@ import { defineComponent, h, inject, provide, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiWinniebert from "../../app/components/ui/winniebert.vue";
 import { WINNIES_CLOCK_KEY } from "../../app/composables/use-surface-clock";
-import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
+import { expectQuietAfter, parkPointer, settled } from "../support/component-checks";
 import { resolvedMs } from "../support/html";
 import { frames, isLoop, isRunningLoop, particleCount, withMotion } from "../support/motion-play";
-import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { withMotionSurface } from "../support/motion-surface";
 import { findButton, labelled, page, row } from "../support/ui-kit";
+import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 
 // The app's own UiWinniebert (#409): the handoff's mascot (03-components.md `nini`, 05-assets.md § Mascot,
-// ClayFace.dc.html's `mochi` + `mascot`). No screen places it yet: the summary (#412), the welcome and the error pages
-// (#410) do. The chips name the glossary's Moods; the buttons of `MoodChange` and `Unmount` are story chrome.
+// ClayFace.dc.html's `mochi` + `mascot`). The summary (#412), the welcome and the error pages
+// (#410) place it. The chips name the glossary's Moods; the buttons of `MoodChange` and `Unmount` are story chrome.
 //
 // The picture: the surface clock is stopped, so no Fatigue beat is caught halfway, and the loops (breathe, Snooze, the
 // face's accents) are cancelled, so each Winniebert stands as the handoff's static compositions draw it.
@@ -40,34 +41,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-// The clock of the story that renders now, for the picture.
-let storyClock: SurfaceClock | null = null;
-const HoldClock = defineComponent({
-  name: "HoldClock",
-  setup(_, { slots }) {
-    storyClock = useMotionStory().clock;
-    return () => slots.default?.();
-  },
-});
-
-function winniebertsIn(canvasElement: HTMLElement) {
-  return [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-winniebert]"),
-  ];
-}
-
-const innerOf = (outer: HTMLElement) => outer.firstElementChild as HTMLElement;
-
-// Leaves every Winniebert as the picture should find it: no beat to come, no loop running.
-async function stillForThePicture(canvasElement: HTMLElement) {
-  storyClock?.stop();
-  for (const outer of winniebertsIn(canvasElement)) {
-    for (const a of outer.getAnimations({ subtree: true }).filter(isLoop))
-      a.cancel();
-  }
-  await finish(canvasElement);
-}
 
 // Winniebert is decorative: hidden, with no role and no name of its own, and nothing inside it speaks either.
 function expectDecorative(outer: HTMLElement) {

@@ -7,14 +7,41 @@ import { addChallengeForm } from "./add-challenge-form";
 
 interface Row { id: string; game: string }
 
+/** The clock the Quota's wait is worded by. */
+const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
+
 function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
   const onAdded = vi.fn();
   const failed = vi.fn();
-  const f = addChallengeForm<Row>({ add, onAdded, failed });
+  const f = addChallengeForm<Row>({
+    add,
+    onAdded,
+    failed,
+    now: () => NOW,
+  });
   return { f, onAdded, failed, add };
 }
 
 const ELDEN = "Elden Ring";
+
+/**
+ * What `/api/winnies/:id/challenges` throws when the Challenge Quota refuses (`claimChallengeOn`).
+ * @param retryAt when one more is left, or null when nothing is counted
+ * @returns the error `$fetch` throws
+ */
+function challengeQuota(retryAt: string | null) {
+  const refusal = {
+    message: "You can add 200 Challenges per day.",
+    reason: "challenge-quota",
+    limit: 200,
+    left: 0,
+    retryAt,
+  };
+  return fakeFetchError({
+    response: { status: 429 },
+    data: { statusCode: 429, message: refusal.message, data: refusal },
+  });
+}
 
 describe("addChallengeForm", () => {
   it("sends the trimmed game and Win Condition without a Counter, hands on the row and clears the row", async () => {
@@ -208,5 +235,56 @@ describe("addChallengeForm", () => {
       f.target.value,
       f.errors.value,
     ]).toEqual(["", "", false, "", {}]);
+  });
+
+  it("words a Challenge Quota refusal with its wait, keeps the text and hands nothing on", async () => {
+    // The oldest creation frees up in 3 h 11 min 20 s, which reads as 3 h 12 min.
+    const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
+    const { f, failed, onAdded } = form(async () => {
+      throw challengeQuota(retryAt);
+    });
+
+    f.input("game", "Hades");
+    f.input("spec", "Heat 16 clear");
+    expect(await f.submit()).toBe(false);
+
+    expect(f.quota.value).toBe("You can create 200 Challenges per day. Try again in 3 h 12 min.");
+    expect([f.game.value, f.spec.value]).toEqual(["Hades", "Heat 16 clear"]);
+    expect(f.errors.value).toEqual({});
+    expect(failed).not.toHaveBeenCalled();
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it("says only the Quota when the refusal has no wait", async () => {
+    const { f } = form(async () => {
+      throw challengeQuota(null);
+    });
+    f.input("game", "Hades");
+    await f.submit();
+    expect(f.quota.value).toBe("You can create 200 Challenges per day.");
+  });
+
+  it("takes the Quota's message away on an edit, a new submit and a reset", async () => {
+    let refuse = true;
+    const { f } = form(async () => {
+      if (refuse)
+        throw challengeQuota(null);
+      return { id: "c1", game: "Hades" };
+    });
+    f.input("game", "Hades");
+    await f.submit();
+    f.input("spec", "Heat 16 clear");
+    expect(f.quota.value).toBeNull();
+
+    await f.submit();
+    refuse = false;
+    expect(await f.submit()).toBe(true);
+    expect(f.quota.value).toBeNull();
+
+    refuse = true;
+    f.input("game", "Hades");
+    await f.submit();
+    f.reset();
+    expect(f.quota.value).toBeNull();
   });
 });
