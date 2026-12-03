@@ -94,6 +94,10 @@ The read-only live page a Share Link opens.
 The compact, auto-paging view of a Winnie made to sit in an OBS browser source over gameplay.
 _Avoid_: widget, stream view
 
+**Gone**:
+What a Share Link's Shared View and Overlay show once its Winnie is deleted, or when no Winnie ever had that link. It is their own state, never the 404 page.
+_Avoid_: not found, deleted page, 404
+
 **Landing**:
 What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace. Planned (#124).
 

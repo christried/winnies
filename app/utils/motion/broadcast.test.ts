@@ -417,3 +417,204 @@ describe("pageFlipOut and pageFlipIn", () => {
     expect(h.log).toEqual([]);
   });
 });
+
+describe("pageFlipOut and pageFlipIn on a surface whose reduced motion takes the calm variants (the Overlay, #448)", () => {
+  const FADE_OUT: Keyframe[] = [
+    { opacity: 1 },
+    { opacity: 0 },
+  ];
+
+  it("crossfades the rows out together over the handoff's --dur-base, though the reduce block has zeroed it", async () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const rows = [
+      h.el(),
+      h.el(),
+    ];
+    const done = h.m.pageFlipOut(rows);
+    expect(h.log.map(c => [c.target, c.keyframes, c.options])).toEqual(rows.map(r => [
+      r,
+      FADE_OUT,
+      { duration: 240, fill: "forwards" },
+    ]));
+    h.log.forEach(c => c.animation.finish());
+    await expect(done).resolves.toHaveLength(2);
+  });
+
+  it("crossfades the rows in together, the same way", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    h.m.pageFlipIn([
+      h.el(),
+      h.el(),
+    ]);
+    expect(h.log.map(c => [c.keyframes, c.options])).toEqual([
+      [
+        FADE_IN,
+        { duration: 240 },
+      ],
+      [
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("creates nothing under reduced motion on any other surface", async () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.pageFlipIn([
+      h.el(),
+    ]);
+    await h.m.pageFlipOut([
+      h.el(),
+    ]);
+    expect(h.log).toEqual([]);
+  });
+});
+
+describe("dotFill", () => {
+  it("fills the active dot from where it stands to full, linearly, over what is left of the page", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.dotFill(e, 0.65, 3500);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        [
+          { transform: "scaleX(0.65)" },
+          { transform: "scaleX(1)" },
+        ],
+        { duration: 3500, easing: "linear", fill: "both" },
+      ],
+    ]);
+  });
+
+  it("cancels the fill before, and plays nothing for a dot held still", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.dotFill(e, 0, 10_000);
+    const first = h.log[0]!.animation as unknown as { cancelled: boolean };
+    h.m.dotFill(e, 0.4, 0);
+    expect(first.cancelled).toBe(true);
+    expect(h.log).toHaveLength(1);
+  });
+
+  it("is Ambient: --ambient-motion: paused stops it", () => {
+    const h = motionHarness({
+      tokens: { "--ambient-motion": "paused" },
+    });
+    h.m.dotFill(h.el(), 0, 10_000);
+    expect(h.log).toEqual([]);
+  });
+
+  it("still fills under reduced motion on the Overlay, whose calm variant keeps it", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--ambient-motion": "paused" },
+    });
+    h.m.dotFill(h.el(), 0, 10_000);
+    expect(h.log.map(c => c.options)).toEqual([
+      { duration: 10_000, easing: "linear", fill: "both" },
+    ]);
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.dotFill(h.el(), 0, 10_000);
+    expect(h.log).toEqual([]);
+  });
+});
+
+describe("cardEnter on a surface whose reduced motion takes the calm variants (the Overlay, spec #432)", () => {
+  it("fades the card in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const e = h.el();
+    h.m.cardEnter(e);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("plays the bouncy entrance while motion is not reduced", () => {
+    const h = motionHarness({
+      cfg: { reducedIsCalm: true },
+    });
+    h.m.cardEnter(h.el());
+    expect(h.log[0]?.options).toEqual({ duration: 600 * 1.3, easing: EASE.bouncy });
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.cardEnter(h.el());
+    expect(h.log).toEqual([]);
+  });
+});
+
+describe("stampIn on a surface whose reduced motion takes the calm variants (the Overlay, #449)", () => {
+  it("fades the stamp in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const e = h.el();
+    h.m.stampIn(e);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.stampIn(h.el());
+    expect(h.log).toEqual([]);
+  });
+});
+
+describe("bannerDrop on a surface whose reduced motion takes the calm variants (the Overlay, #450)", () => {
+  it("fades the Complete banner in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const e = h.el();
+    h.m.bannerDrop(e);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.bannerDrop(h.el());
+    expect(h.log).toEqual([]);
+  });
+});

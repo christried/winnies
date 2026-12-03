@@ -1,0 +1,490 @@
+import type { PollSnapshots } from "./shared-poll";
+import type { Snapshot, SnapshotChallenge } from "./snapshot-comparison";
+import { describe, expect, it } from "vitest";
+import { snapshotsAfter } from "./shared-poll";
+import { compareSnapshots, snapshotComparison } from "./snapshot-comparison";
+
+const RUNNING = "2026-03-01T12:00:00.000Z";
+const COMPLETED = "2026-03-01T13:00:00.000Z";
+
+/**
+ * A Challenge of a share payload: Open, never started, with a Counter at 0 of 10.
+ * @param id what the comparison knows it by across snapshots
+ * @param position its stored position
+ * @param fields what differs from that
+ * @returns the Challenge as the payload carries it
+ */
+function challenge(id: string, position: number, fields: Partial<SnapshotChallenge> = {}): SnapshotChallenge {
+  return {
+    id,
+    game: `Game ${id}`,
+    spec: "no hits",
+    status: "todo",
+    pinned: false,
+    position,
+    target: 10,
+    count: 0,
+    accumulatedSeconds: 0,
+    runningSince: null,
+    ...fields,
+  };
+}
+
+/**
+ * A share payload's Winnie.
+ * @param challenges its Challenges
+ * @param firstCompletedAt when it first became Complete
+ * @returns the Winnie, named "Souls run"
+ */
+function snapshot(challenges: SnapshotChallenge[], firstCompletedAt: string | null = null): Snapshot {
+  return { name: "Souls run", firstCompletedAt, challenges };
+}
+
+const NOTHING = { challenges: [], wons: [], firstCompletion: false };
+
+describe("compareSnapshots", () => {
+  it("returns nothing for two equal snapshots", () => {
+    const before = snapshot([
+      challenge("a", 0),
+      challenge("b", 1, { status: "won", count: 10 }),
+    ]);
+    const after = snapshot([
+      challenge("a", 0),
+      challenge("b", 1, { status: "won", count: 10 }),
+    ]);
+
+    expect(compareSnapshots(before, after)).toEqual(NOTHING);
+  });
+
+  describe("the chip of a changed Challenge", () => {
+    it.each([
+      [
+        "Won",
+        { status: "won", count: 10 },
+        { status: "todo", count: 9 },
+        { kind: "won" },
+      ],
+      [
+        "Open",
+        { status: "todo", count: 9 },
+        { status: "won", count: 10 },
+        { kind: "open" },
+      ],
+      [
+        "a count change",
+        { count: 4 },
+        { count: 3 },
+        { kind: "count", from: 3, to: 4 },
+      ],
+      [
+        "Started",
+        { status: "active", runningSince: RUNNING },
+        {},
+        { kind: "started" },
+      ],
+      [
+        "Paused",
+        { status: "active", accumulatedSeconds: 60 },
+        { status: "active", runningSince: RUNNING },
+        { kind: "paused" },
+      ],
+    ] as const)("is %s", (_, now, was, chip) => {
+      const before = snapshot([
+        challenge("a", 0, was),
+        challenge("b", 1),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, now),
+        challenge("b", 1),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges).toEqual([
+        expect.objectContaining({ id: "a", kind: "changed", chip }),
+      ]);
+    });
+
+    it("is Won over the count and the timer when the last count wins it", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "active", count: 9, runningSince: RUNNING }),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10, accumulatedSeconds: 90 }),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges).toEqual([
+        {
+          id: "a",
+          kind: "changed",
+          changes: [
+            { kind: "won" },
+            { kind: "count", from: 9, to: 10 },
+            { kind: "paused" },
+          ],
+          chip: { kind: "won" },
+        },
+      ]);
+    });
+
+    it("is Open over the count when lowering the count un-wins it", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "todo", count: 9 }),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges[0]?.chip).toEqual({ kind: "open" });
+    });
+
+    it("is the count over Started", () => {
+      const before = snapshot([
+        challenge("a", 0, { count: 2 }),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, {
+          status: "active",
+          count: 3,
+          runningSince: RUNNING,
+          game: "Elden Ring",
+        }),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges[0]).toEqual({
+        id: "a",
+        kind: "changed",
+        changes: [
+          { kind: "count", from: 2, to: 3 },
+          { kind: "started" },
+          { kind: "edited" },
+        ],
+        chip: { kind: "count", from: 2, to: 3 },
+      });
+    });
+
+    it.each([
+      [
+        "the game",
+        { game: "Elden Ring" },
+      ],
+      [
+        "the Win Condition",
+        { spec: "level 1" },
+      ],
+      [
+        "the Target",
+        { target: 20 },
+      ],
+    ] as const)("is none for a change to %s alone, which still counts as a change", (_, now) => {
+      const before = snapshot([
+        challenge("a", 0),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, now),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges).toEqual([
+        {
+          id: "a",
+          kind: "changed",
+          changes: [
+            { kind: "edited" },
+          ],
+          chip: null,
+        },
+      ]);
+    });
+
+    it("is New for a Challenge the snapshot before did not have", () => {
+      const before = snapshot([
+        challenge("a", 0),
+      ]);
+      const after = snapshot([
+        challenge("a", 0),
+        challenge("b", 1),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges).toEqual([
+        {
+          id: "b",
+          kind: "new",
+          changes: [],
+          chip: { kind: "new" },
+        },
+      ]);
+    });
+  });
+
+  it("reports a deleted Challenge as left, with no chip", () => {
+    const before = snapshot([
+      challenge("a", 0),
+      challenge("b", 1),
+    ]);
+    const after = snapshot([
+      challenge("b", 1),
+    ]);
+
+    expect(compareSnapshots(before, after)).toEqual({
+      ...NOTHING,
+      challenges: [
+        {
+          id: "a",
+          kind: "left",
+          changes: [],
+          chip: null,
+        },
+      ],
+    });
+  });
+
+  it("lists the changed Challenges in Workspace order, then the ones that left", () => {
+    const before = snapshot([
+      challenge("won", 0, { status: "won", count: 10 }),
+      challenge("open", 1),
+      challenge("gone", 2),
+      challenge("pinned", 3, { pinned: true }),
+    ]);
+    const after = snapshot([
+      challenge("won", 0, { status: "won", count: 10, game: "Hades" }),
+      challenge("open", 1, { count: 1 }),
+      challenge("pinned", 3, { pinned: true, count: 1 }),
+      challenge("new", 4),
+    ]);
+
+    expect(compareSnapshots(before, after).challenges.map(change => change.id))
+      .toEqual(["pinned", "open", "new", "won", "gone"]);
+  });
+
+  it.each([
+    [
+      "a reorder",
+      [
+        challenge("a", 0),
+        challenge("b", 1),
+      ],
+      [
+        challenge("a", 1),
+        challenge("b", 0),
+      ],
+    ],
+    [
+      "a pin",
+      [
+        challenge("a", 0),
+        challenge("b", 1),
+      ],
+      [
+        challenge("a", 0),
+        challenge("b", 1, { pinned: true }),
+      ],
+    ],
+    [
+      "an unpin",
+      [
+        challenge("a", 0, { pinned: true }),
+      ],
+      [
+        challenge("a", 0),
+      ],
+    ],
+  ] as const)("returns nothing for %s", (_, was, now) => {
+    expect(compareSnapshots(snapshot([...was]), snapshot([...now]))).toEqual(NOTHING);
+  });
+
+  describe("the Wons", () => {
+    it("lists the Challenges that became Won in Workspace order", () => {
+      const before = snapshot([
+        challenge("c", 0),
+        challenge("a", 1, { pinned: true }),
+        challenge("b", 2),
+        challenge("old", 3, { status: "won", count: 10 }),
+      ]);
+      const after = snapshot([
+        challenge("c", 0, { status: "won", count: 10 }),
+        challenge("a", 1, { pinned: true, status: "won", count: 10 }),
+        challenge("b", 2, { status: "won", count: 10 }),
+        challenge("old", 3, { status: "won", count: 10 }),
+      ]);
+
+      expect(compareSnapshots(before, after).wons).toEqual(["c", "a", "b"]);
+    });
+
+    it("leaves out an un-win", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "todo", count: 9 }),
+      ]);
+
+      expect(compareSnapshots(before, after).wons).toEqual([]);
+    });
+
+    // Story 94: a Challenge added and Won between two snapshots, as during an outage, is a Won like any other.
+    it("lists a Challenge that was added and Won since the snapshot before, among the others in Workspace order, its chip New", () => {
+      const before = snapshot([
+        challenge("a", 0),
+        challenge("b", 2),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("added", 1, { status: "won", count: 10 }),
+        challenge("b", 2, { status: "won", count: 10 }),
+        challenge("added-open", 3),
+      ]);
+
+      const comparison = compareSnapshots(before, after);
+
+      expect(comparison.wons).toEqual(["a", "added", "b"]);
+      expect(comparison.challenges.find(change => change.id === "added")).toEqual({
+        id: "added",
+        kind: "new",
+        changes: [],
+        chip: { kind: "new" },
+      });
+    });
+  });
+
+  describe("the first completion", () => {
+    it("is reported with the Won of a Challenge that was added and Won meanwhile, so its stamp comes first", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("b", 1),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("added", 2, { status: "won", count: 10 }),
+      ], COMPLETED);
+
+      expect(compareSnapshots(before, after)).toMatchObject({
+        wons: ["added"],
+        firstCompletion: true,
+      });
+    });
+
+    it("is reported when first completed at goes from empty to set", () => {
+      const before = snapshot([
+        challenge("a", 0),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+      ], COMPLETED);
+
+      expect(compareSnapshots(before, after)).toEqual({
+        challenges: [
+          expect.objectContaining({
+            id: "a",
+            chip: { kind: "won" },
+          }),
+        ],
+        wons: ["a"],
+        firstCompletion: true,
+      });
+    });
+
+    it("is not reported for a re-completion, though the win is", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "todo", count: 9 }),
+      ], COMPLETED);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+      ], COMPLETED);
+
+      expect(compareSnapshots(before, after)).toEqual({
+        challenges: [
+          expect.objectContaining({
+            id: "a",
+            chip: { kind: "won" },
+          }),
+        ],
+        wons: ["a"],
+        firstCompletion: false,
+      });
+    });
+  });
+
+  it("catches up after an outage on everything since the last good snapshot before it", () => {
+    let snapshots: PollSnapshots<Snapshot> = {
+      snapshot: snapshot([
+        challenge("a", 0, { count: 3 }),
+        challenge("b", 1),
+        challenge("c", 2),
+      ]),
+      previous: undefined,
+    };
+    // Reconnecting: the Owner counts on a, wins b and deletes c, and no poll sees it.
+    snapshots = snapshotsAfter(snapshots, { kind: "failure" });
+    snapshots = snapshotsAfter(snapshots, { kind: "failure" });
+    snapshots = snapshotsAfter(snapshots, {
+      kind: "answer",
+      at: 0,
+      data: snapshot([
+        challenge("a", 0, { count: 5 }),
+        challenge("b", 1, { status: "won", count: 10 }),
+      ]),
+    });
+
+    expect(compareSnapshots(snapshots.previous!, snapshots.snapshot)).toEqual({
+      challenges: [
+        expect.objectContaining({
+          id: "a",
+          chip: { kind: "count", from: 3, to: 5 },
+        }),
+        expect.objectContaining({
+          id: "b",
+          chip: { kind: "won" },
+        }),
+        expect.objectContaining({ id: "c", kind: "left" }),
+      ],
+      wons: ["b"],
+      firstCompletion: false,
+    });
+  });
+
+  it("returns nothing for a renamed Winnie", () => {
+    const before = snapshot([
+      challenge("a", 0),
+    ]);
+    const after = {
+      ...snapshot([
+        challenge("a", 0),
+      ]),
+      name: "Souls run, again",
+    };
+
+    expect(compareSnapshots(before, after)).toEqual(NOTHING);
+  });
+});
+
+// The Shared View's rows, its live region and its Back live banner each ask about the same two snapshots.
+describe("snapshotComparison", () => {
+  const before = snapshot([
+    challenge("a", 0),
+  ]);
+  const after = snapshot([
+    challenge("a", 0, { count: 1 }),
+  ]);
+
+  it("answers as compareSnapshots does", () => {
+    expect(snapshotComparison(before, after)).toEqual(compareSnapshots(before, after));
+  });
+
+  it("compares a pair of snapshots once, however many ask", () => {
+    expect(snapshotComparison(before, after)).toBe(snapshotComparison(before, after));
+  });
+
+  it("compares again when either snapshot is another one", () => {
+    const later = snapshot([
+      challenge("a", 0, { count: 2 }),
+    ]);
+
+    expect(snapshotComparison(before, later).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 0, to: 2 },
+    });
+    expect(snapshotComparison(after, later).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 1, to: 2 },
+    });
+    expect(snapshotComparison(before, after).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 0, to: 1 },
+    });
+  });
+});

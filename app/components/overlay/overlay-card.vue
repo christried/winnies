@@ -1,0 +1,358 @@
+<script setup lang="ts">
+import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
+import type { PageFill } from "~/utils/overlay-paging";
+import { winnieState } from "#shared/utils/winnie-state";
+import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
+import { travelRows } from "~/utils/row-travel";
+
+// The Overlay's corner card (#447, #184; the handoff's `overlay-card`, frames 18a, 18b and 18i, drawn on
+// OverlayFrame.dc.html's corner, which wins over the reference CSS): 660px wide, bottom-right of the box it sits in (the
+// page's, the size of the browser source) with the 48px safe margin, growing upward. Light only: the page sets the
+// theme, the card reads no Preference. It holds the Winnie's name, the Total Timer, the "{won} / {n} won" pill and the rows of the page on show; with no Challenges, one
+// muted "No Challenges yet" where the rows go (no frame: docs/design-deviations.md). No Owner name, no Winniebert, no
+// controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
+//
+// While the page has no data (`winnie` null) the card holds the skeleton of 18a, with a spinner and "Loading…" in the
+// Total well, the offline chip in its header's `#chip` while the poll is Reconnecting for the first snapshot (spec #432
+// "The poll"), and no live region: the Overlay announces nothing (spec #432). The card is the same element in both, so
+// it enters once.
+//
+// B07: the card enters when it mounts (`m.cardEnter`), from the on-load pose of #169 (`data-pose="card-enter"`, the
+// CSS in main.css), so the server's picture of it never shows at rest first. Under reduced motion the Overlay's surface
+// plays B07's calm fade (`reducedIsCalm`, spec #432).
+//
+// Places kept for the tickets that build on the card: `#chip` beside the pill (the offline chip, #451), `#above` over
+// the card (the Complete banner, #450) and `#over` on top of it (the WON! stamp, #449).
+//
+// Pages (#448, B04): the page hands the card the rows of the page on show, and `turn` counts up when the card is to flip
+// to them. Then the rows on show flip out (`m.pageFlipOut`), the new page's rows take their place and flip in
+// (`m.pageFlipIn`); under reduced motion the two crossfade. A page that changes without a turn (the page count changed)
+// changes in place, as do rows that change while their page stays. The dots below the rows show for more than one page.
+//
+// A Won (#449, B05): `won` names the row under the WON! stamp, which the page puts in `#over`. When it is set the card
+// hops and the row jellies with its fountain (`m.cardHop`, `m.won`'s Overlay variant); the page hands that row in the
+// slot it had while open, and when `won` lets it go the rows travel to their new places (R17). The pill's count rolls
+// when it grows. Under reduced motion nothing hops, jellies or travels.
+//
+// Complete (#450, frames 18e and 18f): `complete` is the resting Complete, which the page sets once the Winnie is
+// Complete and the last stamp has left. Then the card wears the gold keyline that breathes, four sparkles that twinkle
+// and the gloss sweep (C04), and the pill turns Butter with the trophy; the Total Timer shows its trophy by the Winnie's
+// state. The banner is the page's, in `#above`. `entrance` turns true when the page's paging begins the Complete entrance
+// (C03): the card jellies, the banner drops, the keyline rings in, the Total's digits wave, two cannons fire from the
+// card's top corners and confetti rains over the whole source from the surface's particle layer. Under reduced motion
+// the Overlay's calm Complete shows: the banner fades in, the keyline stands, and there are no sparkles, no sweep and no
+// particles.
+
+const props = withDefaults(defineProps<{
+  /** The Winnie, or null while the page has none yet: the skeleton shows */
+  winnie: OverlayCardWinnie | null;
+  /** The rows of the page on show, in Workspace order */
+  rows?: OverlayRowChallenge[];
+  /** How many pages the rows run to */
+  pages?: number;
+  /** The page on show, from 0 */
+  page?: number;
+  /** How many flips to a page the card has played: a new value flips to `rows` */
+  turn?: number;
+  /** How the active dot fills over the page's 10 s; null shows it full */
+  fill?: PageFill | null;
+  /** The id of the Won row under the WON! stamp, or null */
+  won?: string | null;
+  /** The resting Complete: the Winnie is Complete and no stamp is on */
+  complete?: boolean;
+  /** The Complete entrance plays (C03): a new true value plays it */
+  entrance?: boolean;
+}>(), {
+  won: null,
+  complete: false,
+  entrance: false,
+  rows: () => [],
+  pages: 1,
+  page: 0,
+  turn: 0,
+  fill: null,
+});
+
+defineSlots<{
+  /** Beside the won-count pill, or its skeleton block: the offline chip (#451) */
+  chip?: () => unknown;
+  /** Above the card: the Complete banner (#450) */
+  above?: () => unknown;
+  /** Over the card: the WON! stamp (#449) */
+  over?: () => unknown;
+}>();
+
+const vLoop = useLoopDirective();
+const m = useWinniesMotion();
+const card = useTemplateRef<HTMLElement>("card");
+
+/** The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left, top and loop delay. */
+const SPARKLES = [
+  { left: "-24px", top: "-26px", delay: 0 },
+  { left: "620px", top: "-30px", delay: 500 },
+  { left: "-30px", top: "60%", delay: 900 },
+  { left: "630px", top: "72%", delay: 1300 },
+];
+
+/** The skeleton rows' bar widths, the prototype's `skel`. */
+const SKELETON_ROWS = ["46%", "38%", "52%", "30%", "42%"];
+
+const state = computed(() => winnieState(props.winnie ?? { totalAccumulatedSeconds: 0, totalRunningSince: null, challenges: [] }));
+const totalTimer = computed(() => ({
+  accumulatedSeconds: props.winnie?.totalAccumulatedSeconds ?? 0,
+  runningSince: props.winnie?.totalRunningSince ?? null,
+}));
+const won = computed(() => props.winnie?.challenges.filter(c => c.status === "won").length ?? 0);
+const total = computed(() => props.winnie?.challenges.length ?? 0);
+
+onMounted(() => {
+  m.cardEnter(card.value);
+});
+
+/** What the card shows of the pages: the props, held back while the rows on show flip out. */
+const shown = shallowRef({ rows: props.rows, page: props.page, fill: props.fill });
+let flipping = false;
+/**
+ * The rows on show, as the flip finds them.
+ * @returns their elements, in order
+ */
+function rowEls() {
+  return [
+    ...(card.value?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+  ];
+}
+
+watch(() => [
+  props.rows,
+  props.page,
+  props.fill,
+  props.turn,
+] as const, async ([rows, page, fill, turn], [, , , oldTurn]) => {
+  if (turn === oldTurn) {
+    if (!flipping)
+      shown.value = { rows, page, fill };
+    return;
+  }
+  if (flipping)
+    return;
+  flipping = true;
+  await m.pageFlipOut(rowEls());
+  // The props as they stand now: a poll may have answered during the flip.
+  shown.value = { rows: props.rows, page: props.page, fill: props.fill };
+  await nextTick();
+  m.pageFlipIn(rowEls());
+  flipping = false;
+});
+
+// B05 (#449): the stamp lands on a row, and lets it go.
+const wonPill = useTemplateRef<HTMLElement>("wonPill");
+const rowEl = (id: string) => card.value?.querySelector<HTMLElement>(`[data-row="${id}"]`) ?? null;
+
+watch(() => props.won, (id) => {
+  if (!id)
+    return;
+  const row = rowEl(id);
+  m.cardHop(card.value);
+  m.won(row, row?.querySelector<HTMLElement>("[data-face]") ?? null, true);
+}, { flush: "post" });
+
+// A pre-flush watcher, so the rows' places are read before the let-go row has left its slot.
+watch(() => props.won, async (_id, held) => {
+  if (!held || flipping)
+    return;
+  const prev = m.capture(rowEls().map(el => [el.dataset.row!, el]));
+  await nextTick();
+  travelRows(m, prev, rowEls().map(el => [el.dataset.row!, el]), [
+    {
+      id: held,
+      game: "",
+      from: "open",
+      to: "won",
+    },
+  ]);
+});
+
+// C03 (#450; OverlayFrame.dc.html's `celebrate()`): after the render that shows the resting Complete and its banner.
+const frame = useTemplateRef<HTMLElement>("frame");
+const glow = useTemplateRef<HTMLElement>("glow");
+watch(() => props.entrance, (on) => {
+  if (!on)
+    return;
+  const el = card.value;
+  m.jelly("cel", el);
+  m.bannerDrop(frame.value?.querySelector<HTMLElement>("[data-complete-banner]") ?? null);
+  m.ringIn(glow.value);
+  m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
+  m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  m.burst("cel", el, {
+    ox: 0,
+    oy: 0,
+    angle: -2.3,
+    cone: 1.1,
+    spread: 560,
+    size: 30,
+  });
+  m.burst("cel", el, {
+    ox: 1,
+    oy: 0,
+    angle: -0.85,
+    cone: 1.1,
+    spread: 560,
+    size: 30,
+  });
+  m.rain("cel", { k: 1.5, size: 34 });
+  m.cue("overlay.complete", "C03", m.T().D.land * 0.9);
+}, { flush: "post" });
+
+// The pill's count rolls when a Challenge is Won (18d); an un-win and the first data change it in place.
+watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLoaded]) => {
+  if (loaded && wasLoaded && now > before)
+    m.roll(wonPill.value, 1);
+}, { flush: "post" });
+</script>
+
+<template>
+  <div
+    ref="frame"
+    data-overlay-card
+    :data-complete="complete || undefined"
+    class="absolute right-(--overlay-safe) bottom-(--overlay-safe) w-(--overlay-card-w)"
+  >
+    <slot name="above" />
+    <div
+      ref="card"
+      data-pose="card-enter"
+      class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--overlay-card) p-(--overlay-pad) text-text [box-shadow:var(--overlay-shadow)]"
+    >
+      <template v-if="complete">
+        <!-- C04: the gold keyline breathes, four sparkles twinkle (none under reduced motion). -->
+        <span
+          ref="glow"
+          data-complete-glow
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-4 rounded-[60px]"
+        >
+          <span
+            v-loop="'glow'"
+            class="absolute inset-0 rounded-[inherit] [box-shadow:0_0_0_5px_var(--color-highlight-gold),0_0_44px_12px_var(--color-highlight-gold)]"
+          />
+        </span>
+        <span
+          v-for="sparkle in SPARKLES"
+          :key="sparkle.left"
+          v-loop="{ name: 'twinkle', delay: sparkle.delay }"
+          data-sparkle
+          aria-hidden="true"
+          class="pointer-events-none absolute z-2 size-[38px] bg-highlight-gold [clip-path:polygon(50%_0,62%_38%,100%_50%,62%_62%,50%_100%,38%_62%,0_50%,38%_38%)] motion-reduce:hidden reduced:hidden"
+          :style="{ left: sparkle.left, top: sparkle.top }"
+        />
+        <!-- The gloss sweep (A05), off under reduced motion. -->
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] motion-reduce:hidden reduced:hidden"
+        >
+          <span
+            v-loop="{ name: 'shimmer', delay: 3000 }"
+            class="absolute -top-[10%] -bottom-[10%] left-0 w-[18%]"
+            style="background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-150%) skewX(-18deg)"
+          />
+        </span>
+      </template>
+      <template v-if="!winnie">
+        <div class="flex h-10 items-center gap-3.5 pr-1 pl-2">
+          <WinnieSkeletonBlock aria-hidden="true" class="h-[26px] w-[300px] rounded-[13px]" />
+          <span class="flex-1" />
+          <slot name="chip" />
+          <WinnieSkeletonBlock aria-hidden="true" class="h-[42px] w-[150px] rounded-[21px]" />
+        </div>
+        <div
+          class="flex h-(--timer-overlay-h) items-center justify-center gap-4 rounded-[48px] bg-surface-sunken font-display text-[36px]/[1.4] [font-weight:var(--font-weight-display)] shadow-well"
+        >
+          <UiIcon
+            v-loop="'spin'"
+            name="progress_activity"
+            style="font-size: 44px"
+          />Loading…
+        </div>
+        <div
+          aria-hidden="true"
+          class="flex flex-col gap-2.5"
+        >
+          <div
+            v-for="width in SKELETON_ROWS"
+            :key="width"
+            class="box-border flex h-(--overlay-row-h) items-center gap-3.5 rounded-[33px] bg-surface-raised pr-[18px] pl-[9px] [box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)]"
+          >
+            <WinnieSkeletonBlock class="size-12 flex-none rounded-round" />
+            <WinnieSkeletonBlock
+              class="h-6 rounded-xl"
+              :style="{ width }"
+            />
+            <span class="flex-1" />
+            <WinnieSkeletonBlock class="h-[26px] w-[104px] rounded-[13px]" />
+          </div>
+        </div>
+      </template>
+
+      <template v-else>
+        <div class="flex items-center gap-3.5 pr-1 pl-2">
+          <h1 class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere">
+            {{ winnie.name }}
+          </h1>
+          <slot name="chip" />
+          <span
+            data-won-pill
+            class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent"
+            :class="complete
+              ? 'bg-complete [box-shadow:0_4px_0_-1px_var(--color-complete-lip)]'
+              : 'bg-won [box-shadow:0_4px_0_-1px_var(--color-won-lip)]'"
+          >
+            <UiIcon
+              :name="complete ? 'emoji_events' : 'check_circle'"
+              fill
+              style="font-size: 28px"
+            /><span
+              ref="wonPill"
+              class="inline-block"
+            >{{ wonCountText(won, total) }}</span>
+          </span>
+        </div>
+
+        <UiTotalTimer
+          variant="overlay"
+          :timer="totalTimer"
+          :state="overlayTimerState(state)"
+        />
+
+        <div
+          v-if="shown.rows.length"
+          role="list"
+          aria-label="Challenges"
+          class="flex flex-col gap-2.5 [perspective:900px]"
+        >
+          <OverlayRow
+            v-for="row in shown.rows"
+            :key="row.id"
+            :challenge="row"
+            :winnie-state="state"
+          />
+        </div>
+        <p
+          v-else
+          data-empty
+          class="flex h-(--overlay-row-h) items-center justify-center font-display text-[22px] [font-weight:var(--font-weight-display)] text-text-muted"
+        >
+          No Challenges yet
+        </p>
+
+        <OverlayPageDots
+          v-if="pages > 1"
+          :pages="pages"
+          :page="Math.min(shown.page, pages - 1)"
+          :fill="shown.fill"
+        />
+      </template>
+    </div>
+    <slot name="over" />
+  </div>
+</template>

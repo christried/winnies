@@ -45,6 +45,13 @@ export interface MotionCfg {
   reduced: boolean;
   dialect: MotionDialect;
   calm?: boolean;
+  /**
+   * Reduced motion plays a recipe's calm variant instead of nothing, where the recipe has one (the Overlay, spec #432:
+   * "Reduced motion uses the calm variants"): the pages' crossfade and the dot's fill (B04), the stamp's fade (B05), and
+   * the fade of the card's entrance (B07) and of the Complete banner (C03). CODING_STANDARDS § Motion names the
+   * exception.
+   */
+  reducedIsCalm?: boolean;
   /** The clock's current tick interval in milliseconds. */
   interval: number;
 }
@@ -252,6 +259,8 @@ export interface WinniesMotion {
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
+  /** B04's active dot: its fill layer from `from` (0 to 1) to full over `ms`; `ms` 0 plays nothing (#448). */
+  dotFill: (el: MaybeEl, from: number, ms: number) => Animation | null;
   cardEnter: (el: MaybeEl) => Animation | null;
   stampIn: (el: MaybeEl) => Animation | null;
   stampOut: (el: MaybeEl) => Promise<unknown>;

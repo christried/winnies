@@ -1,0 +1,77 @@
+// What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
+// snapshot carries them, `/api/share/:slug`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
+import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
+import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
+import { COMPLETE_WINNIE, LONG_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+
+/**
+ * A Challenge as the snapshot carries it.
+ * @param c the run's fixture
+ * @returns its shared fields
+ */
+export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
+  return {
+    id: c.id,
+    game: c.game,
+    spec: c.spec,
+    status: c.status,
+    pinned: c.pinned,
+    position: c.position,
+    target: c.target,
+    count: c.count,
+    accumulatedSeconds: c.accumulatedSeconds,
+    runningSince: c.runningSince,
+  };
+}
+
+/**
+ * A Winnie as the snapshot carries it.
+ * @param w the run's fixture
+ * @returns its shared fields
+ */
+export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
+  return {
+    name: w.name,
+    totalAccumulatedSeconds: w.totalAccumulatedSeconds,
+    totalRunningSince: w.totalRunningSince,
+    firstCompletedAt: w.firstCompletedAt,
+    createdAt: w.createdAt,
+    challenges: w.challenges.map(sharedChallenge),
+  };
+}
+
+/** Frame 17b's Winnie: the handoff's "Kitty vs. the world", running, 3 / 8 Won, Elden Ring Pinned and running. */
+export const SHARED_SAMPLE = sharedWinnie(SAMPLE_WINNIE);
+/** The sample Winnie paused. */
+export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
+/** The sample Winnie Complete. */
+export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
+/** Frame 17h's Winnie: made the same day as the sample, never started, with no Challenges. */
+export const SHARED_EMPTY: SharedWinnie = {
+  ...SHARED_SAMPLE,
+  name: "Speedrun Saturday",
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  challenges: [],
+};
+/** The sample Winnie with a 30-character name and two Challenges of 80-character games and Win Conditions. */
+export const SHARED_LONG = sharedWinnie(LONG_WINNIE);
+
+/**
+ * The next snapshot of a Winnie, with one Challenge changed.
+ * @param w the snapshot before
+ * @param game the game of the Challenge that changed
+ * @param fields what changed on it
+ * @returns the new snapshot
+ */
+export function changed(w: SharedWinnie, game: string, fields: Partial<SharedChallenge>): SharedWinnie {
+  return {
+    ...w,
+    challenges: w.challenges.map(c => c.game === game
+      ? {
+          ...c,
+          ...fields,
+        }
+      : c),
+  };
+}

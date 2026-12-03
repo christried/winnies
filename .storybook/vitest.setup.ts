@@ -8,6 +8,8 @@ import { isShot, screenshotName } from "./visual-variants";
 
 const WIDTH = 1440;
 const MIN_HEIGHT = 900;
+/** The Overlay's browser source (#184): a story that picks the viewport `source` is rendered and shot at its size. */
+const SOURCE = { width: 1920, height: 1080 };
 
 // Playwright hides the caret for a shot with this rule, put in for the shot and taken out after it. A rule that comes
 // and goes changes every field's caret colour twice, and the browser paints each field again on top of the picture it
@@ -31,6 +33,10 @@ setProjectAnnotations([
             name: "Desktop",
             styles: { width: `${WIDTH}px`, height: `${MIN_HEIGHT}px` },
           },
+          source: {
+            name: "Browser source",
+            styles: { width: `${SOURCE.width}px`, height: `${SOURCE.height}px` },
+          },
         },
         defaultViewport: "desktop",
       },
@@ -51,7 +57,10 @@ beforeEach(async () => {
 
 // After the story's render and its axe run (a violation fails the test before this point is reached).
 afterEach(async (ctx) => {
-  const { story } = ctx as unknown as { story: { id: string } };
+  const { story } = ctx as unknown as { story: { id: string; globals?: { viewport?: { value?: string } } } };
+  const width = story.globals?.viewport?.value === "source"
+    ? SOURCE.width
+    : WIDTH;
   if (!isShot(import.meta.env.WINNIES_VISUAL_VARIANT, story.id)) {
     return;
   }
@@ -61,7 +70,7 @@ afterEach(async (ctx) => {
   document.head.append(noCaret);
   try {
     // The tester iframe clips what lies below the viewport, so the viewport is as tall as the story.
-    await page.viewport(WIDTH, Math.max(MIN_HEIGHT, document.documentElement.scrollHeight));
+    await page.viewport(width, Math.max(MIN_HEIGHT, document.documentElement.scrollHeight));
     // The whole page is painted once more, at its final height and with the caret rule in: a layer of its own and back
     // makes the browser raster all of it anew, and the focus stays where the story left it.
     document.documentElement.style.willChange = "opacity";

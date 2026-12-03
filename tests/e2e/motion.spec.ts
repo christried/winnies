@@ -6,7 +6,8 @@ import { openingTag } from "./support/served-html";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
 // The Reduce motion preference (#262, #391): the account's value, or signed out the cookie, decides `data-motion` on <html>,
-// and the server writes it, so the first paint is already still. What each page shows is read two ways: the
+// and the server writes it, so the first paint is already still. The Overlay is the exception: it follows the device's
+// setting only and never carries the attribute (spec #432, #447). What each page shows is read two ways: the
 // served HTML's <html> tag (server rendering, not hydration) and the hydrated document. `--dur-base` is the
 // token file's one duration that is 240ms normally and 0ms under `[data-motion="reduce"]`; Playwright's
 // default has no OS reduced-motion setting, so the 240ms of the "off" cases proves the measurement is not vacuous.
@@ -59,13 +60,13 @@ function expectNotReduced(surface: MotionOnPage) {
   expect(surface.duration).toBe("0.24s");
 }
 
-test("the account's preference on: a fresh browser gets it on the Workspace, the Shared View and the Overlay", async ({ ownerPage }) => {
+test("the account's preference on: a fresh browser gets it on the Workspace and the Shared View, not on the Overlay", async ({ ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
   await saveToAccount(ownerPage, { reduceMotion: true });
 
   expectReduced(await motionOn(ownerPage, "/"));
   expectReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}`));
-  expectReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}/overlay`));
+  expectNotReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}/overlay`));
 });
 
 test("the preference off and no cookie: no attribute on the Workspace, the Shared View and the Overlay", async ({ page, ownerPage }) => {
@@ -76,12 +77,12 @@ test("the preference off and no cookie: no attribute on the Workspace, the Share
   expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}/overlay`));
 });
 
-test("the cookie alone, signed out, reduces the Shared View and the Overlay", async ({ page, ownerPage, baseURL }) => {
+test("the cookie alone, signed out, reduces the Shared View and not the Overlay", async ({ page, ownerPage, baseURL }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
   await setMotionCookie(page, "true", baseURL);
 
   expectReduced(await motionOn(page, `/shared/${winnie.shareSlug}`));
-  expectReduced(await motionOn(page, `/shared/${winnie.shareSlug}/overlay`));
+  expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}/overlay`));
 });
 
 test("a cookie nobody can read is ignored: signed out it is off, signed in it follows the account", async ({ page, ownerPage, baseURL }) => {

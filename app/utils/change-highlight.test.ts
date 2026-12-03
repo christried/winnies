@@ -1,0 +1,172 @@
+import type { Snapshot, SnapshotChallenge } from "./snapshot-comparison";
+import { describe, expect, it } from "vitest";
+import { rowHighlights } from "./change-highlight";
+import { compareSnapshots } from "./snapshot-comparison";
+
+const RUNNING = "2026-03-01T12:00:00.000Z";
+
+/**
+ * A Challenge of a share payload: Open, never started, with a Counter at 87 of 120.
+ * @param id what the comparison knows it by across snapshots
+ * @param position its stored position
+ * @param fields what differs from that
+ * @returns the Challenge as the payload carries it
+ */
+function challenge(id: string, position: number, fields: Partial<SnapshotChallenge> = {}): SnapshotChallenge {
+  return {
+    id,
+    game: `Game ${id}`,
+    spec: "All stars",
+    status: "todo",
+    pinned: false,
+    position,
+    target: 120,
+    count: 87,
+    accumulatedSeconds: 0,
+    runningSince: null,
+    ...fields,
+  };
+}
+
+/**
+ * The highlights between two lists of Challenges of one Winnie.
+ * @param before the Challenges before
+ * @param after the Challenges now
+ * @returns the highlighted rows
+ */
+function highlights(before: SnapshotChallenge[], after: SnapshotChallenge[]) {
+  const winnie = (challenges: SnapshotChallenge[]): Snapshot => ({ name: "Souls run", firstCompletedAt: null, challenges });
+  return rowHighlights(compareSnapshots(winnie(before), winnie(after)));
+}
+
+describe("rowHighlights", () => {
+  it("highlights a Counter step with its old and new count", () => {
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { count: 88 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "87 → 88" },
+      ]);
+  });
+
+  it("says Won for a Challenge that became Won, also when its count stepped to its Target", () => {
+    expect(highlights([
+      challenge("a", 0, { runningSince: RUNNING }),
+    ], [
+      challenge("a", 0, { status: "won", count: 120, accumulatedSeconds: 60 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Won" },
+      ]);
+  });
+
+  it("says Open for a Challenge that is no longer Won", () => {
+    expect(highlights([
+      challenge("a", 0, { status: "won", count: 120 }),
+    ], [
+      challenge("a", 0, { count: 119 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Open" },
+      ]);
+  });
+
+  it("says Started for a Challenge Timer that started and Paused for one that stopped", () => {
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { runningSince: RUNNING }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Started" },
+      ]);
+    expect(highlights([
+      challenge("a", 0, { runningSince: RUNNING }),
+    ], [
+      challenge("a", 0, { accumulatedSeconds: 60 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Paused" },
+      ]);
+  });
+
+  it("shows only the count's chip on a row whose count changed and that paused", () => {
+    expect(highlights(
+      [
+        challenge("a", 0, { runningSince: RUNNING }),
+      ],
+      [
+        challenge("a", 0, { count: 90, accumulatedSeconds: 60 }),
+      ],
+    )).toEqual([
+      { id: "a", chip: "87 → 90" },
+    ]);
+  });
+
+  it("rings an edit of the game, the Win Condition or the Target with no chip", () => {
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { game: "Super Mario 64" }),
+    ]))
+      .toEqual([
+        { id: "a", chip: null },
+      ]);
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { spec: "120 stars" }),
+    ]))
+      .toEqual([
+        { id: "a", chip: null },
+      ]);
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { target: 70 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: null },
+      ]);
+  });
+
+  it("says New for a new Challenge", () => {
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0),
+      challenge("b", 1),
+    ]))
+      .toEqual([
+        { id: "b", chip: "New" },
+      ]);
+  });
+
+  it("highlights nothing for a deleted Challenge, a reorder, a pin or an unchanged snapshot", () => {
+    expect(highlights([
+      challenge("a", 0),
+      challenge("b", 1),
+    ], [
+      challenge("b", 1),
+    ])).toEqual([]);
+    expect(highlights([
+      challenge("a", 0),
+      challenge("b", 1),
+    ], [
+      challenge("a", 1),
+      challenge("b", 0),
+    ])).toEqual([]);
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0, { pinned: true }),
+    ])).toEqual([]);
+    expect(highlights([
+      challenge("a", 0),
+    ], [
+      challenge("a", 0),
+    ])).toEqual([]);
+  });
+});

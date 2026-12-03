@@ -23,11 +23,13 @@ export const WINNIES_SURFACE_KEY: InjectionKey<WinniesSurface> = Symbol("winnies
  * @param options the surface
  * @param options.root the layout's root element, from `useTemplateRef`; it must sit inside `<body>`
  * @param options.interval the surface clock's tick interval; 1000 ms until the clock passes its own (#303)
+ * @param options.reducedIsCalm reduced motion plays the calm variants instead of nothing (the Overlay, spec #432)
  * @returns the instance, for the layout's own use
  */
 export function provideWinniesMotion(options: {
   root: Readonly<Ref<HTMLElement | null>>;
   interval?: () => number;
+  reducedIsCalm?: boolean;
 }): WinniesMotion {
   const layer = shallowRef<HTMLElement | null>(null);
   const { m, start, dispose } = createSurfaceMotion({
@@ -36,6 +38,7 @@ export function provideWinniesMotion(options: {
     // Read when an animation is asked for: the page sets its dialect after the layout is set up.
     dialect: (): MotionDialect => bodyDialect(),
     interval: options.interval,
+    reducedIsCalm: options.reducedIsCalm,
   });
   provide(WINNIES_SURFACE_KEY, { m, layer });
   // `onMounted` does not run on the server, so `watch()` never reaches `matchMedia` there.

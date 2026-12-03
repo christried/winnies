@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
@@ -8,7 +9,8 @@ import { expectAnswered } from "./support/rows";
 // action stays reachable, and no control works on hover alone. The phone is a touch device that cannot hover, and each
 // action is tapped, never clicked: a tap moves no mouse over anything first. No phone layout beyond that is asked for.
 // The run's screens (spec #406, #430) hold the same floor: an empty Winnie, one mid-way, the edit card, a full Winnie, a
-// Complete one, long content and the Delete Challenge modal; every row's grip shows without a hover.
+// Complete one, long content and the Delete Challenge modal; every row's grip shows without a hover. The Shared View
+// (spec #432, #446) holds it in each of its states; the Overlay has no floor.
 
 const WIDTH = 390;
 const PHONE = {
@@ -80,9 +82,13 @@ async function expectReachable(control: Locator) {
   await expect(control).toBeInViewport({ ratio: 0.98 });
   await expectInsideWidth(control);
   const hidden = await control.evaluate((element) => {
+    // `pointer-events` is inherited, and a child may take it back (the Shared View's banner floats in a wrapper that
+    // lets taps through): the control's own value is the one that counts.
+    if (getComputedStyle(element).pointerEvents === "none")
+      return `${element.tagName.toLowerCase()}.${element.className}`;
     for (let node: Element | null = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (Number(style.opacity) === 0 || style.visibility === "hidden" || style.pointerEvents === "none")
+      if (Number(style.opacity) === 0 || style.visibility === "hidden")
         return `${node.tagName.toLowerCase()}.${node.className}`;
     }
     return null;
@@ -537,4 +543,184 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectReachable(phone.getByRole("button", { name: "Try again" }));
   await expectReachable(phone.getByRole("main").getByRole("link", { name: "Report an issue" }));
   await expectReachable(navOf(phone).getByRole("button", { name: "Account, Test Owner" }));
+});
+
+// The Shared View's floor (#446, spec #432): a signed-out Viewer on the phone. Each state of the page never scrolls
+// sideways, Copy link, the theme popover with its switch, Retry now and Make your own Winnie are reached and work by a
+// tap, and nothing on the page needs a hover: no control hides until hovered and no text waits in a tooltip.
+
+/**
+ * Checks that no information on the Shared View waits for a hover: no tooltip and no `title` text anywhere on the page.
+ * @param page the Viewer's phone
+ */
+async function expectNothingOnHover(page: Page) {
+  await expect(page.locator("[title]:not(title)")).toHaveCount(0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+}
+
+const sharedHeader = (page: Page) => page.getByRole("banner");
+
+/**
+ * Seeds a Winnie as the Owner and opens its Shared View on the Viewer's phone, checking the floor of what loaded.
+ * @param visitor the Viewer's phone
+ * @param slug the Share Link's slug
+ */
+async function visitShared(visitor: Page, slug: string) {
+  await visit(visitor, `/shared/${slug}`);
+  await expect(sharedHeader(visitor)).toBeVisible();
+  await expectNoSidewaysScroll(visitor);
+  await expectNothingOnHover(visitor);
+}
+
+test("the Shared View mid-run: the header's Copy link and theme popover, by a tap", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitShared(visitor, winnie.shareSlug);
+  await expect(visitor.getByRole("listitem")).toHaveCount(4);
+  await expect(visitor.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+  // The freshness line wraps where it would be cut: its sentence is not lost on a phone.
+  const cut = await visitor.locator("[data-freshness] span:not(:has(*))").evaluateAll(spans => spans
+    .filter(span => span.textContent.trim() && span.scrollWidth > span.clientWidth)
+    .map(span => span.textContent));
+  expect(cut, "cut in the freshness line").toEqual([]);
+
+  const origin = new URL(visitor.url()).origin;
+  await visitor.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expect(sharedHeader(visitor).getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
+  await expectNoSidewaysScroll(visitor);
+
+  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  const theme = visitor.getByRole("group", { name: "Theme" });
+  await expectInsideWidth(theme);
+  await expectNoSidewaysScroll(visitor);
+  for (const label of ["Light", "Dark", "Match system"])
+    await expectReachable(theme.getByRole("radio", { name: label }));
+  const motion = theme.getByRole("switch", { name: "Reduce motion" });
+  await tap(motion);
+  await expect(motion).toBeChecked();
+  await tap(theme.getByRole("radio", { name: "Dark" }));
+  await expect(sharedHeader(visitor).getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await visitor.keyboard.press("Escape");
+  await expect(theme).toBeHidden();
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View when the clipboard refuses: the link's field fits beside Copy link", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visitShared(visitor, winnie.shareSlug);
+
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  const field = visitor.locator("[data-share-link]");
+  await expectInsideWidth(field);
+  await expectInsideWidth(visitor.getByRole("alert"));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View of an empty Winnie", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, { name: NAME });
+  await visitShared(visitor, winnie.shareSlug);
+  await expectInsideWidth(visitor.getByRole("heading", { name: "Nothing to watch yet" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+});
+
+test("the Shared View with long content: the rows wrap inside the phone", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: LONG_NAME,
+    challenges: [
+      { game: LONG_GAME, spec: LONG_SPEC, target: 9999 },
+      { game: "Celeste" },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}/counter`, { op: "set", count: 9998 });
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { pinned: true });
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action: "start" });
+  await visitShared(visitor, winnie.shareSlug);
+  await expect(visitor.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+  const row = visitor.getByRole("listitem").filter({ hasText: "Pinned" });
+  await expectInsideWidth(row.getByText("9998 / 9999"));
+  await expectInsideWidth(row.getByRole("timer"));
+});
+
+test("the Shared View of a Complete Winnie", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+      { game: "Boss Rush", target: 3 },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  // A Total Timer stopped within its first second keeps no time and reads as Not started: let it count one.
+  await ownerPage.waitForTimeout(1500);
+  for (const id of winnie.challengeIds)
+    await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
+  await visitShared(visitor, winnie.shareSlug);
+
+  const card = visitor.getByRole("region", { name: "Winnie Complete" });
+  await expectInsideWidth(card);
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+});
+
+test("the Shared View while Reconnecting: the banner fits and Retry now works by a tap", async ({ visitor, ownerPage }) => {
+  test.setTimeout(60_000);
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitor.emulateMedia({ reducedMotion: "reduce" });
+  await visitShared(visitor, winnie.shareSlug);
+
+  const poll = `**/api/share/${winnie.shareSlug}`;
+  await visitor.route(poll, route => route.abort());
+  const banner = visitor.locator("[data-reconnect-banner]");
+  // A first failure is retried after 2 s, and each failure may take the poll's 5 s timeout; plus the first poll's 5 s.
+  await expect(banner).toContainText("Reconnecting…", { timeout: 20_000 });
+  await expectInsideWidth(banner);
+  await expectNoSidewaysScroll(visitor);
+  // The banner leaves the header's actions uncovered: a tap reaches them.
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expect(visitor.getByRole("group", { name: "Theme" })).toBeVisible();
+  await visitor.keyboard.press("Escape");
+
+  await visitor.unroute(poll);
+  await tap(banner.getByRole("button", { name: "Retry now" }));
+  await expect(banner).toContainText("Back live");
+  await expectInsideWidth(banner);
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visitor }) => {
+  await visitShared(visitor, randomUUID());
+  const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  await expectInsideWidth(gone);
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await tap(gone.getByRole("link", { name: "Make your own Winnie" }));
+  await expect(visitor).toHaveURL("/");
+});
+
+test("the Shared View while Loading: the skeleton fits", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visit(visitor, "/");
+  await visitor.route(`**/api/share/${winnie.shareSlug}`, async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  // A navigation in the browser loads the data there, where the server's render does not wait for it.
+  await visitor.evaluate(async (to) => {
+    await (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(to);
+  }, `/shared/${winnie.shareSlug}`);
+
+  const busy = visitor.getByRole("region", { name: "Loading this Winnie" });
+  await expectInsideWidth(busy);
+  await expectNoSidewaysScroll(visitor);
+  await expectNothingOnHover(visitor);
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
 });
