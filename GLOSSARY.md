@@ -101,6 +101,14 @@ _Avoid_: not found, deleted page, 404
 **Landing**:
 What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace. Planned (#124).
 
+**Changelog**:
+The public page at `/changelog` that lists each release, newest first, and what comes next.
+_Avoid_: release notes page, news
+
+**Preview Card**:
+The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live.
+_Avoid_: OG image, thumbnail, embed
+
 **Dialect**:
 The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none.
 _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
