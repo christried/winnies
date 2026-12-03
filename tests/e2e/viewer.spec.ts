@@ -72,7 +72,7 @@ test("the Shared View shows a change the Owner makes within the polling cadence,
 
   await expect(afterChange).toBeVisible({ timeout: POLL_WAIT_MS });
   expect(navigations).toBe(0);
-  await expect(page.getByText("Win-challenge complete")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Winnie Complete" })).toHaveCount(0);
 });
 
 test("a deleted Winnie's Share Link shows the gone state", async ({ page, ownerPage }) => {
