@@ -506,6 +506,14 @@ export const Frame17eReconnecting: Story = {
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     await parkPointer();
     holdStill(canvasElement);
+    // B02's muted look is held by its finished animation (`m.mute`, fill forwards), and a picture of it was not the
+    // same from run to run: a few pixels on the rounded corners inside `<main>` differed. For the picture the same
+    // filter and opacity stand as the element's own style, as they do under reduced motion.
+    await settled();
+    for (const mute of canvas.getByRole("main").getAnimations()) {
+      mute.commitStyles();
+      mute.cancel();
+    }
     await finish(canvasElement);
   },
 };
