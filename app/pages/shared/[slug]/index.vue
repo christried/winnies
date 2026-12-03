@@ -43,6 +43,11 @@ const { connection, lastGoodAt, catchingUp, previous } = useSharedPoll(route.par
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
+/** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
+function onCopyRefused() {
+  useToast().error(clipboardBlockedMessage(browserPlatform()));
+}
+
 // A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and the one that shows first completed
 // at go from empty to set plays C05 (#182). The first load has no snapshot before it, so a load or a reload of a
 // Complete Winnie shows only the resting state. After the render, so the Complete card is there to unfurl.
@@ -96,18 +101,18 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     v-else-if="winnie"
     ref="view"
     :winnie="winnie"
+    :share-url="shareUrl"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
     :reduce-motion="reduceMotion"
     :device-reduces-motion="deviceReducesMotion"
     @theme="setTheme"
     @motion="setReduceMotion"
+    @copy-refused="onCopyRefused"
   >
-    <!-- The freshness bar of frames 17b and 17d; today's Copy link in it until its ticket (#442). -->
+    <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
     <template #footer>
-      <SharedFreshnessLine :look="freshness">
-        <SharedCopyLink :url="shareUrl" class="min-w-0 flex-1" />
-      </SharedFreshnessLine>
+      <SharedFreshnessLine :look="freshness" />
     </template>
   </SharedView>
 </template>

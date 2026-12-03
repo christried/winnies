@@ -3,7 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import LiveRegion from "../../app/components/live-region.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -59,22 +59,6 @@ async function openShare(canvasElement: HTMLElement) {
   const dialog = await within(canvasElement).findByRole("dialog", { name: "Share this Winnie" });
   await settled();
   return dialog;
-}
-
-/**
- * Puts a clipboard in place of the browser's for the time of `run`, and the browser's back after.
- *
- * @param clipboard the stand-in, or `undefined` for a browser that has none
- * @param run what happens meanwhile
- */
-async function withClipboard(clipboard: unknown, run: () => Promise<void>) {
-  Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
-  try {
-    await run();
-  }
-  finally {
-    delete (navigator as { clipboard?: unknown }).clipboard;
-  }
 }
 
 export const Open: Story = {
