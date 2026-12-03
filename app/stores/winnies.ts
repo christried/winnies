@@ -36,9 +36,8 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   const loadState = ref<WinniesLoadState>("unloaded");
 
-  // Inline-rename editor state
+  // Whether the summary's rename is open: the name's click and the menu's Rename both open it.
   const renaming = ref(false);
-  const renameDraft = ref("");
 
   const challenges = computed(() => sortChallenges(currentWinnie.value?.challenges ?? []));
 
@@ -47,11 +46,6 @@ export const useWinnieStore = defineStore("winnies", () => {
   const totalCount = computed(() => challenges.value.length);
   const wonCount = computed(() => challenges.value.filter(c => c.status === "won").length);
   const runningCount = computed(() => challenges.value.filter(c => c.runningSince !== null).length);
-
-  const percentComplete = computed(() =>
-    totalCount.value === 0
-      ? 0
-      : Math.round((wonCount.value / totalCount.value) * 100));
 
   const isComplete = computed(() => isWinnieComplete(challenges.value));
 
@@ -151,13 +145,12 @@ export const useWinnieStore = defineStore("winnies", () => {
       Object.assign(currentWinnie.value, updatedWinnie);
   }
 
-  /** Signals to open the inline name editor */
+  /** Opens the summary's rename. */
   function startRename() {
-    renameDraft.value = currentWinnie.value?.name ?? "";
     renaming.value = true;
   }
 
-  /** Signals to close the inline name editor */
+  /** Closes the summary's rename. */
   function stopRename() {
     renaming.value = false;
   }
@@ -446,7 +439,6 @@ export const useWinnieStore = defineStore("winnies", () => {
     pending,
     loadState,
     renaming,
-    renameDraft,
     init,
     addWinnie,
     selectWinnie,
@@ -465,7 +457,6 @@ export const useWinnieStore = defineStore("winnies", () => {
     totalCount,
     wonCount,
     runningCount,
-    percentComplete,
     isComplete,
     firstCompletions,
     editingChallengeId,

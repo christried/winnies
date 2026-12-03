@@ -171,16 +171,6 @@ export default withNuxt(
     },
   },
   {
-    // A known exception until R3: the rename
-    // button of the Winnie card's name looks like a heading, so UiButton does not fit. It goes with R3's row: delete this
-    // block with the button. The file keeps the <input> restriction.
-    name: "bare-controls-winnie-card-name",
-    files: ["app/components/winnie/winnie-card-name.vue"],
-    rules: {
-      "vue/no-restricted-html-elements": ["error", bareInput],
-    },
-  },
-  {
     // A known exception until R3: the Counter pill's input goes with the swap of counter-pill.vue for UiCounter. Delete this
     // block with the input. The file keeps the <button> restriction.
     name: "bare-controls-counter-pill",

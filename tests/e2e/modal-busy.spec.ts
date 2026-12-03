@@ -33,7 +33,7 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
   });
 
   await visit(ownerPage, "/");
-  const winnie = ownerPage.getByRole("button", { name: NAME, exact: true });
+  const winnie = ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true });
   await expect(winnie).toBeVisible();
 
   await ownerPage.getByRole("button", { name: "More actions" }).click();
@@ -124,5 +124,5 @@ test("a Winnie being created locks the field and ignores Esc, a scrim click and 
 
   release();
   await expect(dialog).toBeHidden();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
 });

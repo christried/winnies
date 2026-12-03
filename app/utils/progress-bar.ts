@@ -24,3 +24,16 @@ export function progressPercent(won: number, total: number): number {
     return 0;
   return Math.round(clampedWon(won, total) / total * 100);
 }
+
+/**
+ * The summary's progress line beside the bar (#412, 06-copy.md A10): the won count, the total and the percent of
+ * `progressPercent`, so the line and the bar never disagree.
+ * @param won the won Challenges
+ * @param total all Challenges
+ * @returns "3 / 8 won · 38%", or "No Challenges yet" for a Winnie without any
+ */
+export function progressLine(won: number, total: number): string {
+  if (!(total > 0))
+    return "No Challenges yet";
+  return `${won} / ${total} won · ${progressPercent(won, total)}%`;
+}

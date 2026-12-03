@@ -1,0 +1,20 @@
+import type { WinnieState } from "../../shared/utils/mood";
+
+// What the Workspace's one polite live region says about the Winnie (spec #406 § Announcements). The wording is the
+// maintainer's (#412): the Winnie's name is not in it.
+
+/**
+ * The sentence for a change of the Winnie state that starts or pauses the Winnie.
+ * @param from the Winnie state before
+ * @param to the Winnie state after
+ * @returns "Winnie started." when it starts running, "Winnie paused." when a Running Winnie stops without completing
+ * (Paused, or Not started when it ran for less than a second), else null: Complete and the Pause an un-win of a
+ * Complete Winnie leaves are not a start or a pause
+ */
+export function winnieTimerSentence(from: WinnieState, to: WinnieState): string | null {
+  if (to === "running" && (from === "not-started" || from === "paused"))
+    return "Winnie started.";
+  if (from === "running" && (to === "paused" || to === "not-started"))
+    return "Winnie paused.";
+  return null;
+}
