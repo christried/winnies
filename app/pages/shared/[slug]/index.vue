@@ -33,19 +33,10 @@ useRefreshOnReturn();
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
-// Today's three still icons until this surface gets the Winnie state's (#176, #444); the ring does not tick here.
-useFavicon(() => ({
-  state: isComplete.value
-    ? "complete"
-    : winnie.value?.totalRunningSince != null
-      ? "running"
-      : "not-started",
-  seconds: null,
-}));
-
 // Poll the same endpoint the initial load used.
 const { connection, lastGoodAt } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
+useSharedTab(() => shared.value?.winnie, () => gone.value);
 
 // Today's freshness text, until the freshness line's ticket (#437).
 const freshness = computed(() => {

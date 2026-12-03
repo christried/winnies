@@ -1,0 +1,157 @@
+import type { ChallengeStatus } from "#shared/constants";
+import { sortChallenges } from "#shared/utils/sort-challenge";
+
+// The comparison of two snapshots of a Share Link (#434, spec #432 "The snapshot comparison"): one pure function the
+// Shared View and the Overlay both read, so both see the same changes, Wons and first completion.
+
+/** A Challenge as the share payload carries it. */
+export interface SnapshotChallenge {
+  id: string;
+  game: string;
+  /** The Win Condition. */
+  spec: string;
+  status: ChallengeStatus;
+  pinned: boolean;
+  position: number;
+  target: number;
+  count: number;
+  accumulatedSeconds: number;
+  runningSince: string | Date | null;
+}
+
+/** The Winnie of one share payload. */
+export interface Snapshot {
+  name: string;
+  firstCompletedAt: string | Date | null;
+  challenges: SnapshotChallenge[];
+}
+
+/**
+ * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Win Condition
+ * or the Target: it gets the highlight and no chip.
+ */
+export type SnapshotChange
+  = | { kind: "won" }
+    | { kind: "open" }
+    | { kind: "count"; from: number; to: number }
+    | { kind: "started" }
+    | { kind: "paused" }
+    | { kind: "edited" };
+
+/** The Shared View's chip on a changed row: the most important of its changes, or New for a new Challenge. */
+export type SnapshotChip = Exclude<SnapshotChange, { kind: "edited" }> | { kind: "new" };
+
+/** What happened to one Challenge between two snapshots. */
+export type ChallengeChange
+  /** In both snapshots, changed: `changes` in chip order, `chip` null when only `edited` is among them. */
+  = | { id: string; kind: "changed"; changes: SnapshotChange[]; chip: SnapshotChip | null }
+  /** Not in the snapshot before. */
+    | { id: string; kind: "new"; changes: []; chip: { kind: "new" } }
+  /** Deleted: not in the snapshot now. */
+    | { id: string; kind: "left"; changes: []; chip: null };
+
+/** What changed between two snapshots. Two equal snapshots give empty lists and no first completion. */
+export interface SnapshotComparison {
+  /** The new and changed Challenges in Workspace order, then the ones that left in their old order. */
+  challenges: ChallengeChange[];
+  /** The ids of the Challenges that became Won, in Workspace order. */
+  wons: string[];
+  /** Whether *first completed at* went from empty to set: the Winnie is Complete for the first time. */
+  firstCompletion: boolean;
+}
+
+/**
+ * Whether a Challenge Timer runs in a snapshot.
+ * @param challenge a Challenge of the snapshot
+ * @returns true while its timer runs
+ */
+function runs(challenge: SnapshotChallenge): boolean {
+  return challenge.runningSince !== null;
+}
+
+/**
+ * What changed on a Challenge that is in both snapshots, in chip order. Its position and its Group by pinning are no
+ * change.
+ * @param was the Challenge before
+ * @param now the Challenge now
+ * @returns its changes, most important first
+ */
+function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChange[] {
+  const changes: SnapshotChange[] = [];
+  const won = (challenge: SnapshotChallenge) => challenge.status === "won";
+
+  if (!won(was) && won(now))
+    changes.push({ kind: "won" });
+  else if (won(was) && !won(now))
+    changes.push({ kind: "open" });
+
+  if (was.count !== now.count)
+    changes.push({ kind: "count", from: was.count, to: now.count });
+
+  if (!runs(was) && runs(now))
+    changes.push({ kind: "started" });
+  else if (runs(was) && !runs(now))
+    changes.push({ kind: "paused" });
+
+  if (was.game !== now.game || was.spec !== now.spec || was.target !== now.target)
+    changes.push({ kind: "edited" });
+
+  return changes;
+}
+
+/**
+ * Compares two snapshots of one Winnie.
+ *
+ * @param before the snapshot before
+ * @param after the snapshot now
+ * @returns what changed
+ */
+export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotComparison {
+  const was = new Map(before.challenges.map(challenge => [challenge.id, challenge]));
+  const stays = new Set(after.challenges.map(challenge => challenge.id));
+  const challenges: ChallengeChange[] = [];
+
+  for (const now of sortChallenges(after.challenges)) {
+    const old = was.get(now.id);
+    if (!old) {
+      challenges.push({
+        id: now.id,
+        kind: "new",
+        changes: [],
+        chip: { kind: "new" },
+      });
+      continue;
+    }
+
+    const changes = changesOf(old, now);
+    if (changes.length === 0)
+      continue;
+
+    const chip = changes.find((change): change is Exclude<SnapshotChange, { kind: "edited" }> => change.kind !== "edited");
+    challenges.push({
+      id: now.id,
+      kind: "changed",
+      changes,
+      chip: chip ?? null,
+    });
+  }
+
+  for (const old of sortChallenges(before.challenges)) {
+    if (!stays.has(old.id)) {
+      challenges.push({
+        id: old.id,
+        kind: "left",
+        changes: [],
+        chip: null,
+      });
+    }
+  }
+
+  return {
+    challenges,
+    wons: challenges
+      .filter(change => change.kind === "changed" && change.chip?.kind === "won")
+      .map(change => change.id),
+    firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
+  };
+}
