@@ -69,3 +69,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Behaviour stays as it is unless a ticket says otherwise (ADR-0001), and neither #418 nor spec #406 asks for the disabled items, the renamed copy or the dropped toast. R15 is a move of the list (capture and flip), which #421 rebuilds at the same time as #418; it waits for that list.
 
 **What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name, and the toast after Reset timer; R15 once the list plays its moves. Then this entry goes, or the code follows the handoff.
+
+## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
+
+**What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
+
+**Why.** Reset all timers is cut (#177). `UiIconButton` has no 58px size, and `UiMenu` names its panel after its trigger (#313).
+
+**What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.
