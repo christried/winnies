@@ -19,6 +19,7 @@ const body = computed(() => user.value
   : "winnie");
 const route = useRoute();
 const retrying = ref(false);
+const header = useTemplateRef("header");
 
 /** Try again: fetches the Owner's Winnies again. */
 async function retry() {
@@ -34,7 +35,7 @@ async function retry() {
 
 <template>
   <div class="flex flex-col gap-2">
-    <AppHeader />
+    <AppHeader ref="header" />
 
     <!-- Under the nav, on the Workspace only (#401): not on the Landing, the Shared View, the Overlay or an error page. -->
     <WorkspaceOfflineBanner v-if="user" />
@@ -57,7 +58,7 @@ async function retry() {
 
       <WinnieCompleteBanner />
 
-      <ChallengeList />
+      <ChallengeList @create="header?.openCreateWinnie()" />
     </template>
   </div>
 </template>

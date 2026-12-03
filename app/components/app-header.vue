@@ -25,6 +25,11 @@ const shareUrl = computed(() => currentWinnie.value
   ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
   : "");
 
+// The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415); the page passes it on.
+defineExpose({
+  openCreateWinnie: () => createWinnie.value?.open(),
+});
+
 /** Leaves for Discord's sign-in. */
 async function signIn() {
   signingIn.value = true;

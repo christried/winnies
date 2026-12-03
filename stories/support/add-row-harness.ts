@@ -8,7 +8,9 @@ import { defineComponent, h, ref } from "vue";
 import ChallengeAddRow from "../../app/components/challenge/challenge-add-row.vue";
 import ChallengeEmpty from "../../app/components/challenge/challenge-empty.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
+import UiFace from "../../app/components/ui/face.vue";
 import { addChallengeForm } from "../../app/utils/add-challenge-form";
+import { QUOTA_NOW } from "./run-fixtures";
 
 /** What the add row's container hands out: the focus with the row's nudge. */
 interface AddRowApi { focus: () => void }
@@ -17,11 +19,13 @@ interface AddRowApi { focus: () => void }
  * The add row with the product's form, the list's heading under it and, while nothing was added, the empty state, whose
  * button asks the row for the focus as `ChallengeList` does.
  * @param add the server's answer to an add
- * @param options `empty: false` leaves out the heading and the empty state
+ * @param options what differs from frame 03's row
  * @param options.empty whether the heading and the empty state are drawn
+ * @param options.full the Winnie holds 50 Challenges: the row is locked and the empty state is not drawn
+ * @param options.onCreate what "start a new Winnie" of the full row does
  * @returns the component
  */
-export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean } = {}) {
+export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void } = {}) {
   return defineComponent({
     name: "AddRowHarness",
     setup() {
@@ -30,6 +34,7 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
         add,
         onAdded: created => rows.value.push(created),
         failed: () => {},
+        now: () => QUOTA_NOW,
       });
       const addRow = ref<AddRowApi | null>(null);
       return () => [
@@ -38,15 +43,19 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
             addRow.value = instance as AddRowApi | null;
           },
           form,
+          full: options.full ?? false,
+          onCreate: options.onCreate ?? (() => {}),
         }),
         ...options.empty === false
           ? []
           : [
               h(ChallengeHeading),
-              ...rows.value.length === 0
+              ...rows.value.length === 0 && !options.full
                 ? [
                     h(ChallengeEmpty, {
                       onAdd: () => addRow.value?.focus(),
+                    }, {
+                      face: () => h(UiFace, { mood: "ready", size: 72 }),
                     }),
                   ]
                 : [],

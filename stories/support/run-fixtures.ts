@@ -6,6 +6,7 @@
 import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { ChallengeStatus } from "../../shared/constants";
 import type { FixtureWinnie } from "./shell-fixtures";
+import { fakeFetchError } from "../../tests/support/fetch-error";
 import { CURRENT_WINNIE, WINNIES } from "./shell-fixtures";
 
 /**
@@ -55,9 +56,27 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   challenges: [],
 };
 
+/**
+ * Frame 09's Winnie (`09-limit-reached-*.jpg`): 50 Challenges, so the add row is locked. Its Challenges are
+ * `FULL_CHALLENGES`, below the sample's.
+ */
+export const FULL_WINNIE: FixtureRunWinnie = {
+  ...EMPTY_WINNIE,
+  id: "00000000-0000-4000-8000-000000000007",
+  name: "Fifty-game gauntlet",
+  shareSlug: "10000000-0000-4000-8000-000000000007",
+  challenges: [],
+};
+
 /** The Owner's Winnies with frame 03's on top, newest first as the store keeps them. */
 export const RUN_WINNIES: readonly FixtureWinnie[] = [
   EMPTY_WINNIE,
+  ...WINNIES,
+];
+
+/** The Owner's Winnies with frame 09's on top. */
+export const FULL_RUN_WINNIES: readonly FixtureWinnie[] = [
+  FULL_WINNIE,
   ...WINNIES,
 ];
 
@@ -180,3 +199,97 @@ export const PAUSED_WINNIE: FixtureRunWinnie = {
   totalRunningSince: null,
   challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, runningSince: null })),
 };
+
+/** Frame 09's games after the sample's eight (WW `fifty()`): 42 more, so the Winnie holds 50. */
+const FIFTY_GAMES = [
+  "Sekiro",
+  "Bloodborne",
+  "Ori and the Will of the Wisps",
+  "Katamari Damacy",
+  "Spelunky 2",
+  "Balatro",
+  "Kirby and the Forgotten Land",
+  "Super Meat Boy",
+  "Shovel Knight",
+  "Dead Cells",
+  "Returnal",
+  "Pizza Tower",
+  "Super Mario Odyssey",
+  "Metroid Dread",
+  "Portal 2",
+  "Hitman 3",
+  "Doom Eternal",
+  "Sonic Mania",
+  "Mega Man 2",
+  "Castlevania",
+  "Contra",
+  "DuckTales",
+  "Crash Bandicoot",
+  "Spyro the Dragon",
+  "Rayman Legends",
+  "Donkey Kong Country",
+  "Banjo-Kazooie",
+  "Super Metroid",
+  "A Link to the Past",
+  "Ocarina of Time",
+  "Breath of the Wild",
+  "Stardew Valley",
+  "Pikmin 4",
+  "Unpacking",
+  "Tunic",
+  "Inscryption",
+  "Neon White",
+  "Outer Wilds",
+  "Animal Well",
+  "Lies of P",
+  "Armored Core VI",
+  "Astro Bot",
+];
+const FIFTY_CONDITIONS = [
+  "Any%",
+  "No deaths",
+  "100%",
+  "All bosses",
+  "Hard mode",
+  "No upgrades",
+  "Every collectible",
+  "True ending",
+];
+
+/** Frame 09's 50 Challenges: the sample's eight, then WW's 42, every third of them Won. */
+export const FULL_CHALLENGES: readonly FixtureChallenge[] = [
+  ...SAMPLE_CHALLENGES.map(c => ({ ...c, winnieId: FULL_WINNIE.id })),
+  ...FIFTY_GAMES.map((game, i) => challenge(8 + i, FULL_WINNIE.id, {
+    game,
+    spec: FIFTY_CONDITIONS[i % FIFTY_CONDITIONS.length],
+    status: i % 3 === 2
+      ? "won"
+      : "active",
+    accumulatedSeconds: i % 5 === 3
+      ? 0
+      : (i * 7919) % 14000 + 300,
+  })),
+];
+
+/** The clock the Challenge Quota's wait is worded by in the stories. */
+export const QUOTA_NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
+
+/**
+ * The Challenge Quota refuses the add, as `/api/winnies/:id/challenges` does at the 200th creation in 24 hours: the
+ * oldest one frees up in 3 h 11 min 20 s, which the row words as 3 h 12 min.
+ * @returns never; it throws what `$fetch` throws
+ */
+export async function atChallengeQuota(): Promise<FixtureChallenge> {
+  const retryAt = new Date(QUOTA_NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
+  const refusal = {
+    message: "You can add 200 Challenges per day.",
+    reason: "challenge-quota",
+    limit: 200,
+    left: 0,
+    retryAt,
+  };
+  throw fakeFetchError({
+    response: { status: 429 },
+    data: { statusCode: 429, message: refusal.message, data: refusal },
+  });
+}

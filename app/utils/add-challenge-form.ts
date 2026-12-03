@@ -1,7 +1,9 @@
 import type { Ref } from "vue";
+import type { QuotaRefusal } from "../../shared/types/quota";
 import { ref } from "vue";
-import { MAX_CHALLENGE_TEXT_LENGTH } from "../../shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_DAY } from "../../shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
+import { retryIn } from "./retry-in";
 
 /** A field of the add row that can carry a message. */
 export type AddChallengeField = "game" | "spec" | "target";
@@ -19,8 +21,10 @@ export interface AddChallengeFormDeps<T> {
   add: (body: AddChallengeBody) => Promise<T>;
   /** After the server created it, before the row clears. */
   onAdded: (created: T) => void;
-  /** Any failure that is not a field's, e.g. a toast. */
+  /** Any failure that is neither a field's nor the Challenge Quota's, e.g. a toast. */
   failed: (thrown: unknown) => void;
+  /** The surface clock's reading, for the Quota's wait. */
+  now: () => number;
 }
 
 /** The last refused submit: which field it was about, and a count that goes up on each refusal, so the field shakes each time. */
@@ -39,6 +43,8 @@ export interface AddChallengeForm {
   target: Ref<number | "">;
   /** The message on each field, from the last refused submit. */
   errors: Ref<Partial<Record<AddChallengeField, string>>>;
+  /** The row's message after the Challenge Quota refused the add (#415), or null. The row stays enabled. */
+  quota: Ref<string | null>;
   /** The last refusal, or null before any. */
   refused: Ref<AddChallengeRefusal | null>;
   /** The request is in flight. */
@@ -51,6 +57,20 @@ export interface AddChallengeForm {
   submit: () => Promise<boolean>;
   /** Empty again, as when the row opens. */
   reset: () => void;
+}
+
+/**
+ * The Challenge Quota's sentence on the add row (#415, #326), built here: the server's own says "add". The wait is
+ * worded as the Winnie Quota's in Create Winnie.
+ * @param retryAt the refusal's `retryAt`; null when nothing is counted, and then the sentence has no wait
+ * @param now the surface clock's reading
+ * @returns "You can create 200 Challenges per day.", then the wait when there is one
+ */
+export function challengeQuotaMessage(retryAt: string | null, now: number): string {
+  const quota = `You can create ${MAX_CHALLENGES_PER_DAY} Challenges per day.`;
+  return retryAt
+    ? `${quota} Try again ${retryIn(retryAt, now)}.`
+    : quota;
 }
 
 /** The add row's empty-game refusal (06-copy `add.error`). */
@@ -71,7 +91,7 @@ export function challengeTextProblem(value: string): string | null {
 
 interface FailedFetch {
   data?: {
-    data?: {
+    data?: Partial<Pick<QuotaRefusal, "reason" | "retryAt">> & {
       fieldErrors?: Partial<Record<AddChallengeField, string[] | undefined>>;
     };
   };
@@ -94,6 +114,7 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
   const errors = ref<Partial<Record<AddChallengeField, string>>>({});
   const refused = ref<AddChallengeRefusal | null>(null);
   const pending = ref(false);
+  const quota = ref<string | null>(null);
 
   function clearError(field: AddChallengeField) {
     const { [field]: _, ...rest } = errors.value;
@@ -114,10 +135,12 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
     else
       spec.value = value as string;
     clearError(field);
+    quota.value = null;
   }
 
   function setCounter(on: boolean) {
     counter.value = on;
+    quota.value = null;
     if (!on) {
       target.value = "";
       clearError("target");
@@ -161,6 +184,7 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
     counter.value = false;
     target.value = "";
     errors.value = {};
+    quota.value = null;
   }
 
   async function submit() {
@@ -172,6 +196,7 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
       return false;
     }
     errors.value = {};
+    quota.value = null;
     pending.value = true;
     try {
       deps.onAdded(await deps.add(body()));
@@ -179,7 +204,12 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
       return true;
     }
     catch (thrown) {
-      const fieldErrors = (thrown as FailedFetch).data?.data?.fieldErrors;
+      const refusal = (thrown as FailedFetch).data?.data;
+      if (refusal?.reason === "challenge-quota") {
+        quota.value = challengeQuotaMessage(refusal.retryAt ?? null, deps.now());
+        return false;
+      }
+      const fieldErrors = refusal?.fieldErrors;
       const fromServer = Object.fromEntries(FIELDS
         .map(field => [field, fieldErrors?.[field]?.[0]] as const)
         .filter(([, message]) => message)) as Partial<Record<AddChallengeField, string>>;
@@ -200,6 +230,7 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
     counter,
     target,
     errors,
+    quota,
     refused,
     pending,
     input,
