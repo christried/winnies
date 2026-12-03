@@ -88,7 +88,8 @@ export const ClAReleases: Story = {
       expect(canvas.getByRole("heading", { level: 1, name: "Changelog" })).toBeVisible();
       expect(canvas.getByText(/^Everything new in Winnies, newest first\./)).toBeVisible();
       const winniebert = canvasElement.querySelector<HTMLElement>("[data-changelog-winniebert] [data-winniebert]")!;
-      expect(winniebert.firstElementChild!.getBoundingClientRect().width).toBe(230);
+      // The layout width: the breathing scales the box it draws.
+      expect((winniebert.firstElementChild as HTMLElement).offsetWidth).toBe(230);
     });
 
     await step("What's next? first, then the releases newest first, Latest on the first only", () => {
