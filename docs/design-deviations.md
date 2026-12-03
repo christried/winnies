@@ -134,6 +134,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
 
+## 2026-12-03 · #440 · Frame 17i's Complete card names no Owner, and C05's gold ring lives in the summary
+
+**What changed.** The Shared View's Complete card (`app/components/shared/shared-complete.vue`) says "8 Challenges Won. The Total Timer stopped at 14:31:57." (`sharedCompleteLine` in `app/utils/shared-view.ts`) where frame 17i and `SharedView.dc.html`'s `completeLine` say "kittyspeedruns won all 8 Challenges. The Total Timer stopped at 14:32:07.". C05's gold ring is a hidden layer of the summary card (`app/components/shared/shared-summary.vue`, `data-complete-ring`) that `m.highlight` shows and fades, where the prototype adds the ring with `heroHl` for 3 s. This is a component change, not a token block.
+
+**Why.** No public surface names the Owner in 1.0 (#184), and #187 gives the card no line of its own. The ring is drawn the same with either; a layer that is always there keeps the server's render the reduced-motion end state ("Banner + 100%", C05) without a timer to take it away.
+
+**What the handoff needs to take it in.** Frame 17i and the `completeLine` of `SharedView.dc.html` without the Owner, with the line's wording, and `06-copy.md` section C with it as a `sv.complete` string. Then this entry goes.
+
 ## 2026-12-03 · #442 · Copy link sits in the header, and the link shows only when the clipboard refuses
 
 **What changed.** The Shared View's Copy link (`app/components/shared/shared-copy-link.vue`) is a button in the header, between "View only" and the theme control, where frames 17f and 17g draw it at the end of the freshness bar beside a field that always shows the Share Link. The field is not drawn at rest: it appears beside the button only when the clipboard refuses, selected and ringed with the focus colour, with the sticky error toast. The button is `UiButton` at its `md` size (50px) in the Pink primary, Matcha with a check while it reads "Copied!". Under 640px wide it shows only its icon, and its label stays its accessible name. This is a component change, not a token block.

@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { winnieState } from "#shared/utils/winnie-state";
 import { freshnessAfter } from "~/utils/freshness-line";
+import { sharedCompleteSentence } from "~/utils/live-sentences";
+import { compareSnapshots } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
 
@@ -33,10 +37,9 @@ useRefreshOnReturn();
 
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
-const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, catchingUp } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, catchingUp, previous } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
@@ -44,6 +47,24 @@ useSharedTab(() => shared.value?.winnie, () => gone.value);
 function onCopyRefused() {
   useToast().error(clipboardBlockedMessage(browserPlatform()));
 }
+
+// Complete (#440): a snapshot that shows the Winnie become Complete is announced, and the one that shows first completed
+// at go from empty to set plays C05 (#182). The first load has no snapshot before it, so a load or a reload of a
+// Complete Winnie shows only the resting state. After the render, so the Complete card is there to unfurl.
+const view = useTemplateRef<InstanceType<typeof SharedView>>("view");
+const { announce } = useLiveRegion();
+watch(shared, (snapshot) => {
+  const before = previous.value?.winnie as SharedWinnie | undefined;
+  const after = snapshot?.winnie as SharedWinnie | undefined;
+  if (!before || !after)
+    return;
+
+  const sentence = sharedCompleteSentence(winnieState(before), winnieState(after));
+  if (sentence)
+    announce(sentence);
+  if (compareSnapshots(before, after).firstCompletion)
+    view.value?.celebrate();
+}, { flush: "post" });
 
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.
 const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
@@ -70,6 +91,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
 
   <SharedView
     v-else-if="winnie"
+    ref="view"
     :winnie="winnie"
     :share-url="shareUrl"
     :theme-preference="themePreference"
@@ -80,14 +102,6 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     @motion="setReduceMotion"
     @copy-refused="onCopyRefused"
   >
-    <!-- Today's Complete line, until Complete's ticket (#440). -->
-    <template v-if="isComplete" #complete>
-      <div class="flex items-center gap-2 px-4">
-        <UiTablerIcon name="trophy" />
-        Win-challenge complete
-      </div>
-    </template>
-
     <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
     <template #footer>
       <SharedFreshnessLine :look="freshness" />

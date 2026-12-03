@@ -2,17 +2,17 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, ref } from "vue";
+import { h, ref, shallowRef } from "vue";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
 import UiToastStack from "../../app/components/ui/toast-stack.vue";
 import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
 import { freshnessLine } from "../../app/utils/freshness-line";
 import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
-import { particleCount, withMotion } from "../support/motion-play";
+import { frames, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
-import { SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
@@ -45,17 +45,19 @@ const JUST_NOW = freshnessLine(0, "live");
 
 /**
  * The Shared View of a Winnie, on the layout's page.
- * @param winnie the snapshot's Winnie
+ * @param winnie the snapshot's Winnie, or where to read it as a play changes it
  * @param freshness what the freshness line shows
  * @returns the render function
  */
-function sharedFrame(winnie: SharedWinnie, freshness: FreshnessLook = JUST_NOW) {
+function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: FreshnessLook = JUST_NOW) {
   return (args: unknown) => {
     // The toast the page shows when Copy link is refused (`pages/shared/[slug]/index.vue`), in the layout's stack.
     const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
     return () => sharedPage(() => [
       h(SharedView, {
-        winnie,
+        winnie: typeof winnie === "function"
+          ? winnie()
+          : winnie,
         shareUrl: SHARE_URL,
         themePreference: "system",
         systemTheme: "light",
@@ -117,6 +119,42 @@ export const Frame17bMidRun: Story = {
       expect(games).toEqual(SHARED_SAMPLE.challenges.map(c => c.game));
       for (const c of SHARED_SAMPLE.challenges)
         expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBeTruthy();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17i (`17i-complete-*.jpg`): the resting Complete, as a load or a reload shows it. C05 itself is played in
+// `Motion/Shared Complete`; the ring it shows fades out, so the picture is the card, the pill, 100% and every Face in
+// Party.
+export const Frame17iComplete: Story = {
+  name: "17i Complete",
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads Complete at 100%, its gold ring hidden", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
+      expect(hero.getByText("Complete", { exact: true })).toBeVisible();
+      expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
+    });
+
+    await step("the Complete card under the summary, naming no Owner", () => {
+      const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+      expect(card.getByText("Complete", { exact: true })).toBeVisible();
+      expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
+      expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("every Face is in Party", async () => {
+      await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+      for (const c of SHARED_COMPLETE.challenges)
+        expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBe("party");
     });
 
     await parkPointer();
@@ -298,6 +336,36 @@ export const CopyLink: Story = {
       }));
     });
     await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** Frame 17c's snapshot: the sample, and then the next one. */
+const update = shallowRef<SharedWinnie>(SHARED_SAMPLE);
+
+// Frame 17c (`17c-new-data-arrives-*.jpg`, B01, #438): a poll brings Super Mario 64's Counter step, and its row gets the
+// gold ring and the chip "87 → 88". The picture is B01's reduced end state, as the handoff's screenshots are: the ring
+// and the chip stay until the next change.
+export const Frame17cNewDataArrives: Story = {
+  name: "17c New data arrives",
+  render: (args) => {
+    update.value = SHARED_SAMPLE;
+    return sharedFrame(() => update.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    await step("the Counter step rings its row with the old and new count, and only its row", async () => {
+      await withMotion("reduce", async () => {
+        update.value = changed(SHARED_SAMPLE, "Super Mario 64", { count: 88 });
+        await frames();
+        const row = rowOf(canvasElement, "Super Mario 64");
+        await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe("87 → 88"));
+        expect(row.querySelector("[data-count]")?.textContent).toBe("88");
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
+      });
+    });
+
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

@@ -17,6 +17,7 @@ export const MATERIAL_ICON_NAMES = [
   "add",
   "arrow_back",
   "arrow_upward",
+  "bolt",
   "bug_report",
   "cast",
   "check",
