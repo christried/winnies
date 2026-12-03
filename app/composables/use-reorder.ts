@@ -1,7 +1,19 @@
 import type { Ref } from "vue";
-import type { ReorderRow } from "~/utils/reorder";
-import { onScopeDispose, ref } from "vue";
-import { dragSlot, moved, roomShifts, slotTop } from "~/utils/reorder";
+import type { GroupPlace, ReorderRow } from "~/utils/reorder";
+import { nextTick, onScopeDispose, ref } from "vue";
+import {
+  cancelledSentence,
+  dragSlot,
+  droppedSentence,
+  edgeSentence,
+  groupPlace,
+  keyStep,
+  moved,
+  movedSentence,
+  pickedSentence,
+  roomShifts,
+  slotTop,
+} from "~/utils/reorder";
 
 // Reordering a list's rows (#421, #181): the one module that moves them, on pointer events and the engine's recipes.
 // The arithmetic is `~/utils/reorder`; this file measures the rows, follows the pointer and plays R19 to R22.
@@ -11,7 +23,11 @@ import { dragSlot, moved, roomShifts, slotTop } from "~/utils/reorder";
 // neighbours make room (`m.over`, R20) and the dashed slot shows where it would land. The slot never leaves the row's
 // Group. The order is saved on drop; a save that fails puts the saved order back and flies the row home (`m.revert`).
 //
-// The keyboard (#422) drives the same module: it sets `picked`, moves with `settle` and saves with `persist`.
+// The keyboard (#422) drives the same module from the focused grip (WorkspaceP6.dc.html `gripKey`): Space or Enter picks
+// the row up (R19 plus the chip's pop) and drops it (R21), the arrows step it through its Group (a FLIP of the swap) and
+// shake it at the Group's edge, Escape puts the starting order back, and focus leaving the grip (Tab) drops it. The focus
+// stays on the grip throughout, and every step is said in the live region (`~/utils/reorder`'s sentences). The order is
+// saved on the drop, as a pointer's is. No other key does anything: there are no single-key shortcuts.
 
 /** What the list gives the module. */
 export interface ReorderOptions {
@@ -32,6 +48,10 @@ export interface ReorderOptions {
   onPick?: (id: string) => Promise<void> | void;
   /** The save failed and the saved order is back. */
   onFail?: (error: unknown) => void;
+  /** The game of a row, for what the keyboard's steps announce. */
+  gameOf?: (id: string) => string;
+  /** Says a keyboard step in the page's live region. */
+  announce?: (text: string) => void;
 }
 
 /** Where the dashed slot sits, in px from the list's top. */
@@ -54,6 +74,21 @@ export interface Reorder {
   settle: (ids: string[], id: string) => Promise<void>;
   /** Saves an order; on failure puts `saved` back, the moved row flying home (R22). */
   persist: (ids: string[], saved: string[], id: string) => Promise<void>;
+  /** Where the row picked up with the keyboard stands in its Group, else null. */
+  place: Ref<GroupPlace | null>;
+  /** A key pressed on a row's grip. */
+  key: (event: KeyboardEvent, id: string) => void;
+  /** The focus left a row's grip: a row picked up with the keyboard is dropped where it is. */
+  leave: (id: string) => void;
+}
+
+/** A row picked up with the keyboard. */
+interface Held {
+  id: string;
+  /** The order when it was picked up: Escape puts it back, and the drop saves only a different one. */
+  saved: string[];
+  /** R19's held tilt. */
+  pick: Animation | null;
 }
 
 /** One drag, from the pointer going down to its release. */
@@ -89,6 +124,7 @@ export function useReorder(o: ReorderOptions): Reorder {
   const picked = ref<string | null>(null);
   const slot = ref<ReorderSlot | null>(null);
   const saving = ref(false);
+  const place = ref<GroupPlace | null>(null);
 
   let drag: Drag | null = null;
   // A grip was pressed and the list is still answering `onPick`: the row is not in the hand yet.
@@ -308,11 +344,190 @@ export function useReorder(o: ReorderOptions): Reorder {
     return true;
   }
 
+  // THE KEYBOARD (#422)
+
+  let held: Held | null = null;
+  // A step is moving the rows: the grip may lose the focus while the list moves it, which is no leaving.
+  let stepping = false;
+
+  const ids = () => o.rows().map(([key]) => key);
+  const rowOf = (id: string) => o.rows().find(([key]) => key === id)?.[1] ?? null;
+  const placeOf = (id: string) => groupPlace(o.groups(), ids().indexOf(id));
+  const say = (text: string) => o.announce?.(text);
+  const gameOf = (id: string) => o.gameOf?.(id) ?? "";
+
+  /**
+   * Gives the focus back to a row's grip, without scrolling: the list moved it.
+   * @param id the row
+   */
+  function focusGrip(id: string) {
+    rowOf(id)?.querySelector<HTMLElement>("[data-grip]")?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Puts the rows in an order while the focus stays on the moved row's grip, the others sliding to their places.
+   * @param order every row's key
+   * @param id the moved row
+   */
+  async function step(order: string[], id: string) {
+    stepping = true;
+    try {
+      const prev = m.capture(o.rows());
+      await o.commit(order);
+      m.flip(prev, o.rows());
+      focusGrip(id);
+    }
+    finally {
+      stepping = false;
+    }
+  }
+
+  /**
+   * Picks a row up (R19): it is raised and tilted, its chip pops, and the live region says where it is.
+   * @param id the row
+   */
+  async function keyPick(id: string) {
+    if (drag || grabbing || saving.value || picked.value)
+      return;
+    picked.value = id;
+    await o.onPick?.(id);
+    const el = rowOf(id);
+    if (picked.value !== id || !el) {
+      if (picked.value === id)
+        picked.value = null;
+      return;
+    }
+    el.style.zIndex = "30";
+    held = {
+      id,
+      saved: ids(),
+      pick: m.pick(midOf(el)),
+    };
+    place.value = placeOf(id);
+    await nextTick();
+    m.pop(el.querySelector<HTMLElement>("[data-pick-chip]"), 1.1);
+    focusGrip(id);
+    say(pickedSentence(gameOf(id), place.value));
+  }
+
+  /**
+   * Steps the picked-up row one place up or down; at its Group's edge it shakes and stays.
+   * @param h the row
+   * @param direction -1 for up, 1 for down
+   */
+  async function keyMove(h: Held, direction: -1 | 1) {
+    const order = ids();
+    const from = order.indexOf(h.id);
+    const to = keyStep(o.groups(), from, direction);
+    if (to === null) {
+      m.shake(rowOf(h.id));
+      say(edgeSentence(direction, placeOf(h.id).group));
+      return;
+    }
+    await step(moved(order, from, to), h.id);
+    place.value = placeOf(h.id);
+    say(movedSentence(gameOf(h.id), place.value));
+  }
+
+  /**
+   * Lets the picked-up row go.
+   * @param h the row
+   * @returns its element, if it is still in the list
+   */
+  function letDown(h: Held): HTMLElement | null {
+    held = null;
+    picked.value = null;
+    place.value = null;
+    h.pick?.cancel();
+    const el = rowOf(h.id);
+    m.drop(el
+      ? midOf(el)
+      : null);
+    // It stays above its neighbours until it has landed.
+    void m.wait(m.T().D.travel).then(() => {
+      if (el && picked.value !== h.id)
+        el.style.zIndex = "";
+    });
+    return el;
+  }
+
+  /**
+   * Drops the picked-up row where it is (R21) and saves the order, if it changed.
+   * @param h the row
+   * @param refocus whether the focus goes back to the grip: not when it has left for another control
+   */
+  function keyDrop(h: Held, refocus: boolean) {
+    letDown(h);
+    const order = ids();
+    if (refocus)
+      focusGrip(h.id);
+    say(droppedSentence(gameOf(h.id), placeOf(h.id)));
+    if (order.some((key, index) => key !== h.saved[index]))
+      void persist(order, h.saved, h.id);
+  }
+
+  /**
+   * Puts the starting order back and the row down in its old place.
+   * @param h the row
+   */
+  async function keyCancel(h: Held) {
+    held = null;
+    if (ids().some((key, index) => key !== h.saved[index]))
+      await step(h.saved, h.id);
+    letDown(h);
+    focusGrip(h.id);
+    say(cancelledSentence(gameOf(h.id), placeOf(h.id)));
+  }
+
+  function key(event: KeyboardEvent, id: string) {
+    const k = event.key;
+    const space = k === " " || k === "Enter";
+    if (!held) {
+      if (!space)
+        return;
+      event.preventDefault();
+      // A held-down key repeats: it picks up once.
+      if (!event.repeat && !picked.value)
+        void keyPick(id);
+      return;
+    }
+    if (held.id !== id)
+      return;
+    const h = held;
+    if (k === "ArrowUp" || k === "ArrowDown") {
+      event.preventDefault();
+      if (!stepping) {
+        void keyMove(h, k === "ArrowUp"
+          ? -1
+          : 1);
+      }
+    }
+    else if (space) {
+      event.preventDefault();
+      if (!event.repeat && !stepping)
+        keyDrop(h, true);
+    }
+    else if (k === "Escape") {
+      // Escape is the row's alone: nothing around it closes.
+      event.preventDefault();
+      event.stopPropagation();
+      if (!stepping)
+        void keyCancel(h);
+    }
+  }
+
+  function leave(id: string) {
+    if (held?.id === id && !stepping)
+      keyDrop(held, false);
+  }
+
   onScopeDispose(() => {
     stopListening();
     grabbing = null;
     drag?.pick?.cancel();
     drag = null;
+    held?.pick?.cancel();
+    held = null;
   });
 
   return {
@@ -322,5 +537,8 @@ export function useReorder(o: ReorderOptions): Reorder {
     grab,
     settle,
     persist,
+    place,
+    key,
+    leave,
   };
 }

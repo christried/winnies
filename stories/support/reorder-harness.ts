@@ -20,6 +20,8 @@ export type OrderAnswer = (ids: string[]) => Promise<unknown>;
 export interface ReorderHarnessOptions {
   save?: OrderAnswer;
   onFail?: (error: unknown) => void;
+  /** Hears what the keyboard's steps say in the live region (#422) */
+  onAnnounce?: (text: string) => void;
 }
 
 /**
@@ -46,6 +48,7 @@ export function reorderHarness(challenges: readonly FixtureChallenge[], state: W
         save: options.save ?? (async () => undefined),
         onOrder: order,
         onFail: options.onFail,
+        onAnnounce: options.onAnnounce,
       }, {
         default: (row: RowDrag & { challenge: FixtureChallenge }) => challengeRow(row.challenge, state, {}, row),
       });

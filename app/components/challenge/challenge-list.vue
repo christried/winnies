@@ -42,11 +42,13 @@ async function saveOrder(ids: string[]) {
   });
 }
 
+const { announce } = useLiveRegion();
+
 // A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420).
 useRowTravel({
   list: () => challenges.value,
   rows: rowEls,
-  announce: useLiveRegion().announce,
+  announce,
 });
 
 // THE ADD ROW (#414)
@@ -141,16 +143,19 @@ async function showRemoved(deleted: DeletedChallenge) {
   <ChallengeRows
     v-show="totalCount > 0"
     ref="rows"
-    v-slot="{ challenge, dragging, grab }"
+    v-slot="{ challenge, dragging, grab, pickedUp, gripDescription }"
     :challenges
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"
     @fail="toast.error(REORDER_FAILED)"
+    @announce="announce"
   >
     <WorkspaceChallengeRow
       :challenge
       :dragging
+      :picked-up
+      :grip-description
       @grab="grab"
     />
   </ChallengeRows>

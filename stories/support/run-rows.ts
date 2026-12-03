@@ -3,6 +3,7 @@
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
 // trigger alone, as the stories drawn before #418 have it in their baselines (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
+import type { GroupPlace } from "../../app/utils/reorder";
 import type { FaceMood, WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
 import { expect, within } from "storybook/test";
@@ -35,6 +36,9 @@ export interface RowListeners {
 export interface RowDrag {
   dragging: boolean;
   grab: (event: PointerEvent) => void;
+  /** Picked up with the keyboard (#422): where the row stands in its Group */
+  pickedUp?: GroupPlace | null;
+  gripDescription?: string;
 }
 
 /**
@@ -50,6 +54,8 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     challenge,
     winnieState: state,
     dragging: drag?.dragging,
+    pickedUp: drag?.pickedUp,
+    gripDescription: drag?.gripDescription,
     onGrab: drag?.grab,
     onPlay: (next: boolean) => on.onPlay?.(challenge.id, next),
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),

@@ -1,5 +1,5 @@
 // Reordering inside a Group (#421, #181): the arithmetic of the drag, without the DOM. `useReorder` measures the rows
-// and moves them; the keyboard (#422) steps through the same Groups with `groupRange` and `moved`.
+// and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so.
 
 /** The sticky toast of an order that could not be saved (#421): the list shows the saved order again. */
 export const REORDER_FAILED = "Couldn’t save the new order. It’s back where it was.";
@@ -124,4 +124,112 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
   if (item !== undefined)
     next.splice(to, 0, item);
   return next;
+}
+
+// THE KEYBOARD (#422): the grip picks a row up, the arrows step it through its Group, and every step is announced in the
+// prototype's words (WorkspaceP6.dc.html). Positions are counted inside the Group, from 1.
+
+/** The Groups' names, by `groupOf`'s number. */
+export const GROUP_NAMES = ["Pinned", "Open", "Won"] as const;
+
+/** A Group's name. */
+export type GroupName = typeof GROUP_NAMES[number];
+
+/** The grip's description: how the keyboard reorders. */
+export const KEYBOARD_REORDER = "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.";
+
+/** The chip of a row picked up with the keyboard: the word, then its place, then the keys. */
+export const PICKED_UP = "Picked up";
+/** The keys, on the chip. */
+export const PICKED_UP_KEYS = "↑ ↓ move · Space drops · Esc cancels";
+
+/** Where a row stands inside its Group. */
+export interface GroupPlace {
+  /** Its position in the Group, from 1 */
+  position: number;
+  /** How many rows the Group has */
+  count: number;
+  /** The Group's name */
+  group: GroupName;
+}
+
+/**
+ * Where a row stands inside its Group.
+ * @param groups every row's Group (`groupOf`), in the list's order
+ * @param index the row
+ * @returns its position, the Group's size and the Group's name
+ */
+export function groupPlace(groups: readonly number[], index: number): GroupPlace {
+  const { first, last } = groupRange(groups.map(group => ({ group })), index);
+  return {
+    position: index - first + 1,
+    count: last - first + 1,
+    group: GROUP_NAMES[groups[index] ?? 1] ?? "Open",
+  };
+}
+
+/**
+ * Where an arrow key takes a row: one place up or down, never out of its Group.
+ * @param groups every row's Group (`groupOf`), in the list's order
+ * @param index the row
+ * @param direction -1 for up, 1 for down
+ * @returns the index it takes, or null at its Group's edge
+ */
+export function keyStep(groups: readonly number[], index: number, direction: -1 | 1): number | null {
+  const to = index + direction;
+  if (to < 0 || to >= groups.length || groups[to] !== groups[index])
+    return null;
+  return to;
+}
+
+/**
+ * What the live region says when a row is picked up with the keyboard.
+ * @param game the row's game
+ * @param place where it stands
+ * @returns "{game} picked up. Position {p} of {n} in {group}. Arrow keys move it, Space drops it, Escape cancels."
+ */
+export function pickedSentence(game: string, place: GroupPlace): string {
+  return `${game} picked up. Position ${place.position} of ${place.count} in ${place.group}. Arrow keys move it, Space drops it, Escape cancels.`;
+}
+
+/**
+ * What the live region says after an arrow key moved the row.
+ * @param game the row's game
+ * @param place where it stands now
+ * @returns "{game}, position {p} of {n}."
+ */
+export function movedSentence(game: string, place: GroupPlace): string {
+  return `${game}, position ${place.position} of ${place.count}.`;
+}
+
+/**
+ * What the live region says when the row is dropped.
+ * @param game the row's game
+ * @param place where it landed
+ * @returns "{game} dropped at position {p} of {n}."
+ */
+export function droppedSentence(game: string, place: GroupPlace): string {
+  return `${game} dropped at position ${place.position} of ${place.count}.`;
+}
+
+/**
+ * What the live region says when Escape put the row back.
+ * @param game the row's game
+ * @param place where it is back at
+ * @returns "Reorder cancelled. {game} is back at position {p}."
+ */
+export function cancelledSentence(game: string, place: GroupPlace): string {
+  return `Reorder cancelled. ${game} is back at position ${place.position}.`;
+}
+
+/**
+ * What the live region says when an arrow key met the Group's edge.
+ * @param direction -1 for up, 1 for down
+ * @param group the row's Group
+ * @returns "Top of {group}. It can’t go higher." or "Bottom of {group}. It can’t go lower."
+ */
+export function edgeSentence(direction: -1 | 1, group: GroupName): string {
+  return direction < 0
+    ? `Top of ${group}. It can’t go higher.`
+    : `Bottom of ${group}. It can’t go lower.`;
 }

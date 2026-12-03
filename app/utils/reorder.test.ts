@@ -1,6 +1,19 @@
 import type { ReorderRow } from "./reorder";
 import { describe, expect, it } from "vitest";
-import { dragSlot, groupRange, moved, roomShifts, slotTop } from "./reorder";
+import {
+  cancelledSentence,
+  dragSlot,
+  droppedSentence,
+  edgeSentence,
+  groupPlace,
+  groupRange,
+  keyStep,
+  moved,
+  movedSentence,
+  pickedSentence,
+  roomShifts,
+  slotTop,
+} from "./reorder";
 
 // Reordering inside a Group (#421, #181): where a dragged row lands, how far its neighbours move and where the dashed
 // slot sits. The rows are the Workspace's: 76px high, 14px apart, so one row further is 90px.
@@ -134,5 +147,58 @@ describe("moved", () => {
     expect(moved(ids, 0, 0)).toEqual(["a", "b"]);
     expect(moved(ids, 0, 1)).not.toBe(ids);
     expect(ids).toEqual(["a", "b"]);
+  });
+});
+
+// The keyboard (#422): positions are counted inside the row's Group, and a step never leaves it.
+const GROUPS = SAMPLE.map(row => row.group);
+
+describe("groupPlace", () => {
+  it("is the row's position and its Group's size, counted inside the Group", () => {
+    expect(groupPlace(GROUPS, 2)).toEqual({ position: 2, count: 4, group: "Open" });
+    expect(groupPlace(GROUPS, 0)).toEqual({ position: 1, count: 1, group: "Pinned" });
+    expect(groupPlace(GROUPS, 7)).toEqual({ position: 3, count: 3, group: "Won" });
+  });
+});
+
+describe("keyStep", () => {
+  it("is the place one row up or down inside the Group", () => {
+    expect(keyStep(GROUPS, 2, -1)).toBe(1);
+    expect(keyStep(GROUPS, 2, 1)).toBe(3);
+  });
+
+  it("is null at the Group's edge, also where another Group follows", () => {
+    expect(keyStep(GROUPS, 1, -1)).toBeNull();
+    expect(keyStep(GROUPS, 4, 1)).toBeNull();
+    expect(keyStep(GROUPS, 0, 1)).toBeNull();
+    expect(keyStep(GROUPS, 7, 1)).toBeNull();
+    expect(keyStep(GROUPS, 0, -1)).toBeNull();
+  });
+});
+
+describe("the announced sentences", () => {
+  const place = { position: 2, count: 4, group: "Open" } as const;
+
+  it("says the row is picked up, where it is and which keys move it", () => {
+    expect(pickedSentence("Super Mario 64", place)).toBe(
+      "Super Mario 64 picked up. Position 2 of 4 in Open. Arrow keys move it, Space drops it, Escape cancels.",
+    );
+  });
+
+  it("says where a step took the row", () => {
+    expect(movedSentence("Super Mario 64", { ...place, position: 3 })).toBe("Super Mario 64, position 3 of 4.");
+  });
+
+  it("says where the row was dropped", () => {
+    expect(droppedSentence("Super Mario 64", place)).toBe("Super Mario 64 dropped at position 2 of 4.");
+  });
+
+  it("says the row is back where it started", () => {
+    expect(cancelledSentence("Super Mario 64", place)).toBe("Reorder cancelled. Super Mario 64 is back at position 2.");
+  });
+
+  it("says which edge of its Group stopped the row", () => {
+    expect(edgeSentence(-1, "Pinned")).toBe("Top of Pinned. It can’t go higher.");
+    expect(edgeSentence(1, "Won")).toBe("Bottom of Won. It can’t go lower.");
   });
 });

@@ -6,7 +6,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { labelled, page } from "../support/ui-kit";
 
-// The app's own UiDragHandle (#421): the handoff's `drag-handle` (03-components.md), the `drag_indicator` grip in its
+// The app's own UiDragHandle (#421, #422): the handoff's `drag-handle` (03-components.md), the `drag_indicator` grip in its
 // 22px column. It only says that a pointer took hold of it; the list it belongs to does the dragging, and its row
 // decides when it shows (`stories/run/reorder.stories.ts`). The name is the row's wording with a story's game.
 
@@ -46,6 +46,7 @@ export const Default: Story = {
     labelled("at rest", h(UiDragHandle, { label: NAME, onGrab: spied(args).onGrab })),
     labelled("held true", h(UiDragHandle, { label: "Drag to reorder, Hades", held: true })),
     labelled("focus", h(UiDragHandle, { label: "Drag to reorder, Cuphead", class: "is-focus" })),
+    labelled("picked true", h(UiDragHandle, { label: "Drag to reorder, Hollow Knight", picked: true })),
   ),
   async play({ canvasElement, args }) {
     const spy = spied(args).onGrab;
@@ -76,6 +77,11 @@ export const Default: Story = {
     expect(grip).toHaveFocus();
     const ringed = canvas.getByRole("button", { name: "Drag to reorder, Cuphead" });
     expect(getComputedStyle(ringed).outlineStyle).toBe("solid");
+
+    // A sortable control (#422), pressed while the keyboard holds its row.
+    expect(grip).toHaveAttribute("aria-roledescription", "sortable");
+    expect(grip).toHaveAttribute("aria-pressed", "false");
+    expect(canvas.getByRole("button", { name: "Drag to reorder, Hollow Knight" })).toHaveAttribute("aria-pressed", "true");
 
     await parkPointer();
     await finish(canvasElement);

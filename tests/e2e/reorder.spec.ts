@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
-// Reordering with a pointer in the built app (#421): a row dragged by its grip lands in the slot and the order is
-// stored, and a save that fails puts the row back with the sticky toast. The slot, the clamp inside a Group and the
+// Reordering in the built app: a row dragged by its grip lands in the slot and the order is stored (#421), the keyboard
+// picks a row up, moves and drops it from its grip (#422), and a save that fails puts the row back with the sticky toast. The slot, the clamp inside a Group and the
 // look of the drag are pinned by the unit tests and the stories.
 
 const GAMES = ["Celeste", "Hades", "Cuphead"];
@@ -49,6 +49,49 @@ test("a row dragged by its grip lands in the slot, and the order holds after a r
   await dragOnto(ownerPage, "Celeste", "Cuphead");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
   await saved;
+
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
+});
+
+test("the keyboard picks a row up, moves and drops it, and the order holds after a reload", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Reorder test Winnie",
+    challenges: GAMES.map(game => ({ game })),
+  });
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  const live = ownerPage.locator("[data-live-region]");
+  const grip = ownerPage.getByRole("button", { name: "Drag to reorder, Celeste" });
+
+  // The grip is a Tab stop, in view once it holds the focus.
+  await grip.focus();
+  await expect(grip).toBeVisible();
+  await ownerPage.keyboard.press("Space");
+  await expect(live).toHaveText("Celeste picked up. Position 1 of 3 in Open. Arrow keys move it, Space drops it, Escape cancels.");
+  await ownerPage.keyboard.press("ArrowUp");
+  await expect(live).toHaveText("Top of Open. It can’t go higher.");
+
+  // Escape puts it back.
+  await ownerPage.keyboard.press("ArrowDown");
+  await expect(live).toHaveText("Celeste, position 2 of 3.");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Celeste", "Cuphead"]);
+  await ownerPage.keyboard.press("Escape");
+  await expect(live).toHaveText("Reorder cancelled. Celeste is back at position 1.");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+
+  // Picked up again, two places down and dropped: saved, the focus still on the grip.
+  await ownerPage.keyboard.press("Enter");
+  await ownerPage.keyboard.press("ArrowDown");
+  await expect(live).toHaveText("Celeste, position 2 of 3.");
+  await ownerPage.keyboard.press("ArrowDown");
+  await expect(live).toHaveText("Celeste, position 3 of 3.");
+  const saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  await ownerPage.keyboard.press("Space");
+  await expect(live).toHaveText("Celeste dropped at position 3 of 3.");
+  await saved;
+  await expect(grip).toBeFocused();
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
 
   await visit(ownerPage, "/");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);

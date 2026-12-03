@@ -2,9 +2,11 @@
 import type { FaceMood, WinnieState } from "#shared/utils/mood";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
+import type { GroupPlace } from "~/utils/reorder";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { hasStarted } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
+import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
 // The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
 // (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Win Condition · Counter ·
@@ -25,6 +27,9 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
 // the exposed `mid` and `faceEl`); the travel to a new Group (R16, R17, R18) is the list's (#420), which finds the row's
 // parts by their data attributes (`data-mid`, `data-sticker`, `data-tape`).
+//
+// Picked up with the keyboard (#422, 6a frame 10a), the row wears the Lilac focus ring and the chip that says where it
+// stands in its Group and which keys move it; the list pops the chip (`data-pick-chip`) and hears the grip's keys.
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -34,7 +39,16 @@ const props = withDefaults(defineProps<{
   busy?: boolean;
   /** The row is picked up to be reordered: its grip stays in view and shows the closed hand */
   dragging?: boolean;
-}>(), { busy: false, dragging: false });
+  /** The row is picked up with the keyboard, and where it stands in its Group: the ring and the chip show */
+  pickedUp?: GroupPlace | null;
+  /** The id of the element that says how the keyboard reorders, for the grip */
+  gripDescription?: string;
+}>(), {
+  busy: false,
+  dragging: false,
+  pickedUp: null,
+  gripDescription: undefined,
+});
 
 const emit = defineEmits<{
   /** Start (`true`) or pause (`false`) the Challenge Timer, asked for by the play toggle */
@@ -154,10 +168,12 @@ defineExpose({
         />
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
-             always where nothing can hover. The keyboard picks a row up with it from #422 on. -->
+             always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
         <UiDragHandle
           :label="controlName('Drag to reorder', game)"
-          :held="dragging"
+          :held="dragging && !pickedUp"
+          :picked="!!pickedUp"
+          :describedby="gripDescription"
           class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
           :class="dragging ? 'opacity-100' : 'opacity-0'"
           @grab="emit('grab', $event)"
@@ -222,6 +238,28 @@ defineExpose({
         <div class="flex justify-center">
           <slot name="menu" />
         </div>
+
+        <!-- Picked up with the keyboard (6a, WorkspaceP6.dc.html): the 4px Lilac ring 7px out with the lifted row's
+             shadow, and the chip over the grip with the place in the Group and the keys. The chip's ink is the
+             prototype's literal, white on the light Lilac and cocoa on the dark one. -->
+        <template v-if="pickedUp">
+          <span
+            data-pick-ring
+            aria-hidden="true"
+            class="pointer-events-none absolute -inset-[7px] rounded-[44px] [box-shadow:0_0_0_4px_var(--color-focus),0_22px_34px_-14px_var(--color-drop)]"
+          />
+          <span
+            data-pick-chip
+            aria-hidden="true"
+            class="absolute -top-[17px] left-10 z-3 flex h-[30px] items-center gap-1.5 rounded-[15px] bg-focus pr-[13px] pl-[9px] font-body text-[13px]/[1] font-[800] whitespace-nowrap text-(--p-white) shadow-[0_3px_0_-1px_rgba(0,0,0,.25)] dark:text-(--p-cocoa-900)"
+          >
+            <UiIcon
+              name="pan_tool"
+              size="sm"
+              fill
+            />{{ PICKED_UP }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ PICKED_UP_KEYS }}</span>
+          </span>
+        </template>
 
         <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
         <span

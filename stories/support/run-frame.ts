@@ -2,7 +2,7 @@
 // `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the Challenge rows
 // (#416), from the run's fixtures. The page sits in `HoldClock`, so a play can stop the clock with `holdStill` before the
 // picture. Frames 04, 05 and 06a draw the same page in `stories/run/workspace-frames.stories.ts`.
-import type { VNode } from "vue";
+import type { Component, VNode } from "vue";
 import type { FixtureRunWinnie } from "./run-fixtures";
 import type { RowListeners } from "./run-rows";
 import { h } from "vue";
@@ -21,9 +21,10 @@ import { HoldClock } from "./winniebert-picture";
  * The Workspace of a Winnie.
  * @param winnie the Winnie on show
  * @param on what the story hears of the rows
+ * @param rows the list in place of the plain rows, such as the reordering one (`reorderHarness`)
  * @returns the render function
  */
-export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}): () => VNode {
+export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, rows?: Component): () => VNode {
   const Summary = summaryHarness(winnie);
   const AddRow = addRowHarness(added, { empty: false });
   return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
@@ -43,7 +44,9 @@ export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}):
         h(Summary),
         h(AddRow),
         h(ChallengeHeading),
-        challengeList(winnie.challenges, winnieState(winnie), on),
+        rows
+          ? h(rows)
+          : challengeList(winnie.challenges, winnieState(winnie), on),
       ]),
       h(AppFooter, { version: VERSION }),
     ]),
