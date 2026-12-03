@@ -9,7 +9,7 @@ import { renameOutcome } from "~/utils/winnie-name";
 // change).
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, wonCount, totalCount, runningCount, renaming } = storeToRefs(winnieStore);
+const { currentWinnie, wonCount, totalCount, runningCount, renaming, timerInFlight } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
@@ -108,6 +108,7 @@ defineExpose({
     :running-count="runningCount"
     :rename-saving="renameSaving"
     :rename-error="renameError"
+    :toggling="timerInFlight"
     @rename="rename"
     @toggle="winnieStore.toggleTotalTimer()"
   >

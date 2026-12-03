@@ -35,7 +35,9 @@ const props = withDefaults(defineProps<{
   renameSaving?: boolean;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
-}>(), { renameSaving: false, renameError: undefined });
+  /** Start or Pause Winnie's request is in flight: the button is busy and takes no press, as a row's play toggle */
+  toggling?: boolean;
+}>(), { renameSaving: false, renameError: undefined, toggling: false });
 
 const emit = defineEmits<{
   /** The rename asked to save this text, untrimmed rules aside: `renameOutcome` decides what it means */
@@ -157,6 +159,7 @@ defineExpose({
           size="lg"
           :icon="running ? 'pause' : 'play_arrow'"
           :disabled="challengeCount === 0"
+          :busy="toggling"
           @click="emit('toggle')"
         >
           {{ running ? "Pause Winnie" : "Start Winnie" }}

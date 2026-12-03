@@ -151,16 +151,28 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   // past one. The page's clock may run a little ahead of the server's, so wait for two seconds on the page.
   await expect(running.getByText(TIME_TEXT)).not.toHaveText(/^(0:)?00:0[01]$/, { timeout: 10_000 });
 
+  // The server holds the Pause until the test has seen the button busy: the button names the next press at once, and
+  // while the request runs it says it is busy, as a row's play toggle does, instead of taking a press it would drop.
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>(resolve => (answer = resolve));
+  await ownerPage.route("**/api/winnies/*/timer", async (route) => {
+    await held;
+    await route.continue();
+  }, { times: 1 });
+
   // The live region says so (#412).
   const live = ownerPage.locator("[data-live-region]");
   await ownerPage.getByRole("button", { name: "Pause Winnie" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
+  const start = ownerPage.getByRole("button", { name: "Start Winnie" });
+  await expect(start).toHaveAttribute("aria-busy", "true");
+  answer();
+  await expectAnswered(start);
   await expect(running.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
   await expect(pillOf(ownerPage)).toHaveText("Paused");
   await expect(live).toHaveText("Winnie paused.");
 
-  await ownerPage.getByRole("button", { name: "Start Winnie" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
+  await start.click();
+  await expectAnswered(ownerPage.getByRole("button", { name: "Pause Winnie" }));
   await expect(running.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
   await expect(pillOf(ownerPage)).toHaveText("Running");
   await expect(live).toHaveText("Winnie started.");
