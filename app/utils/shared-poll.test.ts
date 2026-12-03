@@ -1,6 +1,6 @@
-import type { PollEvent, PollState, PollStep } from "./shared-poll";
+import type { PollEvent, PollSnapshots, PollState, PollStep } from "./shared-poll";
 import { describe, expect, it } from "vitest";
-import { pollAfter, pollStart } from "./shared-poll";
+import { pollAfter, pollStart, snapshotsAfter } from "./shared-poll";
 
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
@@ -149,6 +149,61 @@ describe("back live", () => {
     const step = after(...TO_RECONNECTING, ...FAILED_POLL, TIMER, answer(AT + 30000), ...FAILED_POLL, ...FAILED_POLL);
 
     expect(step.action).toEqual(wait(5000));
+  });
+});
+
+describe("the snapshots", () => {
+  /**
+   * The poll and its snapshots after a row of events, from a page that loaded with `loaded`: each event goes to the
+   * rules and to the snapshots, as the composable sends them.
+   * @param loaded the page's first snapshot
+   * @param events what happens, in order; a good answer carries its snapshot
+   * @returns the poll's state and the snapshots after the last event
+   */
+  function through(loaded: string, ...events: (PollEvent | { kind: "answer"; at: number; data: string })[]) {
+    let state = pollStart(AT);
+    let snapshots: PollSnapshots<string> = { snapshot: loaded, previous: undefined };
+    for (const event of events) {
+      state = pollAfter(state, event).state;
+      snapshots = snapshotsAfter(snapshots, event);
+    }
+    return { state, snapshots };
+  }
+
+  const good = (at: number, data: string) => ({ kind: "answer" as const, at, data });
+
+  it("has no previous snapshot before the first good answer", () => {
+    expect(through("loaded", MOUNTED).snapshots).toEqual({ snapshot: "loaded", previous: undefined });
+  });
+
+  it("hands out the snapshot before the last good answer beside it", () => {
+    const { snapshots } = through("loaded", MOUNTED, TIMER, good(AT + 5000, "first"), TIMER, good(AT + 10000, "second"));
+
+    expect(snapshots).toEqual({ snapshot: "second", previous: "first" });
+  });
+
+  it("keeps both through a failure", () => {
+    const { snapshots } = through("loaded", MOUNTED, TIMER, good(AT + 5000, "first"), ...FAILED_POLL);
+
+    expect(snapshots).toEqual({ snapshot: "first", previous: "loaded" });
+  });
+
+  it("hands out the last good snapshot before the outage after Back live", () => {
+    const { state, snapshots } = through(
+      "loaded",
+      MOUNTED,
+      TIMER,
+      good(AT + 5000, "before the outage"),
+      ...FAILED_POLL,
+      ...FAILED_POLL,
+      TIMER,
+      { kind: "timeout" },
+      TIMER,
+      good(AT + 40000, "back"),
+    );
+
+    expect(state.backLiveAt).toBe(AT + 40000);
+    expect(snapshots).toEqual({ snapshot: "back", previous: "before the outage" });
   });
 });
 

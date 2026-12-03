@@ -139,6 +139,28 @@ function afterFailure(state: PollState): PollStep {
   }, BACKOFF_MS[step]!);
 }
 
+/** What the poll hands a surface to compare (#434): the current snapshot and the one before it. */
+export interface PollSnapshots<T> {
+  snapshot: T;
+  /** The snapshot before the last good answer; undefined until the first one. */
+  previous: T | undefined;
+}
+
+/**
+ * The snapshots after one event. Only a good answer moves them, so after Back live `previous` is the last good snapshot
+ * before the outage and a comparison covers everything missed.
+ *
+ * @param snapshots the snapshots before
+ * @param event what happened; a good answer carries its snapshot as `data`
+ * @returns the snapshots after (the same object when nothing changed)
+ */
+export function snapshotsAfter<T>(snapshots: PollSnapshots<T>, event: PollEvent | { kind: "answer"; at: number; data: T }): PollSnapshots<T> {
+  if (!("data" in event))
+    return snapshots;
+
+  return { snapshot: event.data, previous: snapshots.snapshot };
+}
+
 /**
  * The poll after one event.
  *

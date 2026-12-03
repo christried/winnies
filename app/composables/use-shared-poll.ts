@@ -1,6 +1,6 @@
 import type { FetchError } from "ofetch";
-import type { PollEvent, PollState } from "~/utils/shared-poll";
-import { pollAfter, pollStart } from "~/utils/shared-poll";
+import type { PollEvent, PollSnapshots, PollState } from "~/utils/shared-poll";
+import { pollAfter, pollStart, snapshotsAfter } from "~/utils/shared-poll";
 
 // The one poll behind the Shared View and the Overlay (#433, spec #432 "The poll"). Every rule is in
 // `~/utils/shared-poll`: this file only feeds it the browser's events and the requests' outcomes, and carries out the
@@ -11,12 +11,17 @@ import { pollAfter, pollStart } from "~/utils/shared-poll";
  *
  * @param slug the share slug being watched
  * @param snapshot the page's data, as the first load left it; each good answer replaces it
- * @returns `snapshot`, the current one; `connection` (live, reconnecting or gone); `lastGoodAt` and `backLiveAt`, the
- *   times of the last good answer and of the last Back live, in the server clock's milliseconds; and `retryNow`
+ * @returns `snapshot`, the current one; `previous`, the one before the last good answer (after Back live the last good
+ *   one before the outage), undefined until the first; `connection` (live, reconnecting or gone); `lastGoodAt` and
+ *   `backLiveAt`, the times of the last good answer and of the last Back live, in the server clock's milliseconds; and
+ *   `retryNow`
  */
 export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
   const clock = useServerClock();
   const state = shallowRef<PollState>(pollStart(clock.now()));
+  // The page's first load is the current snapshot until a poll answers; only the rules' `snapshotsAfter` moves them.
+  let snapshots: PollSnapshots<T | undefined> = { snapshot: snapshot.value, previous: undefined };
+  const previous = shallowRef<T | undefined>();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   // The poll on its way: aborting it is how a late answer of a poll that timed out, or of a page left, is dropped.
@@ -52,11 +57,16 @@ export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
       if (request !== mine)
         return;
 
-      snapshot.value = data;
-      outcome = {
-        kind: "answer",
+      const answer = {
+        kind: "answer" as const,
         at: clock.now(),
+        data,
       };
+      snapshots = snapshotsAfter(snapshots, answer);
+      // `previous` first, so whoever watches `snapshot` finds the pair complete.
+      previous.value = snapshots.previous;
+      snapshot.value = snapshots.snapshot;
+      outcome = answer;
     }
     catch (error) {
       if (request !== mine)
@@ -101,6 +111,7 @@ export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
 
   return {
     snapshot,
+    previous,
     connection: computed(() => state.value.connection),
     lastGoodAt: computed(() => state.value.lastGoodAt),
     backLiveAt: computed(() => state.value.backLiveAt),

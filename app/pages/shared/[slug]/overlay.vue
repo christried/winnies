@@ -87,17 +87,8 @@ const challengeRows = computed(() => pages.value[pageIndex.value] ?? pages.value
 // data, so a first load never shows it.
 const loading = useDelayed(computed(() => !shared.value && !error.value));
 
-const totalIsRunning = computed(() => shared.value?.winnie.totalRunningSince != null);
-
-// Today's three still icons until this surface gets the Winnie state's (#176); the ring does not tick here.
-useFavicon(() => ({
-  state: isComplete.value
-    ? "complete"
-    : totalIsRunning.value
-      ? "running"
-      : "not-started",
-  seconds: null,
-}));
+// The Overlay keeps the static default icon and gets no Winnie state (#444, spec #432).
+useFavicon({ state: "not-started", seconds: null });
 
 let fireworks: ReturnType<typeof setInterval> | undefined;
 
