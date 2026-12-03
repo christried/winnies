@@ -83,6 +83,14 @@ watch(() => [currentWinnie.value?.id, state.value] as const, ([id, next], [prevI
   if (sentence)
     announce(sentence);
 });
+
+defineExpose({
+  /**
+   * The summary's part of the first Complete's burst (C02, #425): `useCompletion` plays it.
+   * @returns nothing
+   */
+  celebrate: () => summary.value?.celebrate(),
+});
 </script>
 
 <template>

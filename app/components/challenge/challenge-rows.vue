@@ -146,6 +146,7 @@ defineExpose({
         v-for="challenge in challenges"
         :key="challenge.id"
         :data-row="challenge.id"
+        data-stag
         class="relative"
       >
         <slot

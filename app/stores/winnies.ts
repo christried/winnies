@@ -29,6 +29,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   });
 
   const pending = ref(false);
+  /** A Winnie switch runs, its exit included: from the pick until the picked Winnie is shown or the load failed. */
+  const switching = ref(false);
 
   /**
    * Where the load of the Owner's Winnies stands (#402): `unloaded` before `init`, `loaded` once the list (and the
@@ -113,20 +115,33 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   /**
    * Loads one Winnie with its challenges and makes it the active one.
-   * @silent If not silent (default), will set the pending flag to true which will render skeletons delayed.
+   * @param id The Winnie to load.
+   * @param options How the load shows.
+   * @param options.silent If not silent (default), sets `pending`, which shows the skeleton once it lasts 200 ms (#428).
+   * @param options.moment What plays before the content may change (R26's exit): the swap waits for it and the server.
    */
-  async function selectWinnie(id: string, { silent = false } = { }) {
-    if (!silent) {
-      pending.value = true;
-    }
+  async function selectWinnie(id: string, { silent = false, moment }: { silent?: boolean; moment?: () => Promise<unknown> } = { }) {
+    const loading = request<WinnieWithChallenges>(`/api/winnies/${id}`);
+    // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
+    loading.catch(() => {});
+    if (!silent)
+      switching.value = true;
 
     try {
-      currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      // The 200 ms of the skeleton count from the end of the exit, as in the handoff's prototype (WW 819-821).
+      await moment?.();
+
+      if (!silent) {
+        pending.value = true;
+      }
+
+      currentWinnie.value = await loading;
       currentWinnieId.value = id;
     }
     finally {
       if (!silent) {
         pending.value = false;
+        switching.value = false;
       }
     }
   }
@@ -482,6 +497,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnieId,
     currentWinnie,
     pending,
+    switching,
     loadState,
     renaming,
     init,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood, WinnieState } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type UiWinniebert from "~/components/ui/winniebert.vue";
@@ -46,7 +47,11 @@ const emit = defineEmits<{
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
 const renaming = defineModel<boolean>("renaming", { default: false });
 
+const m = useWinniesMotion();
 const winniebert = useTemplateRef<InstanceType<typeof UiWinniebert>>("winniebert");
+// The progress bar's track and the Total Timer's well are their components' roots.
+const progress = useTemplateRef<ComponentPublicInstance>("progress");
+const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
 const created = computed(() => `created ${new Date(props.createdAt).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`);
 const line = computed(() => progressLine(props.won, props.challengeCount));
@@ -59,17 +64,23 @@ const timerState = computed<TimerState>(() => ({
 } as const)[props.state]);
 const running = computed(() => props.state === "running");
 
+/**
+ * The summary's part of the Complete moment (C02): Winniebert's double jump and burst, the progress flash and the Total
+ * Timer's jelly. The Complete area's unfurl and the rain are the caller's (`playCompleteBurst`).
+ */
+function celebrate() {
+  winniebert.value?.celebrate();
+  m.flash(progress.value?.$el as HTMLElement | undefined);
+  m.jelly("cel", timer.value?.$el as HTMLElement | undefined, 0.6);
+}
+
 defineExpose({
   /**
    * Winniebert's Cheer, for a Won.
    * @returns when the Cheer is over
    */
   cheer: () => winniebert.value?.cheer(),
-  /**
-   * Winniebert's part of the Complete moment (C02), for #425.
-   * @returns nothing
-   */
-  celebrate: () => winniebert.value?.celebrate(),
+  celebrate,
   /**
    * Winniebert's element, for the Complete moment's burst.
    * @returns the element, or null before the mount
@@ -113,6 +124,7 @@ defineExpose({
 
       <div class="flex flex-wrap items-center gap-3.5">
         <UiProgressBar
+          ref="progress"
           class="max-w-[360px] min-w-40 flex-1"
           :won="won"
           :total="challengeCount"
@@ -133,6 +145,7 @@ defineExpose({
 
     <div class="ml-auto flex flex-none flex-col items-end gap-[18px]">
       <UiTotalTimer
+        ref="timer"
         variant="workspace"
         :timer="total"
         :state="timerState"

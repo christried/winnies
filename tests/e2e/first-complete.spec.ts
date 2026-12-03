@@ -1,33 +1,12 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { countRain } from "./support/particles";
 
 // The Workspace celebrates a Winnie's first Complete only (#182): the response to the Owner's own action says
 // whether it set the Winnie's first completed at. A Complete Winnie shows the Complete area (#424), with "Share the win"
-// and "Run it again", in the add row's place.
-
-// Today's celebration is canvas-confetti, which adds a canvas to the body for a burst and removes it when the
-// burst is over. A burst fired during another shares its canvas, so a test lets one end before it provokes the next.
-function celebration(page: Page) {
-  return page.locator("body > canvas");
-}
-
-// Counts the canvases ever added to the body: the bursts, however short one is.
-async function countCelebrations(page: Page) {
-  await page.evaluate(() => {
-    const counter = window as unknown as { celebrations: number };
-    counter.celebrations = 0;
-    new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of record.addedNodes) {
-          if (node instanceof HTMLCanvasElement)
-            counter.celebrations += 1;
-        }
-      }
-    }).observe(document.body, { childList: true });
-  });
-  return () => page.evaluate(() => (window as unknown as { celebrations: number }).celebrations);
-}
+// and "Run it again", in the add row's place. The celebration is the engine's Complete burst (C02, #425), whose rain
+// tells it apart from a Won's own fountain.
 
 // Resolves once the server has answered the win or un-win of a Challenge.
 function statusSaved(page: Page) {
@@ -35,7 +14,7 @@ function statusSaved(page: Page) {
     && /\/api\/challenges\/[^/]+$/.test(new URL(response.url()).pathname));
 }
 
-test("completing a Winnie for the first time celebrates, completing it again after an un-win does not", async ({ ownerPage }) => {
+test("completing a Winnie for the first time celebrates, a reload and completing it again after an un-win do not", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: "Once only",
     challenges: [
@@ -43,16 +22,22 @@ test("completing a Winnie for the first time celebrates, completing it again aft
     ],
   });
   await visit(ownerPage, "/");
-  const celebrations = await countCelebrations(ownerPage);
+  const rain = await countRain(ownerPage);
   const area = ownerPage.getByRole("region", { name: "Winnie Complete" });
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
 
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await expect(area).toBeVisible();
-  await expect.poll(celebrations).toBe(1);
-  // Let the burst end, so a second one would show as a canvas of its own.
-  await expect(celebration(ownerPage)).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(rain).toBeGreaterThan(0);
 
+  // A load of the Complete Winnie is not its first Complete.
+  await ownerPage.reload();
+  await expect(area).toBeVisible();
+  const rainAfterReload = await countRain(ownerPage);
+  await ownerPage.waitForTimeout(1500);
+  expect(await rainAfterReload()).toBe(0);
+
+  const rainAgain = await countRain(ownerPage);
   await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
 
@@ -60,9 +45,9 @@ test("completing a Winnie for the first time celebrates, completing it again aft
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await wonAgain;
   await expect(area).toBeVisible();
-  // There is no event for "nothing happened": the first burst started well inside this wait.
+  // There is no event for "nothing happened": a burst would rain well inside this wait.
   await ownerPage.waitForTimeout(1500);
-  expect(await celebrations()).toBe(1);
+  expect(await rainAgain()).toBe(0);
 });
 
 /**

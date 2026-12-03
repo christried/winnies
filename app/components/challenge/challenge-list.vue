@@ -12,7 +12,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, pending, isComplete } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, isComplete } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -85,8 +85,6 @@ watch(() => currentWinnie.value?.id, () => form.reset());
 
 const addRow = useTemplateRef("addRow");
 
-const showSkeleton = useDelayed(pending);
-
 // DELETE CHALLENGE (#423)
 
 // One modal for the whole list: a row's menu asks through `useDeleteChallenge`.
@@ -118,9 +116,7 @@ async function showRemoved(deleted: DeletedChallenge) {
 <template>
   <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
   <template v-if="currentWinnie && !isComplete">
-    <div v-if="showSkeleton" class="h-24 w-full" />
     <ChallengeAddRow
-      v-else
       ref="addRow"
       :form
       :full
