@@ -161,19 +161,3 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
     firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
   };
 }
-
-/**
- * The Challenges a snapshot made Won, each of which gets a WON! stamp on the Overlay (#449). The first snapshot has
- * none: what it shows as Won
- * plays nothing, so a reload replays no stamp. After a lost connection the snapshot before is the last good one before
- * the outage, so every Won made meanwhile is in the answer.
- *
- * @param before the snapshot before, or undefined for the first
- * @param after the snapshot now
- * @returns the ids of the Challenges that became Won, in Workspace order
- */
-export function newWons(before: Snapshot | undefined, after: Snapshot): string[] {
-  return before
-    ? compareSnapshots(before, after).wons
-    : [];
-}

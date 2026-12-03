@@ -97,7 +97,7 @@ export type PagingEvent
   /** The Winnie's Challenges now, at `at`: a poll answered, or a Challenge was added or deleted. */
   = | { kind: "rows"; rows: readonly PagingRow[]; at: number }
   /**
-   * A snapshot made the Challenges `ids` Won (`newWons`), in Workspace order; `rows` are the Winnie's Challenges in it.
+   * A snapshot made the Challenges `ids` Won (`compareSnapshots`' `wons`), in Workspace order; `rows` are the Winnie's Challenges in it.
    * After a lost connection it is the first poll's, with every Won made meanwhile. `complete` says the snapshot showed
    * the Winnie's first completion (`compareSnapshots`' `firstCompletion`), which makes the Complete entrance due.
    */
