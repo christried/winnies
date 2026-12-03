@@ -92,26 +92,9 @@ test("a Preference saved in a browser that holds a cached session is what its ne
 
 test.describe("the Complete celebration", () => {
   // On the Workspace the celebration is the engine's Complete burst (C02, #425), seen by its rain in the particle
-  // layer. On the Overlay it is still canvas confetti until #450: to draw, it takes a canvas's context, which nothing
-  // else there does. The Overlay follows the device's setting only, never the Preference (spec #432, #447).
-  async function countCanvasDraws(page: Page) {
-    await page.addInitScript(() => {
-      const state = window as unknown as { __canvasDraws: number };
-      state.__canvasDraws = 0;
-      const canvas = HTMLCanvasElement.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
-      for (const method of ["getContext", "transferControlToOffscreen"]) {
-        const original = canvas[method]!;
-        canvas[method] = function (this: HTMLCanvasElement, ...args: unknown[]) {
-          state.__canvasDraws++;
-          return Reflect.apply(original, this, args);
-        };
-      }
-    });
-  }
-
-  function canvasDraws(page: Page) {
-    return page.evaluate(() => (window as unknown as { __canvasDraws: number }).__canvasDraws);
-  }
+  // layer. On the Overlay a load of a Complete Winnie shows the resting Complete (#450, 18f) with no particles, and its
+  // sustained loops (C04) are what motion there is: the banner's wobble is one. The Overlay follows the device's
+  // setting only, never the Preference (spec #432, #447).
 
   /**
    * Wins the Winnie's only Challenge on the Workspace, which makes it Complete in front of the Owner.
@@ -125,7 +108,6 @@ test.describe("the Complete celebration", () => {
         { game: "Speedrun" },
       ],
     });
-    await countCanvasDraws(ownerPage);
     await visit(ownerPage, "/");
     const rain = await countRain(ownerPage);
     await ownerPage.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
@@ -133,7 +115,20 @@ test.describe("the Complete celebration", () => {
     return { winnie, rain };
   }
 
-  /** Longer than the Workspace's wait for the row's travel and than the Overlay's 1.2 s between two fireworks. */
+  /**
+   * Opens the Overlay of a Complete Winnie.
+   * @param page the browser that opens it
+   * @param shareSlug the Winnie's Share Link
+   * @returns reads how many animations the Complete banner's wobble runs
+   */
+  async function openOverlay(page: Page, shareSlug: string) {
+    await visit(page, `/shared/${shareSlug}/overlay`);
+    const wobble = page.locator("[data-complete-banner] > div");
+    await expect(wobble).toBeVisible();
+    return () => wobble.evaluate(el => el.getAnimations().length);
+  }
+
+  /** Longer than the Workspace's wait for the row's travel and than the Overlay's loops take to start. */
   const QUIET_MS = 3000;
 
   // Playwright's default device asks for nothing; `ownerPage` has its own context, so the device is set on the page.
@@ -142,8 +137,8 @@ test.describe("the Complete celebration", () => {
       const { winnie, rain } = await completeOnWorkspace(ownerPage);
       await expect.poll(rain).toBeGreaterThan(0);
 
-      await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
-      await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
+      const loops = await openOverlay(ownerPage, winnie.shareSlug);
+      await expect.poll(loops).toBeGreaterThan(0);
     });
 
     test("plays on the Overlay and not on the Workspace with Reduce motion on in the Preference", async ({ ownerPage }) => {
@@ -153,8 +148,8 @@ test.describe("the Complete celebration", () => {
       await ownerPage.waitForTimeout(QUIET_MS);
       expect(await rain()).toBe(0);
 
-      await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
-      await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
+      const loops = await openOverlay(ownerPage, winnie.shareSlug);
+      await expect.poll(loops).toBeGreaterThan(0);
     });
 
     test("plays on the Overlay of a signed-out browser whose cookie says Reduce motion", async ({ page, context, ownerPage, baseURL }) => {
@@ -162,10 +157,9 @@ test.describe("the Complete celebration", () => {
       await context.addCookies([
         { name: MOTION_COOKIE, value: "true", url: baseURL! },
       ]);
-      await countCanvasDraws(page);
 
-      await visit(page, `/shared/${winnie.shareSlug}/overlay`);
-      await expect.poll(() => canvasDraws(page)).toBeGreaterThan(0);
+      const loops = await openOverlay(page, winnie.shareSlug);
+      await expect.poll(loops).toBeGreaterThan(0);
     });
   });
 
@@ -176,10 +170,9 @@ test.describe("the Complete celebration", () => {
       await ownerPage.waitForTimeout(QUIET_MS);
       expect(await rain()).toBe(0);
 
-      await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
-      await expect(ownerPage.getByText("Celebration test Winnie")).toBeVisible();
+      const loops = await openOverlay(ownerPage, winnie.shareSlug);
       await ownerPage.waitForTimeout(QUIET_MS);
-      expect(await canvasDraws(ownerPage)).toBe(0);
+      expect(await loops()).toBe(0);
     });
   });
 });
