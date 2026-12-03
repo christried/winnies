@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { finish, settled } from "../support/component-checks";
-import { editCardSlot } from "../support/edit-card-harness";
+import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
 import { withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
@@ -50,6 +50,7 @@ export const Frame06bEditChallenge: Story = {
     expect(card.getByRole("spinbutton", { name: "Target (optional)" })).toHaveValue(19);
     expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SAMPLE_WINNIE.challenges.length);
     await pointerOnHeading(canvasElement);
+    await cardAccentsStarted(canvasElement);
     holdStill(canvasElement);
     await settled();
     await finish(canvasElement);
@@ -67,6 +68,7 @@ export const Frame06cFieldError: Story = {
     await userEvent.click(card.getByRole("button", { name: "Save" }));
     expect(await card.findByRole("alert")).toHaveTextContent("Add a game name to save this Challenge.");
     await pointerOnHeading(canvasElement);
+    await cardAccentsStarted(canvasElement);
     holdStill(canvasElement);
     await settled();
     await finish(canvasElement);

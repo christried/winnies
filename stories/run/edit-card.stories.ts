@@ -8,7 +8,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref, shallowRef } from "vue";
 import { fakeFetchError } from "../../tests/support/fetch-error";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { editCardSlot } from "../support/edit-card-harness";
+import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
 import { withMotionSurface } from "../support/motion-surface";
 import { challengeList, sample } from "../support/run-rows";
 import { pageWithoutCaret } from "../support/ui-kit";
@@ -136,6 +136,7 @@ async function choose(canvasElement: HTMLElement, game: string, item: string) {
 /** Leaves the picture with nothing moving: the clock and the loops still, no focus, nothing half-run. */
 async function picture(canvasElement: HTMLElement) {
   await parkPointer();
+  await cardAccentsStarted(canvasElement);
   holdStill(canvasElement);
   await settled();
   await finish(canvasElement);

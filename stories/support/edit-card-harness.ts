@@ -6,9 +6,11 @@ import type { VNode } from "vue";
 import type { EditChallengeBody } from "../../app/utils/edit-challenge-form";
 import type { FaceMood } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
+import { expect, waitFor } from "storybook/test";
 import { defineComponent, h } from "vue";
 import ChallengeEditCard from "../../app/components/challenge/challenge-edit-card.vue";
 import { editChallengeForm } from "../../app/utils/edit-challenge-form";
+import { browserPrefersReduced } from "./motion-play";
 
 /** What a story hears of the card, and how its request answers. */
 export interface EditCardOptions {
@@ -69,4 +71,19 @@ export function editCardHarness(challenge: FixtureChallenge, options: EditCardOp
 export function editCardSlot(challenge: FixtureChallenge, options: EditCardOptions = {}): (props: { mood: FaceMood }) => VNode {
   const Card = editCardHarness(challenge, options);
   return ({ mood }) => h(Card, { mood });
+}
+
+/**
+ * Waits until the card's Face has started its accents' loops (Snooze's zzz). `v-loop` starts a loop once an observer has
+ * seen its element on screen, a frame or more after the card opened: a picture stilled before that would catch the loop
+ * starting. Under the browser's reduced motion no loop starts, and there is nothing to wait for.
+ * @param canvasElement the story's canvas
+ */
+export async function cardAccentsStarted(canvasElement: HTMLElement) {
+  if (browserPrefersReduced())
+    return;
+  await waitFor(() => {
+    for (const accent of canvasElement.querySelectorAll("[data-editcard] [data-face-accent]"))
+      expect(accent.getAnimations()).not.toHaveLength(0);
+  });
 }
