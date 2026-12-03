@@ -190,6 +190,8 @@ export const Reorders: Story = {
     const heading = canvas.getByRole("heading", { level: 1 });
     const pointer = await realPointer();
     await pointer?.hover(heading);
+    // The row the pointer left comes down from its hover lift: the quiet check below is about the drag alone.
+    await settled();
     const pitch = pitchOf(canvasElement);
 
     await step("a drag creates no animation when reduced, and a pointer taken away drops nothing", async () => {
