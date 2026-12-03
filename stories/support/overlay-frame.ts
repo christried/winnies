@@ -3,13 +3,14 @@
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
 // `holdStill` before the picture.
-import type { VNode } from "vue";
+import type { Component, Slots, VNode } from "vue";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill } from "../../app/utils/overlay-paging";
 import type { Gameplay } from "./gameplay";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
+import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import { pageCount, pageOf } from "../../app/utils/overlay-paging";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { gameplay } from "./gameplay";
@@ -87,9 +88,10 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)
  * @param background the gameplay stand-in behind it
  * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
+ * @param slots what the card's slots hold, such as the offline chip (#451)
  * @returns the render function
  */
-export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE): () => VNode {
+export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}): () => VNode {
   const sorted = sortChallenges(winnie?.challenges ?? []);
   const Card = defineComponent({
     name: "OverlayFrameCard",
@@ -102,15 +104,43 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
         page,
         turn,
         fill,
-      });
+      }, slots);
     },
   });
+  return sourceFrame(Card, background);
+}
+
+/**
+ * The Overlay's Gone (#451, frame 18h) over a stand-in.
+ *
+ * @param background the gameplay stand-in behind it
+ * @param key raised to show the card afresh, read on every render so a play can replay its entrance
+ * @returns the render function
+ */
+export function overlayGoneFrame(background: Gameplay = "busy", key: () => number = () => 0): () => VNode {
+  const Card = defineComponent({
+    name: "OverlayFrameGone",
+    setup: () => () => h(OverlayGone, {
+      key: key(),
+    }),
+  });
+  return sourceFrame(Card, background);
+}
+
+/**
+ * A 1920 × 1080 browser source: the stand-in, and the page's box over it holding the card.
+ *
+ * @param card what the page's box holds
+ * @param background the gameplay stand-in behind it
+ * @returns the render function
+ */
+function sourceFrame(card: Component, background: Gameplay): () => VNode {
   return () => h(HoldClock, null, () => h("div", {
     style: "position:relative;width:1920px;height:1080px;overflow:hidden",
   }, [
     gameplay(background),
     h("div", { style: "position:absolute;inset:0" }, [
-      h(Card),
+      h(card),
     ]),
   ]));
 }
