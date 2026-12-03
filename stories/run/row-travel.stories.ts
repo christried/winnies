@@ -8,11 +8,11 @@ import { useRowTravel } from "../../app/composables/use-row-travel";
 import { playWon } from "../../app/utils/win-motion";
 import { countedChallenge } from "../../shared/utils/counter";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish } from "../support/component-checks";
 import { animations, stillLoops, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
-import { rowCounter } from "../support/run-rows";
+import { pointerOnHeading, rowCounter } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
 // A row travels when its Group changes (#420): a Won sinks to the Won Group, an un-win takes it back among its old
@@ -251,7 +251,8 @@ export const WinPinAndBack: Story = {
     }));
 
     expect(order()).toEqual(START_ORDER);
-    await parkPointer();
+    // On the heading: the middle of the body can be a row's edge, which its hover lifts away and back (`pointerOnHeading`).
+    await pointerOnHeading(canvasElement);
     stillLoops(canvasElement);
     await finish(canvasElement);
   },
