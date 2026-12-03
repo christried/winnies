@@ -10,12 +10,13 @@ import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
 import { page } from "../support/ui-kit";
+import { holdStill } from "../support/winniebert-picture";
 
 // The Challenge's overflow menu (#418): frame 08e (`08e-menu-challenge-overflow-*.jpg`), the sample Winnie with Cuphead's
 // menu open, and the menu's choices on a few rows. The menu is the app's presentational `ChallengeOverflowMenu`; what a
 // choice does to the Challenge is the Workspace's (`WorkspaceChallengeMenu`), so the story stands in for it where a
 // picture needs the outcome: Reset timer sets the Challenge Timer to zero, as the store does. The words are the
-// handoff's `row.menu` (06-copy.md). The clock stands still at the fixtures' start.
+// handoff's `row.menu` (06-copy.md). The clock stands still at the fixtures' start, and the frame's stops before its picture.
 
 interface Spied { onMenu: ReturnType<typeof fn> }
 const spied = (args: unknown) => args as Spied;
@@ -66,9 +67,7 @@ async function closedOnTrigger(trigger: HTMLElement) {
 
 export const Frame08eChallengeMenu: Story = {
   name: "08e Challenge menu",
-  render: args => () => workspaceFrame(SAMPLE_WINNIE, [
-    challengeList(SAMPLE_WINNIE.challenges, "running", { onMenu: spied(args).onMenu }),
-  ]),
+  render: args => workspaceFrame(SAMPLE_WINNIE, { onMenu: spied(args).onMenu }),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SAMPLE_WINNIE.challenges.length));
@@ -87,8 +86,8 @@ export const Frame08eChallengeMenu: Story = {
     expect(within(menu).getAllByRole("menuitem")[0]).toHaveFocus();
     expect(spied(args).onMenu).not.toHaveBeenCalled();
 
-    stillLoops(canvasElement);
     await parkPointer();
+    holdStill(canvasElement);
     await finish(canvasElement);
   },
 };
