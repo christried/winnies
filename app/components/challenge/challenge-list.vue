@@ -107,7 +107,7 @@ const showSkeleton = useDelayed(pending);
     </template>
   </ChallengeEmpty>
 
-  <!-- Picking a row up cancels an open editor (#419). -->
+  <!-- Picking up any row closes the open edit card without saving it, as Cancel does (#419). -->
   <ChallengeRows
     v-show="totalCount > 0"
     ref="rows"
@@ -115,7 +115,7 @@ const showSkeleton = useDelayed(pending);
     :challenges
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
-    @pick="winnieStore.editingChallengeId = null"
+    @pick="winnieStore.stopEdit()"
     @fail="toast.error(REORDER_FAILED)"
   >
     <WorkspaceChallengeRow
