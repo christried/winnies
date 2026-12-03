@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ChallengeStatus } from "#shared/constants";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
+import type { OverlayRowChallenge } from "~/utils/overlay-card";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { overlayCounter } from "~/utils/overlay-card";
@@ -19,26 +19,6 @@ import { overlayCounter } from "~/utils/overlay-card";
 // Motion: a started row gets its ring, which breathes (A06, `v-loop`); a count that changes rolls (R23); the Face plays
 // its own change of Mood and beats on the clock (T07); the Challenge Timer ticks as T06. Nothing else moves here: the
 // Won moment with its stamp is #449's, and it finds the row by `data-row`.
-
-/** What the row reads of a Challenge of the share payload. */
-export interface OverlayRowChallenge {
-  /** Its id, which the row carries as `data-row` */
-  id: string;
-  /** The game, up to two lines */
-  game: string;
-  /** Won or not */
-  status: ChallengeStatus;
-  /** Pinned only orders the rows; the row shows no word for it */
-  pinned: boolean;
-  /** The Counter's count */
-  count: number;
-  /** The Counter's Target; 0 is no Counter */
-  target: number;
-  /** The Challenge Timer's seconds before its current run */
-  accumulatedSeconds: number;
-  /** When the Challenge Timer started running, or null */
-  runningSince: string | Date | null;
-}
 
 const props = defineProps<{
   /** The Challenge the row shows */
@@ -145,7 +125,7 @@ watch(() => props.challenge.count, (now, before) => {
       <span
         v-if="counter"
         data-counter
-        class="flex h-10 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap"
+        class="flex h-10 shrink-0 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap"
         :class="counter.full
           ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
           : 'bg-surface-sunken text-text shadow-well'"

@@ -109,3 +109,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
 
 **What the handoff needs to take it in.** R10 in `04-motion-and-sound.md` and the long content of `03-components.md` `challenge-row` saying that on touch the edit card, not the tooltip, shows the whole text. Then this entry goes.
+
+## 2026-12-03 · #447 · The Overlay with no Challenges
+
+**What changed.** The Overlay's corner card of a Winnie with no Challenges (`app/components/overlay/overlay-card.vue`) is the normal card: the Winnie's name, the "0 / 0 won" pill, the Total Timer at 00:00, and one muted line, "No Challenges yet", in the display face at 22px, centred in the height of one row (`--overlay-row-h`), where the rows go. No page dots. The handoff draws no such state: `01-screen-index.md` § Overlay has frames 18a to 18i, all with Challenges. This is a component change, not a token block.
+
+**Why.** #185 settled the state with no frame ("The normal card: Winnie name, Total `00:00`, and one muted line 'No Challenges yet' where the rows go. It never goes transparent."), and spec #432 lists it among the own builds made from existing tokens and components.
+
+**What the handoff needs to take it in.** A frame of the Overlay with no Challenges in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, with the empty line's size, colour and place, and the state in `03-components.md` `overlay-card`. Then this entry goes.

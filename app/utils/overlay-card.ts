@@ -1,7 +1,34 @@
-import type { WinnieState } from "#shared/utils/winnie-state";
+import type { ChallengeStatus } from "../../shared/constants";
+import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
 import type { TimerState } from "./total-timer";
 // The pure side of the Overlay's corner card (#447, #184): what its pill says, how its Total Timer reads, and a row's
-// Counter. The card renders them; nothing here reads a clock or the DOM.
+// Counter, and the shapes of the payload the card and its rows read. Nothing here reads a clock or the DOM.
+
+/** What the row reads of a Challenge of the share payload. */
+export interface OverlayRowChallenge {
+  /** Its id, which the row carries as `data-row` */
+  id: string;
+  /** The game, up to two lines */
+  game: string;
+  /** Won or not */
+  status: ChallengeStatus;
+  /** Pinned only orders the rows; the row shows no word for it */
+  pinned: boolean;
+  /** The Counter's count */
+  count: number;
+  /** The Counter's Target; 0 is no Counter */
+  target: number;
+  /** The Challenge Timer's seconds before its current run */
+  accumulatedSeconds: number;
+  /** When the Challenge Timer started running, or null */
+  runningSince: string | Date | null;
+}
+
+/** What the card reads of the share payload's Winnie. */
+export interface OverlayCardWinnie extends StateWinnie {
+  /** The Winnie's name, up to two lines */
+  name: string;
+}
 
 /**
  * The won-count pill under the card's Total Timer (#184 § 3).

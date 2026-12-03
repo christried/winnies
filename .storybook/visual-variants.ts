@@ -104,15 +104,30 @@ export const UNSHOT_STORIES: readonly string[] = [
   // what they are for.
   "ui-winniebert--mood-change",
   "ui-winniebert--unmount",
+  // #447: it ends on one row, which `overlay-row--states` already shows; its play is what it is for.
+  "overlay-row--count-rolls",
 ];
 
+/**
+ * Story ids starting with one of these are shot in the one variant named, and rendered and checked in all the others.
+ * The Overlay's stories set their own theme and dialect (light only, Broadcast: #171, spec #432), so every variant draws
+ * the same picture (#447).
+ */
+export const ONE_VARIANT_PREFIXES: Readonly<Record<string, string>> = {
+  "overlay-": "broadcast-light",
+};
+
 /** Whether a story rendered in this variant is also compared with a baseline. */
-export function shotIn(variant: Pick<Variant, "only" | "skip">, storyId: string) {
+export function shotIn(variant: Pick<Variant, "name" | "only" | "skip">, storyId: string) {
   if (UNSHOT_PREFIXES.some(prefix => storyId.startsWith(prefix))) {
     return false;
   }
   if (UNSHOT_STORIES.includes(storyId)) {
     return false;
+  }
+  const one = Object.entries(ONE_VARIANT_PREFIXES).find(([prefix]) => storyId.startsWith(prefix));
+  if (one) {
+    return variant.name === one[1];
   }
   return variant.only
     ? variant.only.includes(storyId)

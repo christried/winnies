@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import type { StateWinnie } from "#shared/utils/winnie-state";
-import type { OverlayRowChallenge } from "./overlay-row.vue";
+import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
 import { winnieState } from "#shared/utils/winnie-state";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 
 // The Overlay's corner card (#447, #184; the handoff's `overlay-card`, frames 18a, 18b and 18i, drawn on
 // OverlayFrame.dc.html's corner, which wins over the reference CSS): 660px wide, bottom-right of the box it sits in (the
-// page's, the size of the browser source) with the 48px safe margin, growing upward. Light only: the page sets the theme, the card reads no Preference. It holds the
-// Winnie's name, the Total Timer, the "{won} / {n} won" pill and the rows of the page on show; with no Challenges, one
+// page's, the size of the browser source) with the 48px safe margin, growing upward. Light only: the page sets the
+// theme, the card reads no Preference. It holds the Winnie's name, the Total Timer, the "{won} / {n} won" pill and the rows of the page on show; with no Challenges, one
 // muted "No Challenges yet" where the rows go (no frame: docs/design-deviations.md). No Owner name, no Winniebert, no
 // controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
 //
@@ -21,12 +20,6 @@ import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 // Places kept for the tickets that build on the card: `#chip` beside the pill (the offline chip, #451), `#above` over
 // the card (the Complete banner, #450) and `#over` on top of it (the WON! stamp, #449). The page dots below the rows are
 // today's rotation, which #448 replaces.
-
-/** What the card reads of the share payload's Winnie. */
-export interface OverlayCardWinnie extends StateWinnie {
-  /** The Winnie's name, up to two lines */
-  name: string;
-}
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
