@@ -29,7 +29,12 @@ const DISCS: Record<FreshnessTone, Disc> = {
   ageing: { icon: "sensors", classes: "bg-surface-sunken text-text shadow-[inset_0_0_0_2px_var(--color-border)]" },
   stale: { icon: "schedule", classes: "bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]" },
   reconnecting: { icon: "progress_activity", classes: "bg-offline-surface text-offline-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]" },
+  // Loading (#445, frame 17a): the neutral disc of ageing, with the spinner.
+  loading: { icon: "progress_activity", classes: "bg-surface-sunken text-text shadow-[inset_0_0_0_2px_var(--color-border)]" },
 };
+
+/** The tones whose disc spins. */
+const SPINNING: readonly FreshnessTone[] = ["reconnecting", "loading"];
 
 const disc = computed(() => DISCS[props.look.tone]);
 
@@ -67,7 +72,7 @@ watch(() => props.look.tone, (tone, before) => {
           :class="disc.classes"
         >
           <UiIcon
-            v-if="look.tone === 'reconnecting'"
+            v-if="SPINNING.includes(look.tone)"
             v-loop="'spin'"
             name="progress_activity"
             size="lg"
