@@ -149,3 +149,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #432 and #442 put Copy link in the header ("The header holds the wordmark, the "View only" marker, Copy link and R3a's theme popover"), where a permanent field for the link would not fit a phone's header.
 
 **What the handoff needs to take it in.** Frames 17b to 17g and `SharedView.dc.html` with Copy link in the header and the freshness bar without the link field and the button, and frame 17g with the field showing beside the button in the header. Then this entry goes.
+
+## 2026-12-03 · #451 · The Overlay's offline chip is the kit's Offline pill, and its Gone card is no live region
+
+**What changed.** While Reconnecting, the Overlay's card (`app/components/overlay/overlay-offline-chip.vue`) shows the kit's `offline` state pill between the Winnie's name and the won-count pill: `cloud_off` and "Offline" on Mist, 34px high, popping in with `m.pop`. The handoff names a `cloud_off` chip in the header (B02, 03-components.md `overlay-card`, "reconnecting chip") but draws it in no frame, so its size, word and place are not given. The Gone card of frame 18h (`app/components/overlay/overlay-gone.vue`) is a region named by its heading, not the prototype's `role="status"`, and "(anymore)." waves again every 5 s on the surface's clock. This is a component change, not a token block.
+
+**Why.** #173 and spec #432 ask for the `cloud_off` chip only; the kit's state pill is the chip the app already has for Offline, with its word, so the state does not read by colour alone (07-accessibility.md). The Overlay announces nothing (spec #432), and time on a surface comes from its clock (`CODING_STANDARDS.md` § Motion).
+
+**What the handoff needs to take it in.** A frame of the Overlay while Reconnecting with the chip drawn, in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, and frame 18h's Gone panel without `role="status"`. Then this entry goes.

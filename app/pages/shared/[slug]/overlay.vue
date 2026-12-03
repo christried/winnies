@@ -135,11 +135,10 @@ onUnmounted(stopFireworks);
 <template>
   <div
     v-if="error || gone"
-    class="w-90 rounded-lg p-4 text-center font-bold"
+    class="fixed inset-0"
   >
-    This Winnie doesn't exist (anymore).
-    <br>
-    ¯_(ツ)_/¯
+    <!-- Gone (#451, frame 18h): on load and when a poll answers 404, in the card's corner; never the 404 or 500 page. -->
+    <OverlayGone />
   </div>
 
   <div
@@ -154,6 +153,10 @@ onUnmounted(stopFireworks);
       :turn="turn"
       :fill="fill"
     >
+      <!-- While Reconnecting, the offline chip and nothing else (#451, B02); it leaves on Back live. -->
+      <template #chip>
+        <OverlayOfflineChip v-if="connection === 'reconnecting'" />
+      </template>
       <!-- Today's fireworks over the card, until the Complete moment replaces them (#450). -->
       <template #over>
         <canvas
