@@ -134,6 +134,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
 
+## 2026-12-03 · #441 · The reconnect banner's last update, its Retry now and its live region
+
+**What changed.** The Shared View's banner over the header (`app/components/shared/shared-reconnect-banner.vue`, `app/utils/reconnect-banner.ts`) shows "Last update {m:ss} ago" after "Reconnecting…", with a small dot before it, as the Workspace's offline banner shows its last save. SharedView.dc.html's banner draws only "Reconnecting…" and Retry now, and puts the time in the freshness line. Retry now is `UiButton` at `sm`, 38px tall, where the prototype draws a 36px button; the pill keeps the prototype's 48px height. The banner is no live region (the prototype makes it `role="status"`): the page's one polite region says "Reconnecting…" and "Back live." once each. On a narrow page the banner wraps instead of running off the screen. This is a component change, not a token block.
+
+**Why.** `03-components.md` `reconnect-banner` and #173 put "Last update 0:42 ago" in the banner, and #441 asks for it there. A text button is `UiButton` (`CODING_STANDARDS.md` § Design), whose small size is 38px. A status around a line that counts every second would speak each second (#173: never the seconds counter).
+
+**What the handoff needs to take it in.** SharedView.dc.html's `data-rbanner` with "Last update {m:ss} ago" and its dot, a 38px Retry now, no `role="status"`, and its wrapping at 390px, and frame 17e drawn with them. Then this entry goes.
+
 ## 2026-12-03 · #440 · Frame 17i's Complete card names no Owner, and C05's gold ring lives in the summary
 
 **What changed.** The Shared View's Complete card (`app/components/shared/shared-complete.vue`) says "8 Challenges Won. The Total Timer stopped at 14:31:57." (`sharedCompleteLine` in `app/utils/shared-view.ts`) where frame 17i and `SharedView.dc.html`'s `completeLine` say "kittyspeedruns won all 8 Challenges. The Total Timer stopped at 14:32:07.". C05's gold ring is a hidden layer of the summary card (`app/components/shared/shared-summary.vue`, `data-complete-ring`) that `m.highlight` shows and fades, where the prototype adds the ring with `heroHl` for 3 s. This is a component change, not a token block.
@@ -157,6 +165,22 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** `06-copy.md` (`ov.won`), B05's reduced end state and #449 word the line "WON · {game}". The Overlay announces nothing (spec #432). The queue is #174's, and its timings sit in the paging's pure state function, which knows no motion setting and no animation (spec #432, "Overlay").
 
 **What the handoff needs to take it in.** Frame 18d and OverlayFrame.dc.html's stamp with "WON · {game}" and no `status`; `03-components.md` `won-stamp` and B05 in `04-motion-and-sound.md` with the queue: a waiting Won's row open and uncounted, one stamp time for every motion setting, and the waits for the flip and for the row's travel. Then this entry goes.
+
+## 2026-12-03 · #451 · The Overlay's offline chip is the kit's Offline pill, and its Gone card is no live region
+
+**What changed.** While Reconnecting, the Overlay's card (`app/components/overlay/overlay-offline-chip.vue`) shows the kit's `offline` state pill between the Winnie's name and the won-count pill: `cloud_off` and "Offline" on Mist, 34px high, popping in with `m.pop`. The handoff names a `cloud_off` chip in the header (B02, 03-components.md `overlay-card`, "reconnecting chip") but draws it in no frame, so its size, word and place are not given. The Gone card of frame 18h (`app/components/overlay/overlay-gone.vue`) is a region named by its heading, not the prototype's `role="status"`, and "(anymore)." waves again every 5 s on the surface's clock. This is a component change, not a token block.
+
+**Why.** #173 and spec #432 ask for the `cloud_off` chip only; the kit's state pill is the chip the app already has for Offline, with its word, so the state does not read by colour alone (07-accessibility.md). The Overlay announces nothing (spec #432), and time on a surface comes from its clock (`CODING_STANDARDS.md` § Motion).
+
+**What the handoff needs to take it in.** A frame of the Overlay while Reconnecting with the chip drawn, in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, and frame 18h's Gone panel without `role="status"`. Then this entry goes.
+
+## 2026-12-03 · #436 · The Shared View's empty state shows a Ready Face
+
+**What changed.** The Shared View's empty state (`app/components/shared/shared-empty.vue`) draws the Face in the Ready Mood, 80px, where frame 17h and `SharedView.dc.html`'s `noCh` section draw the ClayFace mood `new`. The app's Face has no `new` Mood (`FaceMood`), and the Workspace's empty Challenge list (frame 03) shows Ready the same way. The card, the bob and the jelly after 500 ms follow the prototype. This is a component change, not a token block.
+
+**Why.** The Moods of the Face are the six Fatigue stages, Ready, Snooze, the three Won Moods and Party (#408); a `new` Mood is none of them, and Ready is the Mood of a Challenge that has not started, which is what an empty Winnie is the nearest to.
+
+**What the handoff needs to take it in.** Frame 17h and `SharedView.dc.html`'s `noCh` section with the ClayFace mood `ready` where they have `new`, or `new` added to the Face's Moods in `03-components.md` `face-disc`. Then this entry goes.
 
 ## 2026-12-03 · #450 · The Overlay's Complete banner has a second line, and its calm entrance has no cannon
 

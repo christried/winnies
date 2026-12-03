@@ -80,11 +80,10 @@ useFavicon({ state: "not-started", seconds: null });
 <template>
   <div
     v-if="error || gone"
-    class="w-90 rounded-lg p-4 text-center font-bold"
+    class="fixed inset-0"
   >
-    This Winnie doesn't exist (anymore).
-    <br>
-    ¯_(ツ)_/¯
+    <!-- Gone (#451, frame 18h): on load and when a poll answers 404, in the card's corner; never the 404 or 500 page. -->
+    <OverlayGone />
   </div>
 
   <div
@@ -102,6 +101,10 @@ useFavicon({ state: "not-started", seconds: null });
       :complete="complete"
       :entrance="entrance"
     >
+      <!-- While Reconnecting, the offline chip and nothing else (#451, B02); it leaves on Back live. -->
+      <template #chip>
+        <OverlayOfflineChip v-if="connection === 'reconnecting'" />
+      </template>
       <!-- The Complete banner (#450), over the card while it shows the resting Complete. -->
       <template #above>
         <OverlayCompleteBanner

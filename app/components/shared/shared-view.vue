@@ -14,9 +14,9 @@ import { sharedSummary } from "~/utils/shared-view";
 // full-screen story renders it without the Nuxt app. The page (`pages/shared/[slug]/index.vue`) is its container.
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
-// first Complete (C05). What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
-// (`banner`, #441), the empty state under the heading (`empty`, #436), the change
-// highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
+// first Complete (C05). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
+// (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -30,6 +30,8 @@ const props = defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked */
   deviceReducesMotion: boolean;
+  /** The content is desaturated while Reconnecting (B02, #441) */
+  muted?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -44,7 +46,7 @@ const emit = defineEmits<{
 defineSlots<{
   /** The Reconnecting and Back live banner, over the header */
   banner?: () => unknown;
-  /** What shows in place of the rows when the Winnie has no Challenges */
+  /** What shows in place of the rows when the Winnie has no Challenges; by default "Nothing to watch yet" (#436) */
   empty?: () => unknown;
   /** A row's change highlight, laid over the row of that Challenge; by default the ring and chip of B01 (#438) */
   highlight?: (props: {
@@ -64,12 +66,20 @@ const { highlights, faded } = useSharedChanges({
   root: () => root.value,
 });
 
+// B02 desaturates the summary and the list while Reconnecting, B03 gives them their colour back (#441).
+const m = useWinniesMotion();
+const content = useTemplateRef<HTMLElement>("content");
+onMounted(() => {
+  if (props.muted)
+    m.mute(content.value, true);
+});
+watch(() => props.muted, muted => m.mute(content.value, muted), { flush: "post" });
+
 const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
   runningSince: props.winnie.totalRunningSince,
 }));
 
-const m = useWinniesMotion();
 const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
 const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
 
@@ -106,7 +116,7 @@ defineExpose({
       @copy-refused="emit('copyRefused')"
     />
 
-    <main class="relative flex flex-col gap-6 pb-3">
+    <main ref="content" class="relative flex flex-col gap-6 pb-3">
       <SharedSummary
         ref="summaryPart"
         :name="winnie.name"
@@ -132,7 +142,9 @@ defineExpose({
         <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
       </div>
 
-      <slot v-if="!challenges.length" name="empty" />
+      <slot v-if="!challenges.length" name="empty">
+        <SharedEmpty />
+      </slot>
 
       <ul
         v-else
