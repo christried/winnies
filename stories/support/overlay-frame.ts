@@ -5,14 +5,14 @@
 // `holdStill` before the picture.
 import type { Component, Slots, VNode } from "vue";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
-import type { PageFill } from "../../app/utils/overlay-paging";
+import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
 import type { Gameplay } from "./gameplay";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
 import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
-import { pageCount, pageOf } from "../../app/utils/overlay-paging";
-import { sortChallenges } from "../../shared/utils/sort-challenge";
+import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
+import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
 import { gameplay } from "./gameplay";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
@@ -25,7 +25,10 @@ export const OVERLAY_GLOBALS = {
 };
 
 /** A Winnie as the share payload carries it, with its Challenges. */
-export type OverlayFixtureWinnie = OverlayCardWinnie & { challenges: (OverlayRowChallenge & Pick<FixtureChallenge, "position">)[] };
+export type OverlayFixtureWinnie = OverlayCardWinnie & { challenges: OverlayFixtureChallenge[] };
+
+/** A Challenge of such a Winnie: what the row reads, and the position that orders it. */
+type OverlayFixtureChallenge = OverlayRowChallenge & Pick<FixtureChallenge, "position">;
 
 /** Frame 18b's Winnie (OverlayFrame.dc.html `single`): five of the sample's Challenges, 2 / 5 Won, Elden Ring running. */
 export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
@@ -65,6 +68,33 @@ export const EMPTY_OVERLAY_WINNIE: OverlayFixtureWinnie = {
   challenges: [],
 };
 
+/** The sample's Elden Ring, the Pinned Challenge that runs in frames 18b and 18c. */
+const ELDEN_RING = SAMPLE_CHALLENGES[0]!;
+
+/** The id of the Challenge that is Won in frame 18d: Elden Ring. */
+export const JUST_WON_ID = ELDEN_RING.id;
+
+/**
+ * A Winnie whose Elden Ring was just Won: its Challenge Timer and the Total Timer have stopped.
+ * @param winnie the Winnie before the Won
+ * @returns the Winnie after it
+ */
+function withEldenRingWon(winnie: OverlayFixtureWinnie): OverlayFixtureWinnie {
+  return {
+    ...winnie,
+    totalRunningSince: null,
+    challenges: (winnie.challenges as OverlayFixtureChallenge[]).map(c => c.id === JUST_WON_ID
+      ? { ...c, status: "won", runningSince: null }
+      : c),
+  };
+}
+
+/** Frame 18d's Winnie (OverlayFrame.dc.html `won`): frame 18c's with Elden Ring just Won, 4 / 8 Won, paused. */
+export const JUST_WON_WINNIE = withEldenRingWon(PAGES_WINNIE);
+
+/** Frame 18b's Winnie with Elden Ring just Won, 3 / 5 Won: one page, on which the row's travel stays in sight. */
+export const JUST_WON_SINGLE_PAGE_WINNIE = withEldenRingWon(SINGLE_PAGE_WINNIE);
+
 /** Where a frame's pages stand, as `useOverlayPaging` hands them to the card (#448). */
 export interface OverlayFramePaging {
   /** The page on show, from 0 */
@@ -73,6 +103,10 @@ export interface OverlayFramePaging {
   turn: number;
   /** How the active dot fills; `ms` 0 holds it still for a picture */
   fill: PageFill | null;
+  /** The Won on its way through its stamp (#449); none by default */
+  stamp?: PagingStamp | null;
+  /** The Wons waiting for their stamp, their rows still open; none by default */
+  queue?: readonly string[];
 }
 
 /** Page 1 with its dot empty and still. */
@@ -83,7 +117,8 @@ const FIRST_PAGE: OverlayFramePaging = {
 };
 
 /**
- * The Overlay over a stand-in, cut into pages of 5 as the page cuts them (#174).
+ * The Overlay over a stand-in, cut into pages of 5 as the page cuts them (#174), with the WON! stamp over the card while
+ * the paging shows one (#449).
  *
  * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)
  * @param background the gameplay stand-in behind it
@@ -92,19 +127,32 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @returns the render function
  */
 export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}): () => VNode {
-  const sorted = sortChallenges(winnie?.challenges ?? []);
   const Card = defineComponent({
     name: "OverlayFrameCard",
     setup: () => () => {
-      const { page, turn, fill } = paging();
+      const { page, turn, fill, stamp = null, queue = [] } = paging();
+      const shown = shownRows(winnie?.challenges ?? [], { stamp, queue });
+      const on = stamp && (stamp.phase === "show" || stamp.phase === "leave")
+        ? stamp
+        : null;
       return h(OverlayCard, {
-        winnie,
-        rows: pageOf(sorted, page),
-        pages: pageCount(sorted.length),
+        winnie: winnie && { ...winnie, challenges: shown },
+        rows: pageOf(shown, page),
+        pages: pageCount(shown.length),
         page,
         turn,
         fill,
-      }, slots);
+        won: on?.id ?? null,
+      }, {
+        over: () => on
+          ? h(OverlayWonStamp, {
+              key: on.id,
+              game: shown.find(c => c.id === on.id)?.game ?? "",
+              leaving: on.phase === "leave",
+            })
+          : null,
+        ...slots,
+      });
     },
   });
   return sourceFrame(Card, background);

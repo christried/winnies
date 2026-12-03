@@ -2,7 +2,7 @@ import type { PollSnapshots } from "./shared-poll";
 import type { Snapshot, SnapshotChallenge } from "./snapshot-comparison";
 import { describe, expect, it } from "vitest";
 import { snapshotsAfter } from "./shared-poll";
-import { compareSnapshots } from "./snapshot-comparison";
+import { compareSnapshots, newWons } from "./snapshot-comparison";
 
 const RUNNING = "2026-03-01T12:00:00.000Z";
 const COMPLETED = "2026-03-01T13:00:00.000Z";
@@ -412,5 +412,38 @@ describe("compareSnapshots", () => {
     };
 
     expect(compareSnapshots(before, after)).toEqual(NOTHING);
+  });
+});
+
+describe("newWons", () => {
+  const won = { status: "won" as const };
+
+  it("finds none in the first snapshot, whatever is Won in it", () => {
+    expect(newWons(undefined, snapshot([
+      challenge("a", 0, won),
+      challenge("b", 1),
+    ]))).toEqual([]);
+  });
+
+  it("finds the Challenges that became Won between two snapshots, in Workspace order", () => {
+    const before = snapshot([
+      challenge("a", 0),
+      challenge("b", 1),
+      challenge("c", 2, won),
+    ]);
+    const after = snapshot([
+      challenge("b", 1, won),
+      challenge("a", 0, won),
+      challenge("c", 2, won),
+    ]);
+    expect(newWons(before, after)).toEqual(["a", "b"]);
+  });
+
+  it("finds none for an un-win", () => {
+    expect(newWons(snapshot([
+      challenge("a", 0, won),
+    ]), snapshot([
+      challenge("a", 0),
+    ]))).toEqual([]);
   });
 });

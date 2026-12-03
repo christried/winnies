@@ -150,6 +150,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frames 17b to 17g and `SharedView.dc.html` with Copy link in the header and the freshness bar without the link field and the button, and frame 17g with the field showing beside the button in the header. Then this entry goes.
 
+## 2026-12-03 · #449 · The WON! stamp's second line, its silence and its queue
+
+**What changed.** The Overlay's WON! stamp (`app/components/overlay/overlay-won-stamp.vue`) reads "WON · {game}" under "WON!", where OverlayFrame.dc.html and frame 18d draw the game alone. It is no live region: the prototype's is a `status`. Its time is one for every motion setting (`app/utils/overlay-paging.ts`): 2.7 s, then the exit, where the prototype holds it 2.2 s under reduced motion. Several Wons play one after another, which the prototype has no case for: a Won that waits for its stamp keeps its open row and is not yet counted in the pill, and between two stamps the card waits 1.33 s for the first row's travel to the Won Group. Before a stamp on another page the card waits 1.32 s for the flip, also under reduced motion, where the prototype waits for the flip's own animations. This is a component change, not a token block.
+
+**Why.** `06-copy.md` (`ov.won`), B05's reduced end state and #449 word the line "WON · {game}". The Overlay announces nothing (spec #432). The queue is #174's, and its timings sit in the paging's pure state function, which knows no motion setting and no animation (spec #432, "Overlay").
+
+**What the handoff needs to take it in.** Frame 18d and OverlayFrame.dc.html's stamp with "WON · {game}" and no `status`; `03-components.md` `won-stamp` and B05 in `04-motion-and-sound.md` with the queue: a waiting Won's row open and uncounted, one stamp time for every motion setting, and the waits for the flip and for the row's travel. Then this entry goes.
+
 ## 2026-12-03 · #451 · The Overlay's offline chip is the kit's Offline pill, and its Gone card is no live region
 
 **What changed.** While Reconnecting, the Overlay's card (`app/components/overlay/overlay-offline-chip.vue`) shows the kit's `offline` state pill between the Winnie's name and the won-count pill: `cloud_off` and "Offline" on Mist, 34px high, popping in with `m.pop`. The handoff names a `cloud_off` chip in the header (B02, 03-components.md `overlay-card`, "reconnecting chip") but draws it in no frame, so its size, word and place are not given. The Gone card of frame 18h (`app/components/overlay/overlay-gone.vue`) is a region named by its heading, not the prototype's `role="status"`, and "(anymore)." waves again every 5 s on the surface's clock. This is a component change, not a token block.

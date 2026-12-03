@@ -43,15 +43,30 @@ watch(shared, (value) => {
 
 useRefreshOnReturn();
 
-const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
+const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 const isComplete = computed(() => isWinnieComplete(challenges.value));
 
 // Poll the same endpoint the initial load used.
-const { connection } = useSharedPoll(slug, shared);
+const { connection, previous } = useSharedPoll(slug, shared);
 const gone = computed(() => connection.value === "gone");
 
-// Pages of 5 in the Workspace's order, turned every 10 s (#448, #174).
-const { rows: pageRows, pages, page, turn, fill } = useOverlayPaging(challenges);
+// Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
+const { shown, rows: pageRows, pages, page, turn, fill, stamp, won } = useOverlayPaging(challenges);
+
+// A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another. The first snapshot has
+// none, and after a lost connection `previous` is the last good one before the outage. A pre-flush watcher, so the
+// queue holds a Won row in its slot before the snapshot renders.
+watch(shared, (now) => {
+  if (now)
+    won(newWons(previous.value?.winnie, now.winnie));
+});
+
+// The Winnie as the card shows it: a Won counts, and makes the Winnie Complete, once its stamp is on. The Complete
+// entrance (#450) follows the stamp of the Won that completed the Winnie: `stamp` back at null is its cue.
+const cardWinnie = computed(() => shared.value
+  ? { ...shared.value.winnie, challenges: shown.value }
+  : null);
+const stampGame = computed(() => challenges.value.find(c => c.id === stamp.value?.id)?.game ?? "");
 
 // Loading (18a): only when the page has no data in the browser, and only after 200 ms. The server renders it with its
 // data, so a first load never shows it.
@@ -146,12 +161,13 @@ onUnmounted(stopFireworks);
     class="fixed inset-0"
   >
     <OverlayCard
-      :winnie="shared?.winnie ?? null"
+      :winnie="cardWinnie"
       :rows="pageRows"
       :pages="pages"
       :page="page"
       :turn="turn"
       :fill="fill"
+      :won="stamp?.id ?? null"
     >
       <!-- While Reconnecting, the offline chip and nothing else (#451, B02); it leaves on Back live. -->
       <template #chip>
@@ -162,6 +178,13 @@ onUnmounted(stopFireworks);
         <canvas
           ref="fireworkCanvas"
           class="pointer-events-none absolute inset-0 size-full"
+        />
+        <!-- The WON! stamp (#449); the Complete entrance (#450) plays once the last one has left. -->
+        <OverlayWonStamp
+          v-if="stamp"
+          :key="stamp.id"
+          :game="stampGame"
+          :leaving="stamp.leaving"
         />
       </template>
     </OverlayCard>
