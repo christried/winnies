@@ -1,8 +1,10 @@
-import type { WinnieState } from "../../shared/utils/winnie-state";
-import { formatDuration } from "../../shared/utils/timer";
+import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
+import { elapsedSeconds, formatDuration } from "../../shared/utils/timer";
+import { winnieState } from "../../shared/utils/winnie-state";
 
 // The Workspace's tab title (#176, #426): the Winnie state read from another tab. The layout feeds it once per second
-// from its surface clock, hidden tab or not; Reduce motion leaves it alone.
+// from its surface clock, hidden tab or not; Reduce motion leaves it alone. The Shared View's (#444) reads the share
+// snapshot the same way.
 
 /** What the tab title shows of the selected Winnie. */
 export interface TabTitleWinnie {
@@ -35,4 +37,23 @@ export function tabTitle(winnie: TabTitleWinnie | null, productName: string): st
     case "not-started":
       return `${winnie.name} · ${productName}`;
   }
+}
+
+/**
+ * What the Shared View's tab shows, read off the share snapshot.
+ * @param winnie the snapshot's Winnie, or undefined before there is one
+ * @param gone whether the Share Link is Gone
+ * @param now the surface clock's time in milliseconds, which moves the Total Timer once per second
+ * @returns the Winnie as the tab title and the favicon read it; null when Gone or with no snapshot, which is the plain
+ * product title and the Not started icon
+ */
+export function sharedTabWinnie(winnie: (StateWinnie & { name: string }) | undefined, gone: boolean, now: number): TabTitleWinnie | null {
+  if (!winnie || gone)
+    return null;
+
+  return {
+    name: winnie.name,
+    state: winnieState(winnie),
+    totalSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now),
+  };
 }
