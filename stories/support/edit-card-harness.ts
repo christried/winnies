@@ -76,11 +76,12 @@ export function editCardSlot(challenge: FixtureChallenge, options: EditCardOptio
 /**
  * Waits until the card's Face has started its accents' loops (Snooze's zzz). `v-loop` starts a loop once an observer has
  * seen its element on screen, a frame or more after the card opened: a picture stilled before that would catch the loop
- * starting. Under the browser's reduced motion no loop starts, and there is nothing to wait for.
+ * starting. Under reduced motion, the browser's or the page's (`<html data-motion="reduce">`), no loop starts, and there is
+ * nothing to wait for.
  * @param canvasElement the story's canvas
  */
 export async function cardAccentsStarted(canvasElement: HTMLElement) {
-  if (browserPrefersReduced())
+  if (browserPrefersReduced() || document.documentElement.dataset.motion === "reduce")
     return;
   await waitFor(() => {
     for (const accent of canvasElement.querySelectorAll("[data-editcard] [data-face-accent]"))
