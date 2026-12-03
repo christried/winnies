@@ -22,8 +22,10 @@ const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`
 });
 
 // Loading (#445, frame 17a): the page is in the browser without its data, and the wait has lasted 200 ms. The server's
-// render waits for the data, so a load never shows it.
-const loading = useDelayed(computed(() => !shared.value && !error.value));
+// render waits for the data, so a load never shows it. A first load that failed shows it at once, while the poll
+// fetches the first snapshot.
+const waited = useDelayed(computed(() => !shared.value && !error.value));
+const loading = computed(() => waited.value || !!error.value);
 
 useHead({
   meta: [
@@ -45,7 +47,8 @@ useRefreshOnReturn();
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared, error);
+// Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
@@ -63,7 +66,10 @@ const { phase, missed, shown } = useReconnectBanner({
   backLiveAt: () => backLiveAt.value,
   banner: () => bannerEl.value?.pill ?? null,
 });
-const banner = computed(() => phase.value && reconnectBanner(phase.value, lastGoodAt.value, now.value));
+// Without a snapshot on show there is no last update to name.
+const banner = computed(() => phase.value && reconnectBanner(phase.value, shown.value
+  ? lastGoodAt.value
+  : null, now.value));
 
 // A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and
 // the one that shows first completed at go from empty to set plays C05 (#182). The first load has no snapshot before
@@ -103,7 +109,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
 </script>
 
 <template>
-  <div v-if="error || gone" class="relative flex flex-col gap-6">
+  <div v-if="gone" class="relative flex flex-col gap-6">
     <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
     <SharedHeader
       :theme-preference="themePreference"
@@ -119,6 +125,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
 
   <SharedLoading
     v-else-if="!shown && loading"
+    :reconnecting="phase === 'reconnecting'"
     :share-url="shareUrl"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
@@ -127,7 +134,15 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     @theme="setTheme"
     @motion="setReduceMotion"
     @copy-refused="onCopyRefused"
-  />
+  >
+    <template v-if="banner" #banner>
+      <SharedReconnectBanner
+        ref="bannerRef"
+        :look="banner"
+        @retry="retryNow"
+      />
+    </template>
+  </SharedLoading>
 
   <SharedView
     v-else-if="shown"

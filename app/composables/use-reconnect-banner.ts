@@ -22,7 +22,8 @@ export interface ReconnectBannerInput {
  * Reconnecting and Back live on the Shared View (#441, spec #432, #173; B02 and B03, frame 17e). Reconnecting shows the
  * banner and mutes the content. The first good answer after it is Back live: the banner turns Matcha, holds 1.6 s and
  * slides out, and only then is the new snapshot shown, so the change highlight (#438) plays the catch-up against the
- * snapshot shown before the outage. The page's one polite live region says Reconnecting and Back live.
+ * snapshot shown before the outage. A page with no snapshot on show (its first load failed) has nothing to hold: Back
+ * live brings its first one at once. The page's one polite live region says Reconnecting and Back live.
  *
  * @param o the poll's snapshot, connection and last Back live, and the banner's element
  * @returns `phase`, the banner's phase or null when it is away; `missed`, something changed while the page was away;
@@ -55,6 +56,8 @@ export function useReconnectBanner(o: ReconnectBannerInput) {
       const before = shown.value;
       missed.value = !!before && !!winnie && rowHighlights(compareSnapshots(before, winnie)).length > 0;
       phase.value = "back-live";
+      if (!before)
+        shown.value = winnie;
       clearTimeout(hold);
       hold = setTimeout(async () => {
         await m.bannerOut(o.banner());

@@ -1,6 +1,6 @@
 import type { FreshnessLook } from "./freshness-line";
 import { describe, expect, it } from "vitest";
-import { FRESHNESS_LOADING, freshnessAfter, freshnessLine } from "./freshness-line";
+import { freshnessAfter, freshnessLine, freshnessLoading } from "./freshness-line";
 
 const S = 1000;
 
@@ -88,6 +88,10 @@ describe("the line at Back live", () => {
 // a spinner that says it is fetching. It names no Owner: the prototype's "from kittyspeedruns" is left out (#184).
 describe("the line while Loading", () => {
   it("reads Loading… and that it is fetching the latest", () => {
-    expect(FRESHNESS_LOADING).toEqual({ tone: "loading", text: "Loading…", detail: "Fetching the latest." });
+    expect(freshnessLoading("live")).toEqual({ tone: "loading", text: "Loading…", detail: "Fetching the latest." });
+  });
+
+  it("reads Reconnecting… with no age while the first snapshot cannot be fetched", () => {
+    expect(freshnessLoading("reconnecting")).toEqual({ tone: "reconnecting", text: "Reconnecting…", detail: "Fetching the latest." });
   });
 });

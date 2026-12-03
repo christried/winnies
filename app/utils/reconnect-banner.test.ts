@@ -20,6 +20,16 @@ describe("the reconnect banner", () => {
     expect(reconnectBanner("reconnecting", LAST_GOOD, LAST_GOOD + 95.6 * S).detail).toBe("Last update 1:35 ago");
   });
 
+  it("says Reconnecting with no time when the page has no snapshot yet", () => {
+    expect(reconnectBanner("reconnecting", null, LAST_GOOD + 12 * S)).toEqual({
+      tone: "reconnecting",
+      icon: "progress_activity",
+      text: "Reconnecting…",
+      detail: null,
+      retry: true,
+    });
+  });
+
   it("turns Matcha Back live, with no time and no Retry now", () => {
     expect(reconnectBanner("back-live", LAST_GOOD, LAST_GOOD + 2 * S)).toEqual({
       tone: "back-live",

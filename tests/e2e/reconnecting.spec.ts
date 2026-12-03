@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { navigateInBrowser } from "./support/navigate";
 
 // Reconnecting and Back live on the Shared View (B02 and B03, #441, spec #432, #173): with the poll's requests blocked
 // in the Viewer's browser the banner and the muted content show after the second failure in a row, and with them let
@@ -112,4 +113,60 @@ test("Back live with nothing changed meanwhile highlights no row and does not ca
   await expect(page.locator("[data-freshness]")).not.toContainText("Catching you up");
   await expect(banner).toHaveCount(0, { timeout: BACK_LIVE_WAIT_MS });
   await expect(page.locator("[data-highlight]")).toHaveCount(0);
+});
+
+// A first load that fails with anything but a 404 is the poll's first failure (spec #432 "The poll"): no Gone and no
+// error page, Loading with the Reconnecting banner once the retry has failed too, and the Winnie as soon as a poll
+// answers. The load is made to fail in the browser, where the test can reach it.
+test("a first load that fails with a 500 shows Loading, then Reconnecting, and the Winnie once a poll answers, without a reload", async ({ page, ownerPage }) => {
+  test.setTimeout(90_000);
+  const NAME = "Failed load test Winnie";
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Collect stars", spec: "All of them", target: 120 },
+    ],
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await visit(page, "/");
+  const url = `**/api/share/${winnie.shareSlug}`;
+  await page.route(url, route => route.fulfill({
+    status: 500,
+    json: { statusCode: 500 },
+  }));
+  const banner = page.locator("[data-reconnect-banner]");
+  const freshness = page.locator("[data-freshness]");
+  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+
+  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
+
+  // The first failure is retried in silence: Loading, and nothing about the connection yet.
+  await expect(page.getByRole("region", { name: "Loading this Winnie" })).toBeVisible();
+  await expect(freshness).toContainText("Fetching the latest.");
+  await expect(gone).toHaveCount(0);
+  await expect(page.getByText("Something broke on our side.")).toHaveCount(0);
+  let navigations = 0;
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame())
+      navigations++;
+  });
+
+  // The retry fails too: Reconnecting, with no last update to name.
+  await expect(banner).toContainText("Reconnecting…", { timeout: RECONNECTING_WAIT_MS });
+  await expect(banner).not.toContainText("Last update");
+  await expect(freshness).toContainText("Reconnecting…");
+  await expect(freshness).not.toContainText("Last update");
+  await expect(page.locator("[data-live-region]")).toHaveText("Reconnecting…");
+  await expect(page.getByRole("region", { name: "Loading this Winnie" })).toBeVisible();
+  await expect(gone).toHaveCount(0);
+
+  await page.unroute(url);
+  await banner.getByRole("button", { name: "Retry now" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  await expect(page.getByRole("listitem")).toContainText("0 / 120");
+  await expect(page.locator("[data-highlight]")).toHaveCount(0);
+  await expect(banner).toHaveCount(0, { timeout: BACK_LIVE_WAIT_MS });
+  await expect(freshness).toContainText("Updated just now");
+  expect(navigations).toBe(0);
 });

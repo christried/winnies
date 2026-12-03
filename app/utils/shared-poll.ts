@@ -11,7 +11,7 @@ export const SILENT_RETRY_MS = 2000;
 /** Between the retries while Reconnecting; the last one repeats. */
 export const BACKOFF_MS: readonly number[] = Object.freeze([5000, 10000, 20000, 30000]);
 
-/** Where a surface's connection stands: Gone is a Share Link that answers 404. */
+/** Where a surface's connection stands: Gone is a Share Link that answers 404, on the first load or to a poll. */
 export type PollConnection = "live" | "reconnecting" | "gone";
 
 /** The poll's state. A surface reads the first three fields; the rest is the rules' own bookkeeping. */
@@ -44,11 +44,11 @@ export type PollEvent
     | { kind: "timer" }
   /** The poll got a good answer, at `at` in the clock's milliseconds. */
     | { kind: "answer"; at: number }
-  /** The poll failed: a network error or any status that is not 404. */
+  /** The poll, or a first load still on its way when the page mounted, failed: a network error or any status that is not 404. */
     | { kind: "failure" }
   /** The poll got no answer within the `timeoutMs` of its `poll` action. */
     | { kind: "timeout" }
-  /** The poll's answer was a 404. */
+  /** The poll's answer, or that of a first load still on its way when the page mounted, was a 404. */
     | { kind: "not-found" }
     | { kind: "hidden" }
     | { kind: "visible" }
@@ -73,17 +73,27 @@ export interface PollStep {
 }
 
 /**
- * The poll of a page that has just loaded with its data.
+ * How the page's first load ended, as far as it has: `data` with the snapshot or still on its way, `failed` with a
+ * network error or any status that is not 404, `not-found` with a 404.
+ */
+export type FirstLoad = "data" | "failed" | "not-found";
+
+/**
+ * The poll of a page that has just loaded. A first load that failed is the first failure, so the poll retries it in
+ * silence and fetches the page's first snapshot; one that answered 404 is Gone from the start.
  *
- * @param at when the page's data came, in the clock's milliseconds
+ * @param at when the page loaded, in the clock's milliseconds
+ * @param load how the first load ended
  * @returns the state before the first event
  */
-export function pollStart(at: number): PollState {
+export function pollStart(at: number, load: FirstLoad = "data"): PollState {
   return {
-    connection: "live",
+    connection: load === "not-found"
+      ? "gone"
+      : "live",
     lastGoodAt: at,
     backLiveAt: null,
-    failedOnce: false,
+    failedOnce: load === "failed",
     backoffStep: 0,
     asking: false,
     hidden: false,
@@ -190,7 +200,10 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
 
   switch (event.kind) {
     case "mounted":
-      return waitFor({ ...state, hidden: event.hidden, catchingUp: event.hidden }, POLL_INTERVAL_MS);
+      // A first load that failed is retried as a poll that failed is.
+      return waitFor({ ...state, hidden: event.hidden, catchingUp: event.hidden }, state.failedOnce
+        ? SILENT_RETRY_MS
+        : POLL_INTERVAL_MS);
     case "timer":
     case "online":
       return ask(state);

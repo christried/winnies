@@ -6,6 +6,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { finish, parkPointer } from "../support/component-checks";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { restingCard } from "../support/overlay-checks";
 import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { holdStill } from "../support/winniebert-picture";
 
@@ -25,24 +26,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * The card on the page, light, at rest in its corner: its pose (#169) is gone once the surface is ready.
- * @param canvasElement the story's canvas
- * @returns the card that entered
- */
-async function restingCard(canvasElement: HTMLElement) {
-  expect(document.documentElement.dataset.theme).toBe("light");
-  const card = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!;
-  await waitFor(() => expect(getComputedStyle(card).animationName).toBe("none"));
-  // B07 has landed: the bouncy entrance, or under reduced motion its calm fade.
-  await Promise.all(card.getAnimations().map(a => a.finished));
-  const box = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
-  expect(box.width).toBe(660);
-  expect(box.right).toBe(1920 - 48);
-  expect(box.bottom).toBe(1080 - 48);
-  return card;
-}
 
 /**
  * Leaves the frame as its picture should find it.

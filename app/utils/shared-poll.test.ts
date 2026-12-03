@@ -327,6 +327,53 @@ describe("the browser reporting online", () => {
   });
 });
 
+// A first load that fails is a failure by the same rules (spec #432 "The poll"): the page has no snapshot, and the poll
+// fetches the first one. Only a 404 is Gone.
+describe("a first load that failed", () => {
+  const FAILED_LOAD = pollStart(AT, "failed");
+
+  it("starts live, and is retried 2 s after the page mounted", () => {
+    expect(FAILED_LOAD.connection).toBe("live");
+    expect(from(FAILED_LOAD, MOUNTED).action).toEqual(wait(2000));
+    expect(from(FAILED_LOAD, MOUNTED, TIMER).action).toEqual(ASK);
+  });
+
+  it("is Reconnecting when the retry fails too, with the backoff from 5 s", () => {
+    const step = from(FAILED_LOAD, MOUNTED, ...FAILED_POLL);
+
+    expect(step.action).toEqual(wait(5000));
+    expect(step.state.connection).toBe("reconnecting");
+    expect(from(step.state, ...FAILED_POLL).action).toEqual(wait(10000));
+  });
+
+  it("goes on as a live page once the retry answers, with no Back live", () => {
+    const step = from(FAILED_LOAD, MOUNTED, TIMER, answer(AT + 2100));
+
+    expect(step.action).toEqual(wait(5000));
+    expect(step.state).toMatchObject({ connection: "live", lastGoodAt: AT + 2100, backLiveAt: null });
+  });
+
+  it("is Back live when a poll answers out of Reconnecting", () => {
+    const step = from(FAILED_LOAD, MOUNTED, ...FAILED_POLL, TIMER, answer(AT + 7300));
+
+    expect(step.state).toMatchObject({ connection: "live", backLiveAt: AT + 7300 });
+  });
+
+  it("waits for the return when the page mounts hidden", () => {
+    const step = from(FAILED_LOAD, { kind: "mounted", hidden: true });
+
+    expect(step.action).toEqual(NOTHING);
+    expect(from(step.state, { kind: "visible" }).action).toEqual(ASK);
+  });
+
+  it("is a first failure too when the load fails in the browser, after the page mounted", () => {
+    const step = after(MOUNTED, FAILURE);
+
+    expect(step.action).toEqual(wait(2000));
+    expect(step.state.connection).toBe("live");
+  });
+});
+
 describe("a 404", () => {
   const NOT_FOUND: PollEvent = { kind: "not-found" };
 
@@ -335,6 +382,14 @@ describe("a 404", () => {
 
     expect(step.action).toEqual(NOTHING);
     expect(step.state).toMatchObject({ connection: "gone", lastGoodAt: AT });
+  });
+
+  it("is Gone from the start when the first load answered it, and never polls", () => {
+    const gone = pollStart(AT, "not-found");
+
+    expect(gone.connection).toBe("gone");
+    expect(from(gone, MOUNTED).action).toEqual(NOTHING);
+    expect(from(gone, MOUNTED, TIMER).action).toEqual(NOTHING);
   });
 
   it("is Gone out of Reconnecting too", () => {

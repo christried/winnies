@@ -1,24 +1,45 @@
 import type { FetchError } from "ofetch";
-import type { PollEvent, PollSnapshots, PollState } from "~/utils/shared-poll";
+import type { FirstLoad, PollEvent, PollSnapshots, PollState } from "~/utils/shared-poll";
 import { pollAfter, pollStart, snapshotsAfter } from "~/utils/shared-poll";
 
 // The one poll behind the Shared View and the Overlay (#433, spec #432 "The poll"). Every rule is in
 // `~/utils/shared-poll`: this file only feeds it the browser's events and the requests' outcomes, and carries out the
 // one action each step answers with.
 
+/** What the poll reads of the first load's error: its HTTP status, if it got one. */
+export interface FirstLoadError {
+  statusCode?: number;
+}
+
 /**
- * Keeps a surface of a Share Link current by polling the endpoint its first load used.
+ * How a first load ended, from its error: only a 404 is Gone.
+ *
+ * @param error the first load's error, if it has one
+ * @returns what the poll's rules start from
+ */
+function firstLoad(error: FirstLoadError | null | undefined): FirstLoad {
+  if (!error)
+    return "data";
+  return error.statusCode === 404
+    ? "not-found"
+    : "failed";
+}
+
+/**
+ * Keeps a surface of a Share Link current by polling the endpoint its first load used. A first load that failed is the
+ * poll's first failure: the poll retries it by its rules and brings the page its first snapshot, with no reload.
  *
  * @param slug the share slug being watched
  * @param snapshot the page's data, as the first load left it; each good answer replaces it
+ * @param error the first load's error: a 404 is Gone, any other a failure
  * @returns `snapshot`, the current one; `previous`, the one before the last good answer (after Back live the last good
  *   one before the outage), undefined until the first; `connection` (live, reconnecting or gone); `lastGoodAt` and
  *   `backLiveAt`, the times of the last good answer and of the last Back live, in the server clock's milliseconds;
  *   `catchingUp`, from the tab's hiding until the poll it asks on return answers or fails; and `retryNow`
  */
-export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
+export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>, error: Ref<FirstLoadError | null | undefined>) {
   const clock = useServerClock();
-  const state = shallowRef<PollState>(pollStart(clock.now()));
+  const state = shallowRef<PollState>(pollStart(clock.now(), firstLoad(error.value)));
   // The page's first load is the current snapshot until a poll answers; only the rules' `snapshotsAfter` moves them.
   let snapshots: PollSnapshots<T | undefined> = { snapshot: snapshot.value, previous: undefined };
   const previous = shallowRef<T | undefined>();
@@ -81,6 +102,21 @@ export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
     request = null;
     send(outcome);
   }
+
+  // A first load still on its way when the page was set up (a navigation in the browser) ends later. While a poll is
+  // on its way its own outcome speaks, except for a 404, which ends everything.
+  watch(error, (value) => {
+    const load = firstLoad(value);
+    if (load === "not-found") {
+      clearTimeout(deadline);
+      request?.abort();
+      request = null;
+      send({ kind: "not-found" });
+    }
+    else if (load === "failed" && !request) {
+      send({ kind: "failure" });
+    }
+  });
 
   function onVisibilityChange() {
     send({

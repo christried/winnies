@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { navigateInBrowser } from "./support/navigate";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
 // Loading on the Shared View (#445, frame 17a, the 200 ms rule): a load the server renders never shows it. A Viewer
@@ -20,18 +21,6 @@ async function slowShareApi(page: Page, slug: string, ms: number) {
     await new Promise(resolve => setTimeout(resolve, ms));
     await route.continue();
   });
-}
-
-/**
- * Reaches the Shared View by navigation in the browser, as a link in the app would: the page then loads its data in the
- * browser, where the server's render does not wait for it.
- * @param page the Viewer's page, on any page of the app
- * @param slug the Share Link's slug
- */
-async function navigateToShared(page: Page, slug: string) {
-  await page.evaluate(async (to) => {
-    await (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(to);
-  }, `/shared/${slug}`);
 }
 
 test("a page the server renders never shows Loading", async ({ page, ownerPage }) => {
@@ -59,7 +48,7 @@ test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPa
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }, FETCHING);
 
-  await navigateToShared(page, winnie.shareSlug);
+  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
 
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   await page.waitForTimeout(500);
@@ -71,7 +60,7 @@ test("data that takes longer shows the skeleton with Fetching the latest, then t
   await visit(page, "/");
   await slowShareApi(page, winnie.shareSlug, 1500);
 
-  await navigateToShared(page, winnie.shareSlug);
+  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
 
   const busy = page.getByRole("region", { name: "Loading this Winnie" });
   await expect(busy).toHaveAttribute("aria-busy", "true");

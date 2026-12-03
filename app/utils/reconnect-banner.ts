@@ -17,7 +17,7 @@ export interface ReconnectBannerLook {
   icon: MaterialIconName;
   /** "Reconnecting…" or "Back live" */
   text: string;
-  /** "Last update {m:ss} ago" while Reconnecting, else null */
+  /** "Last update {m:ss} ago" while Reconnecting with a snapshot on show, else null */
   detail: string | null;
   /** It offers Retry now */
   retry: boolean;
@@ -27,11 +27,12 @@ export interface ReconnectBannerLook {
  * The banner of a phase.
  *
  * @param phase Reconnecting or Back live
- * @param lastGoodAt when the last good answer came, in the server clock's milliseconds
+ * @param lastGoodAt when the last good answer came, in the server clock's milliseconds; null while the page has no
+ *   snapshot yet, so there is no last update to name
  * @param now the surface clock's time
  * @returns the banner's look
  */
-export function reconnectBanner(phase: ReconnectPhase, lastGoodAt: number, now: number): ReconnectBannerLook {
+export function reconnectBanner(phase: ReconnectPhase, lastGoodAt: number | null, now: number): ReconnectBannerLook {
   if (phase === "back-live") {
     return {
       tone: phase,
@@ -46,7 +47,9 @@ export function reconnectBanner(phase: ReconnectPhase, lastGoodAt: number, now: 
     tone: phase,
     icon: "progress_activity",
     text: "Reconnecting…",
-    detail: `Last update ${lastSavedAgo(lastGoodAt, now)} ago`,
+    detail: lastGoodAt === null
+      ? null
+      : `Last update ${lastSavedAgo(lastGoodAt, now)} ago`,
     retry: true,
   };
 }

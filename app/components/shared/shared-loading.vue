@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
-import { FRESHNESS_LOADING } from "~/utils/freshness-line";
+import { freshnessLoading } from "~/utils/freshness-line";
 
 // The Shared View's Loading (#445, frame 17a; SharedView.dc.html's `loading` state): what the page shows when it is in
 // the browser without data and the wait has lasted 200 ms (the page's `useDelayed`). A load the server renders never
@@ -9,7 +9,12 @@ import { FRESHNESS_LOADING } from "~/utils/freshness-line";
 // prototype's widths, made of the Workspace's skeleton blocks (R30); and the freshness line with a spinner and
 // "Fetching the latest.". Only the summary's section speaks, as busy and "Loading this Winnie"; the rows are hidden from
 // assistive technology. Under Reduce motion nothing shimmers or spins. Presentational, as `SharedView` is.
+//
+// A first load that failed shows it too, while the poll fetches the first snapshot (spec #432 "The poll"): once the poll
+// is Reconnecting the page hands it the banner, and the freshness line reads "Reconnecting…" with no last update.
 defineProps<{
+  /** The poll is Reconnecting for the first snapshot */
+  reconnecting?: boolean;
   /** The Share Link that Copy link in the header copies */
   shareUrl: string;
   /** The theme preference in force */
@@ -31,6 +36,11 @@ const emit = defineEmits<{
   copyRefused: [];
 }>();
 
+defineSlots<{
+  /** The Reconnecting banner, over the header */
+  banner?: () => unknown;
+}>();
+
 const vLoop = useLoopDirective();
 
 // The prototype's title widths of the six rows.
@@ -46,6 +56,8 @@ const ROW_WIDTHS = [
 
 <template>
   <div class="relative flex flex-col gap-6">
+    <slot name="banner" />
+
     <SharedHeader
       :share-url="shareUrl"
       :theme-preference="themePreference"
@@ -99,6 +111,6 @@ const ROW_WIDTHS = [
       </div>
     </main>
 
-    <SharedFreshnessLine :look="FRESHNESS_LOADING" />
+    <SharedFreshnessLine :look="freshnessLoading(reconnecting ? 'reconnecting' : 'live')" />
   </div>
 </template>

@@ -39,7 +39,8 @@ useRefreshOnReturn();
 const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 
 // Poll the same endpoint the initial load used.
-const { connection, previous } = useSharedPoll(slug, shared);
+const { connection, previous } = useSharedPoll(slug, shared, error);
+// Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 
 // Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
@@ -70,8 +71,10 @@ const wonCount = computed(() => shown.value.filter(c => c.status === "won").leng
 const stampGame = computed(() => challenges.value.find(c => c.id === stamp.value?.id)?.game ?? "");
 
 // Loading (18a): only when the page has no data in the browser, and only after 200 ms. The server renders it with its
-// data, so a first load never shows it.
-const loading = useDelayed(computed(() => !shared.value && !error.value));
+// data, so a first load never shows it. A first load that failed shows it at once, while the poll fetches the first
+// snapshot: never an error page on stream.
+const waited = useDelayed(computed(() => !shared.value && !error.value));
+const loading = computed(() => waited.value || !!error.value);
 
 // The Overlay keeps the static default icon and gets no Winnie state (#444, spec #432).
 useFavicon({ state: "not-started", seconds: null });
@@ -79,10 +82,10 @@ useFavicon({ state: "not-started", seconds: null });
 
 <template>
   <div
-    v-if="error || gone"
+    v-if="gone"
     class="fixed inset-0"
   >
-    <!-- Gone (#451, frame 18h): on load and when a poll answers 404, in the card's corner; never the 404 or 500 page. -->
+    <!-- Gone (#451, frame 18h): a 404 on load or from a poll, in the card's corner; never the 404 or 500 page. -->
     <OverlayGone />
   </div>
 
@@ -101,7 +104,7 @@ useFavicon({ state: "not-started", seconds: null });
       :complete="complete"
       :entrance="entrance"
     >
-      <!-- While Reconnecting, the offline chip and nothing else (#451, B02); it leaves on Back live. -->
+      <!-- While Reconnecting, the offline chip and nothing else (#451, B02), on the skeleton too; it leaves on Back live. -->
       <template #chip>
         <OverlayOfflineChip v-if="connection === 'reconnecting'" />
       </template>

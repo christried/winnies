@@ -5,6 +5,7 @@ import OverlayOfflineChip from "../../app/components/overlay/overlay-offline-chi
 import { finish, parkPointer } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { holdStill } from "../support/winniebert-picture";
 
@@ -89,6 +90,32 @@ export const OfflineChip: Story = {
       expect(pop).toBeDefined();
       await pop!.finished;
     }));
+
+    await picture(canvasElement);
+  },
+};
+
+export const OfflineChipOnLoading: Story = {
+  name: "Offline chip on Loading",
+  // A first load that failed, with the poll Reconnecting for the first snapshot (spec #432 "The poll"; no frame).
+  render: overlayFrame(null, "busy", undefined, {
+    chip: () => [
+      h(OverlayOfflineChip),
+    ],
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const chip = () => canvasElement.querySelector<HTMLElement>("[data-offline-chip]");
+
+    // On the skeleton's header, where the loaded card has it; the well still says Loading…, and nothing is announced.
+    await restingCard(canvasElement);
+    await waitFor(() => expect(chip()).not.toBeNull());
+    expect(chip()).toHaveTextContent("Offline");
+    expect(chip()!.closest("[aria-hidden]")).toBeNull();
+    expect(canvas.getByText("Loading…")).toBeVisible();
+    expect(canvas.queryByRole("heading")).toBeNull();
+    expect(canvas.queryByRole("status")).toBeNull();
+    await Promise.all(chip()!.getAnimations().map(a => a.finished));
 
     await picture(canvasElement);
   },

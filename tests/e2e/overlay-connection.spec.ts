@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { ownerRequest } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { navigateInBrowser } from "./support/navigate";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
 // The Overlay's lost connection and its Gone (#451, frame 18h, B02, #173, #187): while the poll is Reconnecting the
@@ -121,4 +122,41 @@ test("with the polls blocked the chip shows after the second failure while the t
 
   await expect(offlineChip(page)).toHaveCount(0, { timeout: BACK_LIVE_WAIT_MS });
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
+});
+
+// A first load that fails with anything but a 404 is the poll's first failure (spec #432 "The poll"): never Gone and
+// never an error page on stream, the skeleton with the offline chip once the retry has failed too, and the Winnie as
+// soon as a poll answers. The load is made to fail in the browser, where the test can reach it.
+test("a first load that fails with a 500 shows the skeleton, then the offline chip on it, and the Winnie once a poll answers", async ({ page, ownerPage }) => {
+  test.setTimeout(90_000);
+  const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
+  await visit(page, "/");
+  const url = `**/api/share/${winnie.shareSlug}`;
+  await page.route(url, route => route.fulfill({
+    status: 500,
+    json: { statusCode: 500 },
+  }));
+  const card = page.locator("[data-overlay-card]");
+  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
+
+  await navigateInBrowser(page, `/shared/${winnie.shareSlug}/overlay`);
+
+  // The first failure is retried in silence: the skeleton, and no chip yet.
+  await expect(card).toContainText("Loading…");
+  await expect(offlineChip(page)).toHaveCount(0);
+  await expect(gone).toHaveCount(0);
+
+  // The retry fails too: the chip on the skeleton, and nothing else.
+  await expect(offlineChip(page)).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(card).toContainText("Loading…");
+  await expect(gone).toHaveCount(0);
+  await expect(page.getByText("This page wandered off.")).toHaveCount(0);
+  await expect(page.getByText("Something broke on our side.")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveCount(0);
+
+  await page.unroute(url);
+
+  await expect(page.getByText(NAME, { exact: true })).toBeVisible({ timeout: BACK_LIVE_WAIT_MS });
+  await expect(offlineChip(page)).toHaveCount(0);
+  await expect(card).not.toContainText("Loading…");
 });

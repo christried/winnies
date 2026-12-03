@@ -26,12 +26,20 @@ const LIVE_DETAIL = "This page refreshes itself. No need to reload.";
 const STALE_DETAIL = "Waiting for the next update. Timers keep counting.";
 const CATCH_UP_DETAIL = "Catching you up on what you missed.";
 
-/** The line while the page is in the browser without data (#445, frame 17a); no age to count. */
-export const FRESHNESS_LOADING: FreshnessLook = {
-  tone: "loading",
-  text: "Loading…",
-  detail: "Fetching the latest.",
-};
+const LOADING_DETAIL = "Fetching the latest.";
+
+/**
+ * The line while the page has no snapshot (#445, frame 17a): there is no age to count. While the poll is Reconnecting
+ * for the first one, it says so and still names no last update.
+ *
+ * @param connection the poll's connection
+ * @returns the line's look
+ */
+export function freshnessLoading(connection: PollConnection): FreshnessLook {
+  return connection === "reconnecting"
+    ? { tone: "reconnecting", text: "Reconnecting…", detail: LOADING_DETAIL }
+    : { tone: "loading", text: "Loading…", detail: LOADING_DETAIL };
+}
 
 /**
  * The line for an age and a connection.

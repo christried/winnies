@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import SharedLoading from "../../app/components/shared/shared-loading.vue";
+import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
+import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { finish, parkPointer, withClipboard } from "../support/component-checks";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -12,7 +14,8 @@ import { holdStill } from "../support/winniebert-picture";
 // The Shared View's Loading (#445), frame 17a (`17a-loading-*.jpg`): the page in the browser without its data after
 // 200 ms, as `pages/shared/[slug]/index.vue` shows `SharedLoading` between the layout's top and the footer. The header
 // with Copy link, the summary's skeleton, "Loading…", six skeleton rows, and the freshness line with a spinner and
-// "Fetching the latest.".
+// "Fetching the latest.". And Loading while the poll is Reconnecting for the first snapshot, after a first load that
+// failed (spec #432 "The poll"; no frame): the banner with no last update over it, and the line reading "Reconnecting…".
 
 const meta = {
   title: "Shared/Loading",
@@ -85,6 +88,53 @@ export const Frame17aLoading: Story = {
     await step("under Reduce motion nothing shimmers or spins", () => withMotion("reduce", async () => {
       await waitFor(async () => expect(await runningLoops(canvasElement)).toHaveLength(0));
     }));
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** What the banner's Retry now calls. */
+const onRetry = fn();
+
+export const Reconnecting: Story = {
+  name: "Loading, Reconnecting",
+  render: () => () => sharedPage(() => [
+    h(SharedLoading, {
+      reconnecting: true,
+      shareUrl: SHARE_URL,
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+    }, {
+      banner: () => h(SharedReconnectBanner, {
+        look: reconnectBanner("reconnecting", null, 0),
+        onRetry,
+      }),
+    }),
+  ]),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
+
+    await step("the banner says Reconnecting with no last update, and Retry now asks for a poll", async () => {
+      expect(within(banner).getByText("Reconnecting…")).toBeVisible();
+      expect(banner.querySelector("[data-last-update]")).toBeNull();
+      onRetry.mockClear();
+      await userEvent.click(within(banner).getByRole("button", { name: "Retry now" }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    await step("the skeleton stays, and the freshness line reads Reconnecting with no last update", () => {
+      expect(canvas.getByRole("region", { name: "Loading this Winnie" })).toHaveAttribute("aria-busy", "true");
+      const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+      expect(line).toHaveAttribute("data-tone", "reconnecting");
+      expect(within(line).getByText("Reconnecting…")).toBeVisible();
+      expect(within(line).getByText("Fetching the latest.")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain("Last update");
+    });
 
     await parkPointer();
     holdStill(canvasElement);

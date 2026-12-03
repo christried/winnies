@@ -13,7 +13,8 @@ import { travelRows } from "~/utils/row-travel";
 // controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
 //
 // While the page has no data (`winnie` null) the card holds the skeleton of 18a, with a spinner and "Loading…" in the
-// Total well, and no live region: the Overlay announces nothing (spec #432). The card is the same element in both, so
+// Total well, the offline chip in its header's `#chip` while the poll is Reconnecting for the first snapshot (spec #432
+// "The poll"), and no live region: the Overlay announces nothing (spec #432). The card is the same element in both, so
 // it enters once.
 //
 // B07: the card enters when it mounts (`m.cardEnter`), from the on-load pose of #169 (`data-pose="card-enter"`, the
@@ -73,7 +74,7 @@ const props = withDefaults(defineProps<{
 });
 
 defineSlots<{
-  /** Beside the won-count pill: the offline chip (#451) */
+  /** Beside the won-count pill, or its skeleton block: the offline chip (#451) */
   chip?: () => unknown;
   /** Above the card: the Complete banner (#450) */
   above?: () => unknown;
@@ -258,13 +259,11 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         </span>
       </template>
       <template v-if="!winnie">
-        <div
-          aria-hidden="true"
-          class="flex h-10 items-center gap-3.5 pr-1 pl-2"
-        >
-          <WinnieSkeletonBlock class="h-[26px] w-[300px] rounded-[13px]" />
+        <div class="flex h-10 items-center gap-3.5 pr-1 pl-2">
+          <WinnieSkeletonBlock aria-hidden="true" class="h-[26px] w-[300px] rounded-[13px]" />
           <span class="flex-1" />
-          <WinnieSkeletonBlock class="h-[42px] w-[150px] rounded-[21px]" />
+          <slot name="chip" />
+          <WinnieSkeletonBlock aria-hidden="true" class="h-[42px] w-[150px] rounded-[21px]" />
         </div>
         <div
           class="flex h-(--timer-overlay-h) items-center justify-center gap-4 rounded-[48px] bg-surface-sunken font-display text-[36px]/[1.4] [font-weight:var(--font-weight-display)] shadow-well"
