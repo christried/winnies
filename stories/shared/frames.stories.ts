@@ -4,13 +4,15 @@ import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref, shallowRef } from "vue";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
+import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
 import UiToastStack from "../../app/components/ui/toast-stack.vue";
 import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
 import { freshnessLine } from "../../app/utils/freshness-line";
+import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames, particleCount, withMotion } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
@@ -31,6 +33,7 @@ const meta = {
   args: {
     onTheme: fn(),
     onMotion: fn(),
+    onRetry: fn(),
   },
 } satisfies Meta;
 
@@ -38,7 +41,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 type Spy = ReturnType<typeof fn>;
-interface Spied { onTheme: Spy; onMotion: Spy }
+interface Spied { onTheme: Spy; onMotion: Spy; onRetry: Spy }
 const spied = (args: unknown) => args as Spied;
 
 const JUST_NOW = freshnessLine(0, "live");
@@ -366,6 +369,72 @@ export const Frame17cNewDataArrives: Story = {
       });
     });
 
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17e (`17e-reconnecting-*.jpg`, B02, #441): the poll has failed twice in a row, 12 s after the last good answer.
+// The banner over the header says so with Retry now, the content is desaturated, the freshness line spins, and the
+// timers keep counting from the last snapshot.
+export const Frame17eReconnecting: Story = {
+  name: "17e Reconnecting",
+  parameters: {
+    // B02 desaturates the summary and the list on purpose, to saturate(.55) and opacity .85, so old data is not taken
+    // for live data: their muted text falls under the contrast minimum while Reconnecting. axe checks contrast
+    // everywhere else on the page: the banner, the header and the freshness line.
+    a11y: {
+      config: {
+        rules: [
+          { id: "color-contrast", selector: "*:not(main, main *)" },
+        ],
+      },
+    },
+  },
+  render: args => () => sharedPage(() => [
+    h(SharedView, {
+      winnie: SHARED_SAMPLE,
+      shareUrl: SHARE_URL,
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      muted: true,
+      onTheme: spied(args).onTheme,
+      onMotion: spied(args).onMotion,
+    }, {
+      banner: () => h(SharedReconnectBanner, {
+        look: reconnectBanner("reconnecting", FAKE_START - 12_000, FAKE_START),
+        onRetry: spied(args).onRetry,
+      }),
+      footer: () => h(SharedFreshnessLine, {
+        look: freshnessLine(12_000, "reconnecting"),
+      }),
+    }),
+  ]),
+  async play({ canvasElement, args, step }) {
+    const canvas = within(canvasElement);
+    const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
+
+    await step("the banner says Reconnecting with the last update, and Retry now asks for a poll", async () => {
+      expect(within(banner).getByText("Reconnecting…")).toBeVisible();
+      expect(within(banner).getByText("Last update 0:12 ago")).toBeVisible();
+      await userEvent.click(within(banner).getByRole("button", { name: "Retry now" }));
+      expect(spied(args).onRetry).toHaveBeenCalledTimes(1);
+      // The page's one live region says Reconnecting once: the banner, whose line counts every second, is none.
+      expect(banner.closest("[aria-live], [role=status]")).toBeNull();
+    });
+
+    await step("the content is desaturated and the freshness line reads Reconnecting", async () => {
+      const content = canvas.getByRole("main");
+      await waitFor(() => expect(getComputedStyle(content).filter).toBe("saturate(0.55)"));
+      const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+      expect(line).toHaveAttribute("data-tone", "reconnecting");
+      expect(within(line).getByText("Reconnecting…")).toBeVisible();
+    });
+
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

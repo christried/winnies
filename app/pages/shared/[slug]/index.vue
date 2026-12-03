@@ -3,8 +3,10 @@ import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
 import { winnieState } from "#shared/utils/winnie-state";
+import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedSentence } from "~/utils/live-sentences";
+import { reconnectBanner } from "~/utils/reconnect-banner";
 import { compareSnapshots } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
@@ -39,7 +41,7 @@ useRefreshOnReturn();
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, catchingUp, previous } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
@@ -48,15 +50,26 @@ function onCopyRefused() {
   useToast().error(clipboardBlockedMessage(browserPlatform()));
 }
 
-// A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and the one that shows first completed
-// at go from empty to set plays C05 (#182). The first load has no snapshot before it, so a load or a reload of a
-// Complete Winnie shows only the resting state. After the render, so the Complete card is there to unfurl.
+// Reconnecting and Back live (#441): the banner, the muted content, and the snapshot held until Back live has left.
+// Back live and Reconnecting are said in the live region at once; what the held snapshot brings is said as it shows.
+const bannerEl = useTemplateRef<InstanceType<typeof SharedReconnectBanner>>("bannerRef");
+const { phase, missed, shown } = useReconnectBanner({
+  winnie: () => winnie.value,
+  connection: () => connection.value,
+  backLiveAt: () => backLiveAt.value,
+  banner: () => bannerEl.value?.pill ?? null,
+});
+const banner = computed(() => phase.value && reconnectBanner(phase.value, lastGoodAt.value, now.value));
+
+// A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and
+// the one that shows first completed at go from empty to set plays C05 (#182). The first load has no snapshot before
+// it, so a load or a reload of a Complete Winnie shows only the resting state. Read off the snapshot the page shows,
+// so after Back live the catch-up speaks and celebrates once the banner has left, against the snapshot shown before
+// the outage (#441). After the render, so the Complete card is there to unfurl.
 const view = useTemplateRef<InstanceType<typeof SharedView>>("view");
 const { announce } = useLiveRegion();
-watch(shared, (snapshot) => {
-  const before = previous.value?.winnie as SharedWinnie | undefined;
-  const after = snapshot?.winnie as SharedWinnie | undefined;
-  if (!before || !after)
+watch(shown, (after, before) => {
+  if (!before || !after || before === after)
     return;
 
   const comparison = compareSnapshots(before, after);
@@ -79,6 +92,9 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   ageMs: now.value - lastGoodAt.value,
   connection: connection.value,
   catchingUp: catchingUp.value,
+  backLive: phase.value === "back-live"
+    ? { missed: missed.value }
+    : null,
 }));
 </script>
 
@@ -98,10 +114,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   </div>
 
   <SharedView
-    v-else-if="winnie"
+    v-else-if="shown"
     ref="view"
-    :winnie="winnie"
+    :winnie="shown"
     :share-url="shareUrl"
+    :muted="phase === 'reconnecting'"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
     :reduce-motion="reduceMotion"
@@ -110,6 +127,14 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     @motion="setReduceMotion"
     @copy-refused="onCopyRefused"
   >
+    <template v-if="banner" #banner>
+      <SharedReconnectBanner
+        ref="bannerRef"
+        :look="banner"
+        @retry="retryNow"
+      />
+    </template>
+
     <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
     <template #footer>
       <SharedFreshnessLine :look="freshness" />

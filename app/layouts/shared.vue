@@ -18,7 +18,7 @@ const { appVersion } = useRuntimeConfig().public;
     </div>
     <ParticleLayer />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
-    <!-- The Shared View's one polite live region (spec #432): Complete (#440) so far. -->
+    <!-- The Shared View's one polite live region (spec #432): a Won (#439), Complete (#440), Reconnecting and Back live (#441). -->
     <LiveRegion />
   </div>
 </template>

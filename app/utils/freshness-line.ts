@@ -24,6 +24,7 @@ export interface FreshnessLook {
 
 const LIVE_DETAIL = "This page refreshes itself. No need to reload.";
 const STALE_DETAIL = "Waiting for the next update. Timers keep counting.";
+const CATCH_UP_DETAIL = "Catching you up on what you missed.";
 
 /**
  * The line for an age and a connection.
@@ -67,17 +68,30 @@ export interface FreshnessInput {
   connection: PollConnection;
   /** The tab is hidden, or back and its catch-up poll has neither answered nor failed (`PollState.catchingUp`) */
   catchingUp: boolean;
+  /** Back live's banner shows (#441); `missed`: something changed while the page was away */
+  backLive?: { missed: boolean } | null;
 }
 
 /**
- * The line after the inputs changed. While the tab catches up it holds what it showed, so a tab hidden for a minute
- * never flashes stale before the catch-up poll answers.
+ * The line after the inputs changed. While Back live's banner shows it reads Back live, and "Catching you up on what you
+ * missed." only when something changed meanwhile (#441). While the tab catches up it holds what it showed, so a tab
+ * hidden for a minute never flashes stale before the catch-up poll answers.
  *
  * @param shown what the line shows now; undefined before it first showed anything
  * @param input the age, the connection and whether the tab is catching up
  * @returns the line's look
  */
 export function freshnessAfter(shown: FreshnessLook | undefined, input: FreshnessInput): FreshnessLook {
+  if (input.backLive) {
+    return {
+      tone: "fresh",
+      text: "Back live",
+      detail: input.backLive.missed
+        ? CATCH_UP_DETAIL
+        : LIVE_DETAIL,
+    };
+  }
+
   if (input.catchingUp && shown)
     return shown;
 
