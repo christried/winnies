@@ -15,11 +15,11 @@ export interface SortableChallenge {
 // 2 = WON (a Won Challenge, Pinned or not: a Pin survives the win, so un-winning brings it back)
 
 /**
- * Places a challenge into a group.
+ * Places a challenge into a group. A Challenge is only ever reordered among the Challenges of its own Group (#181).
  * @param challenge The challenge being placed.
  * @returns 0 for pinned, 1 for open, 2 for won.
  */
-function groupOf(challenge: SortableChallenge): number {
+export function groupOf(challenge: SortableChallenge): number {
   if (challenge.status === "won")
     return 2;
 

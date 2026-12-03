@@ -28,13 +28,17 @@ const props = withDefaults(defineProps<{
   winnieState: WinnieState;
   /** A request about the Challenge Timer is in flight: the play toggle turns its spinner and ignores presses */
   busy?: boolean;
-}>(), { busy: false });
+  /** The row is picked up to be reordered: its grip stays in view and shows the closed hand */
+  dragging?: boolean;
+}>(), { busy: false, dragging: false });
 
 const emit = defineEmits<{
   /** Start (`true`) or pause (`false`) the Challenge Timer, asked for by the play toggle */
   play: [next: boolean];
   /** Mark the Challenge Won (`true`) or undo it (`false`), asked for by the Win toggle */
   win: [next: boolean];
+  /** A pointer took hold of the grip: the list starts the drag (`ChallengeRows`) */
+  grab: [event: PointerEvent];
 }>();
 
 const slots = defineSlots<{
@@ -103,7 +107,7 @@ defineExpose({
       class="origin-bottom"
     >
       <div
-        class="relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
         :class="SURFACE_CLASSES[look.state]"
       >
         <!-- A06: the running row's glow breathes. The inset, the 26px blur and the 6px spread are the prototype's
@@ -123,14 +127,15 @@ defineExpose({
           class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] [transform:rotate(-10deg)] opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
         />
 
-        <!-- Today's drag handle (`@formkit/drag-and-drop` finds it by its class) until #421 and #422 make it a control
-             named "Drag to reorder, {game}". -->
-        <span
-          class="drag-grip flex cursor-grab touch-none items-center justify-center text-text-muted opacity-55 select-none hovering:opacity-100"
-          aria-hidden="true"
-        >
-          <UiIcon name="drag_indicator" size="md" />
-        </span>
+        <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
+             always where nothing can hover. The keyboard picks a row up with it from #422 on. -->
+        <UiDragHandle
+          :label="controlName('Drag to reorder', game)"
+          :held="dragging"
+          class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
+          :class="dragging ? 'opacity-100' : 'opacity-0'"
+          @grab="emit('grab', $event)"
+        />
 
         <UiFace ref="face" :mood="mood" />
 
