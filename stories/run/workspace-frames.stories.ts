@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FixtureRunWinnie } from "../support/run-fixtures";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
@@ -15,8 +15,8 @@ import { OWNER, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
-// Frames 04, 05 and 06a of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
-// `06a-inline-edit-rename-winnie-*.jpg`): the handoff's sample Winnie between the nav and the footer, as
+// Frames 04, 05, 06a and 08d of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
+// `06a-inline-edit-rename-winnie-*.jpg`, `08d-menu-winnie-overflow-*.jpg`): the handoff's sample Winnie between the nav and the footer, as
 // `app/pages/index.vue` lays it out: the summary (#412), the add row (#414), the list's heading and the eight Challenge
 // rows (#416). The clock stands still at the fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's
 // Challenge Timer 3:12:44 in frame 04.
@@ -134,5 +134,44 @@ export const Frame06aRenameWinnie: Story = {
     holdStill(canvasElement);
     await settled();
     await repaint(canvasElement);
+  },
+};
+
+/**
+ * Opens the Winnie's menu from its trigger in the summary and waits for its entrance to end.
+ * @param canvasElement the story's canvas
+ * @returns the open menu
+ */
+async function openWinnieMenu(canvasElement: HTMLElement) {
+  await userEvent.click(summaryOf(canvasElement).getByRole("button", { name: "More Winnie options" }));
+  const menu = await within(document.body).findByRole("menu", { name: "More Winnie options" });
+  await settled();
+  return menu;
+}
+
+export const Frame08dWinnieMenu: Story = {
+  name: "08d Winnie menu",
+  render: () => frame(SAMPLE_WINNIE),
+  async play({ canvasElement }) {
+    let menu = await openWinnieMenu(canvasElement);
+    // Reset all timers is cut (#177).
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim()))
+      .toEqual(["Rename", "Duplicate Winnie", "Delete Winnie"]);
+
+    // Rename opens the summary's rename; Esc closes it again.
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Rename" }));
+    const input = await summaryOf(canvasElement).findByRole("textbox", { name: "Winnie name" });
+    await waitFor(() => expect(input).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(summaryOf(canvasElement).queryByRole("textbox", { name: "Winnie name" })).toBeNull());
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+
+    // The picture is the open menu over the running Winnie.
+    menu = await openWinnieMenu(canvasElement);
+    expect(menu).toBeVisible();
+    await checkRows(canvasElement, "Elden Ring");
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };

@@ -1,11 +1,11 @@
 // The Winnie's summary as the run's stories render it (#412): the product's `WinnieSummary` fed from a fixture Winnie,
 // with the product's rename rule (`renameOutcome`) and a fixture for the rename's request. The container in the app is
-// `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is today's trigger,
-// as the app's (`WinnieCardOverflowMenu`) reads the store: #413 builds the menu.
+// `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is the product's
+// `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does.
 
 import type { FixtureRunWinnie } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
-import UiIconButton from "../../app/components/ui/icon-button.vue";
+import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu.vue";
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
 import { renameOutcome } from "../../app/utils/winnie-name";
@@ -89,7 +89,11 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
         "onRename": rename,
         "onToggle": () => options.onToggle?.(),
       }, {
-        menu: () => h(UiIconButton, { icon: "more_horiz", label: "More actions", variant: "ghost" }),
+        menu: () => h(WinnieOverflowMenu, {
+          onRename: () => {
+            renaming.value = true;
+          },
+        }),
       });
     },
   });
