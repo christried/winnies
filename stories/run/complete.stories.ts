@@ -20,6 +20,7 @@ import { HoldClock, holdStill } from "../support/winniebert-picture";
 
 const meta = {
   title: "Run/Complete",
+  tags: ["frame:workspace"],
   decorators: [withMotionSurface],
   parameters: {
     motion: { rate: 0.000001 },

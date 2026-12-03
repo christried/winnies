@@ -17,6 +17,8 @@ import { stillForThePicture } from "../support/winniebert-picture";
 
 const meta = {
   title: "Shared/Gone",
+  tags: ["frame:broadcast"],
+  globals: { dialect: "broadcast" },
   decorators: [withMotionSurface],
 } satisfies Meta;
 
