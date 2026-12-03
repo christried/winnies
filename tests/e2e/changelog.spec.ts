@@ -1,0 +1,85 @@
+import { expect, test, visit } from "./fixtures";
+
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
+// next? above them, and a header with Sign in with Discord or "Open Workspace". It reads the files this repository
+// ships: `content/releases/*.md` and `content/whats-next.md`.
+
+test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const main = page.getByRole("main");
+  const sections = main.getByRole("heading", { level: 2 });
+  await expect(sections.first()).toHaveText("What’s next?");
+
+  // Every release card, in the page's order: a region named by its version, its anchor the version too.
+  const cards = main.getByRole("region").filter({
+    hasNot: page.getByRole("heading", { name: "What’s next?" }),
+  });
+  const versions = await cards.evaluateAll(sections => sections.map(section => section.id));
+  for (const version of versions)
+    await expect(main.getByRole("region", { name: version, exact: true })).toHaveAttribute("id", version);
+  expect(versions.length).toBeGreaterThan(0);
+  expect(versions).toEqual(versions.toSorted((a, b) => b.localeCompare(a, undefined, { numeric: true })));
+
+  const latest = main.getByText("Latest", { exact: true });
+  await expect(latest).toHaveCount(1);
+  const first = main.getByRole("region", { name: versions[0] });
+  await expect(first.getByText("Latest", { exact: true })).toBeVisible();
+});
+
+test("shows 0.9.0 with its date as dd.mm.yy in a time element, no name and its notes", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const release = page.getByRole("region", { name: "0.9.0", exact: true });
+  await expect(release).toHaveAttribute("id", "0.9.0");
+  await expect(release.locator("time")).toHaveText("11.09.26");
+  await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
+  await expect(release.getByText("The first public release.")).toBeVisible();
+  await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
+});
+
+test("What's next? is a card with its three items", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const card = page.getByRole("region", { name: "What’s next?" });
+  await expect(card.getByRole("listitem")).toHaveText([
+    /^Play this myself!/,
+    /^Overlay settings\./,
+    /^"Still running\?"/,
+  ]);
+});
+
+test("never says beta", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  await expect(page.locator("body")).not.toContainText(/beta/i);
+});
+
+test("signed out, the header shows Sign in with Discord and the wordmark leads to /", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
+});
+
+test("signed in, the header shows one Open Workspace to / and no account menu", async ({ ownerPage }) => {
+  await visit(ownerPage, "/changelog");
+
+  const nav = ownerPage.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
+
+  await nav.getByRole("link", { name: "Open Workspace" }).click();
+  await expect(ownerPage).toHaveURL(/\/$/);
+});
+
+test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const link = page.getByRole("link", { name: "Found a bug? Tell GitHub" });
+  await expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
+  await expect(link).toHaveAttribute("target", "_blank");
+});

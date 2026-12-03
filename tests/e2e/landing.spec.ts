@@ -169,3 +169,71 @@ test("Sign in with Discord in the final call starts the sign-in and shows the re
   await expect(page.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
   await expect.poll(visits).toBe(1);
 });
+
+// The hero's wordmark drop (S03, #459): once per page load, from the on-load pose, never under reduced motion.
+
+/** The hero's wordmark letters, which the drop moves. */
+function heroLetters(page: Page) {
+  return page.getByRole("main").locator("h1 [data-wordmark-letter]");
+}
+
+/**
+ * Counts every animation started on a letter of the hero's wordmark, from before the page's first script.
+ * @param page the page to watch
+ */
+async function recordDrops(page: Page) {
+  await page.addInitScript(() => {
+    const state = window as unknown as { __drops: number };
+    state.__drops = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, keyframes, options) {
+      if (this instanceof HTMLElement && "wordmarkLetter" in this.dataset && this.closest("h1"))
+        state.__drops++;
+      return Reflect.apply(animate, this, [keyframes, options]) as Animation;
+    };
+  });
+}
+
+function drops(page: Page) {
+  return page.evaluate(() => (window as unknown as { __drops: number }).__drops);
+}
+
+test("the wordmark drops once per page load: not again on coming back, again after a reload", async ({ page }) => {
+  await recordDrops(page);
+  await visit(page, "/");
+  await expect.poll(() => drops(page)).toBe(7);
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+  await page.goBack();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(7);
+
+  await page.reload();
+  await expect.poll(() => drops(page)).toBe(7);
+});
+
+test("with scripts off the wordmark starts from its pose and shows at rest once the pose's safety timeout has dropped it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+
+  await page.goto("/");
+
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-wordmark-drop");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1", { timeout: 5000 });
+  await context.close();
+});
+
+test("under the browser's reduced motion the wordmark is there at rest and does not drop", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+  const page = await context.newPage();
+  await recordDrops(page);
+
+  await visit(page, "/");
+
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(0);
+  await context.close();
+});
