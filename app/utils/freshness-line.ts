@@ -10,8 +10,8 @@ export const STALE_FROM_MS = 30_000;
 /** From this the line counts in minutes. */
 const MINUTES_FROM_MS = 60_000;
 
-/** fresh: Matcha; ageing: neutral; stale: Butter with a clock; reconnecting: a spinner. */
-export type FreshnessTone = "fresh" | "ageing" | "stale" | "reconnecting";
+/** fresh: Matcha; ageing: neutral; stale: Butter with a clock; reconnecting: a spinner; loading: a neutral spinner. */
+export type FreshnessTone = "fresh" | "ageing" | "stale" | "reconnecting" | "loading";
 
 /** What the line shows. */
 export interface FreshnessLook {
@@ -25,6 +25,13 @@ export interface FreshnessLook {
 const LIVE_DETAIL = "This page refreshes itself. No need to reload.";
 const STALE_DETAIL = "Waiting for the next update. Timers keep counting.";
 const CATCH_UP_DETAIL = "Catching you up on what you missed.";
+
+/** The line while the page is in the browser without data (#445, frame 17a); no age to count. */
+export const FRESHNESS_LOADING: FreshnessLook = {
+  tone: "loading",
+  text: "Loading…",
+  detail: "Fetching the latest.",
+};
 
 /**
  * The line for an age and a connection.

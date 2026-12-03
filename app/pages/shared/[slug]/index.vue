@@ -21,6 +21,10 @@ const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`
   lazy: true,
 });
 
+// Loading (#445, frame 17a): the page is in the browser without its data, and the wait has lasted 200 ms. The server's
+// render waits for the data, so a load never shows it.
+const loading = useDelayed(computed(() => !shared.value && !error.value));
+
 useHead({
   meta: [
     { name: "robots", content: "noindex, nofollow" },
@@ -112,6 +116,18 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     />
     <SharedGone :url="shareUrl" />
   </div>
+
+  <SharedLoading
+    v-else-if="!shown && loading"
+    :share-url="shareUrl"
+    :theme-preference="themePreference"
+    :system-theme="systemTheme"
+    :reduce-motion="reduceMotion"
+    :device-reduces-motion="deviceReducesMotion"
+    @theme="setTheme"
+    @motion="setReduceMotion"
+    @copy-refused="onCopyRefused"
+  />
 
   <SharedView
     v-else-if="shown"
