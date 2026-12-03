@@ -92,6 +92,20 @@ describe("rowHighlights", () => {
       ]);
   });
 
+  it("says Reset for a Challenge Timer set back to zero, running or paused, and not Paused", () => {
+    expect(highlights([
+      challenge("a", 0, { runningSince: RUNNING }),
+      challenge("b", 1, { accumulatedSeconds: 60 }),
+    ], [
+      challenge("a", 0),
+      challenge("b", 1),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Reset" },
+        { id: "b", chip: "Reset" },
+      ]);
+  });
+
   it("shows only the count's chip on a row whose count changed and that paused", () => {
     expect(highlights(
       [

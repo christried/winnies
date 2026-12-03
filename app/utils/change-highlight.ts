@@ -7,7 +7,7 @@ import type { SnapshotChip, SnapshotComparison } from "./snapshot-comparison";
 export interface RowHighlight {
   /** The Challenge's id */
   id: string;
-  /** The chip's words: "Won", "Open", "87 → 88", "Started", "Paused" or "New"; null for the ring alone */
+  /** The chip's words: "Won", "Open", "87 → 88", "Reset", "Started", "Paused" or "New"; null for the ring alone */
   chip: string | null;
 }
 
@@ -24,6 +24,8 @@ function chipWords(chip: SnapshotChip): string | null {
       return "Open";
     case "count":
       return `${chip.from} → ${chip.to}`;
+    case "reset":
+      return "Reset";
     case "started":
       return "Started";
     case "paused":

@@ -205,3 +205,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #432 makes every failure that is not a 404 the poll's to retry, keeps Gone for a deleted or unknown Share Link, and lets neither surface show an error page (stories 54 and 108). Without a snapshot there is no last update to name and no content to mute, so the Reconnecting signs keep only what still holds. Every word is one a frame already has.
 
 **What the handoff needs to take it in.** A frame of the Shared View's Loading under the Reconnecting banner, and one of the Overlay's skeleton with the chip, or other ones the code then follows. Then this entry goes.
+
+## 2026-12-03 · #454 · The Shared View's change highlight has a Reset chip
+
+**What changed.** A Challenge Timer the Owner set back to zero gets the gold ring and a "Reset" chip on the Shared View (`app/utils/snapshot-comparison.ts`, `app/utils/change-highlight.ts`), also in the catch-up after Back live. The chip order of spec #432 ("Won" or "Open"; the count; "Started" or "Paused") becomes "Won" or "Open"; the count; "Reset"; "Started" or "Paused", and a reset stands for the timer's change: a running timer that was reset shows "Reset" and no "Paused", and one reset and started again between two polls shows "Reset" and no "Started". This is a component change, not a token block.
+
+**Why.** Spec #456 (user stories 26 and 27): a reset read as "Paused", or not at all for a paused timer, though the timer went back to 00:00.
+
+**What the handoff needs to take it in.** "Reset" among B01's chips in frame 17c, `01-screen-index.md`, `03-components.md` and `06-copy.md`'s `sv.update.chips`, with the chip order above. Then this entry goes.
