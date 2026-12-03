@@ -35,11 +35,11 @@ async function discordAnswers(page: Page, error: string) {
 }
 
 /**
- * Presses Sign in with Discord and waits until the browser is back on `/` and hydrated.
+ * Presses Sign in with Discord in the Landing's nav and waits until the browser is back on `/` and hydrated.
  * @param page the signed-out page
  */
 async function signInAndReturn(page: Page) {
-  await page.getByRole("button", { name: "Sign in with Discord" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
   await page.waitForURL(url => url.pathname === "/" && url.searchParams.has("error"));
   await waitForHydration(page, "/", "hydration");
 }
@@ -50,7 +50,7 @@ test("a sign-in cancelled on Discord lands on / with no toast", async ({ page })
 
   await signInAndReturn(page);
 
-  await expect(page.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 

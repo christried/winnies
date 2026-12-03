@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { useWinnieStore } from "~/stores/winnies";
 
+// Same route, two surfaces (spec #456): a signed-in Owner's Workspace in the default layout, which speaks no Dialect, and
+// a visitor's Landing in the Showcase layout. The server knows the user, so the served HTML is already the right one and
+// neither flashes first. The layout is picked before Vue renders, as Nuxt asks of a layout set on the server.
+definePageMeta({
+  middleware: () => {
+    setPageLayout(useCurrentUser().value
+      ? "default"
+      : "showcase");
+  },
+});
+
 const summary = useTemplateRef("summary");
 const completeArea = useTemplateRef("completeArea");
 useCompletion({
@@ -9,10 +20,7 @@ useCompletion({
 });
 useRefreshOnReturn();
 
-// Same route, two surfaces: a signed-in Owner's Workspace speaks none, a visitor's Landing speaks Showcase.
-// The server knows the user, so the served HTML already carries the right one.
 const user = useCurrentUser();
-useDialect(user.value ? null : "showcase");
 
 // A failed load of the Owner's Winnies is not "no Winnies" (#185, #402): the body shows the 500, and Try again
 // loads again, back onto the Winnie the selection cookie still names.
@@ -22,9 +30,7 @@ const { loadState, winnies, pending } = storeToRefs(winnieStore);
 // with its data, and never pending.
 const loading = useDelayed(pending);
 // An Owner with no Winnies is welcomed (#399), also after deleting their last one.
-const body = computed(() => user.value
-  ? workspaceBody(loadState.value, winnies.value.length)
-  : "winnie");
+const body = computed(() => workspaceBody(loadState.value, winnies.value.length));
 const route = useRoute();
 const retrying = ref(false);
 const header = useTemplateRef("header");
@@ -42,11 +48,13 @@ async function retry() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <LandingPage v-if="!user" />
+
+  <div v-else class="flex flex-col gap-2">
     <AppHeader ref="header" />
 
     <!-- Under the nav, on the Workspace only (#401): not on the Landing, the Shared View, the Overlay or an error page. -->
-    <WorkspaceOfflineBanner v-if="user" />
+    <WorkspaceOfflineBanner />
 
     <main v-if="body === 'failed'">
       <ErrorState
