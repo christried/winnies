@@ -53,7 +53,7 @@ async function retry() {
     </main>
 
     <template v-else>
-      <WinnieCard />
+      <WorkspaceWinnieSummary />
 
       <WinnieCompleteBanner />
 

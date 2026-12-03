@@ -53,3 +53,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The mascot is Winniebert, and names in code follow the glossary (`GLOSSARY.md`, `CODING_STANDARDS.md` § Copy); spec #406 names everything `winniebert` in code. `CODING_STANDARDS.md` § Motion carries the exception for the two recipes.
 
 **What the handoff needs to take it in.** The tokens renamed to `--p-winniebert-*`, `--winniebert-workspace` and `--winniebert-min` in `tokens/winnies-tokens.css` and `02-tokens.md`, and the recipes to `winniebertJump` and `winniebertHop` in `reference/motion/winnies-motion.js` and `04-motion-and-sound.md`. Then the blocks and this entry go.
+
+## 2026-12-02 · #412 · The summary's rename is the kit's inline edit, and the card has no gloss
+
+**What changed.** In frame 06a the rename (`app/components/winnie/winnie-summary.vue`) is `UiInlineEdit`: no Save and Cancel buttons beside the input, the counter `n / 30` only from 10 characters before the limit, and an empty name closes the rename silently instead of saying "Give your Winnie a name." The summary card draws neither the prototype's sweeping gloss nor its fingerprint texture, as the welcome card draws neither (#399). The Winnie name is 46px, the prototype's, not `03-components.md`'s 54px; "created dd.mm.yy" sits under it, which the frames do not show.
+
+**Why.** Enter and blur save and Esc cancels (#186), so the buttons repeat the keys; the soft counter and the silent cancel are #172's and #186's rules. The gloss and the fingerprint wait for one change across every card. The date line is `03-components.md`'s and the spec's.
+
+**What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
