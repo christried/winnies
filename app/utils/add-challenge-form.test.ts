@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { challengeQuotaError, fakeFetchError } from "../../tests/support/fetch-error";
 import { addChallengeForm } from "./add-challenge-form";
 
 // The add row's form (#414, frame 03): what an Owner sees after an add. The request is the test's own; the server's
@@ -23,25 +23,6 @@ function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", ga
 }
 
 const ELDEN = "Elden Ring";
-
-/**
- * What `/api/winnies/:id/challenges` throws when the Challenge Quota refuses (`claimChallengeOn`).
- * @param retryAt when one more is left, or null when nothing is counted
- * @returns the error `$fetch` throws
- */
-function challengeQuota(retryAt: string | null) {
-  const refusal = {
-    message: "You can add 200 Challenges per day.",
-    reason: "challenge-quota",
-    limit: 200,
-    left: 0,
-    retryAt,
-  };
-  return fakeFetchError({
-    response: { status: 429 },
-    data: { statusCode: 429, message: refusal.message, data: refusal },
-  });
-}
 
 describe("addChallengeForm", () => {
   it("sends the trimmed game and Win Condition without a Counter, hands on the row and clears the row", async () => {
@@ -241,7 +222,7 @@ describe("addChallengeForm", () => {
     // The oldest creation frees up in 3 h 11 min 20 s, which reads as 3 h 12 min.
     const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
     const { f, failed, onAdded } = form(async () => {
-      throw challengeQuota(retryAt);
+      throw challengeQuotaError(retryAt);
     });
 
     f.input("game", "Hades");
@@ -257,7 +238,7 @@ describe("addChallengeForm", () => {
 
   it("says only the Quota when the refusal has no wait", async () => {
     const { f } = form(async () => {
-      throw challengeQuota(null);
+      throw challengeQuotaError(null);
     });
     f.input("game", "Hades");
     await f.submit();
@@ -268,7 +249,7 @@ describe("addChallengeForm", () => {
     let refuse = true;
     const { f } = form(async () => {
       if (refuse)
-        throw challengeQuota(null);
+        throw challengeQuotaError(null);
       return { id: "c1", game: "Hades" };
     });
     f.input("game", "Hades");

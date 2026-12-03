@@ -4,7 +4,7 @@ import { winnieState } from "#shared/utils/mood";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is
-// the handoff's (#417); today's menu and editor fill their slots until their own tickets (#418, #419).
+// the handoff's (#417), the menu the Workspace's (#418); today's editor fills its slot until its own ticket (#419).
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -47,7 +47,7 @@ function win(next: boolean) {
       <ChallengeCounter :challenge="challenge" />
     </template>
     <template #menu>
-      <ChallengeOverflowMenu :challenge="challenge" />
+      <WorkspaceChallengeMenu :challenge="challenge" />
     </template>
     <template v-if="isEditing" #editor>
       <ChallengeNameEditor :challenge="challenge" class="col-span-3" />
