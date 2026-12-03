@@ -5,7 +5,8 @@
 // The 404 draws "4·4" with Winniebert, Ready, as the zero; the 500 draws him Sweating, without his headband (#410). The
 // page does not read the Winnies store, so his Mood is fixed. On show the 404's numerals wave and the 500's Winniebert
 // shakes (the prototype's `m.wave` after 380 ms and `m.shake` after 520 ms). The 500 gives him no beat wrapper, so he
-// breathes and does not beat with the clock.
+// breathes and does not beat with the clock. Below `sm` the "4·4" is zoomed to 70 %: at the handoff's sizes it is wider
+// than a 390 px phone, and the phone floor allows no sideways scroll (spec #384).
 const props = withDefaults(defineProps<{
   /** The 404 (`not-found`) or the 500 (`server`). */
   kind: "not-found" | "server";
@@ -60,7 +61,7 @@ const reportHref = computed(() => notFound.value
       ref="numerals"
       aria-hidden="true"
       data-error-numerals
-      class="relative flex items-center justify-center gap-5"
+      class="relative flex items-center justify-center gap-5 max-sm:[zoom:0.7]"
     >
       <span
         data-dg
