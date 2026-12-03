@@ -2,7 +2,8 @@
 // A line of a Challenge row that stays on one line and is cut with an ellipsis (#427, frame 12; 03-components.md
 // `challenge-row`, "long content"). Only when it is actually cut does the R2 tooltip show the whole text, on hover and on
 // focus (#326, decision 9: "only when cut" is the caller's check around `UiTooltip`; `WinniePickerItem` does the same for
-// a name in the picker). A text that fits binds nothing: no handler, no Tab stop.
+// a name in the picker). A text that fits has nothing: no handler, no Tab stop, and no bubble in the page, whose text
+// would be there a second time. A cut line keeps its bubble in the page, hidden, as every tooltip does.
 //
 // A cut line is a Tab stop so that a keyboard user can bring the bubble up: the Win Condition is plain text, and the
 // game's click opens the edit card for a mouse only. The text is in the DOM whole, so a screen reader reads it all and
@@ -50,7 +51,11 @@ watch(() => props.text, async () => {
 </script>
 
 <template>
-  <UiTooltip :text="text" :describes="false">
+  <UiTooltip
+    :text="text"
+    :describes="false"
+    :enabled="cut"
+  >
     <template #default="{ trigger }">
       <span
         ref="line"
