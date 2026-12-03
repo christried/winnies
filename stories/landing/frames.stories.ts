@@ -14,6 +14,7 @@ import { VERSION } from "../support/shell-fixtures";
 
 const meta = {
   title: "Landing/Frames",
+  tags: ["frame:showcase"],
   decorators: [withMotionSurface],
   globals: { dialect: "showcase" },
   parameters: {
