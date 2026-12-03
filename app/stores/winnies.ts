@@ -41,7 +41,10 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   const challenges = computed(() => sortChallenges(currentWinnie.value?.challenges ?? []));
 
+  // The one open edit card (#419): which Challenge, and which field took the focus on opening (Add counter's is Target).
+  // Opening another closes this one, and its unsaved draft goes with it, as Cancel does.
   const editingChallengeId = ref<string | null>(null);
+  const editingFocus = ref<"game" | "target">("game");
 
   const totalCount = computed(() => challenges.value.length);
   const wonCount = computed(() => challenges.value.filter(c => c.status === "won").length);
@@ -164,6 +167,21 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** Closes the summary's rename. */
   function stopRename() {
     renaming.value = false;
+  }
+
+  /**
+   * Opens a Challenge's edit card, closing any other one without saving it.
+   * @param challengeId the Challenge to edit
+   * @param focus the field that takes the focus: Game, or Target for Add counter
+   */
+  function startEdit(challengeId: string, focus: "game" | "target" = "game") {
+    editingChallengeId.value = challengeId;
+    editingFocus.value = focus;
+  }
+
+  /** Closes the open edit card; what it held and did not save is gone. */
+  function stopEdit() {
+    editingChallengeId.value = null;
   }
 
   // WINNIE TIMER ACTIONS
@@ -488,6 +506,9 @@ export const useWinnieStore = defineStore("winnies", () => {
     isComplete,
     firstCompletions,
     editingChallengeId,
+    editingFocus,
+    startEdit,
+    stopEdit,
     addChallenge,
     replaceChallenge,
     removeChallenge,
