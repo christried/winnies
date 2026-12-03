@@ -192,8 +192,8 @@ test("Delete Winnie: the modal fits and its actions are reached", async ({ phone
   });
   await visit(phone, "/");
 
-  await tap(phone.getByRole("button", { name: "More actions" }).first());
-  await tap(phone.getByRole("menuitem", { name: "Delete" }));
+  await tap(phone.getByRole("button", { name: "More Winnie options" }).first());
+  await tap(phone.getByRole("menuitem", { name: "Delete Winnie" }));
   const dialog = phone.getByRole("dialog", { name: `Delete ${NAME}?` });
   await expectInsideWidth(dialog);
   await expectNoSidewaysScroll(phone);

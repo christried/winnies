@@ -98,6 +98,17 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Adds the copy Duplicate Winnie made (#413) and makes it the active one, with its Challenges as the server sent them.
+   * @param copy The answer of POST /api/winnies/:id/duplicate.
+   */
+  function addDuplicate(copy: WinnieWithChallenges) {
+    const { challenges: _challenges, ...row } = copy;
+    winnies.value.unshift(row);
+    currentWinnie.value = copy;
+    currentWinnieId.value = copy.id;
+  }
+
+  /**
    * Loads one Winnie with its challenges and makes it the active one.
    * @silent If not silent (default), will set the pending flag to true which will render skeletons delayed.
    */
@@ -441,6 +452,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     renaming,
     init,
     addWinnie,
+    addDuplicate,
     selectWinnie,
     removeWinnie,
     replaceWinnie,

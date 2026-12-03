@@ -61,3 +61,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Enter and blur save and Esc cancels (#186), so the buttons repeat the keys; the soft counter and the silent cancel are #172's and #186's rules. The gloss and the fingerprint wait for one change across every card. The date line is `03-components.md`'s and the spec's.
 
 **What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
+
+## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
+
+**What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
+
+**Why.** Reset all timers is cut (#177). `UiIconButton` has no 58px size, and `UiMenu` names its panel after its trigger (#313).
+
+**What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.

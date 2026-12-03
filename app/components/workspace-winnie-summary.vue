@@ -103,7 +103,7 @@ watch(() => [currentWinnie.value?.id, state.value] as const, ([id, next], [prevI
     @toggle="winnieStore.toggleTotalTimer()"
   >
     <template #menu>
-      <WinnieCardOverflowMenu />
+      <WorkspaceWinnieMenu />
     </template>
   </WinnieSummary>
 </template>
