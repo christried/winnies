@@ -44,6 +44,9 @@ test("a cut game shows its tooltip on hover and focus, a game that fits shows no
 
   // The keyboard reaches the cut line, and its focus shows the bubble.
   await ownerPage.getByRole("button", { name: "More options for Celeste" }).focus();
+  // The row's grip is a Tab stop before its game.
+  await ownerPage.keyboard.press("Tab");
+  await expect(ownerPage.getByRole("button", { name: `Drag to reorder, ${LONG_GAME}` })).toBeFocused();
   await ownerPage.keyboard.press("Tab");
   await expect(game).toBeFocused();
   await expect(tooltipOf(LONG_GAME)).toBeVisible();
