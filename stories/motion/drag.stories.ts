@@ -8,8 +8,8 @@ import { block, page, readout, reset, section } from "../support/motion-kit";
 import { animations, clickReplay, live, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 
-// Dragging a row (R19 to R22, #305): the pick up, the siblings making room (a stylesheet transition, as the handoff
-// has it), the drop and the revert. A row is an outer box that moves and a `data-mid` block that tilts and squashes.
+// Dragging a row (R19 to R22, #305): the pick up, the siblings making room (the recipe `over`, #421: the handoff has a
+// stylesheet transition of the same timing), the drop and the revert. A row is an outer box that moves and a `data-mid` block that tilts and squashes.
 
 const ROW_W = 280;
 const ROW_H = 44;
@@ -25,6 +25,11 @@ const Drag = defineComponent({
     const revertMid = ref<HTMLElement | null>(null);
     const siblings = Array.from({ length: 3 }, () => ref<HTMLElement | null>(null));
     const shifted = ref(false);
+    // R20: each sibling's own `transform` is its resting place, and `over` takes it there.
+    const shift = (to: boolean) => {
+      shifted.value = to;
+      siblings.forEach(s => m.over(s.value, to ? 0 : 52, to ? 52 : 0));
+    };
 
     // A Replay supersedes the one before it, and an unmounted story stops: the holds below are timers.
     let pickRun = 0;
@@ -47,11 +52,11 @@ const Drag = defineComponent({
     async function over() {
       const mine = ++overRun;
       reset(...siblings.map(s => s.value));
-      shifted.value = true;
+      shift(true);
       await m.wait(900);
       if (mine !== overRun)
         return;
-      shifted.value = false;
+      shift(false);
     }
     function drop() {
       reset(dropOuter.value, dropMid.value);
@@ -113,7 +118,7 @@ const Drag = defineComponent({
           w: ROW_W,
           h: ROW_H,
           tone: "muted",
-          style: `max-width:100%;transition:transform var(--dur-base) var(--spring-snappy);transform:${shifted.value ? "translateY(52px)" : "none"}`,
+          style: `max-width:100%;transform:${shifted.value ? "translateY(52px)" : "none"}`,
         }))),
       ]),
       section({
@@ -158,9 +163,10 @@ export const Default: StoryObj<typeof meta> = {
       expect(getComputedStyle(mid("pick")).transform).toBe("none");
     }));
 
-    await step("the siblings make room with a transition and close up again", () => withMotion("full", async () => {
+    await step("the siblings make room and close up again, with no stylesheet transition", () => withMotion("full", async () => {
       await clickReplay(canvasElement, "over");
-      await waitFor(() => expect(animations().some(a => a instanceof CSSTransition)).toBe(true));
+      await waitFor(() => expect(live().length).toBeGreaterThan(0));
+      expect(animations().some(a => a instanceof CSSTransition)).toBe(false);
       await waitFor(() => expect(animations()).toHaveLength(0), { timeout: 4000 });
     }));
 

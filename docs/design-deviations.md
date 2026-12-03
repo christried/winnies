@@ -85,3 +85,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Statistics are not part of the product (#177), and spec #406 asks for an area that reserves no space for them.
 
 **What the handoff needs to take it in.** Frame 10 and `03-components.md` `completion-area` without the statistics block and its `completion-stats` reservation, with the line's new end. Then this entry goes.
+
+## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
+
+**What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.
+
+**Why.** Every animation is a recipe of the engine, so Reduce motion and the Responsive tier switch it off in one place (ADR-0003, `CODING_STANDARDS.md` § Motion). The Group rule, the cut messages and the grip's showing are #181's and #326's decisions, as spec #406 and #421 state them.
+
+**What the handoff needs to take it in.** `over` in `reference/motion/winnies-motion.js` and R20 in `04-motion-and-sound.md` naming it; R22's trigger as a failed save only, with its toast, and the two Group messages gone from `03-components.md` and `06-copy.md`; frame 07 with the grip on the held row only. Then this entry goes.
