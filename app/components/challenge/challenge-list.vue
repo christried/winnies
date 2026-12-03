@@ -5,6 +5,7 @@ import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
 import { REORDER_FAILED } from "~/utils/reorder";
+import { cloneRow } from "~/utils/row-travel";
 
 defineEmits<{
   /** The full add row's "start a new Winnie" (#415): the page opens Create Winnie. */
@@ -49,6 +50,17 @@ useRowTravel({
   list: () => challenges.value,
   rows: rowEls,
   announce,
+});
+
+// DUPLICATE (#418)
+
+// A row's menu makes the copy; the list puts it below its original, sliding in from on top of it while the rows below
+// make room (R15), on the same capture and FLIP as a travel.
+provideShowDuplicate(async (copy, originalId) => {
+  const prev = m.capture(rowEls());
+  winnieStore.insertDuplicateChallenge(copy);
+  await nextTick();
+  cloneRow(m, prev, rowEls(), { id: copy.id, original: originalId });
 });
 
 // THE ADD ROW (#414)

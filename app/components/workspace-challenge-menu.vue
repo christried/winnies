@@ -12,6 +12,7 @@ const props = defineProps<{
 
 const winnieStore = useWinnieStore();
 const clock = useSurfaceClock();
+const showDuplicate = useShowDuplicate();
 
 /** Takes the Counter away, at once. */
 async function removeCounter() {
@@ -59,11 +60,14 @@ async function resetTimer() {
   }
 }
 
-/** Puts a fresh copy directly below the Challenge; a Challenge Quota's refusal says when to try again. */
+/**
+ * Puts a fresh copy directly below the Challenge, sliding in from on top of it (the list's R15); a Challenge Quota's
+ * refusal says when to try again.
+ */
 async function duplicate() {
   try {
     const copy = await $fetch(`/api/challenges/${props.challenge.id}/duplicate`, { method: "POST" });
-    winnieStore.insertDuplicateChallenge(copy);
+    showDuplicate(copy, props.challenge.id);
   }
   catch (error) {
     const quota = duplicateRefusalMessage(error, clock.now.value);

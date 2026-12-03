@@ -5,10 +5,11 @@ import type { WinniesMotion } from "./motion/types";
 // among its old neighbours, a pin lifts it to the Pinned Group. The place is the list's own (`sortChallenges`: the
 // stored position inside the new Group, which a Won or a Pin never rewrites); this module only says which rows changed
 // Group and moves them there with the engine's recipes (R16, R17, R18). Reordering inside a Group is not a Group change
-// and travels by its own module (#421, #422).
+// and travels by its own module (#421, #422). A duplicated Challenge's copy slides in below its original on the same
+// FLIP (R15, #418).
 
 /** The recipes the travel calls; a test passes a spy for them. */
-export type RowTravelMotion = Pick<WinniesMotion, "flip" | "arc" | "land" | "sticker" | "tape" | "on">;
+export type RowTravelMotion = Pick<WinniesMotion, "flip" | "arc" | "land" | "sticker" | "tape" | "clone" | "jelly" | "on">;
 
 /** What the travel reads of a Challenge. */
 export interface TravelRow {
@@ -113,5 +114,46 @@ export function travelRows(
     if (move.to === "pinned")
       m.tape(el.querySelector<HTMLElement>("[data-tape]"));
     return far || undefined;
+  });
+}
+
+/** A duplicated Challenge's copy and the Challenge it copies. */
+export interface DuplicatedRow {
+  /** The copy's key in the list */
+  id: string;
+  /** The original's key */
+  original: string;
+}
+
+/** How far the copy slides when its original is gone from the list: one row and the gap (`--row-h` + `--row-gap`), as the prototype has it. */
+const ROW_PITCH = 90;
+
+/**
+ * Moves the list from the places captured before a duplicate to its places now (R15, WinniesWorkspace.dc.html
+ * `duplicate`): the copy starts on top of its original and slides into the slot below, the original gets a half jelly,
+ * and every other row makes room with the plain flip. Under reduced motion the recipes draw nothing.
+ * @param m the surface's motion instance
+ * @param prev the rows' boxes, `m.capture`d before the copy was in the list
+ * @param rows every row of the list with its key, read once the copy is in it
+ * @param copy the copy and its original
+ * @param scale the surface's UI scale, as `m.flip`'s `sc`
+ */
+export function cloneRow(
+  m: RowTravelMotion,
+  prev: Map<string, DOMRect>,
+  rows: [string, HTMLElement][],
+  copy: DuplicatedRow,
+  scale = 1,
+): void {
+  const original = rows.find(([key]) => key === copy.original)?.[1];
+  if (original)
+    m.jelly("resp", original.querySelector<HTMLElement>("[data-mid]"), 0.5);
+  m.flip(prev, rows, scale, (key, el) => {
+    if (key !== copy.id)
+      return undefined;
+    m.clone(el, original
+      ? (el.getBoundingClientRect().top - original.getBoundingClientRect().top) / scale
+      : ROW_PITCH);
+    return true;
   });
 }

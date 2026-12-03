@@ -1,6 +1,6 @@
 import type { RowTravelMotion, TravelRow } from "./row-travel";
 import { describe, expect, it, vi } from "vitest";
-import { groupMoves, travelRows } from "./row-travel";
+import { cloneRow, groupMoves, travelRows } from "./row-travel";
 
 // The travel of a row whose Group changed (#420): which rows changed Group, and the recipes each one travels with. The
 // engine's recipes are tested by R1; a spy stands in for them here, so what is pinned is which recipe each move gets.
@@ -166,6 +166,13 @@ function rig({ resp = true } = {}) {
     tape: vi.fn((_el: unknown) => {
       calls.push("tape");
     }),
+    clone: vi.fn((_el: unknown, _pitch: number) => {
+      calls.push("clone");
+    }),
+    jelly: vi.fn((_tier: string, _el: unknown, _a?: number) => {
+      calls.push("jelly");
+      return null;
+    }),
     on: vi.fn((tier: string) => tier === "resp"
       ? resp
       : true),
@@ -313,5 +320,103 @@ describe("travelRows", () => {
     ]);
     expect(r.special()("a", rowEl("a"), 0)).toBeUndefined();
     expect(r.calls).toEqual(["tape"]);
+  });
+});
+
+/**
+ * A fake row element that also says where it is on the page.
+ * @param name what it is called in a failed expectation
+ * @param top its top edge, in px
+ * @returns the element
+ */
+function placedEl(name: string, top: number) {
+  const el = rowEl(name);
+  return Object.assign(el, {
+    getBoundingClientRect: () => ({ top }) as DOMRect,
+  });
+}
+
+describe("cloneRow", () => {
+  it("flips the whole list, with the surface scale", () => {
+    const r = rig();
+    const els: [string, HTMLElement][] = [
+      [
+        "a",
+        placedEl("a", 0),
+      ],
+      [
+        "copy",
+        placedEl("copy", 90),
+      ],
+    ];
+    cloneRow(r.m, PREV, els, { id: "copy", original: "a" }, 0.8);
+    expect(r.m.flip).toHaveBeenCalledWith(PREV, els, 0.8, expect.any(Function));
+  });
+
+  it("slides the copy from on top of its original into the slot below (R15), the others make room", () => {
+    const r = rig();
+    const original = placedEl("a", 100);
+    const copy = placedEl("copy", 190);
+    cloneRow(r.m, PREV, [
+      [
+        "a",
+        original,
+      ],
+      [
+        "copy",
+        copy,
+      ],
+    ], { id: "copy", original: "a" });
+    expect(r.special()("copy", copy, 0)).toBe(true);
+    expect(r.m.clone).toHaveBeenCalledWith(copy, 90);
+    expect(r.special()("b", placedEl("b", 280), 90)).toBeUndefined();
+    expect(r.m.clone).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the original a half jelly", () => {
+    const r = rig();
+    const original = placedEl("a", 100);
+    cloneRow(r.m, PREV, [
+      [
+        "a",
+        original,
+      ],
+      [
+        "copy",
+        placedEl("copy", 190),
+      ],
+    ], { id: "copy", original: "a" });
+    expect(r.m.jelly).toHaveBeenCalledWith("resp", original.parts["[data-mid]"], 0.5);
+  });
+
+  it("measures the pitch in the surface's units", () => {
+    const r = rig();
+    const copy = placedEl("copy", 180);
+    cloneRow(r.m, PREV, [
+      [
+        "a",
+        placedEl("a", 0),
+      ],
+      [
+        "copy",
+        copy,
+      ],
+    ], { id: "copy", original: "a" }, 2);
+    r.special()("copy", copy, 0);
+    expect(r.m.clone).toHaveBeenCalledWith(copy, 90);
+  });
+
+  it("slides the copy one row's height when its original is no longer in the list", () => {
+    const r = rig();
+    const copy = placedEl("copy", 190);
+    cloneRow(r.m, PREV, [
+      [
+        "copy",
+        copy,
+      ],
+    ], { id: "copy", original: "a" });
+    r.special()("copy", copy, 0);
+    expect(r.m.clone).toHaveBeenCalledWith(copy, 90);
+    expect(r.m.jelly).not.toHaveBeenCalled();
   });
 });
