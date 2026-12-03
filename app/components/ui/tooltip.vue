@@ -19,8 +19,15 @@ const props = withDefaults(defineProps<{
    * reader would read the name twice) and the bubble is `aria-hidden`.
    */
   describes?: boolean;
+  /**
+   * Whether the tooltip exists. Off, the bubble is not in the page at all (its text would sit in the DOM, hidden, and a
+   * query by that text would find it twice) and nothing the caller binds from the slot's `trigger` shows one. For a
+   * caller that decides "only when cut" (#326, decision 9): it binds the trigger only then, and passes the same here.
+   */
+  enabled?: boolean;
 }>(), {
   describes: true,
+  enabled: true,
 });
 
 /** Where the popover goes when CSS does not place it: `position: fixed` offsets from the viewport's top left. */
@@ -164,6 +171,12 @@ watch(() => props.text, async () => {
     place();
 });
 
+// A tooltip that stops existing while its bubble is up takes its listeners with it.
+watch(() => props.enabled, (on) => {
+  if (!on)
+    hide();
+});
+
 onBeforeUnmount(hide);
 
 /**
@@ -199,6 +212,7 @@ const style = computed((): CSSProperties => fixed.value && placement.value === "
     placed by its bottom centre), so B rests exactly where P was placed. It takes no pointer: a click goes through it.
   -->
   <div
+    v-if="enabled"
     :id="id"
     ref="popover"
     popover="manual"

@@ -34,6 +34,8 @@ test("a cut game shows its tooltip on hover and focus, a game that fits shows no
   await ownerPage.waitForTimeout(700);
   await expect(tooltipOf("Celeste")).toBeHidden();
   await expect(celeste).not.toHaveAttribute("tabindex");
+  // A text that fits has no bubble in the page, so its text is found once.
+  await expect(ownerPage.getByText("Celeste", { exact: true })).toHaveCount(1);
 
   const game = ownerPage.locator("li [data-name]", { hasText: LONG_GAME });
   await expect(game).toHaveAttribute("tabindex", "0");
