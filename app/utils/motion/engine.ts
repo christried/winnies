@@ -1098,17 +1098,24 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { filter: "brightness(1.35)" },
     { filter: "brightness(1)" },
   ], { duration: tk().D.celebrate * 0.5, easing: tk().E.out });
-  m.bannerDrop = el => calm()
-    ? m.play("cel", el, [
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: tk().D.base })
-    : m.play("cel", el, [
-        { transform: "translateY(-220px) rotate(-12deg)", opacity: 0 },
-        { transform: "translateY(0) rotate(3deg)", opacity: 1, offset: 0.45 },
-        { transform: "translateY(-14px) rotate(-1deg)", offset: 0.65 },
-        { transform: "none" },
-      ], { duration: tk().D.land * 1.5, easing: tk().E.out });
+  // On a surface whose reduced motion takes the calm variants (the Overlay, #450) C03's calm fade plays past the gate,
+  // with the handoff's own --dur-base.
+  m.bannerDrop = el => calmReduced()
+    ? el?.animate([
+      { opacity: 0 },
+      { opacity: 1 },
+    ], { duration: defaults.D.base }) ?? null
+    : calm()
+      ? m.play("cel", el, [
+          { opacity: 0 },
+          { opacity: 1 },
+        ], { duration: tk().D.base })
+      : m.play("cel", el, [
+          { transform: "translateY(-220px) rotate(-12deg)", opacity: 0 },
+          { transform: "translateY(0) rotate(3deg)", opacity: 1, offset: 0.45 },
+          { transform: "translateY(-14px) rotate(-1deg)", offset: 0.65 },
+          { transform: "none" },
+        ], { duration: tk().D.land * 1.5, easing: tk().E.out });
 
   return m;
 }

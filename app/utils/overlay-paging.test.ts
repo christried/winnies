@@ -462,3 +462,103 @@ describe("no stamp", () => {
     expect(ids(shownRows(list(5), state))).toEqual(["c1", "c2", "c3", "c4", "c5"]);
   });
 });
+
+describe("the Complete entrance", () => {
+  const eight = list(8, "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8");
+  /**
+   * Eight Challenges on two pages, the last open one Won 4 s into page 1 by the poll that shows the first completion.
+   * @returns the step after the poll
+   */
+  const completed = () => from(pagingStart(8, AT), {
+    kind: "wons",
+    ids: ["c1"],
+    complete: true,
+    rows: eight,
+    at: AT + 4000,
+  });
+  /**
+   * The completing Won's stamp shown and left.
+   * @returns the step at AT + 6940
+   */
+  const stamped = () => from(completed(), timer(AT + 6700, eight), timer(AT + 6940, eight));
+
+  it("plays the completing Won's stamp first, with the entrance still to come", () => {
+    const step = completed();
+    expect(step.state).toMatchObject({
+      stamp: { id: "c1", phase: "show" },
+      entrance: { phase: "due" },
+    });
+    expect(step.action).toEqual(wait(2700));
+  });
+
+  it("begins the entrance when the stamp has left, until the banner has landed 0.9 s later", () => {
+    const step = stamped();
+    expect(step.state).toMatchObject({
+      stamp: null,
+      entrance: { phase: "on", until: AT + 7840 },
+    });
+    expect(step.action).toEqual(wait(900));
+  });
+
+  it("holds the rotation and the dot's fill through the entrance", () => {
+    const step = from(stamped(), timer(AT + 7000, eight));
+    expect(step.state).toMatchObject({
+      page: 0,
+      turn: 0,
+      entrance: { phase: "on" },
+    });
+    expect(step.action).toEqual(wait(840));
+    expect(pageFill(step.state, AT + 7500)).toEqual({ from: 0.4, ms: 0 });
+  });
+
+  it("runs the rotation as normal once the banner has landed, its 10 s from zero", () => {
+    const step = from(stamped(), timer(AT + 7840, eight));
+    expect(step.state).toMatchObject({
+      page: 0,
+      since: AT + 7840,
+      entrance: null,
+      paused: null,
+    });
+    expect(step.action).toEqual(wait(10_000));
+    expect(from(step, timer(AT + 17_840, eight)).state).toMatchObject({ page: 1, turn: 1 });
+  });
+
+  it("plays a Won that arrives during the entrance after it, with its own stamp", () => {
+    const during = from(stamped(), wons(["c2"], eight, AT + 7000));
+    expect(during.state).toMatchObject({
+      stamp: null,
+      queue: ["c2"],
+      entrance: { phase: "on" },
+    });
+    expect(from(during, timer(AT + 7840, eight)).state).toMatchObject({
+      entrance: null,
+      stamp: { id: "c2" },
+    });
+  });
+
+  it("begins at once when the first completion comes with no Won to stamp (the last open Challenge deleted)", () => {
+    const step = from(pagingStart(8, AT), {
+      kind: "wons",
+      ids: [],
+      complete: true,
+      rows: eight,
+      at: AT + 4000,
+    });
+    expect(step.state).toMatchObject({
+      stamp: null,
+      paused: AT + 4000,
+      entrance: { phase: "on", until: AT + 4900 },
+    });
+    expect(step.action).toEqual(wait(900));
+  });
+
+  it("has none for a Complete again: the stamp only, then the rotation", () => {
+    const step = from(pagingStart(8, AT), wons(["c1"], eight, AT + 4000), timer(AT + 6700, eight), timer(AT + 6940, eight));
+    expect(step.state).toMatchObject({ stamp: null, entrance: null, paused: null });
+    expect(step.action).toEqual(wait(10_000));
+  });
+
+  it("has none on a card that has just loaded Complete", () => {
+    expect(pagingStart(8, AT).state.entrance).toBeNull();
+  });
+});

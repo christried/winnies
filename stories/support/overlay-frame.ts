@@ -1,5 +1,6 @@
 // A full-screen frame of the Overlay (#447): a 1920 × 1080 browser source with a gameplay stand-in behind it and the
-// corner card in its bottom-right corner, as `app/pages/shared/[slug]/overlay.vue` lays it out, from the run's fixtures.
+// corner card in its bottom-right corner, as `app/pages/shared/[slug]/overlay.vue` lays it out, from the run's fixtures,
+// with the Complete banner over it once the Winnie is Complete and no stamp is on (#450).
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
 // `holdStill` before the picture.
@@ -10,9 +11,11 @@ import type { Gameplay } from "./gameplay";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
+import OverlayCompleteBanner from "../../app/components/overlay/overlay-complete-banner.vue";
 import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
 import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
+import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { gameplay } from "./gameplay";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
@@ -95,6 +98,29 @@ export const JUST_WON_WINNIE = withEldenRingWon(PAGES_WINNIE);
 /** Frame 18b's Winnie with Elden Ring just Won, 3 / 5 Won: one page, on which the row's travel stays in sight. */
 export const JUST_WON_SINGLE_PAGE_WINNIE = withEldenRingWon(SINGLE_PAGE_WINNIE);
 
+/**
+ * A Winnie with every Challenge Won: its timers stopped, each Counter at its Target.
+ * @param winnie the Winnie before
+ * @returns the Winnie Complete
+ */
+function allWon(winnie: OverlayFixtureWinnie): OverlayFixtureWinnie {
+  return {
+    ...winnie,
+    totalRunningSince: null,
+    challenges: (winnie.challenges as OverlayFixtureChallenge[]).map(c => ({
+      ...c,
+      status: "won",
+      runningSince: null,
+      count: c.target > 0
+        ? c.target
+        : c.count,
+    })),
+  };
+}
+
+/** Frames 18e and 18f's Winnie (OverlayFrame.dc.html `complete`): frame 18c's with every Challenge Won, 8 / 8. */
+export const COMPLETE_OVERLAY_WINNIE = allWon(PAGES_WINNIE);
+
 /** Where a frame's pages stand, as `useOverlayPaging` hands them to the card (#448). */
 export interface OverlayFramePaging {
   /** The page on show, from 0 */
@@ -107,6 +133,8 @@ export interface OverlayFramePaging {
   stamp?: PagingStamp | null;
   /** The Wons waiting for their stamp, their rows still open; none by default */
   queue?: readonly string[];
+  /** The Complete entrance plays (#450); a new true value plays it */
+  entrance?: boolean;
 }
 
 /** Page 1 with its dot empty and still. */
@@ -130,13 +158,17 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
   const Card = defineComponent({
     name: "OverlayFrameCard",
     setup: () => () => {
-      const { page, turn, fill, stamp = null, queue = [] } = paging();
+      const { page, turn, fill, stamp = null, queue = [], entrance = false } = paging();
       const shown = shownRows(winnie?.challenges ?? [], { stamp, queue });
       const on = stamp && (stamp.phase === "show" || stamp.phase === "leave")
         ? stamp
         : null;
+      // The resting Complete (#450) once the last stamp has left, as the page decides it.
+      const complete = !!winnie && !stamp && isWinnieComplete(shown);
       return h(OverlayCard, {
         winnie: winnie && { ...winnie, challenges: shown },
+        complete,
+        entrance,
         rows: pageOf(shown, page),
         pages: pageCount(shown.length),
         page,
@@ -144,6 +176,12 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
         fill,
         won: on?.id ?? null,
       }, {
+        above: () => complete
+          ? h(OverlayCompleteBanner, {
+              won: shown.length,
+              total: shown.length,
+            })
+          : null,
         over: () => on
           ? h(OverlayWonStamp, {
               key: on.id,

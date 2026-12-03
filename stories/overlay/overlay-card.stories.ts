@@ -6,7 +6,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { finish, parkPointer } from "../support/component-checks";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { holdStill } from "../support/winniebert-picture";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
@@ -437,6 +437,154 @@ export const WonStamp: Story = {
 
     stampPhase(null);
     await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
+    await picture(canvasElement);
+  },
+};
+
+/** The Complete banner's element that C03 drops in, or null while it does not show. */
+const bannerOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-complete-banner]");
+
+/** Frame 18e before its moment: every Challenge Won, Elden Ring's stamp still to come, its row open. */
+const BEFORE_COMPLETE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0.4, ms: 0 },
+  queue: [JUST_WON_ID],
+};
+
+/** The 18e story's pages, stamp and entrance, which its play moves on. */
+const completePaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
+
+/**
+ * Plays the last Won of the Winnie as the paging does: its stamp shows, leaves, and the Complete entrance begins.
+ * @param canvasElement the story's canvas
+ * @returns the banner, once it shows
+ */
+async function completeTheWinnie(canvasElement: HTMLElement) {
+  completePaging.value = BEFORE_COMPLETE;
+  await waitFor(() => expect(bannerOf(canvasElement)).toBeNull());
+  completePaging.value = {
+    ...BEFORE_COMPLETE,
+    queue: [],
+    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+  };
+  await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
+  // No banner while the stamp shows.
+  expect(bannerOf(canvasElement)).toBeNull();
+  completePaging.value = { ...BEFORE_COMPLETE, queue: [], entrance: true };
+  await waitFor(() => expect(bannerOf(canvasElement)).not.toBeNull());
+  return bannerOf(canvasElement)!;
+}
+
+/**
+ * The checks of the resting Complete of frames 18e and 18f: the banner and its line, the trophy pill and Total, the
+ * keyline.
+ * @param canvasElement the story's canvas
+ */
+function restingComplete(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const banner = bannerOf(canvasElement)!;
+  expect(within(banner).getByText("Complete!")).toBeVisible();
+  expect(within(banner).getByText("Every Challenge Won · 8 / 8 won")).toBeVisible();
+  // 24px over the card, centred on it, and no live region: the Overlay announces nothing.
+  const cardBox = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!.getBoundingClientRect();
+  const bannerBox = banner.getBoundingClientRect();
+  expect(cardBox.top - bannerBox.bottom).toBeCloseTo(24, 0);
+  expect((bannerBox.left + bannerBox.right) / 2).toBeCloseTo((cardBox.left + cardBox.right) / 2, 0);
+  expect(canvas.queryByRole("status")).toBeNull();
+  const pill = canvasElement.querySelector<HTMLElement>("[data-won-pill]")!;
+  expect(pill).toHaveTextContent("8 / 8 won");
+  // The pill turns the banner's Butter.
+  expect(getComputedStyle(pill).backgroundColor).toBe(getComputedStyle(banner.firstElementChild!).backgroundColor);
+  expect(canvas.getByRole("timer", { name: "Total Timer" })).toHaveAttribute("data-state", "complete");
+  expect(canvasElement.querySelector("[data-complete-glow]")).not.toBeNull();
+}
+
+export const Frame18eCompleteEntrance: Story = {
+  name: "18e Complete, entrance",
+  // The prototype's `complete-in`: Elden Ring's stamp, then C03 once it has left. The picture is where C03 lands.
+  render: () => {
+    completePaging.value = BEFORE_COMPLETE;
+    return overlayFrame(COMPLETE_OVERLAY_WINNIE, "busy", () => completePaging.value)();
+  },
+  async play({ canvasElement, step }) {
+    const card = await restingCard(canvasElement);
+
+    await step("the last Won's stamp, then C03: the banner drops, the card jellies, the Total's digits wave, cannons and rain", () => withMotion("full", async () => {
+      const before = particleCount();
+      const banner = await completeTheWinnie(canvasElement);
+      expect(stampOf(canvasElement)).toBeNull();
+      // The banner drops from 220px above over --dur-land × 1.5, and the rotation stays held until it has landed.
+      const [drop] = banner.getAnimations();
+      expect(drop?.effect?.getComputedTiming().duration).toBe(900);
+      expect((drop?.effect as KeyframeEffect).getKeyframes()[0]?.transform).toBe("translateY(-220px) rotate(-12deg)");
+      expect(card.getAnimations().length).toBeGreaterThan(0);
+      const digits = [
+        ...card.querySelectorAll<HTMLElement>("[data-digits] [data-pos]"),
+      ];
+      expect(digits.some(d => d.getAnimations().length > 0)).toBe(true);
+      // Two cannons from the card's top corners and the rain over the whole source.
+      expect(particleCount()).toBeGreaterThan(before);
+      const rain = [
+        ...document.querySelectorAll<HTMLElement>("[data-particle-layer] > *"),
+      ].filter(p => p.style.top === "-40px");
+      expect(rain.length).toBeGreaterThan(0);
+      await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
+    }));
+
+    await step("under reduced motion the banner fades in: no jelly, no wave, no particles", () => withMotion("reduce", async () => {
+      const before = particleCount();
+      const banner = await completeTheWinnie(canvasElement);
+      const fades = banner.getAnimations();
+      expect(fades).toHaveLength(1);
+      expect(fades[0]!.effect?.getComputedTiming().duration).toBe(240);
+      expect((fades[0]!.effect as KeyframeEffect).getKeyframes().map(k => k.opacity)).toEqual(["0", "1"]);
+      expect(card.getAnimations()).toHaveLength(0);
+      expect(particleCount()).toBe(before);
+      await Promise.all(fades.map(a => a.finished));
+    }));
+
+    if (!bannerOf(canvasElement))
+      await completeTheWinnie(canvasElement);
+    restingComplete(canvasElement);
+    await picture(canvasElement);
+  },
+};
+
+export const Frame18fCompleteSustained: Story = {
+  name: "18f Complete, sustained",
+  // The prototype's `complete`: a load of the Complete Winnie, on page 1 of 2, with no entrance.
+  render: overlayFrame(COMPLETE_OVERLAY_WINNIE),
+  async play({ canvasElement, step }) {
+    await restingCard(canvasElement);
+    restingComplete(canvasElement);
+    expect(gamesOnShow(canvasElement)).toHaveLength(5);
+    expect(dots(canvasElement).count).toBe(2);
+    const banner = bannerOf(canvasElement)!;
+    const sparkles = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-sparkle]"),
+    ];
+    expect(sparkles).toHaveLength(4);
+
+    await step("C04: the banner wobbles, the keyline breathes, four sparkles twinkle, the gloss sweeps, and no particles", () => withMotion("full", async () => {
+      // A load plays no entrance.
+      expect(banner.getAnimations().filter(a => !isLoop(a))).toHaveLength(0);
+      expect(particleCount()).toBe(0);
+      const loops = await runningLoops(canvasElement);
+      const names = (el: Element | null) => loops.filter(a => (a.effect as KeyframeEffect).target === el).length;
+      expect(names(banner.firstElementChild)).toBe(1);
+      expect(names(canvasElement.querySelector("[data-complete-glow]")!.firstElementChild)).toBe(1);
+      expect(sparkles.every(s => names(s) === 1)).toBe(true);
+      expect(sparkles.every(s => getComputedStyle(s).display !== "none")).toBe(true);
+    }));
+
+    await step("under reduced motion the calm Complete stands: banner and keyline, no loops, no sparkles, no sweep", () => withMotion("reduce", async () => {
+      await waitFor(async () => expect(await runningLoops(canvasElement)).toHaveLength(0));
+      expect(banner).toBeVisible();
+      expect(sparkles.every(s => getComputedStyle(s).display === "none")).toBe(true);
+      expect(canvasElement.querySelector("[data-complete-glow]")).not.toBeNull();
+    }));
+
     await picture(canvasElement);
   },
 };

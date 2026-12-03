@@ -182,6 +182,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 17h and `SharedView.dc.html`'s `noCh` section with the ClayFace mood `ready` where they have `new`, or `new` added to the Face's Moods in `03-components.md` `face-disc`. Then this entry goes.
 
+## 2026-12-03 · #450 · The Overlay's Complete banner has a second line, and its calm entrance has no cannon
+
+**What changed.** The Overlay's Complete banner (`app/components/overlay/overlay-complete-banner.vue`) reads "Every Challenge Won · {won} / {n} won" under "Complete!", where frames 18e and 18f and OverlayFrame.dc.html's corner banner draw "Complete!" alone, 100px high. The line takes the type of the prototype's sidebar banner (the body face, 19px, weight 800), and the banner grows to two lines. It is no live region: the prototype's is a `status`. Under reduced motion the entrance (C03) fades the banner in and plays nothing else, where C03's calm variant also fires one small cannon. The gloss sweep (A05) runs on the card only while it is Complete, where the prototype runs it on every card. This is a component change, not a token block.
+
+**Why.** #184 § 5 and spec #432 (story 99) put the line in the resting Complete. The Overlay announces nothing (spec #432). Reduced motion makes no particles on any surface (ADR-0003), and #450 lists the sweep among the Complete's sustained loops (C04).
+
+**What the handoff needs to take it in.** Frames 18e and 18f and OverlayFrame.dc.html's corner banner with the line and no `status`; C03's reduced end state in `04-motion-and-sound.md` with the banner fading in and no cannon; the card's gloss only on Complete. Then this entry goes.
+
 ## 2026-12-03 · #446 · The Shared View under 640px
 
 **What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) wraps like the Workspace's nav: Copy link and the theme control go to a second line under the wordmark and "View only". The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter, the state word and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.

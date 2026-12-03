@@ -8,6 +8,9 @@ import { sortChallenges } from "../../shared/utils/sort-challenge";
 // The WON! stamp (#449, B05, #174 § 3, 4 and 7) is part of the same state: a Won waits in `queue` and goes through
 // `stamp`'s phases, one Won at a time. While one does, the rotation and the dot's fill are paused, and the row holds the
 // slot it had before it was Won (`shownRows`).
+//
+// The Complete entrance (#450, C03, #174 § 6) is part of it too: the snapshot that shows the first completion makes it
+// due, it begins once the last stamp has left, and the rotation stays paused until its banner has landed.
 
 /** Challenges per page (#174 § 1). */
 export const PAGE_SIZE = 5;
@@ -28,6 +31,11 @@ export const STAMP_MS = 2_700;
 export const STAMP_OUT_MS = 240;
 /** How long a row's travel to the Won Group takes (R17: `--dur-travel` × 1.3, then `--dur-land`), before the next stamp begins. */
 export const STAMP_SETTLE_MS = 1_330;
+
+/**
+ * How long the Complete entrance holds the rotation: until its banner has landed (`bannerDrop`, `--dur-land` × 1.5).
+ */
+export const ENTRANCE_MS = 900;
 
 /** What the pages read of a Challenge: its id and what orders it (`sortChallenges`). */
 export interface PagingRow {
@@ -55,6 +63,12 @@ export interface PagingStamp {
   until: number;
 }
 
+/**
+ * The Complete entrance (C03): `due` waits for the stamps before it, `on` plays until `until`, in the clock's
+ * milliseconds.
+ */
+export type PagingEntrance = { phase: "due" } | { phase: "on"; until: number };
+
 /** Where the card's pages stand. */
 export interface PagingState {
   /** The page on show, from 0 */
@@ -74,6 +88,8 @@ export interface PagingState {
   queue: readonly string[];
   /** When the rotation paused for a stamp, or null while it runs: the dot's fill stands where it was then. */
   paused: number | null;
+  /** The Complete entrance, to come or on, or null: while it is on, the rotation stays paused. */
+  entrance: PagingEntrance | null;
 }
 
 /** What can move the pages on. */
@@ -82,9 +98,10 @@ export type PagingEvent
   = | { kind: "rows"; rows: readonly PagingRow[]; at: number }
   /**
    * A snapshot made the Challenges `ids` Won (`newWons`), in Workspace order; `rows` are the Winnie's Challenges in it.
-   * After a lost connection it is the first poll's, with every Won made meanwhile.
+   * After a lost connection it is the first poll's, with every Won made meanwhile. `complete` says the snapshot showed
+   * the Winnie's first completion (`compareSnapshots`' `firstCompletion`), which makes the Complete entrance due.
    */
-    | { kind: "wons"; ids: readonly string[]; rows: readonly PagingRow[]; at: number }
+    | { kind: "wons"; ids: readonly string[]; complete?: boolean; rows: readonly PagingRow[]; at: number }
   /** The wait of the last step's `wait` action is over, at `at`; `rows` are the Winnie's Challenges now. */
     | { kind: "timer"; rows: readonly PagingRow[]; at: number };
 
@@ -137,12 +154,17 @@ function plan(state: PagingState, at: number): PagingStep {
           kind: "wait",
           ms: Math.max(0, state.stamp.until - at),
         }
-      : state.pages > 1
+      : state.entrance?.phase === "on"
         ? {
             kind: "wait",
-            ms: Math.max(0, state.since + PAGE_MS - at),
+            ms: Math.max(0, state.entrance.until - at),
           }
-        : IDLE,
+        : state.pages > 1
+          ? {
+              kind: "wait",
+              ms: Math.max(0, state.since + PAGE_MS - at),
+            }
+          : IDLE,
   };
 }
 
@@ -163,6 +185,7 @@ export function pagingStart(count: number, at: number): PagingStep {
     stamp: null,
     queue: [],
     paused: null,
+    entrance: null,
   }, at);
 }
 
@@ -178,6 +201,12 @@ export function pagingAfter(state: PagingState, event: PagingEvent): PagingStep 
     case "timer":
       if (state.stamp)
         return plan(stampAfter(state, state.stamp, event.rows, event.at), event.at);
+      if (state.entrance?.phase === "on") {
+        // The banner has landed: the Wons that came meanwhile play, or the rotation runs again.
+        return plan(event.at < state.entrance.until
+          ? state
+          : nextStamp({ ...state, entrance: null }, event.rows, event.at, false), event.at);
+      }
       if (state.pages <= 1 || event.at < state.since + PAGE_MS)
         return plan(state, event.at);
       return plan({
@@ -192,17 +221,21 @@ export function pagingAfter(state: PagingState, event: PagingEvent): PagingStep 
       const counted = withCount(state, pageCount(event.rows.length), event.at);
       const waiting = new Set([...counted.queue, counted.stamp?.id]);
       const ids = event.ids.filter(id => !waiting.has(id));
-      if (ids.length === 0)
+      const entrance = event.complete && !counted.entrance
+        ? { phase: "due" as const }
+        : counted.entrance;
+      if (ids.length === 0 && entrance === counted.entrance)
         return plan(counted, event.at);
       const queued = {
         ...counted,
+        entrance,
         queue: [
           ...counted.queue,
           ...ids,
         ],
       };
-      // A Won during a stamp waits behind it (#174 § 4); otherwise the first one's moment begins.
-      return plan(queued.stamp
+      // A Won during a stamp or the entrance waits behind it (#174 § 4); otherwise the first one's moment begins.
+      return plan(queued.stamp || queued.entrance?.phase === "on"
         ? queued
         : nextStamp(queued, event.rows, event.at, false), event.at);
     }
@@ -268,8 +301,18 @@ function stampAfter(state: PagingState, stamp: PagingStamp, rows: readonly Pagin
 function nextStamp(state: PagingState, rows: readonly PagingRow[], at: number, settle: boolean): PagingState {
   const [id, ...queue] = state.queue.filter(waiting => isWon(rows, waiting));
   if (id === undefined) {
-    // The last stamp has left: the card stays on its page and the 10 s start from zero (#174 § 3). The Complete
-    // entrance (#450) holds the rotation on from here, when this Won made the Winnie Complete for the first time.
+    // The last stamp has left. When the Winnie was seen completing for the first time, the Complete entrance begins
+    // and holds the rotation on until its banner has landed (#174 § 6).
+    if (state.entrance?.phase === "due") {
+      return {
+        ...state,
+        queue: [],
+        stamp: null,
+        paused: state.paused ?? at,
+        entrance: { phase: "on", until: at + ENTRANCE_MS },
+      };
+    }
+    // Otherwise the card stays on its page and the 10 s start from zero (#174 § 3).
     return {
       ...state,
       queue: [],
