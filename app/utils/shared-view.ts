@@ -1,6 +1,6 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import { isRunning } from "../../shared/utils/timer";
+import { formatDuration, isRunning } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import { plural } from "./plural";
 
@@ -60,4 +60,15 @@ export function sharedSummary(winnie: SharedWinnie): SharedSummary {
     running: winnie.challenges.filter(c => c.status !== "won" && isRunning(c)).length,
     countLabel: plural(count, "Challenge"),
   };
+}
+
+/**
+ * The line on the Shared View's Complete card (frame 17i, #440). The handoff's "{owner} won all {n} Challenges. The
+ * Total Timer stopped at {time}." without the Owner, whom no public surface names (#184; `docs/design-deviations.md`).
+ * @param won how many Challenges are Won: all of them, as the Winnie is Complete
+ * @param totalSeconds the Total Timer's seconds
+ * @returns "{n} Challenges Won. The Total Timer stopped at {time}.", the time as the Total Timer shows it
+ */
+export function sharedCompleteLine(won: number, totalSeconds: number): string {
+  return `${plural(won, "Challenge")} Won. The Total Timer stopped at ${formatDuration(totalSeconds)}.`;
 }

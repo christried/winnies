@@ -57,3 +57,36 @@ export function connectionSentence(from: PollConnection, to: PollConnection): st
     return "Back live.";
   return null;
 }
+
+/** What a new snapshot of a Share Link brings that the Shared View's live region speaks about. */
+export interface SharedNews {
+  /** The Winnie state in the snapshot before */
+  from: WinnieState;
+  /** The Winnie state in the snapshot now */
+  to: WinnieState;
+  /** The games of the Challenges that became Won, in Workspace order (`compareSnapshots`'s `wons`) */
+  wonGames: readonly string[];
+  /** How many Challenges are Won now */
+  won: number;
+  /** How many Challenges the Winnie has now */
+  total: number;
+}
+
+/**
+ * What the Shared View's one polite live region says about a new snapshot (spec #432, stories 67 and 68; #439, #440):
+ * a Won with the progress and Complete, nothing else. A snapshot speaks once, so several Wons share the progress, and
+ * the Won that completes the Winnie is said before `COMPLETE_SENTENCE` in place of the progress: a Viewer did not make
+ * the Won and hears which game it was. Counts, Started, Paused and an un-win say nothing; a later Complete after an
+ * un-win is said like the first.
+ * @param news the Wons and the Winnie state the snapshot brings
+ * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
+ * Won!" when it completes the Winnie, `COMPLETE_SENTENCE` alone when it becomes Complete with no Won; else null
+ */
+export function sharedSentence(news: SharedNews): string | null {
+  const wons = news.wonGames.map(game => `${game} won.`);
+  if (news.to === "complete" && news.from !== "complete")
+    return [...wons, COMPLETE_SENTENCE].join(" ");
+  if (!wons.length)
+    return null;
+  return [...wons, `${news.won} of ${news.total}.`].join(" ");
+}

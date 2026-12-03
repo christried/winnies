@@ -2,24 +2,26 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, shallowRef } from "vue";
+import { h, ref, shallowRef } from "vue";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
+import UiToastStack from "../../app/components/ui/toast-stack.vue";
+import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
 import { freshnessLine } from "../../app/utils/freshness-line";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
-import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
-import { frames, withMotion } from "../support/motion-play";
+import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
+import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
-import { OWNER } from "../support/shell-fixtures";
+import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
 
 // The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
 // `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
-// frames are drawn without their Copy link, which has a ticket of its own (#442). The clock stands still at the
+// header holds Copy link (#442) and the layout's toast stack stands over the page. The clock stands still at the
 // fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44.
 
 const meta = {
@@ -51,21 +53,35 @@ const JUST_NOW = freshnessLine(0, "live");
  * @returns the render function
  */
 function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: FreshnessLook = JUST_NOW) {
-  return (args: unknown) => () => sharedPage(() => [
-    h(SharedView, {
-      winnie: typeof winnie === "function"
-        ? winnie()
-        : winnie,
-      themePreference: "system",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-      onTheme: spied(args).onTheme,
-      onMotion: spied(args).onMotion,
-    }, {
-      footer: () => h(SharedFreshnessLine, { look: freshness }),
-    }),
-  ]);
+  return (args: unknown) => {
+    // The toast the page shows when Copy link is refused (`pages/shared/[slug]/index.vue`), in the layout's stack.
+    const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
+    return () => sharedPage(() => [
+      h(SharedView, {
+        winnie: typeof winnie === "function"
+          ? winnie()
+          : winnie,
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        onTheme: spied(args).onTheme,
+        onMotion: spied(args).onMotion,
+        onCopyRefused: () => toasts.value.push({
+          id: crypto.randomUUID(),
+          kind: "error",
+          message: clipboardBlockedMessage("Win32"),
+        }),
+      }, {
+        footer: () => h(SharedFreshnessLine, { look: freshness }),
+      }),
+      h(UiToastStack, {
+        toasts: toasts.value,
+        onDismiss: (id: string) => (toasts.value = toasts.value.filter(t => t.id !== id)),
+      }),
+    ]);
+  };
 }
 
 export const Frame17bMidRun: Story = {
@@ -77,8 +93,8 @@ export const Frame17bMidRun: Story = {
     await step("the header says View only, with the theme control and no Workspace control", () => {
       expect(canvas.getByText("View only")).toBeVisible();
       expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
-      // The theme button is the page's only button.
-      expect(canvas.getAllByRole("button")).toHaveLength(1);
+      // Copy link and the theme button are the page's only buttons.
+      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Theme: Match system"]);
       expect(canvas.queryAllByRole("switch")).toHaveLength(0);
     });
 
@@ -106,6 +122,42 @@ export const Frame17bMidRun: Story = {
       expect(games).toEqual(SHARED_SAMPLE.challenges.map(c => c.game));
       for (const c of SHARED_SAMPLE.challenges)
         expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBeTruthy();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17i (`17i-complete-*.jpg`): the resting Complete, as a load or a reload shows it. C05 itself is played in
+// `Motion/Shared Complete`; the ring it shows fades out, so the picture is the card, the pill, 100% and every Face in
+// Party.
+export const Frame17iComplete: Story = {
+  name: "17i Complete",
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads Complete at 100%, its gold ring hidden", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
+      expect(hero.getByText("Complete", { exact: true })).toBeVisible();
+      expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
+    });
+
+    await step("the Complete card under the summary, naming no Owner", () => {
+      const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+      expect(card.getByText("Complete", { exact: true })).toBeVisible();
+      expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
+      expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("every Face is in Party", async () => {
+      await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+      for (const c of SHARED_COMPLETE.challenges)
+        expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBe("party");
     });
 
     await parkPointer();
@@ -150,6 +202,143 @@ export const ThemePopover: Story = {
     expect(spied(args).onMotion).toHaveBeenLastCalledWith(true);
     await userEvent.keyboard("{Escape}");
     await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Theme]"));
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+const COPY_LINK = { name: "Copy link" };
+const CLIPBOARD_BLOCKED = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+
+/**
+ * The Copy link button of the story's page.
+ * @param canvasElement the story's canvas
+ * @returns the button
+ */
+function copyLinkButton(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("button", COPY_LINK);
+}
+
+/** The Share Link's field, shown only when the clipboard refused. */
+const linkField = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-share-link]");
+
+/**
+ * Presses Copy link on a clipboard that takes the link, and holds "Copied!" for the picture: the 2 s timer that would
+ * turn the button back is not set, so the shot finds frame 17f whatever the runner's speed.
+ * @param canvasElement the story's canvas
+ * @param run what happens after the press
+ */
+async function pressCopyLinkAndHold(canvasElement: HTMLElement, run: () => Promise<void>) {
+  const set = window.setTimeout;
+  window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
+    ms === 2000
+      ? 0
+      : set(handler, ms, ...rest)) as typeof window.setTimeout;
+  try {
+    await withClipboard({
+      writeText: fn(async () => undefined),
+    }, async () => {
+      await userEvent.click(copyLinkButton(canvasElement));
+      await run();
+    });
+  }
+  finally {
+    window.setTimeout = set;
+  }
+}
+
+// Frame 17f: Copy link in the header, pressed. The button is Matcha with a check and reads "Copied!"; no toast.
+export const Frame17fCopied: Story = {
+  name: "17f Copied!",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    await pressCopyLinkAndHold(canvasElement, async () => {
+      const button = within(canvasElement).getByRole("button", { name: "Copied!" });
+      expect(button).toBeVisible();
+      expect(button.querySelector("svg")).not.toBeNull();
+      // The answer is in the button, in place: no toast, and no field with the link.
+      expect(within(canvasElement).queryByRole("alert")).toBeNull();
+      expect(within(canvasElement).queryByRole("status")).toBeNull();
+      expect(linkField(canvasElement)).toBeNull();
+      await settled();
+    });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17g: the clipboard refuses. The link is shown selected and ringed, and a sticky error toast says why.
+export const Frame17gClipboardFailure: Story = {
+  name: "17g Clipboard failure",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    await withClipboard(undefined, async () => {
+      await userEvent.click(copyLinkButton(canvasElement));
+      const field = await waitFor(() => {
+        const el = linkField(canvasElement);
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      expect(field).toBeVisible();
+      expect(field).toHaveTextContent(SHARE_URL);
+      expect(window.getSelection()?.toString()).toBe(SHARE_URL);
+      // The ring is the focus colour round the field.
+      expect(getComputedStyle(field).boxShadow).toContain("0px 0px 0px 3px");
+      const toast = await within(canvasElement).findByRole("alert");
+      expect(toast).toHaveTextContent(CLIPBOARD_BLOCKED);
+      // The button still reads Copy link: nothing was copied.
+      expect(copyLinkButton(canvasElement)).toBeVisible();
+      await settled();
+      // Sticky: an error toast has no time of its own (`TOAST_TTL`), so it is still there.
+      expect(toast).toBeVisible();
+    });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Copy link end to end: the Share Link reaches the clipboard, "Copied!" shows for 2 s and goes back, a second press
+// works again, and sparks fly from the button with full motion and not with Reduce motion. It ends as frame 17b does, so
+// it is not shot (`.storybook/visual-variants.ts`).
+export const CopyLink: Story = {
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement, step }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    const writeText = fn(async (_text: string) => undefined);
+    await withClipboard({ writeText }, async () => {
+      await step("a press copies the Share Link and the button reads Copied! for 2 s", async () => {
+        await userEvent.click(copyLinkButton(canvasElement));
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(writeText).toHaveBeenCalledWith(SHARE_URL);
+        const button = await within(canvasElement).findByRole("button", { name: "Copied!" });
+        expect(window.getSelection()?.toString()).toBe("");
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        expect(button).toHaveTextContent("Copied!");
+        await waitFor(() => expect(button).toHaveTextContent("Copy link"), { timeout: 1500 });
+        expect(within(canvasElement).queryByRole("alert")).toBeNull();
+      });
+
+      await step("full motion sends sparks from the button", () => withMotion("full", async () => {
+        await userEvent.click(copyLinkButton(canvasElement));
+        await waitFor(() => expect(particleCount()).toBeGreaterThan(0));
+        await settled();
+      }));
+
+      await step("Reduce motion changes the button without its sparks", () => withMotion("reduce", async () => {
+        await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+        await settled();
+        const before = particleCount();
+        await userEvent.click(copyLinkButton(canvasElement));
+        await within(canvasElement).findByRole("button", { name: "Copied!" });
+        expect(particleCount()).toBe(before);
+      }));
+    });
+    await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -206,6 +395,7 @@ export const Frame17eReconnecting: Story = {
   render: args => () => sharedPage(() => [
     h(SharedView, {
       winnie: SHARED_SAMPLE,
+      shareUrl: SHARE_URL,
       themePreference: "system",
       systemTheme: "light",
       reduceMotion: false,

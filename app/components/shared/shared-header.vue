@@ -3,7 +3,7 @@ import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Shared View's header (#435, frame 17b; SharedView.dc.html's header): the wordmark, "View only" and R3a's theme
-// popover (#171, #397). Gone (#443, frame 17j) draws it without "View only", since there is no Winnie to view.
+// popover (#171, #397), and Copy link when the page gives the Share Link (#442). Gone (#443, frame 17j) draws it without "View only", since there is no Winnie to view.
 // Presentational: the Preference in, the theme popover's picks out.
 withDefaults(defineProps<{
   /** The theme preference in force */
@@ -16,13 +16,17 @@ withDefaults(defineProps<{
   deviceReducesMotion: boolean;
   /** Shows "View only": off on Gone */
   viewOnly?: boolean;
-}>(), { viewOnly: true });
+  /** The Share Link Copy link copies; without it there is no Copy link, as on Gone */
+  shareUrl?: string;
+}>(), { viewOnly: true, shareUrl: undefined });
 
 const emit = defineEmits<{
   /** A theme was chosen, at the end of the wipe */
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
+  /** Copy link: the clipboard refused */
+  copyRefused: [];
 }>();
 </script>
 
@@ -41,6 +45,11 @@ const emit = defineEmits<{
       />View only
     </span>
     <span class="min-w-2 flex-1" />
+    <SharedCopyLink
+      v-if="shareUrl"
+      :url="shareUrl"
+      @refused="emit('copyRefused')"
+    />
     <ThemeController
       :preference="themePreference"
       :system-theme="systemTheme"

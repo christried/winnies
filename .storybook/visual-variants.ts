@@ -106,6 +106,8 @@ export const UNSHOT_STORIES: readonly string[] = [
   "ui-winniebert--unmount",
   // #435: it ends with the popover closed, so its picture is frame 17b's; its play is what it is for.
   "shared-frames--theme-popover",
+  // #442: it ends as frame 17b does, with Copy link back to its label; its play is what it is for.
+  "shared-frames--copy-link",
   // #447: it ends on one row, which `overlay-row--states` already shows; its play is what it is for.
   "overlay-row--count-rolls",
 ];
