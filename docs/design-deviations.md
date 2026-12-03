@@ -173,3 +173,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** #173 and spec #432 ask for the `cloud_off` chip only; the kit's state pill is the chip the app already has for Offline, with its word, so the state does not read by colour alone (07-accessibility.md). The Overlay announces nothing (spec #432), and time on a surface comes from its clock (`CODING_STANDARDS.md` § Motion).
 
 **What the handoff needs to take it in.** A frame of the Overlay while Reconnecting with the chip drawn, in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, and frame 18h's Gone panel without `role="status"`. Then this entry goes.
+
+## 2026-12-03 · #436 · The Shared View's empty state shows a Ready Face
+
+**What changed.** The Shared View's empty state (`app/components/shared/shared-empty.vue`) draws the Face in the Ready Mood, 80px, where frame 17h and `SharedView.dc.html`'s `noCh` section draw the ClayFace mood `new`. The app's Face has no `new` Mood (`FaceMood`), and the Workspace's empty Challenge list (frame 03) shows Ready the same way. The card, the bob and the jelly after 500 ms follow the prototype. This is a component change, not a token block.
+
+**Why.** The Moods of the Face are the six Fatigue stages, Ready, Snooze, the three Won Moods and Party (#408); a `new` Mood is none of them, and Ready is the Mood of a Challenge that has not started, which is what an empty Winnie is the nearest to.
+
+**What the handoff needs to take it in.** Frame 17h and `SharedView.dc.html`'s `noCh` section with the ClayFace mood `ready` where they have `new`, or `new` added to the Face's Moods in `03-components.md` `face-disc`. Then this entry goes.
