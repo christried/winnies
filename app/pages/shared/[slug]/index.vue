@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { freshnessAfter } from "~/utils/freshness-line";
 
 definePageMeta({ layout: "shared" });
 
@@ -34,36 +36,31 @@ const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, catchingUp } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
-// Today's freshness text, until the freshness line's ticket (#437).
-const freshness = computed(() => {
-  if (connection.value === "reconnecting")
-    return "Reconnecting…";
-
-  const seconds = Math.floor((now.value - lastGoodAt.value) / 1000);
-
-  if (seconds < 5)
-    return "Updated just now";
-
-  if (seconds < 60)
-    return `Updated ${seconds}s ago`;
-
-  return `Updated ${Math.floor(seconds / 60)}m ago`;
-});
+// The freshness line (#437): from the age of the last good answer, held while the tab catches up.
+const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
+  ageMs: now.value - lastGoodAt.value,
+  connection: connection.value,
+  catchingUp: catchingUp.value,
+}));
 </script>
 
 <template>
-  <div v-if="error || gone" class="flex flex-col items-center gap-2 py-16">
-    <!-- Today's Gone, until its ticket (#443). -->
-    <p class="font-semibold">
-      This Winnie doesn't exist. Does it? Did it?
-    </p>
-    <p>
-      The link may have been deleted by its owner.
-    </p>
+  <div v-if="error || gone" class="relative flex flex-col gap-6">
+    <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
+    <SharedHeader
+      :theme-preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      :view-only="false"
+      @theme="setTheme"
+      @motion="setReduceMotion"
+    />
+    <SharedGone :url="shareUrl" />
   </div>
 
   <SharedView
@@ -84,12 +81,11 @@ const freshness = computed(() => {
       </div>
     </template>
 
-    <!-- Today's Copy link and freshness text, until their tickets (#442, #437). -->
+    <!-- The freshness bar of frames 17b and 17d; today's Copy link in it until its ticket (#442). -->
     <template #footer>
-      <footer class="flex items-center gap-2">
-        <SharedCopyLink :url="shareUrl" class="flex-1" />
-        <span>{{ freshness }}</span>
-      </footer>
+      <SharedFreshnessLine :look="freshness">
+        <SharedCopyLink :url="shareUrl" class="min-w-0 flex-1" />
+      </SharedFreshnessLine>
     </template>
   </SharedView>
 </template>

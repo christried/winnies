@@ -1,20 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import AppFooter from "../../app/components/app-footer.vue";
+import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
+import { freshnessLine } from "../../app/utils/freshness-line";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
 import { SHARED_SAMPLE } from "../support/shared-fixtures";
-import { OWNER, VERSION } from "../support/shell-fixtures";
-import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { sharedPage } from "../support/shared-frame";
+import { OWNER } from "../support/shell-fixtures";
+import { holdStill } from "../support/winniebert-picture";
 
 // The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
-// `pages/shared/[slug]/index.vue` lay it out, from the fixtures. Frame 17b is drawn without its freshness line and its
-// Copy link, which have tickets of their own (#437, #442). The clock stands still at the fixtures' start, so the Total
-// Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44.
+// `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
+// frames are drawn without their Copy link, which has a ticket of its own (#442). The clock stands still at the
+// fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44.
 
 const meta = {
   title: "Shared/Frames",
@@ -35,13 +38,16 @@ type Spy = ReturnType<typeof fn>;
 interface Spied { onTheme: Spy; onMotion: Spy }
 const spied = (args: unknown) => args as Spied;
 
+const JUST_NOW = freshnessLine(0, "live");
+
 /**
  * The Shared View of a Winnie, on the layout's page.
  * @param winnie the snapshot's Winnie
+ * @param freshness what the freshness line shows
  * @returns the render function
  */
-function sharedFrame(winnie: SharedWinnie) {
-  return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-6 px-8 pt-6" }, [
+function sharedFrame(winnie: SharedWinnie, freshness: FreshnessLook = JUST_NOW) {
+  return (args: unknown) => () => sharedPage(() => [
     h(SharedView, {
       winnie,
       themePreference: "system",
@@ -50,9 +56,10 @@ function sharedFrame(winnie: SharedWinnie) {
       deviceReducesMotion: false,
       onTheme: spied(args).onTheme,
       onMotion: spied(args).onMotion,
+    }, {
+      footer: () => h(SharedFreshnessLine, { look: freshness }),
     }),
-    h(AppFooter, { version: VERSION }),
-  ]));
+  ]);
 }
 
 export const Frame17bMidRun: Story = {
@@ -81,6 +88,12 @@ export const Frame17bMidRun: Story = {
       expect(canvasElement.querySelector("[data-winniebert]")).toBeNull();
     });
 
+    await step("the freshness line reads Updated just now", () => {
+      const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+      expect(line).toHaveAttribute("data-tone", "fresh");
+      expect(within(line).getByText("Updated just now")).toBeVisible();
+    });
+
     await step("a row per Challenge in the Workspace's order, each with its Face", async () => {
       await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
       const games = canvas.getAllByRole("listitem").map(li => li.querySelector("[data-name]")?.textContent);
@@ -88,6 +101,26 @@ export const Frame17bMidRun: Story = {
       for (const c of SHARED_SAMPLE.challenges)
         expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBeTruthy();
     });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17d: no answer for 47 s. The line is Butter with a clock; the timers keep counting from the last snapshot.
+export const Frame17dStale: Story = {
+  name: "17d Updated 47s ago",
+  render: sharedFrame(SHARED_SAMPLE, freshnessLine(47_000, "live")),
+  async play({ canvasElement }) {
+    const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+    expect(line).toHaveAttribute("data-tone", "stale");
+    expect(within(line).getByText("Updated 47s ago")).toBeVisible();
+    expect(within(line).getByText("Waiting for the next update. Timers keep counting.")).toBeVisible();
+    // A screen reader never hears the seconds or the stale state.
+    expect(line.closest("[aria-live], [role=status]")).toBeNull();
+    expect(line.querySelector("[aria-live], [role=status]")).toBeNull();
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
 
     await parkPointer();
     holdStill(canvasElement);

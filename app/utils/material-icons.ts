@@ -56,6 +56,7 @@ export const MATERIAL_ICON_NAMES = [
   "remove",
   "restart_alt",
   "schedule",
+  "sensors",
   "share",
   "timer",
   "visibility",

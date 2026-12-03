@@ -276,6 +276,39 @@ describe("a hidden tab", () => {
   });
 });
 
+// The freshness line holds while the tab catches up (#437): from the moment it is hidden until the poll it asks on
+// return answers or fails.
+describe("catching up on a hidden tab", () => {
+  const HIDDEN: PollEvent = { kind: "hidden" };
+  const VISIBLE: PollEvent = { kind: "visible" };
+
+  it("is not catching up on a visible page", () => {
+    expect(after(MOUNTED).state.catchingUp).toBe(false);
+    expect(after(MOUNTED, TIMER, answer(AT + 5000)).state.catchingUp).toBe(false);
+  });
+
+  it("catches up from the moment the tab is hidden until the catch-up poll answers", () => {
+    expect(after(MOUNTED, HIDDEN).state.catchingUp).toBe(true);
+    expect(after(MOUNTED, HIDDEN, VISIBLE).state.catchingUp).toBe(true);
+    expect(after(MOUNTED, HIDDEN, VISIBLE, answer(AT + 60000)).state.catchingUp).toBe(false);
+  });
+
+  it("stops catching up when the catch-up poll fails or times out", () => {
+    expect(after(MOUNTED, HIDDEN, VISIBLE, FAILURE).state.catchingUp).toBe(false);
+    expect(after(MOUNTED, HIDDEN, VISIBLE, { kind: "timeout" }).state.catchingUp).toBe(false);
+  });
+
+  it("catches up after mounting in a hidden tab", () => {
+    expect(after({ kind: "mounted", hidden: true }).state.catchingUp).toBe(true);
+    expect(after({ kind: "mounted", hidden: true }, VISIBLE, answer(AT + 9000)).state.catchingUp).toBe(false);
+  });
+
+  it("keeps catching up when a poll that was on its way answers or fails while the tab is hidden", () => {
+    expect(after(MOUNTED, TIMER, HIDDEN, answer(AT + 5200)).state.catchingUp).toBe(true);
+    expect(after(MOUNTED, TIMER, HIDDEN, FAILURE).state.catchingUp).toBe(true);
+  });
+});
+
 describe("the browser reporting online", () => {
   const ONLINE: PollEvent = { kind: "online" };
 
