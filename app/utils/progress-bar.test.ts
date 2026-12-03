@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampedWon, progressPercent } from "./progress-bar";
+import { clampedWon, progressLine, progressPercent } from "./progress-bar";
 
 describe("progressPercent", () => {
   // The numbers are the handoff's frames: 3 / 8 is 38 % (frames 04, 05), 8 / 8 is full (frame 10), 50 / 50 is the
@@ -81,5 +81,22 @@ describe("progressPercent between two states of a bar", () => {
       progressPercent(3, 8),
       progressPercent(3, 9),
     ]).toEqual([38, 33]);
+  });
+});
+
+// The summary's progress line (#412, A10 kept exactly): "3 / 8 won · 38%" beside the bar, and "No Challenges yet" for a
+// Winnie without any. The percent is `progressPercent`'s, the one percent of the app.
+describe("progressLine", () => {
+  it.each([
+    [3, 8, "3 / 8 won · 38%"],
+    [0, 1, "0 / 1 won · 0%"],
+    [8, 8, "8 / 8 won · 100%"],
+    [1, 3, "1 / 3 won · 33%"],
+  ])("%i of %i reads %s", (won, total, line) => {
+    expect(progressLine(won, total)).toBe(line);
+  });
+
+  it("a Winnie without Challenges has none yet", () => {
+    expect(progressLine(0, 0)).toBe("No Challenges yet");
   });
 });
