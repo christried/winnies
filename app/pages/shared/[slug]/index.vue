@@ -4,7 +4,7 @@ import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
 import { winnieState } from "#shared/utils/winnie-state";
 import { freshnessAfter } from "~/utils/freshness-line";
-import { sharedCompleteSentence } from "~/utils/live-sentences";
+import { sharedSentence } from "~/utils/live-sentences";
 import { compareSnapshots } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
@@ -43,7 +43,7 @@ const { connection, lastGoodAt, catchingUp, previous } = useSharedPoll(route.par
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
-// Complete (#440): a snapshot that shows the Winnie become Complete is announced, and the one that shows first completed
+// A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and the one that shows first completed
 // at go from empty to set plays C05 (#182). The first load has no snapshot before it, so a load or a reload of a
 // Complete Winnie shows only the resting state. After the render, so the Complete card is there to unfurl.
 const view = useTemplateRef<InstanceType<typeof SharedView>>("view");
@@ -54,10 +54,18 @@ watch(shared, (snapshot) => {
   if (!before || !after)
     return;
 
-  const sentence = sharedCompleteSentence(winnieState(before), winnieState(after));
+  const comparison = compareSnapshots(before, after);
+  const games = new Map(after.challenges.map(c => [c.id, c.game]));
+  const sentence = sharedSentence({
+    from: winnieState(before),
+    to: winnieState(after),
+    wonGames: comparison.wons.map(id => games.get(id)!),
+    won: after.challenges.filter(c => c.status === "won").length,
+    total: after.challenges.length,
+  });
   if (sentence)
     announce(sentence);
-  if (compareSnapshots(before, after).firstCompletion)
+  if (comparison.firstCompletion)
     view.value?.celebrate();
 }, { flush: "post" });
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The change highlight on a row of the Shared View (B01, #438; 03-components.md `update-highlight`, SharedView.dc.html's
-// `data-hl` ring and chip): the gold ring around the row and its one chip, "87 → 88", "Started", "Paused" or "New",
+// `data-hl` ring and chip): the gold ring around the row and its one chip, "Won", "Open", "87 → 88", "Started", "Paused" or "New" (#439),
 // or the ring alone. Both fade over `--dur-highlight` (3 s) with `m.highlight`; a remount plays it again. Under reduced
 // motion, and on the server, nothing is animated: the ring and the chip stay, B01's reduced end state, until the next
 // change replaces them. Presentational: the chip's words in, `done` out once the fade has ended.

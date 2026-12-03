@@ -41,16 +41,35 @@ export function wonSentence(game: string, won: number, total: number): string | 
   return `${game} Won. ${won} / ${total} won.`;
 }
 
+/** What a new snapshot of a Share Link brings that the Shared View's live region speaks about. */
+export interface SharedNews {
+  /** The Winnie state in the snapshot before */
+  from: WinnieState;
+  /** The Winnie state in the snapshot now */
+  to: WinnieState;
+  /** The games of the Challenges that became Won, in Workspace order (`compareSnapshots`'s `wons`) */
+  wonGames: readonly string[];
+  /** How many Challenges are Won now */
+  won: number;
+  /** How many Challenges the Winnie has now */
+  total: number;
+}
+
 /**
- * What the Shared View's live region says when a snapshot shows the Winnie become Complete (spec #432, #440): a first
- * Complete or a later one after an un-win. The Shared View says nothing about starting or pausing, so this is the one
- * Winnie-state sentence it has.
- * @param from the Winnie state in the snapshot before
- * @param to the Winnie state in the snapshot now
- * @returns `COMPLETE_SENTENCE` when the Winnie has just become Complete, else null
+ * What the Shared View's one polite live region says about a new snapshot (spec #432, stories 67 and 68; #439, #440):
+ * a Won with the progress and Complete, nothing else. A snapshot speaks once, so several Wons share the progress, and
+ * the Won that completes the Winnie is said before `COMPLETE_SENTENCE` in place of the progress: a Viewer did not make
+ * the Won and hears which game it was. Counts, Started, Paused and an un-win say nothing; a later Complete after an
+ * un-win is said like the first.
+ * @param news the Wons and the Winnie state the snapshot brings
+ * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
+ * Won!" when it completes the Winnie, `COMPLETE_SENTENCE` alone when it becomes Complete with no Won; else null
  */
-export function sharedCompleteSentence(from: WinnieState, to: WinnieState): string | null {
-  return to === "complete" && from !== "complete"
-    ? COMPLETE_SENTENCE
-    : null;
+export function sharedSentence(news: SharedNews): string | null {
+  const wons = news.wonGames.map(game => `${game} won.`);
+  if (news.to === "complete" && news.from !== "complete")
+    return [...wons, COMPLETE_SENTENCE].join(" ");
+  if (!wons.length)
+    return null;
+  return [...wons, `${news.won} of ${news.total}.`].join(" ");
 }
