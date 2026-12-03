@@ -348,6 +348,9 @@ export const LongContent: Story = {
         // From the row above, whose last control is its menu.
         within(short).getByRole("button", { name: `More options for ${MARIO.game}` }).focus();
         await userEvent.tab();
+        // The row's grip is a Tab stop (#421), and comes before the game.
+        expect(within(long).getByRole("button", { name: `Drag to reorder, ${LONG_GAME}` })).toHaveFocus();
+        await userEvent.tab();
         expect(lineOf(long, "[data-name]")).toHaveFocus();
         await waitFor(() => expect(openTooltips()).toHaveLength(1));
         expect(openTooltips()[0]).toHaveTextContent(LONG_GAME);
