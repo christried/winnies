@@ -213,3 +213,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456 (user stories 26 and 27): a reset read as "Paused", or not at all for a paused timer, though the timer went back to 00:00.
 
 **What the handoff needs to take it in.** "Reset" among B01's chips in frame 17c, `01-screen-index.md`, `03-components.md` and `06-copy.md`'s `sv.update.chips`, with the chip order above. Then this entry goes.
+
+## 2026-12-03 · #465 · The Changelog's header and narrow widths
+
+**What changed.** The Changelog's header (`app/components/changelog/changelog-nav.vue`) is the app's nav pill with the 30px wordmark and no version badge, the theme popover with Reduce motion, and Sign in with Discord, or one "Open Workspace" for a signed-in Owner (#190). Frame CL-a's header has a 40px wordmark, a "Beta" badge, the links Changelog and GitHub, and three theme radios: the badge goes because no page says "beta", the two links are the footer's, and the theme control is the one the Workspace's nav has (#397). Under 1024px the rail sits above the cards in one column, and under 768px the hero has no Winniebert; no frame draws either width (spec #456 gives the Changelog the 390px floor only). This is a component change, not a token block.
+
+**Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways until the rail's own phone layout (#466).
+
+**What the handoff needs to take it in.** CL-a with this header and without "Beta", and a Changelog at 390px. Then this entry goes.
