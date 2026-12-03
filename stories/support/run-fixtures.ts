@@ -277,3 +277,30 @@ export async function atChallengeQuota(): Promise<FixtureChallenge> {
     data: { statusCode: 429, message: refusal.message, data: refusal },
   });
 }
+
+/**
+ * The handoff's sample Winnie, frame 04's (`04-mid-run-*.jpg`): "Kitty vs. the world", created 03.10.26, its Total Timer
+ * at 14:32:07 and running at the fake clock's start, 3 / 8 Won, Elden Ring running.
+ */
+export const SAMPLE_WINNIE: FixtureRunWinnie = {
+  ...CURRENT_WINNIE,
+  totalAccumulatedSeconds: hms(14, 32, 7),
+  totalRunningSince: RUNNING_SINCE,
+  firstCompletedAt: null,
+  createdAt: MADE,
+  updatedAt: MADE,
+  challenges: [...SAMPLE_CHALLENGES],
+};
+
+/** Frame 05's (`05-everything-paused-*.jpg`): the sample Winnie paused, its Total Timer and Elden Ring stopped. */
+export const PAUSED_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  totalRunningSince: null,
+  challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, runningSince: null })),
+};
+
+/** The Owner's Winnies with the sample Winnie on top, as frames 04 to 06a show them in the picker. */
+export const SAMPLE_WINNIES: readonly FixtureWinnie[] = [
+  SAMPLE_WINNIE,
+  ...WINNIES.slice(1),
+];

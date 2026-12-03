@@ -40,14 +40,23 @@ export function winniebertsIn(canvasElement: HTMLElement): HTMLElement[] {
 export const innerOf = (outer: HTMLElement) => outer.firstElementChild as HTMLElement;
 
 /**
- * Leaves the page as its picture should find it: the clock stopped so no beat is to come, every loop in the canvas (the
- * breathing, the face's accents, a numeral's bob) cancelled, then `finish`.
+ * Stops the clock so no beat is to come, and cancels every loop in the canvas (the breathing, the face's accents, a
+ * numeral's bob). The focus stays where it is: a picture of an open field (#412's rename) takes this, then `repaint`.
+ *
+ * @param canvasElement the story's canvas
+ */
+export function holdStill(canvasElement: HTMLElement) {
+  storyClock?.stop();
+  for (const a of canvasElement.getAnimations({ subtree: true }).filter(isLoop))
+    a.cancel();
+}
+
+/**
+ * Leaves the page as its picture should find it: `holdStill`, then `finish`.
  *
  * @param canvasElement the story's canvas
  */
 export async function stillForThePicture(canvasElement: HTMLElement) {
-  storyClock?.stop();
-  for (const a of canvasElement.getAnimations({ subtree: true }).filter(isLoop))
-    a.cancel();
+  holdStill(canvasElement);
   await finish(canvasElement);
 }

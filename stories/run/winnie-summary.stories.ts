@@ -1,0 +1,226 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { FixtureRunWinnie } from "../support/run-fixtures";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { h } from "vue";
+import { parkPointer } from "../support/component-checks";
+import { withMotionSurface } from "../support/motion-surface";
+import { EMPTY_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { renameFails, summaryHarness } from "../support/summary-harness";
+import { pageWithoutCaret } from "../support/ui-kit";
+import { HoldClock, stillForThePicture } from "../support/winniebert-picture";
+
+// The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
+// inline edit, "created dd.mm.yy", the progress line and the state pill, the Total Timer and Start or Pause Winnie. The
+// summary is the product's `WinnieSummary`; the rename's rule is the product's `renameOutcome`, its request a fixture.
+// The Winnie's menu is today's trigger until #413. The clock is frozen at FAKE_START, so every timer and Mood holds.
+
+const meta = {
+  title: "Run/Winnie summary",
+  decorators: [withMotionSurface],
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onToggle: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+interface Spied { onToggle: ReturnType<typeof fn> }
+
+/** The sample Winnie before anything ran: its Total Timer and every Challenge untouched. */
+const NOT_STARTED: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  challenges: SAMPLE_CHALLENGES.map(c => ({
+    ...c,
+    status: "todo",
+    count: 0,
+    accumulatedSeconds: 0,
+    runningSince: null,
+  })),
+};
+
+/** The sample Winnie with Cuphead running beside Elden Ring. */
+const TWO_RUNNING: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  challenges: SAMPLE_CHALLENGES.map(c => c.game === "Cuphead"
+    ? { ...c, runningSince: SAMPLE_WINNIE.totalRunningSince }
+    : c),
+};
+
+/** The sample Winnie with every Challenge Won. */
+const COMPLETE: FixtureRunWinnie = {
+  ...PAUSED_WINNIE,
+  challenges: SAMPLE_CHALLENGES.map(c => ({
+    ...c,
+    status: "won",
+    count: c.target,
+    runningSince: null,
+  })),
+};
+
+const STATES: { label: string; winnie: FixtureRunWinnie }[] = [
+  { label: "Not started", winnie: NOT_STARTED },
+  { label: "Running", winnie: SAMPLE_WINNIE },
+  { label: "Running, two Challenges", winnie: TWO_RUNNING },
+  { label: "Paused", winnie: PAUSED_WINNIE },
+  { label: "Complete", winnie: COMPLETE },
+  { label: "No Challenges", winnie: EMPTY_WINNIE },
+];
+
+/**
+ * Summaries on a story page, as wide as the Workspace's column.
+ * @param title the page's heading
+ * @param summaries the components to draw, one under the other
+ * @returns the render function
+ */
+function summaryPage(title: string, ...summaries: ReturnType<typeof summaryHarness>[]) {
+  return () => h(HoldClock, null, () => pageWithoutCaret(title, h("div", { style: "box-sizing:border-box;width:100%;max-width:1080px;display:flex;flex-direction:column;gap:24px" }, summaries.map(s => h(s)))));
+}
+
+function summaries(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-hero]"),
+  ];
+}
+
+export const States: Story = {
+  render: args => summaryPage(
+    "Winnie summary states",
+    ...STATES.map(({ winnie }) => summaryHarness(winnie, { onToggle: (args as unknown as Spied).onToggle })),
+  ),
+  async play({ canvasElement, args }) {
+    const spy = (args as unknown as Spied).onToggle;
+    spy.mockClear();
+    const [notStarted, running, twoRunning, paused, complete, empty] = summaries(canvasElement).map(s => within(s));
+
+    // The pill says the Winnie state; Not started has none.
+    expect(notStarted!.queryByText(/^(Running|Paused|Complete)/)).toBeNull();
+    expect(running!.getByText("Running", { exact: true })).toBeVisible();
+    expect(twoRunning!.getByText("Running · 2")).toBeVisible();
+    expect(paused!.getByText("Paused", { exact: true })).toBeVisible();
+    expect(complete!.getByText("Complete", { exact: true })).toBeVisible();
+    expect(empty!.queryByText(/^(Running|Paused|Complete)/)).toBeNull();
+
+    // The progress line, and the date the Winnie was made.
+    expect(running!.getByText("3 / 8 won · 38%")).toBeVisible();
+    expect(notStarted!.getByText("0 / 8 won · 0%")).toBeVisible();
+    expect(complete!.getByText("8 / 8 won · 100%")).toBeVisible();
+    expect(empty!.getByText("No Challenges yet")).toBeVisible();
+    expect(running!.getByText("created 03.10.26")).toBeVisible();
+    expect(running!.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "3");
+
+    // Start or Pause Winnie: disabled with no Challenges, absent while Complete.
+    expect(notStarted!.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
+    expect(paused!.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
+    expect(empty!.getByRole("button", { name: "Start Winnie" })).toBeDisabled();
+    expect(complete!.queryByRole("button", { name: /Winnie$/ })).toBeNull();
+    await userEvent.click(running!.getByRole("button", { name: "Pause Winnie" }));
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    // Winniebert wears the Winnie's Mood: Ready, the longest running Challenge's Fatigue stage, Snooze and Party.
+    const moods = summaries(canvasElement).map(s => s.querySelector("[data-winniebert]")?.getAttribute("data-mood"));
+    expect(moods).toEqual([
+      "ready",
+      "grumpy",
+      "grumpy",
+      "snooze",
+      "party",
+      "ready",
+    ]);
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+/**
+ * Opens the rename with a single click on the name.
+ * @param canvasElement the story's canvas
+ * @param name the name on show
+ * @returns the rename's input
+ */
+async function openRename(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(within(canvasElement).getByRole("heading", { level: 1, name }));
+  const input = await within(canvasElement).findByRole("textbox", { name: "Winnie name" });
+  await waitFor(() => expect(input).toHaveFocus());
+  return input;
+}
+
+export const Rename: Story = {
+  render: () => summaryPage("Winnie summary rename", summaryHarness(SAMPLE_WINNIE)),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    // A single click opens it, with the hint; Esc cancels.
+    let input = await openRename(canvasElement, "Kitty vs. the world");
+    expect(canvas.getByText("Enter saves · Esc cancels")).toBeVisible();
+    await userEvent.keyboard("Nope{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("textbox")).toBeNull());
+    expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
+
+    // An empty name cancels silently, on Enter too.
+    input = await openRename(canvasElement, "Kitty vs. the world");
+    await userEvent.clear(input);
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.queryByRole("textbox")).toBeNull());
+    expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
+
+    // A blur saves.
+    input = await openRename(canvasElement, "Kitty vs. the world");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Cozy Sunday");
+    await userEvent.click(canvas.getByText("created 03.10.26"));
+    await waitFor(() => expect(canvas.getByRole("heading", { level: 1, name: "Cozy Sunday" })).toBeVisible());
+
+    // Enter saves.
+    input = await openRename(canvasElement, "Cozy Sunday");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Kitty vs. the world{Enter}");
+    await waitFor(() => expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible());
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const RenameTooLong: Story = {
+  render: () => summaryPage("Winnie summary rename too long", summaryHarness(SAMPLE_WINNIE)),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const input = await openRename(canvasElement, "Kitty vs. the world");
+
+    // The limit is soft: the counter shows near 30, the input takes more, and saving past it is refused in place.
+    expect(canvas.queryByText(/\/ 30$/)).toBeNull();
+    await userEvent.type(input, " and the moon");
+    expect(canvas.getByText("32 / 30")).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByText("Keep it to 30 characters. This one has 32.")).toBeVisible());
+    expect(input).toHaveValue("Kitty vs. the world and the moon");
+    expect(input).toBeVisible();
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const RenameFails: Story = {
+  render: () => summaryPage("Winnie summary rename fails", summaryHarness(SAMPLE_WINNIE, { rename: renameFails })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const input = await openRename(canvasElement, "Kitty vs. the world");
+
+    // A failed save stays in editing with its error, the text kept.
+    await userEvent.clear(input);
+    await userEvent.type(input, "Cozy Sunday{Enter}");
+    await waitFor(() => expect(canvas.getByText("You appear to be offline, that change was not saved.")).toBeVisible());
+    expect(canvas.getByRole("textbox", { name: "Winnie name" })).toHaveValue("Cozy Sunday");
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
