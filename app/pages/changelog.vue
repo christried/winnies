@@ -31,6 +31,8 @@ useSeoMeta({
 });
 // Text tags (#469, #189): its own title and line, and indexable.
 useTextTags(() => textTags({ page: "changelog" }));
+// The Landing's Preview Card (#470, #189): the Changelog has no card of its own.
+usePreviewCard(() => "landing");
 </script>
 
 <template>

@@ -55,6 +55,10 @@ useTextTags(() => {
     ? textTags({ page: "shared", winnie: winnie.value })
     : null;
 }, true);
+// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags. The Winnie's own card is #471's.
+usePreviewCard(() => gone.value
+  ? "landing"
+  : null);
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {

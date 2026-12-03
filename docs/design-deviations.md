@@ -229,3 +229,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways until the rail's own phone layout (#466).
 
 **What the handoff needs to take it in.** CL-a with this header and without "Beta", and a Changelog at 390px. Then this entry goes.
+
+## 2026-12-04 · #470 · The Landing's Preview Card has no right column
+
+**What changed.** The Landing's Preview Card (`app/components/OgImage/landing-card.takumi.vue`, prerendered to `/_og/s/c_LandingCard.png`) differs from frame 19d (`19d-og-landing-light.jpg`) and `OGCard.dc.html`'s `landing` variant in these places. It draws only the left column: the 128px wordmark, "Challenge runs, but make it a party." and the chip with the site's address. The template's right column, the mock Winnie card with its "WON!" chip and the mochi Winniebert, is left out, so the card's right half is the empty pink ground. The second line, "Free for streamers", is gone, and the chip reads `winnies.christried.me`. Only the light card exists. The card is derived in code from the template with the tokens' values written out, since the renderer (Takumi) reads no custom property and no stylesheet. This is a component change, not a token block.
+
+**Why.** #189 and ticket #470 name what the card holds: the wordmark, the line and the chip with the site's address, no second line, light only. No copy says "free" (`CODING_STANDARDS.md` § Copy). The right column is not among what the ticket lists, and its mock card would show a Winnie that does not exist.
+
+**What the handoff needs to take it in.** Frame 19d's Landing card with the left column only and the address chip, or a right column the code then draws. Then this entry goes.
