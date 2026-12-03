@@ -61,15 +61,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),
   }, {
-    counter: challenge.target > 0
-      ? () => h(UiCounter, {
-          value: challenge.count,
-          target: challenge.target,
-          subject: challenge.game,
-          onStep: (delta: 1 | -1) => on.onCount?.(challenge.id, nextCount(challenge, delta)),
-          onSet: (count: number) => on.onCount?.(challenge.id, count),
-        })
-      : undefined,
+    counter: rowCounter(challenge, on.onCount),
     menu: () => on.onMenu
       ? h(ChallengeOverflowMenu, {
           challenge,
@@ -90,6 +82,25 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           size: "sm",
         }),
     editor: on.editor?.(challenge),
+  });
+}
+
+/**
+ * A row's Counter as the Workspace fills the `counter` slot: the app's `UiCounter` named after the game, none without a
+ * Target.
+ * @param challenge the Challenge
+ * @param onCount hears the count asked for: a step already by `nextCount`, a typed one not clamped
+ * @returns the slot, or undefined for a Challenge without a Counter
+ */
+export function rowCounter(challenge: FixtureChallenge, onCount?: RowListeners["onCount"]): (() => VNode) | undefined {
+  if (challenge.target <= 0)
+    return undefined;
+  return () => h(UiCounter, {
+    value: challenge.count,
+    target: challenge.target,
+    subject: challenge.game,
+    onStep: (delta: 1 | -1) => onCount?.(challenge.id, nextCount(challenge, delta)),
+    onSet: (count: number) => onCount?.(challenge.id, count),
   });
 }
 

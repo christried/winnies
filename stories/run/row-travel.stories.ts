@@ -6,19 +6,22 @@ import ChallengeOverflowMenu from "../../app/components/challenge/challenge-over
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
 import { useRowTravel } from "../../app/composables/use-row-travel";
 import { playWon } from "../../app/utils/win-motion";
+import { countedChallenge } from "../../shared/utils/counter";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { finish, parkPointer } from "../support/component-checks";
 import { animations, stillLoops, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
+import { rowCounter } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
 // A row travels when its Group changes (#420): a Won sinks to the Won Group, an un-win takes it back among its old
 // neighbours, a pin lifts it to the Pinned Group and an unpin takes it back. The list is the app's: `ChallengeRow` in a
 // list that travels with `useRowTravel`, the Win toggle playing C01 (`playWon`) before the row moves, and a polite live
 // region as the Workspace's (`live-region.vue`) draws it. The story holds the Challenges in place of the store and the
-// server, and it takes only Pin and Unpin of the app's Challenge menu. The place inside a Group is the stored position,
-// as the list sorts it.
+// server: it takes only Pin and Unpin of the app's Challenge menu, and applies the app's count rule (`countedChallenge`)
+// to the rows' Counters, so a Counter that reaches its Target wins the row. The place inside a Group is the stored
+// position, as the list sorts it.
 //
 // The picture is the sample Winnie as it began, after every move has been undone.
 
@@ -119,6 +122,7 @@ const TravellingList = defineComponent({
           winnieState: "paused",
           onWin: (next: boolean) => win(c, next),
         }, {
+          counter: rowCounter(c, (id, count) => update(id, countedChallenge(c, count))),
           menu: () => menu(c),
         }),
       ]))),
@@ -204,6 +208,33 @@ export const WinPinAndBack: Story = {
       await userEvent.click(await scope.findByRole("menuitem", { name: "Unpin" }));
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       expect(li("Dark Souls III").querySelector("[data-tape]")).toBeNull();
+    });
+
+    await step("a Counter typed to its Target wins the row, which travels; typed back below it, the row goes home", async () => {
+      const count = scope.getByRole("textbox", { name: "Cuphead count" });
+      expect(count).toHaveValue("12");
+      await userEvent.clear(count);
+      await userEvent.type(count, "19{Enter}");
+      await waitFor(() => expect(order()).toEqual([
+        "Elden Ring",
+        "Super Mario 64",
+        "Celeste",
+        "Dark Souls III",
+        "Cuphead",
+        "Hollow Knight",
+        "Hades",
+        "Tetris Effect",
+      ]));
+      expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+      await waitFor(() => expect(region()).toHaveTextContent("Cuphead Won. 4 / 8 won."));
+
+      const again = scope.getByRole("textbox", { name: "Cuphead count" });
+      await userEvent.clear(again);
+      await userEvent.type(again, "12{Enter}");
+      await waitFor(() => expect(order()).toEqual(START_ORDER));
+      expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("12");
+      // Every Challenge with a Target shows its Counter, as in the Workspace.
+      expect(scope.getAllByRole("textbox", { name: / count$/ })).toHaveLength(3);
     });
 
     await step("full motion: the Won row arcs to its place, the un-won one slides back", () => withMotion("full", async () => {
