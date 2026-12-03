@@ -17,6 +17,8 @@ const { appVersion } = useRuntimeConfig().public;
       <AppFooter :version="appVersion" />
     </div>
     <ParticleLayer />
+    <!-- The page's one polite live region (#441; 07-accessibility.md): Reconnecting and Back live. -->
+    <LiveRegion />
     <UiToastStack :toasts="toasts" @dismiss="dismiss" />
   </div>
 </template>

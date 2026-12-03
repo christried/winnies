@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
+import { reconnectBanner } from "~/utils/reconnect-banner";
 
 definePageMeta({ layout: "shared" });
 
@@ -36,15 +38,28 @@ const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, catchingUp } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
+
+// Reconnecting and Back live (#441): the banner, the muted content, and the snapshot held until Back live has left.
+const bannerEl = useTemplateRef<InstanceType<typeof SharedReconnectBanner>>("bannerRef");
+const { phase, missed, shown } = useReconnectBanner({
+  winnie: () => winnie.value,
+  connection: () => connection.value,
+  backLiveAt: () => backLiveAt.value,
+  banner: () => bannerEl.value?.pill ?? null,
+});
+const banner = computed(() => phase.value && reconnectBanner(phase.value, lastGoodAt.value, now.value));
 
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.
 const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   ageMs: now.value - lastGoodAt.value,
   connection: connection.value,
   catchingUp: catchingUp.value,
+  backLive: phase.value === "back-live"
+    ? { missed: missed.value }
+    : null,
 }));
 </script>
 
@@ -64,8 +79,9 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   </div>
 
   <SharedView
-    v-else-if="winnie"
-    :winnie="winnie"
+    v-else-if="shown"
+    :winnie="shown"
+    :muted="phase === 'reconnecting'"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
     :reduce-motion="reduceMotion"
@@ -73,6 +89,14 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
     @theme="setTheme"
     @motion="setReduceMotion"
   >
+    <template v-if="banner" #banner>
+      <SharedReconnectBanner
+        ref="bannerRef"
+        :look="banner"
+        @retry="retryNow"
+      />
+    </template>
+
     <!-- Today's Complete line, until Complete's ticket (#440). -->
     <template v-if="isComplete" #complete>
       <div class="flex items-center gap-2 px-4">

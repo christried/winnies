@@ -133,3 +133,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The thresholds, the minute format, the neutral disc and the spinner are #173's and spec #432's. A screen reader never hears the seconds or the stale state, and Reconnecting and Back live are announced by the banner (#173, #441). `UiIcon` has no 26px size.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
+
+## 2026-12-03 · #441 · The reconnect banner's last update, its Retry now and its live region
+
+**What changed.** The Shared View's banner over the header (`app/components/shared/shared-reconnect-banner.vue`, `app/utils/reconnect-banner.ts`) shows "Last update {m:ss} ago" after "Reconnecting…", with a small dot before it, as the Workspace's offline banner shows its last save. SharedView.dc.html's banner draws only "Reconnecting…" and Retry now, and puts the time in the freshness line. Retry now is `UiButton` at `sm`, 38px tall, where the prototype draws a 36px button; the pill keeps the prototype's 48px height. The banner is no live region (the prototype makes it `role="status"`): the page's one polite region says "Reconnecting…" and "Back live." once each. On a narrow page the banner wraps instead of running off the screen. This is a component change, not a token block.
+
+**Why.** `03-components.md` `reconnect-banner` and #173 put "Last update 0:42 ago" in the banner, and #441 asks for it there. A text button is `UiButton` (`CODING_STANDARDS.md` § Design), whose small size is 38px. A status around a line that counts every second would speak each second (#173: never the seconds counter).
+
+**What the handoff needs to take it in.** SharedView.dc.html's `data-rbanner` with "Last update {m:ss} ago" and its dot, a 38px Retry now, no `role="status"`, and its wrapping at 390px, and frame 17e drawn with them. Then this entry goes.

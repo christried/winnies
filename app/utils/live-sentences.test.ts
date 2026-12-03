@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPLETE_SENTENCE, winnieStateSentence, wonSentence } from "./live-sentences";
+import { COMPLETE_SENTENCE, connectionSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 // What the Workspace's live region says when the Winnie starts or pauses (#412; the maintainer's wording, without the
 // Winnie's name).
@@ -44,5 +44,26 @@ describe("wonSentence", () => {
   // The Won that completes the Winnie is said by the Complete sentence instead (#424).
   it("says nothing for the last Won", () => {
     expect(wonSentence("Hades", 8, 8)).toBeNull();
+  });
+});
+
+// What the Shared View's live region says when its poll loses and regains the connection (#441, #173): Reconnecting
+// and Back live, and never the seconds counter.
+describe("connectionSentence", () => {
+  it("says Reconnecting when a live page loses its connection", () => {
+    expect(connectionSentence("live", "reconnecting")).toBe("Reconnecting…");
+  });
+
+  it("says Back live when a Reconnecting page answers again", () => {
+    expect(connectionSentence("reconnecting", "live")).toBe("Back live.");
+  });
+
+  it.each([
+    ["live", "live"],
+    ["reconnecting", "reconnecting"],
+    ["live", "gone"],
+    ["reconnecting", "gone"],
+  ] as const)("%s to %s says nothing", (from, to) => {
+    expect(connectionSentence(from, to)).toBeNull();
   });
 });

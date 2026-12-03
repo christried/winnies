@@ -25,6 +25,8 @@ const props = defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked */
   deviceReducesMotion: boolean;
+  /** The content is desaturated while Reconnecting (B02, #441) */
+  muted?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -59,6 +61,15 @@ const { highlights, faded } = useSharedChanges({
   root: () => root.value,
 });
 
+// B02 desaturates the summary and the list while Reconnecting, B03 gives them their colour back (#441).
+const m = useWinniesMotion();
+const content = useTemplateRef<HTMLElement>("content");
+onMounted(() => {
+  if (props.muted)
+    m.mute(content.value, true);
+});
+watch(() => props.muted, muted => m.mute(content.value, muted), { flush: "post" });
+
 const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
   runningSince: props.winnie.totalRunningSince,
@@ -78,7 +89,7 @@ const total = computed(() => ({
       @motion="emit('motion', $event)"
     />
 
-    <main class="relative flex flex-col gap-6 pb-3">
+    <main ref="content" class="relative flex flex-col gap-6 pb-3">
       <SharedSummary
         :name="winnie.name"
         :created-at="winnie.createdAt"
