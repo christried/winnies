@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import { winnieState } from "../../shared/utils/mood";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
-import { carry, gamesIn, gripOf, reorderHarness } from "../support/reorder-harness";
+import { carry, gamesIn, gripOf, rowsOf } from "../support/reorder-harness";
 import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { page } from "../support/ui-kit";
@@ -42,18 +41,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * The sample Winnie's rows, which the story reorders.
- * @param args the story's args: the spies for the save and its failure
- * @returns the list
- */
-function rowsOf(args: unknown) {
-  return reorderHarness(SAMPLE, winnieState(SAMPLE_WINNIE), {
-    save: ids => spied(args).onSave(ids) as Promise<unknown>,
-    onFail: error => spied(args).onFail(error),
-  });
-}
 
 /**
  * A page with the rows alone.

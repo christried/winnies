@@ -10,7 +10,9 @@ import type { RowDrag } from "./run-rows";
 import { within } from "storybook/test";
 import { defineComponent, h, nextTick, ref } from "vue";
 import ChallengeRows from "../../app/components/challenge/challenge-rows.vue";
+import { winnieState } from "../../shared/utils/mood";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
+import { SAMPLE_WINNIE } from "./run-fixtures";
 import { challengeRow } from "./run-rows";
 
 /** The server's answer to a new order: it resolves when the order is stored, or throws. */
@@ -53,6 +55,27 @@ export function reorderHarness(challenges: readonly FixtureChallenge[], state: W
         default: (row: RowDrag & { challenge: FixtureChallenge }) => challengeRow(row.challenge, state, {}, row),
       });
     },
+  });
+}
+
+/** The spies a reorder story passes as its args: the save, its failure and, for the keyboard, the live region. */
+export interface ReorderSpies {
+  onSave: (ids: string[]) => unknown;
+  onFail: (error: unknown) => void;
+  onAnnounce?: (text: string) => void;
+}
+
+/**
+ * The sample Winnie's rows, which a story reorders, reporting to the story's spies.
+ * @param args the story's args: the spies for the save, its failure and, if given, the live region
+ * @returns the list
+ */
+export function rowsOf(args: unknown) {
+  const spies = args as ReorderSpies;
+  return reorderHarness(SAMPLE_WINNIE.challenges, winnieState(SAMPLE_WINNIE), {
+    save: ids => spies.onSave(ids) as Promise<unknown>,
+    onFail: error => spies.onFail(error),
+    onAnnounce: spies.onAnnounce && (text => spies.onAnnounce!(text)),
   });
 }
 

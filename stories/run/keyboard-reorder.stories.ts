@@ -2,11 +2,10 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import { KEYBOARD_REORDER } from "../../app/utils/reorder";
-import { winnieState } from "../../shared/utils/mood";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { gamesIn, gripOf, reorderHarness } from "../support/reorder-harness";
+import { gamesIn, gripOf, rowsOf } from "../support/reorder-harness";
 import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { pointerOnHeading } from "../support/run-rows";
@@ -45,19 +44,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * The sample Winnie's rows, which the story reorders.
- * @param args the story's args: the spies for the save, its failure and the live region
- * @returns the list
- */
-function rowsOf(args: unknown) {
-  return reorderHarness(SAMPLE, winnieState(SAMPLE_WINNIE), {
-    save: ids => spied(args).onSave(ids) as Promise<unknown>,
-    onFail: error => spied(args).onFail(error),
-    onAnnounce: text => spied(args).onAnnounce(text),
-  });
-}
 
 /**
  * Checks what the live region was last asked to say.
