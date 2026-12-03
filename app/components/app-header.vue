@@ -10,6 +10,9 @@ const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
+// A pick in the picker plays the Winnie switch (R26, #428).
+const switchWinnie = useWinnieSwitch();
+
 const createWinnie = useTemplateRef("createWinnie");
 const nav = useTemplateRef("nav");
 
@@ -52,7 +55,7 @@ async function signIn() {
       :current-winnie
       :share-url
       :signing-in
-      @select="winnie => winnieStore.selectWinnie(winnie.id)"
+      @select="winnie => switchWinnie(winnie.id)"
       @create="createWinnie?.open()"
       @theme="setTheme"
       @motion="setReduceMotion"
