@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import type SharedView from "~/components/shared/shared-view.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { winnieState } from "#shared/utils/winnie-state";
+import { sharedCompleteSentence } from "~/utils/live-sentences";
+import { compareSnapshots } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
 
@@ -31,12 +35,29 @@ useRefreshOnReturn();
 
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
-const isComplete = computed(() => isWinnieComplete(winnie.value?.challenges ?? []));
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, previous } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
+
+// Complete (#440): a snapshot that shows the Winnie become Complete is announced, and the one that shows first completed
+// at go from empty to set plays C05 (#182). The first load has no snapshot before it, so a load or a reload of a
+// Complete Winnie shows only the resting state. After the render, so the Complete card is there to unfurl.
+const view = useTemplateRef<InstanceType<typeof SharedView>>("view");
+const { announce } = useLiveRegion();
+watch(shared, (snapshot) => {
+  const before = previous.value?.winnie as SharedWinnie | undefined;
+  const after = snapshot?.winnie as SharedWinnie | undefined;
+  if (!before || !after)
+    return;
+
+  const sentence = sharedCompleteSentence(winnieState(before), winnieState(after));
+  if (sentence)
+    announce(sentence);
+  if (compareSnapshots(before, after).firstCompletion)
+    view.value?.celebrate();
+}, { flush: "post" });
 
 // Today's freshness text, until the freshness line's ticket (#437).
 const freshness = computed(() => {
@@ -72,6 +93,7 @@ const freshness = computed(() => {
 
   <SharedView
     v-else-if="winnie"
+    ref="view"
     :winnie="winnie"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
@@ -80,14 +102,6 @@ const freshness = computed(() => {
     @theme="setTheme"
     @motion="setReduceMotion"
   >
-    <!-- Today's Complete line, until Complete's ticket (#440). -->
-    <template v-if="isComplete" #complete>
-      <div class="flex items-center gap-2 px-4">
-        <UiTablerIcon name="trophy" />
-        Win-challenge complete
-      </div>
-    </template>
-
     <!-- Today's Copy link and freshness text, until their tickets (#442, #437). -->
     <template #footer>
       <footer class="flex items-center gap-2">

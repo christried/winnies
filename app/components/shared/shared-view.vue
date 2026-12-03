@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { ThemePreference } from "~~/shared/constants";
+import type SharedComplete from "~/components/shared/shared-complete.vue";
+import type SharedSummary from "~/components/shared/shared-summary.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { sortChallenges } from "#shared/utils/sort-challenge";
@@ -11,8 +13,9 @@ import { sharedSummary } from "~/utils/shared-view";
 // control on any row. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
 // full-screen story renders it without the Nuxt app. The page (`pages/shared/[slug]/index.vue`) is its container.
 //
-// What later tickets of spec #432 add has its place here: the Reconnecting banner over the header (`banner`, #441),
-// Complete's card under the summary (`complete`, #440), the empty state under the heading (`empty`, #436), the change
+// Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
+// first Complete (C05). What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
+// (`banner`, #441), the empty state under the heading (`empty`, #436), the change
 // highlight on a row (`highlight`, #438, #439) and the freshness line with Copy link (`footer`, #437, #442).
 const props = defineProps<{
   /** The snapshot's Winnie */
@@ -37,8 +40,6 @@ const emit = defineEmits<{
 defineSlots<{
   /** The Reconnecting and Back live banner, over the header */
   banner?: () => unknown;
-  /** Complete's card, under the summary */
-  complete?: () => unknown;
   /** What shows in place of the rows when the Winnie has no Challenges */
   empty?: () => unknown;
   /** A row's change highlight, laid over the row of that Challenge */
@@ -56,6 +57,27 @@ const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
   runningSince: props.winnie.totalRunningSince,
 }));
+
+const m = useWinniesMotion();
+const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
+const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
+
+/**
+ * The first Complete of the Winnie, as a snapshot showed it (C05, #440; SharedView.dc.html's `celebrate()`): the
+ * Complete card unfurls, the confetti rains from the surface's particle layer, and the summary shows its gold ring while
+ * the Total Timer's digits wave. Called after the render that shows the card. Under reduced motion it creates nothing:
+ * the resting Complete is what shows.
+ */
+function celebrate() {
+  m.unfurl(completePart.value?.el());
+  m.rain("cel");
+  summaryPart.value?.celebrate();
+}
+
+defineExpose({
+  /** Plays the first Complete (C05). */
+  celebrate,
+});
 </script>
 
 <template>
@@ -73,6 +95,7 @@ const total = computed(() => ({
 
     <main class="relative flex flex-col gap-6 pb-3">
       <SharedSummary
+        ref="summaryPart"
         :name="winnie.name"
         :created-at="winnie.createdAt"
         :state="summary.state"
@@ -82,7 +105,12 @@ const total = computed(() => ({
         :running-count="summary.running"
       />
 
-      <slot name="complete" />
+      <SharedComplete
+        v-if="summary.state === 'complete'"
+        ref="completePart"
+        :won="summary.won"
+        :total="total"
+      />
 
       <div class="relative flex items-baseline justify-between px-4 pt-1">
         <h2 class="m-0 font-display text-[23px]/[1.45]">
