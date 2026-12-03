@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
+import { h, shallowRef } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
+import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
-import { SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
@@ -37,13 +38,15 @@ const spied = (args: unknown) => args as Spied;
 
 /**
  * The Shared View of a Winnie, on the layout's page.
- * @param winnie the snapshot's Winnie
+ * @param winnie the snapshot's Winnie, or where to read it as a play changes it
  * @returns the render function
  */
-function sharedFrame(winnie: SharedWinnie) {
+function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie)) {
   return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-6 px-8 pt-6" }, [
     h(SharedView, {
-      winnie,
+      winnie: typeof winnie === "function"
+        ? winnie()
+        : winnie,
       themePreference: "system",
       systemTheme: "light",
       reduceMotion: false,
@@ -111,6 +114,36 @@ export const ThemePopover: Story = {
     expect(spied(args).onMotion).toHaveBeenLastCalledWith(true);
     await userEvent.keyboard("{Escape}");
     await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Theme]"));
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** Frame 17c's snapshot: the sample, and then the next one. */
+const update = shallowRef<SharedWinnie>(SHARED_SAMPLE);
+
+// Frame 17c (`17c-new-data-arrives-*.jpg`, B01, #438): a poll brings Super Mario 64's Counter step, and its row gets the
+// gold ring and the chip "87 → 88". The picture is B01's reduced end state, as the handoff's screenshots are: the ring
+// and the chip stay until the next change.
+export const Frame17cNewDataArrives: Story = {
+  name: "17c New data arrives",
+  render: (args) => {
+    update.value = SHARED_SAMPLE;
+    return sharedFrame(() => update.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    await step("the Counter step rings its row with the old and new count, and only its row", async () => {
+      await withMotion("reduce", async () => {
+        update.value = changed(SHARED_SAMPLE, "Super Mario 64", { count: 88 });
+        await frames();
+        const row = rowOf(canvasElement, "Super Mario 64");
+        await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe("87 → 88"));
+        expect(row.querySelector("[data-count]")?.textContent).toBe("88");
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
+      });
+    });
+
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
