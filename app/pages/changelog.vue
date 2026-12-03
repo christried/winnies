@@ -1,32 +1,44 @@
 <script setup lang="ts">
-const { data: changelog } = await useAsyncData(() => queryCollection("changelog").path("/changelog").first());
+import { changelogReleases } from "~/utils/changelog";
 
-if (!changelog.value)
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them.
+definePageMeta({ layout: "changelog" });
+
+const { data: changelog } = await useAsyncData("changelog", async () => {
+  const [files, whatsNext] = await Promise.all([
+    queryCollection("releases").all(),
+    queryCollection("whatsNext").first(),
+  ]);
+  return {
+    releases: changelogReleases(files),
+    whatsNext,
+  };
+});
+
+// A build has at least one release file (`content.config.ts`), so no release means the content did not load.
+// #467 replaces this with the Changelog's own failure state (frame CL-b) and its Try again.
+if (!changelog.value?.releases.length)
   throw createError({ statusCode: 404, statusMessage: "Changelog not found" });
 
 const { brand } = useAppConfig();
 
-// The Changelog speaks Showcase (spec #257 § 5).
-useDialect("showcase");
-
 useSeoMeta({
   title: `Changelog · ${brand.name}`,
-  description: changelog.value.description,
+  description: "Everything new in Winnies, newest first.",
 });
 </script>
 
 <template>
-  <div>
-    <header class="mb-4 flex">
-      <AppWordmark :need-reload="true" />
-    </header>
+  <div class="flex flex-col">
+    <ChangelogHeader />
 
-    <main class="p-4 md:p-8">
-      <ContentRenderer
-        v-if="changelog"
-        :value="changelog"
-        class="mx-auto max-w-prose"
-      />
-    </main>
+    <ChangelogView v-if="changelog" :releases="changelog.releases">
+      <template v-if="changelog.whatsNext" #whats-next>
+        <ContentRenderer :value="changelog.whatsNext" class="contents" />
+      </template>
+      <template #notes="{ release }">
+        <ContentRenderer :value="release.file" class="contents" />
+      </template>
+    </ChangelogView>
   </div>
 </template>
