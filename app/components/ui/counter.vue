@@ -1,10 +1,12 @@
 <!-- app/components/ui/counter.vue -->
 <script setup lang="ts">
 import type UiTextInput from "~/components/ui/text-input.vue";
+import { numberValue } from "~/utils/text-input";
 
 // The handoff's counter (#319): `-`, a typeable count over a Target, `+`. It is controlled like `UiSwitch`: it asks, the
 // parent decides, and the count it shows always ends as `value`. It never fetches and applies no rule (clamp, win,
-// un-win): `shared/utils/counter.ts` is the caller's. No screen uses it yet; R3 swaps it for `counter-pill.vue`.
+// un-win): `shared/utils/counter.ts` is the caller's. The Challenge row's Counter (#417). A button at its bound (`-` at 0,
+// `+` at the Target) stays enabled, asks nothing and shakes the well, as the prototype's `step` does.
 const props = defineProps<{
   /** The count. The parent holds it: it changes only when the parent takes what `step` or `set` asked for. */
   value: number;
@@ -17,7 +19,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** `-` or `+` was pressed: asked for, not done. Never while that button is disabled. */
+  /** `-` or `+` was pressed: asked for, not done. Never at that button's bound, and never while disabled. */
   step: [delta: 1 | -1];
   /** A typed count was saved (Enter or blur): the whole number as typed, not clamped, and only when it differs from `value`. Asked for, not done. */
   set: [count: number];
@@ -30,8 +32,6 @@ const count = useTemplateRef<HTMLElement>("count");
 
 // `value >= target`, as `isWonByCounter`: a count above the Target reads full too.
 const full = computed(() => props.target > 0 && props.value >= props.target);
-const atMinimum = computed(() => props.disabled || props.value <= 0);
-const atMaximum = computed(() => props.disabled || full.value);
 
 const decreaseLabel = computed(() => props.subject
   ? `Decrease ${props.subject}`
@@ -45,17 +45,15 @@ const countLabel = computed(() => props.subject
 
 // What the field shows, and whether the user has typed since it last showed `value`. `dirty` is not shown, so it is not
 // reactive: it decides whether a change of `value` may overwrite the draft and whether a blur has anything to save.
-const draft = ref<number | "">(props.value);
+const draft = ref(String(props.value));
 let dirty = false;
 
 /**
  * Takes what the field emits as the draft. Typing is a new edit.
- * @param next what the number input emits: a number, or `""` when the text is empty or not a number
+ * @param next the bare text input's text
  */
 function onDraft(next: string | number | null | undefined) {
-  draft.value = typeof next === "number"
-    ? next
-    : "";
+  draft.value = String(next ?? "");
   dirty = true;
 }
 
@@ -68,16 +66,14 @@ async function commit() {
   if (!dirty)
     return;
   dirty = false;
-  const typed = draft.value === ""
-    ? Number.NaN
-    : draft.value;
-  if (Number.isFinite(typed)) {
+  const typed = numberValue(draft.value.trim());
+  if (typed !== "" && Number.isFinite(typed)) {
     const whole = Math.trunc(typed);
     if (whole !== props.value)
       emit("set", whole);
   }
   await nextTick();
-  draft.value = props.value;
+  draft.value = String(props.value);
 }
 
 /**
@@ -97,7 +93,7 @@ function onEnter(event: KeyboardEvent) {
  */
 function onEsc(event: KeyboardEvent) {
   dirty = false;
-  draft.value = props.value;
+  draft.value = String(props.value);
   (event.target as HTMLInputElement).blur();
 }
 
@@ -109,24 +105,25 @@ function selectAll() {
 }
 
 /**
- * Asks for a step. A button that switches itself off under the keyboard (the Target reached by `+`, 0 by `-`) would
- * drop the focus to the page, so the focus goes to the count.
+ * Asks for a step, or shakes the well when the step would go past a bound: `-` at 0, `+` at the Target.
  * @param delta the direction of the step
- * @param event the click, whose button is the one to look at once the parent has answered
  */
-async function press(delta: 1 | -1, event: MouseEvent) {
-  const button = event.currentTarget as HTMLButtonElement;
+function press(delta: 1 | -1) {
+  const atBound = delta < 0
+    ? props.value <= 0
+    : full.value;
+  if (atBound) {
+    m.shake(well.value);
+    return;
+  }
   emit("step", delta);
-  await nextTick();
-  if (button.disabled)
-    input.value?.focus();
 }
 
 // Not immediate: a first render draws its end state. R23 and R24 follow the prop, never the click, so a refused step plays
 // nothing and a count the parent pushed (a realtime update) rolls too. Both recipes return null under reduced motion.
 watch(() => props.value, (now, before) => {
   if (!dirty)
-    draft.value = now;
+    draft.value = String(now);
   if (now === before)
     return;
   m.roll(count.value, Math.sign(now - before));
@@ -148,8 +145,8 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="remove"
       :label="decreaseLabel"
-      :disabled="atMinimum"
-      @click="press(-1, $event)"
+      :disabled="disabled"
+      @click="press(-1)"
     />
     <!-- The well clips the roll (R23). The jelly (R24) is on the well, the roll on `data-count`: the engine never animates the input itself. -->
     <span
@@ -158,9 +155,7 @@ watch(() => props.value, (now, before) => {
       class="inline-flex h-(--icon-btn-sm) min-w-24 items-center justify-center gap-[5px] overflow-hidden rounded-pill bg-surface-sunken px-3 [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] text-text shadow-well"
       :class="full && 'bg-won! text-on-accent! shadow-[0_var(--lip-sm)_0_-1px_var(--color-won-lip)]!'"
     >
-      <!-- The number input, flattened into the well. Its own classes are single, so `[&_input]:` beats them, but its focus and
-           hover shadows are variants of a higher specificity: the shadow is `!` in every state, and the card's outline stands
-           in for the ring. -->
+      <!-- The bare text input: the well's font and colour, as wide as its digits, the card's 2px outline on focus. -->
       <span
         ref="count"
         data-count
@@ -168,12 +163,12 @@ watch(() => props.value, (now, before) => {
       >
         <UiTextInput
           ref="input"
-          variant="number"
+          variant="bare"
+          inputmode="numeric"
           hide-label
           :label="countLabel"
           :model-value="draft"
           :disabled="disabled"
-          class="w-auto! [&_input]:h-auto [&_input]:w-[4.5ch] [&_input]:rounded-[6px] [&_input]:bg-transparent [&_input]:p-0 [&_input]:text-right [&_input]:text-inherit [&_input]:[box-shadow:none]! [&_input:focus-visible]:[outline:var(--border-thin)_solid_var(--color-focus)]! [&_input:focus-visible]:outline-offset-2"
           @update:model-value="onDraft"
           @focus="selectAll"
           @keydown.enter.prevent="onEnter"
@@ -192,9 +187,9 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="add"
       :label="increaseLabel"
-      :disabled="atMaximum"
+      :disabled="disabled"
       style="background:var(--color-complete);--lip:var(--color-complete-lip);color:var(--color-on-accent)"
-      @click="press(1, $event)"
+      @click="press(1)"
     />
   </div>
 </template>

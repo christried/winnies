@@ -171,15 +171,6 @@ export default withNuxt(
     },
   },
   {
-    // A known exception until R3: the Counter pill's input goes with the swap of counter-pill.vue for UiCounter. Delete this
-    // block with the input. The file keeps the <button> restriction.
-    name: "bare-controls-counter-pill",
-    files: ["app/components/counter-pill.vue"],
-    rules: {
-      "vue/no-restricted-html-elements": ["error", bareButton],
-    },
-  },
-  {
 
     name: "jsdoc-public-api",
     files: [
