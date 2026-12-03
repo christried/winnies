@@ -27,8 +27,8 @@ const label = computed(() => controlName(props.won
   ? LABEL_WON
   : LABEL_OPEN, props.subject));
 
-// The motion of a Won change belongs to the row (C01, R17, R18: `playWon` and `playUnwon` in `utils/win-motion.ts`),
-// because it moves the row's own elements and the row changes group. So the toggle starts nothing but its hover and
+// The motion of a Won change belongs to the row and its list (C01: `playWon` in `utils/win-motion.ts`; R17, R18:
+// `travelRows` in `utils/row-travel.ts`), because it moves the row's own elements and the row changes group. So the toggle starts nothing but its hover and
 // press, which are CSS on the motion tokens, and the spinner (R35: the engine's `spin` loop, still under reduced motion).
 const vLoop = useLoopDirective();
 

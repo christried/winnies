@@ -22,8 +22,9 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // Edit.
 //
 // Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
-// change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. The Won travel (C01, R17, R18) is the
-// list's (#420): the row exposes the elements `playWon` needs.
+// change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
+// the exposed `mid` and `faceEl`); the travel to a new Group (R16, R17, R18) is the list's (#420), which finds the row's
+// parts by their data attributes (`data-mid`, `data-sticker`, `data-tape`).
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -106,7 +107,7 @@ defineExpose({
   mid,
   /** The Face's element: C01's pop (`playWon`'s `face`). */
   faceEl: computed(() => face.value?.el ?? null),
-  /** The ★ sticker, only while Won (`playWon`'s `sticker`). */
+  /** The ★ sticker, only while Won. */
   sticker,
 });
 </script>

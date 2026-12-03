@@ -74,6 +74,13 @@ function rowEls(): [string, HTMLElement][] {
     .map(el => [el.dataset.row!, el]);
 }
 
+// A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420).
+useRowTravel({
+  list: () => challenges.value,
+  rows: rowEls,
+  announce: useLiveRegion().announce,
+});
+
 /**
  * Puts the created Challenge in the list: the new row enters and the others make room (R13).
  * @param created the row the server created
