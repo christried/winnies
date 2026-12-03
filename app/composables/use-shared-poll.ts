@@ -1,82 +1,109 @@
 import type { FetchError } from "ofetch";
+import type { PollEvent, PollState } from "~/utils/shared-poll";
+import { pollAfter, pollStart } from "~/utils/shared-poll";
 
-const POLL_INTERVAL_MS = 10000;
-const MAX_BACKOFF_MS = 60000;
+// The one poll behind the Shared View and the Overlay (#433, spec #432 "The poll"). Every rule is in
+// `~/utils/shared-poll`: this file only feeds it the browser's events and the requests' outcomes, and carries out the
+// one action each step answers with.
 
 /**
- * Keeps a shared view current by polling.
- * @param slug The share slug being watched.
- * @param onData Called with each fresh payload, to push into the page's state.
- * @param isComplete Whether the Winnie is Complete; a Complete one never changes again.
- * @returns `lastUpdated` and `failing` for the freshness line, `gone` for the deleted state.
+ * Keeps a surface of a Share Link current by polling the endpoint its first load used.
+ *
+ * @param slug the share slug being watched
+ * @param snapshot the page's data, as the first load left it; each good answer replaces it
+ * @returns `snapshot`, the current one; `connection` (live, reconnecting or gone); `lastGoodAt` and `backLiveAt`, the
+ *   times of the last good answer and of the last Back live, in the server clock's milliseconds; and `retryNow`
  */
-export function useSharedPoll<T>(
-  slug: string,
-  onData: (data: T) => void,
-  isComplete: Ref<boolean>,
-) {
+export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
   const clock = useServerClock();
-  const lastUpdated = ref(clock.now());
-  const failing = ref(false);
-  const gone = ref(false);
-  const stopped = ref(false);
+  const state = shallowRef<PollState>(pollStart(clock.now()));
 
-  let delay = POLL_INTERVAL_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The poll on its way: aborting it is how a late answer of a poll that timed out, or of a page left, is dropped.
+  let request: AbortController | null = null;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
 
-  async function poll() {
-    if (stopped.value || document.hidden)
-      return scheduleNextPoll();
-
-    try {
-      const data = await $fetch<T>(`/api/share/${slug}`) as T;
-
-      onData(data);
-      lastUpdated.value = clock.now();
-      failing.value = false;
-      delay = POLL_INTERVAL_MS;
-
-      // Winnie has been completed
-      if (isComplete.value)
-        stopped.value = true;
-    }
-    catch (error) {
-      // Winnie has been deleted
-      if ((error as FetchError).statusCode === 404) {
-        gone.value = true;
-        stopped.value = true;
-      }
-      else {
-        // A blip, not a deletion: keep the last card on screen and back off.
-        failing.value = true;
-        delay = Math.min(delay * 2, MAX_BACKOFF_MS);
-      }
-    }
-
-    scheduleNextPoll();
-  }
-
-  function scheduleNextPoll() {
+  function send(event: PollEvent) {
+    const step = pollAfter(state.value, event);
+    state.value = step.state;
     clearTimeout(timer);
 
-    if (!stopped.value)
-      timer = setTimeout(poll, delay);
+    if (step.action.kind === "wait")
+      timer = setTimeout(send, step.action.ms, { kind: "timer" });
+    else if (step.action.kind === "poll")
+      void poll(step.action.timeoutMs);
+  }
+
+  async function poll(timeoutMs: number) {
+    const mine = new AbortController();
+    request = mine;
+    // The poll is let go of before the abort, so its own rejection finds itself replaced and reports nothing.
+    // Only one poll is ever on its way (the rules see to it), so one deadline is enough.
+    deadline = setTimeout(() => {
+      request = null;
+      mine.abort();
+      send({ kind: "timeout" });
+    }, timeoutMs);
+
+    let outcome: PollEvent;
+    try {
+      // No retry of ofetch's own: when a failed poll is asked again is the rules' call.
+      const data = await $fetch<T>(`/api/share/${slug}`, { signal: mine.signal, retry: 0 }) as T;
+      if (request !== mine)
+        return;
+
+      snapshot.value = data;
+      outcome = {
+        kind: "answer",
+        at: clock.now(),
+      };
+    }
+    catch (error) {
+      if (request !== mine)
+        return;
+
+      outcome = (error as FetchError).statusCode === 404
+        ? { kind: "not-found" }
+        : { kind: "failure" };
+    }
+
+    clearTimeout(deadline);
+    request = null;
+    send(outcome);
   }
 
   function onVisibilityChange() {
-    if (!document.hidden)
-      poll();
+    send({
+      kind: document.hidden
+        ? "hidden"
+        : "visible",
+    });
+  }
+
+  function onOnline() {
+    send({ kind: "online" });
   }
 
   onMounted(() => {
-    scheduleNextPoll();
+    send({ kind: "mounted", hidden: document.hidden });
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", onOnline);
   });
 
   onUnmounted(() => {
     clearTimeout(timer);
+    clearTimeout(deadline);
+    request?.abort();
+    request = null;
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("online", onOnline);
   });
 
-  return { lastUpdated, failing, gone };
+  return {
+    snapshot,
+    connection: computed(() => state.value.connection),
+    lastGoodAt: computed(() => state.value.lastGoodAt),
+    backLiveAt: computed(() => state.value.backLiveAt),
+    retryNow: () => send({ kind: "retry-now" }),
+  };
 }

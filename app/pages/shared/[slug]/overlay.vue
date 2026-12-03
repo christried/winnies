@@ -47,13 +47,8 @@ const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges
 const isComplete = computed(() => isWinnieComplete(challenges.value));
 
 // Poll the same endpoint the initial load used.
-const { gone } = useSharedPoll<NonNullable<typeof shared.value>>(
-  slug,
-  (data) => {
-    shared.value = data;
-  },
-  isComplete,
-);
+const { connection } = useSharedPoll(slug, shared);
+const gone = computed(() => connection.value === "gone");
 
 const pages = computed(() => {
   const slides: (typeof challenges.value)[] = [];

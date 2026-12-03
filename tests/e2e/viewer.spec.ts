@@ -5,6 +5,8 @@ import { expect, test, visit } from "./fixtures";
 // What a Viewer sees through a Share Link, pinned as the built app does it today (ADR-0001: behaviour
 // stays). The Owner acts through the API with the Owner's session cookie (`ownerPage.request`); the
 // default `page` is a signed-out browser context, which is the Viewer.
+// Changed on purpose by #433 (#173): the poll runs every 5 s instead of 10 s, and it goes on while the Winnie is
+// Complete, so an un-win reaches the Viewer.
 
 const NAME = "Viewer test Winnie";
 // One Challenge with a counter, one with a Win Condition and no counter, one with neither.
@@ -14,13 +16,14 @@ const CHALLENGES = [
   { game: "No hits" },
 ];
 
-// Today's cadence: app/composables/use-shared-poll.ts:3 (POLL_INTERVAL_MS = 10000). A change made after the page
+// The cadence of #173: POLL_INTERVAL_MS in app/utils/shared-poll.ts, written out here so that a changed constant
+// there turns this spec red instead of moving with it. A change made after the page
 // mounted is picked up by the next poll, so at most one interval later; a poll already in flight when the change
 // lands can still read the old state, and then the next one follows one interval after it finished, so the worst
 // case is one interval plus that request plus the next one. 5 s cover the requests and the render on a loaded
 // machine, which adds well under a second to a request. Do not raise it without a run that shows a poll took
 // longer, and then derive the new figure. The ticket that moves the cadence updates the constant here.
-const POLL_INTERVAL_MS = 10_000;
+const POLL_INTERVAL_MS = 5_000;
 const POLL_WAIT_MS = POLL_INTERVAL_MS + 5_000;
 
 test("a Share Link opened signed out shows the same Winnie as the Owner's", async ({ page, ownerPage }) => {
@@ -67,12 +70,33 @@ test("the Shared View shows a change the Owner makes within the polling cadence,
   const afterChange = page.getByText(/^1 \/ 3 won\D+33%\s*$/);
   await expect(afterChange).toHaveCount(0);
 
-  // Wins "Speedrun", which has no counter. One of three leaves the Winnie not Complete, and polling stops once it is.
+  // Wins "Speedrun", which has no counter. One of three leaves the Winnie not Complete.
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
 
   await expect(afterChange).toBeVisible({ timeout: POLL_WAIT_MS });
   expect(navigations).toBe(0);
   await expect(page.getByRole("region", { name: "Winnie Complete" })).toHaveCount(0);
+});
+
+test("an un-win of a Complete Winnie reaches the Shared View without a reload", async ({ page, ownerPage }) => {
+  // Hydration, the setup calls, one poll while Complete, then up to POLL_WAIT_MS.
+  test.setTimeout(60_000);
+  const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
+  for (const id of winnie.challengeIds)
+    await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
+  await visit(page, `/shared/${winnie.shareSlug}`);
+  let navigations = 0;
+  page.on("framenavigated", () => navigations++);
+  await expect(page.getByText(/^3 \/ 3 won/)).toBeVisible();
+  await expect(page.getByText("Win-challenge complete")).toBeVisible();
+  // One poll has seen the Winnie Complete before the un-win, so the change below can only come from a poll after it.
+  await page.waitForResponse(response => response.url().endsWith(`/api/share/${winnie.shareSlug}`) && response.ok(), { timeout: POLL_WAIT_MS });
+
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "todo" });
+
+  await expect(page.getByText(/^2 \/ 3 won/)).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(page.getByText("Win-challenge complete")).toHaveCount(0);
+  expect(navigations).toBe(0);
 });
 
 test("a deleted Winnie's Share Link shows the gone state", async ({ page, ownerPage }) => {

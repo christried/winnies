@@ -39,19 +39,14 @@ useFavicon(() => ({
 }));
 
 // Poll the same endpoint the initial load used.
-const { lastUpdated, failing, gone } = useSharedPoll<NonNullable<typeof shared.value>>(
-  route.params.slug as string,
-  (data) => {
-    shared.value = data;
-  },
-  isComplete,
-);
+const { connection, lastGoodAt } = useSharedPoll(route.params.slug as string, shared);
+const gone = computed(() => connection.value === "gone");
 
 const freshness = computed(() => {
-  if (failing.value)
+  if (connection.value === "reconnecting")
     return "Reconnecting…";
 
-  const seconds = Math.floor((now.value - lastUpdated.value) / 1000);
+  const seconds = Math.floor((now.value - lastGoodAt.value) / 1000);
 
   if (seconds < 5)
     return "Updated just now";
