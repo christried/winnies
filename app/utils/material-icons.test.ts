@@ -50,9 +50,9 @@ describe("materialIconBody", () => {
 });
 
 describe("the shipped files", () => {
-  it("the glob finds 45 names in four cuts (a wrong path must not pass on nothing)", () => {
-    expect(entries).toHaveLength(180);
-    expect(MATERIAL_ICON_NAMES).toHaveLength(45);
+  it("the glob finds 46 names in four cuts (a wrong path must not pass on nothing)", () => {
+    expect(entries).toHaveLength(184);
+    expect(MATERIAL_ICON_NAMES).toHaveLength(46);
   });
 
   it("the list of names is the names in each cut's folder", () => {
