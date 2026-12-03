@@ -21,6 +21,8 @@ export interface MotionParameters {
   rate?: number;
   /** The first reading of the clock, in milliseconds since the epoch; `FAKE_START` by default. */
   start?: number;
+  /** Reduced motion plays the calm variants, as on the Overlay's surface (spec #432). */
+  reducedIsCalm?: boolean;
 }
 
 /** A clock source a story steers: it starts at `start`, runs at `rate`, and can be moved. */
@@ -95,7 +97,7 @@ function motionSurface(params: MotionParameters) {
         now: ref(source.now()),
       });
       // Before any await; the interval is the clock's, so a story at a high rate ticks at that rate.
-      provideWinniesMotion({ root, interval: clock.interval });
+      provideWinniesMotion({ root, interval: clock.interval, reducedIsCalm: params.reducedIsCalm });
       provide(SOURCE_KEY, source);
       // `prepare()` in @storybook/vue3 registers the inner story as the component `story`. Resolve it here, and never
       // call `story()` in a render function: that would rebuild the decorator chain on every render.

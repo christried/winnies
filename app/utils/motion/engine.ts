@@ -84,6 +84,9 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   const g = () => tk().C.gain;
   const dia = () => o.cfg().dialect;
   const calm = () => !!o.cfg().calm;
+  // A surface whose reduced motion takes the calm variants (`reducedIsCalm`): such a variant plays past the gate, with
+  // the handoff's own durations, since the reduce block of the token file has zeroed them all.
+  const calmReduced = () => !!o.cfg().reducedIsCalm && isReduced();
 
   m.T = tk;
   m.refresh = (el) => {
@@ -972,16 +975,21 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       fill: "backwards",
     });
   });
-  m.cardEnter = el => calm()
-    ? m.play("resp", el, [
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: tk().D.base })
-    : m.play("resp", el, [
-        { transform: "translateY(140%) rotate(4deg)" },
-        { transform: "translateY(-4%) rotate(-1deg)", offset: 0.7 },
-        { transform: "none" },
-      ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
+  m.cardEnter = el => calmReduced()
+    ? el?.animate([
+      { opacity: 0 },
+      { opacity: 1 },
+    ], { duration: defaults.D.base }) ?? null
+    : calm()
+      ? m.play("resp", el, [
+          { opacity: 0 },
+          { opacity: 1 },
+        ], { duration: tk().D.base })
+      : m.play("resp", el, [
+          { transform: "translateY(140%) rotate(4deg)" },
+          { transform: "translateY(-4%) rotate(-1deg)", offset: 0.7 },
+          { transform: "none" },
+        ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
   m.stampIn = (el) => {
     m.cue("overlay.won", "B05", tk().D.stamp * 0.55);
     if (calm()) {
