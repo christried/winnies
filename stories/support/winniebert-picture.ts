@@ -4,7 +4,7 @@
 import type { SurfaceClock } from "../../app/composables/use-surface-clock";
 import { defineComponent } from "vue";
 import { finish } from "./component-checks";
-import { isLoop, stillLoops } from "./motion-play";
+import { freezeLoops, isLoop } from "./motion-play";
 import { useMotionStory } from "./motion-surface";
 
 // The clock of the story that renders now, for the picture.
@@ -53,14 +53,14 @@ export async function stillForThePicture(canvasElement: HTMLElement) {
 }
 
 /**
- * Stops the clock so no beat is to come, and every loop in the canvas at its first frame with `stillLoops`, which keeps
- * it still when the shot's taller viewport brings it back into view (a cancelled loop would play again there). For a
- * frame taller than the viewport, with rows below the fold (#412, #416). The focus stays where it is: a picture of an
+ * Stops the clock so no beat is to come, and fixes every loop in the canvas at its first frame with `freezeLoops`, which
+ * leaves nothing to play when the shot's taller viewport brings it back into view (a cancelled loop would play again
+ * there, and a paused one is resumed). For a frame taller than the viewport, with rows below the fold (#412, #416). The focus stays where it is: a picture of an
  * open field takes this, then `repaint`; any other then `finish`.
  *
  * @param canvasElement the story's canvas
  */
 export function holdStill(canvasElement: HTMLElement) {
   storyClock?.stop();
-  stillLoops(canvasElement);
+  freezeLoops(canvasElement);
 }

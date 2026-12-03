@@ -190,6 +190,32 @@ export function stillLoops(root: Element): void {
 }
 
 /**
+ * Fixes every loop on an element and below it at its first frame for good, for the picture of a page taller than the
+ * viewport. `stillLoops` is not enough there: `v-loop`'s host paused the loops below the fold, and when the shot's
+ * taller viewport brings them into view it plays them again (at rate 0, so they stay at frame 0). A loop that plays again
+ * runs on the compositor, and its layer's anti-aliased edges came out a few pixels different from one image run to the
+ * next (#406: the Faces and zzz of the rows just under 900 px in frames 04, 06a, 06c and 08d). Here the first frame
+ * becomes the element's own style and the loop loses its effect, so nothing is left to play: the shot finds a still page.
+ *
+ * @param root the story's canvas
+ */
+export function freezeLoops(root: Element): void {
+  for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
+    a.pause();
+    a.currentTime = 0;
+    a.playbackRate = 0;
+    try {
+      a.commitStyles();
+    }
+    catch {
+      // An element that is not rendered (`v-show`) has no style to take: it stays paused at frame 0 instead.
+      continue;
+    }
+    a.effect = null;
+  }
+}
+
+/**
  * The loops running on an element and below it, or in the whole document: infinite, running now, and still running two
  * frames later. `v-loop`'s host pauses a loop when an observer reports its frame off-screen, and the report comes after a
  * frame, so a read taken in the frame the loop was made passes on a loop that is about to be paused (#355). The same
