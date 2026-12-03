@@ -1,7 +1,7 @@
 import * as a11yAnnotations from "@storybook/addon-a11y/preview";
 import { setProjectAnnotations } from "@storybook/vue3-vite";
-import { afterEach, expect } from "vitest";
-import { page } from "vitest/browser";
+import { afterEach, beforeEach, expect } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { frames } from "../stories/support/motion-play";
 import preview from "./preview";
 import { isShot, screenshotName } from "./visual-variants";
@@ -37,6 +37,17 @@ setProjectAnnotations([
     },
   },
 ]);
+
+// The runner's real mouse stays where the last story left it, and the browser applies its hover to whatever the next
+// story renders under it some frames later: whether a shot caught that was a race (a button drawn lifted in one variant
+// of six, #406). Every story starts with the pointer in the page's top left corner, on no control; a story that shows
+// a hover moves it itself.
+beforeEach(async () => {
+  await userEvent.hover(document.body, {
+    position: { x: 0, y: 0 },
+    force: true,
+  });
+});
 
 // After the story's render and its axe run (a violation fails the test before this point is reached).
 afterEach(async (ctx) => {
