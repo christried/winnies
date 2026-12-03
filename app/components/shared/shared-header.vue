@@ -31,7 +31,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <header class="relative z-20 box-border flex h-[76px] items-center gap-3.5 rounded-[38px] bg-surface pr-3 pl-[26px] shadow-raised">
+  <header class="relative z-20 box-border flex h-[76px] items-center gap-3.5 rounded-[38px] bg-surface pr-3 pl-[26px] shadow-raised max-sm:h-auto max-sm:min-h-[76px] max-sm:flex-wrap max-sm:gap-2.5 max-sm:py-3 max-sm:pl-5">
     <AppWordmark />
     <span
       v-if="viewOnly"

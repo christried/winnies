@@ -47,7 +47,7 @@ const TONES = {
 
 <template>
   <!-- SharedView.dc.html: 38px from the page's top, centred over the header's middle, above it. -->
-  <div class="pointer-events-none absolute inset-x-0 top-3.5 z-[55] flex justify-center">
+  <div class="pointer-events-none absolute inset-x-0 top-3.5 z-[55] flex justify-center max-sm:static">
     <div
       ref="pill"
       data-reconnect-banner

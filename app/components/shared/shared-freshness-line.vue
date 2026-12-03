@@ -87,8 +87,8 @@ watch(() => props.look.tone, (tone, before) => {
         </span>
       </span>
       <div class="flex min-w-0 flex-col gap-0.5">
-        <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap">{{ look.text }}</span>
-        <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted">{{ look.detail }}</span>
+        <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap max-sm:whitespace-normal">{{ look.text }}</span>
+        <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted max-sm:whitespace-normal">{{ look.detail }}</span>
       </div>
     </div>
   </div>

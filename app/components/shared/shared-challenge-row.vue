@@ -89,7 +89,7 @@ defineExpose({
       class="origin-bottom"
     >
       <div
-        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_132px_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5"
+        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_132px_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3 max-sm:pr-3.5"
         :class="SURFACE_CLASSES[look.state]"
       >
         <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. -->
@@ -114,7 +114,7 @@ defineExpose({
           :size="44"
         />
 
-        <div class="flex min-w-0 flex-col gap-px">
+        <div class="flex min-w-0 flex-col gap-px max-sm:basis-[calc(100%-56px)]">
           <div class="flex min-w-0 items-center gap-2">
             <span
               data-name
@@ -139,7 +139,7 @@ defineExpose({
           >{{ challenge.spec }}</span>
         </div>
 
-        <div class="flex justify-end">
+        <div class="flex justify-end max-sm:empty:hidden">
           <span
             v-if="hasCounter"
             data-counter
@@ -153,14 +153,14 @@ defineExpose({
           </span>
         </div>
 
-        <div data-words class="flex justify-start">
+        <div data-words class="flex justify-start max-sm:empty:hidden">
           <UiStatePill
             v-if="word"
             :variant="word"
           />
         </div>
 
-        <div class="flex justify-end">
+        <div class="flex justify-end max-sm:ms-auto">
           <UiTotalTimer
             variant="row"
             :timer="challenge"
