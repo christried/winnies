@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { textTags } from "#shared/utils/text-tags";
+
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
 // sits in its bottom-right corner.
@@ -8,10 +10,9 @@ const route = useRoute();
 const slug = route.params.slug as string;
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
+// Text tags (#469, #189): a title, no description and no image, and `noindex`.
+useTextTags(() => textTags({ page: "overlay" }));
 useHead({
-  meta: [
-    { name: "robots", content: "noindex, nofollow" },
-  ],
   htmlAttrs: {
     // Light only (#171, spec #257 § 4): OBS has no colour scheme, and the Overlay ignores the preference and the cookie.
     "data-theme": "light",
