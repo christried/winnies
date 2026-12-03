@@ -2,10 +2,8 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { computed, defineComponent, h, nextTick, ref } from "vue";
+import ChallengeOverflowMenu from "../../app/components/challenge/challenge-overflow-menu.vue";
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
-import UiIconButton from "../../app/components/ui/icon-button.vue";
-import UiMenuItem from "../../app/components/ui/menu-item.vue";
-import UiMenu from "../../app/components/ui/menu.vue";
 import { useRowTravel } from "../../app/composables/use-row-travel";
 import { playWon } from "../../app/utils/win-motion";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
@@ -19,8 +17,8 @@ import { page } from "../support/ui-kit";
 // neighbours, a pin lifts it to the Pinned Group and an unpin takes it back. The list is the app's: `ChallengeRow` in a
 // list that travels with `useRowTravel`, the Win toggle playing C01 (`playWon`) before the row moves, and a polite live
 // region as the Workspace's (`live-region.vue`) draws it. The story holds the Challenges in place of the store and the
-// server, and its menu holds only Pin and Unpin (the Challenge's menu reads the store). The place inside a Group is the
-// stored position, as the list sorts it.
+// server, and it takes only Pin and Unpin of the app's Challenge menu. The place inside a Group is the stored position,
+// as the list sorts it.
 //
 // The picture is the sample Winnie as it began, after every move has been undone.
 
@@ -99,20 +97,10 @@ const TravellingList = defineComponent({
       }
     }
 
-    const menu = (c: FixtureChallenge) => h(UiMenu, null, {
-      trigger: ({ trigger }: { trigger: Record<string, unknown> }) => h(UiIconButton, {
-        ...trigger,
-        icon: "more_vert",
-        label: `More options for ${c.game}`,
-        variant: "ghost",
-        size: "sm",
-      }),
-      default: () => h(UiMenuItem, {
-        icon: "push_pin",
-        onClick: () => update(c.id, { pinned: !c.pinned }),
-      }, () => c.pinned
-        ? "Unpin"
-        : "Pin"),
+    // The app's Challenge menu; the story takes only its Pin and Unpin.
+    const menu = (c: FixtureChallenge) => h(ChallengeOverflowMenu, {
+      challenge: c,
+      onPin: (pinned: boolean) => update(c.id, { pinned }),
     });
 
     return () => h("div", null, [
