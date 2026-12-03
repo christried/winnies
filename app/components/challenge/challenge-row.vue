@@ -188,7 +188,7 @@ defineExpose({
         <UiFace ref="face" :mood="mood" />
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
-          <div class="flex min-w-0 items-center gap-2">
+          <div class="flex min-w-0 items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1">
             <ChallengeClippedText
               :text="challenge.game"
               data-name
