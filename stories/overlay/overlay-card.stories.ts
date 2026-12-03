@@ -3,12 +3,10 @@ import type { OverlayFramePaging } from "../support/overlay-frame";
 import { expect, waitFor, within } from "storybook/test";
 import { ref } from "vue";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
-import { finish, parkPointer } from "../support/component-checks";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { restingCard } from "../support/overlay-checks";
+import { picture, restingCard } from "../support/overlay-checks";
 import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { holdStill } from "../support/winniebert-picture";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
@@ -26,16 +24,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * Leaves the frame as its picture should find it.
- * @param canvasElement the story's canvas
- */
-async function picture(canvasElement: HTMLElement) {
-  await parkPointer();
-  holdStill(canvasElement);
-  await finish(canvasElement);
-}
 
 /**
  * The checks of frame 18b, over any stand-in: the name, the Total, the pill and the five rows with their Faces and marks.

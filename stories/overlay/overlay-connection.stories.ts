@@ -2,12 +2,10 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import OverlayOfflineChip from "../../app/components/overlay/overlay-offline-chip.vue";
-import { finish, parkPointer } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { restingCard } from "../support/overlay-checks";
+import { picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
-import { holdStill } from "../support/winniebert-picture";
 
 // The Overlay's lost connection and its Gone (#451): the offline chip in the card's header while Reconnecting (B02, the
 // Overlay's only sign of it, never a banner), and frame 18h (`18h-gone-corner-light-card.jpg`), the Gone card in the
@@ -25,16 +23,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * Leaves the frame as its picture should find it.
- * @param canvasElement the story's canvas
- */
-async function picture(canvasElement: HTMLElement) {
-  await parkPointer();
-  holdStill(canvasElement);
-  await finish(canvasElement);
-}
 
 /** Whether the page is Reconnecting, which the chip story's play switches. */
 const reconnecting = ref(true);
