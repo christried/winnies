@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
-import { winnieState } from "#shared/utils/mood";
+import { winnieState } from "#shared/utils/winnie-state";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is

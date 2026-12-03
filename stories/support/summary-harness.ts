@@ -9,7 +9,8 @@ import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
 import { renameOutcome } from "../../app/utils/winnie-name";
-import { winniebertMood, winnieState } from "../../shared/utils/mood";
+import { winniebertMood } from "../../shared/utils/mood";
+import { winnieState } from "../../shared/utils/winnie-state";
 
 /** The server's answer to a rename: the name it keeps, or a throw with the message to show. */
 export type RenameAnswer = (name: string) => Promise<string>;

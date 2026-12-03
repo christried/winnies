@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { FaceMood, WinnieState } from "#shared/utils/mood";
+import type { FaceMood } from "#shared/utils/mood";
+import type { WinnieState } from "#shared/utils/winnie-state";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { GroupPlace } from "~/utils/reorder";

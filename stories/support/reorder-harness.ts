@@ -4,14 +4,14 @@
 // the events a mouse or a finger sends, dispatched where the list listens.
 
 import type { Component } from "vue";
-import type { WinnieState } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { FixtureChallenge } from "./run-fixtures";
 import type { RowDrag } from "./run-rows";
 import { within } from "storybook/test";
 import { defineComponent, h, nextTick, ref } from "vue";
 import ChallengeRows from "../../app/components/challenge/challenge-rows.vue";
-import { winnieState } from "../../shared/utils/mood";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
+import { winnieState } from "../../shared/utils/winnie-state";
 import { SAMPLE_WINNIE } from "./run-fixtures";
 import { challengeRow } from "./run-rows";
 

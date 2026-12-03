@@ -1,4 +1,4 @@
-import type { WinnieState } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { MaterialIconName } from "./material-icons";
 
 /** The nine states a pill can show, in the handoff's order (03-components.md `state-pill`). */

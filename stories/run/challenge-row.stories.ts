@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FaceMood, WinnieState } from "../../shared/utils/mood";
+import type { FaceMood } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";

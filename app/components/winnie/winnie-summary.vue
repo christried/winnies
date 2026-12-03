@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
-import type { WinniebertMood, WinnieState } from "#shared/utils/mood";
+import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
+import type { WinnieState } from "#shared/utils/winnie-state";
 import type UiWinniebert from "~/components/ui/winniebert.vue";
 import type { TimerState } from "~/utils/total-timer";
 import { DATE_FORMAT, DATE_LOCALE, MAX_WINNIE_NAME_LENGTH } from "#shared/constants";

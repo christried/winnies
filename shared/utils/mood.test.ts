@@ -1,7 +1,7 @@
 import type { MoodChallenge, MoodWinnie } from "./mood";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { faceMood, FATIGUE_THRESHOLDS, fatigueStage, winniebertMood, winnieState } from "./mood";
+import { faceMood, FATIGUE_THRESHOLDS, fatigueStage, winniebertMood } from "./mood";
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -120,53 +120,6 @@ function winnie(total: "running" | "paused" | "never", challenges: MoodChallenge
     challenges,
   };
 }
-
-describe("winnieState", () => {
-  it.each([
-    [
-      "Not started",
-      winnie("never", [
-        stopped(0),
-      ]),
-      "not-started",
-    ],
-    [
-      "Running",
-      winnie("running", [
-        stopped(0),
-      ]),
-      "running",
-    ],
-    [
-      "Paused",
-      winnie("paused", [
-        stopped(HOUR),
-      ]),
-      "paused",
-    ],
-    [
-      "Complete over Running",
-      winnie("running", [
-        stopped(HOUR, "won"),
-      ]),
-      "complete",
-    ],
-    [
-      "Complete over Paused",
-      winnie("paused", [
-        stopped(HOUR, "won"),
-      ]),
-      "complete",
-    ],
-    [
-      "Not started without Challenges",
-      winnie("never", []),
-      "not-started",
-    ],
-  ])("is %s", (_, subject, state) => {
-    expect(winnieState(subject)).toBe(state);
-  });
-});
 
 describe("winniebertMood", () => {
   it("is Ready when the Winnie is Not started", () => {

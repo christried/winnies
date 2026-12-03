@@ -4,7 +4,8 @@
 // trigger alone, as the stories drawn before #418 have it in their baselines (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
 import type { GroupPlace } from "../../app/utils/reorder";
-import type { FaceMood, WinnieState } from "../../shared/utils/mood";
+import type { FaceMood } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { FixtureChallenge } from "./run-fixtures";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
