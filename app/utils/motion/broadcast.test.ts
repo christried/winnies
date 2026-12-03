@@ -417,3 +417,37 @@ describe("pageFlipOut and pageFlipIn", () => {
     expect(h.log).toEqual([]);
   });
 });
+
+describe("cardEnter on a surface whose reduced motion takes the calm variants (the Overlay, spec #432)", () => {
+  it("fades the card in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
+    const h = motionHarness({
+      cfg: { reduced: true, reducedIsCalm: true },
+      tokens: { "--dur-base": "0ms" },
+    });
+    const e = h.el();
+    h.m.cardEnter(e);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        FADE_IN,
+        { duration: 240 },
+      ],
+    ]);
+  });
+
+  it("plays the bouncy entrance while motion is not reduced", () => {
+    const h = motionHarness({
+      cfg: { reducedIsCalm: true },
+    });
+    h.m.cardEnter(h.el());
+    expect(h.log[0]?.options).toEqual({ duration: 600 * 1.3, easing: EASE.bouncy });
+  });
+
+  it("creates nothing under reduced motion on any other surface", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    h.m.cardEnter(h.el());
+    expect(h.log).toEqual([]);
+  });
+});

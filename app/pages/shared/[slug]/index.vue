@@ -49,14 +49,18 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
 </script>
 
 <template>
-  <div v-if="error || gone" class="flex flex-col items-center gap-2 py-16">
-    <!-- Today's Gone, until its ticket (#443). -->
-    <p class="font-semibold">
-      This Winnie doesn't exist. Does it? Did it?
-    </p>
-    <p>
-      The link may have been deleted by its owner.
-    </p>
+  <div v-if="error || gone" class="relative flex flex-col gap-6">
+    <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
+    <SharedHeader
+      :theme-preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      :view-only="false"
+      @theme="setTheme"
+      @motion="setReduceMotion"
+    />
+    <SharedGone :url="shareUrl" />
   </div>
 
   <SharedView
