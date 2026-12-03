@@ -13,8 +13,12 @@ const props = withDefaults(defineProps<{
   label: string;
   /** No visible label row: the label is the input's `aria-label`. */
   hideLabel?: boolean;
-  /** `number` is a 110px Mochiy well, `inline` is the 50px well inside rows and edit cards. */
-  variant?: "default" | "number" | "inline";
+  /**
+   * `number` is a 110px Mochiy well, `inline` is the 50px well inside rows and edit cards. `bare` has no well: a text
+   * input inside another control's well (the Counter's count), in the font and colour around it, as wide as its text,
+   * with a 2px outline on focus.
+   */
+  variant?: "default" | "number" | "inline" | "bare";
   /** The native placeholder, which is also what the e2e tests find the field by. */
   placeholder?: string;
   /** The native limit, which stops typing. A field with a `counter` has none. */
@@ -57,6 +61,7 @@ const m = useWinniesMotion();
 const input = useTemplateRef<HTMLInputElement>("input");
 
 const isNumber = computed(() => props.variant === "number");
+const isBare = computed(() => props.variant === "bare");
 
 // What the user typed, kept while it still stands for the model: a number input holding `1.0` has the model `1`, and
 // writing "1" back would eat the zero the user is on the way to a `1.05` with.
@@ -107,6 +112,11 @@ const describedBy = computed(() => [
 ]
   .filter(Boolean)
   .join(" ") || undefined);
+
+// `bare` hugs its text, the placeholder when empty; `ch` is a digit's width, so a count is exactly as wide as its digits.
+const bareWidth = computed(() => isBare.value
+  ? `${Math.max(shown.value.length || (props.placeholder?.length ?? 0), 1)}ch`
+  : undefined);
 
 /**
  * What the caller styled the component with.
@@ -178,7 +188,7 @@ defineExpose({
 <template>
   <div
     class="min-w-0"
-    :class="isNumber && 'w-[110px]'"
+    :class="{ 'w-[110px]': isNumber, 'inline-block': isBare }"
     v-bind="rootBindings()"
   >
     <div v-if="!hideLabel" class="mb-1.5 flex items-baseline justify-between gap-3 px-2">
@@ -199,8 +209,11 @@ defineExpose({
       :maxlength="maxlength"
       :disabled="disabled"
       :readonly="readonly"
-      class="box-border block w-full min-w-0 appearance-none rounded-pill border-0 bg-surface-sunken text-text caret-focus shadow-well outline-none placeholder:text-text-muted focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]"
+      class="box-border block min-w-0 appearance-none border-0 caret-focus outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
+      :style="{ width: bareWidth }"
       :class="{
+        'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]': !isBare,
+        'h-auto rounded-[6px] bg-transparent p-0 text-center focus-visible:outline-[length:var(--border-thin)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid': isBare,
         'h-(--input-h) px-(--input-pad-x) text-base leading-none [font-weight:var(--font-weight-strong)]': variant === 'default',
         'h-(--input-h) [appearance:textfield] px-4 text-center [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none': variant === 'number',
         'h-(--btn-h) px-[18px] text-md leading-none [font-weight:var(--font-weight-strong)]': variant === 'inline',

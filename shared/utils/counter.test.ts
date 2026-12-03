@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWonByCounter, nextCount } from "./counter";
+import { countedChallenge, isWonByCounter, nextCount } from "./counter";
 
 describe("isWonByCounter", () => {
   it("never wins a challenge that has no counter", () => {
@@ -64,5 +64,61 @@ describe("nextCount", () => {
     const counterStatus = { count: 1, target: 3 };
     const delta = -1;
     expect(nextCount(counterStatus, delta)).toBe(0);
+  });
+});
+
+// What the row shows the moment a count is asked for, before the server answers: the server's rule for a set count.
+describe("countedChallenge", () => {
+  const open = {
+    count: 1,
+    target: 3,
+    status: "active" as const,
+    runningSince: null,
+  };
+
+  it("takes a count between 0 and the Target and keeps the status", () => {
+    expect(countedChallenge(open, 2)).toEqual({ count: 2, status: "active" });
+  });
+
+  it("wins the Challenge on the count that reaches the Target", () => {
+    expect(countedChallenge(open, 3)).toEqual({ count: 3, status: "won" });
+  });
+
+  it("clamps a count past the Target to the Target, which wins", () => {
+    expect(countedChallenge(open, 999)).toEqual({ count: 3, status: "won" });
+  });
+
+  it("clamps a count below 0 to 0", () => {
+    expect(countedChallenge(open, -3)).toEqual({ count: 0, status: "active" });
+  });
+
+  it("un-wins a Won Challenge whose count drops below the Target: not started while its timer stands", () => {
+    const won = {
+      count: 3,
+      target: 3,
+      status: "won" as const,
+      runningSince: null,
+    };
+    expect(countedChallenge(won, 2)).toEqual({ count: 2, status: "todo" });
+  });
+
+  it("un-wins a Won Challenge whose timer runs to active", () => {
+    const won = {
+      count: 3,
+      target: 3,
+      status: "won" as const,
+      runningSince: "2026-12-03T10:00:00.000Z",
+    };
+    expect(countedChallenge(won, 2)).toEqual({ count: 2, status: "active" });
+  });
+
+  it("leaves a Challenge without a Counter alone", () => {
+    const none = {
+      count: 0,
+      target: 0,
+      status: "todo" as const,
+      runningSince: null,
+    };
+    expect(countedChallenge(none, 5)).toEqual({ count: 0, status: "todo" });
   });
 });
