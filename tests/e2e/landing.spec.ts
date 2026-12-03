@@ -69,6 +69,15 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", /\/favicon\.svg$/);
 });
 
+test("the video frame is a poster slot with no video and no control until the clip comes in", async ({ page }) => {
+  await visit(page, "/");
+
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  await expect(frame).toBeVisible();
+  await expect(frame.getByRole("button")).toHaveCount(0);
+  await expect(page.locator("video")).toHaveCount(0);
+});
+
 test("no Twitch button and none of the banned words", async ({ page }) => {
   await visit(page, "/");
 
