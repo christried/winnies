@@ -118,8 +118,9 @@ test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", asy
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
   for (const challenge of CHALLENGES)
     await expect(page.getByText(challenge.game, { exact: true })).toBeVisible();
-  // The Counter has no spaces around the slash here, unlike the Shared View.
-  await expect(page.getByText("0/3")).toBeVisible();
+  // The corner card (#447): its won-count pill, and a Counter's well with the count and its Target.
+  await expect(page.getByText("0 / 3 won", { exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Collect stars" }).getByText("/ 3")).toBeVisible();
   // Not the Shared View, and not the gone state.
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByText("This Winnie doesn't exist (anymore).")).toHaveCount(0);

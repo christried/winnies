@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { elapsedSeconds, formatChallengeDuration, formatDuration, hasStarted } from "~~/shared/utils/timer";
-
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
-// layout having no background of its own.
+// layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
+// sits in its bottom-right corner.
 definePageMeta({ layout: "overlay" });
 
 // CONFIG (user can config this later, surely)
@@ -13,7 +12,9 @@ const FIREWORK_PARTICLE_COUNT = 25;
 
 const route = useRoute();
 const slug = route.params.slug as string;
-const { motionReduced } = usePreference();
+// Motion follows the device's setting only (spec #432): the Overlay has no control, and the Preference's Reduce motion
+// is not its viewer's choice to make on a stream.
+const { deviceReducesMotion } = usePreference();
 
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
@@ -24,6 +25,9 @@ useHead({
   htmlAttrs: {
     // Light only (#171, spec #257 § 4): OBS has no colour scheme, and the Overlay ignores the preference and the cookie.
     "data-theme": "light",
+    // Device only (spec #432): the Preference's attribute, which the preference plugin writes on every page, is dropped
+    // here, so CSS and the engine read the media query alone.
+    "data-motion": null,
   },
   bodyAttrs: {
     // A transparent page for OBS (spec #257 § 4): bg-none clears the backdrop's gradients, bg-transparent the
@@ -40,7 +44,6 @@ watch(shared, (value) => {
     clock.sync(new Date(value.serverNow).getTime());
 }, { immediate: true });
 
-const { now } = useSurfaceClock();
 useRefreshOnReturn();
 
 const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
@@ -77,30 +80,12 @@ onMounted(() => {
 
 onUnmounted(() => clearInterval(slideRotation));
 
-// What each row of the current slide displays.
-const challengeRows = computed(() => (pages.value[pageIndex.value] ?? pages.value[0] ?? []).map((challenge) => {
-  const running = challenge.runningSince !== null;
-  const seconds = elapsedSeconds(challenge, now.value);
+// The rows of the page on show.
+const challengeRows = computed(() => pages.value[pageIndex.value] ?? pages.value[0] ?? []);
 
-  return {
-    ...challenge,
-    running,
-    won: challenge.status === "won",
-    time: formatChallengeDuration(seconds, hasStarted(challenge)),
-  };
-}));
-
-const totalSeconds = computed(() => {
-  const winnie = shared.value?.winnie;
-
-  if (!winnie)
-    return 0;
-
-  return elapsedSeconds(
-    { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
-    now.value,
-  );
-});
+// Loading (18a): only when the page has no data in the browser, and only after 200 ms. The server renders it with its
+// data, so a first load never shows it.
+const loading = useDelayed(computed(() => !shared.value && !error.value));
 
 const totalIsRunning = computed(() => shared.value?.winnie.totalRunningSince != null);
 
@@ -122,7 +107,7 @@ const fireworkCanvas = useTemplateRef<HTMLCanvasElement>("fireworkCanvas");
  * Fireworks go brrr
  */
 async function startFireworks() {
-  if (fireworks || motionReduced.value)
+  if (fireworks || deviceReducesMotion.value)
     return;
 
   // The canvas only exists once the panel has rendered.
@@ -193,71 +178,26 @@ onUnmounted(stopFireworks);
   >
     This Winnie doesn't exist (anymore).
     <br>
-    ¯\_(ツ)_/¯
+    ¯_(ツ)_/¯
   </div>
 
   <div
-    v-else-if="shared"
-    class="relative z-0 w-90 overflow-hidden rounded-lg pb-2"
+    v-else-if="shared || loading"
+    class="fixed inset-0"
   >
-    <!-- used to only render canvas confetti here and not on the empty rest of the page -->
-    <canvas
-      ref="fireworkCanvas"
-      class="pointer-events-none absolute inset-0 -z-10 size-full"
-    />
-
-    <div class="border-b p-2 text-center">
-      <p class="text-xl font-bold opacity-90">
-        {{ shared.winnie.name }}
-      </p>
-
-      <p class="font-mono text-2xl font-bold">
-        {{ formatDuration(totalSeconds) }}
-      </p>
-    </div>
-
-    <ul class="flex flex-col gap-2 p-3">
-      <li
-        v-for="row in challengeRows"
-        :key="row.id"
-        class="flex items-center gap-2 leading-snug"
-      >
-        <span class="flex w-5 items-center justify-center">
-          <StatusDot v-if="row.running" status="running" />
-          <UiTablerIcon
-            v-if="row.won"
-            name="trophy"
-          />
-        </span>
-
-        <span class="flex-1 font-medium wrap-break-word">
-          {{ row.game }}
-        </span>
-
-        <span
-          v-if="row.target > 0"
-          class="font-mono tabular-nums"
-          :class="!row.won && 'opacity-90'"
-        >
-          {{ row.count }}/{{ row.target }}
-        </span>
-
-        <span class="font-mono tabular-nums">
-          {{ row.time }}
-        </span>
-      </li>
-    </ul>
-
-    <div
-      v-if="pages.length > 1"
-      class="flex justify-center gap-2"
+    <OverlayCard
+      :winnie="shared?.winnie ?? null"
+      :rows="challengeRows"
+      :pages="pages.length"
+      :page="pageIndex"
     >
-      <span
-        v-for="page in pages.length"
-        :key="page"
-        class="size-2.5 rounded-full transition-colors"
-        :class="page - 1 === pageIndex ? 'bg-current' : 'bg-current/40'"
-      />
-    </div>
+      <!-- Today's fireworks over the card, until the Complete moment replaces them (#450). -->
+      <template #over>
+        <canvas
+          ref="fireworkCanvas"
+          class="pointer-events-none absolute inset-0 size-full"
+        />
+      </template>
+    </OverlayCard>
   </div>
 </template>

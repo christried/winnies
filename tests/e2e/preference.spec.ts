@@ -92,8 +92,8 @@ test("a Preference saved in a browser that holds a cached session is what its ne
 
 test.describe("the Complete celebration", () => {
   // On the Workspace the celebration is the engine's Complete burst (C02, #425), seen by its rain in the particle
-  // layer. On the Overlay it is still canvas confetti until R4: to draw, it takes a canvas's context, which nothing
-  // else there does.
+  // layer. On the Overlay it is still canvas confetti until #450: to draw, it takes a canvas's context, which nothing
+  // else there does. The Overlay follows the device's setting only, never the Preference (spec #432, #447).
   async function countCanvasDraws(page: Page) {
     await page.addInitScript(() => {
       const state = window as unknown as { __canvasDraws: number };
@@ -146,7 +146,7 @@ test.describe("the Complete celebration", () => {
       await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
     });
 
-    test("plays on neither with Reduce motion on in the Preference", async ({ ownerPage }) => {
+    test("plays on the Overlay and not on the Workspace with Reduce motion on in the Preference", async ({ ownerPage }) => {
       await saveToAccount(ownerPage, { reduceMotion: true });
 
       const { winnie, rain } = await completeOnWorkspace(ownerPage);
@@ -154,12 +154,10 @@ test.describe("the Complete celebration", () => {
       expect(await rain()).toBe(0);
 
       await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
-      await expect(ownerPage.getByText("Celebration test Winnie")).toBeVisible();
-      await ownerPage.waitForTimeout(QUIET_MS);
-      expect(await canvasDraws(ownerPage)).toBe(0);
+      await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
     });
 
-    test("does not play on the Overlay of a signed-out browser whose cookie says Reduce motion", async ({ page, context, ownerPage, baseURL }) => {
+    test("plays on the Overlay of a signed-out browser whose cookie says Reduce motion", async ({ page, context, ownerPage, baseURL }) => {
       const { winnie } = await completeOnWorkspace(ownerPage);
       await context.addCookies([
         { name: MOTION_COOKIE, value: "true", url: baseURL! },
@@ -167,9 +165,7 @@ test.describe("the Complete celebration", () => {
       await countCanvasDraws(page);
 
       await visit(page, `/shared/${winnie.shareSlug}/overlay`);
-      await expect(page.getByText("Celebration test Winnie")).toBeVisible();
-      await page.waitForTimeout(QUIET_MS);
-      expect(await canvasDraws(page)).toBe(0);
+      await expect.poll(() => canvasDraws(page)).toBeGreaterThan(0);
     });
   });
 

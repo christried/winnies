@@ -142,8 +142,9 @@ test("a Streamer's row timer ticks on the Overlay", async ({ page, ownerPage }) 
   await startTimer(ownerPage, winnie.challengeIds[0]!);
   await visit(page, `/shared/${winnie.shareSlug}/overlay`);
 
-  const time = page.getByRole("listitem").getByText(TIME_TEXT);
-  await expect(time).toBeVisible();
+  // The corner card's row timer (#447) draws its time in fixed slots, beside a spoken value for screen readers.
+  const time = page.getByRole("listitem").getByRole("timer", { name: "Challenge Timer, Speedrun" }).locator("[data-digits]");
+  await expect(time).toHaveText(TIME_TEXT);
   const first = await time.textContent();
   await expect(time).not.toHaveText(first ?? "", { timeout: 10_000 });
 });
