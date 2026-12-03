@@ -45,6 +45,7 @@ export const MATERIAL_ICON_NAMES = [
   "more_horiz",
   "more_vert",
   "open_in_new",
+  "pan_tool",
   "pause",
   "person",
   "play_arrow",
