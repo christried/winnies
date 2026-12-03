@@ -161,3 +161,26 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
     firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
   };
 }
+
+// By the later snapshot of a pair, with the earlier one it was held against. A poll's answer is a new object, so what is
+// held is never stale, and it goes when its snapshot does.
+const compared = new WeakMap<Snapshot, { before: Snapshot; comparison: SnapshotComparison }>();
+
+/**
+ * `compareSnapshots` for readers that ask about the same pair: the Shared View's rows, its live region and its Back
+ * live banner get one comparison per snapshot between them. The pair is known by its two objects, which nobody changes
+ * in place.
+ *
+ * @param before the earlier of the two
+ * @param after the later of the two, the one on show now
+ * @returns what changed; the same object for the same pair
+ */
+export function snapshotComparison(before: Snapshot, after: Snapshot): SnapshotComparison {
+  const held = compared.get(after);
+  if (held?.before === before)
+    return held.comparison;
+
+  const comparison = compareSnapshots(before, after);
+  compared.set(after, { before, comparison });
+  return comparison;
+}

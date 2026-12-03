@@ -4,7 +4,7 @@ import type { SharedWinnie } from "~/utils/shared-view";
 import { rowHighlights } from "~/utils/change-highlight";
 import { connectionSentence } from "~/utils/live-sentences";
 import { BACK_LIVE_HOLD_MS } from "~/utils/reconnect-banner";
-import { compareSnapshots } from "~/utils/snapshot-comparison";
+import { snapshotComparison } from "~/utils/snapshot-comparison";
 
 /** What the page hands the banner's moment. */
 export interface ReconnectBannerInput {
@@ -54,7 +54,7 @@ export function useReconnectBanner(o: ReconnectBannerInput) {
   watch([o.winnie, o.backLiveAt], ([winnie, at], [, atBefore]) => {
     if (at !== null && at !== atBefore) {
       const before = shown.value;
-      missed.value = !!before && !!winnie && rowHighlights(compareSnapshots(before, winnie)).length > 0;
+      missed.value = !!before && !!winnie && rowHighlights(snapshotComparison(before, winnie)).length > 0;
       phase.value = "back-live";
       if (!before)
         shown.value = winnie;

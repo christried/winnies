@@ -2,7 +2,7 @@ import type { PollSnapshots } from "./shared-poll";
 import type { Snapshot, SnapshotChallenge } from "./snapshot-comparison";
 import { describe, expect, it } from "vitest";
 import { snapshotsAfter } from "./shared-poll";
-import { compareSnapshots } from "./snapshot-comparison";
+import { compareSnapshots, snapshotComparison } from "./snapshot-comparison";
 
 const RUNNING = "2026-03-01T12:00:00.000Z";
 const COMPLETED = "2026-03-01T13:00:00.000Z";
@@ -452,5 +452,39 @@ describe("compareSnapshots", () => {
     };
 
     expect(compareSnapshots(before, after)).toEqual(NOTHING);
+  });
+});
+
+// The Shared View's rows, its live region and its Back live banner each ask about the same two snapshots.
+describe("snapshotComparison", () => {
+  const before = snapshot([
+    challenge("a", 0),
+  ]);
+  const after = snapshot([
+    challenge("a", 0, { count: 1 }),
+  ]);
+
+  it("answers as compareSnapshots does", () => {
+    expect(snapshotComparison(before, after)).toEqual(compareSnapshots(before, after));
+  });
+
+  it("compares a pair of snapshots once, however many ask", () => {
+    expect(snapshotComparison(before, after)).toBe(snapshotComparison(before, after));
+  });
+
+  it("compares again when either snapshot is another one", () => {
+    const later = snapshot([
+      challenge("a", 0, { count: 2 }),
+    ]);
+
+    expect(snapshotComparison(before, later).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 0, to: 2 },
+    });
+    expect(snapshotComparison(after, later).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 1, to: 2 },
+    });
+    expect(snapshotComparison(before, after).challenges[0]).toMatchObject({
+      chip: { kind: "count", from: 0, to: 1 },
+    });
   });
 });

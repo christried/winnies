@@ -5,7 +5,7 @@ import type { SharedWinnie } from "../utils/shared-view";
 import { nextTick, ref, watch } from "vue";
 import { rowHighlights } from "../utils/change-highlight";
 import { groupMoves, travelRows } from "../utils/row-travel";
-import { compareSnapshots } from "../utils/snapshot-comparison";
+import { snapshotComparison } from "../utils/snapshot-comparison";
 import { useWinniesMotion } from "./use-winnies-motion";
 
 /** A row's highlight as the list shows it. */
@@ -82,7 +82,7 @@ export function useSharedChanges(o: SharedChangesList) {
     if (!before || !root || after === before)
       return;
 
-    const comparison = compareSnapshots(before, after);
+    const comparison = snapshotComparison(before, after);
     const prev = m.capture(rowEls());
     const moves = groupMoves(before.challenges, after.challenges);
     const rows = rowHighlights(comparison);

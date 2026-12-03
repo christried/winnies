@@ -7,7 +7,7 @@ import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.v
 import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedSentence } from "~/utils/live-sentences";
 import { reconnectBanner } from "~/utils/reconnect-banner";
-import { compareSnapshots } from "~/utils/snapshot-comparison";
+import { snapshotComparison } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
 
@@ -82,7 +82,8 @@ watch(shown, (after, before) => {
   if (!before || !after || before === after)
     return;
 
-  const comparison = compareSnapshots(before, after);
+  // The pair the rows' highlight and Back live's banner compared: one comparison between them (`snapshotComparison`).
+  const comparison = snapshotComparison(before, after);
   const games = new Map(after.challenges.map(c => [c.id, c.game]));
   const sentence = sharedSentence({
     from: winnieState(before),
