@@ -3,10 +3,10 @@ import type { FaceMood, WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import { finish } from "../support/component-checks";
-import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
+import { finish, parkPointer, settled } from "../support/component-checks";
+import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { challenge, SAMPLE_CHALLENGES } from "../support/run-fixtures";
+import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
@@ -246,6 +246,125 @@ export const Complete: Story = {
     }
     stillLoops(canvasElement);
     await pointerOnHeading(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 12's rows (#427): a Challenge with a Counter, twice, with a short game and Win Condition and with 80 characters
+// each. The long one keeps the short one's height and columns, its texts are cut, and only a cut text has a tooltip.
+const MARIO = sample("Super Mario 64");
+const MARIO_LONG: FixtureChallenge = {
+  ...MARIO,
+  id: "20000000-0000-4000-8000-000000000020",
+  game: LONG_GAME,
+  spec: LONG_SPEC,
+};
+const LONG_PAIR = [MARIO, MARIO_LONG];
+
+/** The popovers of the tooltips that are open now. */
+function openTooltips() {
+  return [
+    ...document.querySelectorAll<HTMLElement>("[role=\"tooltip\"]"),
+  ].filter(tip => tip.matches(":popover-open"));
+}
+
+/** Every control and the Challenge Timer of a row, in the grid's order, with where each sits. */
+function placed(row: HTMLElement) {
+  return [
+    ...row.querySelectorAll<HTMLElement>("button, [role=switch], [role=timer], input"),
+  ].map((el) => {
+    const { left, width, height, top } = el.getBoundingClientRect();
+    return [
+      left,
+      width,
+      height,
+      top - row.getBoundingClientRect().top,
+    ];
+  });
+}
+
+export const LongContent: Story = {
+  render: rows("Challenge rows with long content", LONG_PAIR, "running"),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(LONG_PAIR.length));
+    const [short, long] = canvas.getAllByRole("listitem") as [HTMLElement, HTMLElement];
+    const lineOf = (row: HTMLElement, selector: string) => row.querySelector<HTMLElement>(selector)!;
+    const isCut = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+
+    await step("an 80-character row keeps its height and its columns", () => {
+      expect(LONG_GAME).toHaveLength(80);
+      expect(LONG_SPEC).toHaveLength(80);
+      expect(long.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
+      expect(placed(long)).toEqual(placed(short));
+      // The Counter and the Challenge Timer read in full, whatever the text beside them.
+      expect(within(long).getByRole("timer", { name: `Challenge Timer, ${LONG_GAME}` })).toBeVisible();
+      expect(within(long).getByRole("button", { name: `Increase ${LONG_GAME}` })).toBeVisible();
+    });
+
+    await step("each text is on one line and cut; the text that fits is not", async () => {
+      for (const el of [
+        lineOf(long, "[data-name]"),
+        lineOf(long, "[data-spec]"),
+      ]) {
+        await waitFor(() => expect(isCut(el)).toBe(true));
+        expect(el.getBoundingClientRect().height).toBeLessThan(Number.parseFloat(getComputedStyle(el).lineHeight) * 1.5);
+        expect(getComputedStyle(el).textOverflow).toBe("ellipsis");
+      }
+      expect(isCut(lineOf(short, "[data-name]"))).toBe(false);
+      expect(isCut(lineOf(short, "[data-spec]"))).toBe(false);
+    });
+
+    // Under Broadcast no tooltip ever shows (the Overlay has none); the Workspace's dialect is none.
+    await withDialect(null, async () => {
+      await step("a text that fits has no tooltip and no Tab stop", async () => {
+        const game = lineOf(short, "[data-name]");
+        expect(game).not.toHaveAttribute("tabindex");
+        await userEvent.hover(game);
+        await new Promise(resolve => setTimeout(resolve, 700));
+        expect(openTooltips()).toHaveLength(0);
+        await userEvent.unhover(game);
+        game.focus();
+        await settled();
+        expect(openTooltips()).toHaveLength(0);
+        game.blur();
+      });
+
+      await step("a cut text shows itself whole in a tooltip on hover, and hides it when the mouse leaves", async () => {
+        for (const [selector, text] of [
+          ["[data-name]", LONG_GAME],
+          ["[data-spec]", LONG_SPEC],
+        ] as const) {
+          const line = lineOf(long, selector);
+          await userEvent.hover(line);
+          await waitFor(() => expect(openTooltips()).toHaveLength(1));
+          expect(openTooltips()[0]).toHaveTextContent(text);
+          await userEvent.unhover(line);
+          await waitFor(() => expect(openTooltips()).toHaveLength(0));
+        }
+      });
+
+      await step("and on the keyboard's focus, which a Tab reaches", async () => {
+        // From the row above, whose last control is its menu.
+        within(short).getByRole("button", { name: `More options for ${MARIO.game}` }).focus();
+        await userEvent.tab();
+        // The row's grip is a Tab stop (#421), and comes before the game.
+        expect(within(long).getByRole("button", { name: `Drag to reorder, ${LONG_GAME}` })).toHaveFocus();
+        await userEvent.tab();
+        expect(lineOf(long, "[data-name]")).toHaveFocus();
+        await waitFor(() => expect(openTooltips()).toHaveLength(1));
+        expect(openTooltips()[0]).toHaveTextContent(LONG_GAME);
+        await userEvent.tab();
+        expect(lineOf(long, "[data-spec]")).toHaveFocus();
+        await waitFor(() => expect(openTooltips()).toHaveLength(1));
+        expect(openTooltips()[0]).toHaveTextContent(LONG_SPEC);
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(openTooltips()).toHaveLength(0));
+      });
+    });
+
+    stillLoops(canvasElement);
+    await parkPointer();
     await finish(canvasElement);
   },
 };

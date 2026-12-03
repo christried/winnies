@@ -16,6 +16,10 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape and the
 // pin glyph. The words are read after the game. Every control carries the game in its accessible name (#326).
 //
+// Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
+// (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
+// the Counter and the Challenge Timer are `auto` and 112px and neither shrinks: only the text's `minmax(0, 1fr)` does.
+//
 // Three slots carry what has a ticket of its own and reads the store: `counter` (#417), `menu` (#418) and `editor`
 // (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles included, and draws
 // the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
@@ -167,11 +171,12 @@ defineExpose({
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
           <div class="flex min-w-0 items-center gap-2">
-            <span
+            <ChallengeClippedText
+              :text="challenge.game"
               data-name
-              class="block min-w-0 cursor-text truncate font-display text-[19px]/[1.45]"
+              class="cursor-text font-display text-[19px]/[1.45]"
               @click="emit('edit')"
-            >{{ challenge.game }}</span>
+            />
             <UiIcon
               v-if="look.pinGlyph"
               data-pin
@@ -186,10 +191,12 @@ defineExpose({
               class="sr-only"
             >{{ look.words.join(", ") }}</span>
           </div>
-          <span
+          <ChallengeClippedText
             v-if="challenge.spec"
-            class="truncate font-body text-[14px]/[1.3] font-[500] text-text-muted"
-          >{{ challenge.spec }}</span>
+            :text="challenge.spec"
+            data-spec
+            class="font-body text-[14px]/[1.3] font-[500] text-text-muted"
+          />
         </div>
 
         <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
