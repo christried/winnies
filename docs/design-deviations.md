@@ -93,3 +93,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Every animation is a recipe of the engine, so Reduce motion and the Responsive tier switch it off in one place (ADR-0003, `CODING_STANDARDS.md` § Motion). The Group rule, the cut messages and the grip's showing are #181's and #326's decisions, as spec #406 and #421 state them.
 
 **What the handoff needs to take it in.** `over` in `reference/motion/winnies-motion.js` and R20 in `04-motion-and-sound.md` naming it; R22's trigger as a failed save only, with its toast, and the two Group messages gone from `03-components.md` and `06-copy.md`; frame 07 with the grip on the held row only. Then this entry goes.
+
+## 2026-12-03 · #422 · A press elsewhere puts a row picked up with the keyboard back
+
+**What changed.** A row picked up with the keyboard (`app/composables/use-reorder.ts`) goes back where it started when the focus leaves its grip by anything but Tab, such as a press elsewhere on the page, with Escape's sentence "Reorder cancelled. {game} is back at position {p}." and nothing saved. The prototype's grip ignores a blur (WorkspaceP6.dc.html `onGripBlur`), so its row stays picked up. Tab drops the row and saves it, as the prototype's `gripKey` does. At a Group's edge the row shakes and the edge is announced, as the prototype's `kMove` does, where #422 says the edge is only announced. This is a component change, not a token block.
+
+**Why.** A row left picked up while the focus is elsewhere would take the next Space or arrow on its grip as a move nobody meant; a press elsewhere is a change of mind, as Escape is, so it saves nothing (review of spec #406). The shake is the kit's sign for a step that cannot happen, as at a Counter's ends (#417).
+
+**What the handoff needs to take it in.** The keyboard reorder in `07-accessibility.md` and WorkspaceP6.dc.html with focus leaving the grip, other than by Tab, as a cancel. Then this entry goes.

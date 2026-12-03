@@ -109,7 +109,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /**
- * The focus leaving a grip drops a row picked up with the keyboard.
+ * The focus leaving a grip, not by Tab, puts a row picked up with the keyboard back where it started.
  * @param event the focus going away
  */
 function onFocusout(event: FocusEvent) {

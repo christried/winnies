@@ -198,6 +198,20 @@ export const Reorders: Story = {
       await settled();
     });
 
+    await step("a press elsewhere puts the row back where it started, and saves nothing", async () => {
+      grip.focus();
+      await userEvent.keyboard(" ");
+      await userEvent.keyboard("{ArrowUp}");
+      await expectSaid(args, "Cuphead, position 3 of 4.");
+      await userEvent.click(canvas.getAllByRole("heading")[0]!);
+      await expectSaid(args, "Reorder cancelled. Cuphead is back at position 4.");
+      expect(gamesIn(canvasElement)).toEqual(order);
+      expect(grip).toHaveAttribute("aria-pressed", "false");
+      expect(grip).not.toHaveFocus();
+      expect(save).toHaveBeenCalledTimes(2);
+      await settled();
+    });
+
     await step("a Group of one keeps its grip, and both its edges are said", async () => {
       gripOf(canvasElement, "Elden Ring").focus();
       await userEvent.keyboard(" ");
