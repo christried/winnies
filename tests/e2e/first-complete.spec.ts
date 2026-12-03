@@ -128,3 +128,16 @@ test("Run it again selects a copy that is Not started, and its sticky toast copi
   await expect(ownerPage.getByRole("status").filter({ hasText: "Copied. Paste it into your OBS Browser Source." })).toBeVisible();
   expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${copy.shareSlug}/overlay`);
 });
+
+test("a blocked clipboard on Share the win says it could not copy, and claims no selection", async ({ ownerPage }) => {
+  await seedCompleteWinnie(ownerPage, "Blocked win");
+  await ownerPage.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(ownerPage, "/");
+
+  await ownerPage.getByRole("button", { name: "Share the win" }).click();
+
+  // The area has no address field to select, unlike the Share menu.
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again, or don’t, whatever." })).toBeVisible();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "selected" })).toHaveCount(0);
+  await expect(ownerPage.getByRole("status").filter({ hasText: "Shared View link copied." })).toHaveCount(0);
+});

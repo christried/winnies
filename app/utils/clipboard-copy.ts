@@ -24,6 +24,13 @@ export function clipboardBlockedMessage(platform: string): string {
   return `Couldn’t copy, the link is selected, press ${copyShortcut(platform)} yourself or don’t, whatever.`;
 }
 
+/**
+ * The sticky error toast of a copy the clipboard refused where no address field shows the link, so nothing is selected:
+ * the Complete area's "Share the win" and its toast's "Copy Overlay link" (#424). A8's sentence without its untrue
+ * part; the button stays, so trying again is the way left.
+ */
+export const COPY_REFUSED_MESSAGE = "Couldn’t copy the link. Try again, or don’t, whatever.";
+
 /** `navigator.userAgentData`, which Chromium has and the DOM types do not. */
 interface UserAgentData {
   /** e.g. "macOS", "Windows". */

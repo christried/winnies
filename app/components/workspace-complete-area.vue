@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
-import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy";
+import { COPY_REFUSED_MESSAGE } from "~/utils/clipboard-copy";
 import {
   COPY_OVERLAY_LABEL,
   OVERLAY_COPIED_MESSAGE,
@@ -27,7 +27,8 @@ const totalSeconds = computed(() => currentWinnie.value
   : 0);
 
 /**
- * Puts an address on the clipboard. A blocked clipboard says so in the sticky error toast the Share menu shows.
+ * Puts an address on the clipboard. A blocked clipboard says so in a sticky error toast; the area shows no address to
+ * select, so it is not the Share menu's sentence.
  * @param url the address
  * @returns whether it was copied
  */
@@ -39,7 +40,7 @@ async function copy(url: string): Promise<boolean> {
     return true;
   }
   catch {
-    useToast().error(clipboardBlockedMessage(browserPlatform()));
+    useToast().error(COPY_REFUSED_MESSAGE);
     return false;
   }
 }
