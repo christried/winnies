@@ -122,7 +122,7 @@ test.describe("the Complete celebration", () => {
     await countCanvasDraws(ownerPage);
     await visit(ownerPage, "/");
     await ownerPage.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
-    await expect(ownerPage.getByText(/Win-challenge complete/)).toBeVisible();
+    await expect(ownerPage.getByRole("region", { name: "Winnie Complete" })).toBeVisible();
     return winnie;
   }
 

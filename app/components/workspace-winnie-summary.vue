@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
-import { winnieTimerSentence } from "~/utils/live-sentences";
+import { winnieStateSentence } from "~/utils/live-sentences";
 import { renameOutcome } from "~/utils/winnie-name";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename's request and Start or Pause
-// Winnie out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts or
-// pauses, whatever started or paused it (the summary's button, a Challenge's play, another device's change).
+// Winnie out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
+// pauses or becomes Complete, whatever caused it (the summary's button, a Challenge's play or Won, another device's
+// change).
 
 const winnieStore = useWinnieStore();
 const { currentWinnie, wonCount, totalCount, runningCount, renaming } = storeToRefs(winnieStore);
@@ -78,7 +79,7 @@ watch(() => [currentWinnie.value?.id, wonCount.value] as const, ([id, won], [pre
 watch(() => [currentWinnie.value?.id, state.value] as const, ([id, next], [prevId, prev]) => {
   if (id !== prevId)
     return;
-  const sentence = winnieTimerSentence(prev, next);
+  const sentence = winnieStateSentence(prev, next);
   if (sentence)
     announce(sentence);
 });

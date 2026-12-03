@@ -178,12 +178,13 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   });
   await visit(ownerPage, "/");
 
-  const banner = ownerPage.getByText(/Win-challenge complete/);
+  const area = ownerPage.getByRole("region", { name: "Winnie Complete" });
+  const addRow = ownerPage.getByRole("form", { name: "Add Challenge" });
   const bossRush = rowOf(ownerPage, "Boss Rush");
   const count = bossRush.getByRole("textbox", { name: "Boss Rush count" });
   const increase = bossRush.getByRole("button", { name: "Increase Boss Rush" });
 
-  await expect(banner).toHaveCount(0);
+  await expect(area).toHaveCount(0);
   await expect(ownerPage.getByText(/0 \/ 2 won/)).toBeVisible();
 
   await increase.click();
@@ -207,14 +208,18 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // Anchored: the live region also says "1 / 2 won." after the Won it announces.
   await expect(ownerPage.getByText(/^1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
-  await expect(banner).toHaveCount(0);
+  await expect(area).toHaveCount(0);
 
   const speedrun = rowOf(ownerPage, "Speedrun");
   await speedrun.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   // Not optimistic: the label only changes once the server has saved the win.
   await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
 
-  await expect(banner).toBeVisible();
+  // The Complete area (#424) takes the add row's place, and the live region says Complete instead of the last Won.
+  await expect(area).toContainText("Every Challenge Won!");
+  await expect(area).toContainText(/2 Challenges Won in \d\d:\d\d on the Total Timer\. Share it, or run it again\./);
+  await expect(addRow).toHaveCount(0);
+  await expect(ownerPage.locator("[data-live-region]")).toHaveText("Complete. Every Challenge Won!");
   await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
   await expect(speedrun.getByRole("button", { name: "Won, Speedrun" })).toBeDisabled();
   // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
@@ -223,8 +228,14 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
 
   // Complete is on the server, not only on this page.
   await visit(ownerPage, "/");
-  await expect(banner).toBeVisible();
+  await expect(area).toContainText("2 Challenges Won in");
+  await expect(addRow).toHaveCount(0);
   await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
+
+  // An un-win brings the add row back.
+  await speedrun.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
+  await expect(area).toHaveCount(0);
+  await expect(addRow).toBeVisible();
 });
 
 test("types a count past the Target, which wins, and takes one away, which un-wins", async ({ ownerPage }) => {

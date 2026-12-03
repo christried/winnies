@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useWinnieStore } from "~/stores/winnies";
+import { shareLinks } from "~/utils/share-links";
 
 // The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
 // `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
@@ -25,7 +26,7 @@ const signingIn = ref(false);
 const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
 const shareUrl = computed(() => currentWinnie.value
-  ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
+  ? shareLinks(requestUrl.origin, currentWinnie.value.shareSlug).view
   : "");
 
 // The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415); the page passes it on.

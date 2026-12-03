@@ -12,7 +12,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, isComplete } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -144,7 +144,8 @@ async function showRemoved(deleted: DeletedChallenge) {
 </script>
 
 <template>
-  <template v-if="currentWinnie">
+  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
+  <template v-if="currentWinnie && !isComplete">
     <ChallengeAddRow
       ref="addRow"
       :form

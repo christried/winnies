@@ -24,4 +24,14 @@ describe("useToast", () => {
     ]);
     expect(toasts.value[0]!.action!.run).toBe(run);
   });
+
+  // Run it again's toast stays until it is closed or used (#424); every other toast keeps its kind's time.
+  it("keeps a sticky toast until it is dismissed, and leaves the others to their kind's time", () => {
+    const { toasts, success } = useToast();
+
+    success("Fresh timers, same Challenges.", undefined, { sticky: true });
+    success("Shared View link copied.");
+
+    expect(toasts.value.map(t => t.ttl)).toEqual([null, undefined]);
+  });
 });

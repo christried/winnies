@@ -62,7 +62,7 @@ async function retry() {
       <div v-show="!loading" class="contents">
         <WorkspaceWinnieSummary />
 
-        <WinnieCompleteBanner />
+        <WorkspaceCompleteArea />
 
         <ChallengeList @create="header?.openCreateWinnie()" />
       </div>

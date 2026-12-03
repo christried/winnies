@@ -1,40 +1,18 @@
 <script setup lang="ts">
-import { DUPLICATED_MESSAGE, duplicateRefusal } from "~/utils/duplicate-winnie";
+import { DUPLICATED_MESSAGE } from "~/utils/duplicate-winnie";
 
 // The container of the Winnie's overflow menu (#413): the store in, the rename, Duplicate Winnie and the Delete Winnie
-// modal out. `WinnieOverflowMenu` draws.
+// modal out. `WinnieOverflowMenu` draws. The duplicate's request is `useDuplicateWinnie`'s, which the Complete area's
+// "Run it again" shares (#424).
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, totalCount } = storeToRefs(winnieStore);
-const clock = useSurfaceClock();
 const deleteWinnie = useTemplateRef("deleteWinnie");
-const duplicating = ref(false);
+const { duplicating, duplicate: duplicateWinnie } = useDuplicateWinnie();
 
-/**
- * Duplicate Winnie (R3a's server action): the copy is selected and a toast says so. A Quota's refusal says which Quota in
- * an error toast and leaves the selection where it was; nothing was copied.
- */
+/** Duplicate Winnie: the copy is selected and a toast says so. */
 async function duplicate() {
-  const winnie = currentWinnie.value;
-  if (!winnie || duplicating.value)
-    return;
-  const original = { name: winnie.name, challengeCount: totalCount.value };
-  duplicating.value = true;
-  try {
-    const copy = await $fetch(`/api/winnies/${winnie.id}/duplicate`, { method: "POST" });
-    winnieStore.addDuplicate(copy);
+  if (await duplicateWinnie())
     useToast().success(DUPLICATED_MESSAGE);
-  }
-  catch (error) {
-    const refusal = duplicateRefusal(error, original, clock.now.value);
-    if (refusal)
-      useToast().error(refusal);
-    else
-      toastApiError(error);
-  }
-  finally {
-    duplicating.value = false;
-  }
 }
 </script>
 
