@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FixtureRunWinnie } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import { parkPointer } from "../support/component-checks";
+import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { EMPTY_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { renameFails, summaryHarness } from "../support/summary-harness";
 import { pageWithoutCaret } from "../support/ui-kit";
-import { HoldClock, stillForThePicture } from "../support/winniebert-picture";
+import { HoldClock, holdStill } from "../support/winniebert-picture";
 
 // The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
 // inline edit, "created dd.mm.yy", the progress line and the state pill, the Total Timer and Start or Pause Winnie. The
@@ -134,7 +134,8 @@ export const States: Story = {
     ]);
 
     await parkPointer();
-    await stillForThePicture(canvasElement);
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };
 
@@ -184,7 +185,8 @@ export const Rename: Story = {
     await waitFor(() => expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible());
 
     await parkPointer();
-    await stillForThePicture(canvasElement);
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };
 
@@ -204,7 +206,8 @@ export const RenameTooLong: Story = {
     expect(input).toBeVisible();
 
     await parkPointer();
-    await stillForThePicture(canvasElement);
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };
 
@@ -221,6 +224,7 @@ export const RenameFails: Story = {
     expect(canvas.getByRole("textbox", { name: "Winnie name" })).toHaveValue("Cozy Sunday");
 
     await parkPointer();
-    await stillForThePicture(canvasElement);
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };

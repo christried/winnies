@@ -4,12 +4,12 @@ import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import { addRowHarness } from "../support/add-row-harness";
-import { parkPointer } from "../support/component-checks";
+import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
-import { HoldClock, stillForThePicture } from "../support/winniebert-picture";
+import { HoldClock, holdStill } from "../support/winniebert-picture";
 
 // Frame 03, a Winnie without Challenges (#414, `03-no-challenges-*.jpg`): the nav, the summary (#412), the add row, the
 // list's heading and the empty state, then the footer, as `app/pages/index.vue` lays them out. The empty state's Face is
@@ -85,6 +85,7 @@ export const Frame03NoChallenges: Story = {
     await waitFor(() => expect(game).toHaveFocus());
 
     await parkPointer();
-    await stillForThePicture(canvasElement);
+    holdStill(canvasElement);
+    await finish(canvasElement);
   },
 };
