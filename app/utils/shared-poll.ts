@@ -59,12 +59,12 @@ export type PollEvent
 
 /**
  * What the composable does after a step. Each one replaces the one before, so a pending wait is dropped:
- * `poll` asks now and gives up after `timeoutMs`; `wait` sends a `timer` event after `ms`; `idle` plans nothing.
+ * `poll` asks now and gives up after `timeoutMs`; `wait` sends a `timer` event after `ms`; `rest` plans nothing.
  */
 export type PollAction
   = | { kind: "poll"; timeoutMs: number }
     | { kind: "wait"; ms: number }
-    | { kind: "idle" };
+    | { kind: "rest" };
 
 /** The outcome of one event. */
 export interface PollStep {
@@ -101,7 +101,7 @@ export function pollStart(at: number, load: FirstLoad = "data"): PollState {
   };
 }
 
-const IDLE: PollAction = Object.freeze({ kind: "idle" });
+const REST: PollAction = Object.freeze({ kind: "rest" });
 
 /**
  * Asks now, unless a poll is on its way already or the tab is hidden.
@@ -111,7 +111,7 @@ const IDLE: PollAction = Object.freeze({ kind: "idle" });
  */
 function ask(state: PollState): PollStep {
   if (state.asking || state.hidden)
-    return { state, action: IDLE };
+    return { state, action: REST };
 
   return {
     state: { ...state, asking: true },
@@ -130,7 +130,7 @@ function waitFor(state: PollState, ms: number): PollStep {
   return {
     state,
     action: state.hidden
-      ? IDLE
+      ? REST
       : { kind: "wait", ms },
   };
 }
@@ -196,7 +196,7 @@ export function snapshotsAfter<T>(snapshots: PollSnapshots<T>, event: PollEvent 
 export function pollAfter(state: PollState, event: PollEvent): PollStep {
   // Gone ends the polling: nothing brings a deleted Winnie back.
   if (state.connection === "gone")
-    return { state, action: IDLE };
+    return { state, action: REST };
 
   switch (event.kind) {
     case "mounted":
@@ -212,7 +212,7 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
     case "hidden":
       return {
         state: { ...state, hidden: true, catchingUp: true },
-        action: IDLE,
+        action: REST,
       };
     case "retry-now":
       // A press is a visible tab, whatever the last visibility event said.
@@ -242,7 +242,7 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
           asking: false,
           catchingUp: false,
         },
-        action: IDLE,
+        action: REST,
       };
   }
 }

@@ -4,7 +4,7 @@ import { pageFill, pageOf, pagingAfter, pagingStart, shownRows } from "./overlay
 
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
-const NOTHING = { kind: "idle" };
+const NOTHING = { kind: "rest" };
 const wait = (ms: number) => ({ kind: "wait", ms });
 
 /**

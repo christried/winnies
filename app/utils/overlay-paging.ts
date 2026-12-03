@@ -105,10 +105,10 @@ export type PagingEvent
   /** The wait of the last step's `wait` action is over, at `at`; `rows` are the Winnie's Challenges now. */
     | { kind: "timer"; rows: readonly PagingRow[]; at: number };
 
-/** What the composable does after a step: `wait` sends a `timer` event after `ms`; `idle` plans nothing. Each replaces the one before. */
+/** What the composable does after a step: `wait` sends a `timer` event after `ms`; `rest` plans nothing. Each replaces the one before. */
 export type PagingAction
   = | { kind: "wait"; ms: number }
-    | { kind: "idle" };
+    | { kind: "rest" };
 
 /** The outcome of one event. */
 export interface PagingStep {
@@ -116,7 +116,7 @@ export interface PagingStep {
   action: PagingAction;
 }
 
-const IDLE: PagingAction = Object.freeze({ kind: "idle" });
+const REST: PagingAction = Object.freeze({ kind: "rest" });
 
 /**
  * How many pages a count of Challenges runs to.
@@ -164,7 +164,7 @@ function plan(state: PagingState, at: number): PagingStep {
               kind: "wait",
               ms: Math.max(0, state.since + PAGE_MS - at),
             }
-          : IDLE,
+          : REST,
   };
 }
 

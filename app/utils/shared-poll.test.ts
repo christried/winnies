@@ -5,7 +5,7 @@ import { pollAfter, pollStart, snapshotsAfter } from "./shared-poll";
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
 const ASK = { kind: "poll", timeoutMs: 5000 };
-const NOTHING = { kind: "idle" };
+const NOTHING = { kind: "rest" };
 const wait = (ms: number) => ({ kind: "wait", ms });
 
 /**
@@ -26,7 +26,7 @@ function after(...events: PollEvent[]): PollStep {
 function from(state: PollState, ...events: PollEvent[]): PollStep {
   let step: PollStep = {
     state,
-    action: { kind: "idle" },
+    action: { kind: "rest" },
   };
   for (const event of events)
     step = pollAfter(step.state, event);
