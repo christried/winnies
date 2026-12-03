@@ -3,6 +3,7 @@ import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-car
 import type { PageFill } from "~/utils/overlay-paging";
 import { winnieState } from "#shared/utils/winnie-state";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
+import { travelRows } from "~/utils/row-travel";
 
 // The Overlay's corner card (#447, #184; the handoff's `overlay-card`, frames 18a, 18b and 18i, drawn on
 // OverlayFrame.dc.html's corner, which wins over the reference CSS): 660px wide, bottom-right of the box it sits in (the
@@ -25,6 +26,11 @@ import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 // to them. Then the rows on show flip out (`m.pageFlipOut`), the new page's rows take their place and flip in
 // (`m.pageFlipIn`); under reduced motion the two crossfade. A page that changes without a turn (the page count changed)
 // changes in place, as do rows that change while their page stays. The dots below the rows show for more than one page.
+//
+// A Won (#449, B05): `won` names the row under the WON! stamp, which the page puts in `#over`. When it is set the card
+// hops and the row jellies with its fountain (`m.cardHop`, `m.won`'s Overlay variant); the page hands that row in the
+// slot it had while open, and when `won` lets it go the rows travel to their new places (R17). The pill's count rolls
+// when it grows. Under reduced motion nothing hops, jellies or travels.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -39,7 +45,10 @@ const props = withDefaults(defineProps<{
   turn?: number;
   /** How the active dot fills over the page's 10 s; null shows it full */
   fill?: PageFill | null;
+  /** The id of the Won row under the WON! stamp, or null */
+  won?: string | null;
 }>(), {
+  won: null,
   rows: () => [],
   pages: 1,
   page: 0,
@@ -109,6 +118,40 @@ watch(() => [
   m.pageFlipIn(rowEls());
   flipping = false;
 });
+
+// B05 (#449): the stamp lands on a row, and lets it go.
+const wonPill = useTemplateRef<HTMLElement>("wonPill");
+const rowEl = (id: string) => card.value?.querySelector<HTMLElement>(`[data-row="${id}"]`) ?? null;
+
+watch(() => props.won, (id) => {
+  if (!id)
+    return;
+  const row = rowEl(id);
+  m.cardHop(card.value);
+  m.won(row, row?.querySelector<HTMLElement>("[data-face]") ?? null, true);
+}, { flush: "post" });
+
+// A pre-flush watcher, so the rows' places are read before the let-go row has left its slot.
+watch(() => props.won, async (_id, held) => {
+  if (!held || flipping)
+    return;
+  const prev = m.capture(rowEls().map(el => [el.dataset.row!, el]));
+  await nextTick();
+  travelRows(m, prev, rowEls().map(el => [el.dataset.row!, el]), [
+    {
+      id: held,
+      game: "",
+      from: "open",
+      to: "won",
+    },
+  ]);
+});
+
+// The pill's count rolls when a Challenge is Won (18d); an un-win and the first data change it in place.
+watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLoaded]) => {
+  if (loaded && wasLoaded && now > before)
+    m.roll(wonPill.value, 1);
+}, { flush: "post" });
 </script>
 
 <template>
@@ -176,7 +219,10 @@ watch(() => [
               name="check_circle"
               fill
               style="font-size: 28px"
-            />{{ wonCountText(won, total) }}
+            /><span
+              ref="wonPill"
+              class="inline-block"
+            >{{ wonCountText(won, total) }}</span>
           </span>
         </div>
 

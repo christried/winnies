@@ -1020,6 +1020,14 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
   m.stampIn = (el) => {
     m.cue("overlay.won", "B05", tk().D.stamp * 0.55);
+    // On a surface whose reduced motion takes the calm variants (the Overlay, #449) the calm fade plays past the gate,
+    // with the handoff's own --dur-base.
+    if (calmReduced()) {
+      return el?.animate([
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: defaults.D.base }) ?? null;
+    }
     if (calm()) {
       return m.play("cel", el, [
         { opacity: 0 },
