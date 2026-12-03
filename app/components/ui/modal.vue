@@ -30,6 +30,8 @@ const emit = defineEmits<{
    * the mutation resolves. open and close are passed to parent using defineExpose below
    */
   action: [];
+  /** The leave has played and the dialog has closed, so the focus is back on what opened it. */
+  closed: [];
 }>();
 
 defineSlots<{
@@ -156,6 +158,7 @@ function finish() {
     return;
   window.removeEventListener("keydown", onKeydown);
   dialog.value?.close();
+  emit("closed");
 }
 
 /** The dialog closed some way we did not start. Idempotent after `finish`. */
@@ -230,7 +233,9 @@ defineExpose({ open, close });
           <div class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted">
             <slot />
           </div>
-          <div class="col-span-2 row-start-3 flex justify-end gap-2.5">
+          <!-- The actions wrap where they do not fit side by side: at 390px a long action ("Delete and complete") would
+               push Cancel off the card (#430). -->
+          <div class="col-span-2 row-start-3 flex flex-wrap justify-end gap-2.5">
             <slot name="actions">
               <UiButton
                 data-modal-cancel

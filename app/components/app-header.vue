@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useWinnieStore } from "~/stores/winnies";
+import { shareLinks } from "~/utils/share-links";
 
 // The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
 // `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
@@ -9,6 +10,9 @@ const user = useCurrentUser();
 const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
+
+// A pick in the picker plays the Winnie switch (R26, #428).
+const switchWinnie = useWinnieSwitch();
 
 const createWinnie = useTemplateRef("createWinnie");
 const nav = useTemplateRef("nav");
@@ -22,8 +26,13 @@ const signingIn = ref(false);
 const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
 const shareUrl = computed(() => currentWinnie.value
-  ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
+  ? shareLinks(requestUrl.origin, currentWinnie.value.shareSlug).view
   : "");
+
+// The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415); the page passes it on.
+defineExpose({
+  openCreateWinnie: () => createWinnie.value?.open(),
+});
 
 /** Leaves for Discord's sign-in. */
 async function signIn() {
@@ -47,7 +56,7 @@ async function signIn() {
       :current-winnie
       :share-url
       :signing-in
-      @select="winnie => winnieStore.selectWinnie(winnie.id)"
+      @select="winnie => switchWinnie(winnie.id)"
       @create="createWinnie?.open()"
       @theme="setTheme"
       @motion="setReduceMotion"

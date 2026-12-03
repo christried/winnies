@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 
+// The Challenge row's Counter (#417): `UiCounter` named after the game, on the store. A step or a typed count shows at
+// once by the server's rule (`countedChallenge`: clamped, reaching the Target wins, dropping below it un-wins) and is
+// saved once the clicking stops (`useCounterPersist`); a typed count is saved at once.
 const props = defineProps<{
-  /** The challenge this counter counts for. */
+  /** The Challenge this Counter counts for */
   challenge: ChallengeRow;
 }>();
 
@@ -11,52 +14,40 @@ const winnieStore = useWinnieStore();
 const { schedule, flush } = useCounterPersist(props.challenge.id);
 
 /**
- * Applies one click instantly using the same rule the server enforces
- * @param delta Either 1 or -1, matching the pill's increment or decrement.
+ * Shows a count at once and queues its save. A count that changes nothing is not saved.
+ * @param count the count asked for, not clamped
+ * @returns whether anything changed
  */
-function adjust(delta: 1 | -1) {
+function apply(count: number) {
   const shown = props.challenge;
-  const next = nextCount(props.challenge, delta);
+  const next = countedChallenge(shown, count);
+  if (next.count === shown.count && next.status === shown.status)
+    return false;
 
   winnieStore.replaceChallenge({
-    ...props.challenge,
-    count: next,
-    status: isWonByCounter({ count: next, target: props.challenge.target })
-      ? "won"
-      : props.challenge.status,
+    ...shown,
+    ...next,
   });
-
-  schedule(next, shown);
+  schedule(next.count, shown);
+  return true;
 }
 
 /**
- * Commits a typed value straight away — intent is already complete.
- * @param value The number the field parsed and emitted.
+ * Takes a typed count and saves it straight away: the intent is complete.
+ * @param count the whole number typed
  */
-async function commitCounter(value: number) {
-  const shown = props.challenge;
-  const clamped = Math.min(Math.max(value, 0), props.challenge.target);
-
-  winnieStore.replaceChallenge({
-    ...props.challenge,
-    count: clamped,
-    status: isWonByCounter({ count: clamped, target: props.challenge.target })
-      ? "won"
-      : props.challenge.status,
-  });
-
-  schedule(clamped, shown);
-  await flush();
+async function set(count: number) {
+  if (apply(count))
+    await flush();
 }
 </script>
 
 <template>
-  <CounterPill
+  <UiCounter
     :value="challenge.count"
     :target="challenge.target"
-    :label="challenge.game"
-    @increment="adjust(1)"
-    @decrement="adjust(-1)"
-    @commit="commitCounter"
+    :subject="challenge.game"
+    @step="apply(nextCount(challenge, $event))"
+    @set="set"
   />
 </template>

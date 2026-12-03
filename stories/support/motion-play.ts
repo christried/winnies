@@ -141,6 +141,26 @@ export function withDialect(value: "broadcast" | "showcase" | null, fn: () => Pr
   return withAttribute(document.body, "data-dialect", value, fn);
 }
 
+/**
+ * Hides or shows the tab as far as the page can tell: `document.hidden` reads the value and a `visibilitychange` goes
+ * out at once, so its listeners (the surface clock, `v-loop`'s host) run before this returns. Showing removes the
+ * override, and the document reads its own value again.
+ *
+ * @param hidden true to hide the tab, false to show it
+ */
+export function setTabHidden(hidden: boolean): void {
+  if (hidden) {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => true,
+    });
+  }
+  else {
+    delete (document as { hidden?: boolean }).hidden;
+  }
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 /** Every animation in the document, CSS transitions included. */
 export const animations = (): Animation[] => document.getAnimations();
 
@@ -152,6 +172,48 @@ export const isLoop = (a: Animation): boolean => a.effect?.getComputedTiming().i
 
 /** True for a loop that is running now. A paused loop is still a loop (`isLoop`), and is not moving. */
 export const isRunningLoop = (a: Animation): boolean => isLoop(a) && a.playState === "running";
+
+/**
+ * Stops every loop on an element and below it at its first frame, for a picture: a loop never ends, so a shot would
+ * catch it at a different frame each run. The rate goes to 0 as well: `v-loop`'s host plays a loop again when its
+ * element comes back into view, and the shot's taller viewport does that, so a loop that was only paused (or
+ * cancelled) would move again under the shot.
+ *
+ * @param root the story's canvas
+ */
+export function stillLoops(root: Element): void {
+  for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
+    a.pause();
+    a.currentTime = 0;
+    a.playbackRate = 0;
+  }
+}
+
+/**
+ * Fixes every loop on an element and below it at its first frame for good, for the picture of a page taller than the
+ * viewport. `stillLoops` is not enough there: `v-loop`'s host paused the loops below the fold, and when the shot's
+ * taller viewport brings them into view it plays them again (at rate 0, so they stay at frame 0). A loop that plays again
+ * runs on the compositor, and its layer's anti-aliased edges came out a few pixels different from one image run to the
+ * next (#406: the Faces and zzz of the rows just under 900 px in frames 04, 06a, 06c and 08d). Here the first frame
+ * becomes the element's own style and the loop loses its effect, so nothing is left to play: the shot finds a still page.
+ *
+ * @param root the story's canvas
+ */
+export function freezeLoops(root: Element): void {
+  for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
+    a.pause();
+    a.currentTime = 0;
+    a.playbackRate = 0;
+    try {
+      a.commitStyles();
+    }
+    catch {
+      // An element that is not rendered (`v-show`) has no style to take: it stays paused at frame 0 instead.
+      continue;
+    }
+    a.effect = null;
+  }
+}
 
 /**
  * The loops running on an element and below it, or in the whole document: infinite, running now, and still running two

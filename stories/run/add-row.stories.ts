@@ -1,0 +1,222 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { h } from "vue";
+import { addRowHarness } from "../support/add-row-harness";
+import { finish, parkPointer } from "../support/component-checks";
+import { withMotionSurface } from "../support/motion-surface";
+import { added, atChallengeQuota } from "../support/run-fixtures";
+import { pageWithoutCaret } from "../support/ui-kit";
+
+// The add row (#414, 03-components.md `add-challenge-row`): each story ends in one of its states, reached the way an
+// Owner reaches it. The form is the product's (`addChallengeForm`); its request is a fixture that records what was sent.
+// The full row is frame 09's (`limit-reached.stories.ts`); the Challenge Quota's refusal is here (#415).
+
+const meta = {
+  title: "Run/Add row",
+  decorators: [withMotionSurface],
+  args: {
+    onAdd: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+interface Spied { onAdd: ReturnType<typeof fn> }
+
+/**
+ * The row on a story page, as wide as the Workspace's column.
+ * @param title the page's heading
+ * @param args the story's args, whose `onAdd` records each request
+ * @returns the render function
+ */
+function rowPage(title: string, args: unknown) {
+  const spy = (args as Spied).onAdd;
+  const Row = addRowHarness(async (body: AddChallengeBody) => {
+    spy(body);
+    return added(body);
+  }, { empty: false });
+  return () => pageWithoutCaret(title, h("div", { style: "box-sizing:border-box;width:100%;max-width:1080px" }, [
+    h(Row),
+  ]));
+}
+
+function fieldsOf(canvasElement: HTMLElement) {
+  const form = within(canvasElement).getByRole("form", { name: "Add Challenge" });
+  const scope = within(form);
+  return {
+    form,
+    game: scope.getByRole("textbox", { name: "Game" }),
+    spec: scope.getByRole("textbox", { name: "Win Condition" }),
+    counter: scope.getByRole("switch", { name: "Counter" }),
+    target: () => scope.queryByRole("spinbutton", { name: "Target" }),
+    add: scope.getByRole("button", { name: "Add Challenge" }),
+  };
+}
+
+export const Empty: Story = {
+  render: args => rowPage("Add row", args),
+  async play({ canvasElement, args }) {
+    const spy = (args as unknown as Spied).onAdd;
+    const f = fieldsOf(canvasElement);
+    expect(f.game).toHaveAttribute("placeholder", "Game");
+    expect(f.spec).toHaveAttribute("placeholder", "Win Condition (optional)");
+    expect(f.counter).toHaveAttribute("aria-checked", "false");
+    expect(f.target()).toBeNull();
+    // No cap anywhere (#185).
+    expect(f.form.textContent).not.toMatch(/50|Limit/);
+
+    // Enter adds, clears the row and leaves the caret in Game for the next one.
+    await userEvent.type(f.game, "Elden Ring");
+    await userEvent.type(f.spec, "Malenia, no summons{Enter}");
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ game: "Elden Ring", spec: "Malenia, no summons" }));
+    await waitFor(() => expect(f.game).toHaveValue(""));
+    expect(f.spec).toHaveValue("");
+    expect(f.game).toHaveFocus();
+
+    // Add Challenge adds as well, and the focus goes back to Game.
+    await userEvent.type(f.game, "Hades");
+    await userEvent.click(f.add);
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith({ game: "Hades", spec: "" }));
+    await waitFor(() => expect(f.game).toHaveFocus());
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Counter: Story = {
+  render: args => rowPage("Add row, Counter on", args),
+  async play({ canvasElement, args }) {
+    const spy = (args as unknown as Spied).onAdd;
+    const f = fieldsOf(canvasElement);
+
+    // The switch reveals Target, and the add sends it; the row comes back with the switch off.
+    await userEvent.click(f.counter);
+    expect(f.counter).toHaveAttribute("aria-checked", "true");
+    const target = f.target()!;
+    expect(target).toHaveAttribute("placeholder", "Target (optional)");
+    await userEvent.type(f.game, "Super Mario 64");
+    await userEvent.type(target, "120{Enter}");
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ game: "Super Mario 64", spec: "", target: 120 }));
+    await waitFor(() => expect(f.counter).toHaveAttribute("aria-checked", "false"));
+    expect(f.target()).toBeNull();
+
+    // A Target outside 1 to 9999 is refused on its field.
+    await userEvent.click(f.counter);
+    await userEvent.type(f.game, "Cuphead");
+    await userEvent.type(f.spec, "Expert, every boss");
+    await userEvent.type(f.target()!, "0{Enter}");
+    const alert = await within(f.form).findByRole("alert");
+    expect(alert).toHaveTextContent("Use a whole number from 1 to 9999.");
+    await waitFor(() => expect(f.target()).toHaveFocus());
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    // The picture: the switch on and a Target that fits.
+    await userEvent.clear(f.target()!);
+    await userEvent.type(f.target()!, "19");
+    expect(within(f.form).queryByRole("alert")).toBeNull();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const GameRequired: Story = {
+  name: "Game required",
+  render: args => rowPage("Add row, game required", args),
+  async play({ canvasElement, args }) {
+    const spy = (args as unknown as Spied).onAdd;
+    const f = fieldsOf(canvasElement);
+
+    await userEvent.type(f.spec, "No deaths");
+    await userEvent.click(f.add);
+    const alert = await within(f.form).findByRole("alert");
+    expect(alert).toHaveTextContent("Type a game first, then add it.");
+    expect(f.game).toHaveAttribute("aria-invalid", "true");
+    expect(f.game).toHaveAccessibleDescription("Type a game first, then add it.");
+    await waitFor(() => expect(f.game).toHaveFocus());
+
+    // Spaces only, by Enter, are no game either; the Win Condition stays.
+    await userEvent.type(f.game, "   {Enter}");
+    expect(await within(f.form).findByRole("alert")).toHaveTextContent("Type a game first, then add it.");
+    expect(f.spec).toHaveValue("No deaths");
+    expect(spy).not.toHaveBeenCalled();
+
+    await userEvent.clear(f.game);
+    await userEvent.click(f.add);
+    await within(f.form).findByRole("alert");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+const LONG_GAME = "The Legend of Zelda: Tears of the Kingdom, every shrine and every Korok seed, 100 %";
+const LONG_SPEC = "No fast travel, no Zonai devices, three hearts only and every boss beaten in order";
+
+export const TooLong: Story = {
+  name: "Too long",
+  render: args => rowPage("Add row, too long", args),
+  async play({ canvasElement, args }) {
+    const spy = (args as unknown as Spied).onAdd;
+    const f = fieldsOf(canvasElement);
+
+    // The counter shows within 10 characters of 80, and the field takes any length.
+    await userEvent.type(f.game, "a".repeat(69));
+    expect(within(f.form).queryByText(/\/ 80/)).toBeNull();
+    await userEvent.clear(f.game);
+    await userEvent.type(f.game, LONG_GAME);
+    await userEvent.type(f.spec, LONG_SPEC);
+    expect(within(f.form).getByText(`${LONG_GAME.length} / 80`)).toBeVisible();
+    expect(within(f.form).getByText(`${LONG_SPEC.length} / 80`)).toBeVisible();
+
+    await userEvent.keyboard("{Enter}");
+    const alerts = await within(f.form).findAllByRole("alert");
+    expect(alerts.map(a => a.textContent?.trim())).toEqual([
+      `Keep it to 80 characters. This one has ${LONG_GAME.length}.`,
+      `Keep it to 80 characters. This one has ${LONG_SPEC.length}.`,
+    ]);
+    expect(spy).not.toHaveBeenCalled();
+    await waitFor(() => expect(f.game).toHaveFocus());
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Quota: Story = {
+  name: "Challenge Quota",
+  render: () => {
+    const Row = addRowHarness(atChallengeQuota, { empty: false });
+    return () => pageWithoutCaret("Add row, Challenge Quota", h("div", { style: "box-sizing:border-box;width:100%;max-width:1080px" }, [
+      h(Row),
+    ]));
+  },
+  async play({ canvasElement }) {
+    const f = fieldsOf(canvasElement);
+
+    // The Quota is never shown ahead: the row is open until an add is refused.
+    expect(f.game).not.toHaveAttribute("aria-disabled");
+    await userEvent.type(f.game, "Hades");
+    await userEvent.type(f.spec, "Heat 16 clear{Enter}");
+
+    // The refusal is the row's message, with the wait; what was typed stays, and the row stays enabled.
+    const alert = await within(f.form).findByRole("alert");
+    expect(alert).toHaveTextContent("You can create 200 Challenges per day. Try again in 3 h 12 min.");
+    expect(f.game).toHaveValue("Hades");
+    expect(f.spec).toHaveValue("Heat 16 clear");
+    expect(f.game).toBeEnabled();
+    expect(f.add).toBeEnabled();
+    expect(f.game).not.toHaveAttribute("aria-invalid");
+
+    // An edit takes the message away; trying again brings it back.
+    await userEvent.type(f.spec, "!");
+    expect(within(f.form).queryByRole("alert")).toBeNull();
+    await userEvent.click(f.add);
+    await within(f.form).findByRole("alert");
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

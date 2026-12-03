@@ -1,6 +1,7 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { EditFocus } from "~/utils/edit-challenge-form";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -29,6 +30,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   });
 
   const pending = ref(false);
+  /** A Winnie switch runs, its exit included: from the pick until the picked Winnie is shown or the load failed. */
+  const switching = ref(false);
 
   /**
    * Where the load of the Owner's Winnies stands (#402): `unloaded` before `init`, `loaded` once the list (and the
@@ -36,22 +39,19 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   const loadState = ref<WinniesLoadState>("unloaded");
 
-  // Inline-rename editor state
+  // Whether the summary's rename is open: the name's click and the menu's Rename both open it.
   const renaming = ref(false);
-  const renameDraft = ref("");
 
   const challenges = computed(() => sortChallenges(currentWinnie.value?.challenges ?? []));
 
+  // The one open edit card (#419): which Challenge, and which field took the focus on opening (Add counter's is Target).
+  // Opening another closes this one, and its unsaved draft goes with it, as Cancel does.
   const editingChallengeId = ref<string | null>(null);
+  const editingFocus = ref<EditFocus>("game");
 
   const totalCount = computed(() => challenges.value.length);
   const wonCount = computed(() => challenges.value.filter(c => c.status === "won").length);
   const runningCount = computed(() => challenges.value.filter(c => c.runningSince !== null).length);
-
-  const percentComplete = computed(() =>
-    totalCount.value === 0
-      ? 0
-      : Math.round((wonCount.value / totalCount.value) * 100));
 
   const isComplete = computed(() => isWinnieComplete(challenges.value));
 
@@ -104,21 +104,45 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
-   * Loads one Winnie with its challenges and makes it the active one.
-   * @silent If not silent (default), will set the pending flag to true which will render skeletons delayed.
+   * Adds the copy Duplicate Winnie made (#413) and makes it the active one, with its Challenges as the server sent them.
+   * @param copy The answer of POST /api/winnies/:id/duplicate.
    */
-  async function selectWinnie(id: string, { silent = false } = { }) {
-    if (!silent) {
-      pending.value = true;
-    }
+  function addDuplicate(copy: WinnieWithChallenges) {
+    const { challenges: _challenges, ...row } = copy;
+    winnies.value.unshift(row);
+    currentWinnie.value = copy;
+    currentWinnieId.value = copy.id;
+  }
+
+  /**
+   * Loads one Winnie with its challenges and makes it the active one.
+   * @param id The Winnie to load.
+   * @param options How the load shows.
+   * @param options.silent If not silent (default), sets `pending`, which shows the skeleton once it lasts 200 ms (#428).
+   * @param options.moment What plays before the content may change (R26's exit): the swap waits for it and the server.
+   */
+  async function selectWinnie(id: string, { silent = false, moment }: { silent?: boolean; moment?: () => Promise<unknown> } = { }) {
+    const loading = request<WinnieWithChallenges>(`/api/winnies/${id}`);
+    // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
+    loading.catch(() => {});
+    if (!silent)
+      switching.value = true;
 
     try {
-      currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      // The 200 ms of the skeleton count from the end of the exit, as in the handoff's prototype (WW 819-821).
+      await moment?.();
+
+      if (!silent) {
+        pending.value = true;
+      }
+
+      currentWinnie.value = await loading;
       currentWinnieId.value = id;
     }
     finally {
       if (!silent) {
         pending.value = false;
+        switching.value = false;
       }
     }
   }
@@ -151,15 +175,29 @@ export const useWinnieStore = defineStore("winnies", () => {
       Object.assign(currentWinnie.value, updatedWinnie);
   }
 
-  /** Signals to open the inline name editor */
+  /** Opens the summary's rename. */
   function startRename() {
-    renameDraft.value = currentWinnie.value?.name ?? "";
     renaming.value = true;
   }
 
-  /** Signals to close the inline name editor */
+  /** Closes the summary's rename. */
   function stopRename() {
     renaming.value = false;
+  }
+
+  /**
+   * Opens a Challenge's edit card, closing any other one without saving it.
+   * @param challengeId the Challenge to edit
+   * @param focus the field that takes the focus: Game, or Target for Add counter
+   */
+  function startEdit(challengeId: string, focus: EditFocus = "game") {
+    editingChallengeId.value = challengeId;
+    editingFocus.value = focus;
+  }
+
+  /** Closes the open edit card; what it held and did not save is gone. */
+  function stopEdit() {
+    editingChallengeId.value = null;
   }
 
   // WINNIE TIMER ACTIONS
@@ -352,15 +390,24 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
-  /** Wins or Un-Wins a Challenge. */
-  async function toggleWin(challengeId: string) {
+  /** Ids of Challenges whose Won or un-win request is in flight: a second press waits for the first to land. */
+  const winRequestsInFlight = new Set<string>();
+
+  /**
+   * Wins or Un-Wins a Challenge. The list shows the change once the server took it, and then moves the row (#420).
+   * @param challengeId The Challenge to win or un-win.
+   * @param moment What plays before the row may move (C01's jelly on a Won): the change waits for it and for the server.
+   */
+  async function toggleWin(challengeId: string, moment?: () => Promise<void>) {
     const challenge = currentWinnie.value?.challenges.find(c => c.id === challengeId);
 
-    if (!challenge)
+    if (!challenge || winRequestsInFlight.has(challengeId))
       return;
 
+    winRequestsInFlight.add(challengeId);
+
     try {
-      const updatedChallenge = await $fetch(`/api/challenges/${challengeId}`, {
+      const answer = $fetch(`/api/challenges/${challengeId}`, {
         method: "PATCH",
         // DB Query decides if Challenge is Active/Todo if it's un-winning and sets Counter away from maximum if needed
         // Means Frontend can just go win or un-win here :)
@@ -370,18 +417,25 @@ export const useWinnieStore = defineStore("winnies", () => {
             : "won",
         },
       });
+      const [updatedChallenge] = await Promise.all([
+        answer,
+        moment?.(),
+      ]);
 
       replaceChallenge(updatedChallenge);
     }
     catch (error) {
       toastApiError(error);
     }
+    finally {
+      winRequestsInFlight.delete(challengeId);
+    }
   }
 
   // CHALLENGE TIMER ACTIONS
 
-  /** Ids of challenges which are currently toggling their timers so this cant be done twice by accident */
-  const challengesBeingToggled = ref(new Set<string>());
+  /** Ids of Challenges whose timer start or stop request is in flight, so it cannot be sent twice by accident */
+  const timerRequestsInFlight = ref(new Set<string>());
 
   /** Starts or stops one challenge, starting the total too when needed. */
   async function toggleChallengeTimer(challengeId: string) {
@@ -389,7 +443,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const challenge = winnie?.challenges.find(c => c.id === challengeId);
 
     if (!winnie || !challenge || challenge.status === "won" || isComplete.value
-      || challengesBeingToggled.value.has(challengeId)) {
+      || timerRequestsInFlight.value.has(challengeId)) {
       return;
     }
 
@@ -413,7 +467,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.runningSince = null;
     }
 
-    challengesBeingToggled.value.add(challengeId);
+    timerRequestsInFlight.value.add(challengeId);
 
     try {
       const updatedWinnieData = await $fetch(`/api/challenges/${challengeId}/timer`, {
@@ -434,7 +488,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       toastApiError(error);
     }
     finally {
-      challengesBeingToggled.value.delete(challengeId);
+      timerRequestsInFlight.value.delete(challengeId);
     }
   }
 
@@ -444,11 +498,12 @@ export const useWinnieStore = defineStore("winnies", () => {
     currentWinnieId,
     currentWinnie,
     pending,
+    switching,
     loadState,
     renaming,
-    renameDraft,
     init,
     addWinnie,
+    addDuplicate,
     selectWinnie,
     removeWinnie,
     replaceWinnie,
@@ -465,10 +520,12 @@ export const useWinnieStore = defineStore("winnies", () => {
     totalCount,
     wonCount,
     runningCount,
-    percentComplete,
     isComplete,
     firstCompletions,
     editingChallengeId,
+    editingFocus,
+    startEdit,
+    stopEdit,
     addChallenge,
     replaceChallenge,
     removeChallenge,
@@ -478,7 +535,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     toggleWin,
 
     // CHALLENGE Timer Exports
-    challengesBeingToggled,
+    timerRequestsInFlight,
     toggleChallengeTimer,
   };
 });

@@ -2,13 +2,14 @@ import type { Page } from "@playwright/test";
 import { MOTION_COOKIE, THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { countRain } from "./support/particles";
 import { saveToAccount } from "./support/preference";
 import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { pickTheme } from "./support/theme-popover";
 
 // The Preference rule (#391; #326, decisions 1 and 3). Signed in, the account decides theme and Reduce motion and
-// the cookies only mirror it; signed out, the cookies decide. Today's Complete celebration, on the Workspace and
-// on the Overlay, respects the Preference as well as the device. What a page is rendered with is read from the
+// the cookies only mirror it; signed out, the cookies decide. The Complete celebration, on the Workspace and on
+// the Overlay, respects the Preference as well as the device. What a page is rendered with is read from the
 // served HTML (`request.get`), which is what a browser gets before any script runs: no flash.
 
 /** What the server rendered on <html> for a path: `data-theme` (undefined for Match system) and whether motion is reduced. */
@@ -90,8 +91,9 @@ test("a Preference saved in a browser that holds a cached session is what its ne
 });
 
 test.describe("the Complete celebration", () => {
-  // The celebration is canvas confetti. To draw, it takes a canvas's context (the Overlay) or hands the canvas to a
-  // worker (the Workspace); nothing else on these pages does either.
+  // On the Workspace the celebration is the engine's Complete burst (C02, #425), seen by its rain in the particle
+  // layer. On the Overlay it is still canvas confetti until R4: to draw, it takes a canvas's context, which nothing
+  // else there does.
   async function countCanvasDraws(page: Page) {
     await page.addInitScript(() => {
       const state = window as unknown as { __canvasDraws: number };
@@ -111,7 +113,11 @@ test.describe("the Complete celebration", () => {
     return page.evaluate(() => (window as unknown as { __canvasDraws: number }).__canvasDraws);
   }
 
-  /** Wins the Winnie's only Challenge on the Workspace, which makes it Complete in front of the Owner. */
+  /**
+   * Wins the Winnie's only Challenge on the Workspace, which makes it Complete in front of the Owner.
+   * @param ownerPage the Owner's page
+   * @returns the Winnie, and the rain the Workspace dropped since before the Won
+   */
   async function completeOnWorkspace(ownerPage: Page) {
     const winnie = await seedWinnie(ownerPage.request, {
       name: "Celebration test Winnie",
@@ -121,19 +127,20 @@ test.describe("the Complete celebration", () => {
     });
     await countCanvasDraws(ownerPage);
     await visit(ownerPage, "/");
-    await ownerPage.getByRole("button", { name: "Mark as won" }).click();
-    await expect(ownerPage.getByText(/Win-challenge complete/)).toBeVisible();
-    return winnie;
+    const rain = await countRain(ownerPage);
+    await ownerPage.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
+    await expect(ownerPage.getByRole("region", { name: "Winnie Complete" })).toBeVisible();
+    return { winnie, rain };
   }
 
-  /** Longer than the dynamic import of the confetti and than the Overlay's 1.2 s between two fireworks. */
+  /** Longer than the Workspace's wait for the row's travel and than the Overlay's 1.2 s between two fireworks. */
   const QUIET_MS = 3000;
 
   // Playwright's default device asks for nothing; `ownerPage` has its own context, so the device is set on the page.
   test.describe("on a device that does not ask for reduced motion", () => {
     test("plays on the Workspace and on the Overlay with Reduce motion off", async ({ ownerPage }) => {
-      const winnie = await completeOnWorkspace(ownerPage);
-      await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
+      const { winnie, rain } = await completeOnWorkspace(ownerPage);
+      await expect.poll(rain).toBeGreaterThan(0);
 
       await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
       await expect.poll(() => canvasDraws(ownerPage)).toBeGreaterThan(0);
@@ -142,9 +149,9 @@ test.describe("the Complete celebration", () => {
     test("plays on neither with Reduce motion on in the Preference", async ({ ownerPage }) => {
       await saveToAccount(ownerPage, { reduceMotion: true });
 
-      const winnie = await completeOnWorkspace(ownerPage);
+      const { winnie, rain } = await completeOnWorkspace(ownerPage);
       await ownerPage.waitForTimeout(QUIET_MS);
-      expect(await canvasDraws(ownerPage)).toBe(0);
+      expect(await rain()).toBe(0);
 
       await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
       await expect(ownerPage.getByText("Celebration test Winnie")).toBeVisible();
@@ -153,7 +160,7 @@ test.describe("the Complete celebration", () => {
     });
 
     test("does not play on the Overlay of a signed-out browser whose cookie says Reduce motion", async ({ page, context, ownerPage, baseURL }) => {
-      const winnie = await completeOnWorkspace(ownerPage);
+      const { winnie } = await completeOnWorkspace(ownerPage);
       await context.addCookies([
         { name: MOTION_COOKIE, value: "true", url: baseURL! },
       ]);
@@ -169,9 +176,9 @@ test.describe("the Complete celebration", () => {
   test.describe("on a device that asks for reduced motion", () => {
     test("does not play, though the Preference's Reduce motion is off", async ({ ownerPage }) => {
       await ownerPage.emulateMedia({ reducedMotion: "reduce" });
-      const winnie = await completeOnWorkspace(ownerPage);
+      const { winnie, rain } = await completeOnWorkspace(ownerPage);
       await ownerPage.waitForTimeout(QUIET_MS);
-      expect(await canvasDraws(ownerPage)).toBe(0);
+      expect(await rain()).toBe(0);
 
       await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
       await expect(ownerPage.getByText("Celebration test Winnie")).toBeVisible();

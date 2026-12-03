@@ -109,9 +109,14 @@ const totalSeconds = computed(() => {
 
 const totalIsRunning = computed(() => shared.value?.winnie.totalRunningSince != null);
 
+// Today's three still icons until this surface gets the Winnie state's (#176); the ring does not tick here.
 useFavicon(() => ({
-  running: totalIsRunning.value,
-  complete: isComplete.value,
+  state: isComplete.value
+    ? "complete"
+    : totalIsRunning.value
+      ? "running"
+      : "not-started",
+  seconds: null,
 }));
 
 let fireworks: ReturnType<typeof setInterval> | undefined;

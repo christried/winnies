@@ -3,6 +3,7 @@
 import type { HTMLAttributes, StyleValue } from "vue";
 import type UiTextInput from "~/components/ui/text-input.vue";
 import { settle } from "~/utils/inline-edit";
+import { softCounter } from "~/utils/winnie-name";
 
 // `class` and `style` land on the root; every other attribute and listener (`@click`, `data-*`, `id`) on the resting
 // text, so R3 can open the edit from a click or a double click without this component choosing which. The component
@@ -18,6 +19,8 @@ const props = withDefaults(defineProps<{
   as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p";
   /** The native limit, and what the counter counts against. */
   maxlength?: number;
+  /** A soft limit instead (#172), as Create Winnie's name has: the input takes any length, the counter `n / limit` shows within 10 characters of it and turns Cherry past it. The caller refuses a save past it. */
+  softLimit?: number;
   /** The caller's request is in flight: the input is read-only and a spinner turns beside it. */
   saving?: boolean;
   /** The caller's message. Its presence is the error state. */
@@ -25,6 +28,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   as: "p",
   maxlength: undefined,
+  softLimit: undefined,
   saving: false,
   error: undefined,
 });
@@ -47,6 +51,15 @@ const text = useTemplateRef<HTMLElement>("text");
 // The text in the input. `value` until the user types.
 const draft = ref(props.value);
 
+// The counter's limit: always the hard one, only near the soft one.
+const counter = computed(() => {
+  if (props.softLimit === undefined)
+    return props.maxlength;
+  return softCounter(draft.value, props.softLimit)
+    ? props.softLimit
+    : undefined;
+});
+
 // What the edit session knows. Neither is shown, so neither is reactive.
 // `settled`: this attempt has been taken (Enter or blur emitted, or Esc cancelled), so a second trigger of the same
 // attempt is ignored. The Enter that emits `save` leaves the input open (the caller closes it), and the blur that
@@ -55,10 +68,13 @@ const draft = ref(props.value);
 // blank blur clear it: they never hop.
 let settled = false;
 let saved = false;
+// The text the session started from: a save that leaves it as it was (the caller cancels an unchanged name) has nothing to hop.
+let started = props.value;
 
 /** Starts an edit session: the draft is the text on show and nothing has been asked yet. */
 function begin() {
   draft.value = props.value;
+  started = props.value;
   settled = false;
   saved = false;
 }
@@ -82,6 +98,8 @@ watch(editing, async (on) => {
   if (!saved)
     return;
   saved = false;
+  if (props.value === started)
+    return;
   // The text exists again only after the render, and it already shows the new value.
   await nextTick();
   m.hopText(text.value);
@@ -203,7 +221,7 @@ defineExpose({
         :label="label"
         :model-value="draft"
         :maxlength="maxlength"
-        :counter="maxlength"
+        :counter="counter"
         :error="error"
         hint="Enter saves · Esc cancels"
         :readonly="saving"

@@ -32,3 +32,23 @@ export function winnieNameProblem(value: string): string | null {
     return `Keep it to ${MAX_WINNIE_NAME_LENGTH} characters. This one has ${name.length}.`;
   return null;
 }
+
+/** What a rename does with its text (#186): nothing, a refusal with its message, or a save of the trimmed name. */
+export type RenameOutcome = { action: "cancel" } | { action: "refuse"; message: string } | { action: "save"; name: string };
+
+/**
+ * The summary's rename rule (#186, #412): an empty or unchanged name cancels silently, which makes opening the rename by
+ * accident cost nothing; a name past the limit is refused as Create Winnie refuses it; any other is sent trimmed.
+ * @param draft the text in the rename's input
+ * @param current the Winnie's name now
+ * @returns what to do with the draft
+ */
+export function renameOutcome(draft: string, current: string): RenameOutcome {
+  const name = draft.trim();
+  if (name === "" || name === current)
+    return { action: "cancel" };
+  const problem = winnieNameProblem(name);
+  return problem
+    ? { action: "refuse", message: problem }
+    : { action: "save", name };
+}

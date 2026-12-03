@@ -34,10 +34,7 @@ const isComplete = computed(() => isWinnieComplete(props.winnie.challenges));
 const runningCount = computed(() => props.winnie.challenges.filter(c => c.runningSince !== null).length);
 const wonCount = computed(() => props.winnie.challenges.filter(c => c.status === "won").length);
 const totalCount = computed(() => props.winnie.challenges.length);
-const percentComplete = computed(() =>
-  totalCount.value === 0
-    ? 0
-    : Math.round((wonCount.value / totalCount.value) * 100));
+const percentComplete = computed(() => progressPercent(wonCount.value, totalCount.value));
 
 const isRunning = computed(() => props.winnie.totalRunningSince !== null);
 const totalSeconds = computed(() => elapsedSeconds(

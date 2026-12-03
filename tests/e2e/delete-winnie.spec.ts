@@ -10,7 +10,7 @@ const NAME = "Kitty vs. the world";
 const ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.";
 
 /**
- * Seeds the Owner's one Winnie, opens the Workspace and the Delete Winnie modal from the card's menu.
+ * Seeds the Owner's one Winnie, opens the Workspace and the Delete Winnie modal from the Winnie's menu.
  * @param page the Owner's page
  * @param challenges the Winnie's Challenges
  * @returns the modal
@@ -18,8 +18,8 @@ const ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your co
 async function openDelete(page: Page, challenges: ChallengeInput[]) {
   await seedWinnie(page.request, { name: NAME, challenges });
   await visit(page, "/");
-  await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "More Winnie options" }).click();
+  await page.getByRole("menuitem", { name: "Delete Winnie" }).click();
   const dialog = page.getByRole("dialog", { name: `Delete ${NAME}?` });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -65,17 +65,22 @@ test("a failed delete keeps the Winnie and the modal, and Try again deletes it",
   await expect(retry).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Delete Winnie" })).toHaveCount(0);
   // Nothing was removed: the Winnie is still the Workspace's, behind the modal.
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true, includeHidden: true })).toHaveCount(1);
+  await expect(ownerPage.getByRole("heading", {
+    level: 1,
+    name: NAME,
+    exact: true,
+    includeHidden: true,
+  })).toHaveCount(1);
 
   await retry.click();
   await expect(dialog).toBeHidden();
   expect(deletes).toBe(2);
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 
   // Gone on the server too.
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 });
 
 test("the modal closes after the delete also when the Winnie it falls back to fails to load", async ({ ownerPage }) => {

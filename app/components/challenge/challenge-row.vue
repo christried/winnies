@@ -1,78 +1,285 @@
 <script setup lang="ts">
+import type { FaceMood } from "#shared/utils/mood";
+import type { WinnieState } from "#shared/utils/winnie-state";
 import type { ChallengeRow } from "~/stores/winnies";
+import type { FatigueStage } from "~/utils/motion/types";
+import type { GroupPlace } from "~/utils/reorder";
+import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
+import { hasStarted } from "#shared/utils/timer";
+import { challengeRowLook, controlName } from "~/utils/challenge-row";
+import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
-const props = defineProps<{
-  /** The row's challenge typed by the challenge db row with an iso string date */
+// The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
+// (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Win Condition · Counter ·
+// Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its stories need
+// no Nuxt app; `WorkspaceChallengeRow` is its container. Below the `sm` breakpoint the grid's 448px do not fit, so the
+// row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
+//
+// Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
+// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. The
+// words are the kit's state pills beside the game (Pinned with its pin, Running, Won), shown and read after it. Every
+// control carries the game in its accessible name (#326).
+//
+// Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
+// (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
+// the Counter and the Challenge Timer are `auto` and 112px and neither shrinks: only the text's `minmax(0, 1fr)` does.
+//
+// Three slots carry what has a ticket of its own and reads the store: `counter` (#417), `menu` (#418) and `editor`
+// (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles included, and draws
+// the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
+// Edit.
+//
+// Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
+// change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
+// the exposed `mid` and `faceEl`); the travel to a new Group (R16, R17, R18) is the list's (#420), which finds the row's
+// parts by their data attributes (`data-mid`, `data-sticker`, `data-tape`).
+//
+// Picked up with the keyboard (#422, 6a frame 10a), the row wears the Lilac focus ring and the chip that says where it
+// stands in its Group and which keys move it; the list pops the chip (`data-pick-chip`) and hears the grip's keys.
+const props = withDefaults(defineProps<{
+  /** The Challenge the row shows */
   challenge: ChallengeRow;
+  /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
+  winnieState: WinnieState;
+  /** A request about the Challenge Timer is in flight: the play toggle turns its spinner and ignores presses */
+  busy?: boolean;
+  /** The row is picked up to be reordered: its grip stays in view and shows the closed hand */
+  dragging?: boolean;
+  /** The row is picked up with the keyboard, and where it stands in its Group: the ring and the chip show */
+  pickedUp?: GroupPlace | null;
+  /** The id of the element that says how the keyboard reorders, for the grip */
+  gripDescription?: string;
+}>(), {
+  busy: false,
+  dragging: false,
+  pickedUp: null,
+  gripDescription: undefined,
+});
+
+const emit = defineEmits<{
+  /** Start (`true`) or pause (`false`) the Challenge Timer, asked for by the play toggle */
+  play: [next: boolean];
+  /** Mark the Challenge Won (`true`) or undo it (`false`), asked for by the Win toggle */
+  win: [next: boolean];
+  /** A pointer took hold of the grip: the list starts the drag (`ChallengeRows`) */
+  grab: [event: PointerEvent];
+  /** Open the edit card, asked for by a click on the game */
+  edit: [];
 }>();
 
-const winnieStore = useWinnieStore();
-const { editingChallengeId, isComplete, challengesBeingToggled } = storeToRefs(winnieStore);
+const slots = defineSlots<{
+  /** The Counter, for a Challenge with a Target */
+  counter?: () => unknown;
+  /** The overflow menu, whose trigger is named "More options for {game}" */
+  menu?: () => unknown;
+  /** The open edit card, in place of the whole row */
+  editor?: (props: {
+    /** The row's Face, which the card draws */
+    mood: FaceMood;
+  }) => unknown;
+}>();
 
-const isWon = computed(() => props.challenge.status === "won");
-const isRunning = computed(() => props.challenge.runningSince !== null);
-const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
+const vLoop = useLoopDirective();
+const m = useWinniesMotion();
+const clock = useSurfaceClock();
 
-const { now } = useSurfaceClock();
-const seconds = computed(() =>
-  elapsedSeconds(props.challenge, now.value),
-);
-const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.challenge.id));
+const mid = useTemplateRef<HTMLElement>("mid");
+/** What the Face exposes (`ui/face.vue`). */
+interface FaceHandle {
+  /** The disc */
+  el: HTMLElement | null;
+}
+const face = useTemplateRef<FaceHandle>("face");
+const sticker = useTemplateRef<HTMLElement>("sticker");
+
+const look = computed(() => challengeRowLook(props.challenge));
+const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
+const game = computed(() => props.challenge.game);
+
+// The prototype's row surfaces (WinniesWorkspace.dc.html `rowVM`): the running row's 4px ring and deep lip, the Won
+// row's flat Matcha lip, the raised surface otherwise.
+const SURFACE_CLASSES = {
+  open: "bg-surface shadow-raised",
+  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)]",
+  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)]",
+} as const;
+
+// T07: on every beat of the surface clock a running Face beats at its Fatigue stage, a minute's or an hour's beat with
+// `minuteOnly`, as the prototype's `runTick` does. `useBeat` hears nothing in a hidden tab (#429).
+useBeat((beat) => {
+  if (look.value.state !== "running")
+    return;
+  const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
+  if (stage < 0)
+    return;
+  m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
+});
+
+// R34: a Challenge Timer set back to zero (Reset timer, #418) hops every digit of its row, staggered; the Face plays its
+// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started.
+watch(() => hasStarted(props.challenge), async (started, before) => {
+  if (started || !before)
+    return;
+  await nextTick();
+  m.tick([
+    ...mid.value?.querySelectorAll<HTMLElement>("[role=\"timer\"] [data-digits] [data-pos]") ?? [],
+  ], "row", "min");
+});
+
+defineExpose({
+  /** The row's middle layer: C01's jelly and R17's landing (`playWon`'s `mid`). */
+  mid,
+  /** The Face's element: C01's pop (`playWon`'s `face`). */
+  faceEl: computed(() => face.value?.el ?? null),
+  /** The ★ sticker, only while Won. */
+  sticker,
+});
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2 p-3">
-    <span
-      class="drag-grip flex size-11 cursor-grab items-center justify-center"
-      aria-hidden="true"
+  <div
+    :data-state="look.state"
+    class="relative"
+  >
+    <div
+      ref="mid"
+      data-mid
+      class="origin-bottom"
     >
-      <UiTablerIcon name="grip" class="size-6" />
-    </span>
+      <slot
+        v-if="slots.editor"
+        name="editor"
+        :mood="mood"
+      />
+      <div
+        v-else
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
+        :class="SURFACE_CLASSES[look.state]"
+      >
+        <!-- A06: the running row's glow breathes. The inset, the 26px blur and the 6px spread are the prototype's
+             literals; at rest, in reduced motion and in the server's render it is the static ring at half opacity. -->
+        <span
+          v-if="look.state === 'running'"
+          v-loop="'ring'"
+          data-ring
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-1.5 rounded-[44px] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+        />
+        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°). -->
+        <span
+          v-if="look.tape"
+          data-tape
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] [transform:rotate(-10deg)] opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+        />
 
-    <StatusDot :status="isWon ? 'won' : isRunning ? 'running' : 'idle'" />
+        <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
+             always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
+        <UiDragHandle
+          :label="controlName('Drag to reorder', game)"
+          :held="dragging && !pickedUp"
+          :picked="!!pickedUp"
+          :describedby="gripDescription"
+          class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
+          :class="dragging ? 'opacity-100' : 'opacity-0'"
+          @grab="emit('grab', $event)"
+        />
 
-    <UiTablerIcon
-      v-if="challenge.pinned"
-      name="pin"
-      class="size-6"
-    />
+        <UiFace ref="face" :mood="mood" />
 
-    <ChallengeNameEditor v-if="isEditing" :challenge="challenge" />
-    <div v-else class="min-w-0 flex-1">
-      <div class="truncate text-sm font-semibold" :class="isWon && 'line-through'">
-        {{ challenge.game }}
+        <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
+          <div class="flex min-w-0 items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1">
+            <ChallengeClippedText
+              :text="challenge.game"
+              data-name
+              class="cursor-text font-display text-[19px]/[1.45]"
+              @click="emit('edit')"
+            />
+            <!-- The state words, each the kit's state pill with its icon: Pinned, then Running or Won. -->
+            <span
+              v-if="look.pills.length"
+              data-words
+              class="flex flex-none items-center gap-1.5"
+            >
+              <UiStatePill
+                v-for="pill in look.pills"
+                :key="pill"
+                :variant="pill"
+              />
+            </span>
+          </div>
+          <ChallengeClippedText
+            v-if="challenge.spec"
+            :text="challenge.spec"
+            data-spec
+            class="font-body text-[14px]/[1.3] font-[500] text-text-muted"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
+          <slot name="counter" />
+        </div>
+
+        <div class="flex justify-end">
+          <UiTotalTimer
+            variant="row"
+            :timer="challenge"
+            :state="look.timer"
+            :label="controlName('Challenge Timer', game)"
+          />
+        </div>
+
+        <UiPlayToggle
+          :running="look.state === 'running'"
+          :won="look.state === 'won'"
+          :busy="busy"
+          :subject="game"
+          class="justify-self-center"
+          @toggle="emit('play', $event)"
+        />
+        <UiWinToggle
+          :won="look.state === 'won'"
+          :subject="game"
+          class="justify-self-center"
+          @toggle="emit('win', $event)"
+        />
+        <div class="flex justify-center">
+          <slot name="menu" />
+        </div>
+
+        <!-- Picked up with the keyboard (6a, WorkspaceP6.dc.html): the 4px Lilac ring 7px out with the lifted row's
+             shadow, and the chip over the grip with the place in the Group and the keys. The chip's ink is the
+             prototype's literal, white on the light Lilac and cocoa on the dark one. Below `sm` the chip on one line is
+             wider than the row: it stops 8px short of the row's edge and its keys go to a second line (#430). -->
+        <template v-if="pickedUp">
+          <span
+            data-pick-ring
+            aria-hidden="true"
+            class="pointer-events-none absolute -inset-[7px] rounded-[44px] [box-shadow:0_0_0_4px_var(--color-focus),0_22px_34px_-14px_var(--color-drop)]"
+          />
+          <span
+            data-pick-chip
+            aria-hidden="true"
+            class="absolute -top-[17px] left-10 z-3 flex h-[30px] items-center gap-1.5 rounded-[15px] bg-focus pr-[13px] pl-[9px] font-body text-[13px]/[1] font-[800] whitespace-nowrap text-(--p-white) shadow-[0_3px_0_-1px_rgba(0,0,0,.25)] max-sm:h-auto max-sm:max-w-[calc(100%-48px)] max-sm:flex-wrap max-sm:py-2 dark:text-(--p-cocoa-900)"
+          >
+            <UiIcon
+              name="pan_tool"
+              size="sm"
+              fill
+            />{{ PICKED_UP }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ PICKED_UP_KEYS }}</span>
+          </span>
+        </template>
+
+        <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
+        <span
+          v-if="look.state === 'won'"
+          ref="sticker"
+          v-loop="'stick'"
+          data-sticker
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)]"
+        >★</span>
       </div>
-      <div class="truncate">
-        {{ challenge.spec }}
-      </div>
-    </div>
-    <div class="ms-auto flex items-center gap-2">
-      <ChallengeCounter
-        v-if="challenge.target > 0"
-        :challenge="challenge"
-      />
-
-      <TimerDisplay
-        :seconds="seconds"
-        :started="hasStarted(challenge)"
-        size="challenge"
-        :status="isWon ? 'won' : isRunning ? 'running' : 'idle'"
-      />
-
-      <UiIconButton
-        :label="isRunning ? 'Pause timer' : 'Start timer'"
-        :icon="isRunning ? 'pause' : 'play_arrow'"
-        :variant="isRunning ? 'primary' : 'default'"
-        :disabled="isWon || isComplete || isTogglingTimer"
-        @click="winnieStore.toggleChallengeTimer(challenge.id)"
-      />
-
-      <UiIconButton
-        :label="isWon ? 'Mark as not won' : 'Mark as won'"
-        icon="emoji_events"
-        @click="winnieStore.toggleWin(challenge.id)"
-      />
-      <ChallengeOverflowMenu :challenge="challenge" />
     </div>
   </div>
 </template>

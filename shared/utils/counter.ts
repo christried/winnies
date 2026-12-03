@@ -1,3 +1,5 @@
+import type { ChallengeStatus } from "../constants";
+
 /**
  * Type of the current State of the per-challenge Counter.
  */
@@ -41,3 +43,35 @@ export function nextCount(currentCounter: CounterStatus, delta: CounterDelta): n
 
   return currentCounter.count + delta;
 };
+
+/** What `countedChallenge` reads of a Challenge. */
+export interface CountedChallenge extends CounterStatus {
+  status: ChallengeStatus;
+  runningSince: string | Date | null;
+}
+
+/**
+ * The count and status a Challenge has once a count is set, by the rule the server applies to a set count
+ * (`setChallengeCounter`): clamped to 0 and the Target; reaching the Target wins; a Won Challenge whose count drops below
+ * its Target is un-won, to active while its timer runs, else to not started. No Counter (Target 0) changes nothing.
+ * @param challenge the Challenge before the count
+ * @param count the count asked for, a whole number, not clamped
+ * @returns the count and status to show until the server answers
+ */
+export function countedChallenge(challenge: CountedChallenge, count: number): { count: number; status: ChallengeStatus } {
+  if (challenge.target === 0)
+    return { count: challenge.count, status: challenge.status };
+
+  const next = Math.min(Math.max(count, 0), challenge.target);
+  if (isWonByCounter({ count: next, target: challenge.target }))
+    return { count: next, status: "won" };
+  if (challenge.status === "won") {
+    return {
+      count: next,
+      status: challenge.runningSince === null
+        ? "todo"
+        : "active",
+    };
+  }
+  return { count: next, status: challenge.status };
+}

@@ -11,9 +11,6 @@ importers:
       '@better-auth/drizzle-adapter':
         specifier: ^1.7.18
         version: 1.7.18(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.6.7))(jose@6.2.9)(kysely@0.29.5)(nanostores@1.4.2))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@neondatabase/serverless@1.2.0)(better-sqlite3@13.0.3)(kysely@0.29.5))
-      '@formkit/drag-and-drop':
-        specifier: ^0.7.0
-        version: 0.7.0
       '@neondatabase/serverless':
         specifier: ^1.2.0
         version: 1.2.0
@@ -1138,14 +1135,6 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-
-  '@formkit/drag-and-drop@0.7.0':
-    resolution: {integrity: sha512-nKK0tdxa9cXgr7mpQHQ/1Z9wS/oe3gI57U8jNlWYsoges0eH2ah7Fa6PBltXkIHZlnkQXAFmKorwUBXq6jsBwA==}
-    peerDependencies:
-      '@marko/runtime-tags': '>=6.0.166'
-    peerDependenciesMeta:
-      '@marko/runtime-tags':
-        optional: true
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -8187,8 +8176,6 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
-
-  '@formkit/drag-and-drop@0.7.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

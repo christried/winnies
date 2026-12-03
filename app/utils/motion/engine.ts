@@ -721,6 +721,15 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scale(.97,1.03)", offset: 0.45 },
     { transform: "none" },
   ], { duration: tk().D.jelly * 0.6, easing: tk().E.snappy });
+  // The drag-over move (R20, #421): a dragged row's neighbours and the dashed slot go to where they make room. The
+  // prototype's stylesheet transition (`transform var(--dur-base) var(--spring-snappy)`) as a recipe, so it is gated
+  // like every other move. Nothing is held: the caller's own `transform` is the resting place.
+  m.over = (el, from, to) => from === to
+    ? null
+    : m.play("resp", el, [
+        { transform: `translateY(${from}px)` },
+        { transform: `translateY(${to}px)` },
+      ], { duration: tk().D.base, easing: tk().E.snappy });
   m.revert = (outer, mid, dy) => {
     const a = m.play("resp", outer, [
       { transform: `translateY(${dy}px)` },
@@ -1022,15 +1031,15 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     });
     m.cue("won.yay", "C01", tk().D.jelly * 0.18);
   };
-  // Winniebert's celebratory jump; the recipe keeps its handoff name.
-  m.niniJump = (el, n = 2) => m.play("cel", el, [
+  // Winniebert's celebratory jump and hop: the handoff's `niniJump` and `niniHop`, renamed (#409).
+  m.winniebertJump = (el, n = 2) => m.play("cel", el, [
     { transform: "translateY(0) scale(1,1)" },
     { transform: "translateY(0) scale(1.2,.8)", offset: 0.15 },
     { transform: `translateY(${-90 * g()}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 },
     { transform: "translateY(0) scale(1.15,.85)", offset: 0.75 },
     { transform: "none" },
   ], { duration: 1100, easing: tk().E["in-out"], iterations: n });
-  m.niniHop = el => m.play("cel", el, [
+  m.winniebertHop = el => m.play("cel", el, [
     { transform: "none" },
     { transform: `translateY(${-24 * g()}px) scale(.95,1.06)`, offset: 0.4 },
     { transform: "scale(1.06,.94)", offset: 0.75 },

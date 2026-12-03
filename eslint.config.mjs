@@ -157,13 +157,7 @@ export default withNuxt(
     rules: {
       "better-tailwindcss/enforce-consistent-class-order": "error",
       // Refuses a class the Tailwind entry doesn't define, so no class of the removed look survives.
-      // drag-grip is the exception: a JS selector hook for the drag handle (challenge-list.vue), with no CSS.
-      "better-tailwindcss/no-unknown-classes": [
-        "error",
-        {
-          ignore: ["drag-grip"],
-        },
-      ],
+      "better-tailwindcss/no-unknown-classes": "error",
     },
   },
   {
@@ -174,25 +168,6 @@ export default withNuxt(
     ignores: ["app/components/ui/**"],
     rules: {
       "vue/no-restricted-html-elements": ["error", bareButton, bareInput],
-    },
-  },
-  {
-    // A known exception until R3: the rename
-    // button of the Winnie card's name looks like a heading, so UiButton does not fit. It goes with R3's row: delete this
-    // block with the button. The file keeps the <input> restriction.
-    name: "bare-controls-winnie-card-name",
-    files: ["app/components/winnie/winnie-card-name.vue"],
-    rules: {
-      "vue/no-restricted-html-elements": ["error", bareInput],
-    },
-  },
-  {
-    // A known exception until R3: the Counter pill's input goes with the swap of counter-pill.vue for UiCounter. Delete this
-    // block with the input. The file keeps the <button> restriction.
-    name: "bare-controls-counter-pill",
-    files: ["app/components/counter-pill.vue"],
-    rules: {
-      "vue/no-restricted-html-elements": ["error", bareButton],
     },
   },
   {

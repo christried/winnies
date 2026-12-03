@@ -98,6 +98,12 @@ export const UNSHOT_STORIES: readonly string[] = [
   "shell-theme-popover--reduce-motion",
   "shell-theme-popover--closing",
   "shell-theme-popover--signed-out",
+  // #408: it ends on one Ready Face, which `ui-face--moods` already shows; its play is what it is for.
+  "ui-face--mood-change",
+  // #409: one ends on Party, which `ui-winniebert--moods` already shows, the other with no Winniebert; their plays are
+  // what they are for.
+  "ui-winniebert--mood-change",
+  "ui-winniebert--unmount",
 ];
 
 /** Whether a story rendered in this variant is also compared with a baseline. */

@@ -164,7 +164,7 @@ export interface MotionState {
   reduced: boolean;
 }
 
-/** The motion engine: plumbing, particles, ticks and beats, and every recipe under its handoff name. */
+/** The motion engine: plumbing, particles, ticks and beats, and every recipe under its handoff name (Winniebert's two renamed, #409). */
 export interface WinniesMotion {
   // plumbing
   /** The current tokens: read from the surface's root on the first call that has one, and again by `refresh()`. */
@@ -226,6 +226,7 @@ export interface WinniesMotion {
   tape: (el: MaybeEl) => void;
   sticker: (el: MaybeEl, delay?: number) => Animation | null;
   pick: (el: MaybeEl) => Animation | null;
+  over: (el: MaybeEl, from: number, to: number) => Animation | null;
   drop: (el: MaybeEl) => Animation | null;
   revert: (outer: MaybeEl, mid: MaybeEl, dy: number) => void;
   roll: (el: MaybeEl, dir: number) => Animation | null;
@@ -258,8 +259,8 @@ export interface WinniesMotion {
 
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;
-  niniJump: (el: MaybeEl, n?: number) => Animation | null;
-  niniHop: (el: MaybeEl) => Animation | null;
+  winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
+  winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;
   flash: (el: MaybeEl) => Animation | null;
   bannerDrop: (el: MaybeEl) => Animation | null;

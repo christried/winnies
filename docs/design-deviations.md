@@ -22,21 +22,21 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** In `tick` (`reference/motion/winnies-motion.js`), set each rollover slot's `duration` to `Math.max(1, Math.min(dur, iv * 0.95 - delay))`, with `delay` taken out into a constant, and describe in `04-motion-and-sound.md` that the hour rollover's last digits move for a shorter time than `--dur-hour`, and the minute rollover's last digit for 20 ms less than `--dur-minute`, at a 1000 ms interval. Then this entry goes.
 
-## 2026-12-02 · #402 · The error pages leave out Winniebert and follow the spec's copy
+## 2026-12-02 · #402 · The error pages follow the spec's copy
 
-**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the card without Winniebert and without the 404's "4·4" numerals, whose zero is Winniebert. The 404's body ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). A signed-in Owner's error page always has the nav's no-winnies form: no picker, no Share and no Create Winnie, also when the Owner has Winnies (the spec asks for "the nav that fits the session"). This is a component change, not a token block.
+**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the 404 with a body that ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). A signed-in Owner's error page always has the nav's no-winnies form: no picker, no Share and no Create Winnie, also when the Owner has Winnies (the spec asks for "the nav that fits the session"). This is a component change, not a token block.
 
-**Why.** Winniebert is R3b's (spec #384, Out of Scope), and the copy follows the spec and #185 over `06-copy.md`. The error page is its own shell and does not read the Winnies store: a store that throws must not take the error page down with it, so the page cannot know the Owner's Winnies.
+**Why.** The copy follows the spec and #185 over `06-copy.md`. The error page is its own shell and does not read the Winnies store: a store that throws must not take the error page down with it, so the page cannot know the Owner's Winnies.
 
-**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body, a signed-out 404 with "winnies home", and an Owner's nav without picker, Share and Create Winnie; Winniebert and the numerals come with R3b. Then this entry goes.
+**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body, a signed-out 404 with "winnies home", and an Owner's nav without picker, Share and Create Winnie. Then this entry goes.
 
-## 2026-12-02 · #399 · The welcome leaves out Winniebert and follows the spec's copy
+## 2026-12-02 · #399 · The welcome follows the spec's copy
 
-**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome without Winniebert. Its body has no "…up to 50 of them…" and its third step reads "Share your Winnie" in place of "Put the Overlay on stream" (#187, #189). The nav is its no-winnies form: no Create Winnie and no disabled Share (#326). The name field and Create Winnie are the kit's `UiTextInput` (through `WinnieNameField`) and `UiButton` at its `md` size side by side, not the frame's raised input and 56px button inside one sunken bar, so the field's message, counter and Quota state are Create Winnie's own. This is a component change, not a token block.
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome with a body that has no "…up to 50 of them…", and its third step reads "Share your Winnie" in place of "Put the Overlay on stream" (#187, #189). The nav is its no-winnies form: no Create Winnie and no disabled Share (#326). The name field and Create Winnie are the kit's `UiTextInput` (through `WinnieNameField`) and `UiButton` at its `md` size side by side, not the frame's raised input and 56px button inside one sunken bar, so the field's message, counter and Quota state are Create Winnie's own. This is a component change, not a token block.
 
-**Why.** Winniebert is R3b's (spec #384, Out of Scope), the copy follows the spec over `06-copy.md`, and the welcome's form is Create Winnie's (#399).
+**Why.** The copy follows the spec over `06-copy.md`, and the welcome's form is Create Winnie's (#399).
 
-**What the handoff needs to take it in.** Frame 02 with the spec's body, steps and nav, and its create bar drawn with the kit's field and button; Winniebert comes with R3b. Then this entry goes.
+**What the handoff needs to take it in.** Frame 02 with the spec's body, steps and nav, and its create bar drawn with the kit's field and button. Then this entry goes.
 
 ## 2026-12-02 · #401 · The offline banner's icon is 18px
 
@@ -45,3 +45,67 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** `UiIcon` has no 20px size: its nearest are `sm` (18px) and `md` (24px), and the `offline` state pill already draws the same icon at `sm`.
 
 **What the handoff needs to take it in.** The banner's icon at 18px in frame 11, or a 20px icon size in the kit. Then this entry goes.
+
+## 2026-12-02 · #409 · The mascot's tokens and recipes are named Winniebert
+
+**What changed.** In `app/assets/css/winnies-tokens.css`, three `winnies:deviation #409` blocks rename the mascot's tokens: `--p-nini-hi`, `-mid`, `-low`, `-lip`, `-lip-angry`, `-band`, `-band-knot` and `-crown` are `--p-winniebert-*`, and `--nini-workspace` (also under Showcase) and `--nini-min` are `--winniebert-workspace` and `--winniebert-min`. The values are the handoff's. In the motion engine (`app/utils/motion/engine.ts`), the recipes `niniJump` and `niniHop` are `winniebertJump` and `winniebertHop`, with the handoff's keyframes and timing. This is a rename, not a change of look or motion.
+
+**Why.** The mascot is Winniebert, and names in code follow the glossary (`GLOSSARY.md`, `CODING_STANDARDS.md` § Copy); spec #406 names everything `winniebert` in code. `CODING_STANDARDS.md` § Motion carries the exception for the two recipes.
+
+**What the handoff needs to take it in.** The tokens renamed to `--p-winniebert-*`, `--winniebert-workspace` and `--winniebert-min` in `tokens/winnies-tokens.css` and `02-tokens.md`, and the recipes to `winniebertJump` and `winniebertHop` in `reference/motion/winnies-motion.js` and `04-motion-and-sound.md`. Then the blocks and this entry go.
+
+## 2026-12-02 · #412 · The summary's rename is the kit's inline edit, and the card has no gloss
+
+**What changed.** In frame 06a the rename (`app/components/winnie/winnie-summary.vue`) is `UiInlineEdit`: no Save and Cancel buttons beside the input, the counter `n / 30` only from 10 characters before the limit, and an empty name closes the rename silently instead of saying "Give your Winnie a name." The summary card draws neither the prototype's sweeping gloss nor its fingerprint texture, as the welcome card draws neither (#399). The Winnie name is 46px, the prototype's, not `03-components.md`'s 54px; "created dd.mm.yy" sits under it, which the frames do not show.
+
+**Why.** Enter and blur save and Esc cancels (#186), so the buttons repeat the keys; the soft counter and the silent cancel are #172's and #186's rules. The gloss and the fingerprint wait for one change across every card. The date line is `03-components.md`'s and the spec's.
+
+**What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
+
+## 2026-12-03 · #418 · The Challenge's menu keeps every item enabled, and Reset timer its toast
+
+**What changed.** Frame 08e's menu (`app/components/challenge/challenge-overflow-menu.vue`) has the prototype's six items in its order, but none is ever disabled: Pin stays on a Won Challenge, Reset timer on a timer at zero, and Duplicate on a full Winnie, which the server refuses with the full-Winnie message as an error toast (the prototype greys it out with the meta "FULL"). A Duplicate's copy keeps the game as it is, without the prototype's " (copy)". Reset timer still shows the success toast "Timer reset", which R34 does not have. This is a component change, not a token block.
+
+**Why.** Behaviour stays as it is unless a ticket says otherwise (ADR-0001), and neither #418 nor spec #406 asks for the disabled items, the renamed copy or the dropped toast.
+
+**What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name and the toast after Reset timer. Then this entry goes, or the code follows the handoff.
+
+## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
+
+**What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
+
+**Why.** Reset all timers is cut (#177). `UiIconButton` has no 58px size, and `UiMenu` names its panel after its trigger (#313).
+
+**What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.
+
+## 2026-12-03 · #424 · Frame 10's Complete area has no block reserved for statistics
+
+**What changed.** The Complete area (`app/components/winnie/winnie-complete-area.vue`) is the prototype's left column only: the "Complete" pill, "Every Challenge Won!", the line and the two buttons, across the card's full width. The prototype's right column, the dashed block of six tiles "Reserved for statistics (P6)", is not built, and the card keeps no room for it: it ends after the two buttons. The line ends "Share it, or run it again." (#187 as #189 amends it), not "Share it, or line up the next run.". This is a component change, not a token block.
+
+**Why.** Statistics are not part of the product (#177), and spec #406 asks for an area that reserves no space for them.
+
+**What the handoff needs to take it in.** Frame 10 and `03-components.md` `completion-area` without the statistics block and its `completion-stats` reservation, with the line's new end. Then this entry goes.
+
+## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
+
+**What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.
+
+**Why.** Every animation is a recipe of the engine, so Reduce motion and the Responsive tier switch it off in one place (ADR-0003, `CODING_STANDARDS.md` § Motion). The Group rule, the cut messages and the grip's showing are #181's and #326's decisions, as spec #406 and #421 state them.
+
+**What the handoff needs to take it in.** `over` in `reference/motion/winnies-motion.js` and R20 in `04-motion-and-sound.md` naming it; R22's trigger as a failed save only, with its toast, and the two Group messages gone from `03-components.md` and `06-copy.md`; frame 07 with the grip on the held row only. Then this entry goes.
+
+## 2026-12-03 · #422 · A press elsewhere puts a row picked up with the keyboard back
+
+**What changed.** A row picked up with the keyboard (`app/composables/use-reorder.ts`) goes back where it started when the focus leaves its grip by anything but Tab, such as a press elsewhere on the page, with Escape's sentence "Reorder cancelled. {game} is back at position {p}." and nothing saved. The prototype's grip ignores a blur (WorkspaceP6.dc.html `onGripBlur`), so its row stays picked up. Tab drops the row and saves it, as the prototype's `gripKey` does. At a Group's edge the row shakes and the edge is announced, as the prototype's `kMove` does, where #422 says the edge is only announced. This is a component change, not a token block.
+
+**Why.** A row left picked up while the focus is elsewhere would take the next Space or arrow on its grip as a move nobody meant; a press elsewhere is a change of mind, as Escape is, so it saves nothing (review of spec #406). The shake is the kit's sign for a step that cannot happen, as at a Counter's ends (#417).
+
+**What the handoff needs to take it in.** The keyboard reorder in `07-accessibility.md` and WorkspaceP6.dc.html with focus leaving the grip, other than by Tab, as a cancel. Then this entry goes.
+
+## 2026-12-03 · #427, #430 · On touch a cut line has no tooltip
+
+**What changed.** A game or Win Condition cut with an ellipsis (`app/components/challenge/clipped-text.vue`) shows its whole text in R10's tooltip on a mouse's hover and on a keyboard's focus only. A tap brings up none: the press that focuses the line hides the bubble (`app/components/ui/tooltip.vue`), so on a phone the whole text is read in the edit card, which a tap on the game or the menu's Edit opens. R10 and spec story 58 bring the tooltip up on focus, which a tap also gives. This is a component change, not a token block.
+
+**Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
+
+**What the handoff needs to take it in.** R10 in `04-motion-and-sound.md` and the long content of `03-components.md` `challenge-row` saying that on touch the edit card, not the tooltip, shows the whole text. Then this entry goes.

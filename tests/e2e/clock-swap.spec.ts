@@ -9,8 +9,8 @@ import { expect, test, visit } from "./fixtures";
 const NAME = "Clock swap Winnie";
 // A started Challenge Timer reads `H:MM:SS` on every surface, under an hour too.
 const TIME_TEXT = /^\d{1,2}:\d{2}:\d{2}$/;
-// A running Winnie's tab title: `mm:ss · <brand>`, or `h:mm:ss · <brand>` from an hour on.
-const RUNNING_TITLE = /^\d+:\d{2}(:\d{2})? · /;
+// A running Winnie's tab title (#426): `▶ mm:ss · <winnie>`, or `▶ h:mm:ss · <winnie>` from an hour on.
+const RUNNING_TITLE = /^▶ \d+:\d{2}(:\d{2})? · /;
 
 async function startTimer(page: Page, challengeId: string) {
   await ownerRequest(page.request, "POST", `/api/challenges/${challengeId}/timer`, { action: "start" });
@@ -36,14 +36,14 @@ test("the Workspace shows a Challenge started elsewhere once the window is focus
   });
   await visit(ownerPage, "/");
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
 
   // The page does not know about this start.
   await startTimer(ownerPage, winnie.challengeIds[0]!);
   await ownerPage.evaluate(() => window.dispatchEvent(new Event("focus")));
 
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByText("Running", { exact: true })).toBeVisible();
 });
 
 test("the Workspace shows a Challenge started elsewhere once the tab is visible again", async ({ ownerPage }) => {
@@ -55,15 +55,15 @@ test("the Workspace shows a Challenge started elsewhere once the tab is visible 
   });
   await visit(ownerPage, "/");
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
 
   // Away first, so coming back is a return.
   await setHidden(ownerPage, true);
   await startTimer(ownerPage, winnie.challengeIds[0]!);
   await setHidden(ownerPage, false);
 
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByText("Running", { exact: true })).toBeVisible();
 });
 
 test("an Owner's Shared View still asks for their current Winnie when the window is focused", async ({ ownerPage }) => {
@@ -75,7 +75,7 @@ test("an Owner's Shared View still asks for their current Winnie when the window
   });
   // Opening the Workspace makes this Winnie the current one (the cookie `winnies:current-id`).
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(ownerPage.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
   await visit(ownerPage, `/shared/${winnie.shareSlug}`);
   await expect(ownerPage.getByText("View only")).toBeVisible();
 

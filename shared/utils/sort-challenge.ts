@@ -9,23 +9,28 @@ export interface SortableChallenge {
   position: number;
 }
 
-// GROUPS:
-// 0 = PINNED (a Pinned Challenge that is not won)
-// 1 = RUNNING
-// 2 = WON (a Won Challenge, Pinned or not: a Pin survives the win, so un-winning brings it back)
+/**
+ * The three Groups a Winnie's Challenges sort into, top to bottom (GLOSSARY: Group): Pinned (a Pinned Challenge that
+ * is Open), Open (unpinned and Open) and Won (a Won Challenge, Pinned or not: a Pin survives the win, so un-winning
+ * brings it back).
+ */
+export const CHALLENGE_GROUPS = ["pinned", "open", "won"] as const;
+
+/** One of a Winnie's three Groups. */
+export type Group = typeof CHALLENGE_GROUPS[number];
 
 /**
- * Places a challenge into a group.
- * @param challenge The challenge being placed.
- * @returns 0 for pinned, 1 for open, 2 for won.
+ * Places a challenge into a group. A Challenge is only ever reordered among the Challenges of its own Group (#181).
+ * @param challenge The challenge being placed: only whether it is Pinned and Won is read.
+ * @returns its Group: pinned, open or won.
  */
-function groupOf(challenge: SortableChallenge): number {
+export function groupOf(challenge: Pick<SortableChallenge, "pinned" | "status">): Group {
   if (challenge.status === "won")
-    return 2;
+    return "won";
 
   return challenge.pinned
-    ? 0
-    : 1;
+    ? "pinned"
+    : "open";
 }
 
 /**
@@ -38,8 +43,8 @@ export function sortChallenges<T extends SortableChallenge>(challenges: T[]): T[
   const challengesCopy = [...challenges];
 
   return challengesCopy.sort((firstChallenge, secondChallenge) => {
-    // Compares by Group (0, 1 or 2)
-    const groupDifference = groupOf(firstChallenge) - groupOf(secondChallenge);
+    // Compares by Group, top to bottom
+    const groupDifference = CHALLENGE_GROUPS.indexOf(groupOf(firstChallenge)) - CHALLENGE_GROUPS.indexOf(groupOf(secondChallenge));
 
     if (groupDifference !== 0)
       return groupDifference;

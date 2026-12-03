@@ -1,11 +1,12 @@
 <!-- app/components/ui/play-toggle.vue -->
 <script setup lang="ts">
+import { controlName } from "~/utils/challenge-row";
 import { playToggleView } from "~/utils/play-toggle";
 
 // The handoff's play / pause toggle (03-components.md, `play-toggle`; R25 and A06 in 04-motion-and-sound.md). It composes
 // `UiIconButton`, which is `UiButton`'s icon-only form: the press, the jelly, the lift, the busy spinner, the click guard
 // and the focus ring live there once. This draws the icon in the slot, so the toggle owns the element R25's morph needs.
-// No screen uses it yet: R3's rows and the Winnie card swap their icon buttons for it.
+// The Challenge row uses it (#416); the Winnie card's Start and Pause Winnie are buttons of their own.
 const props = withDefaults(defineProps<{
   /** The Challenge's timer runs. The parent holds it: the toggle only emits. */
   running?: boolean;
@@ -15,11 +16,14 @@ const props = withDefaults(defineProps<{
   busy?: boolean;
   /** Stops focus, click and Enter or Space. */
   disabled?: boolean;
+  /** The game of the row it sits on, which ends its accessible name: "Start, Elden Ring" (#416). */
+  subject?: string;
 }>(), {
   running: false,
   won: false,
   busy: false,
   disabled: false,
+  subject: undefined,
 });
 
 const emit = defineEmits<{
@@ -30,6 +34,7 @@ const emit = defineEmits<{
 // No `pressed`: the name changes with the state ("Start", "Pause"), so `aria-pressed` would announce it twice. The words
 // are the component's own copy (`row.labels` in 06-copy.md), never a prop.
 const view = computed(() => playToggleView(props.running, props.won));
+const label = computed(() => controlName(view.value.label, props.subject));
 
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
@@ -60,7 +65,7 @@ function onClick() {
 
 <template>
   <UiIconButton
-    :label="view.label"
+    :label="label"
     :variant="view.variant"
     :busy="busy"
     :disabled="disabled || view.locked"

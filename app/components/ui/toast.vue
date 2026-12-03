@@ -3,6 +3,7 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import type { ToastAction } from "~/utils/toast-action";
 import type { ToastKind, ToastTimer } from "~/utils/toast-timer";
+import { actionTook } from "~/utils/toast-action";
 import { createToastTimer, TOAST_TTL } from "~/utils/toast-timer";
 
 // The handoff's toast card (#315; 03-components.md, `toast`, and the prototype's card where the reference CSS differs). It is a
@@ -60,15 +61,23 @@ let acted = false;
 const replacement = ref<string>();
 const showAction = computed(() => props.action !== undefined && replacement.value === undefined);
 
-/** Runs the caller's action, once. Then it asks to be dismissed, or shows the replacement text and drops the button. */
+/**
+ * Runs the caller's action, once. Then it asks to be dismissed, or shows the replacement text and drops the button. An
+ * action that replaces the text says first whether it took: one that answers `false` or fails leaves the toast as it was,
+ * so the replacement never claims what did not happen (a refused copy is not "Copied."), and the button takes another try.
+ */
 async function act() {
   const action = props.action;
   if (acted || !action)
     return;
   acted = true;
-  action.run();
   if (action.replaceWith === undefined) {
+    action.run();
     dismiss();
+    return;
+  }
+  if (!await actionTook(action)) {
+    acted = false;
     return;
   }
   replacement.value = action.replaceWith;

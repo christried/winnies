@@ -1,0 +1,172 @@
+<script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
+import type { WinniebertMood } from "#shared/utils/mood";
+import type { TimerStatus } from "#shared/utils/timer";
+import type { WinnieState } from "#shared/utils/winnie-state";
+import type UiWinniebert from "~/components/ui/winniebert.vue";
+import type { TimerState } from "~/utils/total-timer";
+import { DATE_FORMAT, DATE_LOCALE, MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
+import { progressLine } from "~/utils/progress-bar";
+import { winniePill } from "~/utils/state-pill";
+
+// The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
+// `data-hero` section): Winniebert with the Winnie's Mood, the name as an inline edit, the creation date, the progress
+// line with the state pill, the Total Timer, Start or Pause Winnie and the Winnie's menu. It only draws: its props carry
+// the Winnie and its emits ask for the rename and the start or pause. The Workspace's container is
+// `WorkspaceWinnieSummary`.
+
+const props = withDefaults(defineProps<{
+  /** The Winnie's name, as the server keeps it */
+  name: string;
+  /** When the Winnie was made, an ISO date: shown as "created dd.mm.yy" */
+  createdAt: string;
+  /** The Winnie state, from `winnieState` */
+  state: WinnieState;
+  /** Winniebert's Mood, from `winniebertMood`; a Cheer is asked for with `cheer()` */
+  mood: WinniebertMood;
+  /** The Total Timer */
+  total: TimerStatus;
+  /** Won Challenges */
+  won: number;
+  /** All Challenges */
+  challengeCount: number;
+  /** Running Challenges: from two the pill says how many */
+  runningCount: number;
+  /** The rename's request is in flight */
+  renameSaving?: boolean;
+  /** The rename's message: a refused name or a failed save */
+  renameError?: string;
+  /** Start or Pause Winnie's request is in flight: the button is busy and takes no press, as a row's play toggle */
+  toggling?: boolean;
+}>(), { renameSaving: false, renameError: undefined, toggling: false });
+
+const emit = defineEmits<{
+  /** The rename asked to save this text, untrimmed rules aside: `renameOutcome` decides what it means */
+  rename: [name: string];
+  /** Start Winnie or Pause Winnie was pressed */
+  toggle: [];
+}>();
+
+/** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
+const renaming = defineModel<boolean>("renaming", { default: false });
+
+const m = useWinniesMotion();
+const winniebert = useTemplateRef<InstanceType<typeof UiWinniebert>>("winniebert");
+// The progress bar's track and the Total Timer's well are their components' roots.
+const progress = useTemplateRef<ComponentPublicInstance>("progress");
+const timer = useTemplateRef<ComponentPublicInstance>("timer");
+
+const created = computed(() => `created ${new Date(props.createdAt).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`);
+const line = computed(() => progressLine(props.won, props.challengeCount));
+const pill = computed(() => winniePill(props.state, props.runningCount));
+const timerState = computed<TimerState>(() => ({
+  "not-started": "notStarted",
+  "running": "running",
+  "paused": "paused",
+  "complete": "complete",
+} as const)[props.state]);
+const running = computed(() => props.state === "running");
+
+/**
+ * The summary's part of the Complete moment (C02): Winniebert's double jump and burst, the progress flash and the Total
+ * Timer's jelly. The Complete area's unfurl and the rain are the caller's (`playCompleteBurst`).
+ */
+function celebrate() {
+  winniebert.value?.celebrate();
+  m.flash(progress.value?.$el as HTMLElement | undefined);
+  m.jelly("cel", timer.value?.$el as HTMLElement | undefined, 0.6);
+}
+
+defineExpose({
+  /**
+   * Winniebert's Cheer, for a Won.
+   * @returns when the Cheer is over
+   */
+  cheer: () => winniebert.value?.cheer(),
+  celebrate,
+  /**
+   * Winniebert's element, for the Complete moment's burst.
+   * @returns the element, or null before the mount
+   */
+  winniebert: () => winniebert.value?.el ?? null,
+});
+</script>
+
+<template>
+  <section
+    data-stag
+    data-hero
+    class="relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
+  >
+    <div class="flex flex-none justify-center pt-3.5">
+      <UiWinniebert
+        ref="winniebert"
+        :mood="mood"
+        :size="180"
+      />
+    </div>
+
+    <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
+      <div class="flex flex-col gap-1">
+        <UiInlineEdit
+          v-model:editing="renaming"
+          :value="name"
+          label="Winnie name"
+          as="h1"
+          :soft-limit="MAX_WINNIE_NAME_LENGTH"
+          :saving="renameSaving"
+          :error="renameError"
+          class="text-[46px]"
+          @save="emit('rename', $event)"
+          @click="renaming = true"
+        />
+        <p class="m-0 text-sm font-bold text-text-muted">
+          {{ created }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3.5">
+        <UiProgressBar
+          ref="progress"
+          class="max-w-[360px] min-w-40 flex-1"
+          :won="won"
+          :total="challengeCount"
+          label="Progress"
+          :running="running"
+        />
+        <span
+          v-if="challengeCount > 0"
+          data-progress-line
+          class="[font-family:var(--font-display)] text-lg leading-[1.45] [font-weight:var(--font-weight-display)] whitespace-nowrap"
+        >{{ line }}</span>
+        <span v-else class="text-base font-bold text-text-muted">{{ line }}</span>
+        <UiStatePill v-if="pill" :variant="pill.variant">
+          {{ pill.word }}
+        </UiStatePill>
+      </div>
+    </div>
+
+    <div class="ml-auto flex flex-none flex-col items-end gap-[18px]">
+      <UiTotalTimer
+        ref="timer"
+        variant="workspace"
+        :timer="total"
+        :state="timerState"
+      />
+      <div class="flex gap-3">
+        <UiButton
+          v-if="state !== 'complete'"
+          variant="primary"
+          size="lg"
+          :icon="running ? 'pause' : 'play_arrow'"
+          :disabled="challengeCount === 0"
+          :busy="toggling"
+          @click="emit('toggle')"
+        >
+          {{ running ? "Pause Winnie" : "Start Winnie" }}
+        </UiButton>
+        <slot name="menu" />
+      </div>
+    </div>
+  </section>
+</template>

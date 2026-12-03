@@ -19,3 +19,23 @@ export interface FakeFetchErrorFields {
 export function fakeFetchError(fields: FakeFetchErrorFields): Error & FakeFetchErrorFields {
   return Object.assign(new Error("[POST] \"/api/winnies\": <no response>"), { name: "FetchError", ...fields });
 }
+
+/**
+ * What a Challenge-creating route throws when the Challenge Quota refuses (`claimChallengeOn`): an add or a Duplicate.
+ *
+ * @param retryAt when one more is left, or null when nothing is counted
+ * @returns the error `$fetch` throws
+ */
+export function challengeQuotaError(retryAt: string | null): Error & FakeFetchErrorFields {
+  const refusal = {
+    message: "You can add 200 Challenges per day.",
+    reason: "challenge-quota",
+    limit: 200,
+    left: 0,
+    retryAt,
+  };
+  return fakeFetchError({
+    response: { status: 429 },
+    data: { statusCode: 429, message: refusal.message, data: refusal },
+  });
+}
