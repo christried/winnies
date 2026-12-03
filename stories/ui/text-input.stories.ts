@@ -228,6 +228,67 @@ export const Inline: Story = {
   },
 };
 
+// `bare` (#417): no well, for an input that sits inside another control's well, as the Counter's count does. It takes
+// the font and colour around it, hugs its text, and shows the counter card's 2px outline on focus instead of a ring.
+export const Bare: Story = {
+  render: () => () => page(
+    "Text input bare",
+    card(
+      "inside a well that sets the font",
+      200,
+      h("span", {
+        "data-host": "",
+        "class": "inline-flex h-(--icon-btn-sm) items-center gap-[5px] rounded-pill bg-surface-sunken px-3 [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] text-text shadow-well",
+      }, [
+        h(Stateful, {
+          initial: "87",
+          label: "Count",
+          hideLabel: true,
+          variant: "bare",
+          inputmode: "numeric",
+        }),
+        h("span", { "aria-hidden": "true", "class": "text-text-muted" }, "/ 120"),
+      ]),
+    ),
+  ),
+  async play({ canvasElement }) {
+    const el = await findBox(canvasElement, "Count");
+    const host = canvasElement.querySelector<HTMLElement>("[data-host]")!;
+    const style = getComputedStyle(el);
+    // A text field: what it emits is the text, and the caller reads a number out of it.
+    expect(el).toHaveAttribute("type", "text");
+    expect(el).toHaveAttribute("inputmode", "numeric");
+    expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(style.boxShadow).toBe("none");
+    expect(style.paddingLeft).toBe("0px");
+    expect(style.fontFamily).toBe(getComputedStyle(host).fontFamily);
+    expect(style.fontSize).toBe(getComputedStyle(host).fontSize);
+    expect(style.color).toBe(getComputedStyle(host).color);
+
+    // It hugs its text: one more digit, one digit wider.
+    const two = el.getBoundingClientRect().width;
+    await userEvent.type(el, "5");
+    expect(el).toHaveValue("875");
+    expect(el.getBoundingClientRect().width).toBeGreaterThan(two);
+    expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    await userEvent.type(el, "{Backspace}");
+
+    // Focus: the card's 2px outline, no ring of box-shadow, nothing animated.
+    (document.activeElement as HTMLElement | null)?.blur();
+    el.focus();
+    await frames(2);
+    expect(el.matches(":focus-visible")).toBe(true);
+    const ring = getComputedStyle(el);
+    expect(ring.outlineStyle).toBe("solid");
+    expect(ring.outlineWidth).toBe("2px");
+    expect(ring.outlineOffset).toBe("2px");
+    expect(ring.outlineColor).toBe(colourOf("--color-focus", "backgroundColor"));
+    expect(ring.boxShadow).toBe("none");
+    expect(animations()).toHaveLength(0);
+    el.select();
+  },
+};
+
 export const Hover: Story = {
   render: () => () => page(
     "Text input hover",
