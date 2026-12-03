@@ -141,3 +141,19 @@ test("a blocked clipboard on Share the win says it could not copy, and claims no
   await expect(ownerPage.getByRole("alert").filter({ hasText: "selected" })).toHaveCount(0);
   await expect(ownerPage.getByRole("status").filter({ hasText: "Shared View link copied." })).toHaveCount(0);
 });
+
+test("a blocked clipboard on Copy Overlay link keeps the sticky toast's text and its button, and never says Copied", async ({ ownerPage }) => {
+  await seedCompleteWinnie(ownerPage, "Blocked again");
+  await ownerPage.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(ownerPage, "/");
+
+  await ownerPage.getByRole("button", { name: "Run it again" }).click();
+  const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges." });
+  await expect(toast).toBeVisible();
+
+  await toast.getByRole("button", { name: "Copy Overlay link" }).click();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again, or don’t, whatever." })).toBeVisible();
+  await expect(ownerPage.getByText("Copied. Paste it into your OBS Browser Source.")).toHaveCount(0);
+  // The Owner can try again from the same toast.
+  await expect(toast.getByRole("button", { name: "Copy Overlay link" })).toBeVisible();
+});
