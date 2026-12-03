@@ -54,6 +54,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** The tokens renamed to `--p-winniebert-*`, `--winniebert-workspace` and `--winniebert-min` in `tokens/winnies-tokens.css` and `02-tokens.md`, and the recipes to `winniebertJump` and `winniebertHop` in `reference/motion/winnies-motion.js` and `04-motion-and-sound.md`. Then the blocks and this entry go.
 
+## 2026-12-02 · #412 · The summary's rename is the kit's inline edit, and the card has no gloss
+
+**What changed.** In frame 06a the rename (`app/components/winnie/winnie-summary.vue`) is `UiInlineEdit`: no Save and Cancel buttons beside the input, the counter `n / 30` only from 10 characters before the limit, and an empty name closes the rename silently instead of saying "Give your Winnie a name." The summary card draws neither the prototype's sweeping gloss nor its fingerprint texture, as the welcome card draws neither (#399). The Winnie name is 46px, the prototype's, not `03-components.md`'s 54px; "created dd.mm.yy" sits under it, which the frames do not show.
+
+**Why.** Enter and blur save and Esc cancels (#186), so the buttons repeat the keys; the soft counter and the silent cancel are #172's and #186's rules. The gloss and the fingerprint wait for one change across every card. The date line is `03-components.md`'s and the spec's.
+
+**What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
+
 ## 2026-12-03 · #418 · The Challenge's menu keeps every item enabled, and Reset timer its toast
 
 **What changed.** Frame 08e's menu (`app/components/challenge/challenge-overflow-menu.vue`) has the prototype's six items in its order, but none is ever disabled: Pin stays on a Won Challenge, Reset timer on a timer at zero, and Duplicate on a full Winnie, which the server refuses with the full-Winnie message as an error toast (the prototype greys it out with the meta "FULL"). A Duplicate's copy keeps the game as it is, without the prototype's " (copy)". Reset timer still shows the success toast "Timer reset", which R34 does not have. The copy's R15 entrance (`m.clone`, the original's half jelly) is not played: the copy appears below the original. This is a component change, not a token block.

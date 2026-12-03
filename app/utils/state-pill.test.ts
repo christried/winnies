@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MATERIAL_ICON_NAMES } from "./material-icons";
-import { STATE_PILL_VARIANTS, STATE_PILLS } from "./state-pill";
+import { STATE_PILL_VARIANTS, STATE_PILLS, winniePill } from "./state-pill";
 
 // The icons and words are the handoff's (03-components.md `state-pill`, 06-copy.md A4, 07-accessibility.md
 // § Non-colour cues). `gone` and `error` have no word there: "Gone" and "Error" are the human's decision (#321).
@@ -41,5 +41,27 @@ describe("state pill table", () => {
   it("ends the loading word with the real ellipsis, not three dots", () => {
     expect(STATE_PILLS.loading.word.endsWith("…")).toBe(true);
     expect(STATE_PILLS.loading.word).not.toContain("...");
+  });
+});
+
+// The summary's pill (#176, #180): the Winnie state as a word, "Running · N" from two running Challenges, none while
+// Not started.
+describe("winniePill", () => {
+  it("is none while the Winnie is Not started", () => {
+    expect(winniePill("not-started", 0)).toBeNull();
+  });
+
+  it.each([
+    [0, "Running"],
+    [1, "Running"],
+    [2, "Running · 2"],
+    [5, "Running · 5"],
+  ])("a Running Winnie with %i running Challenges reads %s", (running, word) => {
+    expect(winniePill("running", running)).toEqual({ variant: "running", word });
+  });
+
+  it("paused and Complete read their word", () => {
+    expect(winniePill("paused", 0)).toEqual({ variant: "paused", word: "Paused" });
+    expect(winniePill("complete", 0)).toEqual({ variant: "complete", word: "Complete" });
   });
 });

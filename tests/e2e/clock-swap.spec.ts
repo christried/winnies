@@ -43,7 +43,7 @@ test("the Workspace shows a Challenge started elsewhere once the window is focus
   await ownerPage.evaluate(() => window.dispatchEvent(new Event("focus")));
 
   await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByText("Running", { exact: true })).toBeVisible();
 });
 
 test("the Workspace shows a Challenge started elsewhere once the tab is visible again", async ({ ownerPage }) => {
@@ -63,7 +63,7 @@ test("the Workspace shows a Challenge started elsewhere once the tab is visible 
   await setHidden(ownerPage, false);
 
   await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
-  await expect(ownerPage.getByText("1 running")).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByText("Running", { exact: true })).toBeVisible();
 });
 
 test("an Owner's Shared View still asks for their current Winnie when the window is focused", async ({ ownerPage }) => {

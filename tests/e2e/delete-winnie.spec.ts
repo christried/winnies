@@ -65,17 +65,22 @@ test("a failed delete keeps the Winnie and the modal, and Try again deletes it",
   await expect(retry).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Delete Winnie" })).toHaveCount(0);
   // Nothing was removed: the Winnie is still the Workspace's, behind the modal.
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true, includeHidden: true })).toHaveCount(1);
+  await expect(ownerPage.getByRole("heading", {
+    level: 1,
+    name: NAME,
+    exact: true,
+    includeHidden: true,
+  })).toHaveCount(1);
 
   await retry.click();
   await expect(dialog).toBeHidden();
   expect(deletes).toBe(2);
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 
   // Gone on the server too.
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 });
 
 test("the modal closes after the delete also when the Winnie it falls back to fails to load", async ({ ownerPage }) => {
