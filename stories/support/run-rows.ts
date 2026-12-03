@@ -3,7 +3,7 @@
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
 // trigger alone, as the stories drawn before #418 have it in their baselines (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
-import type { WinnieState } from "../../shared/utils/mood";
+import type { FaceMood, WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
@@ -25,6 +25,10 @@ export interface RowListeners {
   /** A count asked for by the Counter's step (already by `nextCount`) or typed (not clamped); the story applies the rule. */
   onCount?: (id: string, count: number) => void;
   onMenu?: (id: string, choice: MenuChoice) => void;
+  /** A click on the row's game, which opens the edit card (#419) */
+  onEdit?: (id: string) => void;
+  /** The edit card a row draws in place of itself (#419; `editCardSlot`), or undefined for the plain row. */
+  editor?: (challenge: FixtureChallenge) => ((props: { mood: FaceMood }) => VNode) | undefined;
 }
 
 /**
@@ -40,6 +44,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     winnieState: state,
     onPlay: (next: boolean) => on.onPlay?.(challenge.id, next),
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
+    onEdit: () => on.onEdit?.(challenge.id),
   }, {
     counter: challenge.target > 0
       ? () => h(UiCounter, {
@@ -69,6 +74,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           variant: "ghost",
           size: "sm",
         }),
+    editor: on.editor?.(challenge),
   });
 }
 
