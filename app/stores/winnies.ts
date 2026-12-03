@@ -356,15 +356,24 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
-  /** Wins or Un-Wins a Challenge. */
-  async function toggleWin(challengeId: string) {
+  /** Ids of Challenges whose Won or un-win is in flight: a second press waits for the first to land. */
+  const challengesBeingWon = new Set<string>();
+
+  /**
+   * Wins or Un-Wins a Challenge. The list shows the change once the server took it, and then moves the row (#420).
+   * @param challengeId The Challenge to win or un-win.
+   * @param moment What plays before the row may move (C01's jelly on a Won): the change waits for it and for the server.
+   */
+  async function toggleWin(challengeId: string, moment?: () => Promise<void>) {
     const challenge = currentWinnie.value?.challenges.find(c => c.id === challengeId);
 
-    if (!challenge)
+    if (!challenge || challengesBeingWon.has(challengeId))
       return;
 
+    challengesBeingWon.add(challengeId);
+
     try {
-      const updatedChallenge = await $fetch(`/api/challenges/${challengeId}`, {
+      const answer = $fetch(`/api/challenges/${challengeId}`, {
         method: "PATCH",
         // DB Query decides if Challenge is Active/Todo if it's un-winning and sets Counter away from maximum if needed
         // Means Frontend can just go win or un-win here :)
@@ -374,11 +383,18 @@ export const useWinnieStore = defineStore("winnies", () => {
             : "won",
         },
       });
+      const [updatedChallenge] = await Promise.all([
+        answer,
+        moment?.(),
+      ]);
 
       replaceChallenge(updatedChallenge);
     }
     catch (error) {
       toastApiError(error);
+    }
+    finally {
+      challengesBeingWon.delete(challengeId);
     }
   }
 
