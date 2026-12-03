@@ -186,7 +186,9 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
 
   await expect(count).toHaveValue("2");
   await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
-  await expect(increase).toBeDisabled();
+  // At the Target "+" stays a button: it shakes the Counter and changes nothing.
+  await increase.click();
+  await expect(count).toHaveValue("2");
   await expect(ownerPage.getByText(/1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
   await expect(banner).toHaveCount(0);
@@ -206,6 +208,43 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await visit(ownerPage, "/");
   await expect(banner).toBeVisible();
   await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
+});
+
+test("types a count past the Target, which wins, and takes one away, which un-wins", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Boss Rush", spec: "Beat 3 bosses", target: 2 },
+    ],
+  });
+  await visit(ownerPage, "/");
+
+  const bossRush = rowOf(ownerPage, "Boss Rush");
+  const count = bossRush.getByRole("textbox", { name: "Boss Rush count" });
+  const savedCount = (n: number) => ownerPage.waitForResponse(response => response.request().method() === "PATCH"
+    && /\/api\/challenges\/[^/]+\/counter$/.test(new URL(response.url()).pathname)
+    && response.request().postDataJSON()?.count === n);
+
+  // A typed count is clamped to the Target and saved at once; reaching the Target wins.
+  await count.fill("5");
+  await Promise.all([
+    savedCount(2),
+    count.press("Enter"),
+  ]);
+  await expect(count).toHaveValue("2");
+  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
+
+  await Promise.all([
+    savedCount(1),
+    bossRush.getByRole("button", { name: "Decrease Boss Rush" }).click(),
+  ]);
+  await expect(count).toHaveValue("1");
+  await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();
+
+  // Both are on the server, not only on this page.
+  await visit(ownerPage, "/");
+  await expect(count).toHaveValue("1");
+  await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();
 });
 
 test("renames a Winnie and sees the new name", async ({ ownerPage }) => {
