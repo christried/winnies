@@ -83,6 +83,38 @@ export const States: Story = {
   },
 };
 
+// A Challenge Timer the Owner reset (#454): the running row a poll brings back to zero shows the muted 00:00 of a timer
+// that never started, and its ring goes. The Overlay plays nothing else for it.
+const eldenReset = ref(false);
+
+const resetRows = rows(() => [
+  eldenReset.value
+    ? { ...eldenRing!, accumulatedSeconds: 0, runningSince: null }
+    : eldenRing!,
+]);
+
+export const Reset: Story = {
+  render: () => {
+    // Running again whatever a run before left.
+    eldenReset.value = false;
+    return resetRows();
+  },
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const timer = () => canvas.getByRole("timer", { name: "Challenge Timer, Elden Ring" });
+    expect(timer()).toHaveAttribute("data-state", "running");
+
+    eldenReset.value = true;
+    await waitFor(() => expect(timer()).toHaveAttribute("data-state", "notStarted"));
+    expect(timer().querySelector("[data-digits]")).toHaveTextContent("00:00");
+    expect(canvas.getByRole("listitem").querySelector("[data-ring]")).toBeNull();
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
 // The count a poll brings rolls (R23), and nothing rolls under reduced motion.
 const marioCount = ref(mario!.count);
 

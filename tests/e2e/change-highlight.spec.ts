@@ -53,6 +53,28 @@ test("a started Challenge Timer reaches the Viewer as Started", async ({ page, o
   await expect(row.getByText("Started")).toBeVisible({ timeout: POLL_WAIT_MS });
 });
 
+test("a reset of a running Challenge Timer reaches the Viewer as Reset, not Paused", async ({ page, ownerPage }) => {
+  test.setTimeout(60_000);
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: "Highlight test Winnie",
+    challenges: [
+      { game: "Speedrun" },
+    ],
+  });
+  const timer = (action: "start" | "reset") => ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action });
+  // Running and never paused: no time banked yet, which a reset must still be told from.
+  await timer("start");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await visit(page, `/shared/${winnie.shareSlug}`);
+  const row = page.getByRole("listitem").filter({ hasText: "Speedrun" });
+  await expect(row).toBeVisible();
+
+  await timer("reset");
+
+  await expect(row.locator("[data-chip]")).toHaveText("Reset", { timeout: POLL_WAIT_MS });
+  await expect(row.getByRole("timer")).toContainText("00:00");
+});
+
 test("a Won reaches the Viewer with its Won chip, travels to the Won Group and is announced; an un-win shows Open", async ({ page, ownerPage }) => {
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, {
