@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { changelogReleases } from "~/utils/changelog";
 
-// The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them.
-definePageMeta({ layout: "changelog" });
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
+// shares the Landing's Showcase layout (#458), which leaves the footer to the page.
+definePageMeta({ layout: "showcase" });
 
 const { data: changelog } = await useAsyncData("changelog", async () => {
   const [files, whatsNext] = await Promise.all([
@@ -21,6 +22,7 @@ if (!changelog.value?.releases.length)
   throw createError({ statusCode: 404, statusMessage: "Changelog not found" });
 
 const { brand } = useAppConfig();
+const { appVersion } = useRuntimeConfig().public;
 
 useSeoMeta({
   title: `Changelog · ${brand.name}`,
@@ -40,5 +42,7 @@ useSeoMeta({
         <ContentRenderer :value="release.file" class="contents" />
       </template>
     </ChangelogView>
+
+    <AppFooter :version="appVersion" />
   </div>
 </template>

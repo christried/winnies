@@ -2,10 +2,11 @@
 import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
-// The Changelog's header (#465, frame CL-a, #190): the raised pill with the wordmark, which leads to `/`, the theme
-// popover with Reduce motion, and Sign in with Discord for a visitor or one "Open Workspace" for an Owner, with no
-// account menu. Only a drawing: `changelog-header.vue` reads the session and the Preference and acts on what it emits.
-// The prototype's Changelog and GitHub links and its "Beta" badge are not here (`docs/design-deviations.md`).
+// The Changelog's header (#465, frame CL-a, #190): the Showcase's raised pill with the 40px wordmark, which leads to
+// `/`, the theme popover with Reduce motion, and Sign in with Discord for a visitor or one "Open Workspace" for an
+// Owner, with no account menu. It shares the Landing's wordmark and sign-in button (#458). Only a drawing:
+// `changelog-header.vue` reads the session and the Preference and acts on what it emits. The prototype's Changelog
+// and GitHub links and its "Beta" badge are not here (`docs/design-deviations.md`).
 withDefaults(defineProps<{
   /** An Owner is signed in. */
   signedIn: boolean;
@@ -51,9 +52,15 @@ defineExpose({
 <template>
   <nav
     aria-label="Main"
-    class="relative z-20 flex min-h-(--nav-h) flex-wrap items-center gap-2.5 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised"
+    class="relative z-20 flex min-h-[84px] flex-wrap items-center gap-3.5 rounded-[42px] bg-surface py-2 pr-3.5 pl-[30px] shadow-raised"
   >
-    <AppWordmark />
+    <NuxtLink
+      to="/"
+      aria-label="winnies home"
+      class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+    >
+      <WordmarkLetters :size="40" />
+    </NuxtLink>
 
     <div class="min-w-2 flex-1" />
 
@@ -74,10 +81,9 @@ defineExpose({
     >
       Open Workspace
     </UiButton>
-    <AccountControl
+    <SignInButton
       v-else
-      :user="null"
-      :signing-in="signingIn"
+      :busy="signingIn"
       @sign-in="$emit('signIn')"
     />
   </nav>

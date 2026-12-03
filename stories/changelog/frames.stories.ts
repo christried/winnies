@@ -12,7 +12,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
-// The Changelog's frame CL-a (#465, `cl-a-releases-*.jpg`): the page as `layouts/changelog.vue` and
+// The Changelog's frame CL-a (#465, `cl-a-releases-*.jpg`): the page as `layouts/showcase.vue` and
 // `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail, What's next? and the release cards,
 // newest first, then the footer. The notes are drawn by the app's prose components, as the content renderer draws them.
 
