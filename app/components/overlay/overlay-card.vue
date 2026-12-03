@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
+import type { PageFill } from "~/utils/overlay-paging";
 import { winnieState } from "#shared/utils/winnie-state";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 
@@ -18,8 +19,12 @@ import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 // plays B07's calm fade (`reducedIsCalm`, spec #432).
 //
 // Places kept for the tickets that build on the card: `#chip` beside the pill (the offline chip, #451), `#above` over
-// the card (the Complete banner, #450) and `#over` on top of it (the WON! stamp, #449). The page dots below the rows are
-// today's rotation, which #448 replaces.
+// the card (the Complete banner, #450) and `#over` on top of it (the WON! stamp, #449).
+//
+// Pages (#448, B04): the page hands the card the rows of the page on show, and `turn` counts up when the card is to flip
+// to them. Then the rows on show flip out (`m.pageFlipOut`), the new page's rows take their place and flip in
+// (`m.pageFlipIn`); under reduced motion the two crossfade. A page that changes without a turn (the page count changed)
+// changes in place, as do rows that change while their page stays. The dots below the rows show for more than one page.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -30,10 +35,16 @@ const props = withDefaults(defineProps<{
   pages?: number;
   /** The page on show, from 0 */
   page?: number;
+  /** How many flips to a page the card has played: a new value flips to `rows` */
+  turn?: number;
+  /** How the active dot fills over the page's 10 s; null shows it full */
+  fill?: PageFill | null;
 }>(), {
   rows: () => [],
   pages: 1,
   page: 0,
+  turn: 0,
+  fill: null,
 });
 
 defineSlots<{
@@ -62,6 +73,41 @@ const total = computed(() => props.winnie?.challenges.length ?? 0);
 
 onMounted(() => {
   m.cardEnter(card.value);
+});
+
+/** What the card shows of the pages: the props, held back while the rows on show flip out. */
+const shown = shallowRef({ rows: props.rows, page: props.page, fill: props.fill });
+let flipping = false;
+/**
+ * The rows on show, as the flip finds them.
+ * @returns their elements, in order
+ */
+function rowEls() {
+  return [
+    ...(card.value?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+  ];
+}
+
+watch(() => [
+  props.rows,
+  props.page,
+  props.fill,
+  props.turn,
+] as const, async ([rows, page, fill, turn], [, , , oldTurn]) => {
+  if (turn === oldTurn) {
+    if (!flipping)
+      shown.value = { rows, page, fill };
+    return;
+  }
+  if (flipping)
+    return;
+  flipping = true;
+  await m.pageFlipOut(rowEls());
+  // The props as they stand now: a poll may have answered during the flip.
+  shown.value = { rows: props.rows, page: props.page, fill: props.fill };
+  await nextTick();
+  m.pageFlipIn(rowEls());
+  flipping = false;
 });
 </script>
 
@@ -141,13 +187,13 @@ onMounted(() => {
         />
 
         <div
-          v-if="rows.length"
+          v-if="shown.rows.length"
           role="list"
           aria-label="Challenges"
           class="flex flex-col gap-2.5 [perspective:900px]"
         >
           <OverlayRow
-            v-for="row in rows"
+            v-for="row in shown.rows"
             :key="row.id"
             :challenge="row"
             :winnie-state="state"
@@ -161,20 +207,12 @@ onMounted(() => {
           No Challenges yet
         </p>
 
-        <!-- Today's rotation until #448: a dot per page, the one on show wide and filled. -->
-        <div
+        <OverlayPageDots
           v-if="pages > 1"
-          data-page-dots
-          aria-hidden="true"
-          class="flex h-5 items-center justify-center gap-2.5"
-        >
-          <span
-            v-for="index in pages"
-            :key="index"
-            class="h-3.5 rounded-[7px]"
-            :class="index - 1 === page ? 'w-12 bg-text' : 'w-3.5 bg-control-lip'"
-          />
-        </div>
+          :pages="pages"
+          :page="Math.min(shown.page, pages - 1)"
+          :fill="shown.fill"
+        />
       </template>
     </div>
     <slot name="over" />
