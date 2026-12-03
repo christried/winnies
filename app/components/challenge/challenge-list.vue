@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { DeletedChallenge } from "~/composables/use-delete-challenge";
 import type { ChallengeRow } from "~/stores/winnies";
-import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
+import { REORDER_FAILED } from "~/utils/reorder";
 
 defineEmits<{
   /** The full add row's "start a new Winnie" (#415): the page opens Create Winnie. */
@@ -17,63 +17,29 @@ const { challenges, currentWinnie, totalCount, pending, isComplete } = storeToRe
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 
-// DRAG & DROP
+// THE ROWS AND THEIR ORDER (#421)
 
-const [parent, items] = useDragAndDrop(challenges.value, {
-  // assigned in challenge-row component
-  dragHandle: ".drag-grip",
-  draggingClass: "opacity-80",
-  dropZoneClass: "border-2",
-  // Picking up any row closes the open edit card without saving it, as Cancel does (#419)
-  onDragstart: () => winnieStore.stopEdit(),
-  onDragend,
-});
+/** What `ChallengeRows` exposes. */
+interface RowsHandle {
+  /** Every row with its key, as the motion engine's `capture` and `flip` take them */
+  rows: () => [string, HTMLElement][];
+}
+const rows = useTemplateRef<RowsHandle>("rows");
+const rowEls = () => rows.value?.rows() ?? [];
 
-// Mirrors new Challenge entries into draggable items
-watch(challenges, next => (items.value = [...next]));
+const toast = useToast();
 
 /**
- * Clamps the Challenge order order to decisions made in sortChallenges.
- * Then sends new order to DB. Then syncronizes db into store into draggable items
+ * Stores a dragged row's new order. The list already shows it; a rejection makes `ChallengeRows` put the saved one back.
+ * @param ids every Challenge's id, in the new order
  */
-async function onDragend() {
-  const clampedChallenges = sortChallenges(
-    items.value.map((challenge, index) => ({ ...challenge, position: index })),
-  );
-
-  items.value = clampedChallenges;
-
+async function saveOrder(ids: string[]) {
   if (!currentWinnie.value)
     return;
-
-  const orderedIds = clampedChallenges.map(challenge => challenge.id);
-
-  try {
-    await $fetch(`/api/winnies/${currentWinnie.value.id}/reorder`, {
-      method: "POST",
-      body: { ids: orderedIds },
-    });
-    winnieStore.applyChallengeOrder(orderedIds);
-  }
-  catch (error) {
-    toastApiError(error);
-    items.value = [...challenges.value];
-  }
-}
-
-// THE ADD ROW (#414)
-
-/**
- * The list's rows with their keys, as the motion engine's `capture` and `flip` take them.
- * @returns each row's id and element
- */
-function rowEls(): [string, HTMLElement][] {
-  const list = parent.value as HTMLElement | undefined;
-  return [
-    ...(list?.children ?? []),
-  ]
-    .filter((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.row)
-    .map(el => [el.dataset.row!, el]);
+  await $fetch(`/api/winnies/${currentWinnie.value.id}/reorder`, {
+    method: "POST",
+    body: { ids },
+  });
 }
 
 // A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420).
@@ -82,6 +48,8 @@ useRowTravel({
   rows: rowEls,
   announce: useLiveRegion().announce,
 });
+
+// THE ADD ROW (#414)
 
 /**
  * Puts the created Challenge in the list: the new row enters and the others make room (R13).
@@ -169,19 +137,23 @@ async function showRemoved(deleted: DeletedChallenge) {
     </template>
   </ChallengeEmpty>
 
-  <ul
+  <!-- Picking up any row closes the open edit card without saving it, as Cancel does (#419). -->
+  <ChallengeRows
     v-show="totalCount > 0"
-    ref="parent"
-    class="flex flex-col gap-(--row-gap)"
+    ref="rows"
+    v-slot="{ challenge, dragging, grab }"
+    :challenges
+    :save="saveOrder"
+    @order="winnieStore.applyChallengeOrder"
+    @pick="winnieStore.stopEdit()"
+    @fail="toast.error(REORDER_FAILED)"
   >
-    <li
-      v-for="challenge in items"
-      :key="challenge.id"
-      :data-row="challenge.id"
-    >
-      <WorkspaceChallengeRow :challenge="challenge" />
-    </li>
-  </ul>
+    <WorkspaceChallengeRow
+      :challenge
+      :dragging
+      @grab="grab"
+    />
+  </ChallengeRows>
 
   <WorkspaceDeleteChallengeModal ref="deleteModal" @deleted="showRemoved" />
 </template>

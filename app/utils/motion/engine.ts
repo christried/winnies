@@ -721,6 +721,15 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scale(.97,1.03)", offset: 0.45 },
     { transform: "none" },
   ], { duration: tk().D.jelly * 0.6, easing: tk().E.snappy });
+  // The drag-over move (R20, #421): a dragged row's neighbours and the dashed slot go to where they make room. The
+  // prototype's stylesheet transition (`transform var(--dur-base) var(--spring-snappy)`) as a recipe, so it is gated
+  // like every other move. Nothing is held: the caller's own `transform` is the resting place.
+  m.over = (el, from, to) => from === to
+    ? null
+    : m.play("resp", el, [
+        { transform: `translateY(${from}px)` },
+        { transform: `translateY(${to}px)` },
+      ], { duration: tk().D.base, easing: tk().E.snappy });
   m.revert = (outer, mid, dy) => {
     const a = m.play("resp", outer, [
       { transform: `translateY(${dy}px)` },
