@@ -1,14 +1,22 @@
 // The Challenge rows of the run's stories (#416): the app's presentational `ChallengeRow` with its slots filled as the
-// Workspace fills them, without the store. The Counter is the app's `UiCounter`, which asks the story for a count; the menu's trigger is
-// the one `ChallengeOverflowMenu` draws (its menu reads the store, so the stories draw the trigger alone, until #418).
+// Workspace fills them, without the store. The Counter is the app's `UiCounter`, which asks the story for a count. The
+// menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
+// trigger alone, as the stories drawn before #418 have it in their baselines (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
 import type { WinnieState } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
+import { expect, within } from "storybook/test";
 import { h } from "vue";
+import ChallengeOverflowMenu from "../../app/components/challenge/challenge-overflow-menu.vue";
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
 import UiCounter from "../../app/components/ui/counter.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import { nextCount } from "../../shared/utils/counter";
+import { realPointer } from "./real-pointer";
+import { SAMPLE_CHALLENGES } from "./run-fixtures";
+
+/** A choice in a row's overflow menu: the menu's event, and Pin's and Unpin's as two. */
+export type MenuChoice = "edit" | "addCounter" | "removeCounter" | "pin" | "unpin" | "resetTimer" | "duplicate" | "delete";
 
 /** What a story hears from a row. */
 export interface RowListeners {
@@ -16,13 +24,14 @@ export interface RowListeners {
   onWin?: (id: string, next: boolean) => void;
   /** A count asked for by the Counter's step (already by `nextCount`) or typed (not clamped); the story applies the rule. */
   onCount?: (id: string, count: number) => void;
+  onMenu?: (id: string, choice: MenuChoice) => void;
 }
 
 /**
  * One Challenge row as the Workspace draws it.
  * @param challenge the Challenge
  * @param state the Winnie state, which makes every Face Party when Complete
- * @param on what the story hears of the play and Win toggles and the Counter
+ * @param on what the story hears of the play and Win toggles, the Counter and the menu
  * @returns the row
  */
 export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on: RowListeners = {}): VNode {
@@ -41,12 +50,25 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           onSet: (count: number) => on.onCount?.(challenge.id, count),
         })
       : undefined,
-    menu: () => h(UiIconButton, {
-      icon: "more_vert",
-      label: `More options for ${challenge.game}`,
-      variant: "ghost",
-      size: "sm",
-    }),
+    menu: () => on.onMenu
+      ? h(ChallengeOverflowMenu, {
+          challenge,
+          onEdit: () => on.onMenu?.(challenge.id, "edit"),
+          onAddCounter: () => on.onMenu?.(challenge.id, "addCounter"),
+          onRemoveCounter: () => on.onMenu?.(challenge.id, "removeCounter"),
+          onPin: (next: boolean) => on.onMenu?.(challenge.id, next
+            ? "pin"
+            : "unpin"),
+          onResetTimer: () => on.onMenu?.(challenge.id, "resetTimer"),
+          onDuplicate: () => on.onMenu?.(challenge.id, "duplicate"),
+          onDelete: () => on.onMenu?.(challenge.id, "delete"),
+        })
+      : h(UiIconButton, {
+          icon: "more_vert",
+          label: `More options for ${challenge.game}`,
+          variant: "ghost",
+          size: "sm",
+        }),
   });
 }
 
@@ -54,11 +76,53 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
  * The list of a Winnie's rows, as `ChallengeList` lays it out: one item per Challenge, `--row-gap` apart.
  * @param challenges the Challenges, already in the list's order
  * @param state the Winnie state
- * @param on what the story hears of the toggles
+ * @param on what the story hears of the toggles and the menus
  * @returns the list
  */
 export function challengeList(challenges: readonly FixtureChallenge[], state: WinnieState, on: RowListeners = {}): VNode {
   return h("ul", { class: "flex flex-col gap-(--row-gap)" }, challenges.map(c => h("li", { key: c.id }, [
     challengeRow(c, state, on),
   ])));
+}
+
+/**
+ * A Challenge of the sample Winnie.
+ * @param game its game
+ * @returns the fixture
+ */
+export function sample(game: string): FixtureChallenge {
+  const found = SAMPLE_CHALLENGES.find(c => c.game === game);
+  if (!found)
+    throw new Error(`No sample Challenge "${game}".`);
+  return found;
+}
+
+/**
+ * The row of a game.
+ * @param canvasElement the story's canvas
+ * @param game the row's game
+ * @returns its list item
+ */
+export function rowOf(canvasElement: HTMLElement, game: string): HTMLElement {
+  const item = within(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-name]")?.textContent === game);
+  expect(item, game).toBeDefined();
+  return item!;
+}
+
+/**
+ * The Mood a row's Face shows.
+ * @param row the row
+ * @returns the Face's Mood
+ */
+export const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.getAttribute("data-mood");
+
+/**
+ * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
+ * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
+ * picture never settles.
+ * @param canvasElement the story's canvas
+ */
+export async function pointerOnHeading(canvasElement: HTMLElement) {
+  const pointer = await realPointer();
+  await pointer?.hover(within(canvasElement).getByRole("heading", { level: 1 }));
 }

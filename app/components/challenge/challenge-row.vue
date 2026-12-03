@@ -3,6 +3,7 @@ import type { WinnieState } from "#shared/utils/mood";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
+import { hasStarted } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 
 // The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
@@ -80,6 +81,17 @@ useBeat((beat) => {
   if (stage < 0)
     return;
   m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
+});
+
+// R34: a Challenge Timer set back to zero (Reset timer, #418) hops every digit of its row, staggered; the Face plays its
+// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started.
+watch(() => hasStarted(props.challenge), async (started, before) => {
+  if (started || !before)
+    return;
+  await nextTick();
+  m.tick([
+    ...mid.value?.querySelectorAll<HTMLElement>("[role=\"timer\"] [data-digits] [data-pos]") ?? [],
+  ], "row", "min");
 });
 
 defineExpose({

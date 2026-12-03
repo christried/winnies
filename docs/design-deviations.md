@@ -62,6 +62,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
 
+## 2026-12-03 · #418 · The Challenge's menu keeps every item enabled, and Reset timer its toast
+
+**What changed.** Frame 08e's menu (`app/components/challenge/challenge-overflow-menu.vue`) has the prototype's six items in its order, but none is ever disabled: Pin stays on a Won Challenge, Reset timer on a timer at zero, and Duplicate on a full Winnie, which the server refuses with the full-Winnie message as an error toast (the prototype greys it out with the meta "FULL"). A Duplicate's copy keeps the game as it is, without the prototype's " (copy)". Reset timer still shows the success toast "Timer reset", which R34 does not have. The copy's R15 entrance (`m.clone`, the original's half jelly) is not played: the copy appears below the original. This is a component change, not a token block.
+
+**Why.** Behaviour stays as it is unless a ticket says otherwise (ADR-0001), and neither #418 nor spec #406 asks for the disabled items, the renamed copy or the dropped toast. R15 is a move of the list (capture and flip), which #421 rebuilds at the same time as #418; it waits for that list.
+
+**What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name, and the toast after Reset timer; R15 once the list plays its moves. Then this entry goes, or the code follows the handoff.
+
 ## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
 
 **What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
