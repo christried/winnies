@@ -48,3 +48,22 @@ export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
 export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
 /** The sample Winnie with a 30-character name and two Challenges of 80-character games and Win Conditions. */
 export const SHARED_LONG = sharedWinnie(LONG_WINNIE);
+
+/**
+ * The next snapshot of a Winnie, with one Challenge changed.
+ * @param w the snapshot before
+ * @param game the game of the Challenge that changed
+ * @param fields what changed on it
+ * @returns the new snapshot
+ */
+export function changed(w: SharedWinnie, game: string, fields: Partial<SharedChallenge>): SharedWinnie {
+  return {
+    ...w,
+    challenges: w.challenges.map(c => c.game === game
+      ? {
+          ...c,
+          ...fields,
+        }
+      : c),
+  };
+}
