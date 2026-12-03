@@ -31,6 +31,15 @@ import { travelRows } from "~/utils/row-travel";
 // hops and the row jellies with its fountain (`m.cardHop`, `m.won`'s Overlay variant); the page hands that row in the
 // slot it had while open, and when `won` lets it go the rows travel to their new places (R17). The pill's count rolls
 // when it grows. Under reduced motion nothing hops, jellies or travels.
+//
+// Complete (#450, frames 18e and 18f): `complete` is the resting Complete, which the page sets once the Winnie is
+// Complete and the last stamp has left. Then the card wears the gold keyline that breathes, four sparkles that twinkle
+// and the gloss sweep (C04), and the pill turns Butter with the trophy; the Total Timer shows its trophy by the Winnie's
+// state. The banner is the page's, in `#above`. `entrance` turns true when the page's paging begins the Complete entrance
+// (C03): the card jellies, the banner drops, the keyline rings in, the Total's digits wave, two cannons fire from the
+// card's top corners and confetti rains over the whole source from the surface's particle layer. Under reduced motion
+// the Overlay's calm Complete shows: the banner fades in, the keyline stands, and there are no sparkles, no sweep and no
+// particles.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -47,8 +56,14 @@ const props = withDefaults(defineProps<{
   fill?: PageFill | null;
   /** The id of the Won row under the WON! stamp, or null */
   won?: string | null;
+  /** The resting Complete: the Winnie is Complete and no stamp is on */
+  complete?: boolean;
+  /** The Complete entrance plays (C03): a new true value plays it */
+  entrance?: boolean;
 }>(), {
   won: null,
+  complete: false,
+  entrance: false,
   rows: () => [],
   pages: 1,
   page: 0,
@@ -68,6 +83,14 @@ defineSlots<{
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
+
+/** The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left, top and loop delay. */
+const SPARKLES = [
+  { left: "-24px", top: "-26px", delay: 0 },
+  { left: "620px", top: "-30px", delay: 500 },
+  { left: "-30px", top: "60%", delay: 900 },
+  { left: "630px", top: "72%", delay: 1300 },
+];
 
 /** The skeleton rows' bar widths, the prototype's `skel`. */
 const SKELETON_ROWS = ["46%", "38%", "52%", "30%", "42%"];
@@ -147,6 +170,38 @@ watch(() => props.won, async (_id, held) => {
   ]);
 });
 
+// C03 (#450; OverlayFrame.dc.html's `celebrate()`): after the render that shows the resting Complete and its banner.
+const frame = useTemplateRef<HTMLElement>("frame");
+const glow = useTemplateRef<HTMLElement>("glow");
+watch(() => props.entrance, (on) => {
+  if (!on)
+    return;
+  const el = card.value;
+  m.jelly("cel", el);
+  m.bannerDrop(frame.value?.querySelector<HTMLElement>("[data-complete-banner]") ?? null);
+  m.ringIn(glow.value);
+  m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
+  m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  m.burst("cel", el, {
+    ox: 0,
+    oy: 0,
+    angle: -2.3,
+    cone: 1.1,
+    spread: 560,
+    size: 30,
+  });
+  m.burst("cel", el, {
+    ox: 1,
+    oy: 0,
+    angle: -0.85,
+    cone: 1.1,
+    spread: 560,
+    size: 30,
+  });
+  m.rain("cel", { k: 1.5, size: 34 });
+  m.cue("overlay.complete", "C03", m.T().D.land * 0.9);
+}, { flush: "post" });
+
 // The pill's count rolls when a Challenge is Won (18d); an un-win and the first data change it in place.
 watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLoaded]) => {
   if (loaded && wasLoaded && now > before)
@@ -156,7 +211,9 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
 
 <template>
   <div
+    ref="frame"
     data-overlay-card
+    :data-complete="complete || undefined"
     class="absolute right-(--overlay-safe) bottom-(--overlay-safe) w-(--overlay-card-w)"
   >
     <slot name="above" />
@@ -165,6 +222,40 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
       data-pose="card-enter"
       class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--overlay-card) p-(--overlay-pad) text-text [box-shadow:var(--overlay-shadow)]"
     >
+      <template v-if="complete">
+        <!-- C04: the gold keyline breathes, four sparkles twinkle (none under reduced motion). -->
+        <span
+          ref="glow"
+          data-complete-glow
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-4 rounded-[60px]"
+        >
+          <span
+            v-loop="'glow'"
+            class="absolute inset-0 rounded-[inherit] [box-shadow:0_0_0_5px_var(--color-highlight-gold),0_0_44px_12px_var(--color-highlight-gold)]"
+          />
+        </span>
+        <span
+          v-for="sparkle in SPARKLES"
+          :key="sparkle.left"
+          v-loop="{ name: 'twinkle', delay: sparkle.delay }"
+          data-sparkle
+          aria-hidden="true"
+          class="pointer-events-none absolute z-2 size-[38px] bg-highlight-gold [clip-path:polygon(50%_0,62%_38%,100%_50%,62%_62%,50%_100%,38%_62%,0_50%,38%_38%)] motion-reduce:hidden reduced:hidden"
+          :style="{ left: sparkle.left, top: sparkle.top }"
+        />
+        <!-- The gloss sweep (A05), off under reduced motion. -->
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] motion-reduce:hidden reduced:hidden"
+        >
+          <span
+            v-loop="{ name: 'shimmer', delay: 3000 }"
+            class="absolute -top-[10%] -bottom-[10%] left-0 w-[18%]"
+            style="background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-150%) skewX(-18deg)"
+          />
+        </span>
+      </template>
       <template v-if="!winnie">
         <div
           aria-hidden="true"
@@ -213,10 +304,13 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           <slot name="chip" />
           <span
             data-won-pill
-            class="flex h-11 flex-none items-center gap-2 rounded-[22px] bg-won pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent [box-shadow:0_4px_0_-1px_var(--color-won-lip)]"
+            class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent"
+            :class="complete
+              ? 'bg-complete [box-shadow:0_4px_0_-1px_var(--color-complete-lip)]'
+              : 'bg-won [box-shadow:0_4px_0_-1px_var(--color-won-lip)]'"
           >
             <UiIcon
-              name="check_circle"
+              :name="complete ? 'emoji_events' : 'check_circle'"
               fill
               style="font-size: 28px"
             /><span
