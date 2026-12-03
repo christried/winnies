@@ -4,10 +4,10 @@ import { expect, waitFor, within } from "storybook/test";
 import { h, shallowRef } from "vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
-import { frames, isLoop, withMotion } from "../support/motion-play";
+import { frames, isLoop, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge } from "../support/run-fixtures";
-import { rowOf } from "../support/run-rows";
+import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_SAMPLE, sharedChallenge } from "../support/shared-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
@@ -36,16 +36,19 @@ const snapshot = shallowRef<SharedWinnie>(SHARED_SAMPLE);
  * @returns the render function
  */
 function sharedView() {
-  snapshot.value = SHARED_SAMPLE;
-  return () => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-6 px-8 pt-6" }, [
-    h(SharedView, {
-      winnie: snapshot.value,
-      themePreference: "system",
-      systemTheme: "light",
-      reduceMotion: false,
-      deviceReducesMotion: false,
-    }),
-  ]));
+  return () => {
+    // Each story starts from the sample, whatever the story before it left.
+    snapshot.value = SHARED_SAMPLE;
+    return () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col gap-6 px-8 pt-6" }, [
+      h(SharedView, {
+        winnie: snapshot.value,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+      }),
+    ]));
+  };
 }
 
 /**
@@ -154,6 +157,71 @@ export const EachChip: Story = {
         expect(chipOf(canvasElement, "Dark Souls III")).toBeNull();
         expect(ringed(canvasElement, "Cuphead")).toBe(false);
         expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(5);
+        expect(moving(canvasElement)).toHaveLength(0);
+      });
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The games of the list, top to bottom.
+ * @param canvasElement the story's root
+ * @returns each row's game
+ */
+const listed = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("listitem").map(li => li.querySelector("[data-name]")?.textContent);
+
+/** The Moods of a Won Challenge's Face (#183). */
+const WON_MOODS = ["too-easy", "won", "finally"];
+
+// A Won and an un-win (#439, spec #432 stories 45 to 47): the row gets the ring with "Won" and travels down to the Won
+// Group, its Face taking its Won Mood; an un-win gets "Open" and travels back up. No stamp and no particles.
+export const WonAndOpen: Story = {
+  render: sharedView(),
+  async play({ canvasElement, step }) {
+    await step("a Won rings its row with Won, and the row arcs down to the Won Group with no particles", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = changed(SHARED_SAMPLE, "Super Mario 64", { status: "won", count: 120 });
+        await frames();
+        const row = rowOf(canvasElement, "Super Mario 64");
+        expect(chipOf(canvasElement, "Super Mario 64")).toBe("Won");
+        expect(listed(canvasElement).slice(-4)).toEqual([
+          "Super Mario 64",
+          "Hollow Knight",
+          "Hades",
+          "Tetris Effect",
+        ]);
+        expect(WON_MOODS).toContain(moodOf(row));
+        expect(row.getAnimations({ subtree: true }).length).toBeGreaterThan(0);
+        expect(particleCount()).toBe(0);
+      });
+    });
+
+    await step("an un-win rings its row with Open, and the row travels back up among the open rows", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = SHARED_SAMPLE;
+        await frames();
+        expect(chipOf(canvasElement, "Super Mario 64")).toBe("Open");
+        expect(listed(canvasElement)[1]).toBe("Super Mario 64");
+        expect(WON_MOODS).not.toContain(moodOf(rowOf(canvasElement, "Super Mario 64")));
+      });
+    });
+
+    await step("under reduced motion the Won shows at once in the row's new place and stays", async () => {
+      await withMotion("reduce", async () => {
+        snapshot.value = changed(SHARED_SAMPLE, "Super Mario 64", { status: "won", count: 120 });
+        await frames();
+        expect(chipOf(canvasElement, "Super Mario 64")).toBe("Won");
+        expect(listed(canvasElement).slice(-4)).toEqual([
+          "Super Mario 64",
+          "Hollow Knight",
+          "Hades",
+          "Tetris Effect",
+        ]);
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
         expect(moving(canvasElement)).toHaveLength(0);
       });
     });

@@ -7,7 +7,7 @@ import type { SnapshotChip, SnapshotComparison } from "./snapshot-comparison";
 export interface RowHighlight {
   /** The Challenge's id */
   id: string;
-  /** The chip's words: "87 → 88", "Started", "Paused" or "New"; null for the ring alone */
+  /** The chip's words: "Won", "Open", "87 → 88", "Started", "Paused" or "New"; null for the ring alone */
   chip: string | null;
 }
 
@@ -18,6 +18,10 @@ export interface RowHighlight {
  */
 function chipWords(chip: SnapshotChip): string | null {
   switch (chip.kind) {
+    case "won":
+      return "Won";
+    case "open":
+      return "Open";
     case "count":
       return `${chip.from} → ${chip.to}`;
     case "started":
@@ -26,10 +30,6 @@ function chipWords(chip: SnapshotChip): string | null {
       return "Paused";
     case "new":
       return "New";
-    // "Won" and "Open" and the row's travel to its Group are #439's: until then such a row gets the ring alone.
-    case "won":
-    case "open":
-      return null;
   }
 }
 

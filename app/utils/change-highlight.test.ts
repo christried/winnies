@@ -51,6 +51,28 @@ describe("rowHighlights", () => {
       ]);
   });
 
+  it("says Won for a Challenge that became Won, also when its count stepped to its Target", () => {
+    expect(highlights([
+      challenge("a", 0, { runningSince: RUNNING }),
+    ], [
+      challenge("a", 0, { status: "won", count: 120, accumulatedSeconds: 60 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Won" },
+      ]);
+  });
+
+  it("says Open for a Challenge that is no longer Won", () => {
+    expect(highlights([
+      challenge("a", 0, { status: "won", count: 120 }),
+    ], [
+      challenge("a", 0, { count: 119 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "Open" },
+      ]);
+  });
+
   it("says Started for a Challenge Timer that started and Paused for one that stopped", () => {
     expect(highlights([
       challenge("a", 0),

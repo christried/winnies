@@ -5,7 +5,7 @@ import { countRain } from "./support/particles";
 // Complete on the Shared View (#440, spec #432, #182): a Viewer celebrates the Winnie's first Complete (C05) when a
 // poll's snapshot shows first completed at go from empty to set, and never on a load: a reload, and a Complete again after
 // an un-win, show only the resting Complete. The live region says Complete each time a snapshot shows it become
-// Complete. The Owner acts through the API; the default `page` is the signed-out Viewer. C05's rain is the only one that
+// Complete, after the game of the Won that completed it (#439). The Owner acts through the API; the default `page` is the signed-out Viewer. C05's rain is the only one that
 // starts above the viewport (`countRain`).
 
 // The poll asks every 5 s (#173); a change shows within one interval and the answer's time.
@@ -35,7 +35,7 @@ test("a Viewer sees the first Complete celebrated once, not on reload and not af
   await won(last, "won");
   await expect(card).toBeVisible({ timeout: POLL_WAIT_MS });
   await expect.poll(rain).toBeGreaterThan(0);
-  await expect(liveRegion).toHaveText(COMPLETE_SENTENCE);
+  await expect(liveRegion).toHaveText(`Boss Rush won. ${COMPLETE_SENTENCE}`);
 
   // A load of the Complete Winnie shows the resting state only.
   await page.reload();
@@ -52,7 +52,7 @@ test("a Viewer sees the first Complete celebrated once, not on reload and not af
   const rainAgain = await countRain(page);
   await won(last, "won");
   await expect(card).toBeVisible({ timeout: POLL_WAIT_MS });
-  await expect(liveRegion).toHaveText(COMPLETE_SENTENCE);
+  await expect(liveRegion).toHaveText(`Boss Rush won. ${COMPLETE_SENTENCE}`);
   await page.waitForTimeout(1500);
   expect(await rainAgain()).toBe(0);
 });
@@ -72,7 +72,7 @@ test("with reduced motion, the first Complete shows the resting state with no ra
   const rain = await countRain(page);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
   await expect(card).toBeVisible({ timeout: POLL_WAIT_MS });
-  await expect(page.locator("[data-live-region]")).toHaveText(COMPLETE_SENTENCE);
+  await expect(page.locator("[data-live-region]")).toHaveText(`Speedrun won. ${COMPLETE_SENTENCE}`);
   await page.waitForTimeout(1500);
   expect(await rain()).toBe(0);
   expect(await card.evaluate(el => el.getAnimations().length)).toBe(0);
