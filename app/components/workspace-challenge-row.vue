@@ -3,7 +3,7 @@ import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import { winnieState } from "#shared/utils/mood";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is
-// the handoff's (#417); today's menu and editor fill their slots until their own tickets (#418, #419).
+// the handoff's (#417), the menu the Workspace's (#418); today's editor fills its slot until its own ticket (#419).
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -31,7 +31,7 @@ const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.ch
       <ChallengeCounter :challenge="challenge" />
     </template>
     <template #menu>
-      <ChallengeOverflowMenu :challenge="challenge" />
+      <WorkspaceChallengeMenu :challenge="challenge" />
     </template>
     <template v-if="isEditing" #editor>
       <ChallengeNameEditor :challenge="challenge" class="col-span-3" />

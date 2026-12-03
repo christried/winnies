@@ -6,9 +6,8 @@ import { h } from "vue";
 import { finish } from "../support/component-checks";
 import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { realPointer } from "../support/real-pointer";
 import { challenge, SAMPLE_CHALLENGES } from "../support/run-fixtures";
-import { challengeList } from "../support/run-rows";
+import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
@@ -39,18 +38,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * A Challenge of the sample Winnie.
- * @param game its game
- * @returns the fixture
- */
-function sample(game: string): FixtureChallenge {
-  const found = SAMPLE_CHALLENGES.find(c => c.game === game);
-  if (!found)
-    throw new Error(`No sample Challenge "${game}".`);
-  return found;
-}
 
 const ELDEN_RING = sample("Elden Ring");
 const CELESTE = sample("Celeste");
@@ -97,31 +84,6 @@ function rows(title: string, challenges: readonly FixtureChallenge[], state: Win
     ]),
   );
 }
-
-/**
- * The row of a game.
- * @param canvasElement the story's canvas
- * @param game the row's game
- * @returns its list item
- */
-function rowOf(canvasElement: HTMLElement, game: string): HTMLElement {
-  const item = within(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-name]")?.textContent === game);
-  expect(item, game).toBeDefined();
-  return item!;
-}
-
-/**
- * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
- * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
- * picture never settles.
- * @param canvasElement the story's canvas
- */
-async function pointerOnHeading(canvasElement: HTMLElement) {
-  const pointer = await realPointer();
-  await pointer?.hover(within(canvasElement).getByRole("heading", { level: 1 }));
-}
-
-const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.getAttribute("data-mood");
 
 /** What each row of `States` shows: its Face, its words, its pin and tape, and its controls' state. */
 const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tape: boolean; play: string; win: string }[] = [

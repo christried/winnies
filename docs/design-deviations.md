@@ -62,6 +62,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
 
+## 2026-12-03 · #418 · The Challenge's menu keeps every item enabled, and Reset timer its toast
+
+**What changed.** Frame 08e's menu (`app/components/challenge/challenge-overflow-menu.vue`) has the prototype's six items in its order, but none is ever disabled: Pin stays on a Won Challenge, Reset timer on a timer at zero, and Duplicate on a full Winnie, which the server refuses with the full-Winnie message as an error toast (the prototype greys it out with the meta "FULL"). A Duplicate's copy keeps the game as it is, without the prototype's " (copy)". Reset timer still shows the success toast "Timer reset", which R34 does not have. The copy's R15 entrance (`m.clone`, the original's half jelly) is not played: the copy appears below the original. This is a component change, not a token block.
+
+**Why.** Behaviour stays as it is unless a ticket says otherwise (ADR-0001), and neither #418 nor spec #406 asks for the disabled items, the renamed copy or the dropped toast. R15 is a move of the list (capture and flip), which #421 rebuilds at the same time as #418; it waits for that list.
+
+**What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name, and the toast after Reset timer; R15 once the list plays its moves. Then this entry goes, or the code follows the handoff.
+
 ## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
 
 **What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.
