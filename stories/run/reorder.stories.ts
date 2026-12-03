@@ -209,7 +209,8 @@ export const Reorders: Story = {
       (document.activeElement as HTMLElement).blur();
       expect(getComputedStyle(grip).opacity).toBe("0");
       // Storybook's own page has no real pointer: there the hover is not checked.
-      await pointer?.hover(canvas.getByText("Celeste"));
+      // The game's own text, not its tooltip's (#427).
+      await pointer?.hover(canvas.getByText("Celeste", { selector: "[data-name]" }));
       expect(getComputedStyle(grip).opacity).toBe(pointer
         ? "1"
         : "0");

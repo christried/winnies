@@ -27,7 +27,8 @@ async function gamesOf(page: Page): Promise<string[]> {
 async function dragOnto(page: Page, game: string, onto: string) {
   const grip = page.getByRole("button", { name: `Drag to reorder, ${game}` });
   // The grip shows once its row is hovered.
-  await page.getByText(game, { exact: true }).hover();
+  // The game's own text, not its tooltip's (#427).
+  await page.locator("li [data-name]").getByText(game, { exact: true }).hover();
   await expect(grip).toBeVisible();
   const from = (await grip.boundingBox())!;
   const to = (await page.getByRole("button", { name: `Drag to reorder, ${onto}` }).boundingBox())!;
