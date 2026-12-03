@@ -47,7 +47,9 @@ export interface MotionCfg {
   calm?: boolean;
   /**
    * Reduced motion plays a recipe's calm variant instead of nothing, where the recipe has one (the Overlay, spec #432:
-   * "Reduced motion uses the calm variants"). Today that is the card entrance (B07).
+   * "Reduced motion uses the calm variants"): the pages' crossfade and the dot's fill (B04), the stamp's fade (B05), and
+   * the fade of the card's entrance (B07) and of the Complete banner (C03). CODING_STANDARDS § Motion names the
+   * exception.
    */
   reducedIsCalm?: boolean;
   /** The clock's current tick interval in milliseconds. */
