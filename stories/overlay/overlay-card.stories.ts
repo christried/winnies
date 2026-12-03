@@ -94,9 +94,10 @@ export const Frame18aLoading: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
-    const loading = canvas.getByRole("status");
-    expect(loading).toHaveTextContent("Loading…");
-    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(canvas.getByText("Loading…")).toBeVisible();
+    // The Overlay announces nothing: no live region and no busy state.
+    expect(canvas.queryByRole("status")).toBeNull();
+    expect(canvasElement.querySelector("[aria-busy]")).toBeNull();
     expect(canvas.queryByRole("heading")).toBeNull();
 
     await step("the skeleton shimmers and the spinner turns", () => withMotion("full", async () => {

@@ -13,7 +13,8 @@ import { travelRows } from "~/utils/row-travel";
 // controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
 //
 // While the page has no data (`winnie` null) the card holds the skeleton of 18a, with a spinner and "Loading…" in the
-// Total well. The card is the same element in both, so it enters once.
+// Total well, and no live region: the Overlay announces nothing (spec #432). The card is the same element in both, so
+// it enters once.
 //
 // B07: the card enters when it mounts (`m.cardEnter`), from the on-load pose of #169 (`data-pose="card-enter"`, the
 // CSS in main.css), so the server's picture of it never shows at rest first. Under reduced motion the Overlay's surface
@@ -266,8 +267,6 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           <WinnieSkeletonBlock class="h-[42px] w-[150px] rounded-[21px]" />
         </div>
         <div
-          role="status"
-          aria-busy="true"
           class="flex h-(--timer-overlay-h) items-center justify-center gap-4 rounded-[48px] bg-surface-sunken font-display text-[36px]/[1.4] [font-weight:var(--font-weight-display)] shadow-well"
         >
           <UiIcon
