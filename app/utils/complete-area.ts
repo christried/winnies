@@ -8,7 +8,7 @@ import { plural } from "./plural";
 export const SHARE_COPIED_MESSAGE = "Shared View link copied.";
 
 /** The sticky toast after "Run it again" made and selected the copy. */
-export const RUN_IT_AGAIN_MESSAGE = "Fresh timers, same Challenges. OBS still shows the finished Winnie, so copy the new Overlay link into it.";
+export const RUN_IT_AGAIN_MESSAGE = "Fresh timers, same Challenges. OBS still shows the Complete Winnie, so copy the new Overlay link into it.";
 
 /** The toast's action after "Run it again": it copies the copy's Overlay address. */
 export const COPY_OVERLAY_LABEL = "Copy Overlay link";

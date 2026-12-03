@@ -54,7 +54,7 @@ async function share() {
 
 /**
  * "Run it again": Duplicate Winnie, the copy selected. The toast stays until it is closed or used: OBS still shows the
- * finished Winnie, and its action copies the copy's Overlay address.
+ * Complete Winnie, and its action copies the copy's Overlay address.
  */
 async function runAgain() {
   const copied = await duplicate();

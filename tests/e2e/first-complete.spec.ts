@@ -110,7 +110,7 @@ test("Run it again selects a copy that is Not started, and its sticky toast copi
 
   await ownerPage.getByRole("button", { name: "Run it again" }).click();
 
-  const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges. OBS still shows the finished Winnie, so copy the new Overlay link into it." });
+  const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges. OBS still shows the Complete Winnie, so copy the new Overlay link into it." });
   await expect(toast).toBeVisible();
   await expect(ownerPage.getByRole("heading", { level: 1, name: `${name} (copy)`, exact: true })).toBeVisible();
   await expect(ownerPage.getByText("0 / 2 won · 0%")).toBeVisible();
