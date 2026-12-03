@@ -13,8 +13,8 @@ import { pollAfter, pollStart, snapshotsAfter } from "~/utils/shared-poll";
  * @param snapshot the page's data, as the first load left it; each good answer replaces it
  * @returns `snapshot`, the current one; `previous`, the one before the last good answer (after Back live the last good
  *   one before the outage), undefined until the first; `connection` (live, reconnecting or gone); `lastGoodAt` and
- *   `backLiveAt`, the times of the last good answer and of the last Back live, in the server clock's milliseconds; and
- *   `retryNow`
+ *   `backLiveAt`, the times of the last good answer and of the last Back live, in the server clock's milliseconds;
+ *   `catchingUp`, from the tab's hiding until the poll it asks on return answers or fails; and `retryNow`
  */
 export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
   const clock = useServerClock();
@@ -115,6 +115,7 @@ export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>) {
     connection: computed(() => state.value.connection),
     lastGoodAt: computed(() => state.value.lastGoodAt),
     backLiveAt: computed(() => state.value.backLiveAt),
+    catchingUp: computed(() => state.value.catchingUp),
     retryNow: () => send({ kind: "retry-now" }),
   };
 }

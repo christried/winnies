@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type SharedView from "~/components/shared/shared-view.vue";
+import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
 import { winnieState } from "#shared/utils/winnie-state";
+import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedCompleteSentence } from "~/utils/live-sentences";
 import { compareSnapshots } from "~/utils/snapshot-comparison";
 
@@ -37,7 +39,7 @@ useRefreshOnReturn();
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
 // Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, previous } = useSharedPoll(route.params.slug as string, shared);
+const { connection, lastGoodAt, catchingUp, previous } = useSharedPoll(route.params.slug as string, shared);
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
@@ -59,21 +61,12 @@ watch(shared, (snapshot) => {
     view.value?.celebrate();
 }, { flush: "post" });
 
-// Today's freshness text, until the freshness line's ticket (#437).
-const freshness = computed(() => {
-  if (connection.value === "reconnecting")
-    return "Reconnecting…";
-
-  const seconds = Math.floor((now.value - lastGoodAt.value) / 1000);
-
-  if (seconds < 5)
-    return "Updated just now";
-
-  if (seconds < 60)
-    return `Updated ${seconds}s ago`;
-
-  return `Updated ${Math.floor(seconds / 60)}m ago`;
-});
+// The freshness line (#437): from the age of the last good answer, held while the tab catches up.
+const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
+  ageMs: now.value - lastGoodAt.value,
+  connection: connection.value,
+  catchingUp: catchingUp.value,
+}));
 </script>
 
 <template>
@@ -102,12 +95,11 @@ const freshness = computed(() => {
     @theme="setTheme"
     @motion="setReduceMotion"
   >
-    <!-- Today's Copy link and freshness text, until their tickets (#442, #437). -->
+    <!-- The freshness bar of frames 17b and 17d; today's Copy link in it until its ticket (#442). -->
     <template #footer>
-      <footer class="flex items-center gap-2">
-        <SharedCopyLink :url="shareUrl" class="flex-1" />
-        <span>{{ freshness }}</span>
-      </footer>
+      <SharedFreshnessLine :look="freshness">
+        <SharedCopyLink :url="shareUrl" class="min-w-0 flex-1" />
+      </SharedFreshnessLine>
     </template>
   </SharedView>
 </template>

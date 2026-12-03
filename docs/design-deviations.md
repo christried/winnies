@@ -126,6 +126,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** A frame of the Overlay with no Challenges in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, with the empty line's size, colour and place, and the state in `03-components.md` `overlay-card`. Then this entry goes.
 
+## 2026-12-03 · #437 · The freshness line's thresholds, its neutral disc and its Reconnecting spinner
+
+**What changed.** The Shared View's freshness line (`app/components/shared/shared-freshness-line.vue`, `app/utils/freshness-line.ts`) reads "Updated just now" under 10 s, "Updated {n}s ago" from 10 s and turns stale (the Butter disc with `schedule`, T10's pop) from 30 s, counting in minutes as "Updated {m}m ago" from 60 s. SharedView.dc.html switches at 5 s and 20 s and writes "Updated {m} min ago". From 10 s to 29 s the disc is neutral: `sensors` on the sunken surface with the border's inset ring, a disc no frame draws. While Reconnecting the disc spins `progress_activity` on the Mist disc, where the prototype draws `cloud_off`. The icon is `UiIcon`'s `lg` size, 28px, where the prototype draws 26px. The line is no live region: the prototype makes it `role="status"`. This is a component change, not a token block.
+
+**Why.** The thresholds, the minute format, the neutral disc and the spinner are #173's and spec #432's. A screen reader never hears the seconds or the stale state, and Reconnecting and Back live are announced by the banner (#173, #441). `UiIcon` has no 26px size.
+
+**What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
+
 ## 2026-12-03 · #440 · Frame 17i's Complete card names no Owner, and C05's gold ring lives in the summary
 
 **What changed.** The Shared View's Complete card (`app/components/shared/shared-complete.vue`) says "8 Challenges Won. The Total Timer stopped at 14:31:57." (`sharedCompleteLine` in `app/utils/shared-view.ts`) where frame 17i and `SharedView.dc.html`'s `completeLine` say "kittyspeedruns won all 8 Challenges. The Total Timer stopped at 14:32:07.". C05's gold ring is a hidden layer of the summary card (`app/components/shared/shared-summary.vue`, `data-complete-ring`) that `m.highlight` shows and fades, where the prototype adds the ring with `heroHl` for 3 s. This is a component change, not a token block.
