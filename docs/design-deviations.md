@@ -70,6 +70,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name, and the toast after Reset timer; R15 once the list plays its moves. Then this entry goes, or the code follows the handoff.
 
+## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
+
+**What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
+
+**Why.** Reset all timers is cut (#177). `UiIconButton` has no 58px size, and `UiMenu` names its panel after its trigger (#313).
+
+**What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.
+
 ## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
 
 **What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.

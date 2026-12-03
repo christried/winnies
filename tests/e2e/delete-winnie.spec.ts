@@ -10,7 +10,7 @@ const NAME = "Kitty vs. the world";
 const ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.";
 
 /**
- * Seeds the Owner's one Winnie, opens the Workspace and the Delete Winnie modal from the card's menu.
+ * Seeds the Owner's one Winnie, opens the Workspace and the Delete Winnie modal from the Winnie's menu.
  * @param page the Owner's page
  * @param challenges the Winnie's Challenges
  * @returns the modal
@@ -18,8 +18,8 @@ const ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your co
 async function openDelete(page: Page, challenges: ChallengeInput[]) {
   await seedWinnie(page.request, { name: NAME, challenges });
   await visit(page, "/");
-  await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "More Winnie options" }).click();
+  await page.getByRole("menuitem", { name: "Delete Winnie" }).click();
   const dialog = page.getByRole("dialog", { name: `Delete ${NAME}?` });
   await expect(dialog).toBeVisible();
   return dialog;

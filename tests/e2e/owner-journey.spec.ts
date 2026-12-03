@@ -204,7 +204,8 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // At the Target "+" stays a button: it shakes the Counter and changes nothing.
   await increase.click();
   await expect(count).toHaveValue("2");
-  await expect(ownerPage.getByText(/1 \/ 2 won/)).toBeVisible();
+  // Anchored: the live region also says "1 / 2 won." after the Won it announces.
+  await expect(ownerPage.getByText(/^1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
   await expect(banner).toHaveCount(0);
 
@@ -214,7 +215,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
 
   await expect(banner).toBeVisible();
-  await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
+  await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
   await expect(speedrun.getByRole("button", { name: "Won, Speedrun" })).toBeDisabled();
   // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
   await expect(ownerPage.getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
@@ -223,7 +224,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   // Complete is on the server, not only on this page.
   await visit(ownerPage, "/");
   await expect(banner).toBeVisible();
-  await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
+  await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
 });
 
 test("types a count past the Target, which wins, and takes one away, which un-wins", async ({ ownerPage }) => {
@@ -293,7 +294,7 @@ test("renames a Winnie with a click on its name: Esc cancels, a blur saves", asy
   await expect(title(renamed)).toBeVisible();
 
   // The menu's Rename opens it too, and Enter saves.
-  await ownerPage.getByRole("button", { name: "More actions" }).click();
+  await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
   await ownerPage.getByRole("menuitem", { name: "Rename" }).click();
   await expect(editor).toBeFocused();
   await editor.fill(NAME);
@@ -332,8 +333,8 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   const winnie = ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true });
   await expect(winnie).toBeVisible();
 
-  await ownerPage.getByRole("button", { name: "More actions" }).click();
-  await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
+  await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
+  await ownerPage.getByRole("menuitem", { name: "Delete Winnie" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
@@ -344,7 +345,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   await expect(winnie).toHaveCount(0);
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
   // No Winnie, no card; the Owner is welcomed again (#399), with the welcome's Create Winnie.
-  await expect(ownerPage.getByRole("button", { name: "More actions" })).toHaveCount(0);
+  await expect(ownerPage.getByRole("button", { name: "More Winnie options" })).toHaveCount(0);
   await expect(ownerPage.getByRole("region", { name: "Welcome, Test Owner!" })
     .getByRole("button", { name: "Create Winnie" })).toBeVisible();
 
