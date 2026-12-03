@@ -41,7 +41,7 @@ async function signIn() {
 
       <!-- How it works (#461) -->
 
-      <!-- The example run (#462) -->
+      <LandingExampleRun />
 
       <!-- Made for going live (#461) -->
 

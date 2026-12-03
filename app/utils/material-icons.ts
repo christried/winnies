@@ -50,6 +50,7 @@ export const MATERIAL_ICON_NAMES = [
   "pause",
   "person",
   "play_arrow",
+  "play_circle",
   "progress_activity",
   "push_pin",
   "radio_button_unchecked",

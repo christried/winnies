@@ -1,0 +1,94 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, test, visit } from "./fixtures";
+import { servedHtml } from "./support/served-html";
+
+// The Landing's example run (#462, spec #456): a script that plays itself on the page's clock, shown by three parts
+// that read one state. The script's first step comes 3 s after the page is up (Elden Ring is Won), the next one 6 s
+// later (Celeste starts); the waits below are those. Nothing is seeded: the example has no Winnie behind it.
+
+const example = (page: Page) => page.locator("#example-run");
+const part = (page: Page, name: "workspace" | "overlay" | "shared") => example(page).locator(`[data-example-part="${name}"]`);
+const progress = (el: Locator) => el.locator("[data-progress-line]");
+const totalTimer = (page: Page) => part(page, "workspace").locator("[data-hero] [data-digits]");
+const rowState = (el: Locator, id: string) => el.locator(`[data-row="${id}"] > [data-state]`);
+
+/** Waits for the script's first step in all three parts: Elden Ring is Won, 4 of 8. */
+async function firstWon(page: Page) {
+  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%", { timeout: 10_000 });
+  await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won · 50%");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
+}
+
+test("the example run is in the first HTML, with the sample Winnie in all three parts", async ({ page }) => {
+  const html = await servedHtml(page, "/");
+
+  expect(html).toContain("Kitty vs. the world, live-ish");
+  expect(html.match(/3 \/ 8 won/g)).toHaveLength(3);
+  expect(html).toContain("data-dialect=\"workspace\"");
+  expect(html).toContain("data-dialect=\"broadcast\"");
+});
+
+test("the run advances by itself: timers tick, a Challenge becomes Won, the Overlay part stamps it", async ({ page }) => {
+  const complaints: string[] = [];
+  page.on("console", (message) => {
+    if (/hydration/i.test(message.text()))
+      complaints.push(message.text());
+  });
+  await visit(page, "/");
+
+  await expect(page.getByRole("heading", { level: 2, name: "Kitty vs. the world, live-ish" })).toBeVisible();
+  await expect(example(page).getByText(/A Winnie playing itself\. Timers tick/)).toBeVisible();
+
+  // Elden Ring runs in the sample, so the Total Timer ticks.
+  const before = await totalTimer(page).textContent();
+  await expect(totalTimer(page)).not.toHaveText(before!, { timeout: 5_000 });
+
+  await firstWon(page);
+  await expect(rowState(part(page, "workspace"), "elden-ring")).toHaveAttribute("data-state", "won");
+  await expect(rowState(part(page, "shared"), "elden-ring")).toHaveAttribute("data-state", "won");
+  await expect(part(page, "overlay").locator("[data-won-pill]")).toHaveText("4 / 8 won");
+  expect(complaints).toEqual([]);
+});
+
+test("Autoplay off stops the run, and on continues it", async ({ page }) => {
+  await visit(page, "/");
+  const autoplay = example(page).getByRole("switch", { name: "Autoplay" });
+  await expect(autoplay).toBeChecked();
+  await firstWon(page);
+
+  await autoplay.click();
+  await expect(autoplay).not.toBeChecked();
+  // The next step, Celeste starting, was due 6 s after the Won. It does not come.
+  await page.waitForTimeout(8_000);
+  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
+  await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%");
+
+  await autoplay.press("Space");
+  await expect(autoplay).toBeChecked();
+  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "running", { timeout: 5_000 });
+  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "running");
+});
+
+test("with reduced motion the data still changes and nothing moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await visit(page, "/");
+
+  await firstWon(page);
+
+  const moving = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running").length);
+  expect(moving).toBe(0);
+  expect(await example(page).locator("[data-part-layer] > *").count()).toBe(0);
+});
+
+test("the address is a Share Link with a made-up id, and nothing copies it or leads anywhere", async ({ page }) => {
+  await visit(page, "/");
+
+  await expect(example(page).getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
+  await expect(example(page).getByRole("button", { name: /copy/i })).toHaveCount(0);
+  await expect(example(page).getByRole("link")).toHaveCount(0);
+  await expect(example(page).getByRole("textbox")).toHaveCount(0);
+  // What the example offers a screen reader is its switch: the three parts do not speak.
+  await expect(example(page).getByRole("switch")).toHaveCount(1);
+  await expect(example(page).getByRole("timer")).toHaveCount(0);
+  await expect(example(page).getByRole("status")).toHaveCount(0);
+});

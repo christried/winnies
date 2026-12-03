@@ -5,18 +5,18 @@
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
 // `holdStill` before the picture.
 import type { Component, Slots, VNode } from "vue";
+import type { Gameplay } from "../../app/utils/gameplay";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
-import type { Gameplay } from "./gameplay";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
 import OverlayCompleteBanner from "../../app/components/overlay/overlay-complete-banner.vue";
 import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
+import { gameplay } from "../../app/utils/gameplay";
 import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
-import { gameplay } from "./gameplay";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
 

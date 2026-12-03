@@ -98,6 +98,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
   ];
   for (const control of order) {
