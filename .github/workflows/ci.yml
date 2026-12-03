@@ -193,7 +193,8 @@ jobs:
 
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The run took about 18 minutes before R4's stories (#432) and was cancelled at 20 with them.
+    timeout-minutes: 35
 
     # Read-only on purpose: this job compares against the committed baselines and never writes or pushes one. Baselines
     # come out of this same image (ADR-0004).
