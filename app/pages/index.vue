@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useWinnieStore } from "~/stores/winnies";
 
-useCompletion();
+const summary = useTemplateRef("summary");
+const completeArea = useTemplateRef("completeArea");
+useCompletion({
+  summary: () => summary.value,
+  area: () => completeArea.value,
+});
 useRefreshOnReturn();
 
 // Same route, two surfaces: a signed-in Owner's Workspace speaks none, a visitor's Landing speaks Showcase.
@@ -54,9 +59,9 @@ async function retry() {
     </main>
 
     <template v-else>
-      <WorkspaceWinnieSummary />
+      <WorkspaceWinnieSummary ref="summary" />
 
-      <WorkspaceCompleteArea />
+      <WorkspaceCompleteArea ref="completeArea" />
 
       <ChallengeList @create="header?.openCreateWinnie()" />
     </template>

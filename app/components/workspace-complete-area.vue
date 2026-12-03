@@ -73,6 +73,11 @@ defineExpose({
    * @returns nothing
    */
   focus: () => area.value?.focus(),
+  /**
+   * The area's element, for the first Complete's unfurl (C02, #425).
+   * @returns the element, or null while the Winnie is not Complete
+   */
+  el: () => area.value?.el() ?? null,
 });
 </script>
 
