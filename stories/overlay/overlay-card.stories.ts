@@ -14,6 +14,7 @@ import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SI
 
 const meta = {
   title: "Overlay/Card",
+  tags: ["frame:broadcast"],
   decorators: [withMotionSurface],
   globals: OVERLAY_GLOBALS,
   parameters: {

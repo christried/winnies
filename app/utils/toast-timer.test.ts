@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createToastTimer, TOAST_TTL } from "./toast-timer";
+import { createToastTimer, realToastClock, TOAST_TTL } from "./toast-timer";
 
 // The countdown a toast dismisses itself by. What the caller sees is whether `onExpire` fired and when: the fake
 // clock stands in for the timers and for the `now` the timer reads.
@@ -19,7 +19,10 @@ describe("createToastTimer", () => {
 
   const start = (ms: number) => {
     const onExpire = vi.fn();
-    const timer = createToastTimer(ms, onExpire, () => Date.now());
+    const timer = createToastTimer(ms, onExpire, {
+      ...realToastClock,
+      now: () => Date.now(),
+    });
     return { onExpire, timer };
   };
 

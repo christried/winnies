@@ -1,7 +1,7 @@
 // Helpers for the play functions of the motion stories (#306). `expect`, `waitFor` and `userEvent` come from
 // "storybook/test", in the play function itself.
 //
-// A play function runs in every variant (stories/../.storybook/visual-variants.ts), so it never branches on the
+// A play function runs in every variant (.storybook/story-variants.ts), so it never branches on the
 // toolbar's value: it takes control with `withMotion` and `withDialect`. `withMotion` also covers the browser's own preference for reduced
 // motion, which no attribute overrides: it skips a full-motion step there and says why (variant `browser-prefers-reduced`).
 

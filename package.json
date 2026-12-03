@@ -26,7 +26,7 @@
     "test:api": "vitest run --config vitest.api.config.ts",
     "test:build": "vitest run -c vitest.build.config.ts",
     "test:e2e": "playwright test",
-    "test:visual": "vitest run -c vitest.storybook.config.ts",
+    "test:stories": "vitest run -c vitest.storybook.config.ts",
     "test:db:up": "podman compose -f compose.test.yaml up -d",
     "test:db:down": "podman compose -f compose.test.yaml down -v"
   },

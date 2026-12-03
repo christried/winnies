@@ -58,6 +58,7 @@ const TOASTS: Toast[] = [
 
 const meta = {
   title: "Shell/Toasts in context",
+  tags: ["frame:workspace"],
   decorators: [withMotionSurface],
 } satisfies Meta;
 

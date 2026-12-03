@@ -57,6 +57,7 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
 
 const meta = {
   title: "Shell/Welcome",
+  tags: ["frame:workspace"],
   decorators: [withMotionSurface],
 } satisfies Meta;
 

@@ -21,6 +21,7 @@ const REF = "7F3A-91C2";
 
 const meta = {
   title: "Shell/Error page",
+  tags: ["frame:workspace"],
   decorators: [withMotionSurface],
   args: {
     onRetry: fn(),

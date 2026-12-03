@@ -64,18 +64,20 @@ It loads the app's own `app/assets/css/main.css`, so the stories see the real to
 self-hosted fonts. The toolbar sets the three switches as the app does: theme (`data-theme` on `<html>`), dialect
 (`data-dialect` on `<body>`, none for Workspace) and reduced motion (`data-motion="reduce"` on `<html>`). Stories are
 plain `.stories.ts` files in `stories/`; the config is in `.storybook/`. The addon-a11y panel runs axe on a story;
-the check that fails on a violation is the `visual` job (`pnpm test:visual`, see § Tests): it runs axe on every story
+the check that fails on a violation is the `stories` job (`pnpm test:stories`, see § Tests): it runs axe on every story
 and fails on one (`a11y.test` is `"error"`). `pnpm build-storybook` builds the static Storybook, which only proves every
 story compiles. A story can import a `.vue` file of `app/` and it renders without the Nuxt app: `.storybook/nuxt/`
 resolves its auto-imports as Nuxt does (composables, utils, Vue APIs, components in templates, `~/`, `#shared/`,
 `#components`, `import.meta.dev`), with a stub for `Icon`, `NuxtLink` (a plain `<a>`) and `useState` and nothing else. A
-component that reaches another Nuxt-only name (`useRoute`, `$fetch`, ...) fails its own story, in the browser and in the `visual`
+component that reaches another Nuxt-only name (`useRoute`, `$fetch`, ...) fails its own story, in the browser and in the `stories`
 job; the fix is a stub beside `useState` or a prop instead of the global.
 
 A Storybook that outlives the shell that started it (a stopped background task leaves it listening) keeps port 6006. On Windows, `Get-NetTCPConnection -LocalPort 6006 -State Listen | Select-Object OwningProcess` in PowerShell names the process, and `Stop-Process -Id <that id>` ends it.
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
-`api-tests` job), the browser tests (the `e2e` job) and the story run (the `visual` job) on every pull request.
+`api-tests` job) and the browser tests (the `e2e` job) on every pull request and every pushed branch. The story run (the
+`stories` job, one entry per variant) runs only on a pull request into `redesign` or `main`, once the work is ready (ADR-0006);
+its check `stories` is green when every variant passed.
 
 ## Tests
 
@@ -85,8 +87,9 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
   It reads `.output`, so it needs the build first; CI runs it after `pnpm build`.
   The Storybook token test, `tests/build/storybook-tokens.test.ts`, reads `storybook-static` the same way, so it needs
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).
-  The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's seven variants and
-  fails if a picture or a screenshot matcher comes back (ADR-0006).
+  The variants test, `tests/build/story-variants.test.ts`, needs no build: it pins the story run's seven variants, which
+  story runs in which variant and the `stories` job's matrix, and fails if a picture or a screenshot matcher comes back
+  (ADR-0006).
 - The API tests build the app, start it, and call it over HTTP, signed in as a throwaway Owner,
   against a local Postgres that they empty on every run:
   1. Install [Podman](https://podman.io) with its compose provider (`winget install RedHat.Podman`,
@@ -114,15 +117,21 @@ CI runs lint, typecheck, the Storybook build, test, build and the build test (th
     In CI the `e2e` job uploads `playwright-report/` and `test-results/` as the `playwright-report` artifact.
   - CI runs the e2e tests in the `mcr.microsoft.com/playwright:v<X.Y.Z>-noble` image
     (ADR-0004). The image tags and `@playwright/test` in `package.json` move together.
-- The story run, `pnpm test:visual`, renders every story in Storybook in each of seven variants, runs its play function
-  and runs axe on it. It takes no picture: the maintainer checks the look on staging (ADR-0006). The variants are in
-  `.storybook/visual-variants.ts`: light and dark for each of the three Dialects, and `browser-prefers-reduced`, which
+- The story run, `pnpm test:stories`, renders the stories in Storybook in each of seven variants, runs their play
+  functions and runs axe on them. It takes no picture: the maintainer checks the look on staging (ADR-0006). The variants are in
+  `.storybook/story-variants.ts`: light and dark for each of the three Dialects, and `browser-prefers-reduced`, which
   emulates the browser's own preference for reduced motion, so `withMotion("full")` skips its step there and says why
   under it. A story with no play function is rendered and checked by axe.
+  - A frame story, a whole page as a frame of the handoff draws it, declares its Dialect in its meta with the literal
+    tag `tags: ["frame:workspace"]` (or `frame:broadcast`, `frame:showcase`; Storybook reads tags without running the
+    file, so a tag built by a call is not seen). It runs in that Dialect's light and dark and in
+    `browser-prefers-reduced` only. A Broadcast or Showcase frame also sets `globals: { dialect: "broadcast" }` (or
+    `"showcase"`), so the reduced-motion run renders it in its own Dialect. Any other story runs in all seven, since
+    axe's contrast check depends on the theme and the Dialect (`runsIn`).
   - It runs on a bare machine, natively on Windows, with the Chromium of `pnpm exec playwright install chromium`; it needs
-    no database, no `.env` and no container. In CI the `visual` job runs it in the pinned image, whose browsers are
+    no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
-  - One story file in one variant: `pnpm test:visual --project workspace-light stories/ui/button.stories.ts`.
+  - One story file in one variant: `pnpm test:stories --project workspace-light stories/ui/button.stories.ts`.
 - The one flow automation cannot cover is signing in with Discord.
 
 ## Deployment

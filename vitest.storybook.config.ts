@@ -3,17 +3,18 @@ import process from "node:process";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
-import { contextOptions, VARIANTS } from "./.storybook/visual-variants.ts";
+import { contextOptions, excludedTags, VARIANTS } from "./.storybook/story-variants.ts";
 
 // Own config, like vitest.build.config.ts: `pnpm test` reads vitest.config.ts and never sees the stories.
-// The story run renders every story, runs its play function and runs axe on it, and takes no picture (ADR-0006).
+// The story run renders each story, runs its play function and runs axe on it, and takes no picture (ADR-0006).
 
-// One project per variant: Storybook's plugin pins a toolbar global per project (`initialGlobals`).
+// One project per variant: Storybook's plugin pins a toolbar global per project (`initialGlobals`), and leaves out the
+// frame stories whose page does not exist in the variant (`excludedTags`).
 export default defineConfig({
   test: {
     projects: VARIANTS.map(({ name, globals, ...options }) => ({
       extends: false as const,
-      // The root tsconfig.json only references .nuxt/tsconfig.*.json, which `nuxt prepare` writes and the `visual`
+      // The root tsconfig.json only references .nuxt/tsconfig.*.json, which `nuxt prepare` writes and the `stories`
       // job (no install scripts) never runs: without this, the dependency scan fails on the missing file, nothing is
       // pre-bundled, and the first story iframe never gets ready.
       tsconfig: ".storybook/tsconfig.json",
@@ -29,12 +30,15 @@ export default defineConfig({
         storybookTest({
           configDir: ".storybook",
           initialGlobals: globals,
+          tags: {
+            exclude: excludedTags({ globals, ...options }),
+          },
         }),
         // The plugin derives its cache directory from the Storybook config alone, so projects started side by side
         // share one and stall on each other's dependency optimization.
         {
           name: "winnies:own-cache",
-          config: () => ({ cacheDir: `node_modules/.cache/winnies-visual/${name}` }),
+          config: () => ({ cacheDir: `node_modules/.cache/winnies-stories/${name}` }),
         },
       ],
       test: {
