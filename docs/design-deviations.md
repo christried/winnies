@@ -101,3 +101,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** A row left picked up while the focus is elsewhere would take the next Space or arrow on its grip as a move nobody meant; a press elsewhere is a change of mind, as Escape is, so it saves nothing (review of spec #406). The shake is the kit's sign for a step that cannot happen, as at a Counter's ends (#417).
 
 **What the handoff needs to take it in.** The keyboard reorder in `07-accessibility.md` and WorkspaceP6.dc.html with focus leaving the grip, other than by Tab, as a cancel. Then this entry goes.
+
+## 2026-12-03 · #427, #430 · On touch a cut line has no tooltip
+
+**What changed.** A game or Win Condition cut with an ellipsis (`app/components/challenge/clipped-text.vue`) shows its whole text in R10's tooltip on a mouse's hover and on a keyboard's focus only. A tap brings up none: the press that focuses the line hides the bubble (`app/components/ui/tooltip.vue`), so on a phone the whole text is read in the edit card, which a tap on the game or the menu's Edit opens. R10 and spec story 58 bring the tooltip up on focus, which a tap also gives. This is a component change, not a token block.
+
+**Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
+
+**What the handoff needs to take it in.** R10 in `04-motion-and-sound.md` and the long content of `03-components.md` `challenge-row` saying that on touch the edit card, not the tooltip, shows the whole text. Then this entry goes.
