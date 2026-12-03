@@ -341,3 +341,23 @@ export const LONG_WINNIE: FixtureRunWinnie = {
   name: LONG_NAME,
   challenges: [...LONG_CHALLENGES],
 };
+
+/**
+ * Frame 10's Winnie (`10-complete-*.jpg`): the sample Winnie Complete, every Challenge Won and every Counter at its
+ * Target, the Total Timer stopped at 14:31:57.
+ */
+export const COMPLETE_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  totalAccumulatedSeconds: hms(14, 31, 57),
+  totalRunningSince: null,
+  firstCompletedAt: "2026-10-04T08:30:00.000Z",
+  challenges: SAMPLE_CHALLENGES.map(c => ({
+    ...c,
+    status: "won",
+    count: c.target,
+    runningSince: null,
+    accumulatedSeconds: c.runningSince
+      ? hms(3, 12, 34)
+      : c.accumulatedSeconds,
+  })),
+};

@@ -23,8 +23,8 @@ export interface RowTravelList {
  *
  * The focus follows the row: a moved row's element leaves the document for a moment, which drops its focus, so the
  * element inside the row that had it (the Win toggle after a Won, the menu's trigger after a pin) takes it back. A Won
- * is said in the live region with the progress. Under reduced motion the rows change place without travelling; the
- * focus and the sentence are the same.
+ * is said in the live region with the progress, except the one that completes the Winnie (the summary says Complete).
+ * Under reduced motion the rows change place without travelling; the focus and the sentence are the same.
  * @param o the list, its row elements and its live region
  */
 export function useRowTravel(o: RowTravelList): void {
@@ -51,9 +51,11 @@ export function useRowTravel(o: RowTravelList): void {
       if (held?.isConnected && document.activeElement !== held)
         held.focus({ preventScroll: true });
 
+      // The Won that completes the Winnie is the summary's to say: "Complete. Every Challenge Won!" (#424).
       const won = moves.findLast(move => move.to === "won");
-      if (won)
-        o.announce(wonSentence(won.game, after.filter(row => row.status === "won").length, after.length));
+      const sentence = won && wonSentence(won.game, after.filter(row => row.status === "won").length, after.length);
+      if (sentence)
+        o.announce(sentence);
     });
   }, { flush: "pre" });
 }

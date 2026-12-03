@@ -10,13 +10,20 @@ export interface Toast {
   message: string;
   kind: ToastKind;
   /**
-   * For stories and tests: the milliseconds before `UiToast` dismisses it, `null` for never. `useToast` never sets it, so the
-   * time of its kind (`TOAST_TTL`) applies.
+   * The milliseconds before `UiToast` dismisses it, `null` for never. Left out, the time of its kind (`TOAST_TTL`) applies;
+   * `useToast` sets `null` for a sticky toast and nothing else (stories set any).
    */
   ttl?: number | null;
   /** One button beside the message: it runs once, then dismisses the toast or replaces its text (#392). */
   action?: ToastAction;
 }
+
+/** How a toast differs from its kind's default. */
+export interface ToastOptions {
+  /** It stays until the Owner closes it or uses its action, whatever its kind (Run it again's success, #424). */
+  sticky?: boolean;
+}
+
 const toasts = ref<Toast[]>([]);
 
 /**
@@ -24,10 +31,10 @@ const toasts = ref<Toast[]>([]);
  * `UiToast` itself, after the time of their kind (`TOAST_TTL`), or by the user by interacting with dismiss
  *
  * @returns The Toast composable plus the ref holding all toasts, the possibility to dismiss specific toasts
- * and methods to create new toasts of all kinds, each with an optional action
+ * and methods to create new toasts of all kinds, each with an optional action and options
  */
 export function useToast() {
-  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction) {
+  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction, options: ToastOptions = {}) {
     const last = toasts.value.at(-1);
     if (last?.message === message && last.kind === kind)
       return;
@@ -37,6 +44,9 @@ export function useToast() {
       message,
       kind,
       action,
+      ...(options.sticky
+        ? { ttl: null }
+        : {}),
     });
   }
 
@@ -47,8 +57,8 @@ export function useToast() {
   return {
     toasts: readonly(toasts),
     dismiss,
-    error: (message: string, action?: ToastAction) => pushNewToast(message, "error", action),
-    success: (message: string, action?: ToastAction) => pushNewToast(message, "success", action),
-    info: (message: string, action?: ToastAction) => pushNewToast(message, "info", action),
+    error: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "error", action, options),
+    success: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "success", action, options),
+    info: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "info", action, options),
   };
 }

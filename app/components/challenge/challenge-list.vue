@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import type { DeletedChallenge } from "~/composables/use-delete-challenge";
 import type { ChallengeRow } from "~/stores/winnies";
 import { useDragAndDrop } from "@formkit/drag-and-drop/vue";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
+import { focusAfterDelete } from "~/utils/delete-challenge";
 
 defineEmits<{
   /** The full add row's "start a new Winnie" (#415): the page opens Create Winnie. */
@@ -10,7 +12,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, pending, isComplete } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -114,10 +116,38 @@ watch(() => currentWinnie.value?.id, () => form.reset());
 const addRow = useTemplateRef("addRow");
 
 const showSkeleton = useDelayed(pending);
+
+// DELETE CHALLENGE (#423)
+
+// One modal for the whole list: a row's menu asks through `useDeleteChallenge`.
+const deleteModal = useTemplateRef("deleteModal");
+provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
+
+/**
+ * Takes out the row the server has deleted, once the modal has closed: the row leaves (R14), the others close the gap, and
+ * the focus goes to the next row's menu button, else the previous row's, else the add row.
+ * @param deleted what the delete answered
+ */
+async function showRemoved(deleted: DeletedChallenge) {
+  const next = focusAfterDelete(deleted.id, challenges.value.map(challenge => challenge.id));
+  await m.exitRow(rowEls().find(([id]) => id === deleted.id)?.[1] ?? null);
+  const prev = m.capture(rowEls());
+  winnieStore.removeChallenge(deleted);
+  await nextTick();
+  m.flip(prev, rowEls());
+  const menu = next === null
+    ? null
+    : rowEls().find(([id]) => id === next)?.[1].querySelector<HTMLElement>("[aria-haspopup=\"menu\"]");
+  if (menu)
+    menu.focus();
+  else
+    addRow.value?.focus();
+}
 </script>
 
 <template>
-  <template v-if="currentWinnie">
+  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
+  <template v-if="currentWinnie && !isComplete">
     <div v-if="showSkeleton" class="h-24 w-full" />
     <ChallengeAddRow
       v-else
@@ -152,4 +182,6 @@ const showSkeleton = useDelayed(pending);
       <WorkspaceChallengeRow :challenge="challenge" />
     </li>
   </ul>
+
+  <WorkspaceDeleteChallengeModal ref="deleteModal" @deleted="showRemoved" />
 </template>
