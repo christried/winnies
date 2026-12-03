@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textTags } from "#shared/utils/text-tags";
 import { changelogReleases } from "~/utils/changelog";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
@@ -28,6 +29,8 @@ useSeoMeta({
   title: `Changelog · ${brand.name}`,
   description: "Everything new in Winnies, newest first.",
 });
+// Text tags (#469, #189): its own title and line, and indexable.
+useTextTags(() => textTags({ page: "changelog" }));
 </script>
 
 <template>
