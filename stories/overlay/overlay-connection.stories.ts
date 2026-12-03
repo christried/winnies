@@ -14,6 +14,7 @@ import { OVERLAY_GLOBALS, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } f
 
 const meta = {
   title: "Overlay/Connection",
+  tags: ["frame:broadcast"],
   decorators: [withMotionSurface],
   globals: OVERLAY_GLOBALS,
   parameters: {
