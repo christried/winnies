@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { OverlayFramePaging } from "../support/overlay-frame";
 import { expect, waitFor, within } from "storybook/test";
+import { ref } from "vue";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { EMPTY_OVERLAY_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { EMPTY_OVERLAY_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { holdStill } from "../support/winniebert-picture";
 
-// The Overlay's corner card (#447): frames 18a, 18b and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
+// The Overlay's corner card (#447): frames 18a, 18b, 18c (#448) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
 // Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the toolbar says: shot in
 // broadcast-light only (`.storybook/visual-variants.ts`).
@@ -166,8 +168,121 @@ export const Frame18iLongGameNames: Story = {
     expect(celeste).toHaveAttribute("data-state", "notStarted");
     expect(celeste.querySelector("[data-digits]")).toHaveTextContent("00:00");
 
-    // Today's rotation until #448: two pages, two dots.
+    // Eight Challenges: two pages, two dots.
     expect(canvasElement.querySelector("[data-page-dots]")!.children).toHaveLength(2);
+    await picture(canvasElement);
+  },
+};
+
+/**
+ * The names of the rows on show.
+ * @param canvasElement the story's canvas
+ * @returns each row's game
+ */
+function gamesOnShow(canvasElement: HTMLElement): string[] {
+  // Without the state word a screen reader hears after the game (", Running", ", Won").
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-row] [data-game]"),
+  ].map(g => g.textContent!.trim().replace(/, (?:Running|Won)$/, ""));
+}
+
+/**
+ * The page dots, and which of them is the page on show.
+ * @param canvasElement the story's canvas
+ * @returns the dots and the index of the active one
+ */
+function dots(canvasElement: HTMLElement) {
+  const all = [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-page-dots] [data-dot]"),
+  ];
+  return {
+    count: all.length,
+    active: all.findIndex(d => d.hasAttribute("data-dot-active")),
+  };
+}
+
+const PAGE_1 = [
+  "Elden Ring",
+  "Super Mario 64",
+  "Cuphead",
+  "Celeste",
+  "Dark Souls III",
+];
+
+export const Frame18cPage1Of2: Story = {
+  name: "18c Page 1 of 2",
+  // The prototype's `pages`: the active dot 65% full, with 3.5 s of its 10 s to go, held still for the picture.
+  render: overlayFrame(PAGES_WINNIE, "busy", () => ({
+    page: 0,
+    turn: 0,
+    fill: { from: 0.65, ms: 0 },
+  })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    expect(canvas.getByText("3 / 8 won")).toBeVisible();
+    // Five rows in the Workspace's order: Pinned, open, then Won; Elden Ring runs, and is first because it is Pinned.
+    expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
+    expect(dots(canvasElement)).toEqual({ count: 2, active: 0 });
+    const fill = canvasElement.querySelector<HTMLElement>("[data-dot-fill]")!;
+    expect(fill.getBoundingClientRect().width).toBeCloseTo(48 * 0.65, 0);
+    await picture(canvasElement);
+  },
+};
+
+/** The flip story's pages, which its play turns. */
+const flipPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
+
+export const PageFlip: Story = {
+  name: "Page flip",
+  render: () => {
+    flipPaging.value = {
+      page: 0,
+      turn: 0,
+      fill: { from: 0, ms: 10_000 },
+    };
+    return overlayFrame(PAGES_WINNIE, "busy", () => flipPaging.value)();
+  },
+  async play({ canvasElement, step }) {
+    await restingCard(canvasElement);
+    expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
+
+    await step("the active dot fills over the page's 10 s, also under reduced motion on the Overlay", async () => {
+      const fill = canvasElement.querySelector<HTMLElement>("[data-dot-fill]")!;
+      const [filling] = fill.getAnimations();
+      expect(filling?.effect?.getComputedTiming().duration).toBe(10_000);
+    });
+
+    await step("the card flips to page 2: the rows on show leave, the next five arrive, the second dot is active", async () => {
+      const leaving = canvasElement.querySelector<HTMLElement>("[data-row]")!;
+      flipPaging.value = {
+        page: 1,
+        turn: 1,
+        fill: { from: 0, ms: 0 },
+      };
+      // The rows on show stay while they flip out (or fade, under reduced motion), then make way.
+      await waitFor(() => expect(leaving.getAnimations().length).toBeGreaterThan(0));
+      expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Hollow Knight", "Hades", "Tetris Effect"]));
+      const arriving = canvasElement.querySelector<HTMLElement>("[data-row]")!;
+      expect(arriving.getAnimations().length).toBeGreaterThan(0);
+      expect(dots(canvasElement)).toEqual({ count: 2, active: 1 });
+    });
+
+    await step("a page that changes without a flip changes in place", async () => {
+      flipPaging.value = {
+        page: 0,
+        turn: 1,
+        fill: { from: 0, ms: 0 },
+      };
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(PAGE_1));
+      flipPaging.value = {
+        page: 1,
+        turn: 1,
+        fill: { from: 0, ms: 0 },
+      };
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Hollow Knight", "Hades", "Tetris Effect"]));
+    });
     await picture(canvasElement);
   },
 };

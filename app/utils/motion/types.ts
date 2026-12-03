@@ -257,6 +257,8 @@ export interface WinniesMotion {
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
+  /** B04's active dot: its fill layer from `from` (0 to 1) to full over `ms`; `ms` 0 plays nothing (#448). */
+  dotFill: (el: MaybeEl, from: number, ms: number) => Animation | null;
   cardEnter: (el: MaybeEl) => Animation | null;
   stampIn: (el: MaybeEl) => Animation | null;
   stampOut: (el: MaybeEl) => Promise<unknown>;

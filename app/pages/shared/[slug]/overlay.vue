@@ -4,9 +4,6 @@
 // sits in its bottom-right corner.
 definePageMeta({ layout: "overlay" });
 
-// CONFIG (user can config this later, surely)
-const CHALLENGES_PER_PAGE = 5;
-const PAGE_ROTATION_MS = 10_000;
 const FIREWORK_INTERVAL_MS = 1_200;
 const FIREWORK_PARTICLE_COUNT = 25;
 
@@ -53,35 +50,8 @@ const isComplete = computed(() => isWinnieComplete(challenges.value));
 const { connection } = useSharedPoll(slug, shared);
 const gone = computed(() => connection.value === "gone");
 
-const pages = computed(() => {
-  const slides: (typeof challenges.value)[] = [];
-
-  for (let index = 0; index < challenges.value.length; index += CHALLENGES_PER_PAGE)
-    slides.push(challenges.value.slice(index, index + CHALLENGES_PER_PAGE));
-
-  return slides;
-});
-
-const pageIndex = ref(0);
-
-watch(() => pages.value.length, (count) => {
-  if (pageIndex.value >= count)
-    pageIndex.value = 0;
-});
-
-let slideRotation: ReturnType<typeof setInterval> | undefined;
-
-onMounted(() => {
-  slideRotation = setInterval(() => {
-    if (pages.value.length > 1)
-      pageIndex.value = (pageIndex.value + 1) % pages.value.length;
-  }, PAGE_ROTATION_MS);
-});
-
-onUnmounted(() => clearInterval(slideRotation));
-
-// The rows of the page on show.
-const challengeRows = computed(() => pages.value[pageIndex.value] ?? pages.value[0] ?? []);
+// Pages of 5 in the Workspace's order, turned every 10 s (#448, #174).
+const { rows: pageRows, pages, page, turn, fill } = useOverlayPaging(challenges);
 
 // Loading (18a): only when the page has no data in the browser, and only after 200 ms. The server renders it with its
 // data, so a first load never shows it.
@@ -178,9 +148,11 @@ onUnmounted(stopFireworks);
   >
     <OverlayCard
       :winnie="shared?.winnie ?? null"
-      :rows="challengeRows"
-      :pages="pages.length"
-      :page="pageIndex"
+      :rows="pageRows"
+      :pages="pages"
+      :page="page"
+      :turn="turn"
+      :fill="fill"
     >
       <!-- Today's fireworks over the card, until the Complete moment replaces them (#450). -->
       <template #over>

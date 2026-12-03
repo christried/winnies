@@ -937,8 +937,15 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { filter: "saturate(.55)", opacity: 0.85 },
     ], { duration: tk().D.base, easing: tk().E.standard, fill: "forwards" });
   };
-  // Tier amb, as in the reference: --ambient-motion: paused also stops page flips.
+  // Tier amb, as in the reference: --ambient-motion: paused also stops page flips. On a surface whose reduced motion takes
+  // the calm variants (the Overlay, #448) the calm crossfade plays past the gate, with the handoff's own --dur-base.
   m.pageFlipOut = (rows) => {
+    if (calmReduced()) {
+      return Promise.all([...rows].map(el => m.done(el.animate([
+        { opacity: 1 },
+        { opacity: 0 },
+      ], { duration: defaults.D.base, fill: "forwards" }))));
+    }
     if (calm()) {
       return Promise.all([...rows].map(el => m.done(m.play("amb", el, [
         { opacity: 1 },
@@ -957,6 +964,13 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
   m.pageFlipIn = rows => [...rows].forEach((el, i) => {
     el.getAnimations().forEach(a => a.cancel());
+    if (calmReduced()) {
+      el.animate([
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: defaults.D.base });
+      return;
+    }
     if (calm()) {
       m.play("amb", el, [
         { opacity: 0 },
@@ -975,6 +989,20 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       fill: "backwards",
     });
   });
+  // B04's active dot filling over what is left of its page (#448; the prototype's `dotFill`, OverlayFrame.dc.html):
+  // the fill layer is scaled from `from` to full, linearly. `ms` 0 holds the dot at `from`, which its own style shows.
+  // Calm keeps it, so on the Overlay it fills under reduced motion too, though the reduce block pauses ambient motion.
+  m.dotFill = (el, from, ms) => {
+    if (!el)
+      return null;
+    el.getAnimations().forEach(a => a.cancel());
+    if (ms <= 0 || !(m.on("amb") || calmReduced()))
+      return null;
+    return el.animate([
+      { transform: `scaleX(${from})` },
+      { transform: "scaleX(1)" },
+    ], { duration: ms, easing: "linear", fill: "both" });
+  };
   m.cardEnter = el => calmReduced()
     ? el?.animate([
       { opacity: 0 },

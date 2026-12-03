@@ -42,7 +42,7 @@ defineSlots<{
   banner?: () => unknown;
   /** What shows in place of the rows when the Winnie has no Challenges */
   empty?: () => unknown;
-  /** A row's change highlight, laid over the row of that Challenge */
+  /** A row's change highlight, laid over the row of that Challenge; by default the ring and chip of B01 (#438) */
   highlight?: (props: {
     /** The Challenge's id */
     id: string;
@@ -53,6 +53,13 @@ defineSlots<{
 
 const summary = computed(() => sharedSummary(props.winnie));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
+// The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
+const root = useTemplateRef<HTMLElement>("root");
+const { highlights, faded } = useSharedChanges({
+  winnie: () => props.winnie,
+  root: () => root.value,
+});
+
 const total = computed(() => ({
   accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
   runningSince: props.winnie.totalRunningSince,
@@ -81,7 +88,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="relative flex flex-col gap-6">
+  <div ref="root" class="relative flex flex-col gap-6">
     <slot name="banner" />
 
     <SharedHeader
@@ -136,7 +143,14 @@ defineExpose({
             :winnie-state="summary.state"
           >
             <template #highlight>
-              <slot :id="challenge.id" name="highlight" />
+              <slot :id="challenge.id" name="highlight">
+                <SharedHighlight
+                  v-if="highlights[challenge.id]"
+                  :key="highlights[challenge.id]!.key"
+                  :chip="highlights[challenge.id]!.chip"
+                  @done="faded(challenge.id, highlights[challenge.id]!.key)"
+                />
+              </slot>
             </template>
           </SharedChallengeRow>
         </li>

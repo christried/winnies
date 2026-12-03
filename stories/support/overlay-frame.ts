@@ -5,10 +5,12 @@
 // `holdStill` before the picture.
 import type { VNode } from "vue";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
+import type { PageFill } from "../../app/utils/overlay-paging";
 import type { Gameplay } from "./gameplay";
 import type { FixtureChallenge } from "./run-fixtures";
-import { h } from "vue";
+import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
+import { pageCount, pageOf } from "../../app/utils/overlay-paging";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { gameplay } from "./gameplay";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
@@ -21,9 +23,6 @@ export const OVERLAY_GLOBALS = {
   viewport: { value: "source", isRotated: false },
 };
 
-/** The rows of one page, as the page cuts them (#174: five per page). */
-const PER_PAGE = 5;
-
 /** A Winnie as the share payload carries it, with its Challenges. */
 export type OverlayFixtureWinnie = OverlayCardWinnie & { challenges: (OverlayRowChallenge & Pick<FixtureChallenge, "position">)[] };
 
@@ -33,6 +32,12 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
+};
+
+/** Frame 18c's Winnie (OverlayFrame.dc.html `pages`): the sample's eight Challenges, 3 / 8 Won, on two pages. */
+export const PAGES_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  challenges: [...SAMPLE_CHALLENGES],
 };
 
 /** Frame 18i's long games (OverlayFrame.dc.html `LONG`), in place of the sample's first, second, third and fifth. */
@@ -59,26 +64,53 @@ export const EMPTY_OVERLAY_WINNIE: OverlayFixtureWinnie = {
   challenges: [],
 };
 
+/** Where a frame's pages stand, as `useOverlayPaging` hands them to the card (#448). */
+export interface OverlayFramePaging {
+  /** The page on show, from 0 */
+  page: number;
+  /** The flips played: a new value flips the card */
+  turn: number;
+  /** How the active dot fills; `ms` 0 holds it still for a picture */
+  fill: PageFill | null;
+}
+
+/** Page 1 with its dot empty and still. */
+const FIRST_PAGE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0, ms: 0 },
+};
+
 /**
- * The Overlay over a stand-in, on its first page.
+ * The Overlay over a stand-in, cut into pages of 5 as the page cuts them (#174).
  *
  * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)
  * @param background the gameplay stand-in behind it
+ * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
  * @returns the render function
  */
-export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy"): () => VNode {
+export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE): () => VNode {
   const sorted = sortChallenges(winnie?.challenges ?? []);
+  const Card = defineComponent({
+    name: "OverlayFrameCard",
+    setup: () => () => {
+      const { page, turn, fill } = paging();
+      return h(OverlayCard, {
+        winnie,
+        rows: pageOf(sorted, page),
+        pages: pageCount(sorted.length),
+        page,
+        turn,
+        fill,
+      });
+    },
+  });
   return () => h(HoldClock, null, () => h("div", {
     style: "position:relative;width:1920px;height:1080px;overflow:hidden",
   }, [
     gameplay(background),
     h("div", { style: "position:absolute;inset:0" }, [
-      h(OverlayCard, {
-        winnie,
-        rows: sorted.slice(0, PER_PAGE),
-        pages: Math.max(1, Math.ceil(sorted.length / PER_PAGE)),
-        page: 0,
-      }),
+      h(Card),
     ]),
   ]));
 }
