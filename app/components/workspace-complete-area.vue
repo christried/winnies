@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
+import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy";
+import {
+  COPY_OVERLAY_LABEL,
+  OVERLAY_COPIED_MESSAGE,
+  RUN_IT_AGAIN_MESSAGE,
+  SHARE_COPIED_MESSAGE,
+} from "~/utils/complete-area";
+import { shareLinks } from "~/utils/share-links";
+
+// The container of the Complete area (#424): the store and the clock in, "Share the win"'s copy and "Run it again"'s
+// Duplicate Winnie out. `WinnieCompleteArea` draws. It shows while the shown Winnie is Complete, also after a reload.
+
+const winnieStore = useWinnieStore();
+const { currentWinnie, isComplete, wonCount } = storeToRefs(winnieStore);
+const clock = useSurfaceClock();
+const origin = useRequestURL().origin;
+const { duplicating, duplicate } = useDuplicateWinnie();
+const area = useTemplateRef<InstanceType<typeof WinnieCompleteArea>>("area");
+
+const totalSeconds = computed(() => currentWinnie.value
+  ? elapsedSeconds({
+      accumulatedSeconds: currentWinnie.value.totalAccumulatedSeconds,
+      runningSince: currentWinnie.value.totalRunningSince,
+    }, clock.now.value)
+  : 0);
+
+/**
+ * Puts an address on the clipboard. A blocked clipboard says so in the sticky error toast the Share menu shows.
+ * @param url the address
+ * @returns whether it was copied
+ */
+async function copy(url: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard)
+      throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(url);
+    return true;
+  }
+  catch {
+    useToast().error(clipboardBlockedMessage(browserPlatform()));
+    return false;
+  }
+}
+
+/** "Share the win": copies the Shared View's address, the Share Link. */
+async function share() {
+  const winnie = currentWinnie.value;
+  if (winnie && await copy(shareLinks(origin, winnie.shareSlug).view))
+    useToast().success(SHARE_COPIED_MESSAGE);
+}
+
+/**
+ * "Run it again": Duplicate Winnie, the copy selected. The toast stays until it is closed or used: OBS still shows the
+ * finished Winnie, and its action copies the copy's Overlay address.
+ */
+async function runAgain() {
+  const copied = await duplicate();
+  if (!copied)
+    return;
+  const overlay = shareLinks(origin, copied.shareSlug).overlay;
+  useToast().success(RUN_IT_AGAIN_MESSAGE, {
+    label: COPY_OVERLAY_LABEL,
+    run: () => copy(overlay),
+    replaceWith: OVERLAY_COPIED_MESSAGE,
+  }, { sticky: true });
+}
+
+defineExpose({
+  /**
+   * Puts the focus on "Share the win".
+   * @returns nothing
+   */
+  focus: () => area.value?.focus(),
+});
+</script>
+
+<template>
+  <WinnieCompleteArea
+    v-if="currentWinnie && isComplete"
+    ref="area"
+    :won="wonCount"
+    :total-seconds="totalSeconds"
+    :duplicating="duplicating"
+    @share="share"
+    @run-again="runAgain"
+  />
+</template>

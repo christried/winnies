@@ -10,7 +10,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, pending } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, pending, isComplete } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -115,7 +115,8 @@ const showSkeleton = useDelayed(pending);
 </script>
 
 <template>
-  <template v-if="currentWinnie">
+  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
+  <template v-if="currentWinnie && !isComplete">
     <div v-if="showSkeleton" class="h-24 w-full" />
     <ChallengeAddRow
       v-else

@@ -56,7 +56,7 @@ async function retry() {
     <template v-else>
       <WorkspaceWinnieSummary />
 
-      <WinnieCompleteBanner />
+      <WorkspaceCompleteArea />
 
       <ChallengeList @create="header?.openCreateWinnie()" />
     </template>
