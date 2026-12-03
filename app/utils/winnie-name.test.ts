@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { softCounter, winnieNameProblem } from "./winnie-name";
+import { renameOutcome, softCounter, winnieNameProblem } from "./winnie-name";
 
 // The soft limit (#172): the field takes any length, the counter `n / max` shows within 10 characters of the limit or
 // past it and turns Cherry past it, and a submit past it is refused with a message that counts.
@@ -40,5 +40,32 @@ describe("winnieNameProblem", () => {
     expect(winnieNameProblem("K")).toBeNull();
     expect(winnieNameProblem("Kitty vs. the world")).toBeNull();
     expect(winnieNameProblem("a".repeat(30))).toBeNull();
+  });
+});
+
+// The summary's rename (#186, #412): an empty or unchanged name cancels silently, one past 30 characters is refused
+// with Create Winnie's sentence, anything else is sent trimmed.
+describe("renameOutcome", () => {
+  it("cancels an empty name, also one of spaces", () => {
+    expect(renameOutcome("", "Kitty vs. the world")).toEqual({ action: "cancel" });
+    expect(renameOutcome("   ", "Kitty vs. the world")).toEqual({ action: "cancel" });
+  });
+
+  it("cancels the name it already has, spaces around it or not", () => {
+    expect(renameOutcome("Kitty vs. the world", "Kitty vs. the world")).toEqual({ action: "cancel" });
+    expect(renameOutcome("  Kitty vs. the world ", "Kitty vs. the world")).toEqual({ action: "cancel" });
+  });
+
+  it("refuses a name past 30 characters and says how long it is", () => {
+    expect(renameOutcome("a".repeat(31), "Kitty vs. the world"))
+      .toEqual({ action: "refuse", message: "Keep it to 30 characters. This one has 31." });
+  });
+
+  it("saves a new name, trimmed, up to 30 characters", () => {
+    expect(renameOutcome(" Cozy Sunday ", "Kitty vs. the world")).toEqual({ action: "save", name: "Cozy Sunday" });
+    expect(renameOutcome("a".repeat(30), "Kitty vs. the world")).toEqual({
+      action: "save",
+      name: "a".repeat(30),
+    });
   });
 });
