@@ -86,13 +86,12 @@ function rows(title: string, challenges: readonly FixtureChallenge[], state: Win
   );
 }
 
-/** What each row of `States` shows: its Face, its words, its pin and tape, and its controls' state. */
-const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tape: boolean; play: string; win: string }[] = [
+/** What each row of `States` shows: its Face, its state pills, its tape, and its controls' state. */
+const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; play: string; win: string }[] = [
   {
     game: "Elden Ring",
     mood: "grumpy",
     words: "Pinned, Running",
-    pin: true,
     tape: true,
     play: "Pause",
     win: "Mark Won",
@@ -101,7 +100,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Super Metroid",
     mood: "fired-up",
     words: "Running",
-    pin: false,
     tape: false,
     play: "Pause",
     win: "Mark Won",
@@ -110,7 +108,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Super Mario 64",
     mood: "snooze",
     words: "",
-    pin: false,
     tape: false,
     play: "Start",
     win: "Mark Won",
@@ -119,7 +116,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Celeste",
     mood: "ready",
     words: "",
-    pin: false,
     tape: false,
     play: "Start",
     win: "Mark Won",
@@ -128,7 +124,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Dark Souls III",
     mood: "snooze",
     words: "",
-    pin: false,
     tape: false,
     play: "Start",
     win: "Mark Won",
@@ -137,7 +132,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Hollow Knight",
     mood: "won",
     words: "Won",
-    pin: false,
     tape: false,
     play: "Won",
     win: "Won · undo",
@@ -146,7 +140,6 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Hades",
     mood: "too-easy",
     words: "Pinned, Won",
-    pin: true,
     tape: false,
     play: "Won",
     win: "Won · undo",
@@ -155,12 +148,25 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; pin: boolean; tap
     game: "Tetris Effect",
     mood: "too-easy",
     words: "Won",
-    pin: false,
     tape: false,
     play: "Won",
     win: "Won · undo",
   },
 ];
+
+/**
+ * The words of a row's state pills, as they show beside its game.
+ * @param row the row
+ * @returns the visible words, joined by a comma
+ */
+function pillWords(row: HTMLElement): string {
+  return [
+    ...row.querySelectorAll<HTMLElement>("[data-words] [data-state]"),
+  ]
+    .filter(pill => pill.checkVisibility())
+    .map(pill => pill.textContent.trim())
+    .join(", ");
+}
 
 export const States: Story = {
   render: rows("Challenge row states", STATES, "running"),
@@ -168,13 +174,12 @@ export const States: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(STATES.length));
 
-    await step("each row shows its Face, its words and its controls, named after its game", () => {
+    await step("each row shows its Face, its state pills and its controls, named after its game", () => {
       for (const e of EXPECTED) {
         const row = rowOf(canvasElement, e.game);
         const inRow = within(row);
         expect(moodOf(row), e.game).toBe(e.mood);
-        expect(row.querySelector("[data-words]")?.textContent ?? "", e.game).toBe(e.words);
-        expect(!!row.querySelector("[data-pin]"), e.game).toBe(e.pin);
+        expect(pillWords(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
 

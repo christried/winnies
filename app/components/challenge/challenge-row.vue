@@ -16,8 +16,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
 //
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
-// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape and the
-// pin glyph. The words are read after the game. Every control carries the game in its accessible name (#326).
+// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. The
+// words are the kit's state pills beside the game (Pinned with its pin, Running, Won), shown and read after it. Every
+// control carries the game in its accessible name (#326).
 //
 // Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
 // (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
@@ -194,19 +195,18 @@ defineExpose({
               class="cursor-text font-display text-[19px]/[1.45]"
               @click="emit('edit')"
             />
-            <UiIcon
-              v-if="look.pinGlyph"
-              data-pin
-              name="push_pin"
-              size="sm"
-              fill
-              class="flex-none text-pinned-text"
-            />
+            <!-- The state words, each the kit's state pill with its icon: Pinned, then Running or Won. -->
             <span
-              v-if="look.words.length"
+              v-if="look.pills.length"
               data-words
-              class="sr-only"
-            >{{ look.words.join(", ") }}</span>
+              class="flex flex-none items-center gap-1.5"
+            >
+              <UiStatePill
+                v-for="pill in look.pills"
+                :key="pill"
+                :variant="pill"
+              />
+            </span>
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"
