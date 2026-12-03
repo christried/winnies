@@ -318,9 +318,46 @@ describe("compareSnapshots", () => {
 
       expect(compareSnapshots(before, after).wons).toEqual([]);
     });
+
+    // Story 94: a Challenge added and Won between two snapshots, as during an outage, is a Won like any other.
+    it("lists a Challenge that was added and Won since the snapshot before, among the others in Workspace order, its chip New", () => {
+      const before = snapshot([
+        challenge("a", 0),
+        challenge("b", 2),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("added", 1, { status: "won", count: 10 }),
+        challenge("b", 2, { status: "won", count: 10 }),
+        challenge("added-open", 3),
+      ]);
+
+      const comparison = compareSnapshots(before, after);
+
+      expect(comparison.wons).toEqual(["a", "added", "b"]);
+      expect(comparison.challenges.find(change => change.id === "added")).toEqual({
+        id: "added",
+        kind: "new",
+        changes: [],
+        chip: { kind: "new" },
+      });
+    });
   });
 
   describe("the first completion", () => {
+    it("is reported with the Won of a Challenge that was added and Won meanwhile, so its stamp comes first", () => {
+      const before = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("b", 1),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { status: "won", count: 10 }),
+        challenge("added", 2, { status: "won", count: 10 }),
+      ], COMPLETED);
+
+      expect(compareSnapshots(before, after)).toMatchObject({ wons: ["added"], firstCompletion: true });
+    });
+
     it("is reported when first completed at goes from empty to set", () => {
       const before = snapshot([
         challenge("a", 0),

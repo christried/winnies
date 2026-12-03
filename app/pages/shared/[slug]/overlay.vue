@@ -46,7 +46,8 @@ const gone = computed(() => connection.value === "gone");
 // Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
 const { shown, rows: pageRows, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(challenges);
 
-// A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another. The first snapshot has
+// A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another, also one that was added
+// and Won since the snapshot before. The first snapshot has
 // none, and after a lost connection `previous` is the last good one before the outage. A pre-flush watcher, so the
 // queue holds a Won row in its slot before the snapshot renders. The snapshot that shows first completed at go from
 // empty to set makes the Complete entrance (C03, #450, #182) follow the stamps; a load, a reload and a Complete again

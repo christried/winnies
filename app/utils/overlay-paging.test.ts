@@ -536,6 +536,26 @@ describe("the Complete entrance", () => {
     });
   });
 
+  it("plays the stamp of a completing Challenge that was added and Won since the last snapshot first, in the slot it shows open", () => {
+    // Four Won on one page; the snapshot after an outage brings a fifth, Won already, and the first completion.
+    const five = list(5, "c1", "c2", "c3", "c4", "c5");
+    const step = from(pagingStart(4, AT), {
+      kind: "wons",
+      ids: ["c5"],
+      complete: true,
+      rows: five,
+      at: AT + 4000,
+    });
+    expect(step.state).toMatchObject({
+      stamp: { id: "c5", phase: "show" },
+      entrance: { phase: "due" },
+    });
+    expect(from(step, timer(AT + 6700, five), timer(AT + 6940, five)).state).toMatchObject({
+      stamp: null,
+      entrance: { phase: "on" },
+    });
+  });
+
   it("begins at once when the first completion comes with no Won to stamp (the last open Challenge deleted)", () => {
     const step = from(pagingStart(8, AT), {
       kind: "wons",

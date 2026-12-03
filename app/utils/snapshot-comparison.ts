@@ -54,7 +54,10 @@ export type ChallengeChange
 export interface SnapshotComparison {
   /** The new and changed Challenges in Workspace order, then the ones that left in their old order. */
   challenges: ChallengeChange[];
-  /** The ids of the Challenges that became Won, in Workspace order. */
+  /**
+   * The ids of the Challenges that became Won, in Workspace order: the ones that went from open to Won, and the ones
+   * that are new and Won already (added and Won between the two snapshots, as during an outage), whose chip stays New.
+   */
   wons: string[];
   /** Whether *first completed at* went from empty to set: the Winnie is Complete for the first time. */
   firstCompletion: boolean;
@@ -110,6 +113,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
   const was = new Map(before.challenges.map(challenge => [challenge.id, challenge]));
   const stays = new Set(after.challenges.map(challenge => challenge.id));
   const challenges: ChallengeChange[] = [];
+  const wons: string[] = [];
 
   for (const now of sortChallenges(after.challenges)) {
     const old = was.get(now.id);
@@ -120,6 +124,8 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
         changes: [],
         chip: { kind: "new" },
       });
+      if (now.status === "won")
+        wons.push(now.id);
       continue;
     }
 
@@ -134,6 +140,8 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
       changes,
       chip: chip ?? null,
     });
+    if (chip?.kind === "won")
+      wons.push(now.id);
   }
 
   for (const old of sortChallenges(before.challenges)) {
@@ -149,9 +157,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
 
   return {
     challenges,
-    wons: challenges
-      .filter(change => change.kind === "changed" && change.chip?.kind === "won")
-      .map(change => change.id),
+    wons,
     firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
   };
 }
