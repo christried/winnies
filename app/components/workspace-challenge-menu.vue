@@ -3,8 +3,8 @@ import type { ChallengeRow } from "~/stores/winnies";
 import { duplicateRefusalMessage } from "~/utils/duplicate-challenge";
 
 // The Workspace's Challenge menu (#418): the requests and the store around the presentational `ChallengeOverflowMenu`.
-// Edit and Add counter keep today's behaviour until the edit card (#419), Delete until Delete Challenge (#423): each of
-// them is one handler below.
+// Edit opens the edit card (#419), and so does Add counter, with the Target focused: it no longer sets a Target of 1.
+// Remove counter stays one press. Delete asks first, in the list's Delete Challenge modal (#423).
 const props = defineProps<{
   /** The Challenge the menu acts on */
   challenge: ChallengeRow;
@@ -13,15 +13,12 @@ const props = defineProps<{
 const winnieStore = useWinnieStore();
 const clock = useSurfaceClock();
 
-/**
- * Sets the Counter's Target: 1 adds a Counter (today's Add counter, until #419), null takes it away.
- * @param target the new Target, or null for no Counter
- */
-async function setTarget(target: number | null) {
+/** Takes the Counter away, at once. */
+async function removeCounter() {
   try {
     const updated = await $fetch(`/api/challenges/${props.challenge.id}/counter`, {
       method: "PATCH",
-      body: { op: "target", target },
+      body: { op: "target", target: null },
     });
     winnieStore.replaceChallenge(updated);
   }
@@ -77,28 +74,18 @@ async function duplicate() {
   }
 }
 
-/** Deletes the Challenge at once (today's, until #423 asks first). */
-async function remove() {
-  try {
-    const deleted = await $fetch(`/api/challenges/${props.challenge.id}`, { method: "DELETE" });
-    if (deleted)
-      winnieStore.removeChallenge(deleted);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
+const askDelete = useDeleteChallenge();
 </script>
 
 <template>
   <ChallengeOverflowMenu
     :challenge="challenge"
-    @edit="winnieStore.editingChallengeId = challenge.id"
-    @add-counter="setTarget(1)"
-    @remove-counter="setTarget(null)"
+    @edit="winnieStore.startEdit(challenge.id)"
+    @add-counter="winnieStore.startEdit(challenge.id, 'target')"
+    @remove-counter="removeCounter"
     @pin="pin"
     @reset-timer="resetTimer"
     @duplicate="duplicate"
-    @delete="remove"
+    @delete="askDelete(challenge)"
   />
 </template>

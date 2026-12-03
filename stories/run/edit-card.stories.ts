@@ -1,0 +1,258 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { VNode } from "vue";
+import type { FaceMood } from "../../shared/utils/mood";
+import type { EditCardOptions } from "../support/edit-card-harness";
+import type { FixtureChallenge } from "../support/run-fixtures";
+import type { MenuChoice } from "../support/run-rows";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { defineComponent, h, ref, shallowRef } from "vue";
+import { fakeFetchError } from "../../tests/support/fetch-error";
+import { finish, parkPointer, settled } from "../support/component-checks";
+import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
+import { withMotionSurface } from "../support/motion-surface";
+import { challengeList, sample } from "../support/run-rows";
+import { pageWithoutCaret } from "../support/ui-kit";
+import { HoldClock, holdStill } from "../support/winniebert-picture";
+
+// The edit card (#419, frames 06b and 06c; 03-components.md `challenge-row` editing): a few rows of the sample Winnie
+// that open the card as the Workspace does, by a click on the game, by the menu's Edit, and by Add counter with the
+// Target focused. One card at a time: opening another closes the first without saving it. The form is the product's
+// (`editChallengeForm`); its request is a fixture that records what was sent, and the story applies the answer to its
+// rows as the store does. The clock stands still at the fixtures' start.
+
+interface Spied { onSave: ReturnType<typeof fn>; onFailed: ReturnType<typeof fn> }
+const spied = (args: unknown) => args as Spied;
+
+const meta = {
+  title: "Run/Edit card",
+  decorators: [withMotionSurface],
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onSave: fn(),
+    onFailed: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const GAMES = ["Super Mario 64", "Cuphead", "Celeste"];
+
+/**
+ * Rows that open the edit card, with one card at a time as the Workspace's store keeps it.
+ * @param title the page's heading
+ * @param args the story's args: `onSave` records each request, `onFailed` each failure that is not a field's
+ * @param save the server's answer to a Save, by default the Challenge with what was sent
+ * @returns the render function
+ */
+function editablePage(title: string, args: unknown, save?: EditCardOptions["save"]) {
+  const spy = spied(args);
+  const Rows = defineComponent({
+    name: "EditableRows",
+    setup() {
+      const challenges = ref<FixtureChallenge[]>(GAMES.map(sample));
+      // The open card: its Challenge and its slot, made once per opening so the form lives as long as the card.
+      const open = shallowRef<{ id: string; slot: (props: { mood: FaceMood }) => VNode } | null>(null);
+      const close = () => (open.value = null);
+      const startEdit = (id: string, focus: "game" | "target" = "game") => {
+        const challenge = challenges.value.find(c => c.id === id)!;
+        open.value = {
+          id,
+          slot: editCardSlot(challenge, {
+            focus,
+            save: async (body) => {
+              spy.onSave(body);
+              return save
+                ? save(body)
+                : {
+                    ...challenge,
+                    ...body,
+                    target: body.target ?? 0,
+                  };
+            },
+            onSaved: saved => (challenges.value = challenges.value.map(c => c.id === saved.id
+              ? saved
+              : c)),
+            onClose: close,
+            onCancel: close,
+            onFailed: spy.onFailed,
+          }),
+        };
+      };
+      const onMenu = (id: string, choice: MenuChoice) => {
+        if (choice === "edit")
+          startEdit(id);
+        else if (choice === "addCounter")
+          startEdit(id, "target");
+      };
+      return () => challengeList(challenges.value, "running", {
+        onMenu,
+        onEdit: id => startEdit(id),
+        editor: c => open.value?.id === c.id
+          ? open.value.slot
+          : undefined,
+      });
+    },
+  });
+  return () => h(HoldClock, null, () => pageWithoutCaret(title, h("div", { style: "box-sizing:border-box;width:100%;max-width:1080px" }, [
+    h(Rows),
+  ])));
+}
+
+const cardOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("group", { name: "Edit Challenge" });
+
+/**
+ * The card's fields and buttons.
+ * @param canvasElement the story's canvas
+ * @returns each of them
+ */
+function fieldsOf(canvasElement: HTMLElement) {
+  const card = cardOf(canvasElement);
+  const scope = within(card);
+  return {
+    card,
+    game: scope.getByRole("textbox", { name: "Game" }),
+    spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
+    target: scope.getByRole("spinbutton", { name: "Target (optional)" }),
+    save: scope.getByRole("button", { name: "Save" }),
+    cancel: scope.getByRole("button", { name: "Cancel" }),
+  };
+}
+
+/**
+ * Opens a row's menu and picks a choice.
+ * @param canvasElement the story's canvas
+ * @param game the row's game
+ * @param item the menu item's words
+ */
+async function choose(canvasElement: HTMLElement, game: string, item: string) {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: `More options for ${game}` }));
+  const menu = await within(document.body).findByRole("menu", { name: `More options for ${game}` });
+  await userEvent.click(within(menu).getByRole("menuitem", { name: item }));
+}
+
+/** Leaves the picture with nothing moving: the clock and the loops still, no focus, nothing half-run. */
+async function picture(canvasElement: HTMLElement) {
+  await parkPointer();
+  await cardAccentsStarted(canvasElement);
+  holdStill(canvasElement);
+  await settled();
+  await finish(canvasElement);
+}
+
+export const Open: Story = {
+  render: args => editablePage("Edit card", args),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    // A click on the game turns the row into the card, the game selected for typing over.
+    await userEvent.click(canvas.getByText("Cuphead"));
+    let f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.game).toHaveFocus());
+    const typed = f.game as HTMLInputElement;
+    expect([typed.selectionStart, typed.selectionEnd]).toEqual([0, "Cuphead".length]);
+    expect(f.game).toHaveValue("Cuphead");
+    expect(f.spec).toHaveValue("Expert, every boss");
+    expect(f.spec).toHaveAttribute("placeholder", "e.g. No deaths");
+    expect(f.target).toHaveValue(19);
+    expect(f.target).toHaveAccessibleDescription("Shows a counter like 0 / 19");
+    expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
+    // The row being edited has no grip, no toggles and no menu.
+    expect(within(f.card).queryByRole("switch")).toBeNull();
+    expect(canvas.queryByRole("button", { name: "More options for Cuphead" })).toBeNull();
+
+    // Opening another card closes this one without saving what was typed.
+    await userEvent.type(f.game, "Cuphead DLC");
+    await userEvent.click(canvas.getByText("Celeste"));
+    await waitFor(() => expect(fieldsOf(canvasElement).game).toHaveValue("Celeste"));
+    expect(canvas.getAllByRole("group", { name: "Edit Challenge" })).toHaveLength(1);
+    expect(canvas.getByText("Cuphead")).toBeVisible();
+
+    // Esc cancels; so does Cancel. Nothing was sent.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+    await choose(canvasElement, "Cuphead", "Edit");
+    f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.game).toHaveFocus());
+    await userEvent.click(f.cancel);
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+    expect(spied(args).onSave).not.toHaveBeenCalled();
+
+    // The picture: Cuphead's card, opened by the menu's Edit.
+    await choose(canvasElement, "Cuphead", "Edit");
+    await waitFor(() => expect(fieldsOf(canvasElement).game).toHaveFocus());
+    await picture(canvasElement);
+  },
+};
+
+export const AddCounter: Story = {
+  name: "Add counter",
+  render: args => editablePage("Edit card, Add counter", args),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    // Add counter opens the card with the Target focused and empty: no Target of 1 is set.
+    await choose(canvasElement, "Celeste", "Add counter");
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.target).toHaveFocus());
+    expect(f.target).toHaveValue(null);
+    expect(f.target).toHaveAttribute("placeholder", "No counter");
+    expect(f.target).toHaveAccessibleDescription("Add a number to count progress");
+    expect(spied(args).onSave).not.toHaveBeenCalled();
+
+    // Enter saves all three fields in one request; the row comes back with its Counter.
+    await userEvent.type(f.target, "5{Enter}");
+    await waitFor(() => expect(spied(args).onSave).toHaveBeenCalledWith({ game: "Celeste", spec: "Farewell, golden strawberry", target: 5 }));
+    expect(spied(args).onSave).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+    expect(canvas.getByRole("textbox", { name: "Celeste count" })).toHaveValue("0");
+
+    await picture(canvasElement);
+  },
+};
+
+export const GameRequired: Story = {
+  name: "Game required",
+  render: args => editablePage("Edit card, game required", args),
+  async play({ canvasElement, args }) {
+    // Frame 06c: Save with an empty game is refused on Game, which takes the focus.
+    await userEvent.click(within(canvasElement).getByText("Celeste"));
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.game).toHaveFocus());
+    await userEvent.clear(f.game);
+    await userEvent.click(f.save);
+    const alert = await within(f.card).findByRole("alert");
+    expect(alert).toHaveTextContent("Add a game name to save this Challenge.");
+    expect(f.game).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(f.game).toHaveFocus());
+    // Enter is refused the same way; nothing is sent and the card stays open.
+    await userEvent.keyboard("{Enter}");
+    expect(spied(args).onSave).not.toHaveBeenCalled();
+    expect(cardOf(canvasElement)).toBeVisible();
+
+    await picture(canvasElement);
+  },
+};
+
+export const SaveFails: Story = {
+  name: "Save fails",
+  render: args => editablePage("Edit card, save fails", args, async () => {
+    throw fakeFetchError({
+      cause: new TypeError("Failed to fetch"),
+    });
+  }),
+  async play({ canvasElement, args }) {
+    // A failed save leaves the card open with what was typed; the failure is the Workspace's toast.
+    await userEvent.click(within(canvasElement).getByText("Cuphead"));
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.game).toHaveFocus());
+    await userEvent.clear(f.spec);
+    await userEvent.type(f.spec, "Expert, no parry{Enter}");
+    await waitFor(() => expect(spied(args).onFailed).toHaveBeenCalledTimes(1));
+    expect(cardOf(canvasElement)).toBeVisible();
+    expect(f.spec).toHaveValue("Expert, no parry");
+    await waitFor(() => expect(f.save).not.toHaveAttribute("aria-busy", "true"));
+
+    await picture(canvasElement);
+  },
+};
