@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { computed, defineComponent, h, nextTick, reactive, ref } from "vue";
 import UiWinToggle from "../../app/components/ui/win-toggle.vue";
-import { playUnwon, playWon } from "../../app/utils/win-motion";
+import { useRowTravel } from "../../app/composables/use-row-travel";
+import { playWon } from "../../app/utils/win-motion";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
@@ -301,9 +302,9 @@ export const Busy: Story = {
 };
 
 // A stand-in for R3's `challenge-row`, which R2 does not have: the three parts the Won recipes move (the mid panel, the face
-// disc and the Won sticker), the list they travel in, and the toggle. It is R3's contract in miniature: on `toggle` the row
-// runs `playWon` or `playUnwon` with its own elements and sets `won` only in `commit`. Winniebert, the progress bar, C02, drag and
-// the rest of the row are not here.
+// disc and the Won sticker), the list they travel in, and the toggle. It is R3's contract in miniature (#420): on a Won the row
+// runs `playWon` with its own elements and sets `won` once it resolves; an un-win sets it at once. The list travels with
+// `useRowTravel`. Winniebert, the progress bar, C02, drag and the rest of the row are not here.
 interface PlaceholderRow { id: string; name: string; won: boolean }
 
 const PlaceholderList = defineComponent({
@@ -331,6 +332,19 @@ const PlaceholderList = defineComponent({
       [
         ...(list.value?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
       ].map(el => [el.dataset.key!, el]);
+    useRowTravel({
+      list: () => sorted.value.map(row => ({
+        id: row.id,
+        game: row.name,
+        pinned: false,
+        status: row.won
+          ? "won" as const
+          : "todo" as const,
+      })),
+      rows: rowEls,
+      // The live region is the Run/Row travel story's.
+      announce: () => {},
+    });
 
     // A second press while one is running is ignored, as R3's row does; the toggle still emitted it.
     let pending = false;
@@ -340,19 +354,10 @@ const PlaceholderList = defineComponent({
         return;
       pending = true;
       try {
-        await (next
-          ? playWon
-          : playUnwon)(m, {
-          key: row.id,
-          rows: rowEls,
-          mid: () => part(row.id, "mid"),
-          face: () => part(row.id, "face"),
-          sticker: () => part(row.id, "sticker"),
-          commit: async () => {
-            row.won = next;
-            await nextTick();
-          },
-        });
+        if (next)
+          await playWon(m, part(row.id, "mid"), part(row.id, "face"));
+        row.won = next;
+        await nextTick();
       }
       finally {
         pending = false;
