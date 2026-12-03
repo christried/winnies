@@ -12,7 +12,7 @@ import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
@@ -155,6 +155,75 @@ export const Frame17iComplete: Story = {
       await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
       for (const c of SHARED_COMPLETE.challenges)
         expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBe("party");
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17h (`17h-no-challenges-*.jpg`, #436): a Winnie with no Challenges. "Nothing to watch yet" stands where the rows
+// go, naming no Owner; the Total Timer reads 00:00, no state pill shows and the heading's count reads "0 Challenges".
+// An empty Winnie is not Complete, so no Complete card shows. The freshness line runs as it does on any page.
+export const Frame17hNoChallenges: Story = {
+  name: "17h No Challenges",
+  render: sharedFrame(SHARED_EMPTY),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads 00:00, No Challenges yet and no state pill, and the heading's count 0 Challenges", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByRole("heading", { level: 1, name: "Speedrun Saturday" })).toBeVisible();
+      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent("00:00");
+      expect(hero.getByText("No Challenges yet")).toBeVisible();
+      expect(canvasElement.querySelectorAll("[data-hero] span[data-state]")).toHaveLength(0);
+      expect(canvas.getByText("0 Challenges")).toBeVisible();
+    });
+
+    await step("the empty state stands where the rows go, with no Owner, no list and no Complete card", () => {
+      const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
+      expect(empty.getByRole("heading", { level: 3, name: "Nothing to watch yet" })).toBeVisible();
+      expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own. Snacks are optional but recommended.")).toBeVisible();
+      expect(canvas.queryByRole("list", { name: "Challenges" })).toBeNull();
+      expect(canvas.queryByRole("region", { name: "Winnie Complete" })).toBeNull();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("the freshness line reads Updated just now", () => {
+      expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText("Updated just now")).toBeVisible();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** The first Challenge's snapshot: the empty Winnie, and then the next one. */
+const firstChallenge = shallowRef<SharedWinnie>(SHARED_EMPTY);
+
+// A poll brings the first Challenge: the empty state leaves and the row is there, with the heading's count 1 Challenge.
+// It ends on a list of one row, which no frame draws, so it is not shot (`.storybook/visual-variants.ts`).
+export const FirstChallengeArrives: Story = {
+  render: (args) => {
+    firstChallenge.value = SHARED_EMPTY;
+    return sharedFrame(() => firstChallenge.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    expect(canvasElement.querySelector("[data-shared-empty]")).not.toBeNull();
+
+    await step("the empty state leaves and the Challenge's row shows", async () => {
+      await withMotion("reduce", async () => {
+        firstChallenge.value = {
+          ...SHARED_EMPTY,
+          challenges: SHARED_SAMPLE.challenges.slice(0, 1),
+        };
+        await waitFor(() => expect(canvasElement.querySelector("[data-shared-empty]")).toBeNull());
+        expect(canvas.getAllByRole("listitem")).toHaveLength(1);
+        expect(canvas.getByText("1 Challenge")).toBeVisible();
+      });
     });
 
     await parkPointer();

@@ -14,9 +14,9 @@ import { sharedSummary } from "~/utils/shared-view";
 // full-screen story renders it without the Nuxt app. The page (`pages/shared/[slug]/index.vue`) is its container.
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
-// first Complete (C05). What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
-// (`banner`, #441), the empty state under the heading (`empty`, #436), the change
-// highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
+// first Complete (C05). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
+// (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -44,7 +44,7 @@ const emit = defineEmits<{
 defineSlots<{
   /** The Reconnecting and Back live banner, over the header */
   banner?: () => unknown;
-  /** What shows in place of the rows when the Winnie has no Challenges */
+  /** What shows in place of the rows when the Winnie has no Challenges; by default "Nothing to watch yet" (#436) */
   empty?: () => unknown;
   /** A row's change highlight, laid over the row of that Challenge; by default the ring and chip of B01 (#438) */
   highlight?: (props: {
@@ -132,7 +132,9 @@ defineExpose({
         <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
       </div>
 
-      <slot v-if="!challenges.length" name="empty" />
+      <slot v-if="!challenges.length" name="empty">
+        <SharedEmpty />
+      </slot>
 
       <ul
         v-else
