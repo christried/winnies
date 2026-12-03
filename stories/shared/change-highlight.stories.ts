@@ -12,7 +12,7 @@ import { changed, SHARED_SAMPLE, sharedChallenge } from "../support/shared-fixtu
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
 // The Shared View's change highlight (B01, #438, spec #432): a new snapshot rings each changed and each new row in gold
-// with one chip, "87 → 88", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Win Condition
+// with one chip, "87 → 88", "Reset", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Win Condition
 // or the Target. Both fade over 3 s. A reorder travels with no ring, a deleted row leaves, a snapshot that changes nothing
 // shows nothing. Under reduced motion nothing moves and the highlight stays until the next change, which is the picture.
 // The clock stands still at the fixtures' start.
@@ -157,6 +157,52 @@ export const EachChip: Story = {
         expect(chipOf(canvasElement, "Dark Souls III")).toBeNull();
         expect(ringed(canvasElement, "Cuphead")).toBe(false);
         expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(5);
+        expect(moving(canvasElement)).toHaveLength(0);
+      });
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// A Challenge Timer the Owner set back to zero (#454, spec #456): the running Elden Ring and the paused Cuphead each get
+// the ring with "Reset", not "Paused", and their timers read the muted 00:00; it fades as every chip does, and under
+// reduced motion it stays.
+export const Reset: Story = {
+  render: sharedView(),
+  async play({ canvasElement, step }) {
+    /**
+     * The sample with Elden Ring (running) and Cuphead (paused) reset.
+     * @returns the next snapshot
+     */
+    const reset = () => changed(
+      changed(SHARED_SAMPLE, "Elden Ring", { accumulatedSeconds: 0, runningSince: null }),
+      "Cuphead",
+      { accumulatedSeconds: 0, runningSince: null },
+    );
+
+    await step("a reset rings its row with Reset, and both fade over 3 s", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = reset();
+        await frames();
+        expect(chipOf(canvasElement, "Elden Ring")).toBe("Reset");
+        expect(chipOf(canvasElement, "Cuphead")).toBe("Reset");
+        await waitFor(() => expect(ringed(canvasElement, "Elden Ring")).toBe(false), { timeout: 5000 });
+      });
+    });
+
+    await step("under reduced motion the Reset chip shows at once and stays", async () => {
+      await withMotion("reduce", async () => {
+        snapshot.value = SHARED_SAMPLE;
+        await frames();
+        snapshot.value = reset();
+        await frames();
+        expect(chipOf(canvasElement, "Elden Ring")).toBe("Reset");
+        expect(chipOf(canvasElement, "Cuphead")).toBe("Reset");
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(2);
+        expect(within(rowOf(canvasElement, "Elden Ring")).getByRole("timer")).toHaveTextContent("00:00");
         expect(moving(canvasElement)).toHaveLength(0);
       });
     });

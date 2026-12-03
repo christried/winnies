@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { MaterialIconName } from "../../app/utils/material-icons";
 import type { ToastKind } from "../../app/utils/toast-timer";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, ref } from "vue";
+import { h, provide, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiToast from "../../app/components/ui/toast.vue";
 import { materialCut } from "../../app/utils/material-icons";
+import { toastClockKey } from "../../app/utils/toast-timer";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
+import { createFakeClock } from "../support/fake-clock";
 import { chip } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { cutMarkup, page, sleep } from "../support/ui-kit";
@@ -255,20 +257,20 @@ export const LongMessage: Story = {
   },
 };
 
-// The pause, in a browser, with real times. Each wait says what it is for.
+// The pause, on a clock the story moves by hand (#453): the toasts read their time and set their timers on it, so nothing
+// below waits on the real clock and every moment is exact. Each step says what it is for.
 const FIRST_TTL = 3000;
-// Into the countdown before the pointer arrives: about two seconds are left.
+// Into the countdown before the pointer arrives: 2000 ms are left.
 const HOVER_AFTER_MS = 1000;
 // More than the whole time to live: a toast that was not paused would have gone twice over.
 const HOLD_FIRST_MS = 3500;
-// The least and the most a resume with about two seconds left may take, from the pointer leaving.
-const RESUMED_AT_LEAST_MS = 1000;
-const RESUMED_AT_MOST_MS = 2900;
-const RESUME_TIMEOUT_MS = 4000;
+const FIRST_LEFT_MS = FIRST_TTL - HOVER_AFTER_MS;
 // The second and third toast: a short time that focus and hover then hold for longer than it.
 const SHORT_TTL = 2000;
 const HOLD_SHORT_MS = 2600;
-const RESUME_SHORT_TIMEOUT_MS = 3000;
+
+/** The clock of the story on screen: the render makes it, the play moves it. */
+let clock = createFakeClock();
 
 const timerSpies = {
   first: fn(),
@@ -286,6 +288,8 @@ async function tabTo(button: HTMLElement) {
 
 export const Timer: Story = {
   render: () => {
+    clock = createFakeClock();
+    provide(toastClockKey, clock);
     const second = ref(false);
     const third = ref(false);
     return () => page(
@@ -337,27 +341,30 @@ export const Timer: Story = {
     const canvas = within(canvasElement);
     const first = await canvas.findByTestId("first");
 
-    // Hovered 1 s in, held longer than the whole time, then released: it resumes with the time left.
-    await sleep(HOVER_AFTER_MS);
+    // Hovered 1 s in, held longer than the whole time, then released: it resumes with the 2 s that were left, to the
+    // millisecond.
+    clock.advance(HOVER_AFTER_MS);
+    expect(timerSpies.first).not.toHaveBeenCalled();
     await userEvent.hover(first);
-    await sleep(HOLD_FIRST_MS);
+    clock.advance(HOLD_FIRST_MS);
     expect(timerSpies.first).not.toHaveBeenCalled();
     await userEvent.unhover(first);
-    const released = performance.now();
+    clock.advance(FIRST_LEFT_MS - 1);
     expect(timerSpies.first).not.toHaveBeenCalled();
-    await waitFor(() => expect(timerSpies.first).toHaveBeenCalledTimes(1), { timeout: RESUME_TIMEOUT_MS });
-    const resumedAfter = performance.now() - released;
-    expect(resumedAfter).toBeGreaterThan(RESUMED_AT_LEAST_MS);
-    expect(resumedAfter).toBeLessThan(RESUMED_AT_MOST_MS);
+    clock.advance(1);
+    expect(timerSpies.first).toHaveBeenCalledTimes(1);
 
     // Focused is held too, and leaving the focus lets it go.
     await userEvent.click(await canvas.findByRole("button", { name: "Show second" }));
     const second = await canvas.findByTestId("second");
     await tabTo(dismissOf(second));
-    await sleep(HOLD_SHORT_MS);
+    clock.advance(HOLD_SHORT_MS);
     expect(timerSpies.second).not.toHaveBeenCalled();
     dismissOf(second).blur();
-    await waitFor(() => expect(timerSpies.second).toHaveBeenCalledTimes(1), { timeout: RESUME_SHORT_TIMEOUT_MS });
+    clock.advance(SHORT_TTL - 1);
+    expect(timerSpies.second).not.toHaveBeenCalled();
+    clock.advance(1);
+    expect(timerSpies.second).toHaveBeenCalledTimes(1);
 
     // Hovered and focused at once: the focus leaves, the pointer stays, and the toast stays held.
     await userEvent.click(await canvas.findByRole("button", { name: "Show third" }));
@@ -365,10 +372,13 @@ export const Timer: Story = {
     await tabTo(dismissOf(third));
     await userEvent.hover(third);
     dismissOf(third).blur();
-    await sleep(HOLD_SHORT_MS);
+    clock.advance(HOLD_SHORT_MS);
     expect(timerSpies.third).not.toHaveBeenCalled();
     await userEvent.unhover(third);
-    await waitFor(() => expect(timerSpies.third).toHaveBeenCalledTimes(1), { timeout: RESUME_SHORT_TIMEOUT_MS });
+    clock.advance(SHORT_TTL - 1);
+    expect(timerSpies.third).not.toHaveBeenCalled();
+    clock.advance(1);
+    expect(timerSpies.third).toHaveBeenCalledTimes(1);
 
     // The countdown asks and nothing more: every toast is still on the page.
     for (const toast of [first, second, third])
