@@ -46,14 +46,14 @@ test("a fresh Owner is welcomed and creates their first Winnie in it, landing on
 
   // The new Winnie is the current one, and the nav is the Owner's full form.
   await expect(welcome).toHaveCount(0);
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expect(ownerPage.getByText(`${NAME} is ready. Add your first Challenge.`)).toBeVisible();
   await expect(navOf(ownerPage).getByRole("button", { name: "Create Winnie" })).toBeVisible();
   await expect(navOf(ownerPage).getByRole("button", { name: "Share" })).toBeVisible();
 
   // It is on the server, not only on this page.
   await visit(ownerPage, "/");
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
 });
 
 test("the welcome refuses a name past the limit with its count", async ({ ownerPage }) => {

@@ -8,14 +8,19 @@ import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
 import { OWNER, VERSION } from "../support/shell-fixtures";
+import { summaryHarness } from "../support/summary-harness";
+import { HoldClock, holdStill } from "../support/winniebert-picture";
 
-// Frame 03, a Winnie without Challenges (#414, `03-no-challenges-*.jpg`): the nav, the add row, the list's heading and
-// the empty state, then the footer, as `app/pages/index.vue` lays them out. The summary above the add row reads the store
-// and is not drawn until #412 builds it from props. The empty state's Face is #408's, Ready at 72 px.
+// Frame 03, a Winnie without Challenges (#414, `03-no-challenges-*.jpg`): the nav, the summary (#412), the add row, the
+// list's heading and the empty state, then the footer, as `app/pages/index.vue` lays them out. The empty state's Face is
+// #408's, Ready at 72 px. The clock is frozen at FAKE_START.
 
 const meta = {
   title: "Run/No challenges",
   decorators: [withMotionSurface],
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
 } satisfies Meta;
 
 export default meta;
@@ -24,13 +29,14 @@ type Story = StoryObj<typeof meta>;
 const SHARE_URL = `https://winnies.example/shared/${EMPTY_WINNIE.shareSlug}`;
 
 const List = addRowHarness(added);
+const Summary = summaryHarness(EMPTY_WINNIE);
 
 /**
  * The Workspace of a Winnie without Challenges.
  * @returns the render function
  */
 function frame() {
-  return () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
+  return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
       h("header", [
         h(AppNav, {
@@ -44,11 +50,12 @@ function frame() {
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [
+        h(Summary),
         h(List),
       ]),
       h(AppFooter, { version: VERSION }),
     ]),
-  ]);
+  ]));
 }
 
 const BODY = "Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every Challenge gets its own timer.";
@@ -58,6 +65,10 @@ export const Frame03NoChallenges: Story = {
   render: frame,
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
+    // The summary of a Winnie without Challenges: no pill, and nothing to start.
+    const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+    expect(summary.getByText("No Challenges yet")).toBeVisible();
+    expect(summary.getByRole("button", { name: "Start Winnie" })).toBeDisabled();
     expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
     expect(canvas.getByRole("heading", { level: 3, name: "Create your first Challenge" })).toBeVisible();
     expect(canvas.getByText(BODY)).toBeVisible();
@@ -74,6 +85,7 @@ export const Frame03NoChallenges: Story = {
     await waitFor(() => expect(game).toHaveFocus());
 
     await parkPointer();
+    holdStill(canvasElement);
     await finish(canvasElement);
   },
 };

@@ -13,13 +13,13 @@ test("opens the Workspace already signed in as a fresh Owner", async ({ ownerPag
   await expect(ownerPage.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
   // A fresh Owner has no Winnie yet, so the welcome greets them (welcome.spec.ts).
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Welcome, Test Owner!" })).toBeVisible();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 });
 
 test("creates a Winnie and sees it", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
-  const winnie = ownerPage.getByRole("button", { name: NAME, exact: true });
+  const winnie = ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true });
   await expect(winnie).toHaveCount(0);
 
   await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
@@ -66,7 +66,7 @@ test("Create Winnie takes a long name, counts it near the limit and refuses it p
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await field.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(ownerPage.getByRole("button", { name: "Kitty vs. the world: Soulsborn", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Kitty vs. the world: Soulsborn", exact: true })).toBeVisible();
 });
 
 test("at the Winnie Quota, Create Winnie says when to try again and Got it closes it", async ({ ownerPage }) => {
@@ -90,7 +90,7 @@ test("at the Winnie Quota, Create Winnie says when to try again and Got it close
   await ownerPage.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  await expect(ownerPage.getByRole("button", { name: NAME, exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
 
   // Opened again, it starts from the form.
   await trigger.click();

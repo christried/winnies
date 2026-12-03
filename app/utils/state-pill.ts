@@ -1,3 +1,4 @@
+import type { WinnieState } from "../../shared/utils/mood";
 import type { MaterialIconName } from "./material-icons";
 
 /** The nine states a pill can show, in the handoff's order (03-components.md `state-pill`). */
@@ -30,3 +31,35 @@ export const STATE_PILLS: Record<StatePillVariant, { icon: MaterialIconName; wor
   offline: { icon: "cloud_off", word: "Offline" },
   loading: { icon: "progress_activity", word: "Loading…" },
 };
+
+/** The summary's pill: which variant, and the word it shows in place of the built-in one. */
+export interface WinniePill {
+  /** The pill's colour and icon. */
+  variant: Extract<StatePillVariant, "running" | "paused" | "complete">;
+  /** What it says, in place of the built-in word. */
+  word: string;
+}
+
+/**
+ * The pill of a Winnie's summary (#176, #180): the Winnie state as a word.
+ * @param state where the Winnie stands: Not started, Running, Paused or Complete
+ * @param runningCount how many of its Challenges run
+ * @returns "Running", "Running · N" from two running Challenges, "Paused" or "Complete"; none while Not started
+ */
+export function winniePill(state: WinnieState, runningCount: number): WinniePill | null {
+  switch (state) {
+    case "not-started":
+      return null;
+    case "running":
+      return {
+        variant: "running",
+        word: runningCount >= 2
+          ? `Running · ${runningCount}`
+          : STATE_PILLS.running.word,
+      };
+    case "paused":
+      return { variant: "paused", word: STATE_PILLS.paused.word };
+    case "complete":
+      return { variant: "complete", word: STATE_PILLS.complete.word };
+  }
+}
