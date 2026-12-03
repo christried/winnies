@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { expectAnswered } from "./support/rows";
 
 // The offline banner (#401): offline is the browser's report or a request that got no answer; online again is the
 // browser's report or a request that got one. A change made offline is rolled back with the offline toast, nothing is
@@ -55,9 +56,9 @@ test("going offline shows the banner, and a change made then is rolled back with
 
   // Controls stay enabled; the start is shown at once, then taken back.
   const row = speedrunRow(ownerPage);
-  await row.getByRole("button", { name: "Start timer" }).click();
+  await row.getByRole("button", { name: "Start, Speedrun" }).click();
   await expect(ownerPage.getByText(TOAST)).toBeVisible();
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeEnabled();
+  await expectAnswered(row.getByRole("button", { name: "Start, Speedrun" }));
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();
 
   await ownerPage.context().setOffline(false);
@@ -65,14 +66,14 @@ test("going offline shows the banner, and a change made then is rolled back with
 
   // Nothing was queued: the server never started it.
   await visit(ownerPage, "/");
-  await expect(speedrunRow(ownerPage).getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(speedrunRow(ownerPage).getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
 });
 
 test("“Last saved” counts up from the last write of this tab", async ({ ownerPage }) => {
   await openWorkspace(ownerPage);
   const row = speedrunRow(ownerPage);
-  await row.getByRole("button", { name: "Start timer" }).click();
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+  await row.getByRole("button", { name: "Start, Speedrun" }).click();
+  await expectAnswered(row.getByRole("button", { name: "Pause, Speedrun" }));
 
   await ownerPage.context().setOffline(true);
   const lastSaved = /Last saved (\d+:\d{2}) ago/;
@@ -115,13 +116,13 @@ test("a request that gets no answer shows the banner, and one that gets an answe
       await route.continue();
   });
 
-  await row.getByRole("button", { name: "Start timer" }).click();
+  await row.getByRole("button", { name: "Start, Speedrun" }).click();
   await expect(banner(ownerPage)).toBeVisible();
   await expect(ownerPage.getByText(TOAST)).toBeVisible();
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeEnabled();
+  await expectAnswered(row.getByRole("button", { name: "Start, Speedrun" }));
 
-  await row.getByRole("button", { name: "Start timer" }).click();
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+  await row.getByRole("button", { name: "Start, Speedrun" }).click();
+  await expectAnswered(row.getByRole("button", { name: "Pause, Speedrun" }));
   await expect(banner(ownerPage)).toHaveCount(0);
 });
 

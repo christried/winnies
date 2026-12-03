@@ -174,6 +174,22 @@ export const isLoop = (a: Animation): boolean => a.effect?.getComputedTiming().i
 export const isRunningLoop = (a: Animation): boolean => isLoop(a) && a.playState === "running";
 
 /**
+ * Stops every loop on an element and below it at its first frame, for a picture: a loop never ends, so a shot would
+ * catch it at a different frame each run. The rate goes to 0 as well: `v-loop`'s host plays a loop again when its
+ * element comes back into view, and the shot's taller viewport does that, so a loop that was only paused (or
+ * cancelled) would move again under the shot.
+ *
+ * @param root the story's canvas
+ */
+export function stillLoops(root: Element): void {
+  for (const a of root.getAnimations({ subtree: true }).filter(isLoop)) {
+    a.pause();
+    a.currentTime = 0;
+    a.playbackRate = 0;
+  }
+}
+
+/**
  * The loops running on an element and below it, or in the whole document: infinite, running now, and still running two
  * frames later. `v-loop`'s host pauses a loop when an observer reports its frame off-screen, and the report comes after a
  * frame, so a read taken in the frame the loop was made passes on a loop that is about to be paused (#355). The same

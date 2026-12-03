@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { expectAnswered } from "./support/rows";
 
 // The Owner's journey from an empty Workspace to a Complete Winnie, one test per step of it. Every
 // assertion pins what the app does today, placeholder copy included: the ticket that rebuilds the
@@ -99,14 +100,16 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   await visit(ownerPage, "/");
 
   const row = rowOf(ownerPage, "Speedrun");
-  const timeText = row.getByText(TIME_TEXT);
+  // The Challenge Timer draws each character in a slot of its own; its digits read as one text.
+  const timeText = row.getByRole("timer", { name: "Challenge Timer, Speedrun" }).locator("[data-digits]");
+  await expect(timeText).toHaveText(TIME_TEXT);
   await expect(timeText).toHaveText("00:00");
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();
 
-  await row.getByRole("button", { name: "Start timer" }).click();
-  // The label flips at the click and the button is disabled while the request runs: enabled again
-  // means the server has answered.
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+  await row.getByRole("button", { name: "Start, Speedrun" }).click();
+  // The name flips at the click and the toggle is busy while the request runs: answered means the
+  // server has.
+  await expectAnswered(row.getByRole("button", { name: "Pause, Speedrun" }));
   await expect(pillOf(ownerPage)).toHaveText("Running");
   // Starting a Challenge Timer starts the Total Timer too.
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeVisible();
@@ -117,16 +120,16 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
 
   // The start is on the server, not only on this page.
   await visit(ownerPage, "/");
-  await expect(row.getByRole("button", { name: "Pause timer" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
   await expect(pillOf(ownerPage)).toHaveText("Running");
 
-  await row.getByRole("button", { name: "Pause timer" }).click();
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeEnabled();
+  await row.getByRole("button", { name: "Pause, Speedrun" }).click();
+  await expectAnswered(row.getByRole("button", { name: "Start, Speedrun" }));
   // The Challenge pauses, the Total Timer runs on.
   await expect(pillOf(ownerPage)).toHaveText("Running");
 
   await visit(ownerPage, "/");
-  await expect(row.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
   await expectFrozen(timeText);
 });
 
@@ -142,8 +145,8 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
 
   const running = rowOf(ownerPage, "Speedrun");
   const idle = rowOf(ownerPage, "Platformer");
-  await running.getByRole("button", { name: "Start timer" }).click();
-  await expect(running.getByRole("button", { name: "Pause timer" })).toBeEnabled();
+  await running.getByRole("button", { name: "Start, Speedrun" }).click();
+  await expectAnswered(running.getByRole("button", { name: "Pause, Speedrun" }));
   // A Total Timer paused in its first second holds nothing, and the Winnie reads Not started, with no pill: let it run
   // past one. The page's clock may run a little ahead of the server's, so wait for two seconds on the page.
   await expect(running.getByText(TIME_TEXT)).not.toHaveText(/^(0:)?00:0[01]$/, { timeout: 10_000 });
@@ -152,16 +155,16 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   const live = ownerPage.locator("[data-live-region]");
   await ownerPage.getByRole("button", { name: "Pause Winnie" }).click();
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
-  await expect(running.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(running.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
   await expect(pillOf(ownerPage)).toHaveText("Paused");
   await expect(live).toHaveText("Winnie paused.");
 
   await ownerPage.getByRole("button", { name: "Start Winnie" }).click();
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
-  await expect(running.getByRole("button", { name: "Pause timer" })).toBeVisible();
+  await expect(running.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
   await expect(pillOf(ownerPage)).toHaveText("Running");
   await expect(live).toHaveText("Winnie started.");
-  await expect(idle.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(idle.getByRole("button", { name: "Start, Platformer" })).toBeVisible();
 });
 
 test("counts a Counter to its Target and wins the timer Challenge until the Winnie is Complete", async ({ ownerPage }) => {
@@ -197,20 +200,20 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   ]);
 
   await expect(count).toHaveValue("2");
-  await expect(bossRush.getByRole("button", { name: "Mark as not won" })).toBeVisible();
+  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
   await expect(increase).toBeDisabled();
   await expect(ownerPage.getByText(/1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
   await expect(banner).toHaveCount(0);
 
   const speedrun = rowOf(ownerPage, "Speedrun");
-  await speedrun.getByRole("button", { name: "Mark as won" }).click();
+  await speedrun.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   // Not optimistic: the label only changes once the server has saved the win.
-  await expect(speedrun.getByRole("button", { name: "Mark as not won" })).toBeVisible();
+  await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
 
   await expect(banner).toBeVisible();
   await expect(ownerPage.getByText(/2 \/ 2 won/)).toBeVisible();
-  await expect(speedrun.getByRole("button", { name: "Start timer" })).toBeDisabled();
+  await expect(speedrun.getByRole("button", { name: "Won, Speedrun" })).toBeDisabled();
   // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
   await expect(ownerPage.getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
   await expect(pillOf(ownerPage)).toHaveText("Complete");

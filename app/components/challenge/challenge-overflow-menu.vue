@@ -110,8 +110,9 @@ async function remove() {
       <UiIconButton
         v-bind="trigger"
         icon="more_vert"
-        label="Challenge actions"
+        :label="`More options for ${challenge.game}`"
         variant="ghost"
+        size="sm"
       />
     </template>
 

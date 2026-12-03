@@ -121,7 +121,7 @@ test.describe("the Complete celebration", () => {
     });
     await countCanvasDraws(ownerPage);
     await visit(ownerPage, "/");
-    await ownerPage.getByRole("button", { name: "Mark as won" }).click();
+    await ownerPage.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
     await expect(ownerPage.getByText(/Win-challenge complete/)).toBeVisible();
     return winnie;
   }

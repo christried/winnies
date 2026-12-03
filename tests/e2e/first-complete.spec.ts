@@ -46,17 +46,17 @@ test("completing a Winnie for the first time celebrates, completing it again aft
   const banner = ownerPage.getByText(/Win-challenge complete/);
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
 
-  await row.getByRole("button", { name: "Mark as won" }).click();
+  await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await expect(banner).toBeVisible();
   await expect.poll(celebrations).toBe(1);
   // Let the burst end, so a second one would show as a canvas of its own.
   await expect(celebration(ownerPage)).toHaveCount(0, { timeout: 20_000 });
 
-  await row.getByRole("button", { name: "Mark as not won" }).click();
+  await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
   await expect(banner).toHaveCount(0);
 
   const wonAgain = statusSaved(ownerPage);
-  await row.getByRole("button", { name: "Mark as won" }).click();
+  await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await wonAgain;
   await expect(banner).toBeVisible();
   // There is no event for "nothing happened": the first burst started well inside this wait.
