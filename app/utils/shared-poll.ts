@@ -29,6 +29,11 @@ export interface PollState {
   asking: boolean;
   /** Whether the tab is hidden. */
   hidden: boolean;
+  /**
+   * Whether the tab is hidden, or back and the poll it asked on return has neither answered nor failed: the freshness
+   * line holds meanwhile, so it never flashes stale (#437).
+   */
+  catchingUp: boolean;
 }
 
 /** What can move the poll on. */
@@ -82,6 +87,7 @@ export function pollStart(at: number): PollState {
     backoffStep: 0,
     asking: false,
     hidden: false,
+    catchingUp: false,
   };
 }
 
@@ -126,8 +132,16 @@ function waitFor(state: PollState, ms: number): PollStep {
  * @returns the step that waits for the retry
  */
 function afterFailure(state: PollState): PollStep {
-  if (state.connection === "live" && !state.failedOnce)
-    return waitFor({ ...state, asking: false, failedOnce: true }, SILENT_RETRY_MS);
+  // A failure while hidden is not the catch-up poll's: that one is asked on return.
+  const catchingUp = state.hidden;
+  if (state.connection === "live" && !state.failedOnce) {
+    return waitFor({
+      ...state,
+      asking: false,
+      failedOnce: true,
+      catchingUp,
+    }, SILENT_RETRY_MS);
+  }
 
   const last = BACKOFF_MS.length - 1;
   const step = Math.min(state.backoffStep, last);
@@ -135,6 +149,7 @@ function afterFailure(state: PollState): PollStep {
     ...state,
     connection: "reconnecting",
     asking: false,
+    catchingUp,
     backoffStep: Math.min(step + 1, last),
   }, BACKOFF_MS[step]!);
 }
@@ -175,7 +190,7 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
 
   switch (event.kind) {
     case "mounted":
-      return waitFor({ ...state, hidden: event.hidden }, POLL_INTERVAL_MS);
+      return waitFor({ ...state, hidden: event.hidden, catchingUp: event.hidden }, POLL_INTERVAL_MS);
     case "timer":
     case "online":
       return ask(state);
@@ -183,7 +198,7 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
       return ask({ ...state, hidden: false });
     case "hidden":
       return {
-        state: { ...state, hidden: true },
+        state: { ...state, hidden: true, catchingUp: true },
         action: IDLE,
       };
     case "retry-now":
@@ -200,13 +215,20 @@ export function pollAfter(state: PollState, event: PollEvent): PollStep {
         failedOnce: false,
         backoffStep: 0,
         asking: false,
+        // An answer while hidden is not the catch-up poll's: that one is asked on return.
+        catchingUp: state.hidden,
       }, POLL_INTERVAL_MS);
     case "failure":
     case "timeout":
       return afterFailure(state);
     case "not-found":
       return {
-        state: { ...state, connection: "gone", asking: false },
+        state: {
+          ...state,
+          connection: "gone",
+          asking: false,
+          catchingUp: false,
+        },
         action: IDLE,
       };
   }

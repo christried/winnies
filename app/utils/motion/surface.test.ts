@@ -13,7 +13,7 @@ afterEach(() => {
 
 // A surface over fakes. `log` is the layer's shared call log: every animation of every fake element lands in it, which
 // is what `browserAnimations()` lists in a browser.
-function setup(init: { interval?: () => number; dialect?: () => MotionDialect } = {}) {
+function setup(init: { interval?: () => number; dialect?: () => MotionDialect; reducedIsCalm?: boolean } = {}) {
   const log: AnimateCall[] = [];
   const layer = fakeLayer({ width: 1000, height: 800, log });
   const root = fakeElement({ log });
@@ -23,6 +23,7 @@ function setup(init: { interval?: () => number; dialect?: () => MotionDialect } 
     layer: () => layer,
     dialect: init.dialect ?? (() => null),
     interval: init.interval,
+    reducedIsCalm: init.reducedIsCalm,
     env,
     animations: () => log.map(c => c.animation) as unknown as Animation[],
   });
@@ -149,6 +150,17 @@ describe("config", () => {
   });
 });
 
+describe("ready", () => {
+  it("marks the root ready when it starts, which drops a moment's on-load pose (#169), and not before", () => {
+    const { surface, root } = setup();
+    expect(root.dataset.surfaceReady).toBeUndefined();
+
+    surface.start();
+
+    expect(root.dataset.surfaceReady).toBe("");
+  });
+});
+
 describe("reduced motion", () => {
   function running() {
     const s = setup();
@@ -184,6 +196,15 @@ describe("reduced motion", () => {
     expect(s.layer.children).toHaveLength(0);
     expect(s.m.on("resp")).toBe(false);
     expect(s.m.on("amb")).toBe(false);
+  });
+
+  it("plays the card entrance's calm fade on a surface whose reduced motion is calm (the Overlay)", () => {
+    const s = setup({ reducedIsCalm: true });
+    s.surface.start();
+    s.env.changeMedia(true);
+
+    expect(s.m.cardEnter(s.el())).not.toBeNull();
+    expect(s.m.jelly("resp", s.el())).toBeNull();
   });
 
   it("creates nothing afterwards", () => {

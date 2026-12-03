@@ -169,3 +169,29 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+/* On-load poses (#169, ADR-0003). The server renders a moment's end state; a moment that plays on load starts from a
+   pose instead, which holds only until the surface's engine marks the surface ready (`data-surface-ready` on the
+   layout's root, `createSurfaceMotion().start`), and a safety timeout drops it if no script ever runs: the pose is an
+   animation of its own that holds the pose for 3s and then ends. `[data-pose="card-enter"]` is the Overlay's card (B07):
+   moved down out of sight where motion is allowed, and hidden for the calm fade where it is reduced (spec #432). */
+@keyframes winnies-pose-card-enter {
+  from,
+  to {
+    transform: translateY(140%) rotate(4deg);
+  }
+}
+@keyframes winnies-pose-card-fade {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+[data-pose="card-enter"]:not([data-surface-ready] *) {
+  animation: winnies-pose-card-fade 3s linear;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) [data-pose="card-enter"]:not([data-surface-ready] *) {
+    animation-name: winnies-pose-card-enter;
+  }
+}

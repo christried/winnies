@@ -17,6 +17,11 @@ export interface SurfaceMotionOptions {
   dialect: () => MotionDialect;
   /** The clock's tick interval; the surface clock passes its own here (#303). */
   interval?: () => number;
+  /**
+   * Reduced motion plays the calm variants instead of nothing (the Overlay, spec #432); off by default, where reduced
+   * motion creates no animation at all.
+   */
+  reducedIsCalm?: boolean;
   /** Tests only; the browser's by default. */
   env?: Partial<MotionEnv>;
   /** What quieting may cancel; every plain Web Animation in the document by default. */
@@ -26,7 +31,10 @@ export interface SurfaceMotionOptions {
 /** One surface's engine and the two calls that bring it to life and take it down. */
 export interface SurfaceMotion {
   m: WinniesMotion;
-  /** Starts listening to the media query and the attributes. Browser only, and a second call does nothing. */
+  /**
+   * Starts listening to the media query and the attributes, and marks the root ready (`data-surface-ready`), which
+   * drops the CSS pose a moment that plays on load starts from (#169). Browser only, and a second call does nothing.
+   */
   start: () => void;
   /** Stops listening, cancels every animation and empties the particle layer. A second call does nothing. */
   dispose: () => void;
@@ -98,6 +106,7 @@ export function createSurfaceMotion(o: SurfaceMotionOptions): SurfaceMotion {
       dialect: o.dialect(),
       // Calm is off in 1.0; the Overlay settings of 6a will drive it.
       calm: false,
+      reducedIsCalm: o.reducedIsCalm ?? false,
       interval: o.interval?.() ?? DEFAULT_TICK_INTERVAL_MS,
     }),
     env: o.env,
@@ -126,6 +135,9 @@ export function createSurfaceMotion(o: SurfaceMotionOptions): SurfaceMotion {
       if (stopWatch)
         return;
       stopWatch = m.watch();
+      const root = o.root();
+      if (root)
+        root.dataset.surfaceReady = "";
       unsubscribe = m.subscribe(({ reduced }) => {
         if (reduced)
           quiet();

@@ -4,7 +4,8 @@
 // surface's motion instance and particle layer (#300).
 const root = useTemplateRef<HTMLElement>("root");
 const clock = provideSurfaceClock();
-provideWinniesMotion({ root, interval: clock.interval });
+// Reduced motion plays the calm variants here, not nothing (spec #432): the card's entrance fades in.
+provideWinniesMotion({ root, interval: clock.interval, reducedIsCalm: true });
 </script>
 
 <template>
