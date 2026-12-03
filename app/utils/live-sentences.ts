@@ -18,3 +18,14 @@ export function winnieTimerSentence(from: WinnieState, to: WinnieState): string 
     return "Winnie paused.";
   return null;
 }
+
+/**
+ * The sentence for a Challenge that has just been Won (#420), with the progress the summary shows after it.
+ * @param game the Won Challenge's game
+ * @param won how many Challenges of the Winnie are Won, this one included
+ * @param total how many Challenges the Winnie has
+ * @returns "{game} Won. {won} / {total} won."
+ */
+export function wonSentence(game: string, won: number, total: number): string {
+  return `${game} Won. ${won} / ${total} won.`;
+}

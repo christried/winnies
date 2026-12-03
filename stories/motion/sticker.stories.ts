@@ -7,7 +7,7 @@ import { clickReplay, live, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 
 // The Won sticker's slap (R17's landing, #326's review item): `m.sticker`, the ★ disc a Won row lands with. One element,
-// played by the engine's recipe; the row calls it through `playWon` once it has travelled to the Won Group.
+// played by the engine's recipe; the list calls it through `travelRows` once the row has travelled to the Won Group.
 
 const Sticker = defineComponent({
   name: "StickerStory",
