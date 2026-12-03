@@ -3,8 +3,8 @@ import type { ChallengeRow } from "~/stores/winnies";
 import { duplicateRefusalMessage } from "~/utils/duplicate-challenge";
 
 // The Workspace's Challenge menu (#418): the requests and the store around the presentational `ChallengeOverflowMenu`.
-// Edit and Add counter keep today's behaviour until the edit card (#419), Delete until Delete Challenge (#423): each of
-// them is one handler below.
+// Edit and Add counter keep today's behaviour until the edit card (#419): each of them is one handler below. Delete asks
+// first, in the list's Delete Challenge modal (#423).
 const props = defineProps<{
   /** The Challenge the menu acts on */
   challenge: ChallengeRow;
@@ -77,17 +77,7 @@ async function duplicate() {
   }
 }
 
-/** Deletes the Challenge at once (today's, until #423 asks first). */
-async function remove() {
-  try {
-    const deleted = await $fetch(`/api/challenges/${props.challenge.id}`, { method: "DELETE" });
-    if (deleted)
-      winnieStore.removeChallenge(deleted);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
+const askDelete = useDeleteChallenge();
 </script>
 
 <template>
@@ -99,6 +89,6 @@ async function remove() {
     @pin="pin"
     @reset-timer="resetTimer"
     @duplicate="duplicate"
-    @delete="remove"
+    @delete="askDelete(challenge)"
   />
 </template>
