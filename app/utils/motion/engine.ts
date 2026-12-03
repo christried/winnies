@@ -10,6 +10,7 @@ import type {
   RainOptions,
   TickBeat,
   TickKind,
+  Tier,
   Tokens,
   WinniesMotion,
 } from "./types";
@@ -87,6 +88,28 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // A surface whose reduced motion takes the calm variants (`reducedIsCalm`): such a variant plays past the gate, with
   // the handoff's own durations, since the reduce block of the token file has zeroed them all.
   const calmReduced = () => !!o.cfg().reducedIsCalm && isReduced();
+  // Whether a recipe with a calm variant plays it: under Calm, and under reduced motion on such a surface.
+  const fades = () => calm() || calmReduced();
+  /**
+   * The calm variant the Overlay's recipes share: a fade over --dur-base. Under Calm it is the tier's to gate; on a
+   * surface whose reduced motion takes the calm variants it plays past the gate, with the handoff's own duration.
+   *
+   * @param tier the recipe's tier
+   * @param el the element
+   * @param from the opacity it starts at
+   * @param to the opacity it ends at
+   * @param opt what the recipe adds to the duration, such as a fill
+   * @returns the animation, or null when there is no element or the tier is off
+   */
+  const fade = (tier: Tier, el: MaybeEl, from: number, to: number, opt: KeyframeAnimationOptions = {}) => {
+    const keyframes = [
+      { opacity: from },
+      { opacity: to },
+    ];
+    return calmReduced()
+      ? el?.animate(keyframes, { duration: defaults.D.base, ...opt }) ?? null
+      : m.play(tier, el, keyframes, { duration: tk().D.base, ...opt });
+  };
 
   m.T = tk;
   m.refresh = (el) => {
@@ -937,21 +960,11 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { filter: "saturate(.55)", opacity: 0.85 },
     ], { duration: tk().D.base, easing: tk().E.standard, fill: "forwards" });
   };
-  // Tier amb, as in the reference: --ambient-motion: paused also stops page flips. On a surface whose reduced motion takes
-  // the calm variants (the Overlay, #448) the calm crossfade plays past the gate, with the handoff's own --dur-base.
+  // Tier amb, as in the reference: --ambient-motion: paused also stops page flips. The calm variant is a crossfade
+  // (`fade`), which the Overlay plays under reduced motion too (#448).
   m.pageFlipOut = (rows) => {
-    if (calmReduced()) {
-      return Promise.all([...rows].map(el => m.done(el.animate([
-        { opacity: 1 },
-        { opacity: 0 },
-      ], { duration: defaults.D.base, fill: "forwards" }))));
-    }
-    if (calm()) {
-      return Promise.all([...rows].map(el => m.done(m.play("amb", el, [
-        { opacity: 1 },
-        { opacity: 0 },
-      ], { duration: tk().D.base, fill: "forwards" }))));
-    }
+    if (fades())
+      return Promise.all([...rows].map(el => m.done(fade("amb", el, 1, 0, { fill: "forwards" }))));
     return Promise.all([...rows].map((el, i) => m.done(m.play("amb", el, [
       { transform: "none", opacity: 1 },
       { transform: "translateY(-14px) rotateX(70deg)", opacity: 0 },
@@ -964,18 +977,8 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
   m.pageFlipIn = rows => [...rows].forEach((el, i) => {
     el.getAnimations().forEach(a => a.cancel());
-    if (calmReduced()) {
-      el.animate([
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: defaults.D.base });
-      return;
-    }
-    if (calm()) {
-      m.play("amb", el, [
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: tk().D.base });
+    if (fades()) {
+      fade("amb", el, 0, 1);
       return;
     }
     m.play("amb", el, [
@@ -1003,36 +1006,21 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "scaleX(1)" },
     ], { duration: ms, easing: "linear", fill: "both" });
   };
-  m.cardEnter = el => calmReduced()
-    ? el?.animate([
-      { opacity: 0 },
-      { opacity: 1 },
-    ], { duration: defaults.D.base }) ?? null
-    : calm()
-      ? m.play("resp", el, [
-          { opacity: 0 },
-          { opacity: 1 },
-        ], { duration: tk().D.base })
-      : m.play("resp", el, [
-          { transform: "translateY(140%) rotate(4deg)" },
-          { transform: "translateY(-4%) rotate(-1deg)", offset: 0.7 },
-          { transform: "none" },
-        ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
+  m.cardEnter = el => fades()
+    ? fade("resp", el, 0, 1)
+    : m.play("resp", el, [
+        { transform: "translateY(140%) rotate(4deg)" },
+        { transform: "translateY(-4%) rotate(-1deg)", offset: 0.7 },
+        { transform: "none" },
+      ], { duration: tk().D.land * 1.3, easing: tk().E.bouncy });
   m.stampIn = (el) => {
     m.cue("overlay.won", "B05", tk().D.stamp * 0.55);
-    // On a surface whose reduced motion takes the calm variants (the Overlay, #449) the calm fade plays past the gate,
-    // with the handoff's own --dur-base.
-    if (calmReduced()) {
-      return el?.animate([
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: defaults.D.base }) ?? null;
-    }
-    if (calm()) {
-      return m.play("cel", el, [
-        { opacity: 0 },
-        { opacity: 1 },
-      ], { duration: tk().D.base, fill: "backwards" });
+    // The calm variant fades the stamp in (`fade`), which the Overlay plays under reduced motion too (#449). Calm's own
+    // fill is the reference's.
+    if (fades()) {
+      return fade("cel", el, 0, 1, calmReduced()
+        ? {}
+        : { fill: "backwards" });
     }
     return m.play("cel", el, [
       { transform: "translate(-50%,-50%) scale(2.4) rotate(-20deg)", opacity: 0 },
@@ -1098,24 +1086,15 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { filter: "brightness(1.35)" },
     { filter: "brightness(1)" },
   ], { duration: tk().D.celebrate * 0.5, easing: tk().E.out });
-  // On a surface whose reduced motion takes the calm variants (the Overlay, #450) C03's calm fade plays past the gate,
-  // with the handoff's own --dur-base.
-  m.bannerDrop = el => calmReduced()
-    ? el?.animate([
-      { opacity: 0 },
-      { opacity: 1 },
-    ], { duration: defaults.D.base }) ?? null
-    : calm()
-      ? m.play("cel", el, [
-          { opacity: 0 },
-          { opacity: 1 },
-        ], { duration: tk().D.base })
-      : m.play("cel", el, [
-          { transform: "translateY(-220px) rotate(-12deg)", opacity: 0 },
-          { transform: "translateY(0) rotate(3deg)", opacity: 1, offset: 0.45 },
-          { transform: "translateY(-14px) rotate(-1deg)", offset: 0.65 },
-          { transform: "none" },
-        ], { duration: tk().D.land * 1.5, easing: tk().E.out });
+  // C03's calm variant fades the banner in (`fade`), which the Overlay plays under reduced motion too (#450).
+  m.bannerDrop = el => fades()
+    ? fade("cel", el, 0, 1)
+    : m.play("cel", el, [
+        { transform: "translateY(-220px) rotate(-12deg)", opacity: 0 },
+        { transform: "translateY(0) rotate(3deg)", opacity: 1, offset: 0.45 },
+        { transform: "translateY(-14px) rotate(-1deg)", offset: 0.65 },
+        { transform: "none" },
+      ], { duration: tk().D.land * 1.5, easing: tk().E.out });
 
   return m;
 }
