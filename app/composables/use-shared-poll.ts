@@ -7,7 +7,7 @@ const MAX_BACKOFF_MS = 60000;
  * Keeps a shared view current by polling.
  * @param slug The share slug being watched.
  * @param onData Called with each fresh payload, to push into the page's state.
- * @param isComplete Whether the Winnie is finished; a finished one never changes again.
+ * @param isComplete Whether the Winnie is Complete; a Complete one never changes again.
  * @returns `lastUpdated` and `failing` for the freshness line, `gone` for the deleted state.
  */
 export function useSharedPoll<T>(

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FaceMood } from "#shared/utils/mood";
-import type { EditChallengeField, EditChallengeForm } from "~/utils/edit-challenge-form";
+import type { ChallengeField } from "~/utils/challenge-fields";
+import type { EditChallengeForm, EditFocus } from "~/utils/edit-challenge-form";
 import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
@@ -19,7 +20,7 @@ const props = withDefaults(defineProps<{
   /** The Face's Mood, as the row showed it */
   mood: FaceMood;
   /** The field that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
-  focus?: "game" | "target";
+  focus?: EditFocus;
 }>(), { focus: "game" });
 
 const emit = defineEmits<{
@@ -38,7 +39,7 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 
-const fieldOf = (field: EditChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
+const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 
 /**
  * The soft limit's counter, within 10 characters of 80, as on the add row (#414).

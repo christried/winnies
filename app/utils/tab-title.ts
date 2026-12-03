@@ -1,4 +1,4 @@
-import type { WinnieState } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import { formatDuration } from "../../shared/utils/timer";
 
 // The Workspace's tab title (#176, #426): the Winnie state read from another tab. The layout feeds it once per second

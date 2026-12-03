@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
-import { winnieState } from "#shared/utils/mood";
+import { winnieState } from "#shared/utils/winnie-state";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is
@@ -11,7 +11,7 @@ const props = defineProps<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, editingChallengeId, editingFocus, challengesBeingToggled } = storeToRefs(winnieStore);
+const { currentWinnie, editingChallengeId, editingFocus, timerRequestsInFlight } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const row = useTemplateRef("row");
@@ -20,7 +20,7 @@ const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
-const isTogglingTimer = computed(() => challengesBeingToggled.value.has(props.challenge.id));
+const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
 /** R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). */
 async function hopName() {

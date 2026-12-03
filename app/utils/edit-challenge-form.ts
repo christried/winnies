@@ -1,10 +1,9 @@
 import type { Ref } from "vue";
-import { ref } from "vue";
-import { targetSchema } from "../../shared/schemas/challenge";
-import { challengeTextProblem } from "./add-challenge-form";
+import type { ChallengeField, ChallengeFieldErrors, ChallengeRefusal } from "./challenge-fields";
+import { challengeFields } from "./challenge-fields";
 
-/** A field of the edit card that can carry a message. */
-export type EditChallengeField = "game" | "spec" | "target";
+/** The field of the edit card that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
+export type EditFocus = "game" | "target";
 
 /** What `PATCH /api/challenges/:id` is sent by Save (#411): all three fields, the Target null for no Counter. */
 export interface EditChallengeBody {
@@ -30,12 +29,6 @@ export interface EditChallengeFormDeps<T> {
   failed: (thrown: unknown) => void;
 }
 
-/** The last refused Save: which field it was about, and a count that goes up on each refusal, so the field shakes each time. */
-export interface EditChallengeRefusal {
-  field: EditChallengeField;
-  count: number;
-}
-
 /** The state and the actions of the edit card. */
 export interface EditChallengeForm {
   game: Ref<string>;
@@ -43,29 +36,19 @@ export interface EditChallengeForm {
   /** A number, or `""` when empty, as the number input hands it. Empty means no Counter. */
   target: Ref<number | "">;
   /** The message on each field, from the last refused Save. */
-  errors: Ref<Partial<Record<EditChallengeField, string>>>;
+  errors: Ref<ChallengeFieldErrors>;
   /** The last refusal, or null before any. */
-  refused: Ref<EditChallengeRefusal | null>;
+  refused: Ref<ChallengeRefusal | null>;
   /** The request is in flight. */
   pending: Ref<boolean>;
   /** Takes an edit of a field; an edit takes that field's message away. */
-  input: <F extends EditChallengeField>(field: F, value: F extends "target" ? number | "" : string) => void;
+  input: <F extends ChallengeField>(field: F, value: F extends "target" ? number | "" : string) => void;
   /** Checks the fields and sends them. Resolves true once saved, or at once when nothing changed: the card may close. */
   submit: () => Promise<boolean>;
 }
 
 /** The edit card's empty-game refusal (06-copy `edit.errors`). */
 export const EMPTY_EDIT_GAME_MESSAGE = "Add a game name to save this Challenge.";
-
-interface FailedFetch {
-  data?: {
-    data?: {
-      fieldErrors?: Partial<Record<EditChallengeField, string[] | undefined>>;
-    };
-  };
-}
-
-const FIELDS: readonly EditChallengeField[] = ["game", "spec", "target"];
 
 /**
  * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the Target
@@ -76,49 +59,15 @@ const FIELDS: readonly EditChallengeField[] = ["game", "spec", "target"];
  * @returns the form's state and actions
  */
 export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChallengeFormDeps<T>): EditChallengeForm {
-  const game = ref(challenge.game);
-  const spec = ref(challenge.spec);
-  const target = ref<number | "">(challenge.target > 0
-    ? challenge.target
-    : "");
-  const errors = ref<Partial<Record<EditChallengeField, string>>>({});
-  const refused = ref<EditChallengeRefusal | null>(null);
-  const pending = ref(false);
-
-  function refuse(found: Partial<Record<EditChallengeField, string>>) {
-    errors.value = found;
-    const field = FIELDS.find(f => found[f])!;
-    refused.value = { field, count: (refused.value?.count ?? 0) + 1 };
-  }
-
-  function input<F extends EditChallengeField>(field: F, value: F extends "target" ? number | "" : string) {
-    if (field === "target")
-      target.value = value as number | "";
-    else if (field === "game")
-      game.value = value as string;
-    else
-      spec.value = value as string;
-    const { [field]: _, ...rest } = errors.value;
-    errors.value = rest;
-  }
-
-  function problems(): Partial<Record<EditChallengeField, string>> {
-    const found: Partial<Record<EditChallengeField, string>> = {};
-    const gameProblem = game.value.trim() === ""
-      ? EMPTY_EDIT_GAME_MESSAGE
-      : challengeTextProblem(game.value);
-    if (gameProblem)
-      found.game = gameProblem;
-    const specProblem = challengeTextProblem(spec.value);
-    if (specProblem)
-      found.spec = specProblem;
-    if (target.value !== "") {
-      const parsed = targetSchema.safeParse(target.value);
-      if (!parsed.success)
-        found.target = parsed.error.issues[0]!.message;
-    }
-    return found;
-  }
+  const fields = challengeFields({
+    game: challenge.game,
+    spec: challenge.spec,
+    target: challenge.target > 0
+      ? challenge.target
+      : "",
+    emptyGame: EMPTY_EDIT_GAME_MESSAGE,
+  });
+  const { game, spec, target, errors, refused, pending, input } = fields;
 
   function body(): EditChallengeBody {
     return {
@@ -133,9 +82,9 @@ export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChall
   async function submit() {
     if (pending.value)
       return false;
-    const found = problems();
+    const found = fields.problems();
     if (Object.keys(found).length > 0) {
-      refuse(found);
+      fields.refuse(found);
       return false;
     }
     errors.value = {};
@@ -148,13 +97,7 @@ export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChall
       return true;
     }
     catch (thrown) {
-      const fieldErrors = (thrown as FailedFetch).data?.data?.fieldErrors;
-      const fromServer = Object.fromEntries(FIELDS
-        .map(field => [field, fieldErrors?.[field]?.[0]] as const)
-        .filter(([, message]) => message)) as Partial<Record<EditChallengeField, string>>;
-      if (Object.keys(fromServer).length > 0)
-        refuse(fromServer);
-      else
+      if (!fields.refuseFromServer(thrown))
         deps.failed(thrown);
       return false;
     }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FaceMood } from "#shared/utils/mood";
 import type { ChallengeRow } from "~/stores/winnies";
+import type { EditFocus } from "~/utils/edit-challenge-form";
 import { editChallengeForm } from "~/utils/edit-challenge-form";
 
 // The Workspace's edit card (#419): the one write and the store around the presentational `ChallengeEditCard`. Save
@@ -13,7 +14,7 @@ const props = defineProps<{
   /** The row's Face */
   mood: FaceMood;
   /** The field that takes the focus on opening */
-  focus: "game" | "target";
+  focus: EditFocus;
 }>();
 
 const emit = defineEmits<{

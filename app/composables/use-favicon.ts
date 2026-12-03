@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { WinnieState } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 
 // The favicon of a Winnie (#176, #426, handoff 05-assets.md § Favicons). Four Winnie states, and the Running one
 // twice: with a ring that fills with the seconds, drawn here as an SVG once per second off the surface clock, hidden

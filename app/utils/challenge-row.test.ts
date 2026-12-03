@@ -15,15 +15,14 @@ function challenge(over: Partial<RowChallenge> = {}): RowChallenge {
 }
 
 // The three cues of each state (07-accessibility.md, "Non-colour cues"): a colour, a shape or an icon, and a word. The
-// colour and the shape are the row's; this reads which state it is in and the words a screen reader hears for it.
+// colour and the shape are the row's; this reads which state it is in and the state pills that show its words.
 describe("challengeRowLook", () => {
-  it("reads an untouched Challenge as open and not started, with no word", () => {
+  it("reads an Open Challenge that never ran as open and not started, with no pill", () => {
     expect(challengeRowLook(challenge())).toEqual({
       state: "open",
       timer: "notStarted",
-      pinGlyph: false,
       tape: false,
-      words: [],
+      pills: [],
     });
   });
 
@@ -31,17 +30,16 @@ describe("challengeRowLook", () => {
     expect(challengeRowLook(challenge({ status: "active", accumulatedSeconds: 61 }))).toMatchObject({
       state: "open",
       timer: "paused",
-      words: [],
+      pills: [],
     });
   });
 
-  it("reads a running Challenge as running, with the word Running", () => {
+  it("reads a running Challenge as running, with the Running pill", () => {
     expect(challengeRowLook(challenge({ status: "active", runningSince: RUNNING_SINCE }))).toEqual({
       state: "running",
       timer: "running",
-      pinGlyph: false,
       tape: false,
-      words: ["Running"],
+      pills: ["running"],
     });
   });
 
@@ -50,30 +48,27 @@ describe("challengeRowLook", () => {
       expect(challengeRowLook(challenge({ status: "won", accumulatedSeconds: 4000, runningSince }))).toEqual({
         state: "won",
         timer: "complete",
-        pinGlyph: false,
         tape: false,
-        words: ["Won"],
+        pills: ["won"],
       });
     }
   });
 
-  it("gives a Pinned Challenge the tape, the pin glyph and the word Pinned", () => {
+  it("gives a Pinned Challenge the tape and the Pinned pill", () => {
     expect(challengeRowLook(challenge({ pinned: true, status: "active", runningSince: RUNNING_SINCE }))).toEqual({
       state: "running",
       timer: "running",
-      pinGlyph: true,
       tape: true,
-      words: ["Pinned", "Running"],
+      pills: ["pinned", "running"],
     });
   });
 
-  it("keeps the pin glyph of a Won Pinned Challenge, without the tape (#181)", () => {
+  it("keeps the Pinned pill of a Won Pinned Challenge, without the tape (#181)", () => {
     expect(challengeRowLook(challenge({ pinned: true, status: "won", accumulatedSeconds: 30 }))).toEqual({
       state: "won",
       timer: "complete",
-      pinGlyph: true,
       tape: false,
-      words: ["Pinned", "Won"],
+      pills: ["pinned", "won"],
     });
   });
 });

@@ -1,7 +1,8 @@
 import type { ChallengeStatus } from "../constants";
 import type { TimerStatus } from "./timer";
+import type { StateWinnie, WinnieState } from "./winnie-state";
 import { elapsedSeconds, hasStarted, isRunning } from "./timer";
-import { isWinnieComplete } from "./winnie-completion";
+import { winnieState } from "./winnie-state";
 
 /** The six Fatigue stages in order, from a fresh Challenge Timer to one past 4 hours. */
 export const FATIGUE_STAGES = [
@@ -76,31 +77,9 @@ export function faceMood(challenge: MoodChallenge, winnie: { state: WinnieState;
     : "ready";
 }
 
-/** The Winnie state: Not started, Running, Paused or Complete (`GLOSSARY.md`). */
-export type WinnieState = "not-started" | "running" | "paused" | "complete";
-
 /** What Winniebert's Mood reads of a Winnie: its Total Timer and its Challenges. */
-export interface MoodWinnie {
-  totalAccumulatedSeconds: number;
-  totalRunningSince: string | Date | null;
+export interface MoodWinnie extends StateWinnie {
   challenges: MoodChallenge[];
-}
-
-/**
- * Where a Winnie stands, read off its Total Timer, with Complete beating the other three.
- * @param winnie The Winnie: its Total Timer and its Challenges.
- * @returns `complete` when every Challenge is Won; else `running` while the Total Timer runs, `paused` once it has
- * run, `not-started` before.
- */
-export function winnieState(winnie: MoodWinnie): WinnieState {
-  if (isWinnieComplete(winnie.challenges))
-    return "complete";
-  const total: TimerStatus = { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince };
-  if (isRunning(total))
-    return "running";
-  return hasStarted(total)
-    ? "paused"
-    : "not-started";
 }
 
 /** The expression Winniebert shows for a Winnie. Cheer is not one: it is asked for from outside, after a Won. */

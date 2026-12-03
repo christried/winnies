@@ -3,7 +3,7 @@
 // its stand-in for a story, which has no store. A row draws it in its `editor` slot (`RowListeners.editor`).
 
 import type { VNode } from "vue";
-import type { EditChallengeBody } from "../../app/utils/edit-challenge-form";
+import type { EditChallengeBody, EditFocus } from "../../app/utils/edit-challenge-form";
 import type { FaceMood } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
 import { expect, waitFor } from "storybook/test";
@@ -15,7 +15,7 @@ import { browserPrefersReduced } from "./motion-play";
 /** What a story hears of the card, and how its request answers. */
 export interface EditCardOptions {
   /** The field that takes the focus on opening */
-  focus?: "game" | "target";
+  focus?: EditFocus;
   /** The server's answer to Save; by default the Challenge with what was sent */
   save?: (body: EditChallengeBody) => Promise<FixtureChallenge>;
   /** The server saved the Challenge: its answer */

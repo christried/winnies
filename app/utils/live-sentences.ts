@@ -1,4 +1,4 @@
-import type { WinnieState } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 
 // What the Workspace's one polite live region says about the Winnie (spec #406 § Announcements). The wording is the
 // maintainer's (#412): the Winnie's name is not in it.

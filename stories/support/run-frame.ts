@@ -10,7 +10,7 @@ import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
-import { winnieState } from "../../shared/utils/mood";
+import { winnieState } from "../../shared/utils/winnie-state";
 import { addRowHarness } from "./add-row-harness";
 import { added, SAMPLE_WINNIES } from "./run-fixtures";
 import { challengeList } from "./run-rows";

@@ -226,7 +226,7 @@ export const Choices: Story = {
       expect(moodOf(rowOf(canvasElement, "Elden Ring"))).toBe("ready");
       expect(row.getByRole("button", { name: "Start, Elden Ring" })).toBeEnabled();
       expect(row.queryByRole("button", { name: "Pause, Elden Ring" })).toBeNull();
-      expect(rowOf(canvasElement, "Elden Ring").querySelector("[data-words]")).toHaveTextContent("Pinned");
+      expect(rowOf(canvasElement, "Elden Ring").querySelector("[data-words]")).toHaveTextContent(/^Pinned$/);
     });
 
     stillLoops(canvasElement);

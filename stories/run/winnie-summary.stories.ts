@@ -12,7 +12,8 @@ import { HoldClock, holdStill } from "../support/winniebert-picture";
 // The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
 // inline edit, "created dd.mm.yy", the progress line and the state pill, the Total Timer and Start or Pause Winnie. The
 // summary is the product's `WinnieSummary`; the rename's rule is the product's `renameOutcome`, its request a fixture.
-// The Winnie's menu is today's trigger until #413. The clock is frozen at FAKE_START, so every timer and Mood holds.
+// The Winnie's menu is the product's `WinnieOverflowMenu` (#413). The clock is frozen at FAKE_START, so every timer and
+// Mood holds.
 
 const meta = {
   title: "Run/Winnie summary",
@@ -30,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 
 interface Spied { onToggle: ReturnType<typeof fn> }
 
-/** The sample Winnie before anything ran: its Total Timer and every Challenge untouched. */
+/** The sample Winnie before anything ran: its Total Timer and every Challenge Timer at zero. */
 const NOT_STARTED: FixtureRunWinnie = {
   ...SAMPLE_WINNIE,
   totalAccumulatedSeconds: 0,

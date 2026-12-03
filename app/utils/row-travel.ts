@@ -1,5 +1,7 @@
 import type { ChallengeStatus } from "../../shared/constants";
+import type { Group } from "../../shared/utils/sort-challenge";
 import type { WinniesMotion } from "./motion/types";
+import { groupOf } from "../../shared/utils/sort-challenge";
 
 // A row travels when its Group changes (#420, #181): a Won sinks to the Won Group, an un-win and an unpin take it back
 // among its old neighbours, a pin lifts it to the Pinned Group. The place is the list's own (`sortChallenges`: the
@@ -21,28 +23,12 @@ export interface TravelRow {
   status: ChallengeStatus;
 }
 
-/** The list's three Groups, top to bottom (GLOSSARY: Group). */
-export type RowGroup = "pinned" | "open" | "won";
-
 /** A row whose Group changed. */
 export interface GroupMove {
   id: string;
   game: string;
-  from: RowGroup;
-  to: RowGroup;
-}
-
-/**
- * The Group of a row, as `sortChallenges` sorts it: a Won row is in the Won Group, Pinned or not.
- * @param row the Challenge whose row it is
- * @returns pinned, open or won
- */
-function groupOfRow(row: TravelRow): RowGroup {
-  if (row.status === "won")
-    return "won";
-  return row.pinned
-    ? "pinned"
-    : "open";
+  from: Group;
+  to: Group;
 }
 
 /**
@@ -55,12 +41,12 @@ function groupOfRow(row: TravelRow): RowGroup {
 export function groupMoves(before: readonly TravelRow[], after: readonly TravelRow[]): GroupMove[] {
   const was = new Map(before.map(row => [
     row.id,
-    groupOfRow(row),
+    groupOf(row),
   ]));
   const moves: GroupMove[] = [];
   for (const row of after) {
     const from = was.get(row.id);
-    const to = groupOfRow(row);
+    const to = groupOf(row);
     if (from && from !== to)
       moves.push({ id: row.id, game: row.game, from, to });
   }
