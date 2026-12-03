@@ -1044,6 +1044,65 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     }
   };
 
+  // ---------- showcase: the Landing's hero (#459) ----------
+  // S03, the reference's `intro()`: 150ms after the page mounts, each letter falls with an 80ms stagger, and 26 sparkles
+  // burst from the wordmark as the last one squashes. The 150ms is in the delays, so the backwards fill holds every
+  // letter out of sight from the first frame.
+  m.wordmarkDrop = (letters, wordmark) => {
+    if (!m.on("resp"))
+      return;
+    const start = 150 + 260;
+    letters.forEach((el, i) => m.play("resp", el, [
+      { transform: "translateY(-200px) scale(.8,1.25)", opacity: 0 },
+      { transform: "translateY(0) scale(1.25,.75)", opacity: 1, offset: 0.55 },
+      { transform: "translateY(-20px) scale(.95,1.06)", offset: 0.76 },
+      { transform: "none", opacity: 1 },
+    ], {
+      duration: tk().D.stamp,
+      delay: start + i * 80,
+      easing: tk().E.out,
+      fill: "backwards",
+    }));
+    const landed = start + Math.max(letters.length - 1, 0) * 80 + tk().D.stamp * 0.55;
+    setTimeout(() => m.burst("cel", wordmark, {
+      n: 26,
+      up: false,
+      spread: 420,
+      size: 20,
+      gravity: 40,
+    }), landed);
+    m.cue("hero.drop", "S03", landed);
+  };
+  // S04, the reference's `heroMove()`: there a stylesheet transition over --dur-land eased it, here a recipe of the same
+  // timing (CODING_STANDARDS § Motion). Each move starts where the chip is, mid-glide included, and replaces the one
+  // before. Toward the pointer, as 04-motion-and-sound.md and the ticket say; the prototype's code moved away from it
+  // (docs/design-deviations.md).
+  const parallaxes = new WeakMap<HTMLElement, Animation>();
+  m.heroParallax = (el, x, y, depth) => {
+    if (!el)
+      return null;
+    const from = env.computedStyle(el).getPropertyValue("transform") || "none";
+    parallaxes.get(el)?.cancel();
+    parallaxes.delete(el);
+    const a = m.play("amb", el, [
+      { transform: from },
+      { transform: `translate(${(x * depth * 36).toFixed(1)}px,${(y * depth * 36).toFixed(1)}px)` },
+    ], { duration: tk().D.land, easing: tk().E.out, fill: "forwards" });
+    if (a)
+      parallaxes.set(el, a);
+    return a;
+  };
+  // S05, the reference's `nudge()`: its keyframes and 900ms, not the table's 600ms (docs/design-deviations.md), on the
+  // in-out token where the prototype wrote the keyword.
+  m.signInNudge = el => m.play("amb", el, [
+    { transform: "none" },
+    { transform: "rotate(-4deg) scale(1.05)", offset: 0.15 },
+    { transform: "rotate(4deg) scale(1.05)", offset: 0.3 },
+    { transform: "rotate(-3deg) scale(1.03)", offset: 0.45 },
+    { transform: "rotate(2deg)", offset: 0.6 },
+    { transform: "none" },
+  ], { duration: 900, easing: tk().E["in-out"] });
+
   // ---------- celebratory ----------
   m.won = (mid, face, ov) => {
     m.jelly("cel", mid, ov ? 0.8 : 1);
