@@ -7,6 +7,8 @@ import { expect, test, visit } from "./fixtures";
 // default `page` is a signed-out browser context, which is the Viewer.
 // Changed on purpose by #433 (#173): the poll runs every 5 s instead of 10 s, and it goes on while the Winnie is
 // Complete, so an un-win reaches the Viewer.
+// Changed on purpose by #435 (spec #432, frame 17b): the page is rebuilt in the Broadcast Dialect. The summary has the
+// state pill and the heading the count of Challenges; every row has a Face with its Mood, and no row has a control.
 
 const NAME = "Viewer test Winnie";
 // One Challenge with a counter, one with a Win Condition and no counter, one with neither.
@@ -53,8 +55,55 @@ test("a Share Link opened signed out shows the same Winnie as the Owner's", asyn
       await expect(row).not.toContainText("/");
   }
 
+  await expect(page.getByText("3 Challenges", { exact: true })).toBeVisible();
+  // Every row has its Face, and none has a control: the page's one button is the theme's.
+  await expect(rows.locator("[data-face]")).toHaveCount(ownersView.challenges.length);
+  await expect(page.getByRole("list", { name: "Challenges" }).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Challenges" }).getByRole("switch")).toHaveCount(0);
+
   // The Viewer is signed out: no Workspace controls.
   await expect(page.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
+});
+
+test("each row's Face shows its Mood: never started, paused, running and Won", async ({ page, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Never started" },
+      { game: "Paused" },
+      { game: "Running" },
+      { game: "Won" },
+    ],
+  });
+  const [, paused, running, won] = winnie.challengeIds as [string, string, string, string];
+  const timer = (id: string, action: "start" | "stop") => ownerRequest(ownerPage.request, "POST", `/api/challenges/${id}/timer`, { action });
+  await timer(paused, "start");
+  // More than a second, so the paused Challenge Timer has run and the Face is Snooze, not Ready.
+  await page.waitForTimeout(1_100);
+  await timer(paused, "stop");
+  await timer(running, "start");
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${won}`, { status: "won" });
+
+  await visit(page, `/shared/${winnie.shareSlug}`);
+
+  // The Workspace's order: the open Challenges by position, then the Won one.
+  const rows = page.getByRole("listitem");
+  await expect(rows).toHaveCount(4);
+  const expected = [
+    ["Never started", "ready"],
+    ["Paused", "snooze"],
+    ["Running", "fired-up"],
+    ["Won", "too-easy"],
+  ] as const;
+  for (const [index, [game, mood]] of expected.entries()) {
+    const row = rows.nth(index);
+    await expect(row.locator("[data-name]")).toHaveText(game);
+    await expect(row.locator("[data-face]")).toHaveAttribute("data-mood", mood);
+  }
+  // The running and the Won row say so in a word, not by colour alone.
+  await expect(rows.nth(2).locator("[data-words]")).toHaveText("Running");
+  await expect(rows.nth(3).locator("[data-words]")).toHaveText("Won");
+  await expect(rows.nth(1).locator("[data-words]")).toHaveText("");
 });
 
 test("the Shared View shows a change the Owner makes within the polling cadence, without a reload", async ({ page, ownerPage }) => {

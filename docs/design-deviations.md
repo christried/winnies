@@ -109,3 +109,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
 
 **What the handoff needs to take it in.** R10 in `04-motion-and-sound.md` and the long content of `03-components.md` `challenge-row` saying that on touch the edit card, not the tooltip, shows the whole text. Then this entry goes.
+
+## 2026-12-03 · #435 · The Shared View's rows wrap to two lines and have no Idle word
+
+**What changed.** On the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Win Condition each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
+
+**Why.** Spec #432 decided the wrapping: a Viewer has no edit card and the Broadcast Dialect no tooltip, so two lines are where nearly all of a long text is read. "Idle" is not a glossary word (it blurs Not started and Paused, `GLOSSARY.md`), and the Workspace's row (`challengeRowLook`) has no word for an open Challenge either.
+
+**What the handoff needs to take it in.** `03-components.md` `challenge-row`, variant broadcast, and SharedView.dc.html's rows with the game and the Win Condition on up to two lines each, then the ellipsis, and with no word for an open row. Then this entry goes.
