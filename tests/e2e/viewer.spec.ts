@@ -138,14 +138,14 @@ test("an un-win of a Complete Winnie reaches the Shared View without a reload", 
   let navigations = 0;
   page.on("framenavigated", () => navigations++);
   await expect(page.getByText(/^3 \/ 3 won/)).toBeVisible();
-  await expect(page.getByText("Win-challenge complete")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Winnie Complete" })).toBeVisible();
   // One poll has seen the Winnie Complete before the un-win, so the change below can only come from a poll after it.
   await page.waitForResponse(response => response.url().endsWith(`/api/share/${winnie.shareSlug}`) && response.ok(), { timeout: POLL_WAIT_MS });
 
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "todo" });
 
   await expect(page.getByText(/^2 \/ 3 won/)).toBeVisible({ timeout: POLL_WAIT_MS });
-  await expect(page.getByText("Win-challenge complete")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Winnie Complete" })).toHaveCount(0);
   expect(navigations).toBe(0);
 });
 

@@ -6,7 +6,7 @@ import SharedView from "../../app/components/shared/shared-view.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
-import { SHARED_SAMPLE } from "../support/shared-fixtures";
+import { SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
@@ -86,6 +86,42 @@ export const Frame17bMidRun: Story = {
       expect(games).toEqual(SHARED_SAMPLE.challenges.map(c => c.game));
       for (const c of SHARED_SAMPLE.challenges)
         expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBeTruthy();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17i (`17i-complete-*.jpg`): the resting Complete, as a load or a reload shows it. C05 itself is played in
+// `Motion/Shared Complete`; the ring it shows fades out, so the picture is the card, the pill, 100% and every Face in
+// Party.
+export const Frame17iComplete: Story = {
+  name: "17i Complete",
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads Complete at 100%, its gold ring hidden", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
+      expect(hero.getByText("Complete", { exact: true })).toBeVisible();
+      expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
+    });
+
+    await step("the Complete card under the summary, naming no Owner", () => {
+      const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+      expect(card.getByText("Complete", { exact: true })).toBeVisible();
+      expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
+      expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("every Face is in Party", async () => {
+      await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+      for (const c of SHARED_COMPLETE.challenges)
+        expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBe("party");
     });
 
     await parkPointer();
