@@ -1,13 +1,45 @@
-import type { PagingEvent, PagingStep } from "./overlay-paging";
+import type { PagingEvent, PagingRow, PagingStep } from "./overlay-paging";
 import { describe, expect, it } from "vitest";
-import { pageFill, pageOf, pagingAfter, pagingStart } from "./overlay-paging";
+import { pageFill, pageOf, pagingAfter, pagingStart, shownRows } from "./overlay-paging";
 
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
 const NOTHING = { kind: "idle" };
 const wait = (ms: number) => ({ kind: "wait", ms });
-const timer = (at: number): PagingEvent => ({ kind: "timer", at });
-const rows = (count: number, at: number): PagingEvent => ({ kind: "rows", count, at });
+
+/**
+ * A Winnie's Challenges "c1", "c2" and so on in their stored order, the named ones Won.
+ * @param count how many Challenges
+ * @param won the ids of the Won ones
+ * @returns the Challenges, unsorted
+ */
+function list(count: number, ...won: string[]): PagingRow[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `c${i + 1}`,
+    status: won.includes(`c${i + 1}`)
+      ? "won" as const
+      : "todo" as const,
+    pinned: false,
+    position: i,
+  }));
+}
+const timer = (at: number, challenges: PagingRow[] = []): PagingEvent => ({ kind: "timer", rows: challenges, at });
+function rows(count: number, at: number): PagingEvent {
+  return {
+    kind: "rows",
+    rows: list(count),
+    at,
+  };
+}
+function wons(ids: string[], challenges: PagingRow[], at: number): PagingEvent {
+  return {
+    kind: "wons",
+    ids,
+    rows: challenges,
+    at,
+  };
+}
+const ids = (challenges: PagingRow[]) => challenges.map(c => c.id);
 
 /**
  * The step after a row of events.
@@ -151,5 +183,282 @@ describe("a changed page count", () => {
     const step = pagingAfter(before.state, rows(8, AT + 12_000));
     expect(step.state).toBe(before.state);
     expect(step.action).toEqual(wait(8000));
+  });
+});
+
+describe("a Won on the page on show", () => {
+  const five = list(5, "c2");
+  /**
+   * Five Challenges on one page, the second Won by a poll at AT + 3 s.
+   * @returns the step after the poll
+   */
+  const won = () => from(pagingStart(5, AT), wons(["c2"], five, AT + 3000));
+
+  it("shows the stamp at once, with no flip, for 2.7 s: its landing and the 2.2 s it is held", () => {
+    const step = won();
+    expect(step.state).toMatchObject({
+      page: 0,
+      turn: 0,
+      stamp: { id: "c2", phase: "show" },
+      queue: [],
+    });
+    expect(step.action).toEqual(wait(2700));
+  });
+
+  it("keeps the Won row in its slot, as a Won row, while the stamp shows", () => {
+    const shown = shownRows(five, won().state);
+    expect(ids(shown)).toEqual(["c1", "c2", "c3", "c4", "c5"]);
+    expect(shown[1]!.status).toBe("won");
+  });
+
+  it("lets the stamp leave after the 2.7 s, the row still in its slot", () => {
+    const step = from(won(), timer(AT + 5700, five));
+    expect(step.state.stamp).toMatchObject({ id: "c2", phase: "leave" });
+    expect(step.action).toEqual(wait(240));
+    expect(ids(shownRows(five, step.state))).toEqual(["c1", "c2", "c3", "c4", "c5"]);
+  });
+
+  it("lets the row go down to the Won Group once the stamp has left", () => {
+    const step = from(won(), timer(AT + 5700, five), timer(AT + 5940, five));
+    expect(step.state).toMatchObject({ stamp: null, queue: [] });
+    expect(step.action).toEqual(NOTHING);
+    expect(ids(shownRows(five, step.state))).toEqual(["c1", "c3", "c4", "c5", "c2"]);
+  });
+
+  it("waits out the rest when a timer fires early", () => {
+    const step = from(won(), timer(AT + 4000, five));
+    expect(step.state.stamp).toMatchObject({ id: "c2", phase: "show" });
+    expect(step.action).toEqual(wait(1700));
+  });
+});
+
+describe("the pause", () => {
+  const eight = list(8, "c2");
+  /**
+   * Eight Challenges on two pages, the second Won 4 s into page 1.
+   * @returns the step after the poll
+   */
+  const won = () => from(pagingStart(8, AT), wons(["c2"], eight, AT + 4000));
+
+  it("holds the rotation while the stamp shows: page 1 is not flipped when its 10 s are over", () => {
+    const step = from(won(), timer(AT + 6700, eight), timer(AT + 6940, eight));
+    // 4 s + 2.7 s + 0.24 s is short of 10 s; a stamp that began at 9 s shows the same.
+    const late = from(pagingStart(8, AT), wons(["c2"], eight, AT + 9000), timer(AT + 10_000, eight));
+    expect(late.state).toMatchObject({
+      page: 0,
+      turn: 0,
+      stamp: { phase: "show" },
+    });
+    expect(late.action).toEqual(wait(1700));
+    expect(step.state).toMatchObject({ page: 0, turn: 0, stamp: null });
+  });
+
+  it("freezes the dot's fill where it stood", () => {
+    const { state } = won();
+    expect(pageFill(state, AT + 4000)).toEqual({ from: 0.4, ms: 0 });
+    expect(pageFill(state, AT + 6000)).toEqual({ from: 0.4, ms: 0 });
+  });
+
+  it("stays on the page afterwards and starts the 10 s from zero", () => {
+    const step = from(won(), timer(AT + 6700, eight), timer(AT + 6940, eight));
+    expect(step.state).toMatchObject({ page: 0, since: AT + 6940, turn: 0 });
+    expect(step.action).toEqual(wait(10_000));
+    expect(pageFill(step.state, AT + 6940)).toEqual({ from: 0, ms: 10_000 });
+    expect(from(step, timer(AT + 16_940, eight)).state).toMatchObject({ page: 1, turn: 1 });
+  });
+});
+
+describe("a Won on another page", () => {
+  const eight = list(8, "c7");
+  /**
+   * Eight Challenges on two pages, the seventh Won while page 1 shows.
+   * @returns the step after the poll
+   */
+  const won = () => from(pagingStart(8, AT), wons(["c7"], eight, AT + 4000));
+
+  it("flips the card to the Won row's page first, the row not yet Won on it", () => {
+    const step = won();
+    expect(step.state).toMatchObject({
+      page: 1,
+      turn: 1,
+      stamp: { id: "c7", phase: "flip" },
+    });
+    expect(step.action).toEqual(wait(1320));
+    const shown = shownRows(eight, step.state);
+    expect(ids(pageOf(shown, 1))).toEqual(["c6", "c7", "c8"]);
+    expect(shown[6]!.status).toBe("todo");
+    // The new page's dot waits empty.
+    expect(pageFill(step.state, AT + 5000)).toEqual({ from: 0, ms: 0 });
+  });
+
+  it("shows the stamp once the flip has landed", () => {
+    const step = from(won(), timer(AT + 5320, eight));
+    expect(step.state).toMatchObject({
+      page: 1,
+      turn: 1,
+      stamp: { id: "c7", phase: "show" },
+    });
+    expect(step.action).toEqual(wait(2700));
+    expect(shownRows(eight, step.state)[6]!.status).toBe("won");
+  });
+
+  it("stays on that page afterwards, with its 10 s from zero", () => {
+    const step = from(won(), timer(AT + 5320, eight), timer(AT + 8020, eight), timer(AT + 8260, eight));
+    expect(step.state).toMatchObject({
+      page: 1,
+      turn: 1,
+      since: AT + 8260,
+      stamp: null,
+    });
+    expect(step.action).toEqual(wait(10_000));
+  });
+
+  it("finds a Won row's page by the slot it holds, not by the Won Group it will go to", () => {
+    // c2 is Won on page 1 of 2: its place in the Won Group is on page 2, its slot on page 1.
+    const two = list(8, "c2");
+    const step = from(pagingStart(8, AT), wons(["c2"], two, AT + 1000));
+    expect(step.state).toMatchObject({
+      page: 0,
+      turn: 0,
+      stamp: { phase: "show" },
+    });
+  });
+});
+
+describe("the queue", () => {
+  const eight = list(8, "c2", "c7");
+  /**
+   * Eight Challenges on two pages, the second and the seventh Won by one poll.
+   * @returns the step after the poll
+   */
+  const both = () => from(pagingStart(8, AT), wons(["c2", "c7"], eight, AT + 1000));
+
+  it("plays the first of two Wons of one poll and keeps the second waiting, its row still open", () => {
+    const step = both();
+    expect(step.state).toMatchObject({
+      page: 0,
+      stamp: { id: "c2", phase: "show" },
+      queue: ["c7"],
+    });
+    const shown = shownRows(eight, step.state);
+    expect(ids(shown)).toEqual([
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+    ]);
+    expect(shown.map(c => c.status)).toEqual([
+      "todo",
+      "won",
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+      "todo",
+    ]);
+  });
+
+  it("gives the first row the time of its travel, then plays the second in Workspace order, with its own flip", () => {
+    const left = from(both(), timer(AT + 3700, eight), timer(AT + 3940, eight));
+    expect(left.state).toMatchObject({
+      page: 0,
+      stamp: { id: "c7", phase: "settle" },
+      queue: [],
+    });
+    expect(left.action).toEqual(wait(1330));
+    // c2 has gone down behind the open rows; c7 holds its slot, now the sixth.
+    expect(ids(shownRows(eight, left.state))).toEqual([
+      "c1",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+      "c2",
+    ]);
+
+    const flip = from(left, timer(AT + 5270, eight));
+    expect(flip.state).toMatchObject({
+      page: 1,
+      turn: 1,
+      stamp: { id: "c7", phase: "flip" },
+    });
+    const shows = from(flip, timer(AT + 6590, eight));
+    expect(shows.state.stamp).toMatchObject({ id: "c7", phase: "show" });
+    const done = from(shows, timer(AT + 9290, eight), timer(AT + 9530, eight));
+    expect(done.state).toMatchObject({
+      page: 1,
+      stamp: null,
+      queue: [],
+      since: AT + 9530,
+    });
+    expect(ids(shownRows(eight, done.state))).toEqual([
+      "c1",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c8",
+      "c2",
+      "c7",
+    ]);
+  });
+
+  it("queues a Won that arrives during a stamp behind it", () => {
+    const one = from(pagingStart(8, AT), wons(["c2"], list(8, "c2"), AT + 1000));
+    const step = from(one, wons(["c7"], eight, AT + 2000));
+    expect(step.state).toMatchObject({
+      stamp: { id: "c2", phase: "show" },
+      queue: ["c7"],
+    });
+    expect(step.action).toEqual(wait(1700));
+  });
+
+  it("does not queue a Won twice", () => {
+    const step = from(both(), wons(["c2", "c7"], eight, AT + 2000));
+    expect(step.state).toMatchObject({
+      stamp: { id: "c2" },
+      queue: ["c7"],
+    });
+  });
+
+  it("drops a waiting Won that was taken back or deleted before its turn", () => {
+    const back = list(8, "c2");
+    const step = from(both(), timer(AT + 3700, back), timer(AT + 3940, back));
+    expect(step.state).toMatchObject({ stamp: null, queue: [], page: 0 });
+    expect(step.action).toEqual(wait(10_000));
+  });
+
+  it("keeps the page count current while it queues", () => {
+    const step = from(pagingStart(5, AT), wons(["c2"], list(6, "c2"), AT + 1000));
+    expect(step.state).toMatchObject({
+      pages: 2,
+      stamp: { id: "c2", phase: "show" },
+    });
+  });
+});
+
+describe("no stamp", () => {
+  it("has none on a card that has just loaded, whatever is Won already", () => {
+    expect(pagingStart(8, AT).state).toMatchObject({ stamp: null, queue: [] });
+  });
+
+  it("changes nothing for a poll with no Won in it", () => {
+    const before = pagingStart(8, AT);
+    const step = pagingAfter(before.state, wons([], list(8), AT + 4000));
+    expect(step.state).toBe(before.state);
+    expect(step.action).toEqual(wait(6000));
+  });
+
+  it("shows an un-won row back among the open ones, with no hold", () => {
+    const { state } = pagingStart(5, AT);
+    expect(ids(shownRows(list(5, "c1"), state))).toEqual(["c2", "c3", "c4", "c5", "c1"]);
+    expect(ids(shownRows(list(5), state))).toEqual(["c1", "c2", "c3", "c4", "c5"]);
   });
 });

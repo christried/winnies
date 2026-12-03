@@ -133,3 +133,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The thresholds, the minute format, the neutral disc and the spinner are #173's and spec #432's. A screen reader never hears the seconds or the stale state, and Reconnecting and Back live are announced by the banner (#173, #441). `UiIcon` has no 26px size.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
+
+## 2026-12-03 · #449 · The WON! stamp's second line, its silence and its queue
+
+**What changed.** The Overlay's WON! stamp (`app/components/overlay/overlay-won-stamp.vue`) reads "WON · {game}" under "WON!", where OverlayFrame.dc.html and frame 18d draw the game alone. It is no live region: the prototype's is a `status`. Its time is one for every motion setting (`app/utils/overlay-paging.ts`): 2.7 s, then the exit, where the prototype holds it 2.2 s under reduced motion. Several Wons play one after another, which the prototype has no case for: a Won that waits for its stamp keeps its open row and is not yet counted in the pill, and between two stamps the card waits 1.33 s for the first row's travel to the Won Group. Before a stamp on another page the card waits 1.32 s for the flip, also under reduced motion, where the prototype waits for the flip's own animations. This is a component change, not a token block.
+
+**Why.** `06-copy.md` (`ov.won`), B05's reduced end state and #449 word the line "WON · {game}". The Overlay announces nothing (spec #432). The queue is #174's, and its timings sit in the paging's pure state function, which knows no motion setting and no animation (spec #432, "Overlay").
+
+**What the handoff needs to take it in.** Frame 18d and OverlayFrame.dc.html's stamp with "WON · {game}" and no `status`; `03-components.md` `won-stamp` and B05 in `04-motion-and-sound.md` with the queue: a waiting Won's row open and uncounted, one stamp time for every motion setting, and the waits for the flip and for the row's travel. Then this entry goes.
