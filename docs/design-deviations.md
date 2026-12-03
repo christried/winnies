@@ -197,3 +197,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** At 390px the desktop layout scrolls sideways, the banner covers Copy link and the theme control, and the freshness line's sentence and a long name's words are cut (#326, #446). The sizes are the nearest the page already uses; nothing new was drawn.
 
 **What the handoff needs to take it in.** A 390px frame of the Shared View (17b with its Reconnecting banner, 17h, 17i and 17j) with this layout, or another one the code then follows. Then this entry goes.
+
+## 2026-12-03 · #432 · Loading while the first snapshot cannot be fetched
+
+**What changed.** A first load that fails with anything but a 404 leaves the Shared View and the Overlay without a snapshot while the poll retries (`app/utils/shared-poll.ts`). The Shared View shows frame 17a's Loading (`app/components/shared/shared-loading.vue`), and once the poll is Reconnecting the banner of frame 17e over it without "Last update {m:ss} ago" (`reconnectBanner`), and the freshness line with "Reconnecting…" over 17a's "Fetching the latest." (`freshnessLoading`); the skeleton is not desaturated. The Overlay shows frame 18a's skeleton, and once the poll is Reconnecting the offline chip in the skeleton's header, before the pill's block (`app/components/overlay/overlay-card.vue`). The first good answer shows the Winnie at once, on the Shared View under the Back live banner. No frame draws either state. This is a component change, not a token block.
+
+**Why.** Spec #432 makes every failure that is not a 404 the poll's to retry, keeps Gone for a deleted or unknown Share Link, and lets neither surface show an error page (stories 54 and 108). Without a snapshot there is no last update to name and no content to mute, so the Reconnecting signs keep only what still holds. Every word is one a frame already has.
+
+**What the handoff needs to take it in.** A frame of the Shared View's Loading under the Reconnecting banner, and one of the Overlay's skeleton with the chip, or other ones the code then follows. Then this entry goes.
