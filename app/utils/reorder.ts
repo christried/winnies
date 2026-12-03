@@ -1,3 +1,5 @@
+import type { Group } from "../../shared/utils/sort-challenge";
+
 // Reordering inside a Group (#421, #181): the arithmetic of the drag, without the DOM. `useReorder` measures the rows
 // and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so.
 
@@ -10,8 +12,8 @@ export interface ReorderRow {
   top: number;
   /** Its height in px */
   height: number;
-  /** Its Group (`groupOf`): a row is only ever placed among the rows of its own */
-  group: number;
+  /** Its Group (`groupOf`): a row is only ever placed among the rows of its own; null for a row the list has no Group for */
+  group: Group | null;
 }
 
 /** The first and the last index of a Group in the list. */
@@ -129,11 +131,11 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
 // THE KEYBOARD (#422): the grip picks a row up, the arrows step it through its Group, and every step is announced in the
 // prototype's words (WorkspaceP6.dc.html). Positions are counted inside the Group, from 1.
 
-/** The Groups' names, by `groupOf`'s number. */
-export const GROUP_NAMES = ["Pinned", "Open", "Won"] as const;
+/** The Groups' names, as the live region says them. */
+export const GROUP_NAMES = { pinned: "Pinned", open: "Open", won: "Won" } as const satisfies Record<Group, string>;
 
 /** A Group's name. */
-export type GroupName = typeof GROUP_NAMES[number];
+export type GroupName = typeof GROUP_NAMES[Group];
 
 /** The grip's description: how the keyboard reorders. */
 export const KEYBOARD_REORDER = "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.";
@@ -159,12 +161,12 @@ export interface GroupPlace {
  * @param index the row
  * @returns its position, the Group's size and the Group's name
  */
-export function groupPlace(groups: readonly number[], index: number): GroupPlace {
+export function groupPlace(groups: readonly Group[], index: number): GroupPlace {
   const { first, last } = groupRange(groups.map(group => ({ group })), index);
   return {
     position: index - first + 1,
     count: last - first + 1,
-    group: GROUP_NAMES[groups[index] ?? 1] ?? "Open",
+    group: GROUP_NAMES[groups[index] ?? "open"],
   };
 }
 
@@ -175,7 +177,7 @@ export function groupPlace(groups: readonly number[], index: number): GroupPlace
  * @param direction -1 for up, 1 for down
  * @returns the index it takes, or null at its Group's edge
  */
-export function keyStep(groups: readonly number[], index: number, direction: -1 | 1): number | null {
+export function keyStep(groups: readonly Group[], index: number, direction: -1 | 1): number | null {
   const to = index + direction;
   if (to < 0 || to >= groups.length || groups[to] !== groups[index])
     return null;

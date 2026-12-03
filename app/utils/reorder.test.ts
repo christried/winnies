@@ -1,3 +1,4 @@
+import type { Group } from "../../shared/utils/sort-challenge";
 import type { ReorderRow } from "./reorder";
 import { describe, expect, it } from "vitest";
 import {
@@ -21,16 +22,25 @@ import {
 const PITCH = 90;
 
 /**
- * Rows of the Workspace's height, one per Group number given, from the top of the list.
- * @param groups each row's Group: 0 Pinned, 1 Open, 2 Won
+ * Rows of the Workspace's height, one per Group given, from the top of the list.
+ * @param groups each row's Group
  * @returns the rows as the list measures them
  */
-function rowsOf(groups: number[]): ReorderRow[] {
+function rowsOf(groups: Group[]): ReorderRow[] {
   return groups.map((group, index) => ({ top: index * PITCH, height: 76, group }));
 }
 
 // One Pinned, four Open, three Won: the handoff's sample Winnie.
-const SAMPLE = rowsOf([0, 1, 1, 1, 1, 2, 2, 2]);
+const SAMPLE = rowsOf([
+  "pinned",
+  "open",
+  "open",
+  "open",
+  "open",
+  "won",
+  "won",
+  "won",
+]);
 
 describe("groupRange", () => {
   it("is the first and the last row of the row's Group", () => {
@@ -79,9 +89,9 @@ describe("dragSlot", () => {
   it("measures rows of different heights by the space between them", () => {
     // A phone's wrapped rows: 120px, 160px and 120px high, 14px apart.
     const rows: ReorderRow[] = [
-      { top: 0, height: 120, group: 1 },
-      { top: 134, height: 160, group: 1 },
-      { top: 308, height: 120, group: 1 },
+      { top: 0, height: 120, group: "open" },
+      { top: 134, height: 160, group: "open" },
+      { top: 308, height: 120, group: "open" },
     ];
     // The first row's middle is at 60; the space between the first two rows is centred on 127.
     expect(dragSlot(rows, 0, 66)).toBe(0);
@@ -107,9 +117,9 @@ describe("roomShifts", () => {
 
   it("makes room for the dragged row's own height", () => {
     const rows: ReorderRow[] = [
-      { top: 0, height: 120, group: 1 },
-      { top: 134, height: 160, group: 1 },
-      { top: 308, height: 120, group: 1 },
+      { top: 0, height: 120, group: "open" },
+      { top: 134, height: 160, group: "open" },
+      { top: 308, height: 120, group: "open" },
     ];
     expect(roomShifts(rows, 0, 2)).toEqual([0, -134, -134]);
     expect(roomShifts(rows, 1, 0)).toEqual([174, 0, 0]);
@@ -128,8 +138,8 @@ describe("slotTop", () => {
 
   it("ends where the row it passed on the way down ended, whatever the heights", () => {
     const rows: ReorderRow[] = [
-      { top: 0, height: 120, group: 1 },
-      { top: 134, height: 160, group: 1 },
+      { top: 0, height: 120, group: "open" },
+      { top: 134, height: 160, group: "open" },
     ];
     // The second row moves up to 0 and ends at 160; after the gap the dragged row starts at 174.
     expect(slotTop(rows, 0, 1)).toBe(174);
@@ -151,7 +161,7 @@ describe("moved", () => {
 });
 
 // The keyboard (#422): positions are counted inside the row's Group, and a step never leaves it.
-const GROUPS = SAMPLE.map(row => row.group);
+const GROUPS = SAMPLE.map(row => row.group!);
 
 describe("groupPlace", () => {
   it("is the row's position and its Group's size, counted inside the Group", () => {

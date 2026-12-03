@@ -1,4 +1,5 @@
 import type { Ref } from "vue";
+import type { Group } from "#shared/utils/sort-challenge";
 import type { GroupPlace, ReorderRow } from "~/utils/reorder";
 import { nextTick, onScopeDispose, ref } from "vue";
 import {
@@ -34,7 +35,7 @@ export interface ReorderOptions {
   /** Every row with its key, in the list's order. Read again after `commit`, because the list has moved. */
   rows: () => [string, HTMLElement][];
   /** The Group of every row, in the list's order (`groupOf`). */
-  groups: () => number[];
+  groups: () => Group[];
   /** The dashed slot's element, which glides from one slot to the next. */
   slotEl?: () => HTMLElement | null;
   /** Puts the rows in the given order and resolves once the DOM shows it (`await nextTick()`). */
@@ -319,7 +320,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     const groups = o.groups();
     const measured = els.map(([, row], index) => {
       const rect = row.getBoundingClientRect();
-      return { top: rect.top, height: rect.height, group: groups[index] ?? -1 };
+      return { top: rect.top, height: rect.height, group: groups[index] ?? null };
     });
     const listTop = list.getBoundingClientRect().top;
     const mid = midOf(el);
