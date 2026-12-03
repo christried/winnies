@@ -59,3 +59,27 @@ describe("the line on return to a hidden tab", () => {
       .toMatchObject({ tone: "ageing", text: "Updated 12s ago" });
   });
 });
+
+// While Back live's banner shows (#441, B03; SharedView.dc.html's `back` state) the line reads Back live in Matcha, and
+// says it is catching up only when something changed while the page was away.
+describe("the line at Back live", () => {
+  it("reads Back live and catches the Viewer up when something changed meanwhile", () => {
+    expect(freshnessAfter(undefined, {
+      ageMs: 0,
+      connection: "live",
+      catchingUp: false,
+      backLive: { missed: true },
+    }))
+      .toEqual({ tone: "fresh", text: "Back live", detail: "Catching you up on what you missed." });
+  });
+
+  it("reads Back live without the catch-up when nothing changed meanwhile", () => {
+    expect(freshnessAfter(undefined, {
+      ageMs: 0,
+      connection: "live",
+      catchingUp: false,
+      backLive: { missed: false },
+    }))
+      .toEqual({ tone: "fresh", text: "Back live", detail: "This page refreshes itself. No need to reload." });
+  });
+});

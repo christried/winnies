@@ -4,12 +4,12 @@ import { expect, waitFor, within } from "storybook/test";
 import { ref } from "vue";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { finish, parkPointer } from "../support/component-checks";
-import { runningLoops, withMotion } from "../support/motion-play";
+import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { EMPTY_OVERLAY_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { holdStill } from "../support/winniebert-picture";
 
-// The Overlay's corner card (#447): frames 18a, 18b, 18c (#448) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
+// The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
 // Challenges, which has no frame (docs/design-deviations.md). Light and Broadcast whatever the toolbar says: shot in
 // broadcast-light only (`.storybook/visual-variants.ts`).
@@ -283,6 +283,160 @@ export const PageFlip: Story = {
       };
       await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Hollow Knight", "Hades", "Tetris Effect"]));
     });
+    await picture(canvasElement);
+  },
+};
+
+export const Frame18dJustWon: Story = {
+  name: "18d A Challenge just Won",
+  // The prototype's `won`: Elden Ring Won on page 1, its stamp held, the dot's fill frozen where the rotation paused.
+  render: overlayFrame(JUST_WON_WINNIE, "busy", () => ({
+    page: 0,
+    turn: 0,
+    fill: { from: 0.4, ms: 0 },
+    stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+  })),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    const stamp = canvasElement.querySelector<HTMLElement>("[data-won-stamp]")!;
+    // B05 has landed, or under reduced motion its calm fade.
+    await Promise.all(stamp.getAnimations().map(a => a.finished));
+    expect(within(stamp).getByText("WON!")).toBeVisible();
+    expect(within(stamp).getByText("WON · Elden Ring")).toBeVisible();
+    // Over the card, in its middle, turned 8° to the left, and no live region: the Overlay announces nothing.
+    const cardBox = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
+    const stampBox = stamp.getBoundingClientRect();
+    expect((stampBox.left + stampBox.right) / 2).toBeCloseTo((cardBox.left + cardBox.right) / 2, 0);
+    expect((stampBox.top + stampBox.bottom) / 2).toBeCloseTo((cardBox.top + cardBox.bottom) / 2, 0);
+    const turn = new DOMMatrix(getComputedStyle(stamp).transform);
+    expect(Math.atan2(turn.b, turn.a) * 180 / Math.PI).toBeCloseTo(-8, 3);
+    expect(canvas.queryByRole("status")).toBeNull();
+
+    // The pill counts the Won, the Total has stopped, and the row is Won in the slot it had while it ran.
+    expect(canvas.getByText("4 / 8 won")).toBeVisible();
+    expect(canvas.getByRole("timer", { name: "Total Timer" })).toHaveAttribute("data-state", "paused");
+    expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
+    expect(canvas.getAllByRole("listitem")[0]).toHaveAttribute("data-state", "won");
+    await picture(canvasElement);
+  },
+};
+
+/** Elden Ring waits for its stamp, its row still open. */
+const WAITING: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: null,
+  queue: [JUST_WON_ID],
+};
+
+/** The stamp story's pages and stamp, which its play moves on. */
+const stampPaging = ref<OverlayFramePaging>(WAITING);
+
+/**
+ * Moves the stamp story on to a phase of Elden Ring's stamp, or past it.
+ * @param phase the stamp's phase, or null once it has left
+ */
+function stampPhase(phase: "show" | "leave" | null) {
+  stampPaging.value = {
+    page: 0,
+    turn: 0,
+    fill: null,
+    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
+  };
+}
+
+const rowOf = (canvasElement: HTMLElement, id: string) => canvasElement.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+const stampOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-won-stamp]");
+
+export const WonStamp: Story = {
+  name: "Won stamp",
+  render: () => {
+    stampPaging.value = WAITING;
+    return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => stampPaging.value)();
+  },
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    const card = await restingCard(canvasElement);
+    const AFTER = [
+      "Super Mario 64",
+      "Cuphead",
+      "Elden Ring",
+      "Hollow Knight",
+      "Hades",
+    ];
+    const BEFORE = [
+      "Elden Ring",
+      "Super Mario 64",
+      "Cuphead",
+      "Hollow Knight",
+      "Hades",
+    ];
+
+    await step("a Won that waits for its stamp is still open and not counted", async () => {
+      expect(gamesOnShow(canvasElement)).toEqual(BEFORE);
+      expect(rowOf(canvasElement, JUST_WON_ID)).toHaveAttribute("data-state", "open");
+      expect(canvas.getByText("2 / 5 won")).toBeVisible();
+      expect(stampOf(canvasElement)).toBeNull();
+    });
+
+    await step("the stamp lands: the card hops, the row jellies with its fountain, the pill rolls", () => withMotion("full", async () => {
+      const before = particleCount();
+      stampPhase("show");
+      await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
+      const stamp = stampOf(canvasElement)!;
+      expect(stamp).toHaveTextContent("WON · Elden Ring");
+      const row = rowOf(canvasElement, JUST_WON_ID);
+      // The row is Won, in the slot it had.
+      expect(row).toHaveAttribute("data-state", "won");
+      expect(gamesOnShow(canvasElement)).toEqual(BEFORE);
+      const pill = canvas.getByText("3 / 5 won");
+      // B05: the stamp comes down from 2.4 times its size over --dur-stamp.
+      const [landing] = stamp.getAnimations();
+      expect(landing?.effect?.getComputedTiming().duration).toBe(900);
+      expect(card.getAnimations().length).toBeGreaterThan(0);
+      expect(row.getAnimations().length).toBeGreaterThan(0);
+      expect(pill.getAnimations().length).toBeGreaterThan(0);
+      expect(particleCount()).toBeGreaterThan(before);
+
+      stampPhase("leave");
+      await waitFor(() => expect(stamp.getAnimations().some(a => a.effect?.getComputedTiming().duration === 240)).toBe(true));
+      // The row holds its slot until the stamp has left.
+      expect(gamesOnShow(canvasElement)).toEqual(BEFORE);
+
+      stampPhase(null);
+      await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
+      // Then it travels down to the Won Group (R17).
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
+      expect(rowOf(canvasElement, JUST_WON_ID).getAnimations().length).toBeGreaterThan(0);
+      await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
+    }));
+
+    await step("under reduced motion the stamp fades in: no hop, no jelly, no particles, and the row changes place", () => withMotion("reduce", async () => {
+      stampPaging.value = WAITING;
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(BEFORE));
+      const before = particleCount();
+      stampPhase("show");
+      await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
+      const stamp = stampOf(canvasElement)!;
+      const fades = stamp.getAnimations();
+      expect(fades).toHaveLength(1);
+      expect(fades[0]!.effect?.getComputedTiming().duration).toBe(240);
+      expect((fades[0]!.effect as KeyframeEffect).getKeyframes().map(k => k.opacity)).toEqual(["0", "1"]);
+      expect(card.getAnimations()).toHaveLength(0);
+      expect(rowOf(canvasElement, JUST_WON_ID).getAnimations()).toHaveLength(0);
+      expect(particleCount()).toBe(before);
+      expect(canvas.getByText("3 / 5 won")).toBeVisible();
+
+      stampPhase("leave");
+      stampPhase(null);
+      await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
+      expect(rowOf(canvasElement, JUST_WON_ID).getAnimations()).toHaveLength(0);
+    }));
+
+    stampPhase(null);
+    await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
     await picture(canvasElement);
   },
 };

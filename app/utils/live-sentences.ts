@@ -1,4 +1,5 @@
 import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { PollConnection } from "./shared-poll";
 
 // What the Workspace's one polite live region says about the Winnie (spec #406 § Announcements). The wording is the
 // maintainer's (#412): the Winnie's name is not in it.
@@ -39,6 +40,22 @@ export function wonSentence(game: string, won: number, total: number): string | 
   if (won >= total)
     return null;
   return `${game} Won. ${won} / ${total} won.`;
+}
+
+/**
+ * The sentence for a change of the Shared View's connection (#441, #173): its one polite live region says when the
+ * data stopped and when it resumed, never the seconds since the last update.
+ * @param from the poll's connection before
+ * @param to the poll's connection after
+ * @returns "Reconnecting…" when a live page loses its connection, "Back live." when a Reconnecting one answers again,
+ * else null: Gone has a page of its own
+ */
+export function connectionSentence(from: PollConnection, to: PollConnection): string | null {
+  if (from === "live" && to === "reconnecting")
+    return "Reconnecting…";
+  if (from === "reconnecting" && to === "live")
+    return "Back live.";
+  return null;
 }
 
 /** What a new snapshot of a Share Link brings that the Shared View's live region speaks about. */
