@@ -59,6 +59,7 @@ export const MATERIAL_ICON_NAMES = [
   "schedule",
   "sensors",
   "share",
+  "star",
   "timer",
   "visibility",
 ] as const;

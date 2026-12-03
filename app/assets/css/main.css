@@ -195,3 +195,17 @@
     animation-name: winnies-pose-card-enter;
   }
 }
+/* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459): each letter waits up out of sight where motion
+   is allowed, as the drop's first keyframe has it. Under reduced motion there is no pose and no drop. */
+@keyframes winnies-pose-wordmark-drop {
+  from,
+  to {
+    transform: translateY(-200px) scale(0.8, 1.25);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) [data-pose="wordmark-drop"]:not([data-surface-ready] *) [data-wordmark-letter] {
+    animation: winnies-pose-wordmark-drop 3s linear;
+  }
+}

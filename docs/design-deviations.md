@@ -221,3 +221,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456: no Twitch button, so nothing promises a sign-in that does not exist; no copy says "free", "beta" or "soon" (`CODING_STANDARDS.md` § Copy); the page has a phone floor, so no line calls it desktop only; the nav is the wordmark, the theme popover and Sign in with Discord. The theme popover is the one every surface's nav already has (#397). The full button label is the name the e2e tests and a screen reader find in the nav and the hero alike.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` without the Twitch button, the badge, the desktop-only line, the section links and the Beta chip, with the theme popover in the nav and the footer line ending after the version. Then this entry goes.
+
+## 2026-12-03 · #459 · The hero's chips glide toward the pointer, and the nudge takes the prototype's timing
+
+**What changed.** Where `04-motion-and-sound.md` and `LandingPage.dc.html` disagree about the hero's motion, the code picks one (`app/utils/motion/engine.ts`, `app/components/landing/`). S04: the chips glide toward the pointer, as the table, frame 19e and the ticket say; the prototype's `heroMove()` moved them away from it. The glide is the prototype's 36px per unit of depth (depths 1.3, 1.8, 0.9, 1.5, 2.2), not the table's ".02–.08", and a recipe of the prototype's transition timing (`--dur-land`, `--ease-out`) rather than a stylesheet transition. Winniebert's own glide (the prototype's depth 0.5) is not part of S04's five chips and is left out. S05: the wiggle is the prototype's `nudge()`, 900ms with −4°, 4°, −3°, 2° and a slight scale, on `--ease-in-out`, not the table's 600ms with −4°, 4°, −2°; it also skips a focused button, as the ticket asks. The chips bob on a wrapper, so a tilted chip keeps its tilt while it bobs, where the prototype's loop replaced it. This is a component change, not a token block.
+
+**Why.** The ticket and the table name the direction; for the numbers the prototype is the one that runs, and the table's depths name no unit.
+
+**What the handoff needs to take it in.** One set of S04 and S05 values in `04-motion-and-sound.md` and `LandingPage.dc.html`. Then this entry goes.
