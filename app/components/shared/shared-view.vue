@@ -13,10 +13,12 @@ import { sharedSummary } from "~/utils/shared-view";
 //
 // What later tickets of spec #432 add has its place here: the Reconnecting banner over the header (`banner`, #441),
 // Complete's card under the summary (`complete`, #440), the empty state under the heading (`empty`, #436), the change
-// highlight on a row (`highlight`, #438, #439) and the freshness line with Copy link (`footer`, #437, #442).
+// highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
+  /** The Share Link that Copy link in the header copies; without it the header has no Copy link */
+  shareUrl?: string;
   /** The theme preference in force */
   themePreference: ThemePreference;
   /** What the system prefers, the theme "Match system" resolves to */
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
+  /** Copy link: the clipboard refused */
+  copyRefused: [];
 }>();
 
 defineSlots<{
@@ -46,7 +50,7 @@ defineSlots<{
     /** The Challenge's id */
     id: string;
   }) => unknown;
-  /** The freshness line and Copy link, under the list */
+  /** The freshness line, under the list */
   footer?: () => unknown;
 }>();
 
@@ -63,12 +67,14 @@ const total = computed(() => ({
     <slot name="banner" />
 
     <SharedHeader
+      :share-url="shareUrl"
       :theme-preference="themePreference"
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
+      @copy-refused="emit('copyRefused')"
     />
 
     <main class="relative flex flex-col gap-6 pb-3">

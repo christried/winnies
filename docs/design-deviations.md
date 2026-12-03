@@ -133,3 +133,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The thresholds, the minute format, the neutral disc and the spinner are #173's and spec #432's. A screen reader never hears the seconds or the stale state, and Reconnecting and Back live are announced by the banner (#173, #441). `UiIcon` has no 26px size.
 
 **What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
+
+## 2026-12-03 · #442 · Copy link sits in the header, and the link shows only when the clipboard refuses
+
+**What changed.** The Shared View's Copy link (`app/components/shared/shared-copy-link.vue`) is a button in the header, between "View only" and the theme control, where frames 17f and 17g draw it at the end of the freshness bar beside a field that always shows the Share Link. The field is not drawn at rest: it appears beside the button only when the clipboard refuses, selected and ringed with the focus colour, with the sticky error toast. The button is `UiButton` at its `md` size (50px) in the Pink primary, Matcha with a check while it reads "Copied!". Under 640px wide it shows only its icon, and its label stays its accessible name. This is a component change, not a token block.
+
+**Why.** Spec #432 and #442 put Copy link in the header ("The header holds the wordmark, the "View only" marker, Copy link and R3a's theme popover"), where a permanent field for the link would not fit a phone's header.
+
+**What the handoff needs to take it in.** Frames 17b to 17g and `SharedView.dc.html` with Copy link in the header and the freshness bar without the link field and the button, and frame 17g with the field showing beside the button in the header. Then this entry goes.

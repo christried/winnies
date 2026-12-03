@@ -40,6 +40,11 @@ const { connection, lastGoodAt, catchingUp } = useSharedPoll(route.params.slug a
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 
+/** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
+function onCopyRefused() {
+  useToast().error(clipboardBlockedMessage(browserPlatform()));
+}
+
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.
 const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   ageMs: now.value - lastGoodAt.value,
@@ -66,12 +71,14 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
   <SharedView
     v-else-if="winnie"
     :winnie="winnie"
+    :share-url="shareUrl"
     :theme-preference="themePreference"
     :system-theme="systemTheme"
     :reduce-motion="reduceMotion"
     :device-reduces-motion="deviceReducesMotion"
     @theme="setTheme"
     @motion="setReduceMotion"
+    @copy-refused="onCopyRefused"
   >
     <!-- Today's Complete line, until Complete's ticket (#440). -->
     <template v-if="isComplete" #complete>
@@ -81,11 +88,9 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
       </div>
     </template>
 
-    <!-- The freshness bar of frames 17b and 17d; today's Copy link in it until its ticket (#442). -->
+    <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
     <template #footer>
-      <SharedFreshnessLine :look="freshness">
-        <SharedCopyLink :url="shareUrl" class="min-w-0 flex-1" />
-      </SharedFreshnessLine>
+      <SharedFreshnessLine :look="freshness" />
     </template>
   </SharedView>
 </template>
