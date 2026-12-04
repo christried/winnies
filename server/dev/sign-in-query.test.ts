@@ -3,6 +3,9 @@ import { DEFAULT_OWNER_NAME, parseSignInQuery } from "./sign-in-query";
 
 // The parsing of `?as=`, `?seed=` and `?to=` of the dev sign-in (#235, #236). The handler is a thin shell
 // around it: its answers are what these rows pin, and the route exists only in the dev and staging builds.
+// `to` goes through the sign-in's one guard (#492, shared/utils/return-path.ts, whose own table is the full one). That
+// guard also reads a percent-encoding, so `/%2F/ok` and `/%09/evil.com`, which the dev sign-in's own guard kept, now
+// fall back to `/`.
 
 /** The 400 the handler answers with: what `createError` carries */
 function refusal(query: Record<string, unknown>): { statusCode: number; statusMessage: string } {
@@ -25,7 +28,6 @@ describe("the dev sign-in's `to`", () => {
     "/winnies",
     "/winnies/abc?x=1#top",
     "/a/b/c",
-    "/%2F/ok",
   ])("keeps the path %j", (to) => {
     expect(parseSignInQuery({ to }).to).toBe(to);
   });
@@ -42,6 +44,8 @@ describe("the dev sign-in's `to`", () => {
     ["a carriage return", "/a\rb"],
     ["a NUL", "/a\u0000b"],
     ["another control character", "/a\u007Fb"],
+    ["an encoded slash after the slash", "/%2F/ok"],
+    ["an encoded tab", "/%09/evil.com"],
     ["an absolute URL", "https://evil.com"],
     ["a path without its leading slash", "winnies"],
     ["an empty string", ""],
@@ -52,11 +56,6 @@ describe("the dev sign-in's `to`", () => {
     ["a non-string", 42],
   ])("falls back to / for %s", (_what, to) => {
     expect(parseSignInQuery({ to }).to).toBe("/");
-  });
-
-  it("keeps a percent-encoded tab, which is only text until something decodes it", () => {
-    // `/%09/evil.com` itself: no raw tab, so the pattern passes it, and the redirect header carries it as is.
-    expect(parseSignInQuery({ to: "/%09/evil.com" }).to).toBe("/%09/evil.com");
   });
 });
 

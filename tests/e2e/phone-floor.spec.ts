@@ -1039,3 +1039,42 @@ test("Play this myself! on a phone: the button on the header's second line, and 
   await expect(ready).toHaveCount(0);
   await expectNoSidewaysScroll(phone);
 });
+
+test("Play this myself! signed out on a phone: the sign-in, its redirecting state and the prompt back from sign-in", async ({ phone, visitor }) => {
+  const winnie = await seedMidwayWinnie(phone, NAME);
+  await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
+  await visit(visitor, `/shared/${winnie.shareSlug}`);
+
+  // 04c
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Play this myself!" }));
+  const dialog = visitor.getByRole("dialog", { name: "Play this myself!" });
+  const card = dialog.locator("[data-card]");
+  await expectInsideWidth(card);
+  for (const step of await dialog.getByRole("list", { name: "What happens next" }).getByRole("listitem").all())
+    await expectInsideWidth(step);
+  await expectInsideWidth(dialog.getByText("Just watching? You never need an account for that."));
+  const signIn = dialog.getByRole("button", { name: "Sign in with Discord" });
+  await expectReachable(signIn);
+  await expectInsideWidth(signIn);
+  await expectReachable(dialog.getByRole("button", { name: "Close" }));
+  await expectNoSidewaysScroll(visitor);
+
+  // 04d: the longer label still fits the card
+  await tap(signIn);
+  const busy = dialog.getByRole("button", { name: "Redirecting to Discord…" });
+  await expect(busy).toBeVisible();
+  const cardBox = (await card.boundingBox())!;
+  const busyBox = (await busy.boundingBox())!;
+  expect(busyBox.x + busyBox.width, "inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width);
+  await expectNoSidewaysScroll(visitor);
+
+  // 04e: the Owner arrives with the marker, as back from the sign-in
+  await visit(phone, `/shared/${winnie.shareSlug}?play=1`);
+  const back = phone.getByRole("dialog", { name: "Play this myself!" });
+  const chip = back.getByRole("status");
+  await expect(chip).toContainText("Picking up where you left off.");
+  await expectInsideWidth(chip);
+  await expectInsideWidth(back.locator("[data-card]"));
+  await expectReachable(back.getByRole("button", { name: "Make my copy" }));
+  await expectNoSidewaysScroll(phone);
+});
