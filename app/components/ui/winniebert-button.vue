@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import type { WinniebertFace } from "~/utils/winniebert";
+import { defaultTokens } from "~/utils/motion/tokens";
+
+// Boop Winniebert (#468, spec #456, S02): Winniebert's interactive form, a button on the Landing and the Changelog. The
+// Workspace's Winniebert stays `UiWinniebert` alone and is no button.
+//
+// A press plays the engine's `boop` (the hop and confetti from the surface's particle layer) and shows the Cheer face
+// for `--dur-cheer`, then the resting Mood again. A boop during a boop starts it again. Under reduced motion the engine
+// plays nothing and the token is 0ms, so the face holds Cheer for the handoff's own `--dur-cheer` instead: the face
+// change is the answer there (S02's reduced column).
+const props = withDefaults(defineProps<{
+  /** The Mood Winniebert rests in between boops */
+  mood: WinniebertFace;
+  /** The body's width in px: 320 on the Landing, 230 on the Changelog, which bursts the prototype's smaller 14 */
+  size?: number;
+}>(), { size: 320 });
+
+const m = useWinniesMotion();
+const winniebert = useTemplateRef<{ el: HTMLElement | null }>("winniebert");
+
+/** Below this size Winniebert bursts the Changelog's smaller boop. */
+const LANDING_SIZE = 320;
+/** The handoff's `--dur-cheer`, for the reduced boop, where the token reads 0ms. */
+const REDUCED_CHEER_MS = defaultTokens().D.cheer;
+
+const cheering = ref(false);
+const face = computed<WinniebertFace>(() => cheering.value
+  ? "cheer"
+  : props.mood);
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(timer));
+
+function boop() {
+  const full = m.on("cel");
+  m.boop(winniebert.value?.el ?? null, props.size < LANDING_SIZE);
+  cheering.value = true;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    cheering.value = false;
+  }, full
+    ? m.T().D.cheer
+    : REDUCED_CHEER_MS);
+}
+</script>
+
+<template>
+  <button
+    type="button"
+    aria-label="Boop Winniebert"
+    title="Boop Winniebert"
+    class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+    @click="boop()"
+  >
+    <UiWinniebert
+      ref="winniebert"
+      :mood="face"
+      :size="size"
+    />
+  </button>
+</template>

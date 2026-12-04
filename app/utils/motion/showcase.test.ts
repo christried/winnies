@@ -153,3 +153,54 @@ describe("signInNudge (S05)", () => {
     expect(paused.m.signInNudge(paused.el())).toBeNull();
   });
 });
+
+describe("boop (S02)", () => {
+  const box = {
+    left: 100,
+    top: 50,
+    width: 320,
+    height: 275,
+  };
+
+  it("hops Winniebert, bursts 18 confetti from him and cues winniebert.boop", () => {
+    const h = motionHarness({ tokens: SHOWCASE, cue: true });
+    const winniebert = h.el({ rect: box });
+    const hop = h.m.boop(winniebert);
+    expect(hop).toBe(h.log[0]?.animation);
+    expect(h.log[0]).toMatchObject({
+      target: winniebert,
+      keyframes: [
+        { transform: "none" },
+        { transform: `translateY(${-24 * 1.6}px) scale(.95,1.06)`, offset: 0.4 },
+        { transform: "scale(1.06,.94)", offset: 0.75 },
+        { transform: "none" },
+      ],
+    });
+    const confetti = h.layer.children as unknown as FakeElement[];
+    expect(confetti).toHaveLength(18);
+    expect(confetti.map(c => c.style.background)).toEqual(expect.arrayContaining([
+      "var(--confetti-1)",
+      "var(--confetti-2)",
+      "var(--confetti-4)",
+      "var(--confetti-5)",
+    ]));
+    vi.runAllTimers();
+    expect(h.cues).toEqual([
+      ["winniebert.boop", "S02"],
+    ]);
+  });
+
+  it("bursts 14 confetti in the smaller form, the Changelog's", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.m.boop(h.el({ rect: box }), true);
+    expect(h.layer.children).toHaveLength(14);
+  });
+
+  it("plays nothing and bursts nothing under reduced motion", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.env.changeMedia(true);
+    expect(h.m.boop(h.el({ rect: box }))).toBeNull();
+    expect(h.log).toHaveLength(0);
+    expect(h.layer.children).toHaveLength(0);
+  });
+});

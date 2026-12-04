@@ -280,6 +280,12 @@ export interface WinniesMotion {
   /** S05: the hero's Sign in wiggles once. When to call it (every 8 s, not hovered, focused or busy) is the caller's. */
   signInNudge: (el: MaybeEl) => Animation | null;
 
+  /**
+   * S02: Winniebert hops and confetti bursts from him, 18 pieces, or 14 in the `small` form (the Changelog's 230px
+   * Winniebert). Nothing under reduced motion; the Cheer face and how long it holds are the caller's.
+   */
+  boop: (el: MaybeEl, small?: boolean) => Animation | null;
+
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
