@@ -26,6 +26,10 @@ const user = useCurrentUser();
 useTextTags(() => user.value
   ? null
   : textTags({ page: "landing" }));
+// The Landing's Preview Card (#470), for the visitor only, like the tags.
+usePreviewCard(() => user.value
+  ? null
+  : "landing");
 
 // A failed load of the Owner's Winnies is not "no Winnies" (#185, #402): the body shows the 500, and Try again
 // loads again, back onto the Winnie the selection cookie still names.

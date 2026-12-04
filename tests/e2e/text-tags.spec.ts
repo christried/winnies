@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { LANDING_CARD_PATH } from "../../shared/utils/preview-card";
 import { seedWinnie } from "../support/owner-api";
+import { servedMeta } from "../support/served-meta";
 import { expect, test } from "./fixtures";
-import { servedHtml, servedMeta } from "./support/served-html";
+import { servedHtml } from "./support/served-html";
 
 // Text tags (#469, #189, spec #456): what an unfurler reads in the served HTML of each page, before any script runs.
 // The pages a Share Link opens are kept out of search; the Landing and the Changelog are not. Each page is asked for
-// with a query string, which `og:url` leaves off.
+// with a query string, which `og:url` leaves off. The Landing, the Changelog and Gone name the Landing's Preview Card
+// (#470, #189); the Overlay names none. That the address answers with the picture is the API test's (preview-card).
 
 /**
  * The tags an unfurler reads.
@@ -19,11 +22,34 @@ function tagsOf(html: string) {
     siteName: servedMeta(html, "og:site_name"),
     url: servedMeta(html, "og:url"),
     robots: servedMeta(html, "robots"),
+    image: servedMeta(html, "og:image"),
   };
 }
 
-test("the Landing carries its tags and no noindex", async ({ page, baseURL }) => {
-  const tags = tagsOf(await servedHtml(page, "/?from=chat"));
+/**
+ * The tags that describe the picture, for a page that names one.
+ * @param html the served HTML
+ * @returns its size and type, and the card the link preview draws
+ */
+function pictureOf(html: string) {
+  return {
+    width: servedMeta(html, "og:image:width"),
+    height: servedMeta(html, "og:image:height"),
+    type: servedMeta(html, "og:image:type"),
+    twitterCard: servedMeta(html, "twitter:card"),
+  };
+}
+
+const LANDING_PICTURE = {
+  width: "1200",
+  height: "630",
+  type: "image/png",
+  twitterCard: "summary_large_image",
+};
+
+test("the Landing carries its tags, the Landing's picture and no noindex", async ({ page, baseURL }) => {
+  const html = await servedHtml(page, "/?from=chat");
+  const tags = tagsOf(html);
 
   expect(tags).toEqual({
     title: "Winnies",
@@ -31,11 +57,14 @@ test("the Landing carries its tags and no noindex", async ({ page, baseURL }) =>
     siteName: "Winnies",
     url: new URL("/", baseURL).href,
     robots: undefined,
+    image: new URL(LANDING_CARD_PATH, baseURL).href,
   });
+  expect(pictureOf(html)).toEqual(LANDING_PICTURE);
 });
 
-test("the Changelog carries its tags and no noindex", async ({ page, baseURL }) => {
-  const tags = tagsOf(await servedHtml(page, "/changelog?from=chat"));
+test("the Changelog carries its tags, the Landing's picture and no noindex", async ({ page, baseURL }) => {
+  const html = await servedHtml(page, "/changelog?from=chat");
+  const tags = tagsOf(html);
 
   expect(tags).toEqual({
     title: "Changelog · Winnies",
@@ -43,7 +72,9 @@ test("the Changelog carries its tags and no noindex", async ({ page, baseURL }) 
     siteName: "Winnies",
     url: new URL("/changelog", baseURL).href,
     robots: undefined,
+    image: new URL(LANDING_CARD_PATH, baseURL).href,
   });
+  expect(pictureOf(html)).toEqual(LANDING_PICTURE);
 });
 
 test("a Shared View carries the Winnie's name and won count, and noindex", async ({ page, ownerPage, baseURL }) => {
@@ -63,10 +94,12 @@ test("a Shared View carries the Winnie's name and won count, and noindex", async
     siteName: "Winnies",
     url: new URL(`/shared/${winnie.shareSlug}`, baseURL).href,
     robots: "noindex, nofollow",
+    // The Shared View's own card is #471's.
+    image: undefined,
   });
 });
 
-test("an Overlay carries its title, no description, and noindex", async ({ page, ownerPage, baseURL }) => {
+test("an Overlay carries its title, no description, no picture and noindex", async ({ page, ownerPage, baseURL }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: "Text tags Overlay Winnie" });
 
   const tags = tagsOf(await servedHtml(page, `/shared/${winnie.shareSlug}/overlay?v=1`));
@@ -77,13 +110,15 @@ test("an Overlay carries its title, no description, and noindex", async ({ page,
     siteName: "Winnies",
     url: new URL(`/shared/${winnie.shareSlug}/overlay`, baseURL).href,
     robots: "noindex, nofollow",
+    image: undefined,
   });
 });
 
-test("a Gone link carries Gone's tags from the server, and noindex", async ({ page, baseURL }) => {
+test("a Gone link carries Gone's tags and the Landing's picture from the server, and noindex", async ({ page, baseURL }) => {
   const slug = randomUUID();
 
-  const tags = tagsOf(await servedHtml(page, `/shared/${slug}?v=1`));
+  const html = await servedHtml(page, `/shared/${slug}?v=1`);
+  const tags = tagsOf(html);
 
   expect(tags).toEqual({
     title: "This Winnie doesn’t exist.",
@@ -91,5 +126,7 @@ test("a Gone link carries Gone's tags from the server, and noindex", async ({ pa
     siteName: "Winnies",
     url: new URL(`/shared/${slug}`, baseURL).href,
     robots: "noindex, nofollow",
+    image: new URL(LANDING_CARD_PATH, baseURL).href,
   });
+  expect(pictureOf(html)).toEqual(LANDING_PICTURE);
 });
