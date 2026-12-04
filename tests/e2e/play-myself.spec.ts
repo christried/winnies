@@ -1,31 +1,15 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { WinnieRow } from "../support/rows";
 import { randomUUID } from "node:crypto";
-import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
-import { test as base, expect, visit } from "./fixtures";
+import { expect, visit } from "./fixtures";
+import { nameField, PLAY, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed in (#489, frames 04a, 04b, 04f, 04g, 04h): the Shared View's header offers the button on a
 // Winnie with Challenges, its prompt names no Owner, refuses a name as Create Winnie does, locks while copying and ends
 // in "It's yours. Go win." The Copy is the Viewer's, in their own list.
 
 const NAME = "Kitty vs. the world";
-const PLAY = "Play this myself!";
-
-const test = base.extend<{ viewerPage: Page }>({
-  // A Viewer who is signed in as an Owner of their own, beside the Owner of the Winnie (`ownerPage`).
-  viewerPage: async ({ browser, clientAddress }, use) => {
-    const viewer = await signInAsOwner();
-    const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
-    await context.addCookies(viewer.cookies);
-    await use(await context.newPage());
-    await context.close();
-  },
-});
-
-const playButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: PLAY });
-const promptOf = (page: Page) => page.getByRole("dialog", { name: PLAY });
-const nameField = (dialog: Locator) => dialog.getByRole("textbox", { name: "Name your copy" });
 
 /**
  * Seeds the Owner's Winnie the Viewer copies: two Challenges, one Pinned, one with a Counter, and a run going on.

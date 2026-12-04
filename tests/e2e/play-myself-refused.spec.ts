@@ -1,29 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
-import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
-import { test as base, expect, visit } from "./fixtures";
+import { expect, visit } from "./fixtures";
+import { nameField, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! when no Copy is made (#491, frame 04i): a Quota's refusal in the prompt with its relative wait or the
 // Challenges left, a Winnie deleted or emptied while the prompt was open, and a failed request with Try again. Each
 // outcome is said in the prompt's own live region, and the Viewer's list stays as it was.
 
 const NAME = "Kitty vs. the world";
-const PLAY = "Play this myself!";
 
-const test = base.extend<{ viewerPage: Page }>({
-  // A Viewer signed in as an Owner of their own, beside the Owner of the Winnie (`ownerPage`).
-  viewerPage: async ({ browser, clientAddress }, use) => {
-    const viewer = await signInAsOwner();
-    const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
-    await context.addCookies(viewer.cookies);
-    await use(await context.newPage());
-    await context.close();
-  },
-});
-
-const playButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: PLAY });
-const nameField = (dialog: Locator) => dialog.getByRole("textbox", { name: "Name your copy" });
 const announcer = (dialog: Locator) => dialog.getByRole("status");
 // The words on the card, not the live region's copy of them
 const shown = (dialog: Locator, text: string) => dialog.getByText(text).and(dialog.locator(":not([role=status])"));
@@ -45,7 +31,7 @@ async function openPrompt(viewerPage: Page, ownerPage: Page) {
   });
   await visit(viewerPage, `/shared/${winnie.shareSlug}`);
   await playButton(viewerPage).click();
-  const dialog = viewerPage.getByRole("dialog", { name: PLAY });
+  const dialog = promptOf(viewerPage);
   await expect(nameField(dialog)).toBeFocused();
   return { winnie, dialog };
 }

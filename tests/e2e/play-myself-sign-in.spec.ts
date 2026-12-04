@@ -1,8 +1,9 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
-import { expect, test, visit } from "./fixtures";
+import { expect, visit } from "./fixtures";
+import { nameField, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed out (#492, frames 04c, 04d, 04e): the prompt offers the Discord sign-in, which comes back to
 // the same Shared View with a marker, and a signed-in browser arriving there finds the prompt open again with the chip
@@ -10,14 +11,9 @@ import { expect, test, visit } from "./fixtures";
 // sign-in failure spec does; the trip cannot end signed in, so the way out and the way back are two tests.
 
 const NAME = "Kitty vs. the world";
-const PLAY = "Play this myself!";
 const DISCORD = "https://discord.com/**";
 const SIGN_IN = "Sign in with Discord";
 const START = "**/api/auth/sign-in/social";
-
-const playButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: PLAY });
-const promptOf = (page: Page) => page.getByRole("dialog", { name: PLAY });
-const nameField = (dialog: Locator) => dialog.getByRole("textbox", { name: "Name your copy" });
 
 /**
  * Seeds the Winnie the Viewer wants to copy.
