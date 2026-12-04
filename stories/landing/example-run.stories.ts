@@ -88,12 +88,21 @@ export const PlaysItself: Story = {
     expect(canvas.getByText("winnies.christried.me/shared/4b1d7e52-9c3a…")).toBeVisible();
     expect(canvas.queryByRole("button", { name: /copy/i })).toBeNull();
     expect(canvas.queryByRole("link")).toBeNull();
-    expect(canvas.queryByRole("textbox")).toBeNull();
 
-    // What a screen reader gets of the example: the switch. The parts do not speak.
+    // What a screen reader gets of the example: the switch, Replay demo and the Workspace card's toggles. The Overlay and
+    // the Shared View parts do not speak, and nothing announces on its own.
     const autoplay = canvas.getByRole("switch", { name: "Autoplay" });
-    expect(canvas.getAllByRole("switch")).toHaveLength(1);
-    expect(canvas.queryByRole("timer")).toBeNull();
+    expect(canvas.getByRole("button", { name: "Replay demo" })).toBeVisible();
+    for (const el of [overlay, shared]) {
+      for (const role of [
+        "button",
+        "switch",
+        "timer",
+        "textbox",
+        "heading",
+      ] as const)
+        expect(within(el).queryAllByRole(role)).toHaveLength(0);
+    }
     expect(canvas.queryByRole("status")).toBeNull();
     expect(autoplay).toBeChecked();
     expect(canvas.getByText("Kitty is playing. Click any toggle to take over.")).toBeVisible();
@@ -103,12 +112,103 @@ export const PlaysItself: Story = {
     // Autoplay is a switch, by pointer and by keyboard.
     await userEvent.click(autoplay);
     expect(autoplay).not.toBeChecked();
-    expect(canvas.getByText("Autoplay is off. Flip it back on and Kitty plays on.")).toBeVisible();
+    expect(canvas.getByText("You’re driving now. Autoplay is off until you flip it back on.")).toBeVisible();
     autoplay.focus();
     await userEvent.keyboard(" ");
     expect(autoplay).toBeChecked();
     await userEvent.click(autoplay);
     expect(autoplay).not.toBeChecked();
+
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The Workspace card's controls, in the order the keyboard reaches them.
+ * @param workspace the Workspace part
+ * @returns each control's role and name
+ */
+function controls(workspace: HTMLElement) {
+  return [
+    ...workspace.querySelectorAll<HTMLElement>("button, input, [tabindex]"),
+  ]
+    .filter(el => el.tabIndex >= 0 && !el.closest("[inert]"))
+    .map(el => el.tagName === "INPUT"
+      ? "input"
+      : `${el.getAttribute("role") ?? el.tagName.toLowerCase()} ${el.getAttribute("aria-label") ?? el.textContent!.trim()}`);
+}
+
+export const TakesTheWheel: Story = {
+  // A wall clock's pace: the script's first step is 3 s away, time enough to take the wheel before it.
+  parameters: {
+    motion: { rate: 1 },
+  },
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const workspace = part(canvasElement, "workspace");
+    const overlay = part(canvasElement, "overlay");
+    const shared = part(canvasElement, "shared");
+    const card = within(workspace);
+    const autoplay = canvas.getByRole("switch", { name: "Autoplay" });
+
+    // The card's only controls are its toggles, each named after what it does and its game: no rename, no grip, and
+    // its name is a heading under the section's, not a second `<h1>`.
+    expect(card.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(card.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
+    expect(card.queryByRole("button", { name: /^Drag to reorder/ })).toBeNull();
+    expect(controls(workspace).slice(0, 7)).toEqual([
+      "button Pause Winnie",
+      "button Pause, Elden Ring",
+      "switch Mark Won, Elden Ring",
+      "button Decrease Super Mario 64",
+      "input",
+      "button Increase Super Mario 64",
+      "button Start, Super Mario 64",
+    ]);
+
+    // Won by hand: Autoplay goes off with its line, and all three parts show the Won.
+    await userEvent.click(card.getByRole("switch", { name: "Mark Won, Celeste" }));
+    expect(autoplay).not.toBeChecked();
+    expect(canvas.getByText("You’re driving now. Autoplay is off until you flip it back on.")).toBeVisible();
+    await waitFor(() => {
+      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("WON · Celeste");
+      expect(shared.querySelector("[data-row=\"celeste\"] > [data-state]")).toHaveAttribute("data-state", "won");
+    }, { timeout: 4000 });
+    expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 won · 50%");
+
+    // By keyboard: Space un-wins, and the toggle's name says its state and its game again; the Counter steps with Enter;
+    // Pause Winnie stops the timers.
+    const celeste = card.getByRole("switch", { name: "Won · undo, Celeste" });
+    expect(celeste).toBeChecked();
+    celeste.focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(card.getByRole("switch", { name: "Mark Won, Celeste" })).not.toBeChecked());
+    card.getByRole("button", { name: "Increase Cuphead" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(card.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("13");
+    expect(shared.querySelector("[data-row=\"cuphead\"]")).toHaveTextContent("13");
+    card.getByRole("button", { name: "Pause Winnie" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(card.getByRole("button", { name: "Start Winnie" })).toBeVisible();
+    expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "open");
+    expect(shared.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "open");
+
+    // The switch turns it back on, and the script goes on from the state the visitor left: Elden Ring is Won.
+    await userEvent.click(autoplay);
+    expect(autoplay).toBeChecked();
+    expect(canvas.getByText("Kitty is playing. Click any toggle to take over.")).toBeVisible();
+    await waitFor(() => expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "won"), { timeout: 4000 });
+
+    // Replay demo: the sample is back in all three parts (S06), and Autoplay with it.
+    await userEvent.click(autoplay);
+    await userEvent.click(canvas.getByRole("button", { name: "Replay demo" }));
+    await waitFor(() => {
+      expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 won · 38%");
+      expect(shared.querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 won · 38%");
+      expect(card.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("12");
+    });
+    await waitFor(() => expect(autoplay).toBeChecked());
+    expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "running");
 
     await finish(canvasElement);
   },
@@ -124,6 +224,11 @@ export const ReducedMotion: Story = {
     expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
     for (const layer of canvasElement.querySelectorAll("[data-part-layer]"))
       expect(layer.children).toHaveLength(0);
+
+    // Replay demo swaps the data: the sample is back at once, and nothing moves.
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Replay demo" }));
+    expect(part(canvasElement, "workspace").querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 won · 38%");
+    expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
 
     await userEvent.click(within(canvasElement).getByRole("switch", { name: "Autoplay" }));
     await finish(canvasElement);

@@ -45,8 +45,16 @@ export type ExampleChange
   = | { kind: "start"; id: string }
   /** A Counter moves by `by`, by the Counter's rule: clamped, and reaching the Target wins the Challenge. */
     | { kind: "count"; id: string; by: number }
-  /** A Challenge is Won: its timer stops, and the Total Timer too once nothing runs. */
+  /** A Challenge is Won: its timer stops, its Counter fills, and the Total Timer stops too once nothing runs. */
     | { kind: "win"; id: string }
+  /** A Challenge Timer pauses, and the Total Timer too once nothing runs (#463). */
+    | { kind: "pause"; id: string }
+  /** A Won Challenge is Open again, by the server's rule (`unwinChallenge`): its timer is not restarted (#463). */
+    | { kind: "unwin"; id: string }
+  /** Pause Winnie: every running timer stops, and the ones that ran are kept for Start Winnie (#463). */
+    | { kind: "pause-winnie" }
+  /** Start Winnie: the timers Pause Winnie stopped run again, or else the first open Challenge (#463). */
+    | { kind: "start-winnie" }
   /** Back to the sample, with the script at its start. */
     | { kind: "reset" };
 
@@ -265,9 +273,20 @@ function stopped(challenge: ExampleChallenge, at: number): ExampleChallenge {
  * @returns the Winnie after
  */
 function withChallenge(winnie: ExampleWinnie, next: ExampleChallenge, at: number): ExampleWinnie {
-  const challenges = winnie.challenges.map(challenge => challenge.id === next.id
+  return withChallenges(winnie, winnie.challenges.map(challenge => challenge.id === next.id
     ? next
-    : challenge);
+    : challenge), at);
+}
+
+/**
+ * The Winnie with its Challenges as they are from now on, and its Total Timer and first completion brought in line: the
+ * Total Timer runs while an open Challenge runs, and the first time every Challenge is Won is kept.
+ * @param winnie the Winnie before
+ * @param challenges its Challenges from now on, in the same order
+ * @param at when they changed, in milliseconds since the epoch
+ * @returns the Winnie after
+ */
+function withChallenges(winnie: ExampleWinnie, challenges: ExampleChallenge[], at: number): ExampleWinnie {
   const runs = challenges.some(challenge => challenge.status !== "won" && isRunning(challenge));
   const total: TimerStatus = { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince };
   return {
@@ -295,11 +314,20 @@ function withChallenge(winnie: ExampleWinnie, next: ExampleChallenge, at: number
  * @returns the state after; `state` itself is not touched
  */
 export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, at: number): ExampleRunState {
-  if (change.kind === "reset")
-    return exampleRunSample(at);
+  switch (change.kind) {
+    case "reset":
+      return exampleRunSample(at);
+    case "pause-winnie":
+      return pausedWinnie(state, at);
+    case "start-winnie":
+      return startedWinnie(state, at);
+  }
 
   const challenge = state.winnie.challenges.find(c => c.id === change.id);
-  if (!challenge || challenge.status === "won")
+  if (!challenge)
+    return state;
+  // Only the Counter and the un-win act on a Won Challenge.
+  if (challenge.status === "won" && change.kind !== "count" && change.kind !== "unwin")
     return state;
 
   switch (change.kind) {
@@ -308,11 +336,22 @@ export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, a
         return state;
       return {
         ...state,
-        winnie: withChallenge(state.winnie, {
-          ...challenge,
-          status: "active",
-          runningSince: iso(at),
-        }, at),
+        // A Challenge started on its own makes Start Winnie forget what Pause Winnie stopped (`forgetPause`).
+        winnie: withChallenges(state.winnie, state.winnie.challenges.map(c => c.id === challenge.id
+          ? {
+              ...c,
+              status: "active",
+              runningSince: iso(at),
+              resumeOnStart: false,
+            }
+          : { ...c, resumeOnStart: false }), at),
+      };
+    case "pause":
+      if (!isRunning(challenge))
+        return state;
+      return {
+        ...state,
+        winnie: withChallenge(state.winnie, stopped(challenge, at), at),
       };
     case "win":
       return {
@@ -320,6 +359,25 @@ export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, a
         winnie: withChallenge(state.winnie, {
           ...stopped(challenge, at),
           status: "won",
+          count: challenge.target > 0
+            ? challenge.target
+            : challenge.count,
+          resumeOnStart: false,
+        }, at),
+      };
+    case "unwin":
+      if (challenge.status !== "won")
+        return state;
+      return {
+        ...state,
+        winnie: withChallenge(state.winnie, {
+          ...challenge,
+          status: challenge.accumulatedSeconds > 0
+            ? "active"
+            : "todo",
+          count: challenge.target > 0
+            ? Math.max(challenge.target - 1, 0)
+            : challenge.count,
         }, at),
       };
     case "count": {
@@ -338,6 +396,55 @@ export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, a
       };
     }
   }
+}
+
+/**
+ * Pause Winnie (`stopWinnieTimer`): every running timer stops with its time banked and is kept for Start Winnie.
+ * @param state the state before
+ * @param at when it pauses, in milliseconds since the epoch
+ * @returns the state after, or `state` when nothing runs
+ */
+function pausedWinnie(state: ExampleRunState, at: number): ExampleRunState {
+  if (!state.winnie.totalRunningSince && !state.winnie.challenges.some(isRunning))
+    return state;
+  return {
+    ...state,
+    winnie: withChallenges(state.winnie, state.winnie.challenges.map(challenge => isRunning(challenge)
+      ? {
+          ...stopped(challenge, at),
+          resumeOnStart: true,
+        }
+      : challenge), at),
+  };
+}
+
+/**
+ * Start Winnie (`startWinnieTimer`): the timers Pause Winnie stopped run again. Where it stopped none, the first open
+ * Challenge in the Workspace's order starts, as the prototype's `onTotal` does: the example's Total Timer runs only
+ * while a Challenge does.
+ * @param state the state before
+ * @param at when it starts, in milliseconds since the epoch
+ * @returns the state after, or `state` when every Challenge is Won or something runs already
+ */
+function startedWinnie(state: ExampleRunState, at: number): ExampleRunState {
+  const open = state.winnie.challenges.filter(challenge => challenge.status !== "won");
+  if (!open.length || state.winnie.totalRunningSince || open.some(isRunning))
+    return state;
+  const marked = open.filter(challenge => challenge.resumeOnStart);
+  const starts = new Set((marked.length
+    ? marked
+    : sortChallenges(open).slice(0, 1)).map(challenge => challenge.id));
+  return {
+    ...state,
+    winnie: withChallenges(state.winnie, state.winnie.challenges.map(challenge => starts.has(challenge.id)
+      ? {
+          ...challenge,
+          status: "active",
+          runningSince: iso(at),
+          resumeOnStart: false,
+        }
+      : { ...challenge, resumeOnStart: false }), at),
+  };
 }
 
 /**

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
 import type { ExampleRunState } from "~/utils/example-run";
 import { isWinnieComplete } from "#shared/utils/winnie-completion";
 import { exampleOverlayCard } from "~/utils/example-run";
@@ -39,11 +40,22 @@ const stampGame = computed(() => challenges.value.find(challenge => challenge.id
  * @returns its vnode, which fills the source's box
  */
 const Gameplay = () => gameplay("busy");
+
+const m = useWinniesMotion();
+const card = useTemplateRef<ComponentPublicInstance>("card");
+
+defineExpose({
+  /** S06's part on the Overlay: the card's rows flip in (`pageFlipIn`), as the prototype's `reset` plays them. */
+  enter: () => {
+    m.pageFlipIn((card.value?.$el as HTMLElement | undefined)?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
+  },
+});
 </script>
 
 <template>
   <Gameplay />
   <OverlayCard
+    ref="card"
     :winnie="cardWinnie"
     :rows="rows"
     :pages="pages"

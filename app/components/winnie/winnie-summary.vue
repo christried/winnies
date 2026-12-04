@@ -38,7 +38,17 @@ const props = withDefaults(defineProps<{
   renameError?: string;
   /** Start or Pause Winnie's request is in flight: the button is busy and takes no press, as a row's play toggle */
   toggling?: boolean;
-}>(), { renameSaving: false, renameError: undefined, toggling: false });
+  /**
+   * Start or Pause Winnie is the one control (the Landing's example run, #463): the name is a plain third-level heading
+   * under the section's own, with no rename, so the page keeps one `<h1>`.
+   */
+  togglesOnly?: boolean;
+}>(), {
+  renameSaving: false,
+  renameError: undefined,
+  toggling: false,
+  togglesOnly: false,
+});
 
 const emit = defineEmits<{
   /** The rename asked to save this text, untrimmed rules aside: `renameOutcome` decides what it means */
@@ -108,7 +118,15 @@ defineExpose({
 
     <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
       <div class="flex flex-col gap-1">
+        <h3
+          v-if="togglesOnly"
+          data-name
+          class="m-0 [font-family:var(--font-display)] text-[46px] leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text"
+        >
+          {{ name }}
+        </h3>
         <UiInlineEdit
+          v-else
           v-model:editing="renaming"
           :value="name"
           label="Winnie name"
