@@ -545,6 +545,153 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectReachable(navOf(phone).getByRole("button", { name: "Account, Test Owner" }));
 });
 
+// The Landing's floor (#464, spec #456): a visitor on the phone. From the top of the page to its bottom nothing scrolls
+// sideways; the nav keeps the wordmark, the theme popover and Sign in with Discord; every Sign in, Boop Winniebert, How
+// it works' Counter and Won toggle, the example run's toggles, Autoplay and Replay demo are reached and work by a tap.
+// The video frame's control comes with its clip (#472): its story covers it at 390 px until then.
+
+/**
+ * Scrolls the Landing from its top to its bottom, a screen at a time, checking at each stop that nothing scrolls
+ * sideways: a section that measures itself after it mounts (the example run's stage) is checked once it has.
+ * @param page the visitor's phone
+ */
+async function expectNoSidewaysScrollTopToBottom(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < height; y += 800) {
+    await page.evaluate(to => window.scrollTo(0, to), y);
+    await expectNoSidewaysScroll(page);
+  }
+}
+
+test.describe("the Landing", () => {
+  test("no sideways scroll from top to bottom, and every section inside the phone", async ({ visitor }) => {
+    await visit(visitor, "/");
+    await expect(visitor.getByRole("main").getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+    await expectNoSidewaysScrollTopToBottom(visitor);
+
+    const main = visitor.getByRole("main");
+    for (const section of [
+      main.getByRole("region", { name: "winnies", exact: true }),
+      main.getByRole("region", { name: "Winnies in action, video" }),
+      main.getByRole("region", { name: "Two words. That’s the whole manual." }),
+      main.getByRole("region", { name: "Kitty vs. the world, live-ish" }),
+      main.getByRole("region", { name: "Made for going live" }),
+      main.getByRole("region", { name: "Your first Winnie is 30 seconds away" }),
+      visitor.getByRole("contentinfo"),
+    ]) {
+      await section.scrollIntoViewIfNeeded();
+      await expectInsideWidth(section);
+    }
+    // The example's three parts stack, each inside the phone; the Overlay over the stand-in is one picture.
+    for (const part of ["workspace", "overlay", "shared"]) {
+      const box = visitor.locator(`[data-example-part="${part}"]`);
+      await box.scrollIntoViewIfNeeded();
+      await expectInsideWidth(box);
+    }
+  });
+
+  test("the nav keeps the wordmark, the theme popover and Sign in, each by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const banner = visitor.getByRole("banner");
+    await expectReachable(banner.getByRole("link", { name: "winnies home" }));
+    await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
+
+    await tap(banner.getByRole("button", { name: /^Theme: / }));
+    const theme = visitor.getByRole("group", { name: "Theme" });
+    await expectInsideWidth(theme);
+    await expectNoSidewaysScroll(visitor);
+    for (const label of ["Light", "Dark", "Match system"])
+      await expectReachable(theme.getByRole("radio", { name: label }));
+    const motion = theme.getByRole("switch", { name: "Reduce motion" });
+    await tap(motion);
+    await expect(motion).toBeChecked();
+    await tap(theme.getByRole("radio", { name: "Dark" }));
+    await expect(banner.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+    await visitor.keyboard.press("Escape");
+    await expect(theme).toBeHidden();
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the hero, How it works and the final call: every action by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const main = visitor.getByRole("main");
+    const hero = main.getByRole("region", { name: "winnies", exact: true });
+    await expectReachable(hero.getByRole("button", { name: "Sign in with Discord" }));
+    const boop = hero.getByRole("button", { name: "Boop Winniebert" });
+    await tap(boop);
+    await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
+
+    const challenge = main.getByRole("article", { name: "A Challenge" });
+    await expectReachable(challenge.getByRole("button", { name: "Decrease All stars" }));
+    await expectReachable(challenge.getByRole("textbox", { name: "All stars count" }));
+    await tap(challenge.getByRole("button", { name: "Increase All stars" }));
+    await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
+    await tap(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }));
+    await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+
+    const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+    await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
+    const footer = visitor.getByRole("contentinfo");
+    for (const name of [
+      "Imprint",
+      "Privacy Policy",
+      "Changelog",
+      "GitHub",
+    ])
+      await expectReachable(footer.getByRole("link", { name }));
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the example run: its toggles, Autoplay and Replay demo by a tap", async ({ visitor }) => {
+    // Some thirty controls in the card, each scrolled to and checked.
+    test.setTimeout(90_000);
+    await visit(visitor, "/");
+    const example = visitor.getByRole("main").getByRole("region", { name: "Kitty vs. the world, live-ish" });
+    const autoplay = example.getByRole("switch", { name: "Autoplay" });
+    await expectReachable(autoplay);
+    await expectReachable(example.getByRole("button", { name: "Replay demo" }));
+
+    // A toggle takes the wheel: Autoplay goes off.
+    const card = visitor.locator("[data-example-part=\"workspace\"]");
+    await expect(autoplay).toBeChecked();
+    await tap(card.getByRole("button", { name: /^(Start|Pause) Winnie$/ }));
+    await expect(autoplay).not.toBeChecked();
+    await expectNoSidewaysScroll(visitor);
+
+    // With the script stopped, every control of the Workspace card is reached without a hover, and a row's toggle
+    // works by a tap.
+    const controls = await card.locator("button:enabled, input:enabled").all();
+    expect(controls.length).toBeGreaterThan(10);
+    for (const control of controls)
+      await expectReachable(control);
+    const markWon = card.getByRole("switch", { name: /^Mark Won, / }).first();
+    const game = (await markWon.getAttribute("aria-label"))!.replace("Mark Won, ", "");
+    await tap(markWon);
+    await expect(card.getByRole("switch", { name: `Won · undo, ${game}` })).toBeChecked();
+    // Autoplay by a tap, and Replay demo turns it on again.
+    await tap(autoplay);
+    await expect(autoplay).toBeChecked();
+    await tap(autoplay);
+    await expect(autoplay).not.toBeChecked();
+    await tap(example.getByRole("button", { name: "Replay demo" }));
+    await expect(autoplay).toBeChecked();
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  // The tap's answer is the redirecting state in the hero and in the nav, whose longer words still keep the page from
+  // scrolling sideways. The trip to Discord itself is the landing spec's.
+  test("Sign in with Discord by a tap shows the redirecting state", async ({ visitor }) => {
+    // The trip to Discord is answered, so the page stays where it is.
+    await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
+    await visit(visitor, "/");
+    const hero = visitor.getByRole("main").getByRole("region", { name: "winnies", exact: true });
+    await tap(hero.getByRole("button", { name: "Sign in with Discord" }));
+    await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    await expect(visitor.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    await expectNoSidewaysScroll(visitor);
+  });
+});
+
 // The Shared View's floor (#446, spec #432): a signed-out Viewer on the phone. Each state of the page never scrolls
 // sideways, Copy link, the theme popover with its switch, Retry now and Make your own Winnie are reached and work by a
 // tap, and nothing on the page needs a hover: no control hides until hovered and no text waits in a tooltip.
@@ -779,9 +926,7 @@ test("the Changelog when the clipboard refuses: the release's link fits under it
 test("the Changelog's failure state: the card fits, Try again and Back to winnies by a tap", async ({ visitor }) => {
   await visit(visitor, "/");
   await visitor.route("**/__nuxt_content/**", route => route.abort("internetdisconnected"));
-  // The way there is not what this test checks. At 390 px the Landing's page wrapper takes the pointer over its footer
-  // link (a tap or a click there times out), so the link gets its click event straight away.
-  await visitor.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).dispatchEvent("click");
+  await tap(visitor.getByRole("contentinfo").getByRole("link", { name: "Changelog" }));
   await expect(visitor).toHaveURL(/\/changelog$/);
 
   const card = visitor.getByRole("region", { name: "Changelog not found" });

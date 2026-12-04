@@ -64,7 +64,7 @@ const winnieRows = [
 <template>
   <section
     aria-labelledby="landing-what-heading"
-    class="flex flex-col gap-10 px-6 pt-22 pb-8"
+    class="flex flex-col gap-10 px-6 pt-22 pb-8 max-sm:px-0 max-sm:pt-16"
   >
     <LandingSectionHeading
       id="landing-what-heading"
@@ -75,16 +75,16 @@ const winnieRows = [
       A Winnie is the run. A Challenge is one game in it. Everything else is timers, confetti and you yelling.
     </LandingSectionHeading>
 
-    <div class="grid grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] items-stretch gap-8">
+    <div class="grid grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] items-stretch gap-8 max-lg:grid-cols-1">
       <!-- A Challenge -->
       <article
         aria-labelledby="landing-challenge-heading"
-        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg"
+        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg max-sm:px-5 max-sm:pt-8 max-sm:pb-8"
       >
         <div class="flex items-center gap-[18px]">
           <span
             aria-hidden="true"
-            class="flex size-[68px] flex-none items-center justify-center rounded-round bg-accent text-on-accent shadow-[0_7px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.6)]"
+            class="flex size-[68px] flex-none items-center justify-center rounded-round bg-accent text-on-accent shadow-[0_7px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.6)] max-sm:size-14"
           >
             <UiIcon
               name="sports_esports"
@@ -94,12 +94,12 @@ const winnieRows = [
           </span>
           <h3
             id="landing-challenge-heading"
-            class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)]"
+            class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[32px]/[1.3]"
           >
             A Challenge
           </h3>
         </div>
-        <p class="m-0 text-[19px]/[1.6] font-medium text-pretty">
+        <p class="m-0 text-[19px]/[1.6] font-medium text-pretty max-sm:text-[17px]/[1.6]">
           One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 87 / 120 stars. Each
           Challenge gets its own Challenge Timer. Try the Counter.
         </p>
@@ -107,7 +107,7 @@ const winnieRows = [
         <div class="relative pt-[18px]">
           <div
             data-challenge-picture
-            class="relative grid min-h-20 grid-cols-[56px_minmax(0,1fr)_auto_auto_48px] items-center gap-3 rounded-[40px] py-2.5 pr-3.5 pl-3"
+            class="relative grid min-h-20 grid-cols-[56px_minmax(0,1fr)_auto_auto_48px] items-center gap-3 rounded-[40px] py-2.5 pr-3.5 pl-3 max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-9 max-sm:pt-3 max-sm:pb-4"
             :class="won
               ? 'bg-won-surface shadow-[0_5px_0_-2px_var(--color-won-surface-lip)]'
               : 'bg-surface shadow-raised'"
@@ -122,7 +122,7 @@ const winnieRows = [
                 class="absolute -top-[26px] -left-2.5"
               />
             </span>
-            <span class="relative flex min-w-0 flex-col gap-0.5">
+            <span class="relative flex min-w-0 flex-col gap-0.5 max-sm:grow max-sm:basis-0">
               <span class="font-display text-xl/[1.4] [font-weight:var(--font-weight-display)]">{{ GAME }}</span>
               <span class="relative self-start font-body text-[15px]/[1.35] font-bold text-text-muted">
                 All stars
@@ -132,7 +132,7 @@ const winnieRows = [
                 />
               </span>
             </span>
-            <span class="relative flex">
+            <span class="relative flex max-sm:order-1">
               <LandingCallout
                 :n="3"
                 class="absolute -top-[30px] left-1/2 -ml-[13px]"
@@ -152,7 +152,7 @@ const winnieRows = [
               />
               4:01:10
             </span>
-            <span class="relative flex">
+            <span class="relative flex max-sm:order-2 max-sm:ms-auto">
               <LandingCallout
                 :n="5"
                 class="absolute -top-[38px] left-[11px]"
@@ -168,7 +168,7 @@ const winnieRows = [
 
         <ol
           aria-label="Parts of a Challenge"
-          class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold"
+          class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold max-sm:grid-cols-1"
         >
           <li
             v-for="([part, what], k) in challengeLegend"
@@ -184,12 +184,12 @@ const winnieRows = [
       <!-- A Winnie -->
       <article
         aria-labelledby="landing-winnie-heading"
-        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg"
+        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg max-sm:px-5 max-sm:pt-8 max-sm:pb-8"
       >
         <div class="flex items-center gap-[18px]">
           <span
             aria-hidden="true"
-            class="flex size-[68px] flex-none items-center justify-center rounded-round bg-pinned text-on-accent shadow-[0_7px_0_-1px_var(--color-pinned-lip),inset_0_4px_6px_rgba(255,255,255,.5)]"
+            class="flex size-[68px] flex-none items-center justify-center rounded-round bg-pinned text-on-accent shadow-[0_7px_0_-1px_var(--color-pinned-lip),inset_0_4px_6px_rgba(255,255,255,.5)] max-sm:size-14"
           >
             <UiIcon
               name="format_list_numbered"
@@ -199,19 +199,19 @@ const winnieRows = [
           </span>
           <h3
             id="landing-winnie-heading"
-            class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)]"
+            class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[32px]/[1.3]"
           >
             A Winnie
           </h3>
         </div>
-        <p class="m-0 text-[19px]/[1.6] font-medium text-pretty">
+        <p class="m-0 text-[19px]/[1.6] font-medium text-pretty max-sm:text-[17px]/[1.6]">
           Your whole run. A named list of Challenges with one Total Timer ticking over all of it. Start any Challenge and
           the Total Timer starts too.
         </p>
 
         <div
           aria-hidden="true"
-          class="flex flex-col gap-3 rounded-[40px] bg-surface-sunken px-[22px] pt-[22px] pb-5 shadow-well"
+          class="flex flex-col gap-3 rounded-[40px] bg-surface-sunken px-[22px] pt-[22px] pb-5 shadow-well max-sm:rounded-[30px] max-sm:px-3.5"
         >
           <div class="flex items-center gap-3">
             <LandingCallout :n="1" />
@@ -280,7 +280,7 @@ const winnieRows = [
 
         <ol
           aria-label="Parts of a Winnie"
-          class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold"
+          class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold max-sm:grid-cols-1"
         >
           <li
             v-for="([part, what], k) in winnieLegend"
@@ -294,7 +294,7 @@ const winnieRows = [
       </article>
     </div>
 
-    <div class="flex flex-wrap items-center justify-center gap-[18px] self-center rounded-[44px] bg-surface py-[18px] pr-[30px] pl-[18px] shadow-raised">
+    <div class="flex flex-wrap items-center justify-center gap-[18px] self-center rounded-[44px] bg-surface py-[18px] pr-[30px] pl-[18px] shadow-raised max-sm:rounded-[36px] max-sm:px-[18px] max-sm:text-center">
       <span class="flex h-[50px] items-center gap-2 rounded-[25px] bg-won pr-5 pl-3 font-display text-[19px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent shadow-[0_5px_0_-1px_var(--color-won-lip)]">
         <UiIcon
           name="check_circle"

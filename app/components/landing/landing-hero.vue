@@ -75,7 +75,7 @@ useBeat((_, now) => {
 <template>
   <section
     aria-labelledby="landing-heading"
-    class="relative grid grid-cols-[minmax(0,1fr)_540px] items-center gap-5 pt-16 pr-6 pb-12 pl-8"
+    class="relative grid grid-cols-[minmax(0,1fr)_540px] items-center gap-5 pt-16 pr-6 pb-12 pl-8 max-lg:grid-cols-1 max-sm:px-1 max-sm:pt-10 max-sm:pb-6"
     @pointermove="onPointerMove"
   >
     <div class="relative z-2 flex min-w-0 flex-col gap-[22px]">
@@ -84,14 +84,14 @@ useBeat((_, now) => {
         ref="wordmark"
         aria-label="winnies"
         data-pose="wordmark-drop"
-        class="m-0 flex pb-[18px] leading-[1.3]"
+        class="m-0 flex pb-[18px] leading-[1.3] max-sm:[zoom:0.6]"
       >
         <WordmarkLetters :size="136" />
       </h1>
-      <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance">
+      <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]">
         Challenge runs, but make it a party.
       </p>
-      <p class="m-0 max-w-[600px] text-[21px] leading-[1.6] font-medium text-pretty text-text-muted">
+      <p class="m-0 max-w-[600px] text-[21px] leading-[1.6] font-medium text-pretty text-text-muted max-sm:text-lg">
         Line up the games, start the clock, and let chat watch you suffer in real time. One timer per Challenge, one
         Total Timer for the whole Winnie, and an Overlay that throws confetti when you finally pull it off.
       </p>
@@ -110,8 +110,9 @@ useBeat((_, now) => {
       </div>
     </div>
 
-    <!-- The art column: Winniebert and the chips around it. -->
-    <div class="relative h-[560px]">
+    <!-- The art column: Winniebert and the chips around it. Under the text where the page is narrow, and on a phone the
+         whole picture scaled down as one (#464), so Winniebert and the chips keep their places around him. -->
+    <div class="relative h-[560px] max-lg:mx-auto max-lg:w-[540px] max-sm:[zoom:0.6]">
       <LandingHeroWinniebert />
       <LandingHeroChips ref="chips" />
     </div>
