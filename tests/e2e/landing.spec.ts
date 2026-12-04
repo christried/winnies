@@ -73,6 +73,15 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", /\/favicon\.svg$/);
 });
 
+test("the video frame is a poster slot with no video and no control until the clip comes in", async ({ page }) => {
+  await visit(page, "/");
+
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  await expect(frame).toBeVisible();
+  await expect(frame.getByRole("button")).toHaveCount(0);
+  await expect(page.locator("video")).toHaveCount(0);
+});
+
 test("no Twitch button and none of the banned words", async ({ page }) => {
   await visit(page, "/");
 
@@ -111,6 +120,8 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     countField,
     page.getByRole("button", { name: "Increase All stars" }),
     page.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    // The example run's.
+    page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
     // The final call's.
     page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
@@ -132,6 +143,7 @@ test("the content sections show between the hero and the footer, in the frame's 
   const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
   expect(headings.map(heading => heading.trim())).toEqual([
     "Two words. That’s the whole manual.",
+    "Kitty vs. the world, live-ish",
     "Made for going live",
     "Your first Winnie is 30 seconds away",
   ]);

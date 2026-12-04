@@ -3,7 +3,7 @@
 // it reads the Preference, the version and the brand, starts the sign-in, and lays the sections out in the spec's
 // order, one component each. A section's own motion and state live in its component, so a ticket that builds one adds
 // it at its place below and edits no other section.
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, setTheme, setReduceMotion } = usePreference();
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
 
@@ -38,11 +38,12 @@ async function signIn() {
     <main>
       <LandingHero :signing-in @sign-in="signIn()" />
 
-      <!-- The video frame (#460) -->
+      <!-- The clip's `mp4-src`, `webm-src` and `poster` come with the hero clip (#472): until then the frame is the poster slot. -->
+      <LandingVideoFrame :reduced="motionReduced" />
 
       <LandingHowItWorks />
 
-      <!-- The example run (#462) -->
+      <LandingExampleRun />
 
       <LandingGoingLive />
 

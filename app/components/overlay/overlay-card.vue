@@ -62,7 +62,13 @@ const props = withDefaults(defineProps<{
   complete?: boolean;
   /** The Complete entrance plays (C03): a new true value plays it */
   entrance?: boolean;
+  /**
+   * How much the box the card sits in is scaled, 1 on the Overlay itself. The Landing's example run draws the whole
+   * 1920 × 1080 source scaled down as one picture (#462): the rows' travel measures on screen and moves in the box.
+   */
+  scale?: number;
 }>(), {
+  scale: 1,
   won: null,
   complete: false,
   entrance: false,
@@ -169,7 +175,7 @@ watch(() => props.won, async (_id, held) => {
       from: "open",
       to: "won",
     },
-  ]);
+  ], props.scale);
 });
 
 // C03 (#450; OverlayFrame.dc.html's `celebrate()`): after the render that shows the resting Complete and its banner.
