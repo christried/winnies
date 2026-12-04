@@ -38,17 +38,19 @@ export interface CopyFailure {
 
 /**
  * Where the prompt stands: one value, so the hand-off's frames are one switch in the component. Its steps today:
- * - `form`: 04b, the name and what comes along; 04f is the form with an `error` on the name
+ * - `signed-out`: 04c, why a Copy needs an account, the three steps and Sign in with Discord
+ * - `redirecting`: 04d, the browser is on its way to Discord, every control locked, close included
+ * - `form`: 04b, the name and what comes along; 04f is the form with an `error` on the name; 04e is the form with
+ *   `back`, the Viewer just back from the sign-in the prompt sent them to
  * - `copying`: 04g, every control locked, close included
  * - `ready`: 04h, the Copy is made
  * - `refused`: 04i, a Quota refused; the form is replaced
  * - `failed`: no Copy for another reason; a failed request keeps the form and its name, and its action is Try again
- *
- * The steps still to come extend this union and add their own branch: `signed-out` (04c) and `redirecting` (04d), and a
- * `back` flag on `form` for 04e's chip (#492).
  */
 export type PlayMyselfStep
-  = | { step: "form" }
+  = | { step: "signed-out" }
+    | { step: "redirecting" }
+    | { step: "form"; back?: boolean }
     | { step: "copying" }
     | { step: "ready"; copy: MadeCopy }
     | { step: "refused"; refusal: CopyRefusal }
@@ -62,6 +64,16 @@ export interface PlayMyselfDeps {
   now: () => number;
   /** How many Challenges the Shared View shows, for the Challenge Quota's sentence. */
   challengeCount: () => number;
+  /** Whether the Viewer is signed in, asked each time the prompt starts. */
+  signedIn: () => boolean;
+  /**
+   * Starts the Discord sign-in that comes back to this prompt. Resolves true when the browser is on its way to
+   * Discord, false when the sign-in could not start. It shows nothing itself: a toast lies under the open prompt, out
+   * of reach.
+   */
+  signIn: () => Promise<boolean>;
+  /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
+  signInFailedMessage: string;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -73,10 +85,21 @@ export interface PlayMyselfPrompt {
   error: Ref<string | undefined>;
   /** Goes up on every refused submit of the name, so the field shakes each time. */
   refusals: Ref<number>;
-  /** The Copy is being made: nothing can be pressed and nothing closes the prompt. */
+  /** A sign-in that could not start, said under Sign in with Discord, which is also the way to try again. */
+  signInError: Ref<string | undefined>;
+  /** The Copy is being made, or the browser is leaving for Discord: nothing can be pressed and nothing closes the prompt. */
   locked: Readonly<Ref<boolean>>;
-  /** Back to the form with the original's name, as when the button opens the prompt. */
-  start: (originalName: string) => void;
+  /**
+   * Starts over with the original's name, as when the button opens the prompt: the form for a signed-in Viewer, the
+   * signed-out step for anyone else.
+   * @param originalName the Winnie's name, which the field starts with
+   * @param back the Viewer is just back from the sign-in this prompt sent them to (04e); only a signed-in Viewer is
+   */
+  start: (originalName: string, back?: boolean) => void;
+  /** Sign in with Discord on the signed-out step. Resolves true when the browser is on its way. */
+  signIn: () => Promise<boolean>;
+  /** The page is shown again without having left for good (the browser's Back from Discord): the sign-in is offered again. */
+  cameBack: () => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
   /** Checks the name and makes the Copy, from the form or as Try again. Resolves true once it is made. */
@@ -167,32 +190,60 @@ export function canSubmit(state: PlayMyselfStep): boolean {
 }
 
 /**
- * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h, 04i): Create Winnie's name rule with "copy" for the
- * empty name, the locked copying step, the ready step, a Quota's refusal and the failures (#491). It knows no Nuxt, so a story drives it with fixtures.
- * @param deps the request and the wording of a failure
+ * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h): Create Winnie's name rule with "copy" for the
+ * empty name, the locked copying step and the ready step. A signed-out Viewer gets the sign-in instead (#492, frames
+ * 04c, 04d) and finds the form again once back (04e). A Quota's refusal is 04i, and a Gone or emptied Winnie or a
+ * failed request says why no Copy was made (#491). It knows no Nuxt, so a story drives it with fixtures.
+ * @param deps the request, the clock and the count for a refusal, and the sign-in
  * @returns the prompt's state and actions
  */
 export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
-  const state = ref<PlayMyselfStep>({ step: "form" });
+  const state = ref<PlayMyselfStep>(deps.signedIn()
+    ? { step: "form" }
+    : { step: "signed-out" });
   const name = ref("");
   const error = ref<string>();
   const refusals = ref(0);
-  const locked = computed(() => state.value.step === "copying");
+  const signInError = ref<string>();
+  const locked = computed(() => state.value.step === "copying" || state.value.step === "redirecting");
 
   function refuse(message: string) {
     error.value = message;
     refusals.value++;
   }
 
-  function start(originalName: string) {
-    state.value = { step: "form" };
+  function start(originalName: string, back = false) {
+    if (!deps.signedIn())
+      state.value = { step: "signed-out" };
+    else if (back)
+      state.value = { step: "form", back: true };
+    else
+      state.value = { step: "form" };
     name.value = originalName;
     error.value = undefined;
+    signInError.value = undefined;
   }
 
   function input(value: string) {
     name.value = value;
     error.value = undefined;
+  }
+
+  async function signIn() {
+    if (state.value.step !== "signed-out")
+      return false;
+    signInError.value = undefined;
+    state.value = { step: "redirecting" };
+    if (await deps.signIn())
+      return true;
+    state.value = { step: "signed-out" };
+    signInError.value = deps.signInFailedMessage;
+    return false;
+  }
+
+  function cameBack() {
+    if (state.value.step === "redirecting")
+      state.value = { step: "signed-out" };
   }
 
   async function submit() {
@@ -227,11 +278,41 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     name,
     error,
     refusals,
+    signInError,
     locked,
     start,
+    signIn,
+    cameBack,
     input,
     submit,
   };
+}
+
+/**
+ * The query parameter that tells the Shared View to open the prompt on arrival (#492): the sign-in's return path
+ * carries it, and the page takes it out of the address once read.
+ */
+export const PLAY_MARKER = "play";
+
+/**
+ * Where the sign-in started from the prompt comes back to: the same Shared View, with the marker.
+ * @param sharedViewPath the Shared View's own path, without a query
+ * @returns the return path for the sign-in
+ */
+export function playReturnPath(sharedViewPath: string): string {
+  return `${sharedViewPath}?${PLAY_MARKER}=1`;
+}
+
+/** The three steps of 04c, in order. */
+export const SIGN_IN_STEPS = ["Sign in with Discord", "Land back here", "Name your copy"] as const;
+
+/**
+ * 04e's chip. It names the Viewer's own display name, never anyone else's.
+ * @param viewerName the signed-in Viewer's display name
+ * @returns the sentence
+ */
+export function backLine(viewerName: string): string {
+  return `Signed in as ${viewerName}. Picking up where you left off.`;
 }
 
 /** One line of "Comes with you" or "Starts fresh". */

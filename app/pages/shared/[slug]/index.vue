@@ -8,6 +8,7 @@ import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedSentence } from "~/utils/live-sentences";
+import { PLAY_MARKER } from "~/utils/play-myself-prompt";
 import { reconnectBanner } from "~/utils/reconnect-banner";
 import { snapshotComparison } from "~/utils/snapshot-comparison";
 
@@ -93,6 +94,20 @@ watch(shown, (value) => {
   if (value)
     playSource.value = value;
 }, { immediate: true });
+
+// Back from the sign-in the prompt started (#492): the address carries the marker. It is read once and taken out of
+// the address, so a reload or a copied address does not open the prompt again. The prompt opens in 04e only for a
+// signed-in Viewer on a Winnie that has the button; a marker anyone else arrives with is only removed.
+const user = useCurrentUser();
+const router = useRouter();
+onMounted(async () => {
+  if (!(PLAY_MARKER in route.query))
+    return;
+  const { [PLAY_MARKER]: _marker, ...query } = route.query;
+  await router.replace({ query, hash: route.hash });
+  if (user.value && playSource.value && playSource.value.challenges.length > 0 && !gone.value)
+    playMyself.value?.openBack();
+});
 
 // A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and
 // the one that shows first completed at go from empty to set plays C05 (#182). The first load has no snapshot before

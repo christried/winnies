@@ -16,13 +16,14 @@ export interface SignedInOwner {
  * Creates a fresh Owner and signs them in, without Discord. The uuid in the id and in the email
  * (unique in the user table) is what keeps two tests' Owners from ever colliding.
  *
+ * @param name the Owner's display name, for a test that tells two Owners apart by it
  * @returns the Owner with the session cookie as headers and as cookies
  */
-export async function signInAsOwner(): Promise<SignedInOwner> {
+export async function signInAsOwner(name = "Test Owner"): Promise<SignedInOwner> {
   const test = (await testAuth.$context).test;
 
   const id = crypto.randomUUID();
-  const user = test.createUser({ id, email: `owner-${id}@winnies.test`, name: "Test Owner" });
+  const user = test.createUser({ id, email: `owner-${id}@winnies.test`, name });
   await test.saveUser(user);
 
   return {

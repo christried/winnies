@@ -13,6 +13,8 @@ import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
 // Play this myself! signed in (#489), frames 04b, 04f, 04g and 04h: the header's button opens the prompt over the Shared
 // View, each story ending in its frame's state, reached the way a Viewer reaches it. The prompt is the product's
 // (`playMyselfPrompt`); its request is a fixture.
+// Signed out (#492), frames 04c, 04d and 04e: the sign-in the prompt offers, its redirecting state, and the form the
+// Viewer finds once back, with the chip that names them.
 
 const NAME = CURRENT_WINNIE.name;
 const LONG_NAME = `${NAME}: the rematch edition`;
@@ -45,7 +47,7 @@ async function copied(name: string): Promise<MadeCopy> {
  * The server never answers: the prompt stays locked.
  * @returns a promise that never settles
  */
-function hanging(): Promise<MadeCopy> {
+function hanging(): Promise<never> {
   return new Promise(() => {});
 }
 
@@ -95,15 +97,29 @@ const CHALLENGE_QUOTA = answered(429, {
   retryAt: new Date(NOW + 60 * 60_000).toISOString(),
 });
 
+/** The Viewer of the signed-in stories, by their own display name. */
+const VIEWER = "beanbag";
+
+/** How a story's Viewer stands with the sign-in. */
+interface Viewer {
+  /** The Viewer's display name; signed out without one. */
+  name?: string;
+  /** The Viewer is just back from the sign-in the prompt sent them to (04e). */
+  back?: boolean;
+  /** The sign-in's start: the browser never leaves a story, so it stays on its way. */
+  signIn?: () => Promise<boolean>;
+}
+
 /** What the story's prompt hands out. */
 interface PromptApi { open: () => void }
 
 /**
  * The page: the Shared View's header with the button, and the prompt the button opens, as the page's container wires it.
  * @param copy the server's answer
+ * @param viewer who looks at the page: signed in as `VIEWER` unless the story says otherwise
  * @returns the render function
  */
-function frame(copy: (name: string) => Promise<MadeCopy>) {
+function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { name: VIEWER }) {
   return () => defineComponent({
     name: "PlayMyselfHarness",
     setup() {
@@ -113,6 +129,9 @@ function frame(copy: (name: string) => Promise<MadeCopy>) {
         // The story clock's noon, against the refusals' `retryAt`
         now: () => NOW,
         challengeCount: () => SOURCE.challenges.length,
+        signedIn: () => !!viewer.name,
+        signIn: viewer.signIn ?? hanging,
+        signInFailedMessage: "Couldn’t sign you in with Discord.",
       });
       return () => sharedPage(() => [
         h(SharedHeader, {
@@ -123,7 +142,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>) {
           shareUrl: SHARE_URL,
           playable: true,
           onPlay: () => {
-            prompt.start(NAME);
+            prompt.start(NAME, viewer.back);
             modal?.open();
           },
         }),
@@ -134,6 +153,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>) {
           prompt,
           winnieName: NAME,
           source: SOURCE,
+          viewerName: viewer.name,
         }),
       ]);
     },
@@ -174,6 +194,84 @@ export const Prompt: Story = {
     expect(within(dialog).getByText(`${NAME.length} / 30`)).toBeVisible();
     expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets/);
     expect(within(dialog).getByText("The original never changes.")).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Opens the signed-out prompt with the header's button and waits for the focus on its sign-in.
+ * @param canvasElement the story's canvas
+ * @returns the dialog
+ */
+async function openSignedOut(canvasElement: HTMLElement) {
+  await userEvent.click(within(canvasElement).getAllByRole("button", { name: PLAY }).find(b => b.checkVisibility())!);
+  const dialog = await within(canvasElement).findByRole("dialog", { name: PLAY });
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Sign in with Discord" })).toHaveFocus());
+  return dialog;
+}
+
+export const SignedOut: Story = {
+  name: "04c Play this myself!, signed out",
+  render: frame(copied, {}),
+  async play({ canvasElement }) {
+    const dialog = await openSignedOut(canvasElement);
+    await settled();
+    expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
+    expect(dialog).toHaveTextContent("Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.");
+    expect(within(within(dialog).getByRole("list", { name: "What happens next" })).getAllByRole("listitem").map(item => item.textContent))
+      .toEqual(["1Sign in with Discord", "2Land back here", "3Name your copy"]);
+    expect(within(dialog).getByText("Just watching? You never need an account for that.")).toBeVisible();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Redirecting: Story = {
+  name: "04d Play this myself!, redirecting to Discord",
+  render: frame(copied, {}),
+  async play({ canvasElement }) {
+    const dialog = await openSignedOut(canvasElement);
+    await userEvent.keyboard("{Enter}");
+    const busy = await within(dialog).findByRole("button", { name: "Redirecting to Discord…" });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveFocus();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(dialog).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SignInNotStarted: Story = {
+  name: "04c Play this myself!, a sign-in that could not start gives the button back",
+  render: frame(copied, {
+    signIn: async () => false,
+  }),
+  async play({ canvasElement }) {
+    const dialog = await openSignedOut(canvasElement);
+    await userEvent.keyboard("{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Couldn’t sign you in with Discord.");
+    expect(within(dialog).getByRole("button", { name: "Sign in with Discord" })).not.toHaveAttribute("aria-busy");
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeEnabled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const BackFromSignIn: Story = {
+  name: "04e Play this myself!, back from sign-in",
+  render: frame(copied, { name: VIEWER, back: true }),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await settled();
+    expect(within(dialog).getAllByRole("status").some(chip => chip.textContent?.includes(`Signed in as ${VIEWER}. Picking up where you left off.`))).toBe(true);
+    expect(fieldOf(dialog)).toHaveValue(NAME);
+    expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     await parkPointer();
     await finish(canvasElement);
   },
