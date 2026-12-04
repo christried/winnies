@@ -6,5 +6,5 @@ Rejected: landing on `main` behind a feature flag or separate route (the two des
 
 ## Consequences
 
-- No user-facing release between 0.9.x and 1.0.0 except hotfixes. `CHANGELOG.md` gets one 1.0.0 entry at release.
+- No user-facing release between 0.9.x and 1.0.0 except hotfixes. The release notes get one 1.0.0 file at release, `content/releases/1.0.0.md` (#190; this said one entry in `CHANGELOG.md`, which #465 removed).
 - Manual QA runs on staging, the Vercel deployment of `redesign` (ADR-0005), not on PR previews, where sign-in can't work.

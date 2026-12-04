@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textTags } from "#shared/utils/text-tags";
 import { useWinnieStore } from "~/stores/winnies";
 
 // Same route, two surfaces (spec #456): a signed-in Owner's Workspace in the default layout, which speaks no Dialect, and
@@ -21,6 +22,10 @@ useCompletion({
 useRefreshOnReturn();
 
 const user = useCurrentUser();
+// Text tags (#469, #189): the Landing's, indexable, for the visitor an unfurler is. The Workspace carries none.
+useTextTags(() => user.value
+  ? null
+  : textTags({ page: "landing" }));
 
 // A failed load of the Owner's Winnies is not "no Winnies" (#185, #402): the body shows the 500, and Try again
 // loads again, back onto the Winnie the selection cookie still names.

@@ -39,13 +39,13 @@ async function signIn() {
 
       <!-- The video frame (#460) -->
 
-      <!-- How it works (#461) -->
+      <LandingHowItWorks />
 
       <LandingExampleRun />
 
-      <!-- Made for going live (#461) -->
+      <LandingGoingLive />
 
-      <!-- The final call (#461) -->
+      <LandingFinalCall :signing-in @sign-in="signIn()" />
     </main>
 
     <LandingFooter :version="appVersion" />
