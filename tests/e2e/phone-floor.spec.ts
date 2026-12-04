@@ -960,3 +960,21 @@ test("the Changelog when the clipboard refuses: the release's link fits under it
   await expectInsideWidth(visitor.getByRole("alert"));
   await expectNoSidewaysScroll(visitor);
 });
+
+// The Changelog's failure state (#467, frame CL-b) on the phone: the content requests fail after a client-side
+// navigation from the Landing, and the card holds the floor, Try again and Back to winnies by a tap.
+test("the Changelog's failure state: the card fits, Try again and Back to winnies by a tap", async ({ visitor }) => {
+  await visit(visitor, "/");
+  await visitor.route("**/__nuxt_content/**", route => route.abort("internetdisconnected"));
+  await tap(visitor.getByRole("contentinfo").getByRole("link", { name: "Changelog" }));
+  await expect(visitor).toHaveURL(/\/changelog$/);
+
+  const card = visitor.getByRole("region", { name: "Changelog not found" });
+  await expectInsideWidth(card);
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(card.getByRole("link", { name: "Back to winnies" }));
+  await tap(card.getByRole("button", { name: "Try again" }));
+  await expect(card.getByRole("status")).toHaveText("Still nothing…");
+  await expectInsideWidth(card.getByRole("status"));
+  await expectNoSidewaysScroll(visitor);
+});

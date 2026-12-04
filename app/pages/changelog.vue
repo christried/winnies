@@ -6,7 +6,7 @@ import { changelogReleases } from "~/utils/changelog";
 // shares the Landing's Showcase layout (#458), which leaves the footer to the page.
 definePageMeta({ layout: "showcase" });
 
-const { data: changelog } = await useAsyncData("changelog", async () => {
+const { data: changelog, status, refresh } = await useAsyncData("changelog", async () => {
   const [files, whatsNext] = await Promise.all([
     queryCollection("releases").all(),
     queryCollection("whatsNext").first(),
@@ -17,10 +17,20 @@ const { data: changelog } = await useAsyncData("changelog", async () => {
   };
 });
 
-// A build has at least one release file (`content.config.ts`), so no release means the content did not load.
-// #467 replaces this with the Changelog's own failure state (frame CL-b) and its Try again.
-if (!changelog.value?.releases.length)
-  throw createError({ statusCode: 404, statusMessage: "Changelog not found" });
+// The Changelog's own failure state (#467, frame CL-b), not the 404 page: a build has at least one release file
+// (`content.config.ts`), so an error or no release means the content did not load at run time, as on a client-side
+// navigation while offline. Try again loads both collections again; each Try again that fails counts. Nuxt Content's
+// browser database kept a failed load's promise, so every later query failed too:
+// `patches/@nuxt__content@3.16.2.patch` drops it, and a Try again fetches afresh.
+const loaded = computed(() => Boolean(changelog.value?.releases.length));
+const failedRetries = ref(0);
+
+/** Try again: runs the load again, and counts it when the content still does not come. */
+async function retry() {
+  await refresh();
+  if (!loaded.value)
+    failedRetries.value++;
+}
 
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
@@ -44,7 +54,7 @@ usePreviewCard(() => "landing");
   <div class="flex flex-col">
     <ChangelogHeader />
 
-    <ChangelogView v-if="changelog" :releases="changelog.releases">
+    <ChangelogView v-if="changelog && loaded" :releases="changelog.releases">
       <template v-if="changelog.whatsNext" #whats-next>
         <ContentRenderer :value="changelog.whatsNext" class="contents" />
       </template>
@@ -55,6 +65,12 @@ usePreviewCard(() => "landing");
         <ChangelogCopyLink :version="release.version" @refused="onCopyRefused" />
       </template>
     </ChangelogView>
+    <ChangelogFailure
+      v-else
+      :retrying="status === 'pending'"
+      :failed-retries
+      @retry="retry()"
+    />
 
     <AppFooter :version="appVersion" />
   </div>

@@ -2,9 +2,10 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ChangelogRelease } from "../../app/utils/changelog";
 import type { FixtureRelease } from "../support/changelog-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
+import { defineComponent, h, ref } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import ChangelogCopyLink from "../../app/components/changelog/changelog-copy-link.vue";
+import ChangelogFailure from "../../app/components/changelog/changelog-failure.vue";
 import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
 import ChangelogView from "../../app/components/changelog/changelog-view.vue";
 import { RELEASES, whatsNextNotes } from "../support/changelog-fixtures";
@@ -12,7 +13,7 @@ import { finish, parkPointer, settled, withClipboard } from "../support/componen
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
-import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
 
 // The Changelog's frame CL-a (#465, `cl-a-releases-*.jpg`): the page as `layouts/showcase.vue` and
 // `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail, What's next? and the release cards,
@@ -349,5 +350,101 @@ export const ClAVersionWave: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
+  },
+};
+
+// Frame CL-b (#467, `cl-b-not-found-*.jpg`): the page when its content could not be loaded, the header, the failure
+// card and the footer, as `pages/changelog.vue` draws it. Every Try again here fails, as one does while offline.
+
+/** The failure card under the page's header, with a Try again that fails each time. */
+const FailingChangelog = defineComponent({
+  name: "FailingChangelog",
+  setup() {
+    const retrying = ref(false);
+    const failedRetries = ref(0);
+    /** Looks again, and comes back empty-handed. */
+    function retry() {
+      retrying.value = true;
+      setTimeout(() => {
+        retrying.value = false;
+        failedRetries.value++;
+      }, 50);
+    }
+    return () => h("div", { "class": "contents", "data-failed-retries": failedRetries.value }, h(ChangelogFailure, {
+      retrying: retrying.value,
+      failedRetries: failedRetries.value,
+      onRetry: retry,
+    }));
+  },
+});
+
+export const ClBNotFound: Story = {
+  name: "CL-b Not found",
+  render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+    h("div", { class: "flex flex-col" }, [
+      h("header", null, h(ChangelogNav, {
+        signedIn: false,
+        themePreference: "system",
+        systemTheme: "light",
+        onSignIn: (args as { onSignIn: () => void }).onSignIn,
+      })),
+      h(FailingChangelog),
+    ]),
+    h(AppFooter, { version: VERSION }),
+  ])),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    const card = canvas.getByRole("region", { name: "Changelog not found" });
+    const status = within(card).getByRole("status");
+
+    await step("the card in the page's main, its one h1, and no hero, rail or release", () => {
+      expect(canvas.getByRole("main")).toContainElement(card);
+      expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Changelog not found");
+      expect(within(card).getByText(/^We went to fetch the release notes/)).toBeVisible();
+      expect(canvas.queryByRole("region", { name: "Changelog" })).toBeNull();
+      expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
+    });
+
+    await step("4 · Winniebert · 4: decorative, him Sweating at 170px", () => {
+      const [winniebert, ...others] = winniebertsIn(canvasElement);
+      expect(others).toHaveLength(0);
+      expect(winniebert).toHaveAttribute("data-mood", "sweating");
+      expect(innerOf(winniebert!).offsetWidth).toBe(170);
+      const row = winniebert!.closest("[aria-hidden='true']:not([data-winniebert])")!;
+      expect(row.textContent?.replaceAll(/\s/g, "")).toBe("44");
+    });
+
+    await step("Try again and Back to winnies to /; no file-name chip, no GitHub link, nothing said yet", () => {
+      expect(within(card).getByRole("button", { name: "Try again" })).toBeVisible();
+      expect(within(card).getByRole("link", { name: "Back to winnies" })).toHaveAttribute("href", "/");
+      expect(card.textContent).not.toContain("CHANGELOG.md");
+      expect(within(card).queryByRole("link", { name: /GitHub/ })).toBeNull();
+      expect(status).toHaveTextContent("");
+    });
+
+    await step("a failed Try again says Still nothing… and shakes the card", async () => {
+      await withMotion("full", async () => {
+        await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+        await waitFor(() => expect(status).toHaveTextContent("Still nothing…"));
+        expect(card.getAnimations()).not.toHaveLength(0);
+      });
+      await settled();
+    });
+
+    await step("under reduced motion the line shows again without the shake", async () => {
+      // Under the browser's own reduced motion the full-motion step above is skipped: count from what it left.
+      const counter = canvasElement.querySelector("[data-failed-retries]")!;
+      const after = String(Number(counter.getAttribute("data-failed-retries")) + 1);
+      await withMotion("reduce", async () => {
+        await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+        await waitFor(() => expect(counter).toHaveAttribute("data-failed-retries", after));
+        expect(status).toHaveTextContent("Still nothing…");
+        expect(card.getAnimations()).toHaveLength(0);
+      });
+    });
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
   },
 };
