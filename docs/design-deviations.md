@@ -285,3 +285,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456: the line is the sentence the spec names, and the Landing has no live region and no toast for the example. The other controls of the real components lead to edit cards and reordering that the example does not keep. The example's Total Timer runs only while a Challenge runs, so a Start Winnie must start one.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the line above and no toast, Replay demo as the kit's button, and the card's controls as listed. Then this entry goes.
+
+## 2026-12-04 · #467 · The Changelog's failure state: no staged failure, a shorter line, no chip and no GitHub link
+
+**What changed.** The Changelog's failure state (`app/components/changelog/changelog-failure.vue`, shown by `app/pages/changelog.vue`) differs from frame CL-b and `ChangelogPage.dc.html` in these places. Try again really loads again and does not fail once on purpose; each Try again that fails shows the line "Still nothing…" and shakes the card, where the prototype reads "Still nothing. Try once more, the second try is the lucky one.". The `CHANGELOG.md · 404 Not Found` chip and "Read the release notes on GitHub instead" are gone. Back to winnies carries `arrow_back`, as the app's 404 button does, not `home`, which the app does not ship. Try again's busy label is "Looking again…" with the kit's spinner. The card has no grain, fingerprint or gloss sweep. Below `sm` the "4 · Winniebert · 4" row is zoomed to 60 % and the heading is 40px, so the card holds a 390 px phone with no sideways scroll; an own build. This is a component change, not a token block.
+
+**Why.** #190 and spec #456: no staged fail-once, so a promise that the next try works would be false; the release notes no longer live in one file or on GitHub. The icon set is the handoff's cuts the app ships (`app/utils/material-icons.ts`). The 390 px floor allows no sideways scroll, and at the handoff's 190px numerals the row is wider than the phone.
+
+**What the handoff needs to take it in.** Frame CL-b without the chip and the GitHub link, with "Still nothing…" as its line, the button's icon and busy label as above, and its 390 px form. Then this entry goes.

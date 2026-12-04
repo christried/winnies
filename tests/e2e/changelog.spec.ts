@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
@@ -101,4 +102,74 @@ test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, 
     await expect(face).toHaveAttribute("data-mood", "cheer");
     await expect(face).toHaveAttribute("data-mood", "ready", { timeout: 4000 });
   }
+});
+
+// The failure state (#467, frame CL-b, #190): when the content cannot be loaded at run time, the Changelog shows its
+// own card and not the 404 or 500 page. A full load renders on the server, so the failure shows on a client-side
+// navigation: the footer's Changelog link from the Landing, with Nuxt Content's requests from the browser blocked.
+const CONTENT = "**/__nuxt_content/**";
+
+/**
+ * Goes from the Landing to the Changelog by the footer's link while the content requests fail.
+ * @param page the page
+ */
+async function openChangelogOffline(page: Page) {
+  await visit(page, "/");
+  await page.route(CONTENT, route => route.abort("internetdisconnected"));
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+}
+
+test("with the content request blocked, the Changelog shows its failure state, and Try again loads the releases", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  const card = page.getByRole("main").getByRole("region", { name: "Changelog not found" });
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page wandered off." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Something broke on our side." })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Back to winnies" })).toHaveAttribute("href", "/");
+  // No file-name chip and no link to release notes on GitHub (#190).
+  await expect(card).not.toContainText("CHANGELOG.md");
+  await expect(card.getByRole("link", { name: /GitHub/ })).toHaveCount(0);
+  await expect(card.getByRole("status")).toHaveText("");
+
+  await page.unroute(CONTENT);
+  await card.getByRole("button", { name: "Try again" }).click();
+
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
+});
+
+test("a second failure says Still nothing, and a later Try again still loads", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  const card = page.getByRole("main").getByRole("region", { name: "Changelog not found" });
+  const tryAgain = card.getByRole("button", { name: "Try again" });
+  await tryAgain.click();
+  await expect(card.getByRole("status")).toHaveText("Still nothing…");
+  await expect(tryAgain).toBeEnabled();
+
+  await page.unroute(CONTENT);
+  await tryAgain.click();
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
+});
+
+test("Back to winnies leads to /", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  await page.getByRole("link", { name: "Back to winnies" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the failure state holds at 390 px with no sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openChangelogOffline(page);
+
+  await expect(page.getByRole("region", { name: "Changelog not found" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeInViewport();
+  const { client, scroll } = await page.evaluate(() => ({
+    client: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(client);
 });
