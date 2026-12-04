@@ -29,6 +29,12 @@ const prompt = playMyselfPrompt({
   challengeCount: () => props.winnie.challenges.length,
 });
 
+/** "Open my Winnie" (#490): the Workspace opens in a new tab; here the prompt closes and the toast says where it went. */
+function onOpenWinnie() {
+  modal.value?.close();
+  useToast().info("Opening your Workspace in a new tab.");
+}
+
 defineExpose({
   open: () => {
     prompt.start(props.winnie.name);
@@ -44,5 +50,6 @@ defineExpose({
     :prompt
     :winnie-name="winnie.name"
     :source="winnie"
+    @open-winnie="onOpenWinnie"
   />
 </template>

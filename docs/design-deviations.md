@@ -341,3 +341,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #486: the Quota counts a rolling 24 hours, so there is no midnight to wait for (hand-off Q4, settled as relative); the Quota speaks only when it refuses, and no endpoint tells the prompt how many are left before (out of scope). A Copy can be refused by either Quota (story 34), and a Winnie can go or empty while the prompt is open (stories 38 and 39).
 
 **What the handoff needs to take it in.** Frame 04i with the relative wait and without "midnight", its Challenge Quota variant, no "{left} of 10 Winnies left today" line, and frames for a Gone or emptied Winnie and for a failed request with Try again. Then this entry goes.
+
+## 2026-12-04 · #490 · 04h's celebration follows the motion notes, not the prototype's confetti
+
+**What changed.** When the prompt reaches 04h (`app/components/shared/play-myself-prompt.vue`, recipe `m.copyReady` in `app/utils/motion/engine.ts`), the card jellies at half amplitude and C01's fountain bursts from "Open my Winnie" at the surface's particle count (28 on the Shared View), with C01's cue `won.yay` at 18 % of the jelly. The prototype's `playConfetti` (`SharedViewP6.dc.html`) instead bursts 36 pieces with a wider spread (380), cone 3 and gravity 140 from 04h's icon disc, and cues `play.done` (C10). The card's .5 amplitude is the prototype's, since the motion notes name none. This is a recipe, not a token block.
+
+**Why.** Spec #486 and the ticket ask for the row "Play this myself! copy ready" of `04-motion-and-sound.md`'s Planned features: "Prompt card jelly + C01 fountain from the button (Shared View 28 particles)", cue `won.yay`. The two parts of the handoff disagree, and the motion notes are where a recipe's name and timing come from (`CODING_STANDARDS.md`).
+
+**What the handoff needs to take it in.** One version of 04h's celebration in both the motion notes and the prototype, with the card's amplitude and a moment ID. Then this entry goes.

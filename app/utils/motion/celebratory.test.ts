@@ -1,6 +1,6 @@
 import type { FakeElement } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EASE, jellyKf, motionHarness, NONE, SHOWCASE } from "../../../tests/support/fake-motion";
+import { BROADCAST, EASE, jellyKf, motionHarness, NONE, REDUCED, SHOWCASE } from "../../../tests/support/fake-motion";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -108,6 +108,53 @@ describe("won", () => {
     const h = motionHarness();
     h.m.won(h.el(), undefined);
     expect(h.log.some(c => c.keyframes[1]?.transform === "scale(1.3)")).toBe(false);
+  });
+});
+
+describe("copyReady", () => {
+  it("jellies the prompt's card at half amplitude and bursts the Shared View's 28 pieces from the button", () => {
+    const h = motionHarness({ tokens: BROADCAST });
+    const card = h.el();
+    const button = h.el({
+      rect: {
+        left: 200,
+        top: 300,
+        width: 40,
+        height: 40,
+      },
+    });
+    h.m.copyReady(card, button);
+    // The button itself does not move: no pop, unlike C01's Face
+    expect(h.log.filter(c => c.target === button)).toEqual([]);
+    expect(h.log[0]).toMatchObject({
+      target: card,
+      keyframes: jellyKf(0.5 * 1.25),
+      options: { duration: 700, easing: EASE.out },
+    });
+    const ps = h.layer.children as unknown as FakeElement[];
+    expect(ps).toHaveLength(28);
+    expect(ps[0]?.style).toMatchObject({ left: "220px", top: "320px", fontSize: `${24 * (0.6 + 0.5 * 0.8)}px` });
+  });
+
+  it("cues won.yay (C01) after 18% of the jelly time", () => {
+    const h = motionHarness({ cue: true });
+    h.m.copyReady(h.el(), h.el());
+    vi.advanceTimersByTime(700 * 0.18 - 1);
+    expect(h.cues).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(h.cues).toEqual([
+      ["won.yay", "C01"],
+    ]);
+  });
+
+  it("plays nothing under reduced motion", () => {
+    const h = motionHarness({
+      tokens: REDUCED,
+      cfg: { reduced: true },
+    });
+    h.m.copyReady(h.el(), h.el());
+    expect(h.log).toEqual([]);
+    expect(h.layer.children).toHaveLength(0);
   });
 });
 
