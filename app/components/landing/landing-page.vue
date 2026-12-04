@@ -40,13 +40,13 @@ async function signIn() {
       <!-- The clip's `mp4-src`, `webm-src` and `poster` come with the hero clip (#472): until then the frame is the poster slot. -->
       <LandingVideoFrame :reduced="motionReduced" />
 
-      <!-- How it works (#461) -->
+      <LandingHowItWorks />
 
       <!-- The example run (#462) -->
 
-      <!-- Made for going live (#461) -->
+      <LandingGoingLive />
 
-      <!-- The final call (#461) -->
+      <LandingFinalCall :signing-in @sign-in="signIn()" />
     </main>
 
     <LandingFooter :version="appVersion" />
