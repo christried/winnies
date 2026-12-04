@@ -104,8 +104,11 @@ export interface PlayMyselfPrompt {
   submit: () => Promise<boolean>;
 }
 
-/** What the server answers a refused Copy with, in `data`: a validation error's fields, a Quota's refusal or a reason. */
-interface FailedFetch {
+/**
+ * What `$fetch` throws when the Copy's request fails, as far as the prompt reads it: the status, and in the answer's
+ * `data` a validation error's fields, a Quota's refusal or a reason.
+ */
+interface FailedCopyRequest {
   statusCode?: number;
   data?: {
     data?: Partial<Omit<QuotaRefusal, "reason">> & {
@@ -131,8 +134,8 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
  * @param now the surface clock's reading, for the wait
  * @returns the `refused` or `failed` step
  */
-function noCopyStep(thrown: unknown, now: number): PlayMyselfStep {
-  const failed = thrown as FailedFetch | null;
+function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
+  const failed = thrown as FailedCopyRequest | null;
   const refusal = failed?.data?.data;
   if (refusal?.reason === "winnie-quota") {
     return {
@@ -262,13 +265,13 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       return true;
     }
     catch (thrown) {
-      const fieldError = (thrown as FailedFetch | null)?.data?.data?.fieldErrors?.name?.[0];
+      const fieldError = (thrown as FailedCopyRequest | null)?.data?.data?.fieldErrors?.name?.[0];
       if (fieldError) {
         state.value = { step: "form" };
         refuse(fieldError);
       }
       else {
-        state.value = noCopyStep(thrown, deps.now());
+        state.value = stepAfterFailedCopy(thrown, deps.now());
       }
       return false;
     }
