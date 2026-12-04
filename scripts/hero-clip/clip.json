@@ -1,0 +1,21 @@
+{
+  "seconds": 21.77,
+  "files": {
+    "hero.mp4": {
+      "bytes": 2661357,
+      "sha256": "f4f40f31bd080df3e2aa17a9c3109bf4e13c0b14e1d6427fa96eed27999d5661"
+    },
+    "hero.webm": {
+      "bytes": 2623641,
+      "sha256": "b3c7655649ead42a22fb7d22ff1a3c74e6c2f6b17807eebae031e58628cf4c13"
+    },
+    "hero-poster.jpg": {
+      "bytes": 166068,
+      "sha256": "3c78560560866eafbbe425bf2bba762cc05ce7fbaeb91a8e779b7bc8e56fd049"
+    }
+  },
+  "posterAgainstFirstFrame": {
+    "hero.mp4": 0.985539,
+    "hero.webm": 0.984919
+  }
+}

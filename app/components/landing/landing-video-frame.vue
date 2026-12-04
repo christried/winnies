@@ -3,8 +3,8 @@
 // clip and its one Play and Pause control. It only draws and plays; the Landing's container says whether motion is
 // reduced (`motionReduced` of the Preference: the switch or the browser's own setting).
 //
-// What the clip ticket (#472) hands in: `mp4Src`, `webmSrc` and `poster`. With neither source the frame shows the poster
-// slot alone (the poster, or the sunken colour until there is one) and no control.
+// The Landing hands in the hero clip (#472, made by `pnpm clip`): `mp4Src`, `webmSrc` and `poster`. With neither source
+// the frame shows the poster slot alone (the poster, or the sunken colour until there is one) and no control.
 //
 // Differences from 19c, logged in `docs/design-deviations.md` (#460): the clip is silent, so there is no Mute, no
 // scrubber and no status chip, and the Play and Pause disc is the kit's 52px icon button inside a keyline ring. The bezel has the clay's grain but not the gloss sweep.

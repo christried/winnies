@@ -38,8 +38,13 @@ async function signIn() {
     <main>
       <LandingHero :signing-in @sign-in="signIn()" />
 
-      <!-- The clip's `mp4-src`, `webm-src` and `poster` come with the hero clip (#472): until then the frame is the poster slot. -->
-      <LandingVideoFrame :reduced="motionReduced" />
+      <!-- The hero clip (#472): `pnpm clip` makes the three files in `public/hero`. -->
+      <LandingVideoFrame
+        mp4-src="/hero/hero.mp4"
+        webm-src="/hero/hero.webm"
+        poster="/hero/hero-poster.jpg"
+        :reduced="motionReduced"
+      />
 
       <LandingHowItWorks />
 

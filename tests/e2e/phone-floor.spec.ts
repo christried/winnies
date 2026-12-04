@@ -584,7 +584,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
 // The Landing's floor (#464, spec #456): a visitor on the phone. From the top of the page to its bottom nothing scrolls
 // sideways; the nav keeps the wordmark, the theme popover and Sign in with Discord; every Sign in, Boop Winniebert, How
 // it works' Counter and Won toggle, the example run's toggles, Autoplay and Replay demo are reached and work by a tap.
-// The video frame's control comes with its clip (#472): its story covers it at 390 px until then.
+// The video frame's one control is reached and plays and pauses the clip by a tap (#472).
 
 /**
  * Scrolls the Landing from its top to its bottom, a screen at a time, checking at each stop that nothing scrolls
@@ -675,6 +675,29 @@ test.describe("the Landing", () => {
       "GitHub",
     ])
       await expectReachable(footer.getByRole("link", { name }));
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the video frame: its control is inside the well, and plays and pauses the clip by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const frame = visitor.getByRole("main").getByRole("region", { name: "Winnies in action, video" });
+    const video = frame.locator("video");
+    const control = frame.getByRole("button", { name: /^(?:Pause|Play) video$/ });
+    await expectReachable(control);
+    await expectInsideWidth(video);
+
+    // The control lies inside the well it is drawn over.
+    const well = (await frame.locator("[data-video-well]").boundingBox())!;
+    const disc = (await control.boundingBox())!;
+    expect(disc.x).toBeGreaterThanOrEqual(well.x);
+    expect(disc.y + disc.height).toBeLessThanOrEqual(well.y + well.height);
+
+    // The clip plays inline by itself; a tap pauses it and the next one plays it.
+    await expect(video).toHaveJSProperty("paused", false);
+    await tap(frame.getByRole("button", { name: "Pause video" }));
+    await expect(video).toHaveJSProperty("paused", true);
+    await tap(frame.getByRole("button", { name: "Play video" }));
+    await expect(video).toHaveJSProperty("paused", false);
     await expectNoSidewaysScroll(visitor);
   });
 

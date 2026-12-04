@@ -1,0 +1,9 @@
+# The image that captures the Landing's hero clip (#472, spec #456): the pinned Playwright image of ADR-0004, whose
+# Chromium draws the page, plus what the capture needs and the image lacks. The pinned image has no ffmpeg on its PATH,
+# and the one Playwright bundles encodes VP9 only: Ubuntu's ffmpeg brings libx264 for the MP4. The compiler is for
+# `better-sqlite3`, as in the `e2e` job. The tag moves together with `@playwright/test` in package.json.
+FROM mcr.microsoft.com/playwright:v1.65.0-noble
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg build-essential \
+  && rm -rf /var/lib/apt/lists/*

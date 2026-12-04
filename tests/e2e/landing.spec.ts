@@ -75,13 +75,87 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", /\/favicon\.svg$/);
 });
 
-test("the video frame is a poster slot with no video and no control until the clip comes in", async ({ page }) => {
+// The hero clip (#472, spec #456): the video frame plays the clip `pnpm clip` made, muted and looping, from the first
+// frame its poster shows. The MP4 is the first source, for Safari; a Chromium that has no H.264 takes the WebM, so the
+// test takes either.
+
+/** Whether the frame's video is playing and has moved on from its start. */
+function playsOn(video: Locator) {
+  return video.evaluate((el: HTMLVideoElement) => !el.paused && el.currentTime > 0);
+}
+
+test("the video frame plays the hero clip, muted and looping, and its control pauses and plays it", async ({ page }) => {
   await visit(page, "/");
 
   const frame = page.getByRole("region", { name: "Winnies in action, video" });
-  await expect(frame).toBeVisible();
-  await expect(frame.getByRole("button")).toHaveCount(0);
-  await expect(page.locator("video")).toHaveCount(0);
+  const video = frame.locator("video");
+  await expect(video).toHaveJSProperty("muted", true);
+  await expect(video).toHaveJSProperty("loop", true);
+  await expect(video).toHaveAttribute("playsinline", "");
+  await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
+  await expect(video.locator("source")).toHaveCount(2);
+  await expect(video.locator("source").first()).toHaveAttribute("src", "/hero/hero.mp4");
+  await expect(video.locator("source").first()).toHaveAttribute("type", "video/mp4");
+  await expect(video.locator("source").last()).toHaveAttribute("src", "/hero/hero.webm");
+
+  // It starts by itself, and it is the clip: 1920 × 1080 and some twenty seconds long.
+  await expect.poll(() => playsOn(video)).toBe(true);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentSrc)).toMatch(/\/hero\/hero\.(?:mp4|webm)$/);
+  expect(await video.evaluate((el: HTMLVideoElement) => [el.videoWidth, el.videoHeight])).toEqual([1920, 1080]);
+  const seconds = await video.evaluate((el: HTMLVideoElement) => el.duration);
+  expect(seconds).toBeGreaterThan(15);
+  expect(seconds).toBeLessThan(30);
+
+  await frame.getByRole("button", { name: "Pause video" }).click();
+  await expect(video).toHaveJSProperty("paused", true);
+  await frame.getByRole("button", { name: "Play video" }).click();
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(frame.getByRole("button", { name: "Pause video" })).toBeVisible();
+});
+
+test("the site serves the clip's three files: an MP4, a WebM and the poster", async ({ request }) => {
+  for (const [path, type] of [
+    ["/hero/hero.mp4", "video/mp4"],
+    ["/hero/hero.webm", "video/webm"],
+    ["/hero/hero-poster.jpg", "image/jpeg"],
+  ] as const) {
+    const response = await request.head(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toBe(type);
+  }
+});
+
+test("under the browser's reduced motion the clip is held paused on its poster, and Play still plays it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+  const page = await context.newPage();
+  await visit(page, "/");
+
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  const video = frame.locator("video");
+  const play = frame.getByRole("button", { name: "Play video" });
+  await expect(play).toBeVisible();
+  // The sources are in, and nothing started.
+  await expect(video.locator("source")).toHaveCount(2);
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(video).toHaveJSProperty("currentTime", 0);
+  await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
+
+  await play.click();
+  await expect.poll(() => playsOn(video)).toBe(true);
+  await context.close();
+});
+
+test("Reduce motion switched on stops the playing clip", async ({ page }) => {
+  await visit(page, "/");
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  const video = frame.locator("video");
+  await expect.poll(() => playsOn(video)).toBe(true);
+
+  await page.getByRole("banner").getByRole("button", { name: /^Theme: / }).click();
+  await page.getByRole("group", { name: "Theme" }).getByRole("switch", { name: "Reduce motion" }).click();
+
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(frame.getByRole("button", { name: "Play video" })).toBeVisible();
 });
 
 test("no Twitch button and none of the banned words", async ({ page }) => {
@@ -137,6 +211,8 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
     // The hero's art column: Winniebert (#468).
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Boop Winniebert" }),
+    // The video frame's one control (#472): Pause while the clip plays, Play before it has started.
+    page.getByRole("region", { name: "Winnies in action, video" }).getByRole("button", { name: /^(?:Pause|Play) video$/ }),
     // How it works: the Challenge's Counter and Won toggle.
     howItWorks.getByRole("button", { name: "Decrease All stars" }),
     countField,
