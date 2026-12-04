@@ -1,114 +1,66 @@
 <script lang="ts" setup>
 import { useWinnieStore } from "~/stores/winnies";
-import WinniePicker from "./winnie-picker.vue";
+import { shareLinks } from "~/utils/share-links";
 
+// The nav's container (#394): it reads the session, the store, the runtime config and the request, hands them to
+// `AppNav`, and acts on what the nav reports. `AppNav` and its controls only draw, so their stories need none of this.
 const winnieStore = useWinnieStore();
-const { winnies, currentWinnie } = storeToRefs(winnieStore);
-const { selectWinnie } = winnieStore;
+const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
-
-const newWinnie = useTemplateRef("newWinnie");
-
+const { appVersion } = useRuntimeConfig().public;
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
-const shareUrl = computed(() =>
-  currentWinnie.value
-    ? `${requestUrl.origin}/shared/${currentWinnie.value.shareSlug}`
-    : "",
-);
+// A pick in the picker plays the Winnie switch (R26, #428).
+const switchWinnie = useWinnieSwitch();
 
-/**
- * Copies the current Winnie's share link to the clipboard.
- * @param close Closer handed down by `UiDropdown`'s slot scope
- */
-async function copyShareLink(close: () => void) {
-  close();
-  if (!shareUrl.value)
-    return;
+const createWinnie = useTemplateRef("createWinnie");
+const nav = useTemplateRef("nav");
 
-  try {
-    // doesn't work without a browser I think
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
+// The theme popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
+const route = useRoute();
+watch(() => route.fullPath, () => nav.value?.closePopovers());
+const { signingIn, signIn } = useSignIn();
 
-    await navigator.clipboard.writeText(shareUrl.value);
-    useToast().success("Share view link copied");
-  }
-  catch {
-    useToast().error("Couldn't copy the link");
-  }
-}
-/**
- * Copies the current Winnie's stream overlay link to the clipboard.
- * @param close Closer handed down by `UiDropdown`'s slot scope
- */
-async function copyOverlayLink(close: () => void) {
-  close();
-  if (!shareUrl.value)
-    return;
+// An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome creates the first one (#399, #326).
+const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
 
-  try {
-    // doesn't work without a browser I think
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
+const shareUrl = computed(() => currentWinnie.value
+  ? shareLinks(requestUrl.origin, currentWinnie.value.shareSlug).view
+  : "");
 
-    await navigator.clipboard.writeText(`${shareUrl.value}/overlay`);
-    useToast().success("Stream overlay link copied");
-  }
-  catch {
-    useToast().error("Couldn't copy the link");
-  }
-}
+// The full add row's "start a new Winnie" opens the same Create Winnie as the nav (#415); the page passes it on.
+defineExpose({
+  openCreateWinnie: () => createWinnie.value?.open(),
+});
 </script>
 
 <template>
-  <header class="mb-2 flex flex-wrap items-center justify-center gap-2">
-    <AppWordmark />
-    <template v-if="user">
-      <WinniePicker
-        v-if="currentWinnie"
-        :current-winnie="currentWinnie"
-        :winnies
-        class="md:ms-auto"
-        @update:current-winnie="winnie => selectWinnie(winnie.id)"
-      />
-      <div class="tooltip tooltip-bottom tooltip-primary" data-tip="Create new Winnie">
-        <UiIconButton
-          icon="plus"
-          label="Create new Winnie"
-          class="btn-primary"
-          @click="newWinnie?.open()"
-        />
-
-        <WinnieNewWinnieModal ref="newWinnie" @created="newWinnie?.close()" />
-      </div>
-
-      <div
-        v-if="currentWinnie"
-        class="tooltip-neutral tooltip tooltip-bottom"
-        data-tip="Copy share links"
-      >
-        <UiDropdown label="Copy share links" trigger-class="btn btn-square btn-neutral">
-          <template #trigger>
-            <UiIcon name="share" />
-          </template>
-          <template #default="{ close }">
-            <li>
-              <button @click="copyShareLink(close)">
-                <span class="flex max-w-56 items-center gap-2 truncate"><UiIcon name="screenShare" />Shared view</span>
-              </button>
-            </li>
-            <li>
-              <button @click="copyOverlayLink(close)">
-                <span class="flex max-w-56 items-center gap-2 truncate"><UiIcon name="cast" />Stream overlay</span>
-              </button>
-            </li>
-          </template>
-        </UiDropdown>
-      </div>
-    </template>
-
-    <AccountControl />
-    <ThemeController />
+  <header>
+    <AppNav
+      ref="nav"
+      :form
+      :version="appVersion"
+      :theme-preference="preference"
+      :system-theme
+      :reduce-motion
+      :device-reduces-motion
+      :user
+      :winnies
+      :current-winnie
+      :share-url
+      :signing-in
+      @select="winnie => switchWinnie(winnie.id)"
+      @create="createWinnie?.open()"
+      @theme="setTheme"
+      @motion="setReduceMotion"
+      @sign-in="signIn()"
+      @sign-out="signOutToLanding()"
+    />
+    <WorkspaceCreateWinnieModal
+      v-if="user"
+      ref="createWinnie"
+      @created="createWinnie?.close()"
+    />
   </header>
 </template>

@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import type { ThemePreference } from "~~/shared/constants";
+import type SharedComplete from "~/components/shared/shared-complete.vue";
+import type SharedSummary from "~/components/shared/shared-summary.vue";
+import type { SharedWinnie } from "~/utils/shared-view";
+import type { ResolvedTheme } from "~/utils/theme-switch";
+import { sortChallenges } from "#shared/utils/sort-challenge";
+import { sharedSummary } from "~/utils/shared-view";
+
+// The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
+// wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
+// list's heading with its count; and a read-only row per Challenge in the Workspace's order (`sortChallenges`). No Owner name (#184), no Winniebert, no
+// control on any row. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
+// full-screen story renders it without the Nuxt app. The page (`pages/shared/[slug]/index.vue`) is its container.
+//
+// Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
+// first Complete (C05). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
+// (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
+const props = defineProps<{
+  /** The snapshot's Winnie */
+  winnie: SharedWinnie;
+  /** The Share Link that Copy link in the header copies; without it the header has no Copy link */
+  shareUrl?: string;
+  /** The theme preference in force */
+  themePreference: ThemePreference;
+  /** What the system prefers, the theme "Match system" resolves to */
+  systemTheme: ResolvedTheme;
+  /** The Preference's Reduce motion, without the device's */
+  reduceMotion: boolean;
+  /** The device asks for reduced motion: the switch then shows on and locked */
+  deviceReducesMotion: boolean;
+  /** The content is desaturated while Reconnecting (B02, #441) */
+  muted?: boolean;
+}>();
+
+const emit = defineEmits<{
+  /** A theme was chosen, at the end of the wipe */
+  theme: [preference: ThemePreference];
+  /** Reduce motion was flipped */
+  motion: [reduceMotion: boolean];
+  /** Copy link: the clipboard refused */
+  copyRefused: [];
+}>();
+
+defineSlots<{
+  /** The Reconnecting and Back live banner, over the header */
+  banner?: () => unknown;
+  /** What shows in place of the rows when the Winnie has no Challenges; by default "Nothing to watch yet" (#436) */
+  empty?: () => unknown;
+  /** A row's change highlight, laid over the row of that Challenge; by default the ring and chip of B01 (#438) */
+  highlight?: (props: {
+    /** The Challenge's id */
+    id: string;
+  }) => unknown;
+  /** The freshness line, under the list */
+  footer?: () => unknown;
+}>();
+
+const summary = computed(() => sharedSummary(props.winnie));
+const challenges = computed(() => sortChallenges(props.winnie.challenges));
+// The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
+const root = useTemplateRef<HTMLElement>("root");
+const { highlights, faded } = useSharedChanges({
+  winnie: () => props.winnie,
+  root: () => root.value,
+});
+
+// B02 desaturates the summary and the list while Reconnecting, B03 gives them their colour back (#441).
+const m = useWinniesMotion();
+const content = useTemplateRef<HTMLElement>("content");
+onMounted(() => {
+  if (props.muted)
+    m.mute(content.value, true);
+});
+watch(() => props.muted, muted => m.mute(content.value, muted), { flush: "post" });
+
+const total = computed(() => ({
+  accumulatedSeconds: props.winnie.totalAccumulatedSeconds,
+  runningSince: props.winnie.totalRunningSince,
+}));
+
+const summaryPart = useTemplateRef<InstanceType<typeof SharedSummary>>("summaryPart");
+const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("completePart");
+
+/**
+ * The first Complete of the Winnie, as a snapshot showed it (C05, #440; SharedView.dc.html's `celebrate()`): the
+ * Complete card unfurls, the confetti rains from the surface's particle layer, and the summary shows its gold ring while
+ * the Total Timer's digits wave. Called after the render that shows the card. Under reduced motion it creates nothing:
+ * the resting Complete is what shows.
+ */
+function celebrate() {
+  m.unfurl(completePart.value?.el());
+  m.rain("cel");
+  summaryPart.value?.celebrate();
+}
+
+defineExpose({
+  /** Plays the first Complete (C05). */
+  celebrate,
+});
+</script>
+
+<template>
+  <div ref="root" class="relative flex flex-col gap-6">
+    <slot name="banner" />
+
+    <SharedHeader
+      :share-url="shareUrl"
+      :theme-preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      @theme="emit('theme', $event)"
+      @motion="emit('motion', $event)"
+      @copy-refused="emit('copyRefused')"
+    />
+
+    <main ref="content" class="relative flex flex-col gap-6 pb-3">
+      <SharedSummary
+        ref="summaryPart"
+        :name="winnie.name"
+        :created-at="winnie.createdAt"
+        :state="summary.state"
+        :total="total"
+        :won="summary.won"
+        :challenge-count="summary.count"
+        :running-count="summary.running"
+      />
+
+      <SharedComplete
+        v-if="summary.state === 'complete'"
+        ref="completePart"
+        :won="summary.won"
+        :total="total"
+      />
+
+      <div class="relative flex items-baseline justify-between px-4 pt-1">
+        <h2 class="m-0 font-display text-[23px]/[1.45]">
+          Challenges
+        </h2>
+        <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
+      </div>
+
+      <slot v-if="!challenges.length" name="empty">
+        <SharedEmpty />
+      </slot>
+
+      <ul
+        v-else
+        aria-label="Challenges"
+        class="relative z-1 m-0 flex list-none flex-col gap-[26px] p-0"
+      >
+        <li
+          v-for="challenge in challenges"
+          :key="challenge.id"
+          :data-row="challenge.id"
+        >
+          <SharedChallengeRow
+            :challenge="challenge"
+            :winnie-state="summary.state"
+          >
+            <template #highlight>
+              <slot :id="challenge.id" name="highlight">
+                <SharedHighlight
+                  v-if="highlights[challenge.id]"
+                  :key="highlights[challenge.id]!.key"
+                  :chip="highlights[challenge.id]!.chip"
+                  @done="faded(challenge.id, highlights[challenge.id]!.key)"
+                />
+              </slot>
+            </template>
+          </SharedChallengeRow>
+        </li>
+      </ul>
+    </main>
+
+    <slot name="footer" />
+  </div>
+</template>

@@ -1,27 +1,78 @@
 <script setup lang="ts">
-const { data: changelog } = await useAsyncData(() => queryCollection("changelog").path("/changelog").first());
+import { textTags } from "#shared/utils/text-tags";
+import { changelogReleases } from "~/utils/changelog";
 
-if (!changelog.value)
-  throw createError({ statusCode: 404, statusMessage: "Changelog not found" });
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
+// shares the Landing's Showcase layout (#458), which leaves the footer to the page.
+definePageMeta({ layout: "showcase" });
 
-useSeoMeta({
-  title: "Changelog · Winnies",
-  description: changelog.value.description,
+const { data: changelog, status, refresh } = await useAsyncData("changelog", async () => {
+  const [files, whatsNext] = await Promise.all([
+    queryCollection("releases").all(),
+    queryCollection("whatsNext").first(),
+  ]);
+  return {
+    releases: changelogReleases(files),
+    whatsNext,
+  };
 });
+
+// The Changelog's own failure state (#467, frame CL-b), not the 404 page: a build has at least one release file
+// (`content.config.ts`), so an error or no release means the content did not load at run time, as on a client-side
+// navigation while offline. Try again loads both collections again; each Try again that fails counts. Nuxt Content's
+// browser database kept a failed load's promise, so every later query failed too:
+// `patches/@nuxt__content@3.16.2.patch` drops it, and a Try again fetches afresh.
+const loaded = computed(() => Boolean(changelog.value?.releases.length));
+const failedRetries = ref(0);
+
+/** Try again: runs the load again, and counts it when the content still does not come. */
+async function retry() {
+  await refresh();
+  if (!loaded.value)
+    failedRetries.value++;
+}
+
+const { brand } = useAppConfig();
+const { appVersion } = useRuntimeConfig().public;
+
+// Text tags (#469, #189): its own title and line, and indexable. The search result's line is the link preview's.
+const tags = textTags({ page: "changelog" });
+useSeoMeta({
+  title: `Changelog · ${brand.name}`,
+  description: tags.description,
+});
+/** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
+function onCopyRefused() {
+  useToast().error(clipboardBlockedMessage(browserPlatform()));
+}
+
+useTextTags(() => tags);
+// The Landing's Preview Card (#470, #189): the Changelog has no card of its own.
+usePreviewCard(() => "landing");
 </script>
 
 <template>
-  <div>
-    <header class="mb-4 flex">
-      <AppWordmark :need-reload="true" />
-    </header>
+  <div class="flex flex-col">
+    <ChangelogHeader />
 
-    <main class="card bg-base-200 p-4 md:p-8">
-      <ContentRenderer
-        v-if="changelog"
-        :value="changelog"
-        class="mx-auto max-w-prose"
-      />
-    </main>
+    <ChangelogView v-if="changelog && loaded" :releases="changelog.releases">
+      <template v-if="changelog.whatsNext" #whats-next>
+        <ContentRenderer :value="changelog.whatsNext" class="contents" />
+      </template>
+      <template #notes="{ release }">
+        <ContentRenderer :value="release.file" class="contents" />
+      </template>
+      <template #actions="{ release }">
+        <ChangelogCopyLink :version="release.version" @refused="onCopyRefused" />
+      </template>
+    </ChangelogView>
+    <ChangelogFailure
+      v-else
+      :retrying="status === 'pending'"
+      :failed-retries
+      @retry="retry()"
+    />
+
+    <AppFooter :version="appVersion" />
   </div>
 </template>

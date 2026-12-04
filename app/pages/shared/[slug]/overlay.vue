@@ -1,32 +1,33 @@
 <script setup lang="ts">
-import { DAISY_THEMES } from "~~/shared/constants";
-import { elapsedSeconds, formatDuration } from "~~/shared/utils/timer";
+import { textTags } from "#shared/utils/text-tags";
 
-// gets rid of background color
-definePageMeta({ layout: false });
-
-// CONFIG (user can config this later, surely)
-const CHALLENGES_PER_PAGE = 5;
-const PAGE_ROTATION_MS = 10_000;
-const FIREWORK_INTERVAL_MS = 1_200;
-const FIREWORK_PARTICLE_COUNT = 25;
+// The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
+// layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
+// sits in its bottom-right corner.
+definePageMeta({ layout: "overlay" });
 
 const route = useRoute();
 const slug = route.params.slug as string;
-
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
+// Text tags (#469, #189): a title, no description and no image, and `noindex`.
+useTextTags(() => textTags({ page: "overlay" }));
 useHead({
-  meta: [
-    { name: "robots", content: "noindex, nofollow" },
-  ],
   htmlAttrs: {
-    // Fixed look for OBS, independent of the viewer's theme (#121)
-    "data-theme": DAISY_THEMES.dark,
-    // daisyUI paints the root element in theme colors otherwise
-    "style": "--root-bg: transparent; --page-scroll-bg: transparent",
+    // Light only (#171, spec #257 § 4): OBS has no colour scheme, and the Overlay ignores the preference and the cookie.
+    "data-theme": "light",
+    // Device only (spec #432): the Preference's attribute, which the preference plugin writes on every page, is dropped
+    // here, so CSS and the engine read the media query alone.
+    "data-motion": null,
+  },
+  bodyAttrs: {
+    // A transparent page for OBS (spec #257 § 4): bg-none clears the backdrop's gradients, bg-transparent the
+    // colour the base rule's `background` shorthand sets. Utilities beat the base layer.
+    class: "bg-none bg-transparent",
   },
 });
+// The Overlay speaks Broadcast like the Shared View (spec #257 § 5).
+useDialect("broadcast");
 
 const clock = useServerClock();
 watch(shared, (value) => {
@@ -34,237 +35,98 @@ watch(shared, (value) => {
     clock.sync(new Date(value.serverNow).getTime());
 }, { immediate: true });
 
-const now = useNow();
+useRefreshOnReturn();
 
-const challenges = computed(() => sortChallenges(shared.value?.winnie.challenges ?? []));
-const isComplete = computed(() => isWinnieComplete(challenges.value));
+const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 
 // Poll the same endpoint the initial load used.
-const { gone } = useSharedPoll<NonNullable<typeof shared.value>>(
-  slug,
-  (data) => {
-    shared.value = data;
-  },
-  isComplete,
-);
+const { connection, previous } = useSharedPoll(slug, shared, error);
+// Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
+const gone = computed(() => connection.value === "gone");
 
-const pages = computed(() => {
-  const slides: (typeof challenges.value)[] = [];
+// Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
+const { shown, rows: pageRows, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(challenges);
 
-  for (let index = 0; index < challenges.value.length; index += CHALLENGES_PER_PAGE)
-    slides.push(challenges.value.slice(index, index + CHALLENGES_PER_PAGE));
-
-  return slides;
-});
-
-const pageIndex = ref(0);
-
-watch(() => pages.value.length, (count) => {
-  if (pageIndex.value >= count)
-    pageIndex.value = 0;
-});
-
-let slideRotation: ReturnType<typeof setInterval> | undefined;
-
-onMounted(() => {
-  slideRotation = setInterval(() => {
-    if (pages.value.length > 1)
-      pageIndex.value = (pageIndex.value + 1) % pages.value.length;
-  }, PAGE_ROTATION_MS);
-});
-
-onUnmounted(() => clearInterval(slideRotation));
-
-// What each row of the current slide displays.
-const challengeRows = computed(() => (pages.value[pageIndex.value] ?? pages.value[0] ?? []).map((challenge) => {
-  const running = challenge.runningSince !== null;
-  const seconds = elapsedSeconds(challenge, now.value);
-
-  return {
-    ...challenge,
-    running,
-    won: challenge.status === "won",
-    // challenge not started --> show no time
-    showTime: running || seconds > 0,
-    time: formatDuration(seconds),
-  };
-}));
-
-const totalSeconds = computed(() => {
-  const winnie = shared.value?.winnie;
-
-  if (!winnie)
-    return 0;
-
-  return elapsedSeconds(
-    { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
-    now.value,
-  );
-});
-
-const totalIsRunning = computed(() => shared.value?.winnie.totalRunningSince != null);
-
-useFavicon(() => ({
-  running: totalIsRunning.value,
-  complete: isComplete.value,
-}));
-
-let fireworks: ReturnType<typeof setInterval> | undefined;
-
-const fireworkCanvas = useTemplateRef<HTMLCanvasElement>("fireworkCanvas");
-
-/**
- * Fireworks go brrr
- */
-async function startFireworks() {
-  if (fireworks || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+// A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another, also one that was added
+// and Won since the snapshot before. The first snapshot has
+// none, and after a lost connection `previous` is the last good one before the outage. A pre-flush watcher, so the
+// queue holds a Won row in its slot before the snapshot renders. The snapshot that shows first completed at go from
+// empty to set makes the Complete entrance (C03, #450, #182) follow the stamps; a load, a reload and a Complete again
+// after an un-win have none, and show only the resting Complete.
+watch(shared, (now) => {
+  if (!now)
     return;
-
-  // The canvas only exists once the panel has rendered.
-  await nextTick();
-
-  const canvas = fireworkCanvas.value;
-
-  if (!canvas || !isComplete.value)
-    return;
-
-  const { default: confetti } = await import("canvas-confetti");
-
-  // resized to only the overlay, not the whole page
-  const confettiBurst = confetti.create(canvas, { resize: true });
-
-  const defaults = {
-    particleCount: FIREWORK_PARTICLE_COUNT,
-    startVelocity: 18,
-    spread: 360,
-    ticks: 60,
-    scalar: 0.8,
-  };
-
-  const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
-
-  fireworks = setInterval(() => {
-    confettiBurst({
-      ...defaults,
-      origin: {
-        x: randomInRange(0.1, 0.3),
-        y: randomInRange(0, 0.4),
-      },
-    });
-    confettiBurst({
-      ...defaults,
-      origin: {
-        x: randomInRange(0.7, 0.9),
-        y: randomInRange(0, 0.4),
-      },
-    });
-  }, FIREWORK_INTERVAL_MS);
-}
-
-/**
- * Stop Confetti going brr.
- */
-function stopFireworks() {
-  clearInterval(fireworks);
-  fireworks = undefined;
-}
-
-onMounted(() => {
-  watch(isComplete, (complete) => {
-    if (complete)
-      startFireworks();
-    else
-      stopFireworks();
-  }, { immediate: true });
+  const before = previous.value?.winnie;
+  const comparison = before
+    ? compareSnapshots(before, now.winnie)
+    : null;
+  won(comparison?.wons ?? [], comparison?.firstCompletion ?? false);
 });
 
-onUnmounted(stopFireworks);
+// The Winnie as the card shows it: a Won counts, and makes the Winnie Complete, once its stamp is on. The resting
+// Complete (#450, 18f) shows once the last stamp has left.
+const cardWinnie = computed(() => shared.value
+  ? { ...shared.value.winnie, challenges: shown.value }
+  : null);
+const complete = computed(() => !!cardWinnie.value && !stamp.value && isWinnieComplete(cardWinnie.value.challenges));
+const wonCount = computed(() => shown.value.filter(c => c.status === "won").length);
+const stampGame = computed(() => challenges.value.find(c => c.id === stamp.value?.id)?.game ?? "");
+
+// Loading (18a): only when the page has no data in the browser, and only after 200 ms. The server renders it with its
+// data, so a first load never shows it. A first load that failed shows it at once, while the poll fetches the first
+// snapshot: never an error page on stream.
+const waited = useDelayed(computed(() => !shared.value && !error.value));
+const loading = computed(() => waited.value || !!error.value);
+
+// The Overlay keeps the static default icon and gets no Winnie state (#444, spec #432).
+useFavicon({ state: "not-started", seconds: null });
 </script>
 
 <template>
   <div
-    v-if="error || gone"
-    class="w-90 rounded-lg bg-base-300/90 p-4 text-center font-bold"
+    v-if="gone"
+    class="fixed inset-0"
   >
-    This Winnie doesn't exist (anymore).
-    <br>
-    ¯\_(ツ)_/¯
+    <!-- Gone (#451, frame 18h): a 404 on load or from a poll, in the card's corner; never the 404 or 500 page. -->
+    <OverlayGone />
   </div>
 
   <div
-    v-else-if="shared"
-    class="relative z-0 w-90 overflow-hidden rounded-lg bg-base-200/90 pb-2"
+    v-else-if="shared || loading"
+    class="fixed inset-0"
   >
-    <!-- used to only render canvas confetti here and not on the empty rest of the page -->
-    <canvas
-      ref="fireworkCanvas"
-      class="pointer-events-none absolute inset-0 -z-10 size-full"
-    />
-
-    <div class="border-b p-2 text-center">
-      <p class="text-md text-xl font-bold opacity-90">
-        {{ shared.winnie.name }}
-      </p>
-
-      <p
-        class="font-mono text-2xl font-bold"
-        :class="isComplete ? 'text-success' : totalIsRunning ? 'text-primary' : ''"
-      >
-        {{ formatDuration(totalSeconds) }}
-      </p>
-    </div>
-
-    <ul class="flex flex-col gap-2 p-3">
-      <li
-        v-for="row in challengeRows"
-        :key="row.id"
-        class="flex items-center gap-2 leading-snug"
-      >
-        <span class="flex w-5 items-center justify-center">
-          <StatusDot v-if="row.running" status="running" />
-          <UiIcon
-            v-if="row.won"
-            name="trophy"
-            class="text-success"
-          />
-        </span>
-
-        <span
-          class="flex-1 font-medium wrap-break-word"
-          :class="{ 'text-success': row.won }"
-        >
-          {{ row.game }}
-        </span>
-
-        <span
-          v-if="row.target > 0"
-          class="font-mono tabular-nums"
-          :class="row.won ? 'text-success' : 'opacity-90'"
-        >
-          {{ row.count }}/{{ row.target }}
-        </span>
-
-        <span
-          v-if="row.showTime"
-          class="font-mono tabular-nums"
-          :class="row.won ? 'text-success' : row.running ? 'text-primary' : ''"
-        >
-
-          {{ row.time }}
-        </span>
-      </li>
-    </ul>
-
-    <div
-      v-if="pages.length > 1"
-      class="flex justify-center gap-2"
+    <OverlayCard
+      :winnie="cardWinnie"
+      :rows="pageRows"
+      :pages="pages"
+      :page="page"
+      :turn="turn"
+      :fill="fill"
+      :won="stamp?.id ?? null"
+      :complete="complete"
+      :entrance="entrance"
     >
-      <span
-        v-for="page in pages.length"
-        :key="page"
-        class="size-2.5 rounded-full transition-colors"
-        :class="page - 1 === pageIndex ? 'bg-base-content' : 'bg-base-content/40'"
-      />
-    </div>
+      <!-- While Reconnecting, the offline chip and nothing else (#451, B02), on the skeleton too; it leaves on Back live. -->
+      <template #chip>
+        <OverlayOfflineChip v-if="connection === 'reconnecting'" />
+      </template>
+      <!-- The Complete banner (#450), over the card while it shows the resting Complete. -->
+      <template #above>
+        <OverlayCompleteBanner
+          v-if="complete"
+          :won="wonCount"
+          :total="shown.length"
+        />
+      </template>
+      <template #over>
+        <!-- The WON! stamp (#449); the Complete entrance (#450) plays once the last one has left. -->
+        <OverlayWonStamp
+          v-if="stamp"
+          :key="stamp.id"
+          :game="stampGame"
+          :leaving="stamp.leaving"
+        />
+      </template>
+    </OverlayCard>
   </div>
 </template>

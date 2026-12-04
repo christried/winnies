@@ -1,47 +1,50 @@
 <script setup lang="ts">
+// The Shared View's Copy link (#442; frames 17f and 17g, R31): the header's button that copies the Share Link. A copy
+// that worked turns the button Matcha with a check and "Copied!" for 2 s, its icon morphs and six sparks fly from it
+// (the engine plays no spark under Reduce motion, so the button only changes); it shows no toast. A copy the clipboard
+// refuses shows the link in a field beside the button, selected and ringed, and says so (`refused`: the page shows the
+// sticky error toast that names the key to press), so the Viewer can copy it by hand. Where the frames draw the link and the button in the freshness bar,
+// the spec puts Copy link in the header and the field appears only when it is needed (`docs/design-deviations.md`).
 const props = defineProps<{
-  /** The absolute share URL */
+  /** The absolute Share Link */
   url: string;
 }>();
 
-const isUrlCopied = ref(false);
-const urlInput = useTemplateRef("urlInput");
+const emit = defineEmits<{
+  /** The clipboard refused: the link is selected, and the page tells the Viewer which key to press */
+  refused: [];
+}>();
 
-/** Copies the link to clipboard. */
-async function copyUrl() {
-  try {
-    // not available outside browser
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
+const field = useTemplateRef<HTMLElement>("field");
+// The behaviour is shared with the Changelog's link to a release (#466).
+const { copied: isCopied, refused: isRefused, copy } = useCopyLink(field);
 
-    await navigator.clipboard.writeText(props.url);
-
-    isUrlCopied.value = true;
-    setTimeout(() => (isUrlCopied.value = false), 2000);
-  }
-  catch {
-    urlInput.value?.select();
-    useToast().error("Couldn't copy — the link is selected, press Ctrl+C yourself or don't, whatever.");
-  }
+/**
+ * Copies the Share Link. It worked: "Copied!" in place for 2 s, with R31's morph and sparks. It did not: the field
+ * shows the link selected and ringed, and the page's sticky error toast names the key.
+ * @param event the press, whose button plays R31
+ */
+async function copyLink(event: MouseEvent) {
+  if (!await copy(props.url, event.currentTarget as HTMLElement | null))
+    emit("refused");
 }
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
-    <input
-      ref="urlInput"
-      :value="url"
-      readonly
-      class="input min-w-0 flex-1 font-mono text-[11px] input-sm"
+  <div class="flex min-w-0 items-center gap-2">
+    <span
+      v-if="isRefused"
+      ref="field"
+      data-share-link
+      class="block h-[50px] min-w-0 truncate rounded-pill bg-surface-sunken px-[22px] text-base leading-[50px] font-bold shadow-[var(--shadow-well),0_0_0_3px_var(--color-focus)] select-all"
+    >{{ url }}</span>
+    <UiButton
+      :variant="isCopied ? 'won' : 'primary'"
+      :icon="isCopied ? 'check' : 'content_copy'"
+      class="min-w-[170px] flex-none max-sm:min-w-0"
+      @click="copyLink"
     >
-
-    <button
-      type="button"
-      class="btn btn-sm"
-      :class="isUrlCopied && 'btn-success'"
-      @click="copyUrl"
-    >
-      {{ isUrlCopied ? "Copied!" : "Copy link" }}
-    </button>
+      <span class="max-sm:sr-only">{{ isCopied ? "Copied!" : "Copy link" }}</span>
+    </UiButton>
   </div>
 </template>

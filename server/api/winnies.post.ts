@@ -1,4 +1,3 @@
-import { assertWinnieQuota } from "../db/queries/quota";
 import { createWinnie } from "../db/queries/winnie";
 import { insertWinnieSchema } from "../db/schema";
 
@@ -8,7 +7,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!result.success)
     throwValidationError(result.error);
 
-  await assertWinnieQuota(event.context.user.id);
-
+  // The Quota is checked in the creation's own transaction
   return createWinnie({ ...result.data, ownerId: event.context.user.id });
 });

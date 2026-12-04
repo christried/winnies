@@ -2,17 +2,9 @@ import type { SignedInOwner } from "../support/owner";
 import type { TimerResponse } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
-import { signInAsOwner } from "../support/owner";
+import { signInAgain, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, expectError, expectSettledSeconds, findChallenge, ISO, MIN_RUN_MS, readWinnie, SERVER_NOW, winnieWith } from "./helpers";
-
-function winnieTimer(owner: SignedInOwner | undefined, winnieId: string, action: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/timer`, {
-    as: owner,
-    method: "POST",
-    json: { action },
-  });
-}
+import { challengeTimerOk, expectError, expectSettledSeconds, findChallenge, ISO, MIN_RUN_MS, readWinnie, SERVER_NOW, winnieTimer, winnieWith } from "./helpers";
 
 async function winnieTimerOk(owner: SignedInOwner, winnieId: string, action: "start" | "stop"): Promise<TimerResponse> {
   const response = await winnieTimer(owner, winnieId, action);
@@ -80,21 +72,189 @@ describe("starting a Winnie", () => {
     expect(started.changed).toBe(false);
     expect(started.winnie.totalRunningSince).toBeNull();
   });
+});
 
-  it("starting the Winnie after a pause starts only the Total Timer", async () => {
+// Pause memory (#180): Pause Winnie remembers which Challenge Timers ran, Start Winnie resumes them.
+describe("starting a paused Winnie", () => {
+  it("resumes exactly the Challenge Timers that ran when it was paused", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2, c3] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+      { game: "Three" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await challengeTimerOk(owner, c2.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(resumed.winnie.totalRunningSince).toMatch(ISO);
+    expect(findChallenge(resumed.winnie, c1.id)).toMatchObject({ runningSince: resumed.winnie.totalRunningSince, status: "active" });
+    expect(findChallenge(resumed.winnie, c2.id)).toMatchObject({ runningSince: resumed.winnie.totalRunningSince, status: "active" });
+    expect(findChallenge(resumed.winnie, c3.id)).toMatchObject({ runningSince: null, status: "todo" });
+  });
+
+  it("a second session of the same Owner resumes what the first one paused", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const secondSession = await signInAgain(owner);
+    const resumed = await winnieTimerOk(secondSession, winnie.id, "start");
+
+    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBe(resumed.winnie.totalRunningSince);
+    expect(findChallenge(resumed.winnie, c2.id).runningSince).toBeNull();
+  });
+
+  it("a Winnie paused with no Challenge Timer running starts only the Total Timer", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1] } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await challengeTimerOk(owner, c1.id, "stop");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(resumed.winnie.totalRunningSince).toMatch(ISO);
+    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBeNull();
+  });
+
+  it("a second pause and start remembers nothing from the first", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+    await winnieTimerOk(owner, winnie.id, "start");
+    await challengeTimerOk(owner, c1.id, "stop");
+    await challengeTimerOk(owner, c2.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBeNull();
+    expect(findChallenge(resumed.winnie, c2.id).runningSince).toBe(resumed.winnie.totalRunningSince);
+  });
+
+  it("starting another Challenge while Paused starts only that one and drops the memory", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2, c3] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+      { game: "Three" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await challengeTimerOk(owner, c2.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const third = await challengeTimerOk(owner, c3.id, "start");
+
+    expect(third.winnie.totalRunningSince).toMatch(ISO);
+    expect(findChallenge(third.winnie, c1.id).runningSince).toBeNull();
+    expect(findChallenge(third.winnie, c2.id).runningSince).toBeNull();
+    expect(findChallenge(third.winnie, c3.id).runningSince).toMatch(ISO);
+
+    await winnieTimerOk(owner, winnie.id, "stop");
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBeNull();
+    expect(findChallenge(resumed.winnie, c2.id).runningSince).toBeNull();
+    expect(findChallenge(resumed.winnie, c3.id).runningSince).toBe(resumed.winnie.totalRunningSince);
+  });
+
+  it.each([
+    [
+      "won by hand",
+      {
+        path: "",
+        method: "PATCH",
+        json: { status: "won" },
+      },
+    ],
+    [
+      "won by its Counter",
+      {
+        path: "/counter",
+        method: "PATCH",
+        json: { op: "step", delta: 1 },
+      },
+    ],
+    [
+      "deleted",
+      { path: "", method: "DELETE", json: undefined },
+    ],
+  ] as const)("a remembered Challenge %s while Paused does not resume", async (_case, write) => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2] } = await winnieWith(owner, [
+      { game: "One", target: 1 },
+      { game: "Two" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await challengeTimerOk(owner, c2.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+
+    const written = await api(`/api/challenges/${c1.id}${write.path}`, { as: owner, method: write.method, json: write.json });
+    expect(written.status).toBe(200);
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(resumed.winnie.challenges.find(c => c.id === c1.id)?.runningSince ?? null).toBeNull();
+    expect(findChallenge(resumed.winnie, c2.id).runningSince).toBe(resumed.winnie.totalRunningSince);
+  });
+
+  it("a remembered Challenge that is won and un-won while Paused does not resume", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ]);
+    await challengeTimerOk(owner, c1.id, "start");
+    await challengeTimerOk(owner, c2.id, "start");
+    await winnieTimerOk(owner, winnie.id, "stop");
+    for (const status of ["won", "active"]) {
+      const written = await api(`/api/challenges/${c1.id}`, {
+        as: owner,
+        method: "PATCH",
+        json: { status },
+      });
+      expect(written.status).toBe(200);
+    }
+
+    const resumed = await winnieTimerOk(owner, winnie.id, "start");
+
+    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBeNull();
+    expect(findChallenge(resumed.winnie, c2.id).runningSince).toBe(resumed.winnie.totalRunningSince);
+  });
+
+  it("a remembered Challenge whose timer was reset while Paused resumes from zero", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [c1] } = await winnieWith(owner, [
       { game: "One" },
     ]);
     await challengeTimerOk(owner, c1.id, "start");
     await winnieTimerOk(owner, winnie.id, "stop");
+    const reset = await api(`/api/challenges/${c1.id}/timer`, {
+      as: owner,
+      method: "POST",
+      json: { action: "reset" },
+    });
+    expect(reset.status).toBe(200);
 
     const resumed = await winnieTimerOk(owner, winnie.id, "start");
 
-    // Today a pause forgets which Challenge Timers ran. The decided "remembering" behaviour will
-    // resume them and change this pin.
-    expect(resumed.winnie.totalRunningSince).toMatch(ISO);
-    expect(findChallenge(resumed.winnie, c1.id).runningSince).toBeNull();
+    expect(findChallenge(resumed.winnie, c1.id)).toMatchObject({
+      runningSince: resumed.winnie.totalRunningSince,
+      accumulatedSeconds: 0,
+      status: "active",
+    });
   });
 });
 

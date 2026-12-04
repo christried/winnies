@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHALLENGE_STATUSES } from "#shared/constants";
+import { targetSchema } from "../../shared/schemas/challenge";
 import { themePreferenceSchema } from "../../shared/schemas/user";
 import { insertChallengeSchema } from "../db/schema";
 
@@ -20,10 +21,9 @@ export const timerActionSchema = z.object({
 });
 
 export const updateChallengeSchema = insertChallengeSchema
-  // Changing the target re-clamps count and re-derives status, so it is a
-  // counter operation with its own query, not part of an edit.
-  .omit({ target: true })
   .extend({
+    // null is an empty Target: no Counter, stored as 0. Left out, the Target stays as it is.
+    target: targetSchema.nullable(),
     pinned: z.boolean(),
     status: z.enum(CHALLENGE_STATUSES),
   })
@@ -46,7 +46,8 @@ export const counterSchema = z.discriminatedUnion("op", [
   }),
   z.object({
     op: z.literal("target"),
-    target: z.number().int().min(0, "Target cannot be negative"),
+    // null is an empty Target: no Counter, stored as 0
+    target: targetSchema.nullable(),
   }),
   z.object({
     // Absolute value instead of increments
@@ -57,4 +58,8 @@ export const counterSchema = z.discriminatedUnion("op", [
 
 export const themeBodySchema = z.object({
   theme: themePreferenceSchema,
+});
+
+export const motionBodySchema = z.object({
+  reduceMotion: z.boolean(),
 });

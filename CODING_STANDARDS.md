@@ -1,31 +1,49 @@
 # Coding standards
 
-What the Standards review checks in Winnies, on top of `GLOSSARY.md`, the ADRs and `docs/agents/`. Rules a tool can check live in `eslint.config.mjs`, the tests and the hooks; this file holds the judgement calls. A `/retro` adds to it, and each rule names where it comes from.
+Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a tool can check live in `eslint.config.mjs`, the tests and the hooks; this file holds the judgement calls.
 
 ## Behaviour
 
 - Behaviour stays as it is unless a ticket says otherwise (ADR-0001). The redesign replaces the visual layer only.
-- A Safety net test that goes red without such a ticket is a regression: fix the code, not the test. A ticket that changes pinned behaviour on purpose updates its test in the same PR and names the change (#195, stories 46 and 47).
-- A flaky test is fixed or deleted, never retried until green, so a red check always means something (#195, story 15).
+- A Safety net test that goes red without such a ticket is a regression: fix the code, not the test. A ticket that changes pinned behaviour on purpose updates its test in the same PR and names the change.
+- A flaky test is fixed or deleted, never retried until green, so a red check always means something.
+
+## Tests
+
+- A test asserts what an Owner, a Viewer or the API can observe, never internals. It may swap infrastructure for the test's own (the app's `server/db` for the test database, the clock), never the logic under test.
+- Code that keeps a credential, a destructive action or a production build in bounds lives in a pure module with its own test, written in the PR that adds the guard.
+- A `ui/` component reaches a Nuxt-only global only with a stub in `.storybook/nuxt/` in the same PR: Storybook renders components without the Nuxt app, so an unstubbed global fails the component's own story.
+- A helper a second story or test file needs moves into the shared module in the PR that needs it twice: `stories/support/` for the stories, `tests/api/helpers.ts` for the API tests, `tests/support/` for a helper both suites need (it also holds the unit tests' fakes, such as the motion engine's fake element), `tests/e2e/support/` for one only the e2e suite needs. A top-level function whose parameters and body are in two files under `stories/` or `tests/` is such a helper, one short expression excepted.
 
 ## Layout
 
-- Desktop is the designed and verified target. Every surface must not break on a phone: no horizontal scroll, nothing unreachable. This is standing, so tickets carry no mobile criteria of their own (`docs/agents/tickets.md`).
+- Desktop is the designed and verified target. Every surface must not break on a phone: no horizontal scroll, nothing unreachable.
 
 ## Design
 
 - The look comes from `docs/design_handoff_winnies/` (ADR-0001). Sizes, colours, easings and copy are taken from it, not estimated.
-- A screen, state, component variant, illustration, icon or Winniebert pose the handoff doesn't cover is a finding when the diff improvised it without the flag `docs/agents/design-handoff.md` asks for. The human decides case by case what goes back to Claude Design (the human, 2026-10-15).
+- A screen, state, component variant, illustration, icon or Winniebert pose the handoff doesn't cover is flagged, never improvised silently. The human decides case by case what goes back to Claude Design.
+- A surface speaks its dialect through `useDialect` where its layout or page is defined (`null` for none). The e2e file pins each surface that exists (`tests/e2e/dialect.spec.ts`).
+- A part of a page that shows another surface's components under that surface's Dialect is wrapped in `<DialectPart>` (the Landing's example run, #462): it writes the part's `data-dialect`, gives the part its own motion instance and particle layer, and `dialect-parts.css` gives it the root's tokens back. Only inside a Showcase page, and a component that calls `useWinniesMotion()` sits in its slot.
+- The app's copy of a handoff file equals the handoff's. A deliberate difference goes in a `winnies:deviation #<issue>` block in the copy, with an entry in `docs/design-deviations.md` that names the issue and says what the handoff needs to take it in, so the block can go.
+- A text button is `UiButton`, an icon-only one `UiIconButton` (its `label` is the accessible name). A menu trigger is one of them; a menu item is neither. A bare `<button>` or `<input>` outside `app/components/ui/` fails the lint (`vue/no-restricted-html-elements`); the lint cannot check the choice between the two, the trigger and the item, or the label.
+- An icon is `UiIcon` with a name from `MATERIAL_ICON_NAMES`. A new one is its four handoff cuts copied into `app/assets/icons/`, and its name added to the tuple; the `UiIcon` story then shows it. A tabler icon stays `UiTablerIcon` until R3 (#308).
 
 ## Motion
 
-- Every animation is a recipe of the motion engine, under its name in `docs/design_handoff_winnies/04-motion-and-sound.md`. No animation library, no `<TransitionGroup>` for list moves (ADR-0003).
+- Every animation is a recipe of the motion engine, under its name in `docs/design_handoff_winnies/04-motion-and-sound.md`. No animation library, no `<TransitionGroup>` for list moves (ADR-0003). One exception to the name: the handoff's `niniJump` and `niniHop` are `winniebertJump` and `winniebertHop`, since the mascot is Winniebert in code (#409, `docs/design-deviations.md`).
+- Two exceptions. Hover and press are CSS on the motion tokens, not recipes (`ui/button.vue`); the jelly after a click is the recipe `m.release`. The switch knob's slide is the recipe `m.switchSlide`, which has no moment in `04-motion-and-sound.md`: the reference CSS's timing (`--dur-fast`, `--ease-spring`) on `transform`.
+- The drag-over move (R20) is the recipe `m.over`, where the handoff has a stylesheet transition of the same timing (#421, `docs/design-deviations.md`).
 - The server renders the reduced-motion end state, and `prefers-reduced-motion` turns all animation off (ADR-0001, ADR-0003).
+- One exception: on the Overlay, reduced motion plays the handoff's calm variants (spec #432). The pages crossfade (`m.pageFlipOut`, `m.pageFlipIn`) and the active dot fills (`m.dotFill`), the stamp fades in (`m.stampIn`), and the card and the Complete banner fade in (`m.cardEnter`, `m.bannerDrop`). The Overlay's layout asks for it with `reducedIsCalm`; every other recipe stays off there, and no other surface sets it.
+- A component reaches its surface's engine through `useWinniesMotion()`, never `createMotionEngine`; a layout calls `provideWinniesMotion()` and renders `<ParticleLayer />`.
+- Time on a surface comes from its clock: a component reads `useSurfaceClock()`, a layout the clock its own `provideSurfaceClock()` returned (a component cannot inject what it provides). No component keeps a `setInterval` or `Date.now()` of its own for a displayed time or a tab title, so every digit of a surface changes in the same frame (ADR-0003).
 
 ## Copy
 
-- UI copy uses the glossary's words: a Challenge is Won, a Winnie is Complete, the mascot is Winniebert (`GLOSSARY.md` § Flagged ambiguities).
-- No copy anywhere (app, Landing, Changelog, link-preview cards) says "free", mentions pricing or says "beta". Winnies is free today; the human wants to stay able to change that without a broken promise (#187, 2026-10-16). Describing access is fine: "works without an account".
+- UI copy uses the glossary's words: a Challenge is Won, a Winnie is Complete, the mascot is Winniebert (`GLOSSARY.md`).
+- Names in code follow the glossary too, comments included: a Winnie's state is Not started, not `untouched` or `idle`, and the mascot is Winniebert, not `Nini`. No tool checks it. `idle` is in more than a dozen places of today's components, which R3 rebuilds.
+- No copy anywhere (app, Landing, Changelog, link-preview cards) says "free", mentions pricing or says "beta": Winnies is free today, and the human wants to stay able to change that without a broken promise. Describing access is fine: "works without an account".
 
 ## Environment
 

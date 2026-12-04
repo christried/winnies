@@ -1,0 +1,174 @@
+<!-- app/components/ui/menu.vue -->
+<script setup lang="ts">
+import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils/menu-nav";
+
+// The handoff's raised popover (#313, 03-components.md `menu`): a `role="menu"` of `UiMenuItem`s that opens from its
+// trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
+// Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it.
+const props = withDefaults(defineProps<{
+  /** Which edge of the trigger the menu lines up with: `start` is the left edge (the Winnie picker), `end` the right edge. */
+  align?: "start" | "end";
+  /** 340px wide instead of 260px (the picker, as the prototype has it). */
+  wide?: boolean;
+  /** A first line that is text, not an item: every key skips it. */
+  heading?: string;
+  /** `false` forces the placement fallback; absent means the browser's support for anchor positioning decides. */
+  anchored?: boolean;
+}>(), {
+  align: "end",
+  wide: false,
+  heading: undefined,
+  anchored: undefined,
+});
+
+const popover = useTemplateRef<HTMLElement>("popover");
+const panel = useTemplateRef<HTMLElement>("panel");
+
+/**
+ * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
+ * @returns the item buttons of the open panel
+ */
+function items() {
+  return [
+    ...panel.value?.querySelectorAll<HTMLElement>("[role=\"menuitem\"]") ?? [],
+  ];
+}
+const enabledOf = (list: HTMLElement[]) => list.map(el => !el.matches(":disabled"));
+
+// Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
+// the marked item, else the first, else the panel itself.
+const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish, toggle } = useAnchoredPopover({
+  popover,
+  panel,
+  align: () => props.align,
+  anchored: () => props.anchored,
+  focusFirst(el) {
+    const list = items();
+    const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true"));
+    // An empty or all-disabled menu has no item to take the focus: the panel does, so Esc still reaches it.
+    (index >= 0
+      ? list[index]
+      : el)?.focus();
+  },
+});
+
+// R04's origin is at the trigger (the prototype): 20% for a menu on the trigger's left edge, 90% for one on its right.
+const origin = computed(() => props.align === "start"
+  ? "20% 0"
+  : "90% 0");
+
+/**
+ * Moves the focus to the item at `index`; -1 leaves it where it is.
+ * @param list the menu's items
+ * @param index the one to focus
+ */
+function focusItem(list: HTMLElement[], index: number) {
+  if (index >= 0)
+    list[index]?.focus();
+}
+
+/**
+ * A choice. In the capture phase, so it runs before the item's own handler and the trigger has the focus when that
+ * handler starts. A press on the heading, a separator or the padding is no choice.
+ * @param event the click, at its target
+ */
+function onChoose(event: MouseEvent) {
+  if ((event.target as Element | null)?.closest("[role=\"menuitem\"]"))
+    close({ focusTrigger: true });
+}
+
+/**
+ * The keys of a menu: arrows, Home, End and a letter move the focus, Tab leaves. Enter and Space are the item's own click.
+ * @param event the key press, from the focused item or the panel
+ */
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Tab") {
+    // Not prevented: the Tab goes on from the trigger, which has the focus by now (07-accessibility.md, Focus order).
+    close({ focusTrigger: true });
+    return;
+  }
+  const list = items();
+  const enabled = enabledOf(list);
+  const from = list.indexOf(document.activeElement as HTMLElement);
+  if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    focusItem(list, moveIndex(enabled, from, event.key));
+    return;
+  }
+  if (isTypeAheadKey(event.key, { ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey })) {
+    event.preventDefault();
+    const labels = list.map(el => el.querySelector("[data-menu-label]")?.textContent ?? "");
+    focusItem(list, typeAheadIndex(labels, enabled, from, event.key));
+  }
+}
+
+/**
+ * The trigger's ArrowDown, which the platform's menu buttons have and 07-accessibility.md asks for. Enter and Space are its click.
+ * @param event the key press on the trigger
+ */
+function onTriggerKeydown(event: KeyboardEvent) {
+  if (event.key !== "ArrowDown")
+    return;
+  event.preventDefault();
+  void open();
+}
+
+// What the caller binds onto its trigger (`UiIconButton` or `UiButton`, `v-bind="trigger"`): the id the panel is named
+// by, the popup's state, and the anchor the menu is placed against. `style` is inline, as it always was: the tooltip
+// (#311) joins its own anchor name with this one.
+const trigger = computed(() => ({
+  "id": triggerId,
+  "aria-haspopup": "menu",
+  "aria-expanded": shown.value
+    ? "true"
+    : "false",
+  "aria-controls": id,
+  "style": anchorStyle,
+  "onClick": toggle,
+  "onKeydown": onTriggerKeydown,
+}));
+</script>
+
+<template>
+  <div class="inline-block">
+    <!-- The caller draws the trigger and binds `trigger` onto it. -->
+    <slot name="trigger" :trigger="trigger" />
+
+    <!-- No `display` on the wrapper: it would override the UA's `:popover-open` rule. The box reset is the UA popover's. -->
+    <div
+      :id="id"
+      ref="popover"
+      popover="manual"
+      class="[inset:auto] m-0 w-fit overflow-visible border-0 bg-transparent p-0"
+      :style="placement"
+    >
+      <Transition
+        :css="false"
+        v-bind="hooks"
+        @after-leave="finish"
+      >
+        <div
+          v-if="shown"
+          ref="panel"
+          role="menu"
+          :aria-labelledby="triggerId"
+          tabindex="-1"
+          class="flex max-h-[min(70vh,26rem)] max-w-[calc(100vw-2rem)] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-xl bg-surface-raised p-2 font-body text-text shadow-popover outline-none"
+          :class="wide ? 'w-[340px]' : 'w-[260px]'"
+          :style="{ transformOrigin: origin }"
+          @keydown="onKeydown"
+          @click.capture="onChoose"
+        >
+          <div
+            v-if="heading"
+            role="presentation"
+            class="flex-none px-3.5 pt-2 pb-1.5 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted"
+          >
+            {{ heading }}
+          </div>
+          <slot />
+        </div>
+      </Transition>
+    </div>
+  </div>
+</template>

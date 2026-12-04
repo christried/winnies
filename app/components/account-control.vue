@@ -1,68 +1,63 @@
 <script lang="ts" setup>
-const user = useCurrentUser();
-const signingIn = ref(false);
-
-const userShorthand = computed(() => {
-  return user.value?.name.slice(0, 2).toUpperCase();
+// The nav's account control (#394): Sign in with Discord for a visitor, the avatar and its menu for an Owner. It only
+// draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
+const props = withDefaults(defineProps<{
+  /** The signed-in Owner; `null` draws Sign in with Discord. */
+  user: NavUser | null;
+  /** A sign-in is under way: the button stays pressed-off until the page leaves for Discord. */
+  signingIn?: boolean;
+}>(), {
+  signingIn: false,
 });
 
-/**
- * Handles clicks on the sign in button at the top right and navigates to providers defined in authClient.
- */
-async function onSignIn() {
-  signingIn.value = true;
-  await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
-}
+defineEmits<{
+  /** Sign in with Discord was pressed. */
+  signIn: [];
+  /** Sign out was chosen in the account menu. */
+  signOut: [];
+}>();
 
-/**
- * Processes logging out the current User.
- * @param close Passed up from the menu. Gives access to closing the popover menu.
- */
-async function onSignOut(close: () => void) {
-  close();
-  await authClient.signOut();
-  await reloadNuxtApp({ path: "/" });
-}
+const initial = computed(() => props.user
+  ? avatarInitial(props.user.name)
+  : "");
 </script>
 
 <template>
-  <button
+  <UiButton
     v-if="!user"
-    type="button"
-    class="btn btn-neutral"
+    variant="primary"
     :disabled="signingIn"
-    @click="onSignIn()"
+    @click="$emit('signIn')"
   >
-    <span v-if="signingIn" class="loading loading-spinner text-primary" />
     Sign in with Discord
-  </button>
+  </UiButton>
 
-  <UiDropdown
+  <UiMenu
     v-else
-    label="Account Menu"
-    menu-class="dropdown-end"
+    :heading="`Signed in as ${user.name}`"
   >
-    <template #trigger>
-      <div v-if="user.image" class="avatar cursor-pointer">
-        <div class="w-12 rounded-full">
-          <img alt="" :src="user.image">
-        </div>
-      </div>
-      <div v-else class="avatar avatar-placeholder">
-        <div class="w-12 rounded-full bg-neutral text-neutral-content">
-          <span> {{ userShorthand }}</span>
-        </div>
-      </div>
+    <template #trigger="{ trigger }">
+      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac. -->
+      <UiIconButton
+        v-bind="trigger"
+        :label="`Account, ${user.name}`"
+        variant="ghost"
+      >
+        <span
+          class="flex size-12 items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[19px] leading-none [font-weight:var(--font-weight-display)] text-on-accent [box-shadow:0_5px_0_-1px_var(--color-pinned-lip)]"
+        >
+          <img
+            v-if="user.image"
+            alt=""
+            :src="user.image"
+            class="size-full object-cover"
+          >
+          <template v-else>{{ initial }}</template>
+        </span>
+      </UiIconButton>
     </template>
-    <template #default=" { close }">
-      <li class="menu-title">
-        Logged in as {{ user.name }}
-      </li>
-      <li>
-        <button type="button" @click="onSignOut(close)">
-          Log out
-        </button>
-      </li>
-    </template>
-  </UiDropdown>
+    <UiMenuItem icon="logout" @click="$emit('signOut')">
+      Sign out
+    </UiMenuItem>
+  </UiMenu>
 </template>

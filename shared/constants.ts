@@ -13,8 +13,25 @@ export const CHALLENGE_STATUSES = ["todo", "active", "won"] as const;
 export type ChallengeStatus = typeof CHALLENGE_STATUSES[number];
 // the [number] means "the type of any element" and that's nice
 
+// The Quota: creations in any rolling 24 hours, per Owner (#172)
 export const MAX_WINNIES_PER_DAY = 10;
+export const MAX_CHALLENGES_PER_DAY = 200;
+// The limit of Challenges on one Winnie
 export const MAX_CHALLENGES_PER_WINNIE = 50;
+
+// What the record of creations counts
+export const CREATION_KINDS = ["winnie", "challenge"] as const;
+/**
+ * A kind of creation the Quota counts.
+ */
+export type CreationKind = typeof CREATION_KINDS[number];
+
+// Field limits: Game and Win Condition share one, the Winnie name has its own
+export const MAX_CHALLENGE_TEXT_LENGTH = 80;
+export const MAX_WINNIE_NAME_LENGTH = 30;
+// A Counter's Target; an empty Target means no Counter
+export const MIN_TARGET = 1;
+export const MAX_TARGET = 9999;
 
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;
@@ -26,11 +43,11 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
 
-export const DAISY_THEMES = {
-  light: "winter",
-  dark: "abyss",
-} as const satisfies Record<Exclude<ThemePreference, "system">, string>;
-
 export const THEME_COOKIE = "winnies-color-theme";
 // 1 year
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+// Reduce motion
+export const MOTION_COOKIE = "winnies-reduce-motion";
+// 1 year
+export const MOTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;

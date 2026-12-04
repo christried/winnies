@@ -7,6 +7,9 @@ trustPolicyExclude:
 
 shellEmulator: true
 
+patchedDependencies:
+  "@nuxt/content@3.16.2": patches/@nuxt__content@3.16.2.patch
+
 allowBuilds:
   better-sqlite3: true
   esbuild: true

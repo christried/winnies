@@ -1,0 +1,112 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { h } from "vue";
+import AppFooter from "../../app/components/app-footer.vue";
+import AppNav from "../../app/components/app-nav.vue";
+import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
+import WinnieCompleteArea from "../../app/components/winnie/winnie-complete-area.vue";
+import { sortChallenges } from "../../shared/utils/sort-challenge";
+import { finish, parkPointer } from "../support/component-checks";
+import { withMotionSurface } from "../support/motion-surface";
+import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
+import { challengeList } from "../support/run-rows";
+import { OWNER, VERSION } from "../support/shell-fixtures";
+import { summaryHarness } from "../support/summary-harness";
+import { HoldClock, holdStill } from "../support/winniebert-picture";
+
+// Frame 10, a Complete Winnie (#424, `10-complete-*.jpg`): the nav, the summary (#412), the Complete area in the add
+// row's place, the list's heading and the eight Won rows (#416), then the footer, as `app/pages/index.vue` lays them out.
+// The area has no block reserved for statistics (`docs/design-deviations.md`). The Total Timer stands at 14:31:57.
+
+const meta = {
+  title: "Run/Complete",
+  tags: ["frame:workspace"],
+  decorators: [withMotionSurface],
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onShare: fn(),
+    onRunAgain: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+interface Spied {
+  onShare: ReturnType<typeof fn>;
+  onRunAgain: ReturnType<typeof fn>;
+}
+
+const WINNIE = {
+  ...COMPLETE_WINNIE,
+  challenges: sortChallenges(COMPLETE_WINNIE.challenges),
+};
+
+/**
+ * The Workspace of the Complete Winnie.
+ * @param args the story's args, whose spies record the area's two buttons
+ * @returns the render function
+ */
+function frame(args: unknown) {
+  const spied = args as Spied;
+  const Summary = summaryHarness(WINNIE);
+  return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
+    h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
+      h("header", [
+        h(AppNav, {
+          form: "owner",
+          version: VERSION,
+          themePreference: "system",
+          user: OWNER,
+          winnies: SAMPLE_WINNIES,
+          currentWinnie: WINNIE,
+          shareUrl: `https://winnies.example/shared/${WINNIE.shareSlug}`,
+        }),
+      ]),
+      h("main", { class: "flex flex-col gap-2" }, [
+        h(Summary),
+        h(WinnieCompleteArea, {
+          won: WINNIE.challenges.length,
+          totalSeconds: WINNIE.totalAccumulatedSeconds,
+          onShare: spied.onShare,
+          onRunAgain: spied.onRunAgain,
+        }),
+        h(ChallengeHeading),
+        challengeList(WINNIE.challenges, "complete"),
+      ]),
+      h(AppFooter, { version: VERSION }),
+    ]),
+  ]));
+}
+
+export const Frame10Complete: Story = {
+  name: "10 Complete",
+  render: args => frame(args),
+  async play({ canvasElement, args }) {
+    const spied = args as unknown as Spied;
+    const canvas = within(canvasElement);
+    const area = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+
+    expect(area.getByText("Complete", { exact: true })).toBeVisible();
+    expect(area.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
+    expect(area.getByText("8 Challenges Won in 14:31:57 on the Total Timer. Share it, or run it again.")).toBeVisible();
+    // The summary agrees, and a Complete Winnie cannot start.
+    const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+    expect(summary.getByText("8 / 8 won · 100%")).toBeVisible();
+    expect(summary.queryByRole("button", { name: /^(Start|Pause) Winnie$/ })).toBeNull();
+    // No add row, and every row is Won.
+    expect(canvas.queryByRole("form", { name: "Add Challenge" })).toBeNull();
+    expect(canvas.getAllByRole("switch", { name: /^Won · undo, / })).toHaveLength(8);
+
+    await userEvent.click(area.getByRole("button", { name: "Share the win" }));
+    expect(spied.onShare).toHaveBeenCalledTimes(1);
+    await userEvent.click(area.getByRole("button", { name: "Run it again" }));
+    expect(spied.onRunAgain).toHaveBeenCalledTimes(1);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};

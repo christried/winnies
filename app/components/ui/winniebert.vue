@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import type { FatigueStage } from "~/utils/motion/types";
+import type { WinniebertFace } from "~/utils/winniebert";
+import { FATIGUE_STAGES } from "#shared/utils/mood";
+import { winniebertLook } from "~/utils/winniebert";
+
+// Winniebert (#409): the handoff's mascot (03-components.md `nini`, 05-assets.md § Mascot) built in layers as
+// ClayFace.dc.html builds it: the mochi body, its grain, the headband and the crown, and the Mood's face layer
+// (`UiFaceArt`) at left 19 %, top 30 %, 62 % of the body's width. It draws the Mood it is given and works out none:
+// `winniebertMood` (shared/utils/mood.ts) does. Cheer is asked for from outside, after a Won (`cheer()`).
+// Decorative: hidden from assistive technology, with no role and no name.
+//
+// Motion, all of it the engine's and none of it under reduced motion (WinniesWorkspace.dc.html's `data-nini` wrapper
+// breathes and moves, its `data-nbeat` wrapper beats):
+// - A03 breathe on the outer wrapper, or the slower Snooze loop in Snooze.
+// - T07 the Fatigue beat on the inner wrapper at every beat of the surface clock while a Fatigue stage shows, unless
+//   `beat` is false.
+// - T08 the stage change on the inner wrapper when one Fatigue stage follows another.
+// - C01's Cheer: the hop, and the Cheer face for `--dur-cheer`, then the given Mood again (`cheer()`).
+// - C02's double jump and its 50-particle burst (`celebrate()`).
+// Any other change of Mood draws the new one with no motion of its own.
+const props = withDefaults(defineProps<{
+  /** The Mood to draw, from `winniebertMood`; Cheer too, for a caller that holds it itself */
+  mood: WinniebertFace;
+  /** The body's width in px: 180 in the summary and on the welcome (`--winniebert-workspace`), 150 as the 404's zero, 170 on the 500 page */
+  size?: number;
+  /** False to leave the headband off a Fatigue stage, as the 500 page's Sweating */
+  headband?: boolean;
+  /** False to stand still on the clock's beat at a Fatigue stage: the 500 page's, which the prototype gives no beat wrapper */
+  beat?: boolean;
+}>(), { size: 180, headband: true, beat: true });
+
+const m = useWinniesMotion();
+const vLoop = useLoopDirective();
+const outer = useTemplateRef<HTMLElement>("outer");
+const inner = useTemplateRef<HTMLElement>("inner");
+
+// ClayFace's grain: two dot fields on the body.
+const GRAIN = "radial-gradient(rgba(74,43,58,.045) 1px,rgba(0,0,0,0) 1.6px) 0 0/5px 5px,radial-gradient(rgba(255,255,255,.3) 1px,rgba(0,0,0,0) 1.6px) 2px 3px/7px 7px";
+
+const cheering = ref(false);
+// Party beats Cheer: the Won that completes the Winnie goes straight to Party.
+const face = computed<WinniebertFace>(() => cheering.value && props.mood !== "party"
+  ? "cheer"
+  : props.mood);
+const look = computed(() => winniebertLook(face.value, { size: props.size, headband: props.headband }));
+const stage = computed(() => FATIGUE_STAGES.indexOf(face.value as typeof FATIGUE_STAGES[number]));
+
+watch(() => props.mood, (next, prev) => {
+  const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
+  if (isStage(next) && isStage(prev))
+    m.stageChange(inner.value);
+}, { flush: "post" });
+
+useBeat((tick) => {
+  if (props.beat && stage.value >= 0)
+    m.beat(inner.value, stage.value as FatigueStage, tick !== "sec");
+});
+
+// Each Cheer restarts the wait, and only the latest one ends it.
+let cheers = 0;
+let mounted = true;
+onBeforeUnmount(() => {
+  mounted = false;
+});
+
+/**
+ * Cheers for a Won: the hop, and the Cheer face for `--dur-cheer`, then the given Mood again. Under reduced motion the
+ * token is 0ms, so the Mood never leaves.
+ */
+async function cheer() {
+  if (!m.on("cel"))
+    return;
+  const id = ++cheers;
+  cheering.value = true;
+  m.winniebertHop(outer.value);
+  await m.wait(m.T().D.cheer);
+  if (mounted && id === cheers)
+    cheering.value = false;
+}
+
+/** The Complete moment's part of Winniebert (C02): the double jump and the burst around it. */
+function celebrate() {
+  m.winniebertJump(outer.value);
+  m.burst("cel", outer.value, {
+    n: 50,
+    size: 30,
+    spread: 520,
+    cone: 3,
+    gravity: 160,
+    dur: m.T().D.celebrate,
+  });
+}
+
+defineExpose({
+  /** The outer wrapper, the one that breathes, hops and jumps. */
+  el: outer,
+  cheer,
+  celebrate,
+});
+</script>
+
+<template>
+  <div
+    ref="outer"
+    v-loop="face === 'snooze' ? 'snooze' : 'breathe'"
+    aria-hidden="true"
+    data-winniebert
+    :data-mood="face"
+    class="relative inline-block shrink-0 origin-bottom"
+  >
+    <div
+      ref="inner"
+      class="relative origin-bottom"
+      :style="{ width: `${size}px`, height: `${look.height}px` }"
+    >
+      <div
+        class="absolute inset-0 rounded-mochi"
+        :style="{ background: look.background, boxShadow: look.boxShadow }"
+      />
+      <div
+        class="pointer-events-none absolute inset-0 rounded-mochi"
+        :style="{ background: GRAIN }"
+      />
+      <div
+        v-if="look.band"
+        data-winniebert-band
+        class="absolute inset-x-[8%] h-[11%] rounded-pill bg-(--p-winniebert-band) shadow-[inset_0_-3px_4px_rgba(176,23,90,.4),inset_0_2px_3px_rgba(255,220,235,.7)]"
+        :style="{ top: look.band.top, rotate: look.band.rotate }"
+      >
+        <span class="absolute top-[-30%] right-[-9%] h-[90%] w-[22%] rotate-32 rounded-pill bg-(--p-winniebert-band)" />
+        <span class="absolute top-[40%] right-[-6%] h-[80%] w-[18%] -rotate-20 rounded-pill bg-(--p-winniebert-band-knot)" />
+      </div>
+      <div
+        v-if="look.crown"
+        data-winniebert-crown
+        class="absolute top-[-20%] left-[32%] h-[30%] w-[36%] -rotate-8 bg-(--p-winniebert-crown) [clip-path:polygon(0_100%,0_25%,25%_60%,50%_0,75%_60%,100%_25%,100%_100%)]"
+      />
+      <div class="absolute top-[30%] left-[19%] aspect-square w-[62%]">
+        <UiFaceArt :mood="face" />
+      </div>
+    </div>
+  </div>
+</template>

@@ -40,6 +40,17 @@ const jsdocCorrectness = {
   "jsdoc/require-yields-check": "error",
 };
 
+// "A text button is UiButton, an icon-only one UiIconButton" (CODING_STANDARDS.md § Design): the UI components are the only
+// place a bare <button> or <input> belongs. Each entry is one restriction, so a file's override can drop just one of them.
+const bareButton = {
+  element: "button",
+  message: "A text button is UiButton, an icon-only one UiIconButton (CODING_STANDARDS.md § Design). A bare <button> belongs in app/components/ui/ only.",
+};
+const bareInput = {
+  element: "input",
+  message: "A text field is UiTextInput, a name edited in place UiInlineEdit, a toggle UiSwitch (CODING_STANDARDS.md § Design). A bare <input> belongs in app/components/ui/ only.",
+};
+
 export default withNuxt(
   antfu({
     vue: true,
@@ -70,40 +81,68 @@ export default withNuxt(
       ],
 
       "node/no-process-env": "error",
+
+      // A test that branches asserts nothing on some of its rows: Before R0's review found a `describe.each` whose
+      // tests returned early for three of four Winnies (#251).
+      "test/no-conditional-in-test": "error",
+      "test/no-conditional-expect": "error",
     },
 
     ignores: [
       "design/**",
       // Exported design-tool output, kept as reference, not maintained source.
       "docs/design_handoff_winnies/**",
-      "docs/winnies_full_process/**",
       // Agent-written research notes, read once, not maintained.
       "docs/research/**",
       ".nuxt/**",
       ".output/**",
+      // The static Storybook build (`pnpm build-storybook`): generated, never committed.
+      "storybook-static/**",
       "**/migrations/**",
       ".pnpm-store/**",
-      // Vendored skills, kept byte for byte as their source ships them (.claude/skills/README.md).
+      // Claude Code's own folder.
       ".claude/**",
+      // Verbatim copies of the handoff: Prettier must not reformat them.
+      "app/assets/css/winnies-tokens.css",
+      "app/assets/fonts/fonts.css",
     ],
   }),
   {
-    // Command-line tools for agents and hooks: they print, and they read the environment they run in.
-    name: "scripts",
-    files: ["scripts/**"],
+    // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
+    // environment (the Playwright config only asks whether it runs in CI, the story config which
+    // Chromium to start).
+    name: "tests",
+    files: ["tests/**", "playwright.config.ts", "vitest.storybook.config.ts"],
     rules: {
       "no-console": "off",
       "node/no-process-env": "off",
     },
   },
   {
-    // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI).
-    name: "tests",
-    files: ["tests/**", "playwright.config.ts"],
+    // Stories (`.storybook/main.ts` picks up `../stories/**/*.stories.ts`). `no-restricted-syntax` is ONE rule: antfu sets it
+    // for every file, and the options of a later block replace its list instead of adding to it. So the two selectors antfu
+    // ships are restated here, and every restriction on stories goes into this array, never into a second block
+    // (#361's `iterations` selector is here).
+    name: "stories",
+    files: ["stories/**/*.stories.ts"],
     rules: {
-      "no-console": "off",
-      "node/no-process-env": "off",
+      "no-restricted-syntax": [
+        "error",
+        "TSEnumDeclaration[const=true]",
+        "TSExportAssignment",
+        {
+          // Any "!test" string in a story file: a tag in the meta or in one story, a const the tag is read from, a template
+          // literal. A story kept off needs a ticket.
+          selector: ":matches(Literal[value=\"!test\"], TemplateElement[value.cooked=\"!test\"])",
+          message: "A story kept off needs a ticket, not a \"!test\" tag: fix the story, or open the ticket.",
+        },
+        {
+          // A read of `iterations`: `a.effect.getComputedTiming().iterations`, `t["iterations"]`, `const { iterations } = t`. Not an
+          // options object (`{ iterations: 2 }`), which is how a loop is made, not read.
+          selector: "MemberExpression[computed=false] > Identifier.property[name=\"iterations\"], MemberExpression[computed=true] > Literal.property[value=\"iterations\"], ObjectPattern > Property[key.name=\"iterations\"], ObjectPattern > Property[key.value=\"iterations\"]",
+          message: "Do not read `iterations` in a story: an infinite animation can be paused, and a paused one is not moving (#355). Ask `runningLoops` or `isLoop` of stories/support/motion-play.ts.",
+        },
+      ],
     },
   },
   {
@@ -117,6 +156,27 @@ export default withNuxt(
     },
     rules: {
       "better-tailwindcss/enforce-consistent-class-order": "error",
+      // Refuses a class the Tailwind entry doesn't define, so no class of the removed look survives.
+      "better-tailwindcss/no-unknown-classes": "error",
+    },
+  },
+  {
+    // Every Vue file of the app outside the UI components: components, and the pages and layouts too, which are components
+    // Nuxt routes to or wraps a page in. The rule reads templates only, so a story's `template:` string is not covered.
+    name: "bare-controls",
+    files: ["app/**/*.vue"],
+    ignores: ["app/components/ui/**"],
+    rules: {
+      "vue/no-restricted-html-elements": ["error", bareButton, bareInput],
+    },
+  },
+  {
+    // The Preview Cards' templates (#470): nuxt-og-image finds them in `components/OgImage/` and names a card by the
+    // part of its component name after that folder's, so the folder keeps the module's name.
+    name: "og-image-templates",
+    files: ["app/components/OgImage/**"],
+    rules: {
+      "unicorn/filename-case": "off",
     },
   },
   {

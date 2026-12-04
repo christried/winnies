@@ -26,6 +26,10 @@ export const auth = betterAuth(
 
     trustedOrigins: [env.BETTER_AUTH_URL],
 
+    // A failed or cancelled sign-in comes back to `/` with `?error=<code>`, never to Better Auth's own error page
+    // (#170). `app/plugins/sign-in-failure.client.ts` reads it.
+    onAPIError: { errorURL: "/" },
+
     advanced: {
       database: { generateId: "uuid" },
     },
@@ -36,6 +40,12 @@ export const auth = betterAuth(
           type: [...THEME_PREFERENCE],
           required: false,
           defaultValue: "system",
+          input: false,
+        },
+        reduceMotion: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
           input: false,
         },
       },

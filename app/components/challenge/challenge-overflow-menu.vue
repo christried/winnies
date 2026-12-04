@@ -1,167 +1,80 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 
+// The Challenge's overflow menu (#418, frame 08e): the handoff's `row.menu` on R2's `UiMenu`, in the prototype's order
+// (WinniesWorkspace.dc.html `rowVM`): Edit, Add counter or Remove counter, Pin or Unpin, Reset timer, Duplicate, a rule,
+// Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the stories need no store.
+// `UiMenu` gives the focus back to the trigger when it closes, by a choice, by Esc or by Tab.
 const props = defineProps<{
-  /** The challenge everything interacts with */
-  challenge: ChallengeRow;
+  /** The Challenge the menu acts on: its game names the trigger, its Target and its pin pick the words of the pairs */
+  challenge: Pick<ChallengeRow, "game" | "target" | "pinned">;
 }>();
 
-const winnieStore = useWinnieStore();
+const emit = defineEmits<{
+  /** Edit the Challenge */
+  edit: [];
+  /** Give the Challenge a Counter */
+  addCounter: [];
+  /** Take the Counter away, at once */
+  removeCounter: [];
+  /** Pin (`true`) or unpin (`false`) the Challenge */
+  pin: [next: boolean];
+  /** Stop the Challenge Timer and set it to zero */
+  resetTimer: [];
+  /** Put a fresh copy directly below the Challenge */
+  duplicate: [];
+  /** Delete the Challenge */
+  delete: [];
+}>();
 
-// dynamix labels
-const counterLabel = computed(() => props.challenge.target > 0
-  ? "Remove counter"
-  : "Add counter");
-const pinLabel = computed(() => props.challenge.pinned ? "Unpin" : "Pin");
-
-/**
- * Toggles the counter on/off. Sets Target to 0 if it had one!
- * @param close close method passed up by the menu.
- */
-async function toggleCounter(close: () => void) {
-  close();
-
-  try {
-    const updatedChallenge = await $fetch(`/api/challenges/${props.challenge.id}/counter`, {
-      method: "PATCH",
-      body: {
-        op: "target",
-        target: props.challenge.target > 0
-          ? 0
-          : 1,
-      },
-    });
-
-    winnieStore.replaceChallenge(updatedChallenge);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/**
- * Pins or unpins (Toggle) the Challenge row.
- * @param close close method passed up by the menu.
- */
-async function togglePin(close: () => void) {
-  close();
-
-  try {
-    const updatedChallenge = await $fetch(`/api/challenges/${props.challenge.id}`, {
-      method: "PATCH",
-      body: { pinned: !props.challenge.pinned },
-    });
-
-    winnieStore.replaceChallenge(updatedChallenge);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/**
- * Resets the timer to 0.
- * @param close close method passed up by the menu.
- */
-async function resetTimer(close: () => void) {
-  close();
-
-  try {
-    // not saving the resultBody for now, maybe later with timer Issues
-    await $fetch(`/api/challenges/${props.challenge.id}/timer`, {
-      method: "POST",
-      body: { action: "reset" },
-    });
-
-    winnieStore.resetChallengeTimer(props.challenge.id);
-    useToast().success("Timer reset");
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/**
- * Copies the Challenge definition and fills up with default fields on server side for a fresh Challenge.
- * @param close close method passed up by the menu.
- */
-async function duplicate(close: () => void) {
-  close();
-
-  try {
-    const createdChallenge = await $fetch(`/api/challenges/${props.challenge.id}/duplicate`, {
-      method: "POST",
-    });
-
-    winnieStore.insertDuplicateChallenge(createdChallenge);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/**
- * Deletes the challenge.
- * @param close close method passed up by the menu.
- */
-async function remove(close: () => void) {
-  close();
-
-  try {
-    await $fetch(`/api/challenges/${props.challenge.id}`, { method: "DELETE" });
-    winnieStore.removeChallenge(props.challenge.id);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
+const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <UiDropdown
-    label="Challenge actions"
-    trigger-class="btn btn-square btn-sm btn-ghost"
-    menu-class="dropdown-end"
-  >
-    <template #trigger>
-      <UiIcon name="more" />
+  <UiMenu>
+    <template #trigger="{ trigger }">
+      <UiIconButton
+        v-bind="trigger"
+        icon="more_vert"
+        :label="`More options for ${challenge.game}`"
+        variant="ghost"
+        size="sm"
+      />
     </template>
 
-    <template #default="{ close }">
-      <li>
-        <button type="button" @click="winnieStore.editingChallengeId = challenge.id; close()">
-          Edit
-        </button>
-      </li>
-      <li>
-        <button type="button" @click="toggleCounter(close)">
-          {{ counterLabel }}
-        </button>
-      </li>
-      <li>
-        <button type="button" @click="togglePin(close)">
-          {{ pinLabel }}
-        </button>
-      </li>
-      <li>
-        <button type="button" @click="resetTimer(close)">
-          Reset timer
-        </button>
-      </li>
-      <li>
-        <button type="button" @click="duplicate(close)">
-          Duplicate
-        </button>
-      </li>
-      <li class="border-t border-base-300">
-        <button
-          type="button"
-          class="text-error"
-          @click="remove(close)"
-        >
-          Delete
-        </button>
-      </li>
-    </template>
-  </UiDropdown>
+    <UiMenuItem icon="edit" @click="emit('edit')">
+      Edit
+    </UiMenuItem>
+    <UiMenuItem
+      v-if="hasCounter"
+      icon="exposure_neg_1"
+      @click="emit('removeCounter')"
+    >
+      Remove counter
+    </UiMenuItem>
+    <UiMenuItem
+      v-else
+      icon="exposure_plus_1"
+      @click="emit('addCounter')"
+    >
+      Add counter
+    </UiMenuItem>
+    <UiMenuItem icon="push_pin" @click="emit('pin', !challenge.pinned)">
+      {{ challenge.pinned ? "Unpin" : "Pin" }}
+    </UiMenuItem>
+    <UiMenuItem icon="restart_alt" @click="emit('resetTimer')">
+      Reset timer
+    </UiMenuItem>
+    <UiMenuItem icon="control_point_duplicate" @click="emit('duplicate')">
+      Duplicate
+    </UiMenuItem>
+    <UiMenuItem separator />
+    <UiMenuItem
+      icon="delete"
+      danger
+      @click="emit('delete')"
+    >
+      Delete
+    </UiMenuItem>
+  </UiMenu>
 </template>

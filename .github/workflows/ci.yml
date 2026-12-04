@@ -2,8 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # Every pushed branch, not only main: an implementer's branch has no PR, and `scripts/ci-wait.mjs` waits for its run
-  # before the orchestrator merges it (docs/agents/implementer-frame.md). A branch with a PR runs twice per push;
+  # Every pushed branch, not only main: a ticket branch may have no PR. A branch with a PR runs twice per push;
   # Actions minutes are free on a public repo.
   push:
     branches: ["**"]
@@ -30,6 +29,9 @@ jobs:
       DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
       # Not a secret and not meaningful in CI — the build only checks it parses.
       NUXT_PUBLIC_APP_URL: http://localhost:3000
+      # Only has to pass the schema: nothing this job builds runs and signs a card. Read at run time, so the build
+      # does not carry it.
+      NUXT_APP_SECRET: winnies-ci-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -50,11 +52,17 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Build Storybook
+        run: pnpm build-storybook
+
       - name: Test
         run: pnpm test
 
       - name: Build
         run: pnpm build
+
+      - name: Build test
+        run: pnpm test:build
 
   api-tests:
     runs-on: ubuntu-latest
@@ -62,7 +70,7 @@ jobs:
 
     # The test database as service containers: Postgres, and Neon's WebSocket proxy in front of it (the
     # Neon driver the app uses only speaks WebSocket). Same images as compose.test.yaml, which says why;
-    # scripts/harness-sync.test.mjs fails the `check` job when they, their environment or the ports differ.
+    # they, their environment and the ports stay the same in both.
     # Only the proxy is reached from the steps; it reaches Postgres by service name.
     services:
       postgres:
@@ -84,9 +92,8 @@ jobs:
           - 4444:4444
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
-    # reason as in `check`: `nuxt prepare` runs on install and validates all six app variables. The five
-    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`; scripts/harness-sync.test.mjs
-    # fails the `check` job when a copy differs.
+    # reason as in `check`: `nuxt prepare` runs on install and validates all seven app variables. The six
+    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
       # Only has to parse, for `nuxt prepare`; nothing connects to it. The harness gives the build and the
@@ -97,6 +104,7 @@ jobs:
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
+      NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -119,12 +127,12 @@ jobs:
     timeout-minutes: 20
 
     # The pinned image of ADR-0004: its browsers belong to one Playwright version, which must be the repo's
-    # @playwright/test. scripts/playwright-pin.test.mjs fails the `check` job when the two differ.
+    # @playwright/test; the two move together.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host --init
 
-    # The same test database as `api-tests` (scripts/harness-sync.test.mjs checks it). In a container job the
+    # The same test database as `api-tests`. In a container job the
     # services are reached by their name and need no published ports.
     services:
       postgres:
@@ -144,7 +152,6 @@ jobs:
           PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/winnies_test
 
     # Plain literals, no `secrets.*`, the same as in `api-tests` bar the host of TEST_DATABASE_URL
-    # (scripts/harness-sync.test.mjs checks that too).
     env:
       # The host is the proxy's service name, not localhost: tests/support/neon-local.mjs dials the proxy
       # at the host of this URL (and refuses any host but `localhost` and `neon-proxy`).
@@ -155,6 +162,7 @@ jobs:
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
+      NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -187,3 +195,67 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `redesign` or `main`, and
+  # on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
+  # One entry per variant, so the run takes as long as the slowest variant; the list is the names in
+  # `.storybook/story-variants.ts`, and tests/build/story-variants.test.ts holds the two to each other.
+  stories:
+    if: github.event_name == 'pull_request' && (github.base_ref == 'redesign' || github.base_ref == 'main')
+    name: stories / ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      # Every variant reports, not only the first to fail.
+      fail-fast: false
+      matrix:
+        variant:
+          - workspace-light
+          - workspace-dark
+          - browser-prefers-reduced
+          - showcase-light
+          - showcase-dark
+          - broadcast-light
+          - broadcast-dark
+
+    permissions:
+      contents: read
+
+    # The same pinned image as `e2e`: its browsers are installed there. The story run takes no picture (ADR-0006) and
+    # runs on a bare machine as well.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host --init
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Storybook and Vitest build nothing, so there is no compiler step, and `nuxt prepare` (the postinstall hook) needs
+      # the app's environment, which this job does not have.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # The variant's stories: their render, their play functions and axe.
+      - name: Story tests
+        run: pnpm test:stories --project ${{ matrix.variant }}
+
+  # The one check branch protection requires on `redesign` and `main`: a matrix entry's check is named after its variant,
+  # so the list of required checks would change with the variants. Green when every variant passed; skipped, like the
+  # entries, where the story run does not run.
+  stories-result:
+    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'redesign' || github.base_ref == 'main')
+    name: stories
+    needs: stories
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every variant passed
+        run: test "${{ needs.stories.result }}" = success

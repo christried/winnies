@@ -1,3 +1,6 @@
+import type { ToastAction } from "~/utils/toast-action";
+import type { ToastKind } from "~/utils/toast-timer";
+
 /**
  * Notification that displays a short **message** about any **kind** (error/success/info)
  * of stuff that the user might otherwise miss
@@ -5,27 +8,46 @@
 export interface Toast {
   id: string;
   message: string;
-  kind: "error" | "success" | "info";
+  kind: ToastKind;
+  /**
+   * The milliseconds before `UiToast` dismisses it, `null` for never. Left out, the time of its kind (`TOAST_TTL`) applies;
+   * `useToast` sets `null` for a sticky toast and nothing else (stories set any).
+   */
+  ttl?: number | null;
+  /** One button beside the message: it runs once, then dismisses the toast or replaces its text (#392). */
+  action?: ToastAction;
 }
+
+/** How a toast differs from its kind's default. */
+export interface ToastOptions {
+  /** It stays until the Owner closes it or uses its action, whatever its kind (Run it again's success, #424). */
+  sticky?: boolean;
+}
+
 const toasts = ref<Toast[]>([]);
 
 /**
- * Composable function to build a toast "service" that feeds the toast ref with toasts that are either dismissed by themselves
- * (according to their time to live) or dismissed by the user by interacting with dismiss
+ * Composable function to build a toast "service" that feeds the toast ref with toasts. The toasts are dismissed by
+ * `UiToast` itself, after the time of their kind (`TOAST_TTL`), or by the user by interacting with dismiss
  *
  * @returns The Toast composable plus the ref holding all toasts, the possibility to dismiss specific toasts
- * and methods to create new toasts of all kinds
+ * and methods to create new toasts of all kinds, each with an optional action and options
  */
 export function useToast() {
-  function pushNewToast(message: string, kind: Toast["kind"], ttl: number | null) {
+  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction, options: ToastOptions = {}) {
     const last = toasts.value.at(-1);
     if (last?.message === message && last.kind === kind)
       return;
 
-    const id = crypto.randomUUID();
-    toasts.value.push({ id, message, kind });
-    if (ttl)
-      setTimeout(dismiss, ttl, id);
+    toasts.value.push({
+      id: crypto.randomUUID(),
+      message,
+      kind,
+      action,
+      ...(options.sticky
+        ? { ttl: null }
+        : {}),
+    });
   }
 
   function dismiss(id: string) {
@@ -35,8 +57,8 @@ export function useToast() {
   return {
     toasts: readonly(toasts),
     dismiss,
-    error: (message: string) => pushNewToast(message, "error", null),
-    success: (message: string) => pushNewToast(message, "success", 4000),
-    info: (message: string) => pushNewToast(message, "info", 5000),
+    error: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "error", action, options),
+    success: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "success", action, options),
+    info: (message: string, action?: ToastAction, options?: ToastOptions) => pushNewToast(message, "info", action, options),
   };
 }

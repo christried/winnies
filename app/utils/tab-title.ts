@@ -1,0 +1,59 @@
+import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
+import { elapsedSeconds, formatDuration } from "../../shared/utils/timer";
+import { winnieState } from "../../shared/utils/winnie-state";
+
+// The Workspace's tab title (#176, #426): the Winnie state read from another tab. The layout feeds it once per second
+// from its surface clock, hidden tab or not; Reduce motion leaves it alone. The Shared View's (#444) reads the share
+// snapshot the same way.
+
+/** What the tab title shows of the selected Winnie. */
+export interface TabTitleWinnie {
+  /** The Winnie's name. */
+  name: string;
+  /** Its Winnie state. */
+  state: WinnieState;
+  /** Its Total Timer's elapsed seconds. */
+  totalSeconds: number;
+}
+
+/**
+ * The tab title for the selected Winnie.
+ * @param winnie the selected Winnie, or null with none
+ * @param productName the build's name (`brand.name`): "Winnies", or "Winnies Staging" on staging
+ * @returns "▶ {total} · {winnie}" Running, "❚❚ {total} · {winnie}" Paused, "✿ Complete · {winnie}" Complete,
+ * "{winnie} · {product}" Not started, the product name alone with no Winnie; `{total}` in the Total Timer's format
+ */
+export function tabTitle(winnie: TabTitleWinnie | null, productName: string): string {
+  if (!winnie)
+    return productName;
+
+  switch (winnie.state) {
+    case "running":
+      return `▶ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
+    case "paused":
+      return `❚❚ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
+    case "complete":
+      return `✿ Complete · ${winnie.name}`;
+    case "not-started":
+      return `${winnie.name} · ${productName}`;
+  }
+}
+
+/**
+ * What the Shared View's tab shows, read off the share snapshot.
+ * @param winnie the snapshot's Winnie, or undefined before there is one
+ * @param gone whether the Share Link is Gone
+ * @param now the surface clock's time in milliseconds, which moves the Total Timer once per second
+ * @returns the Winnie as the tab title and the favicon read it; null when Gone or with no snapshot, which is the plain
+ * product title and the Not started icon
+ */
+export function sharedTabWinnie(winnie: (StateWinnie & { name: string }) | undefined, gone: boolean, now: number): TabTitleWinnie | null {
+  if (!winnie || gone)
+    return null;
+
+  return {
+    name: winnie.name,
+    state: winnieState(winnie),
+    totalSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now),
+  };
+}

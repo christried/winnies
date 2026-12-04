@@ -1,57 +1,185 @@
 <script setup lang="ts">
-import type { ChallengeStatus } from "#shared/constants";
+import type { WinnieState } from "#shared/utils/winnie-state";
+import type { FatigueStage } from "~/utils/motion/types";
+import type { SharedChallenge } from "~/utils/shared-view";
+import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
+import { challengeRowLook, controlName } from "~/utils/challenge-row";
 
-/** Only what the shared row renders. */
-interface SharedChallenge {
-  /** The challenge's id. */
-  id: string;
-  /** The game being played. */
-  game: string;
-  /** What counts as a win; may be empty. */
-  spec: string;
-  /** Won, active or todo. */
-  status: ChallengeStatus;
-  /** Counter goal; 0 means the challenge has no counter. */
-  target: number;
-  /** Progress toward {@link target}. */
-  count: number;
-  /** When the timer started. */
-  runningSince: string | null;
-  /** Seconds banked before the current run. */
-  accumulatedSeconds: number;
-}
-
+// A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
+// read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's: Face · game and Win
+// Condition · Counter · state word · Challenge Timer. Presentational: the snapshot's Challenge in, nothing out.
+//
+// Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`, as
+// the Workspace's row): running is the pink surface with its ring and the Running pill, Won the Matcha surface with the
+// ★ sticker and the Won pill, Pinned the tape and the pin with "Pinned" beside the game. An open row has no word: the
+// handoff's "Idle" is not a glossary word (`docs/design-deviations.md`, #435).
+//
+// Long content (spec #432): the game and the Win Condition wrap to two lines each and are then cut with an ellipsis,
+// with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
+//
+// The surfaces, the ring, the tape and the sticker are the Workspace row's: Broadcast differs by its Dialect's tokens
+// only (`--row-h`, `--row-radius`, `--row-ring`). The change highlight (B01, #438) goes in the `highlight` slot, over
+// the row; the travel to a new Group (#439) finds the row's parts by their data attributes (`data-mid`,
+// `data-sticker`, `data-tape`, `data-count`).
 const props = defineProps<{
-  /** The challenge to render. */
+  /** The Challenge, as the snapshot carries it */
   challenge: SharedChallenge;
-  /** The shared ticker's current time. */
-  now: number;
+  /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
+  winnieState: WinnieState;
 }>();
 
-const seconds = computed(() => elapsedSeconds(props.challenge, props.now));
+defineSlots<{
+  /** The change highlight's ring and chip (B01), laid over the row */
+  highlight?: () => unknown;
+}>();
+
+const vLoop = useLoopDirective();
+const m = useWinniesMotion();
+const clock = useSurfaceClock();
+
+/** What the Face exposes (`ui/face.vue`). */
+interface FaceHandle {
+  /** The disc */
+  el: HTMLElement | null;
+}
+const face = useTemplateRef<FaceHandle>("face");
+const mid = useTemplateRef<HTMLElement>("mid");
+
+const look = computed(() => challengeRowLook(props.challenge));
+const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
+const hasCounter = computed(() => props.challenge.target > 0);
+const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
+/** The word in the state column: Running or Won; an open row has none. */
+const word = computed(() => look.value.state === "open"
+  ? null
+  : look.value.state);
+
+const SURFACE_CLASSES = {
+  open: "bg-surface shadow-raised",
+  running: "bg-running-surface [box-shadow:0_0_0_var(--row-ring)_var(--color-running-ring),0_var(--lip-lg)_0_0_var(--color-running-lip),0_20px_30px_-12px_var(--color-drop)]",
+  won: "bg-won-surface [box-shadow:0_5px_0_-2px_var(--color-won-surface-lip)]",
+} as const;
+
+// T07, as on the Workspace: on every beat of the surface clock a running Face beats at its Fatigue stage.
+useBeat((beat) => {
+  if (look.value.state !== "running")
+    return;
+  const stage = (FATIGUE_STAGES as readonly string[]).indexOf(mood.value);
+  if (stage < 0)
+    return;
+  m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
+});
+
+defineExpose({
+  /** The row's middle layer, for a jelly or a landing */
+  mid,
+  /** The Face's element */
+  faceEl: computed(() => face.value?.el ?? null),
+});
 </script>
 
 <template>
-  <div class="flex items-center gap-2 px-4 py-3">
-    <StatusDot :status="challenge.status === 'won' ? 'won' : challenge.runningSince ? 'running' : 'idle'" />
+  <div
+    :data-state="look.state"
+    class="relative"
+  >
+    <div
+      ref="mid"
+      data-mid
+      class="origin-bottom"
+    >
+      <div
+        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_132px_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3 max-sm:pr-3.5"
+        :class="SURFACE_CLASSES[look.state]"
+      >
+        <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. -->
+        <span
+          v-if="look.state === 'running'"
+          v-loop="'ring'"
+          data-ring
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-3 rounded-[42px] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+        />
+        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°). -->
+        <span
+          v-if="look.tape"
+          data-tape
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-3.5 -left-3.5 h-6 w-[92px] [transform:rotate(-10deg)] opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+        />
 
-    <div class="min-w-0 flex-1">
-      <div class="truncate text-[13px] font-semibold" :class="challenge.status === 'won' && 'text-success line-through'">
-        {{ challenge.game }}
-      </div>
-      <div class="type-meta truncate">
-        {{ challenge.spec }}
+        <UiFace
+          ref="face"
+          :mood="mood"
+          :size="44"
+        />
+
+        <div class="flex min-w-0 flex-col gap-px max-sm:basis-[calc(100%-56px)]">
+          <div class="flex min-w-0 items-center gap-2">
+            <span
+              data-name
+              class="line-clamp-2 min-w-0 font-display text-[20px]/[1.4] [overflow-wrap:anywhere]"
+            >{{ challenge.game }}</span>
+            <span
+              v-if="challenge.pinned"
+              data-pinned
+              class="flex flex-none items-center gap-[3px] font-body text-[13px]/none font-[800] text-pinned-text"
+            >
+              <UiIcon
+                name="push_pin"
+                size="sm"
+                fill
+              />Pinned
+            </span>
+          </div>
+          <span
+            v-if="challenge.spec"
+            data-spec
+            class="line-clamp-2 font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted"
+          >{{ challenge.spec }}</span>
+        </div>
+
+        <div class="flex justify-end max-sm:empty:hidden">
+          <span
+            v-if="hasCounter"
+            data-counter
+            class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap"
+            :class="full
+              ? 'bg-won text-on-accent shadow-[0_4px_0_-1px_var(--color-won-lip)]'
+              : 'bg-surface-sunken text-text shadow-well'"
+          >
+            <!-- The space between the two reads "87 / 120"; a flex box draws no space of its own, so the gap stays. -->
+            <span data-count class="inline-block">{{ challenge.count }}</span>{{ " " }}<span class="opacity-80">/ {{ challenge.target }}</span>
+          </span>
+        </div>
+
+        <div data-words class="flex justify-start max-sm:empty:hidden">
+          <UiStatePill
+            v-if="word"
+            :variant="word"
+          />
+        </div>
+
+        <div class="flex justify-end max-sm:ms-auto">
+          <UiTotalTimer
+            variant="row"
+            :timer="challenge"
+            :state="look.timer"
+            :label="controlName('Challenge Timer', challenge.game)"
+          />
+        </div>
+
+        <!-- A09: the Won row's ★ sticker on the Face's corner, wobbling while Won. -->
+        <span
+          v-if="look.state === 'won'"
+          v-loop="'stick'"
+          data-sticker
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-3.5 left-10 flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)]"
+        >★</span>
+
+        <slot name="highlight" />
       </div>
     </div>
-
-    <span v-if="challenge.target > 0" class="font-mono text-xs tabular-nums">
-      {{ challenge.count }} / {{ challenge.target }}
-    </span>
-
-    <TimerDisplay
-      :seconds="seconds"
-      size="challenge"
-      :status="challenge.runningSince ? 'running' : 'idle'"
-    />
   </div>
 </template>

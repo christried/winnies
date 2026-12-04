@@ -13,6 +13,13 @@ node_modules
 /test-results/
 /playwright-report/
 
+# Storybook: the static build and its debug log
+storybook-static
+debug-storybook.log
+
+# Vitest's own output in browser mode (the attachments of a failed story)
+.vitest
+
 # Logs
 logs
 *.log
@@ -21,6 +28,9 @@ logs
 .DS_Store
 .fleet
 .idea
+
+# Claude Code agent worktrees
+.claude/worktrees/
 
 # Local env files
 .env

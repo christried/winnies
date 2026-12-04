@@ -1,0 +1,43 @@
+import type { WinniesMotion } from "./motion/types";
+
+/** The recipes C02 calls here; a test passes a spy for them. */
+export type CompleteBurstMotion = Pick<WinniesMotion, "unfurl" | "rain" | "wait" | "on" | "T">;
+
+/** What the Complete moment moves on the Workspace. */
+export interface CompleteBurstParts {
+  /** The Complete area (`WinnieCompleteArea`'s `el()`), which unfurls */
+  area: HTMLElement | null | undefined;
+  /** The summary's part: Winniebert's jump and burst, the progress flash and the Total Timer's jelly */
+  celebrate: () => void;
+  /** Whether the Winnie that became Complete is still the one shown once the travel is over */
+  shown: () => boolean;
+}
+
+/**
+ * Plays the first Complete of a Winnie as the handoff plays it (C02, WinniesWorkspace.dc.html's `celebrate()`): the
+ * Complete area unfurls, the confetti rains across the viewport, and the summary's Winniebert jumps into Party with his
+ * burst while the progress flashes and the Total Timer's well jellies. The Won's C01 and the row's travel come first:
+ * the prototype waits 1.3 travels after a Won that moved the row, and on the Workspace it always moves, since the area
+ * arriving and the add row leaving shift every row. The area is shown from the start, so its unfurl is held at its first
+ * frame (folded) until then instead of showing it whole and folding it.
+ *
+ * Under reduced motion every recipe creates nothing, `on("cel")` is false and the wait takes 0 ms: the calm end state
+ * (the Butter area, Winniebert in Party with his crown, 100 %) is simply what the page shows.
+ * @param m the surface's motion instance
+ * @param parts the area, the summary's part and whether the Winnie is still shown
+ * @returns once the burst has started
+ */
+export async function playCompleteBurst(m: CompleteBurstMotion, parts: CompleteBurstParts): Promise<void> {
+  const unfurl = m.unfurl(parts.area);
+  unfurl?.pause();
+  await m.wait(m.on("cel")
+    ? m.T().D.travel * 1.3
+    : 0);
+  if (!parts.shown()) {
+    unfurl?.cancel();
+    return;
+  }
+  unfurl?.play();
+  m.rain("cel");
+  parts.celebrate();
+}

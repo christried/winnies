@@ -46,6 +46,37 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /**
+ * Whether a timer was ever started: it runs now or has banked time. A paused timer that banked nothing counts as
+ * never started, which matches how un-winning resets a Challenge (`todo` again).
+ * @param timer Timer data for a specific timer.
+ * @returns True once the timer has run.
+ */
+export function hasStarted(timer: TimerStatus): boolean {
+  return timer.runningSince !== null || timer.accumulatedSeconds > 0;
+}
+
+/**
+ * Formats a Challenge Timer: `00:00` until it is first started, then always `H:MM:SS` so a row never changes width.
+ * The Total Timer keeps `formatDuration`.
+ * @param totalSeconds Elapsed seconds; fractions floor, negative or non-finite is 0.
+ * @param started Whether the Challenge Timer was ever started (`hasStarted`).
+ * @returns `00:00`, `0:52:40` or `14:32:07`.
+ */
+export function formatChallengeDuration(totalSeconds: number, started: boolean): string {
+  if (!started)
+    return "00:00";
+
+  const whole = Number.isFinite(totalSeconds)
+    ? Math.max(0, Math.floor(totalSeconds))
+    : 0;
+  const hours = Math.floor(whole / 3600);
+  const minutes = (Math.floor(whole / 60) % 60).toString().padStart(2, "0");
+  const seconds = (whole % 60).toString().padStart(2, "0");
+
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+/**
  * Function that describes if a specific timer is currently running.
  * @param timer Timer data for a specific timer.
  * @returns Returns true if timer is running, false if it isn't.

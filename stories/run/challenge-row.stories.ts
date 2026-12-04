@@ -1,0 +1,376 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { FaceMood } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { FixtureChallenge } from "../support/run-fixtures";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { h } from "vue";
+import { finish, parkPointer, settled } from "../support/component-checks";
+import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
+import { withMotionSurface } from "../support/motion-surface";
+import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
+import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
+import { page } from "../support/ui-kit";
+
+// The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
+// app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`stories/support/run-rows.ts`).
+// The clock stands still at the fixtures' start, so a running Challenge Timer reads its fixture's time in every picture.
+//
+// The words checked below are the product's: the controls' names (06-copy.md `row.labels`, with the game after them as the
+// maintainer worded it for #416) and the state words of 07-accessibility.md's non-colour cues.
+//
+// The pictures: the loops (the running ring, the sticker, the Face's accents) are cancelled after the play, so each
+// stands as the server draws it.
+
+interface Spied { onPlay: ReturnType<typeof fn>; onWin: ReturnType<typeof fn> }
+const spied = (args: unknown) => args as Spied;
+
+const meta = {
+  title: "Run/Challenge row",
+  decorators: [withMotionSurface],
+  // The clock barely moves: the running rows show their fixtures' time.
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onPlay: fn(),
+    onWin: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const ELDEN_RING = sample("Elden Ring");
+const CELESTE = sample("Celeste");
+const HADES = sample("Hades");
+
+// A running Challenge that is not Pinned, 12 minutes in.
+const SUPER_METROID = challenge(10, ELDEN_RING.winnieId, {
+  game: "Super Metroid",
+  spec: "Any% under an hour",
+  status: "active",
+  accumulatedSeconds: 12 * 60,
+  runningSince: ELDEN_RING.runningSince,
+});
+// A Won Challenge that was Pinned: it keeps its pin, not its tape (#181).
+const HADES_PINNED: FixtureChallenge = { ...HADES, pinned: true };
+
+/** Every state of a row, in the list's order: Pinned, Open, Won. */
+const STATES: readonly FixtureChallenge[] = [
+  ELDEN_RING,
+  SUPER_METROID,
+  sample("Super Mario 64"),
+  CELESTE,
+  sample("Dark Souls III"),
+  sample("Hollow Knight"),
+  HADES_PINNED,
+  sample("Tetris Effect"),
+];
+
+/**
+ * A page of rows.
+ * @param title the page's heading
+ * @param challenges the rows
+ * @param state the Winnie state
+ * @returns the render function
+ */
+function rows(title: string, challenges: readonly FixtureChallenge[], state: WinnieState) {
+  return (args: unknown) => () => page(
+    title,
+    h("div", { style: "max-width:1080px;padding-top:12px" }, [
+      challengeList(challenges, state, {
+        onPlay: spied(args).onPlay,
+        onWin: spied(args).onWin,
+      }),
+    ]),
+  );
+}
+
+/** What each row of `States` shows: its Face, its state pills, its tape, and its controls' state. */
+const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; play: string; win: string }[] = [
+  {
+    game: "Elden Ring",
+    mood: "grumpy",
+    words: "Pinned, Running",
+    tape: true,
+    play: "Pause",
+    win: "Mark Won",
+  },
+  {
+    game: "Super Metroid",
+    mood: "fired-up",
+    words: "Running",
+    tape: false,
+    play: "Pause",
+    win: "Mark Won",
+  },
+  {
+    game: "Super Mario 64",
+    mood: "snooze",
+    words: "",
+    tape: false,
+    play: "Start",
+    win: "Mark Won",
+  },
+  {
+    game: "Celeste",
+    mood: "ready",
+    words: "",
+    tape: false,
+    play: "Start",
+    win: "Mark Won",
+  },
+  {
+    game: "Dark Souls III",
+    mood: "snooze",
+    words: "",
+    tape: false,
+    play: "Start",
+    win: "Mark Won",
+  },
+  {
+    game: "Hollow Knight",
+    mood: "won",
+    words: "Won",
+    tape: false,
+    play: "Won",
+    win: "Won · undo",
+  },
+  {
+    game: "Hades",
+    mood: "too-easy",
+    words: "Pinned, Won",
+    tape: false,
+    play: "Won",
+    win: "Won · undo",
+  },
+  {
+    game: "Tetris Effect",
+    mood: "too-easy",
+    words: "Won",
+    tape: false,
+    play: "Won",
+    win: "Won · undo",
+  },
+];
+
+/**
+ * The words of a row's state pills, as they show beside its game.
+ * @param row the row
+ * @returns the visible words, joined by a comma
+ */
+function pillWords(row: HTMLElement): string {
+  return [
+    ...row.querySelectorAll<HTMLElement>("[data-words] [data-state]"),
+  ]
+    .filter(pill => pill.checkVisibility())
+    .map(pill => pill.textContent.trim())
+    .join(", ");
+}
+
+export const States: Story = {
+  render: rows("Challenge row states", STATES, "running"),
+  async play({ canvasElement, args, step }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(STATES.length));
+
+    await step("each row shows its Face, its state pills and its controls, named after its game", () => {
+      for (const e of EXPECTED) {
+        const row = rowOf(canvasElement, e.game);
+        const inRow = within(row);
+        expect(moodOf(row), e.game).toBe(e.mood);
+        expect(pillWords(row), e.game).toBe(e.words);
+        expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
+        expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
+
+        const play = inRow.getByRole("button", { name: `${e.play}, ${e.game}` });
+        // A Won Challenge cannot start.
+        expect((play as HTMLButtonElement).disabled, e.game).toBe(e.play === "Won");
+        const win = inRow.getByRole("switch", { name: `${e.win}, ${e.game}` });
+        expect(win).toHaveAttribute("aria-checked", String(e.win === "Won · undo"));
+        expect(inRow.getByRole("button", { name: `More options for ${e.game}` })).toBeVisible();
+        expect(inRow.getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
+      }
+      // The running Challenge Timers read their fixtures' time, the untouched one 00:00.
+      expect(rowOf(canvasElement, "Elden Ring").querySelector("[role=timer]")).toHaveTextContent("3:12:44");
+      expect(rowOf(canvasElement, "Celeste").querySelector("[role=timer]")).toHaveTextContent("00:00");
+      // The Counter sits on the rows with a Target only.
+      expect(within(rowOf(canvasElement, "Super Mario 64")).getByRole("button", { name: "Increase Super Mario 64" })).toBeVisible();
+      expect(within(rowOf(canvasElement, "Celeste")).queryByRole("button", { name: /^Increase/ })).toBeNull();
+    });
+
+    await step("the toggles ask the container, and change nothing themselves", async () => {
+      const celeste = within(rowOf(canvasElement, "Celeste"));
+      await userEvent.click(celeste.getByRole("button", { name: "Start, Celeste" }));
+      expect(spied(args).onPlay).toHaveBeenLastCalledWith(CELESTE.id, true);
+      await userEvent.click(celeste.getByRole("switch", { name: "Mark Won, Celeste" }));
+      expect(spied(args).onWin).toHaveBeenLastCalledWith(CELESTE.id, true);
+
+      const elden = within(rowOf(canvasElement, "Elden Ring"));
+      await userEvent.click(elden.getByRole("button", { name: "Pause, Elden Ring" }));
+      expect(spied(args).onPlay).toHaveBeenLastCalledWith(ELDEN_RING.id, false);
+      await userEvent.click(within(rowOf(canvasElement, "Hades")).getByRole("switch", { name: "Won · undo, Hades" }));
+      expect(spied(args).onWin).toHaveBeenLastCalledWith(HADES.id, false);
+      expect(moodOf(rowOf(canvasElement, "Celeste"))).toBe("ready");
+    });
+
+    await step("full: the running rows' rings breathe and the Won rows' stickers wobble", () => withMotion("full", async () => {
+      for (const game of ["Elden Ring", "Super Metroid"]) {
+        const ring = rowOf(canvasElement, game).querySelector<HTMLElement>(":scope [data-mid] > div > [data-ring]")!;
+        await waitFor(async () => expect(await runningLoops(ring)).toHaveLength(1));
+      }
+      for (const game of ["Hollow Knight", "Hades", "Tetris Effect"]) {
+        const sticker = rowOf(canvasElement, game).querySelector<HTMLElement>("[data-sticker]")!;
+        await waitFor(async () => expect(await runningLoops(sticker)).toHaveLength(1));
+      }
+    }));
+
+    stillLoops(canvasElement);
+    await pointerOnHeading(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Every Challenge Won: the Winnie is Complete, and every Face is in Party.
+const ALL_WON: readonly FixtureChallenge[] = SAMPLE_CHALLENGES.map(c => ({
+  ...c,
+  status: "won",
+  runningSince: null,
+  count: c.target,
+}));
+
+export const Complete: Story = {
+  render: rows("Challenge rows of a Complete Winnie", ALL_WON, "complete"),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(ALL_WON.length));
+    for (const c of ALL_WON) {
+      const row = rowOf(canvasElement, c.game);
+      expect(moodOf(row), c.game).toBe("party");
+      expect(within(row).getByRole("switch", { name: `Won · undo, ${c.game}` })).toHaveAttribute("aria-checked", "true");
+      expect(within(row).getByRole("button", { name: `Won, ${c.game}` })).toBeDisabled();
+    }
+    stillLoops(canvasElement);
+    await pointerOnHeading(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 12's rows (#427): a Challenge with a Counter, twice, with a short game and Win Condition and with 80 characters
+// each. The long one keeps the short one's height and columns, its texts are cut, and only a cut text has a tooltip.
+const MARIO = sample("Super Mario 64");
+const MARIO_LONG: FixtureChallenge = {
+  ...MARIO,
+  id: "20000000-0000-4000-8000-000000000020",
+  game: LONG_GAME,
+  spec: LONG_SPEC,
+};
+const LONG_PAIR = [MARIO, MARIO_LONG];
+
+/** The popovers of the tooltips that are open now. */
+function openTooltips() {
+  return [
+    ...document.querySelectorAll<HTMLElement>("[role=\"tooltip\"]"),
+  ].filter(tip => tip.matches(":popover-open"));
+}
+
+/** Every control and the Challenge Timer of a row, in the grid's order, with where each sits. */
+function placed(row: HTMLElement) {
+  return [
+    ...row.querySelectorAll<HTMLElement>("button, [role=switch], [role=timer], input"),
+  ].map((el) => {
+    const { left, width, height, top } = el.getBoundingClientRect();
+    return [
+      left,
+      width,
+      height,
+      top - row.getBoundingClientRect().top,
+    ];
+  });
+}
+
+export const LongContent: Story = {
+  render: rows("Challenge rows with long content", LONG_PAIR, "running"),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(LONG_PAIR.length));
+    const [short, long] = canvas.getAllByRole("listitem") as [HTMLElement, HTMLElement];
+    const lineOf = (row: HTMLElement, selector: string) => row.querySelector<HTMLElement>(selector)!;
+    const isCut = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+
+    await step("an 80-character row keeps its height and its columns", () => {
+      expect(LONG_GAME).toHaveLength(80);
+      expect(LONG_SPEC).toHaveLength(80);
+      expect(long.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
+      expect(placed(long)).toEqual(placed(short));
+      // The Counter and the Challenge Timer read in full, whatever the text beside them.
+      expect(within(long).getByRole("timer", { name: `Challenge Timer, ${LONG_GAME}` })).toBeVisible();
+      expect(within(long).getByRole("button", { name: `Increase ${LONG_GAME}` })).toBeVisible();
+    });
+
+    await step("each text is on one line and cut; the text that fits is not", async () => {
+      for (const el of [
+        lineOf(long, "[data-name]"),
+        lineOf(long, "[data-spec]"),
+      ]) {
+        await waitFor(() => expect(isCut(el)).toBe(true));
+        expect(el.getBoundingClientRect().height).toBeLessThan(Number.parseFloat(getComputedStyle(el).lineHeight) * 1.5);
+        expect(getComputedStyle(el).textOverflow).toBe("ellipsis");
+      }
+      expect(isCut(lineOf(short, "[data-name]"))).toBe(false);
+      expect(isCut(lineOf(short, "[data-spec]"))).toBe(false);
+    });
+
+    // Under Broadcast no tooltip ever shows (the Overlay has none); the Workspace's dialect is none.
+    await withDialect(null, async () => {
+      await step("a text that fits has no tooltip and no Tab stop", async () => {
+        const game = lineOf(short, "[data-name]");
+        expect(game).not.toHaveAttribute("tabindex");
+        await userEvent.hover(game);
+        await new Promise(resolve => setTimeout(resolve, 700));
+        expect(openTooltips()).toHaveLength(0);
+        await userEvent.unhover(game);
+        game.focus();
+        await settled();
+        expect(openTooltips()).toHaveLength(0);
+        game.blur();
+      });
+
+      await step("a cut text shows itself whole in a tooltip on hover, and hides it when the mouse leaves", async () => {
+        for (const [selector, text] of [
+          ["[data-name]", LONG_GAME],
+          ["[data-spec]", LONG_SPEC],
+        ] as const) {
+          const line = lineOf(long, selector);
+          await userEvent.hover(line);
+          await waitFor(() => expect(openTooltips()).toHaveLength(1));
+          expect(openTooltips()[0]).toHaveTextContent(text);
+          await userEvent.unhover(line);
+          await waitFor(() => expect(openTooltips()).toHaveLength(0));
+        }
+      });
+
+      await step("and on the keyboard's focus, which a Tab reaches", async () => {
+        // From the row above, whose last control is its menu.
+        within(short).getByRole("button", { name: `More options for ${MARIO.game}` }).focus();
+        await userEvent.tab();
+        // The row's grip is a Tab stop (#421), and comes before the game.
+        expect(within(long).getByRole("button", { name: `Drag to reorder, ${LONG_GAME}` })).toHaveFocus();
+        await userEvent.tab();
+        expect(lineOf(long, "[data-name]")).toHaveFocus();
+        await waitFor(() => expect(openTooltips()).toHaveLength(1));
+        expect(openTooltips()[0]).toHaveTextContent(LONG_GAME);
+        await userEvent.tab();
+        expect(lineOf(long, "[data-spec]")).toHaveFocus();
+        await waitFor(() => expect(openTooltips()).toHaveLength(1));
+        expect(openTooltips()[0]).toHaveTextContent(LONG_SPEC);
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(openTooltips()).toHaveLength(0));
+      });
+    });
+
+    stillLoops(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

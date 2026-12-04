@@ -1,0 +1,519 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { FreshnessLook } from "../../app/utils/freshness-line";
+import type { SharedWinnie } from "../../app/utils/shared-view";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { h, ref, shallowRef } from "vue";
+import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
+import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
+import SharedView from "../../app/components/shared/shared-view.vue";
+import UiToastStack from "../../app/components/ui/toast-stack.vue";
+import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
+import { freshnessLine } from "../../app/utils/freshness-line";
+import { reconnectBanner } from "../../app/utils/reconnect-banner";
+import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
+import { frames, particleCount, withMotion } from "../support/motion-play";
+import { FAKE_START, withMotionSurface } from "../support/motion-surface";
+import { moodOf, rowOf } from "../support/run-rows";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { sharedPage } from "../support/shared-frame";
+import { OWNER, SHARE_URL } from "../support/shell-fixtures";
+import { holdStill } from "../support/winniebert-picture";
+
+// The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
+// `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
+// header holds Copy link (#442) and the layout's toast stack stands over the page. The clock stands still at the
+// fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44.
+
+const meta = {
+  title: "Shared/Frames",
+  tags: ["frame:broadcast"],
+  globals: { dialect: "broadcast" },
+  decorators: [withMotionSurface],
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onTheme: fn(),
+    onMotion: fn(),
+    onRetry: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+type Spy = ReturnType<typeof fn>;
+interface Spied { onTheme: Spy; onMotion: Spy; onRetry: Spy }
+const spied = (args: unknown) => args as Spied;
+
+const JUST_NOW = freshnessLine(0, "live");
+
+/**
+ * The Shared View of a Winnie, on the layout's page.
+ * @param winnie the snapshot's Winnie, or where to read it as a play changes it
+ * @param freshness what the freshness line shows
+ * @returns the render function
+ */
+function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: FreshnessLook = JUST_NOW) {
+  return (args: unknown) => {
+    // The toast the page shows when Copy link is refused (`pages/shared/[slug]/index.vue`), in the layout's stack.
+    const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
+    return () => sharedPage(() => [
+      h(SharedView, {
+        winnie: typeof winnie === "function"
+          ? winnie()
+          : winnie,
+        shareUrl: SHARE_URL,
+        themePreference: "system",
+        systemTheme: "light",
+        reduceMotion: false,
+        deviceReducesMotion: false,
+        onTheme: spied(args).onTheme,
+        onMotion: spied(args).onMotion,
+        onCopyRefused: () => toasts.value.push({
+          id: crypto.randomUUID(),
+          kind: "error",
+          message: clipboardBlockedMessage("Win32"),
+        }),
+      }, {
+        footer: () => h(SharedFreshnessLine, { look: freshness }),
+      }),
+      h(UiToastStack, {
+        toasts: toasts.value,
+        onDismiss: (id: string) => (toasts.value = toasts.value.filter(t => t.id !== id)),
+      }),
+    ]);
+  };
+}
+
+export const Frame17bMidRun: Story = {
+  name: "17b Mid-run",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the header says View only, with the theme control and no Workspace control", () => {
+      expect(canvas.getByText("View only")).toBeVisible();
+      expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+      // Copy link and the theme button are the page's only buttons.
+      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Theme: Match system"]);
+      expect(canvas.queryAllByRole("switch")).toHaveLength(0);
+    });
+
+    await step("the summary and the heading's count", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
+      expect(hero.getByText("created 03.10.26")).toBeVisible();
+      expect(hero.getByText("3 / 8 won · 38%")).toBeVisible();
+      expect(hero.getByText("Running", { exact: true })).toBeVisible();
+      expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
+      expect(canvas.getByText("8 Challenges")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+      expect(canvasElement.querySelector("[data-winniebert]")).toBeNull();
+    });
+
+    await step("the freshness line reads Updated just now", () => {
+      const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+      expect(line).toHaveAttribute("data-tone", "fresh");
+      expect(within(line).getByText("Updated just now")).toBeVisible();
+    });
+
+    await step("a row per Challenge in the Workspace's order, each with its Face", async () => {
+      await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+      const games = canvas.getAllByRole("listitem").map(li => li.querySelector("[data-name]")?.textContent);
+      expect(games).toEqual(SHARED_SAMPLE.challenges.map(c => c.game));
+      for (const c of SHARED_SAMPLE.challenges)
+        expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBeTruthy();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17i (`17i-complete-*.jpg`): the resting Complete, as a load or a reload shows it. C05 itself is played in
+// `Motion/Shared Complete`; the ring it shows fades out, so the picture is the card, the pill, 100% and every Face in
+// Party.
+export const Frame17iComplete: Story = {
+  name: "17i Complete",
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads Complete at 100%, its gold ring hidden", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
+      expect(hero.getByText("Complete", { exact: true })).toBeVisible();
+      expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
+    });
+
+    await step("the Complete card under the summary, naming no Owner", () => {
+      const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+      expect(card.getByText("Complete", { exact: true })).toBeVisible();
+      expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
+      expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("every Face is in Party", async () => {
+      await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_COMPLETE.challenges.length));
+      for (const c of SHARED_COMPLETE.challenges)
+        expect(moodOf(rowOf(canvasElement, c.game)), c.game).toBe("party");
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17h (`17h-no-challenges-*.jpg`, #436): a Winnie with no Challenges. "Nothing to watch yet" stands where the rows
+// go, naming no Owner; the Total Timer reads 00:00, no state pill shows and the heading's count reads "0 Challenges".
+// An empty Winnie is not Complete, so no Complete card shows. The freshness line runs as it does on any page.
+export const Frame17hNoChallenges: Story = {
+  name: "17h No Challenges",
+  render: sharedFrame(SHARED_EMPTY),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the summary reads 00:00, No Challenges yet and no state pill, and the heading's count 0 Challenges", () => {
+      const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
+      expect(hero.getByRole("heading", { level: 1, name: "Speedrun Saturday" })).toBeVisible();
+      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent("00:00");
+      expect(hero.getByText("No Challenges yet")).toBeVisible();
+      expect(canvasElement.querySelectorAll("[data-hero] span[data-state]")).toHaveLength(0);
+      expect(canvas.getByText("0 Challenges")).toBeVisible();
+    });
+
+    await step("the empty state stands where the rows go, with no Owner, no list and no Complete card", () => {
+      const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
+      expect(empty.getByRole("heading", { level: 3, name: "Nothing to watch yet" })).toBeVisible();
+      expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own. Snacks are optional but recommended.")).toBeVisible();
+      expect(canvas.queryByRole("list", { name: "Challenges" })).toBeNull();
+      expect(canvas.queryByRole("region", { name: "Winnie Complete" })).toBeNull();
+      expect(canvasElement.textContent).not.toContain(OWNER.name);
+    });
+
+    await step("the freshness line reads Updated just now", () => {
+      expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText("Updated just now")).toBeVisible();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** The first Challenge's snapshot: the empty Winnie, and then the next one. */
+const firstChallenge = shallowRef<SharedWinnie>(SHARED_EMPTY);
+
+// A poll brings the first Challenge: the empty state leaves and the row is there, with the heading's count 1 Challenge.
+// It ends on a list of one row, which no frame draws.
+export const FirstChallengeArrives: Story = {
+  render: (args) => {
+    firstChallenge.value = SHARED_EMPTY;
+    return sharedFrame(() => firstChallenge.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    expect(canvasElement.querySelector("[data-shared-empty]")).not.toBeNull();
+
+    await step("the empty state leaves and the Challenge's row shows", async () => {
+      await withMotion("reduce", async () => {
+        firstChallenge.value = {
+          ...SHARED_EMPTY,
+          challenges: SHARED_SAMPLE.challenges.slice(0, 1),
+        };
+        await waitFor(() => expect(canvasElement.querySelector("[data-shared-empty]")).toBeNull());
+        expect(canvas.getAllByRole("listitem")).toHaveLength(1);
+        expect(canvas.getByText("1 Challenge")).toBeVisible();
+      });
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17d: no answer for 47 s. The line is Butter with a clock; the timers keep counting from the last snapshot.
+export const Frame17dStale: Story = {
+  name: "17d Updated 47s ago",
+  render: sharedFrame(SHARED_SAMPLE, freshnessLine(47_000, "live")),
+  async play({ canvasElement }) {
+    const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+    expect(line).toHaveAttribute("data-tone", "stale");
+    expect(within(line).getByText("Updated 47s ago")).toBeVisible();
+    expect(within(line).getByText("Waiting for the next update. Timers keep counting.")).toBeVisible();
+    // A screen reader never hears the seconds or the stale state.
+    expect(line.closest("[aria-live], [role=status]")).toBeNull();
+    expect(line.querySelector("[aria-live], [role=status]")).toBeNull();
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The theme popover in the header is R3a's (#397): a pick is reported at the end of the wipe, the Reduce motion switch
+// at once. It ends closed, on frame 17b.
+export const ThemePopover: Story = {
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "Theme: Match system" });
+    await userEvent.click(trigger);
+    const popover = await canvas.findByRole("group", { name: "Theme" });
+    await settled();
+    await userEvent.click(within(popover).getByRole("radio", { name: "Dark" }));
+    await waitFor(() => expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark"), { timeout: 3000 });
+    await userEvent.click(within(popover).getByRole("switch", { name: "Reduce motion" }));
+    expect(spied(args).onMotion).toHaveBeenLastCalledWith(true);
+    await userEvent.keyboard("{Escape}");
+    await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Theme]"));
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+const COPY_LINK = { name: "Copy link" };
+const CLIPBOARD_BLOCKED = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+
+/**
+ * The Copy link button of the story's page.
+ * @param canvasElement the story's canvas
+ * @returns the button
+ */
+function copyLinkButton(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("button", COPY_LINK);
+}
+
+/** The Share Link's field, shown only when the clipboard refused. */
+const linkField = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-share-link]");
+
+/**
+ * Presses Copy link on a clipboard that takes the link, and holds "Copied!" for the picture: the 2 s timer that would
+ * turn the button back is not set, so the story ends on frame 17f whatever the runner's speed.
+ * @param canvasElement the story's canvas
+ * @param run what happens after the press
+ */
+async function pressCopyLinkAndHold(canvasElement: HTMLElement, run: () => Promise<void>) {
+  const set = window.setTimeout;
+  window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
+    ms === 2000
+      ? 0
+      : set(handler, ms, ...rest)) as typeof window.setTimeout;
+  try {
+    await withClipboard({
+      writeText: fn(async () => undefined),
+    }, async () => {
+      await userEvent.click(copyLinkButton(canvasElement));
+      await run();
+    });
+  }
+  finally {
+    window.setTimeout = set;
+  }
+}
+
+// Frame 17f: Copy link in the header, pressed. The button is Matcha with a check and reads "Copied!"; no toast.
+export const Frame17fCopied: Story = {
+  name: "17f Copied!",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    await pressCopyLinkAndHold(canvasElement, async () => {
+      const button = within(canvasElement).getByRole("button", { name: "Copied!" });
+      expect(button).toBeVisible();
+      expect(button.querySelector("svg")).not.toBeNull();
+      // The answer is in the button, in place: no toast, and no field with the link.
+      expect(within(canvasElement).queryByRole("alert")).toBeNull();
+      expect(within(canvasElement).queryByRole("status")).toBeNull();
+      expect(linkField(canvasElement)).toBeNull();
+      await settled();
+    });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17g: the clipboard refuses. The link is shown selected and ringed, and a sticky error toast says why.
+export const Frame17gClipboardFailure: Story = {
+  name: "17g Clipboard failure",
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    await withClipboard(undefined, async () => {
+      await userEvent.click(copyLinkButton(canvasElement));
+      const field = await waitFor(() => {
+        const el = linkField(canvasElement);
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      expect(field).toBeVisible();
+      expect(field).toHaveTextContent(SHARE_URL);
+      expect(window.getSelection()?.toString()).toBe(SHARE_URL);
+      // The ring is the focus colour round the field.
+      expect(getComputedStyle(field).boxShadow).toContain("0px 0px 0px 3px");
+      const toast = await within(canvasElement).findByRole("alert");
+      expect(toast).toHaveTextContent(CLIPBOARD_BLOCKED);
+      // The button still reads Copy link: nothing was copied.
+      expect(copyLinkButton(canvasElement)).toBeVisible();
+      await settled();
+      // Sticky: an error toast has no time of its own (`TOAST_TTL`), so it is still there.
+      expect(toast).toBeVisible();
+    });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Copy link end to end: the Share Link reaches the clipboard, "Copied!" shows for 2 s and goes back, a second press
+// works again, and sparks fly from the button with full motion and not with Reduce motion. It ends as frame 17b does.
+export const CopyLink: Story = {
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement, step }) {
+    await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    const writeText = fn(async (_text: string) => undefined);
+    await withClipboard({ writeText }, async () => {
+      await step("a press copies the Share Link and the button reads Copied! for 2 s", async () => {
+        await userEvent.click(copyLinkButton(canvasElement));
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(writeText).toHaveBeenCalledWith(SHARE_URL);
+        const button = await within(canvasElement).findByRole("button", { name: "Copied!" });
+        expect(window.getSelection()?.toString()).toBe("");
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        expect(button).toHaveTextContent("Copied!");
+        await waitFor(() => expect(button).toHaveTextContent("Copy link"), { timeout: 1500 });
+        expect(within(canvasElement).queryByRole("alert")).toBeNull();
+      });
+
+      await step("full motion sends sparks from the button", () => withMotion("full", async () => {
+        await userEvent.click(copyLinkButton(canvasElement));
+        await waitFor(() => expect(particleCount()).toBeGreaterThan(0));
+        await settled();
+      }));
+
+      await step("Reduce motion changes the button without its sparks", () => withMotion("reduce", async () => {
+        await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+        await settled();
+        const before = particleCount();
+        await userEvent.click(copyLinkButton(canvasElement));
+        await within(canvasElement).findByRole("button", { name: "Copied!" });
+        expect(particleCount()).toBe(before);
+      }));
+    });
+    await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** Frame 17c's snapshot: the sample, and then the next one. */
+const update = shallowRef<SharedWinnie>(SHARED_SAMPLE);
+
+// Frame 17c (`17c-new-data-arrives-*.jpg`, B01, #438): a poll brings Super Mario 64's Counter step, and its row gets the
+// gold ring and the chip "87 → 88". The picture is B01's reduced end state, as the handoff's screenshots are: the ring
+// and the chip stay until the next change.
+export const Frame17cNewDataArrives: Story = {
+  name: "17c New data arrives",
+  render: (args) => {
+    update.value = SHARED_SAMPLE;
+    return sharedFrame(() => update.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    await step("the Counter step rings its row with the old and new count, and only its row", async () => {
+      await withMotion("reduce", async () => {
+        update.value = changed(SHARED_SAMPLE, "Super Mario 64", { count: 88 });
+        await frames();
+        const row = rowOf(canvasElement, "Super Mario 64");
+        await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe("87 → 88"));
+        expect(row.querySelector("[data-count]")?.textContent).toBe("88");
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
+      });
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17e (`17e-reconnecting-*.jpg`, B02, #441): the poll has failed twice in a row, 12 s after the last good answer.
+// The banner over the header says so with Retry now, the content is desaturated, the freshness line spins, and the
+// timers keep counting from the last snapshot.
+export const Frame17eReconnecting: Story = {
+  name: "17e Reconnecting",
+  parameters: {
+    // B02 desaturates the summary and the list on purpose, to saturate(.55) and opacity .85, so old data is not taken
+    // for live data: their muted text falls under the contrast minimum while Reconnecting. axe checks contrast
+    // everywhere else on the page: the banner, the header and the freshness line.
+    a11y: {
+      config: {
+        rules: [
+          { id: "color-contrast", selector: "*:not(main, main *)" },
+        ],
+      },
+    },
+  },
+  render: args => () => sharedPage(() => [
+    h(SharedView, {
+      winnie: SHARED_SAMPLE,
+      shareUrl: SHARE_URL,
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      muted: true,
+      onTheme: spied(args).onTheme,
+      onMotion: spied(args).onMotion,
+    }, {
+      banner: () => h(SharedReconnectBanner, {
+        look: reconnectBanner("reconnecting", FAKE_START - 12_000, FAKE_START),
+        onRetry: spied(args).onRetry,
+      }),
+      footer: () => h(SharedFreshnessLine, {
+        look: freshnessLine(12_000, "reconnecting"),
+      }),
+    }),
+  ]),
+  async play({ canvasElement, args, step }) {
+    const canvas = within(canvasElement);
+    const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
+
+    await step("the banner says Reconnecting with the last update, and Retry now asks for a poll", async () => {
+      expect(within(banner).getByText("Reconnecting…")).toBeVisible();
+      expect(within(banner).getByText("Last update 0:12 ago")).toBeVisible();
+      await userEvent.click(within(banner).getByRole("button", { name: "Retry now" }));
+      expect(spied(args).onRetry).toHaveBeenCalledTimes(1);
+      // The page's one live region says Reconnecting once: the banner, whose line counts every second, is none.
+      expect(banner.closest("[aria-live], [role=status]")).toBeNull();
+    });
+
+    await step("the content is desaturated and the freshness line reads Reconnecting", async () => {
+      const content = canvas.getByRole("main");
+      await waitFor(() => expect(getComputedStyle(content).filter).toBe("saturate(0.55)"));
+      const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
+      expect(line).toHaveAttribute("data-tone", "reconnecting");
+      expect(within(line).getByText("Reconnecting…")).toBeVisible();
+    });
+
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    await parkPointer();
+    holdStill(canvasElement);
+    // B02's muted look is held by its finished animation (`m.mute`, fill forwards). For the story's end the same
+    // filter and opacity stand as the element's own style, as they do under reduced motion.
+    await settled();
+    for (const mute of canvas.getByRole("main").getAnimations()) {
+      mute.commitStyles();
+      mute.cancel();
+    }
+    await finish(canvasElement);
+  },
+};

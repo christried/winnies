@@ -37,11 +37,19 @@ The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it.
 A Challenge's own stopwatch, accumulating time across starts and pauses.
 
 **Counter**:
-An optional per-Challenge tally with a **Target**; reaching the Target wins the Challenge.
+An optional per-Challenge tally with a **Target**; reaching the Target wins the Challenge. It never goes past its Target, and lowering it below its Target un-wins a Won Challenge.
 _Avoid_: progress, score
 
 **Pinned**:
 A Challenge the Owner keeps at the top of the list, above unpinned open Challenges. Once Won it sorts with the other Won Challenges and stays Pinned, so un-winning brings it back to the top.
+
+**Open**:
+A Challenge that is not Won.
+_Avoid_: unwon, pending, active
+
+**Group**:
+One of the three bands a Winnie's Challenges sort into, top to bottom: Pinned (Pinned and Open), Open (unpinned and Open) and Won. The Owner orders Challenges within a Group; a Challenge changes Group only by being pinned, unpinned, won or un-won, never by being moved.
+_Avoid_: section, bucket, category
 
 **Game Mode**:
 A ruleset a Winnie is created with, changing how Challenges are won, lost or reset (e.g. Confirmation, Gauntlet, Timeboxed). Planned; today every Winnie is Standard.
@@ -58,9 +66,17 @@ The signed-in user who created a Winnie. Only the Owner can change it.
 **Streamer**:
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
 
+**dev Owner**:
+An Owner made by `/api/dev/sign-in` instead of Discord, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
+_Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
+
 **Viewer**:
 Anyone watching a Winnie through its Share Link, signed in or not. Read-only.
 _Avoid_: guest, visitor (except on the Landing page)
+
+**Preference**:
+A person's choice of theme and of Reduce motion. A signed-in Owner's is their account's; anyone signed out has their browser's.
+_Avoid_: setting (the 6a Settings tab), option
 
 ### Surfaces
 
@@ -78,8 +94,28 @@ The read-only live page a Share Link opens.
 The compact, auto-paging view of a Winnie made to sit in an OBS browser source over gameplay.
 _Avoid_: widget, stream view
 
+**Gone**:
+What a Share Link's Shared View and Overlay show once its Winnie is deleted, or when no Winnie ever had that link. It is their own state, never the 404 page.
+_Avoid_: not found, deleted page, 404
+
 **Landing**:
-What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace. Planned (#124).
+What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace.
+
+**Example run**:
+The Landing's demonstration: a script that plays the handoff's sample Winnie by itself and shows it three times at once, as a Workspace card, as the Overlay over gameplay and as the Shared View. A visitor can take over with the Workspace card's toggles, which switches its Autoplay off, and Replay demo starts it again from the sample. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
+_Avoid_: demo Winnie, live demo, sample run
+
+**Changelog**:
+The public page at `/changelog` that lists each release, newest first, and what comes next.
+_Avoid_: release notes page, news
+
+**Preview Card**:
+The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live.
+_Avoid_: OG image, thumbnail, embed
+
+**Dialect**:
+The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none. A page speaks one Dialect; a part of it can speak another, as the three parts of the Example run do on the Landing.
+_Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 
 ### Character
 
@@ -87,15 +123,21 @@ What a signed-out visitor sees at `/`, and the only place to sign in. A signed-i
 The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Landing and the Changelog; never on the Shared View or the Overlay.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
 
+**Face**:
+The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
+_Avoid_: face-disc (the design handoff's name for it), emoji, avatar
+
+**Mood**:
+The expression a Face or Winniebert shows. A Face is Ready (never started), Snooze (has time, not running), at a Fatigue stage (running), or, once Won, Too easy, Won or Finally by how long its Challenge Timer ran; every Face shows Party when the Winnie is Complete. Winniebert is Ready, Snooze, at a Fatigue stage, Cheer for a moment after a Won, or Party.
+_Avoid_: emotion, state (the Winnie state), expression as a name
+
+**Fatigue**:
+How worn a Face or Winniebert looks, in six stages read off a Challenge Timer's accumulated time: Fired up, Locked in, Sweating, Fumes, Grumpy, Fuming. It is the part of a Mood that depends on time.
+_Avoid_: tiredness, mood (the whole expression, of which Fatigue is one part)
+
 ## Relationships
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
 - An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
-
-## Flagged ambiguities
-
-- "Completed" was used for both Challenges and Winnies. Resolved: Challenges are **Won**, Winnies are **Complete**.
-- "Spec" (code) and "Win Condition" (UI) are the same field. Resolved: **Win Condition** is canonical.
-- The design handoff calls the mascot "Nini". Resolved: it is **Winniebert**.

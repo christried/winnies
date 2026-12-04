@@ -1,0 +1,131 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { h } from "vue";
+import LandingFooter from "../../app/components/landing/landing-footer.vue";
+import LandingHero from "../../app/components/landing/landing-hero.vue";
+import LandingNav from "../../app/components/landing/landing-nav.vue";
+import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
+import { finish } from "../support/component-checks";
+import { withMotionSurface } from "../support/motion-surface";
+import { VERSION } from "../support/shell-fixtures";
+
+// The Landing's frame 19a so far (#458, spec #456): the nav, the hero at rest, the video frame (its poster slot, until the
+// clip comes in #472) and the footer, as `layouts/showcase.vue` and `components/landing/landing-page.vue` lay them out.
+// The sections between the video frame and the footer are later tickets'. Showcase whatever the toolbar's Dialect says,
+// in its light and dark: the Landing speaks nothing else.
+
+const meta = {
+  title: "Landing/Frames",
+  tags: ["frame:showcase"],
+  decorators: [withMotionSurface],
+  globals: { dialect: "showcase" },
+  parameters: {
+    motion: { rate: 0.000001 },
+  },
+  args: {
+    onTheme: fn(),
+    onMotion: fn(),
+    onSignIn: fn(),
+  },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+type Spy = ReturnType<typeof fn>;
+interface Spied { onTheme: Spy; onMotion: Spy; onSignIn: Spy }
+const spied = (args: unknown) => args as Spied;
+
+/**
+ * The Landing's page: the Showcase layout's 1440px frame with the nav, the hero in `main`, and the footer.
+ * @param args the story's spies
+ * @param signingIn a sign-in is under way
+ * @returns the render function
+ */
+function landingFrame(args: unknown, signingIn: boolean) {
+  const { onTheme, onMotion, onSignIn } = spied(args);
+  return () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+    h(LandingNav, {
+      themePreference: "system",
+      systemTheme: "light",
+      reduceMotion: false,
+      deviceReducesMotion: false,
+      signingIn,
+      onTheme,
+      onMotion,
+      onSignIn,
+    }),
+    h("main", [
+      h(LandingHero, { signingIn, onSignIn }),
+      h(LandingVideoFrame, { reduced: false }),
+    ]),
+    h(LandingFooter, { version: VERSION }),
+  ]);
+}
+
+const BANNED = /twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i;
+
+export const Landing: Story = {
+  render: args => landingFrame(args, false),
+  async play({ args, canvasElement }) {
+    const canvas = within(canvasElement);
+    const banner = within(canvas.getByRole("banner"));
+    const main = within(canvas.getByRole("main"));
+    const footer = within(canvas.getByRole("contentinfo"));
+
+    expect(banner.getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
+    expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+    expect(main.getByText("Challenge runs, but make it a party.")).toBeVisible();
+    for (const name of [
+      "Imprint",
+      "Privacy Policy",
+      "Changelog",
+      "GitHub",
+    ])
+      expect(footer.getByRole("link", { name })).toBeVisible();
+    expect(footer.getByText(`winnies v${VERSION}`)).toBeVisible();
+    expect(canvasElement.textContent).not.toMatch(BANNED);
+
+    // Every control in reading order: the nav's three, the hero's sign-in and Winniebert (#468), the footer's links.
+    const order = [
+      banner.getByRole("link", { name: "winnies home" }),
+      banner.getByRole("button", { name: /^Theme: / }),
+      banner.getByRole("button", { name: "Sign in with Discord" }),
+      main.getByRole("button", { name: "Sign in with Discord" }),
+      main.getByRole("button", { name: "Boop Winniebert" }),
+      footer.getByRole("link", { name: "Imprint" }),
+    ];
+    for (const control of order) {
+      await userEvent.tab();
+      expect(control).toHaveFocus();
+      expect(getComputedStyle(control).outlineStyle).toBe("solid");
+    }
+
+    await userEvent.click(main.getByRole("button", { name: "Sign in with Discord" }));
+    await userEvent.click(banner.getByRole("button", { name: "Sign in with Discord" }));
+    expect(spied(args).onSignIn).toHaveBeenCalledTimes(2);
+
+    await finish(canvasElement);
+  },
+};
+
+export const Redirecting: Story = {
+  render: args => landingFrame(args, true),
+  async play({ args, canvasElement }) {
+    const canvas = within(canvasElement);
+    const busy = [
+      within(canvas.getByRole("banner")).getByRole("button", { name: "Redirecting to Discord…" }),
+      within(canvas.getByRole("main")).getByRole("button", { name: "Redirecting to Discord…" }),
+    ];
+    for (const button of busy) {
+      expect(button).toHaveAttribute("aria-busy", "true");
+      // Still focusable while it waits for Discord, and a press does nothing.
+      button.focus();
+      expect(button).toHaveFocus();
+      await userEvent.click(button);
+    }
+    expect(spied(args).onSignIn).not.toHaveBeenCalled();
+
+    await finish(canvasElement);
+  },
+};

@@ -1,46 +1,28 @@
 <script setup lang="ts">
-const emit = defineEmits<{
-  /** Emitted once the server has deleted the Winnie successfully. */
-  deleted: [];
+// The Delete Winnie modal, frames 14a to 14c (#400). Presentational: the container (`WorkspaceDeleteWinnieModal`) deletes and
+// says whether it is `pending` or has `failed`, so the stories render every frame without the store.
+const props = defineProps<{
+  /** The Winnie's name, in the title. */
+  name: string;
+  /** How many Challenges go with it, in the body. */
+  challengeCount: number;
+  /** The delete is in flight: "Deleting…", and Esc, the scrim and Cancel do nothing. */
+  pending?: boolean;
+  /** The last delete failed and removed nothing: the error shows and the action reads Try again. */
+  failed?: boolean;
 }>();
 
-const winnieStore = useWinnieStore();
-const { currentWinnie, totalCount } = storeToRefs(winnieStore);
+const emit = defineEmits<{
+  /** Delete Winnie or Try again was pressed. */
+  confirm: [];
+}>();
 
 const modal = useTemplateRef("modal");
-const deleting = ref(false);
-const formError = ref("");
-
-/** Deletes the current Winnie, then lets the store fall back. */
-async function confirmDelete() {
-  if (!currentWinnie.value || deleting.value)
-    return;
-
-  deleting.value = true;
-  formError.value = "";
-
-  try {
-    const deletedWinnieId = currentWinnie.value.id;
-
-    await $fetch(`/api/winnies/${deletedWinnieId}`, { method: "DELETE" });
-    await winnieStore.removeWinnie(deletedWinnieId);
-
-    emit("deleted");
-    useToast().success("Winnie deleted");
-  }
-  catch (error) {
-    formError.value = apiErrorMessage(error);
-  }
-  finally {
-    deleting.value = false;
-  }
-}
+const body = computed(() => deleteWinnieBody(props.challengeCount));
+const error = DELETE_WINNIE_ERROR;
 
 defineExpose({
-  open: () => {
-    formError.value = "";
-    modal.value?.open();
-  },
+  open: () => modal.value?.open(),
   close: () => modal.value?.close(),
 });
 </script>
@@ -48,19 +30,27 @@ defineExpose({
 <template>
   <UiModal
     ref="modal"
-    title="Delete Winnie"
-    action-label="Delete"
+    :title="`Delete ${name}?`"
+    icon="delete"
+    :action-label="failed ? 'Try again' : 'Delete Winnie'"
+    busy-label="Deleting…"
     destructive
-    :pending="deleting"
-    @action="confirmDelete"
+    :pending="pending"
+    @action="emit('confirm')"
   >
-    <p>
-      Delete <strong>{{ currentWinnie?.name }}</strong>? This also deletes its
-      {{ totalCount }} challenges. This cannot be undone.
+    <p class="m-0">
+      {{ body }}
     </p>
-
-    <p v-if="formError" class="alert alert-error">
-      {{ formError }}
-    </p>
+    <!-- The handoff's error box (WinniesWorkspace, `data-merr`). It exists only after a failure, so its insert is announced. -->
+    <div
+      v-if="failed"
+      role="alert"
+      class="flex items-start gap-2.5 rounded-lg bg-danger-surface px-4 py-3.5 text-danger-text shadow-[0_0_0_2px_var(--color-danger)]"
+    >
+      <UiIcon name="error" fill />
+      <span class="min-w-0 text-[15px] leading-[1.45] [font-weight:var(--font-weight-strong)] [text-wrap:pretty]">
+        {{ error }}
+      </span>
+    </div>
   </UiModal>
 </template>

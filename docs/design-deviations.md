@@ -1,0 +1,327 @@
+# Design deviations
+
+Where the app's copy of a handoff file differs from the handoff's own, on purpose. The handoff stays the design's source of truth (ADR-0001), and the two do not differ, except inside a block in the token file's copy that starts with `/* winnies:deviation #<issue> start */` and ends with `/* winnies:deviation #<issue> end */`. One entry per deviation, newest last: the date, the issue, what changed, why, and what the handoff would need to take it in, so the block can go.
+
+An entry about the engine, or any change that is not a token block, has no block to name: its text says "an engine change, not a token block" (#337). It is still an entry in the shape above, with its issue number in the heading.
+
+The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
+
+## 2026-11-12 · #268 · Composites resolve under their Dialect
+
+**What changed.** A block at the very end of `app/assets/css/winnies-tokens.css` declares again, under the Dialects, the tokens that hold `var()` and read a token a Dialect changes. Showcase gets `--shadow-raised`, `--shadow-raised-lg`, `--shadow-raised-hover` and `--shadow-popover`, with the light value and, under dark, the dark value. Broadcast gets `--btn-text`. Each has the same value text as in its theme block.
+
+**Why.** A custom property holding `var()` is resolved on the element that declares it, and its children inherit the finished value. The handoff declares the composites on `<html>` (`:root` and `[data-theme="dark"]`) and the Dialect on `<body>`, so the lips Showcase sets (`--lip-lg: 12px`, `--lip-xl: 16px`) and the `--text-base` Broadcast sets never reached them: Showcase's clay shadows kept the Workspace's 8px and 12px lips, and Broadcast's buttons kept 17px text. Found in review of #261.
+
+**What the handoff needs to take it in.** Declare the same composites under `[data-dialect="showcase"]` and `[data-dialect="broadcast"]`, and under `[data-theme="dark"] [data-dialect="showcase"]` (and the same element), as the block does. Then the block and this entry go.
+
+## 2026-11-13 · #337 · A rollover's tick counts its stagger into the 95% clamp
+
+**What changed.** In `app/utils/motion/engine.ts`, `m.tick`'s minute and hour rollover gives each digit slot the duration `min(clamped duration, 0.95 × interval − its stagger delay)`, never below 1 ms. The stagger (`min(i × 50, 30% of the interval)`), the keyframes, the easing and the backwards fill are the handoff's. At the product's 1000 ms interval the hour rollover's six slots now last 950, 900, 850, 800, 750 and 700 ms (the reference: 950 ms each), and the minute rollover's last slot lasts 700 ms (the reference: 720 ms), once a minute. A second tick, the minute rollover's other five slots and every rollover on a slower interval are unchanged. On a fast clock (the Ticks story's 250 ms) the later slots get shorter in the same way. This is an engine change, not a token block, so no block in a token file carries it.
+
+**Why.** The reference's `tick` clamps the duration alone, to 95% of the interval, and adds the stagger delay on top. A slot's rollover can then end after the next beat has ticked the same digit: at 250 ms the last digit's rollover ends at 312.5 ms and the next beat ticks it at 250 ms, and at 1000 ms the full hour's last digit (250 ms of delay plus 950 ms) ends at 1200 ms while the next second ticks it at 1000 ms, so once an hour its hop is cut off mid-way. Two tick animations on one digit are what the 95% clamp is there to prevent (`04-motion-and-sound.md`, rule 5). Found by the Ticks story's play function in a real browser (#305).
+
+**What the handoff needs to take it in.** In `tick` (`reference/motion/winnies-motion.js`), set each rollover slot's `duration` to `Math.max(1, Math.min(dur, iv * 0.95 - delay))`, with `delay` taken out into a constant, and describe in `04-motion-and-sound.md` that the hour rollover's last digits move for a shorter time than `--dur-hour`, and the minute rollover's last digit for 20 ms less than `--dur-minute`, at a 1000 ms interval. Then this entry goes.
+
+## 2026-12-02 · #402 · The error pages follow the spec's copy
+
+**What changed.** Frames 16a and 16b (`app/components/error-state.vue`, `app/error.vue`) draw the 404 with a body that ends at "…The link might have a typo." (the handoff adds "…, or the Winnie it pointed to was deleted.", which #185 drops), its chip shows the real requested path, and a signed-out visitor gets "winnies home" in place of "Go to your Workspace" (#170). The buttons are `UiButton` at its `md` size (50px; the frame draws 56px). A signed-in Owner's error page always has the nav's no-winnies form: no picker, no Share and no Create Winnie, also when the Owner has Winnies (the spec asks for "the nav that fits the session"). This is a component change, not a token block.
+
+**Why.** The copy follows the spec and #185 over `06-copy.md`. The error page is its own shell and does not read the Winnies store: a store that throws must not take the error page down with it, so the page cannot know the Owner's Winnies.
+
+**What the handoff needs to take it in.** Frames 16a and 16b with the spec's 404 body, a signed-out 404 with "winnies home", and an Owner's nav without picker, Share and Create Winnie. Then this entry goes.
+
+## 2026-12-02 · #399 · The welcome follows the spec's copy
+
+**What changed.** Frame 02 (`app/components/welcome-card.vue`) draws the welcome with a body that has no "…up to 50 of them…", and its third step reads "Share your Winnie" in place of "Put the Overlay on stream" (#187, #189). The nav is its no-winnies form: no Create Winnie and no disabled Share (#326). The name field and Create Winnie are the kit's `UiTextInput` (through `WinnieNameField`) and `UiButton` at its `md` size side by side, not the frame's raised input and 56px button inside one sunken bar, so the field's message, counter and Quota state are Create Winnie's own. This is a component change, not a token block.
+
+**Why.** The copy follows the spec over `06-copy.md`, and the welcome's form is Create Winnie's (#399).
+
+**What the handoff needs to take it in.** Frame 02 with the spec's body, steps and nav, and its create bar drawn with the kit's field and button. Then this entry goes.
+
+## 2026-12-02 · #401 · The offline banner's icon is 18px
+
+**What changed.** Frame 11's offline banner (`app/components/offline-banner.vue`) draws `cloud_off` at 18px, `UiIcon`'s `sm` size. The prototype's `offline` pill under the nav draws it at 20px. This is a component change, not a token block.
+
+**Why.** `UiIcon` has no 20px size: its nearest are `sm` (18px) and `md` (24px), and the `offline` state pill already draws the same icon at `sm`.
+
+**What the handoff needs to take it in.** The banner's icon at 18px in frame 11, or a 20px icon size in the kit. Then this entry goes.
+
+## 2026-12-02 · #409 · The mascot's tokens and recipes are named Winniebert
+
+**What changed.** In `app/assets/css/winnies-tokens.css`, three `winnies:deviation #409` blocks rename the mascot's tokens: `--p-nini-hi`, `-mid`, `-low`, `-lip`, `-lip-angry`, `-band`, `-band-knot` and `-crown` are `--p-winniebert-*`, and `--nini-workspace` (also under Showcase) and `--nini-min` are `--winniebert-workspace` and `--winniebert-min`. The values are the handoff's. In the motion engine (`app/utils/motion/engine.ts`), the recipes `niniJump` and `niniHop` are `winniebertJump` and `winniebertHop`, with the handoff's keyframes and timing. This is a rename, not a change of look or motion.
+
+**Why.** The mascot is Winniebert, and names in code follow the glossary (`GLOSSARY.md`, `CODING_STANDARDS.md` § Copy); spec #406 names everything `winniebert` in code. `CODING_STANDARDS.md` § Motion carries the exception for the two recipes.
+
+**What the handoff needs to take it in.** The tokens renamed to `--p-winniebert-*`, `--winniebert-workspace` and `--winniebert-min` in `tokens/winnies-tokens.css` and `02-tokens.md`, and the recipes to `winniebertJump` and `winniebertHop` in `reference/motion/winnies-motion.js` and `04-motion-and-sound.md`. Then the blocks and this entry go.
+
+## 2026-12-02 · #412 · The summary's rename is the kit's inline edit, and the card has no gloss
+
+**What changed.** In frame 06a the rename (`app/components/winnie/winnie-summary.vue`) is `UiInlineEdit`: no Save and Cancel buttons beside the input, the counter `n / 30` only from 10 characters before the limit, and an empty name closes the rename silently instead of saying "Give your Winnie a name." The summary card draws neither the prototype's sweeping gloss nor its fingerprint texture, as the welcome card draws neither (#399). The Winnie name is 46px, the prototype's, not `03-components.md`'s 54px; "created dd.mm.yy" sits under it, which the frames do not show.
+
+**Why.** Enter and blur save and Esc cancels (#186), so the buttons repeat the keys; the soft counter and the silent cancel are #172's and #186's rules. The gloss and the fingerprint wait for one change across every card. The date line is `03-components.md`'s and the spec's.
+
+**What the handoff needs to take it in.** Frame 06a without the buttons and with the soft counter, the summary in frames 04 to 06a with "created dd.mm.yy" under the name, and either the cards without the gloss and fingerprint or a ticket that adds them to every card. Then this entry goes.
+
+## 2026-12-03 · #418 · The Challenge's menu keeps every item enabled, and Reset timer its toast
+
+**What changed.** Frame 08e's menu (`app/components/challenge/challenge-overflow-menu.vue`) has the prototype's six items in its order, but none is ever disabled: Pin stays on a Won Challenge, Reset timer on a timer at zero, and Duplicate on a full Winnie, which the server refuses with the full-Winnie message as an error toast (the prototype greys it out with the meta "FULL"). A Duplicate's copy keeps the game as it is, without the prototype's " (copy)". Reset timer still shows the success toast "Timer reset", which R34 does not have. This is a component change, not a token block.
+
+**Why.** Behaviour stays as it is unless a ticket says otherwise (ADR-0001), and neither #418 nor spec #406 asks for the disabled items, the renamed copy or the dropped toast.
+
+**What the handoff needs to take it in.** A decision on each: the disabled items and their meta, the copy's name and the toast after Reset timer. Then this entry goes, or the code follows the handoff.
+
+## 2026-12-03 · #413 · The Winnie's overflow menu has no Reset all timers
+
+**What changed.** In frame 08d the Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) holds Rename, Duplicate Winnie and Delete Winnie: the prototype's Reset all timers is not built. Its trigger is `UiIconButton` at its default 52px, not the prototype's 58px button, and the menu is named by its trigger, "More Winnie options", not "Winnie options", as every `UiMenu` is. This is a component change, not a token block.
+
+**Why.** Reset all timers is cut (#177). `UiIconButton` has no 58px size, and `UiMenu` names its panel after its trigger (#313).
+
+**What the handoff needs to take it in.** Frame 08d and `03-components.md` `winnie-overflow` without Reset all timers, and with the kit's 52px icon button as the trigger. Then this entry goes.
+
+## 2026-12-03 · #424 · Frame 10's Complete area has no block reserved for statistics
+
+**What changed.** The Complete area (`app/components/winnie/winnie-complete-area.vue`) is the prototype's left column only: the "Complete" pill, "Every Challenge Won!", the line and the two buttons, across the card's full width. The prototype's right column, the dashed block of six tiles "Reserved for statistics (P6)", is not built, and the card keeps no room for it: it ends after the two buttons. The line ends "Share it, or run it again." (#187 as #189 amends it), not "Share it, or line up the next run.". This is a component change, not a token block.
+
+**Why.** Statistics are not part of the product (#177), and spec #406 asks for an area that reserves no space for them.
+
+**What the handoff needs to take it in.** Frame 10 and `03-components.md` `completion-area` without the statistics block and its `completion-stats` reservation, with the line's new end. Then this entry goes.
+
+## 2026-12-03 · #421 · The drag-over move is a recipe, a drag stays in its Group, and the grip waits for a hover
+
+**What changed.** The motion engine (`app/utils/motion/engine.ts`) has a recipe the handoff's engine does not: `over(el, from, to)`, `translateY(from → to)` over `--dur-base` with `--spring-snappy`. It moves a dragged row's neighbours and the dashed slot (R20), which the prototype moves with a stylesheet transition of the same timing; the slot shows and hides without a fade. A drag (`app/composables/use-reorder.ts`) opens a slot only inside the row's Group, so a row carried past the Group's edge lands at that edge: there is no revert for another Group and neither "Won Challenges stay in the Won group." nor "Pinned Challenges stay on top. Unpin to move it." is shown. R22's revert plays only when the save fails, with the toast "Couldn’t save the new order. It’s back where it was." In frame 07 the grips of the rows that are not held are out of sight: a grip (`app/components/ui/drag-handle.vue`) shows when its row is hovered or holds the focus, while it is dragged, and always on a device that cannot hover; the prototype draws every grip at 55%. This is an engine change and a component change, not a token block.
+
+**Why.** Every animation is a recipe of the engine, so Reduce motion and the Responsive tier switch it off in one place (ADR-0003, `CODING_STANDARDS.md` § Motion). The Group rule, the cut messages and the grip's showing are #181's and #326's decisions, as spec #406 and #421 state them.
+
+**What the handoff needs to take it in.** `over` in `reference/motion/winnies-motion.js` and R20 in `04-motion-and-sound.md` naming it; R22's trigger as a failed save only, with its toast, and the two Group messages gone from `03-components.md` and `06-copy.md`; frame 07 with the grip on the held row only. Then this entry goes.
+
+## 2026-12-03 · #422 · A press elsewhere puts a row picked up with the keyboard back
+
+**What changed.** A row picked up with the keyboard (`app/composables/use-reorder.ts`) goes back where it started when the focus leaves its grip by anything but Tab, such as a press elsewhere on the page, with Escape's sentence "Reorder cancelled. {game} is back at position {p}." and nothing saved. The prototype's grip ignores a blur (WorkspaceP6.dc.html `onGripBlur`), so its row stays picked up. Tab drops the row and saves it, as the prototype's `gripKey` does. At a Group's edge the row shakes and the edge is announced, as the prototype's `kMove` does, where #422 says the edge is only announced. This is a component change, not a token block.
+
+**Why.** A row left picked up while the focus is elsewhere would take the next Space or arrow on its grip as a move nobody meant; a press elsewhere is a change of mind, as Escape is, so it saves nothing (review of spec #406). The shake is the kit's sign for a step that cannot happen, as at a Counter's ends (#417).
+
+**What the handoff needs to take it in.** The keyboard reorder in `07-accessibility.md` and WorkspaceP6.dc.html with focus leaving the grip, other than by Tab, as a cancel. Then this entry goes.
+
+## 2026-12-03 · #427, #430 · On touch a cut line has no tooltip
+
+**What changed.** A game or Win Condition cut with an ellipsis (`app/components/challenge/clipped-text.vue`) shows its whole text in R10's tooltip on a mouse's hover and on a keyboard's focus only. A tap brings up none: the press that focuses the line hides the bubble (`app/components/ui/tooltip.vue`), so on a phone the whole text is read in the edit card, which a tap on the game or the menu's Edit opens. R10 and spec story 58 bring the tooltip up on focus, which a tap also gives. This is a component change, not a token block.
+
+**Why.** Touch never hovers, and a press hides every tooltip of the kit, so a bubble does not sit on the menu or card that the same press opens (#430). The edit card already holds the whole text (`03-components.md` `challenge-row`, long content).
+
+**What the handoff needs to take it in.** R10 in `04-motion-and-sound.md` and the long content of `03-components.md` `challenge-row` saying that on touch the edit card, not the tooltip, shows the whole text. Then this entry goes.
+
+## 2026-12-03 · #435 · The Shared View's rows wrap to two lines and have no Idle word
+
+**What changed.** On the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Win Condition each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
+
+**Why.** Spec #432 decided the wrapping: a Viewer has no edit card and the Broadcast Dialect no tooltip, so two lines are where nearly all of a long text is read. "Idle" is not a glossary word (it blurs Not started and Paused, `GLOSSARY.md`), and the Workspace's row (`challengeRowLook`) has no word for an open Challenge either.
+
+**What the handoff needs to take it in.** `03-components.md` `challenge-row`, variant broadcast, and SharedView.dc.html's rows with the game and the Win Condition on up to two lines each, then the ellipsis, and with no word for an open row. Then this entry goes.
+
+## 2026-12-03 · #447 · The Overlay with no Challenges
+
+**What changed.** The Overlay's corner card of a Winnie with no Challenges (`app/components/overlay/overlay-card.vue`) is the normal card: the Winnie's name, the "0 / 0 won" pill, the Total Timer at 00:00, and one muted line, "No Challenges yet", in the display face at 22px, centred in the height of one row (`--overlay-row-h`), where the rows go. No page dots. The handoff draws no such state: `01-screen-index.md` § Overlay has frames 18a to 18i, all with Challenges. This is a component change, not a token block.
+
+**Why.** #185 settled the state with no frame ("The normal card: Winnie name, Total `00:00`, and one muted line 'No Challenges yet' where the rows go. It never goes transparent."), and spec #432 lists it among the own builds made from existing tokens and components.
+
+**What the handoff needs to take it in.** A frame of the Overlay with no Challenges in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, with the empty line's size, colour and place, and the state in `03-components.md` `overlay-card`. Then this entry goes.
+
+## 2026-12-03 · #437 · The freshness line's thresholds, its neutral disc and its Reconnecting spinner
+
+**What changed.** The Shared View's freshness line (`app/components/shared/shared-freshness-line.vue`, `app/utils/freshness-line.ts`) reads "Updated just now" under 10 s, "Updated {n}s ago" from 10 s and turns stale (the Butter disc with `schedule`, T10's pop) from 30 s, counting in minutes as "Updated {m}m ago" from 60 s. SharedView.dc.html switches at 5 s and 20 s and writes "Updated {m} min ago". From 10 s to 29 s the disc is neutral: `sensors` on the sunken surface with the border's inset ring, a disc no frame draws. While Reconnecting the disc spins `progress_activity` on the Mist disc, where the prototype draws `cloud_off`. The icon is `UiIcon`'s `lg` size, 28px, where the prototype draws 26px. The line is no live region: the prototype makes it `role="status"`. This is a component change, not a token block.
+
+**Why.** The thresholds, the minute format, the neutral disc and the spinner are #173's and spec #432's. A screen reader never hears the seconds or the stale state, and Reconnecting and Back live are announced by the banner (#173, #441). `UiIcon` has no 26px size.
+
+**What the handoff needs to take it in.** SharedView.dc.html's freshness bar and `03-components.md` `freshness-line` with the 10 s, 30 s and 60 s thresholds, "Updated {m}m ago", a neutral disc from 10 s, a spinner for Reconnecting, a 28px icon and no live region. Then this entry goes.
+
+## 2026-12-03 · #441 · The reconnect banner's last update, its Retry now and its live region
+
+**What changed.** The Shared View's banner over the header (`app/components/shared/shared-reconnect-banner.vue`, `app/utils/reconnect-banner.ts`) shows "Last update {m:ss} ago" after "Reconnecting…", with a small dot before it, as the Workspace's offline banner shows its last save. SharedView.dc.html's banner draws only "Reconnecting…" and Retry now, and puts the time in the freshness line. Retry now is `UiButton` at `sm`, 38px tall, where the prototype draws a 36px button; the pill keeps the prototype's 48px height. The banner is no live region (the prototype makes it `role="status"`): the page's one polite region says "Reconnecting…" and "Back live." once each. On a narrow page the banner wraps instead of running off the screen. This is a component change, not a token block.
+
+**Why.** `03-components.md` `reconnect-banner` and #173 put "Last update 0:42 ago" in the banner, and #441 asks for it there. A text button is `UiButton` (`CODING_STANDARDS.md` § Design), whose small size is 38px. A status around a line that counts every second would speak each second (#173: never the seconds counter).
+
+**What the handoff needs to take it in.** SharedView.dc.html's `data-rbanner` with "Last update {m:ss} ago" and its dot, a 38px Retry now, no `role="status"`, and its wrapping at 390px, and frame 17e drawn with them. Then this entry goes.
+
+## 2026-12-03 · #440 · Frame 17i's Complete card names no Owner, and C05's gold ring lives in the summary
+
+**What changed.** The Shared View's Complete card (`app/components/shared/shared-complete.vue`) says "8 Challenges Won. The Total Timer stopped at 14:31:57." (`sharedCompleteLine` in `app/utils/shared-view.ts`) where frame 17i and `SharedView.dc.html`'s `completeLine` say "kittyspeedruns won all 8 Challenges. The Total Timer stopped at 14:32:07.". C05's gold ring is a hidden layer of the summary card (`app/components/shared/shared-summary.vue`, `data-complete-ring`) that `m.highlight` shows and fades, where the prototype adds the ring with `heroHl` for 3 s. This is a component change, not a token block.
+
+**Why.** No public surface names the Owner in 1.0 (#184), and #187 gives the card no line of its own. The ring is drawn the same with either; a layer that is always there keeps the server's render the reduced-motion end state ("Banner + 100%", C05) without a timer to take it away.
+
+**What the handoff needs to take it in.** Frame 17i and the `completeLine` of `SharedView.dc.html` without the Owner, with the line's wording, and `06-copy.md` section C with it as a `sv.complete` string. Then this entry goes.
+
+## 2026-12-03 · #442 · Copy link sits in the header, and the link shows only when the clipboard refuses
+
+**What changed.** The Shared View's Copy link (`app/components/shared/shared-copy-link.vue`) is a button in the header, between "View only" and the theme control, where frames 17f and 17g draw it at the end of the freshness bar beside a field that always shows the Share Link. The field is not drawn at rest: it appears beside the button only when the clipboard refuses, selected and ringed with the focus colour, with the sticky error toast. The button is `UiButton` at its `md` size (50px) in the Pink primary, Matcha with a check while it reads "Copied!". Under 640px wide it shows only its icon, and its label stays its accessible name. This is a component change, not a token block.
+
+**Why.** Spec #432 and #442 put Copy link in the header ("The header holds the wordmark, the "View only" marker, Copy link and R3a's theme popover"), where a permanent field for the link would not fit a phone's header.
+
+**What the handoff needs to take it in.** Frames 17b to 17g and `SharedView.dc.html` with Copy link in the header and the freshness bar without the link field and the button, and frame 17g with the field showing beside the button in the header. Then this entry goes.
+
+## 2026-12-03 · #449 · The WON! stamp's second line, its silence and its queue
+
+**What changed.** The Overlay's WON! stamp (`app/components/overlay/overlay-won-stamp.vue`) reads "WON · {game}" under "WON!", where OverlayFrame.dc.html and frame 18d draw the game alone. It is no live region: the prototype's is a `status`. Its time is one for every motion setting (`app/utils/overlay-paging.ts`): 2.7 s, then the exit, where the prototype holds it 2.2 s under reduced motion. Several Wons play one after another, which the prototype has no case for: a Won that waits for its stamp keeps its open row and is not yet counted in the pill, and between two stamps the card waits 1.33 s for the first row's travel to the Won Group. Before a stamp on another page the card waits 1.32 s for the flip, also under reduced motion, where the prototype waits for the flip's own animations. This is a component change, not a token block.
+
+**Why.** `06-copy.md` (`ov.won`), B05's reduced end state and #449 word the line "WON · {game}". The Overlay announces nothing (spec #432). The queue is #174's, and its timings sit in the paging's pure state function, which knows no motion setting and no animation (spec #432, "Overlay").
+
+**What the handoff needs to take it in.** Frame 18d and OverlayFrame.dc.html's stamp with "WON · {game}" and no `status`; `03-components.md` `won-stamp` and B05 in `04-motion-and-sound.md` with the queue: a waiting Won's row open and uncounted, one stamp time for every motion setting, and the waits for the flip and for the row's travel. Then this entry goes.
+
+## 2026-12-03 · #451 · The Overlay's offline chip is the kit's Offline pill, and its Gone card is no live region
+
+**What changed.** While Reconnecting, the Overlay's card (`app/components/overlay/overlay-offline-chip.vue`) shows the kit's `offline` state pill between the Winnie's name and the won-count pill: `cloud_off` and "Offline" on Mist, 34px high, popping in with `m.pop`. The handoff names a `cloud_off` chip in the header (B02, 03-components.md `overlay-card`, "reconnecting chip") but draws it in no frame, so its size, word and place are not given. The Gone card of frame 18h (`app/components/overlay/overlay-gone.vue`) is a region named by its heading, not the prototype's `role="status"`, and "(anymore)." waves again every 5 s on the surface's clock. This is a component change, not a token block.
+
+**Why.** #173 and spec #432 ask for the `cloud_off` chip only; the kit's state pill is the chip the app already has for Offline, with its word, so the state does not read by colour alone (07-accessibility.md). The Overlay announces nothing (spec #432), and time on a surface comes from its clock (`CODING_STANDARDS.md` § Motion).
+
+**What the handoff needs to take it in.** A frame of the Overlay while Reconnecting with the chip drawn, in `01-screen-index.md` § Overlay and on `Overlay.dc.html`, and frame 18h's Gone panel without `role="status"`. Then this entry goes.
+
+## 2026-12-03 · #436 · The Shared View's empty state shows a Ready Face
+
+**What changed.** The Shared View's empty state (`app/components/shared/shared-empty.vue`) draws the Face in the Ready Mood, 80px, where frame 17h and `SharedView.dc.html`'s `noCh` section draw the ClayFace mood `new`. The app's Face has no `new` Mood (`FaceMood`), and the Workspace's empty Challenge list (frame 03) shows Ready the same way. The card, the bob and the jelly after 500 ms follow the prototype. This is a component change, not a token block.
+
+**Why.** The Moods of the Face are the six Fatigue stages, Ready, Snooze, the three Won Moods and Party (#408); a `new` Mood is none of them, and Ready is the Mood of a Challenge that has not started, which is what an empty Winnie is the nearest to.
+
+**What the handoff needs to take it in.** Frame 17h and `SharedView.dc.html`'s `noCh` section with the ClayFace mood `ready` where they have `new`, or `new` added to the Face's Moods in `03-components.md` `face-disc`. Then this entry goes.
+
+## 2026-12-03 · #450 · The Overlay's Complete banner has a second line, and its calm entrance has no cannon
+
+**What changed.** The Overlay's Complete banner (`app/components/overlay/overlay-complete-banner.vue`) reads "Every Challenge Won · {won} / {n} won" under "Complete!", where frames 18e and 18f and OverlayFrame.dc.html's corner banner draw "Complete!" alone, 100px high. The line takes the type of the prototype's sidebar banner (the body face, 19px, weight 800), and the banner grows to two lines. It is no live region: the prototype's is a `status`. Under reduced motion the entrance (C03) fades the banner in and plays nothing else, where C03's calm variant also fires one small cannon. The gloss sweep (A05) runs on the card only while it is Complete, where the prototype runs it on every card. This is a component change, not a token block.
+
+**Why.** #184 § 5 and spec #432 (story 99) put the line in the resting Complete. The Overlay announces nothing (spec #432). Reduced motion makes no particles on any surface (ADR-0003), and #450 lists the sweep among the Complete's sustained loops (C04).
+
+**What the handoff needs to take it in.** Frames 18e and 18f and OverlayFrame.dc.html's corner banner with the line and no `status`; C03's reduced end state in `04-motion-and-sound.md` with the banner fading in and no cannon; the card's gloss only on Complete. Then this entry goes.
+
+## 2026-12-03 · #446 · The Shared View under 640px
+
+**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) wraps like the Workspace's nav: Copy link and the theme control go to a second line under the wordmark and "View only". The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter, the state word and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
+
+**Why.** At 390px the desktop layout scrolls sideways, the banner covers Copy link and the theme control, and the freshness line's sentence and a long name's words are cut (#326, #446). The sizes are the nearest the page already uses; nothing new was drawn.
+
+**What the handoff needs to take it in.** A 390px frame of the Shared View (17b with its Reconnecting banner, 17h, 17i and 17j) with this layout, or another one the code then follows. Then this entry goes.
+
+## 2026-12-03 · #432 · Loading while the first snapshot cannot be fetched
+
+**What changed.** A first load that fails with anything but a 404 leaves the Shared View and the Overlay without a snapshot while the poll retries (`app/utils/shared-poll.ts`). The Shared View shows frame 17a's Loading (`app/components/shared/shared-loading.vue`), and once the poll is Reconnecting the banner of frame 17e over it without "Last update {m:ss} ago" (`reconnectBanner`), and the freshness line with "Reconnecting…" over 17a's "Fetching the latest." (`freshnessLoading`); the skeleton is not desaturated. The Overlay shows frame 18a's skeleton, and once the poll is Reconnecting the offline chip in the skeleton's header, before the pill's block (`app/components/overlay/overlay-card.vue`). The first good answer shows the Winnie at once, on the Shared View under the Back live banner. No frame draws either state. This is a component change, not a token block.
+
+**Why.** Spec #432 makes every failure that is not a 404 the poll's to retry, keeps Gone for a deleted or unknown Share Link, and lets neither surface show an error page (stories 54 and 108). Without a snapshot there is no last update to name and no content to mute, so the Reconnecting signs keep only what still holds. Every word is one a frame already has.
+
+**What the handoff needs to take it in.** A frame of the Shared View's Loading under the Reconnecting banner, and one of the Overlay's skeleton with the chip, or other ones the code then follows. Then this entry goes.
+
+## 2026-12-03 · #454 · The Shared View's change highlight has a Reset chip
+
+**What changed.** A Challenge Timer the Owner set back to zero gets the gold ring and a "Reset" chip on the Shared View (`app/utils/snapshot-comparison.ts`, `app/utils/change-highlight.ts`), also in the catch-up after Back live. The chip order of spec #432 ("Won" or "Open"; the count; "Started" or "Paused") becomes "Won" or "Open"; the count; "Reset"; "Started" or "Paused", and a reset stands for the timer's change: a running timer that was reset shows "Reset" and no "Paused", and one reset and started again between two polls shows "Reset" and no "Started". This is a component change, not a token block.
+
+**Why.** Spec #456 (user stories 26 and 27): a reset read as "Paused", or not at all for a paused timer, though the timer went back to 00:00.
+
+**What the handoff needs to take it in.** "Reset" among B01's chips in frame 17c, `01-screen-index.md`, `03-components.md` and `06-copy.md`'s `sv.update.chips`, with the chip order above. Then this entry goes.
+
+## 2026-12-03 · #458 · The Landing's nav, hero and footer without Twitch, Beta or the desktop-only line
+
+**What changed.** The Landing at `/` (`app/components/landing/`) differs from frame 19a and `LandingPage.dc.html` in these places. The hero has no Sign in with Twitch "Soon" button, which amends #170, where the disabled button was kept; the final call loses it too. The hero has no "Now in beta · free while it lasts" badge and no "Desktop only for now. Phones, we see you." line. The nav holds the 40px wordmark, the theme popover with Reduce motion and Sign in with Discord: none of the prototype's section links (How it works, Example run, For streamers, Changelog), no Beta chip, and the theme popover in place of the prototype's three-way switch. The nav's button reads "Sign in with Discord" and "Redirecting to Discord…", not the short "Sign in" and "Redirecting…". The footer is the kit's footer (`app-footer.vue`) with the 32px wordmark before its links: Imprint, Privacy Policy, Changelog, GitHub, and "winnies v{version}" with nothing after it. The buttons are the kit's `UiButton` sizes (`md` 50px in the nav, `lg` 62px in the hero) where the prototype draws 54px and 68px. This is a component change, not a token block.
+
+**Why.** Spec #456: no Twitch button, so nothing promises a sign-in that does not exist; no copy says "free", "beta" or "soon" (`CODING_STANDARDS.md` § Copy); the page has a phone floor, so no line calls it desktop only; the nav is the wordmark, the theme popover and Sign in with Discord. The theme popover is the one every surface's nav already has (#397). The full button label is the name the e2e tests and a screen reader find in the nav and the hero alike.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` without the Twitch button, the badge, the desktop-only line, the section links and the Beta chip, with the theme popover in the nav and the footer line ending after the version. Then this entry goes.
+
+## 2026-12-03 · #461 · The Landing's How it works, Made for going live and final call without the copy of the demo, the cap and Twitch
+
+**What changed.** The three sections (`app/components/landing/landing-how-it-works.vue`, `landing-going-live.vue`, `landing-final-call.vue`) differ from frame 19a and `LandingPage.dc.html` in these places. How it works: "A named list of up to 50 Challenges" reads "A named list of Challenges", and "+ 5 more Challenges · room for 50" reads "+ 5 more Challenges"; the Winnie picture's rows say "Running" and "Won" and an open row has no word, where the prototype's third word is "Idle" (deviation #435). The Challenge's picture is the kit's `UiFace`, `UiCounter` and `UiWinToggle` with a local state, so its Counter and Won toggle work and store nothing; the prototype drew its own. Made for going live: the lead line reads "Two links. One for chat, one for OBS." (no "both free"); the Shared View's picture has no Copy link button and no "Updated 5s ago" line, its address bar reads `winnies.christried.me/shared/` and one made-up UUID cut short with an ellipsis (#191), and it is a still with its own compact rows, not the live board; the Overlay card has no link field and no "Copy Overlay link" button; its chips drop "Calm preset for chill streams", which is not in 1.0 (#184); the first chip, Transparent, takes the `contrast` icon where the prototype draws `layers`, which the handoff's icon files do not hold. The final call has no Sign in with Twitch "Soon" button and no "Free during beta. Up to 10 new Winnies a day…" line (#187, spec #456); its button is `SignInButton` at `lg`, 62px, where the prototype draws 68px. Five icons the handoff ships (`sports_esports`, `format_list_numbered`, `menu_book`, `videocam`, `view_carousel`) join `app/assets/icons/`.
+
+**Why.** Spec #456 and #461: no copy says "free", "beta" or "soon" and none names the daily cap or the 50 Challenges (#187, #189, #191); nothing on the Landing copies a link, so nobody pastes a demo link into a real OBS; the Landing's example of a Winnie must use the glossary's words.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the copy above, without the two Copy buttons, the link field, the Twitch button and the daily-cap line, with the Shared View's address as the site's, and with an icon for the Overlay's Transparent chip among the handoff's icon files. Then this entry goes.
+
+## 2026-12-03 · #465 · The Changelog's header and narrow widths
+
+**What changed.** The Changelog's header (`app/components/changelog/changelog-nav.vue`) is the Landing's Showcase pill with the 40px wordmark and no version badge, the theme popover with Reduce motion, and Sign in with Discord, or one "Open Workspace" for a signed-in Owner (#190). Frame CL-a's header has a "Beta" badge, the links Changelog and GitHub, and three theme radios: the badge goes because no page says "beta", the two links are the footer's, and the theme control is the one the Workspace's nav has (#397). Under 1024px the rail sits above the cards in one column; no frame draws that width (spec #456 gives the Changelog the 390px floor only, which #466 logs). This is a component change, not a token block.
+
+**Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways.
+
+**What the handoff needs to take it in.** CL-a with this header and without "Beta", and a Changelog at 390px. Then this entry goes.
+
+## 2026-12-03 · #459 · The hero's chips glide toward the pointer, and the nudge takes the prototype's timing
+
+**What changed.** Where `04-motion-and-sound.md` and `LandingPage.dc.html` disagree about the hero's motion, the code picks one (`app/utils/motion/engine.ts`, `app/components/landing/`). S04: the chips glide toward the pointer, as the table, frame 19e and the ticket say; the prototype's `heroMove()` moved them away from it. The glide is the prototype's 36px per unit of depth (depths 1.3, 1.8, 0.9, 1.5, 2.2), not the table's ".02–.08", and a recipe of the prototype's transition timing (`--dur-land`, `--ease-out`) rather than a stylesheet transition. Winniebert's own glide (the prototype's depth 0.5) is not part of S04's five chips and is left out. S05: the wiggle is the prototype's `nudge()`, 900ms with −4°, 4°, −3°, 2° and a slight scale, on `--ease-in-out`, not the table's 600ms with −4°, 4°, −2°; it also skips a focused button, as the ticket asks. The chips bob on a wrapper, so a tilted chip keeps its tilt while it bobs, where the prototype's loop replaced it. This is a component change, not a token block.
+
+**Why.** The ticket and the table name the direction; for the numbers the prototype is the one that runs, and the table's depths name no unit.
+
+**What the handoff needs to take it in.** One set of S04 and S05 values in `04-motion-and-sound.md` and `LandingPage.dc.html`. Then this entry goes.
+
+## 2026-12-03 · #460 · The Landing's video frame has one control and no chip, scrubber or Mute
+
+**What changed.** The Landing's video frame (`app/components/landing/landing-video-frame.vue`) differs from frame 19c in these places. The clip is silent (#193), so the frame has no Mute button, no status chip ("Playing · muted", "Paused · reduced motion") and no scrubber; its one control is Play and Pause, named "Pause video" while it plays and "Play video" while it does not. The disc is the kit's 52px `UiIconButton` in the primary colour inside a 4px keyline ring, where 19c draws a 64px disc with the keyline as a shadow. The bezel has the clay's grain but not the gloss sweep that runs across it in the prototype. The `<video>` has no `autoplay` attribute: the sources join it after the first paint, and a script starts it unless motion is reduced (the switch or the browser's own setting). This is a component change, not a token block.
+
+**Why.** Spec #456: the clip is silent, so a mute control, a chip and a scrubber would control nothing, and one control is the least that WCAG 2.2.2 asks of a clip that plays longer than five seconds. The 52px disc is the size the kit's icon button has; the larger one was not drawn anywhere else. The gloss sweep is an ambient loop that no ticket of the spec builds.
+
+**What the handoff needs to take it in.** Frame 19c's `videoSpec` Controls and Reduced motion rows with the single Play and Pause control and no chip, scrubber or Mute, and the kit's icon button for the disc. Then this entry goes.
+
+## 2026-12-03 · #462 · The Landing's example run is drawn by the real components
+
+**What changed.** The example run of frame 19a (`app/components/landing/landing-example-run.vue`) differs from `LandingPage.dc.html` in these places. Its three parts are the app's own components, each under its own Dialect (`<DialectPart>`), where the prototype draws look-alikes in Showcase: the Workspace card is the Workspace's summary over its Challenge rows, one under the other at up to 1080px, not the prototype's one card of 420px beside the rows; the Overlay part is the Overlay's corner card with its own stamp and banner; the Shared View part is the Shared View's summary and rows. The Shared View frame, which the prototype has in "Made for going live" only, is also the example's third part, under the stage, there as the live board where "Made for going live" keeps a still (#461). The address bar reads `winnies.christried.me/shared/4b1d7e52-9c3a…`, the real Share Link format with a made-up UUID cut short, not `winnies.app/shared/k1tty-vs-world`. The Shared View frame has no Copy link button, no "View only" pill and no freshness line; the Overlay has no link field and no "Copy Overlay link"; neither demo toast exists (#191). The stage's chip reads "Live", without an Owner's name (#184). The stage's four notes beside it are not built: the stage stands alone, centred. The pitch reads "A Winnie playing itself.", without "real" (#191). A Counter in the script counts in steps of the clock, and its last step reaches the Target, which wins the Challenge by the Counter's own rule, where the prototype counts in its own timer and wins in a step of its own. Autoplay is the kit's switch in a pill with its word. The run plays from the page's load, not from the moment the section scrolls into view. To make room for a part's own Dialect, `app/assets/css/dialect-parts.css` gives an element with a Dialect other than Showcase the root's value of every token a Showcase block redeclares, and the `showcase:` variant stops at such an element (`main.css`); the token file itself is unchanged.
+
+**Why.** Spec #456: the example's parts are the real components fed with one state, each under its own Dialect, so the Landing shows what a Streamer gets and cannot drift from it. #191: no copyable demo link, the real domain, no "real". #184: no public surface names an Owner. The stage's notes name features in words that "Made for going live" (#461) already carries, and one of their icons (`layers`) is not among the handoff's cuts.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the example drawn from the three surfaces' own frames (04, 18b, 17b) in their Dialects, the Shared View frame in the example's section, the address, the chip and the pitch as above, and without the copy buttons, the link field, the toasts and the stage's notes, or with notes the code then follows. Then this entry goes.
+
+## 2026-12-04 · #470 · The Landing's Preview Card has no right column
+
+**What changed.** The Landing's Preview Card (`app/components/OgImage/landing-card.takumi.vue`, prerendered to `/_og/s/c_LandingCard.png`) differs from frame 19d (`19d-og-landing-light.jpg`) and `OGCard.dc.html`'s `landing` variant in these places. It draws only the left column: the 128px wordmark, "Challenge runs, but make it a party." and the chip with the site's address. The template's right column, the mock Winnie card with its "WON!" chip and the mochi Winniebert, is left out, so the card's right half is the empty pink ground. The second line, "Free for streamers", is gone, and the chip reads `winnies.christried.me`. Only the light card exists. The card is derived in code from the template with the tokens' values written out, since the renderer (Takumi) reads no custom property and no stylesheet. This is a component change, not a token block.
+
+**Why.** #189 and ticket #470 name what the card holds: the wordmark, the line and the chip with the site's address, no second line, light only. No copy says "free" (`CODING_STANDARDS.md` § Copy). The right column is not among what the ticket lists, and its mock card would show a Winnie that does not exist.
+
+**What the handoff needs to take it in.** Frame 19d's Landing card with the left column only and the address chip, or a right column the code then draws. Then this entry goes.
+
+## 2026-12-04 · #468 · On the Changelog Winniebert rests in Ready, not in Cheer
+
+**What changed.** Frame CL-a draws the Changelog's Winniebert in the Cheer face ("Yay"). As the button "Boop Winniebert" (`app/components/ui/winniebert-button.vue`, placed in `app/components/changelog/changelog-hero.vue`) he rests in Ready, and a boop shows Cheer for `--dur-cheer`, then Ready again. Under reduced motion, where the token reads 0ms, the face holds Cheer for the handoff's 1800ms. This is a component change, not a token block.
+
+**Why.** Spec #456, S02: under reduced motion the face change is a boop's only answer. Resting in Cheer, a boop to Cheer and back would show nothing there.
+
+**What the handoff needs to take it in.** CL-a with Winniebert in Ready, or S02 naming a face for a boop on a Winniebert that rests in Cheer. Then this entry goes.
+
+## 2026-12-04 · #463 · Taking the wheel in the example run: one line, no toast, and the card's toggles only
+
+**What changed.** Where a visitor takes over the Landing's example run (`app/components/landing/landing-example-run.vue`), the code differs from `LandingPage.dc.html` in these places. With Autoplay off the line beside the switch reads "You’re driving now. Autoplay is off until you flip it back on.", whatever switched it off; the prototype shows that sentence as a toast and the line as "You’re driving. Everything in this Winnie is clickable.". The line is plain text, not the prototype's `role="status"`. Replay demo is the kit's secondary button with `restart_alt`, where the prototype draws a 52px button of its own in the display font. In the Workspace card only the toggles are controls: a Challenge's play and Won toggles, its Counter, and Start or Pause Winnie; the name is a plain heading with no rename, and the rows have no grip and no edit card (`togglesOnly` on `WinnieSummary` and `ChallengeRow`); the empty grip column stays. Start Winnie starts again what Pause Winnie stopped, as the Workspace does, and where Pause Winnie stopped nothing it starts the first open Challenge, as the prototype's `onTotal` does. This is a component change, not a token block.
+
+**Why.** Spec #456: the line is the sentence the spec names, and the Landing has no live region and no toast for the example. The other controls of the real components lead to edit cards and reordering that the example does not keep. The example's Total Timer runs only while a Challenge runs, so a Start Winnie must start one.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the line above and no toast, Replay demo as the kit's button, and the card's controls as listed. Then this entry goes.
+
+## 2026-12-04 · #466 · The Changelog's rail, its links to a release and the 390px floor
+
+**What changed.** The rail and the release cards (`app/components/changelog/changelog-rail.vue`, `changelog-release.vue`, `changelog-copy-link.vue`) differ from frame CL-a and `ChangelogPage.dc.html` in these places. A rail entry is a link to the section's anchor (`#0.9.0`, `#whats-next`), where the prototype draws buttons that scroll by script, so the page's address names the release and a press scrolls at once, with no smooth scroll, no gold highlight ring and no jelly on the card it lands on. The current mark follows the section whose top has passed 30% of the window's height, or the last one once the page is scrolled to its end, where the prototype watches a band from 25 to 35%. A release card's copy link is the kit's 52px round icon button, not the prototype's 54px disc, and it behaves as the Shared View's Copy link does: "Copied!" in place for 2s with the check and Matcha, with six sparks and no toast, where the prototype toasts "Link to {version} copied. Go forth and spread the news." and bursts ten; a clipboard that refuses shows the link selected and ringed on a line of its own under the card's heading, with the Shared View's sticky error toast. The version's wave plays at most once in 900ms, as in the prototype. Below 1024px the rail is not sticky and sits above the cards as a list of the same links, at every width down to 390px; below 640px a release's version is 48px, not 64px. Below 768px Winniebert, the button "Boop Winniebert", stands centred under the hero's text at 230px, so the boop stays reachable on a phone. This is a component change, not a token block.
+
+**Why.** Spec #456 and ticket #466: the copy link has the Shared View's "Copied!" and clipboard-failure behaviour, and the rail is not sticky at the 390px floor and sits above the list as a plain list of links, an own build with no frame. A link is what a list of places on a page is, and it keeps the address that a copied link opens. At 390px every action stays reachable, Boop Winniebert included, and a 64px version beside the copy link would scroll the page sideways.
+
+**What the handoff needs to take it in.** CL-a and `ChangelogPage.dc.html` with links in the rail, the copy link's behaviour and look as above and no copy toast, and a Changelog at 390px with the rail above the cards, Winniebert under the hero's text and the 48px version. Then this entry goes.
+
+## 2026-12-04 · #464 · The Landing at 390px: an own build with no frame
+
+**What changed.** The handoff draws the Landing at 1440px only (frames 19a to 19c, 19e); below 640px the code lays it out on its own, with Tailwind's `max-sm:` and `max-lg:` variants and no new token. At 390px the Showcase layout keeps 12px at the sides (`app/layouts/showcase.vue`) and the sections drop their own side padding. The nav keeps the wordmark, the theme popover and Sign in on one line: the wordmark is drawn at 70% (28px) and Sign in reads "Sign in", its name staying "Sign in with Discord" (`compact` on `SignInButton`). Below 1024px the hero stacks the art column under the text; at 390px the 136px wordmark is drawn at 60% (about 82px), the headline at 32px and the pitch at 18px, and the art column, Winniebert with his five chips, is scaled down as one picture to 60% (Winniebert about 192px). The section headings are 40px and their lead lines 18px. How it works and Made for going live stack their two cards below 1024px; on a phone the cards have 20px of padding, their legends one column, and How it works' Challenge picture wraps into two lines: the Face, the game and the Challenge Timer, then the Counter and the Won toggle. The Shared View still in Made for going live puts its Total Timer under the name and drops the rows' Counter chips. The video frame's bezel is 10px and the well's radius 26px, and its Play and Pause control sits 12px from the well's corner. In the example run the Total Timers of the Workspace card and the Shared View are 46px high digits in a 76px well, not 66px in 100px. The final call's line of Faces is drawn at 42%. This is a component change, not a token block.
+
+**Why.** Spec #456: the Landing works at 390px with no sideways scroll and every action reachable; it is an own build with no frame, logged here. The wordmark, Winniebert, the chips and the line of Faces are pictures, so they scale as one; the controls keep their sizes, so they stay as easy to tap. The sample's Total Timer runs for hours, and eight digits at 66px are wider than a phone.
+
+**What the handoff needs to take it in.** Phone frames of the Landing at 390px, the nav, the hero, both card sections, the video frame, the example run and the final call, which the code then follows. Then this entry goes.
+
+## 2026-12-04 · #471 · The Shared View's Preview Card has no timer, chip, Owner or running pip
+
+**What changed.** The Shared View's Preview Card (`app/components/OgImage/shared-card.takumi.vue`, rendered on request) differs from frame 19d (`19d-og-winnie-*.jpg`) and `OGCard.dc.html`'s `winnie` variant in these places. The Total Timer well is left out, so the pips, the bar and the count take the card's full width. The state chip ("Live now · watch along", "Paused · watch along", "Complete") is left out and its slot beside the wordmark stays empty. The Owner line with its initial avatar is left out. The pip of the running Challenge (the pink pip with the timer icon) is drawn as an open pip: a pip is won or open. The count reads "N / M won" without the template's "· N%". A Winnie with no Challenges shows "No Challenges yet" where the pips, the bar and the count go. The card's grain texture is not drawn. Only the light card exists. The name's two lines take the display font and, for characters it lacks, Noto Sans JP and Twemoji's colour emoji. The card is derived in code from the template with the tokens' values written out, since the renderer (Takumi) reads no custom property and no stylesheet. This is a component change, not a token block.
+
+**Why.** #189: a card is a snapshot cached by unfurlers for up to days, so nothing on it claims the present (the timer, the live chip, the running pip), and no public surface names an Owner (#184). Ticket #471 names the count as "N / M won" and the empty state's line. The grain is a texture the renderer does not take from the stylesheet. The fallback fonts are spec #456's: a name's emoji and CJK characters are never empty boxes.
+
+**What the handoff needs to take it in.** Frame 19d's Winnie card without the Total Timer, the state chip, the Owner line and the running pip, with "N / M won", a "No Challenges yet" state, and fallback fonts named for a name's characters the display font lacks. Then this entry goes.
+
+## 2026-12-04 · #467 · The Changelog's failure state: no staged failure, a shorter line, no chip and no GitHub link
+
+**What changed.** The Changelog's failure state (`app/components/changelog/changelog-failure.vue`, shown by `app/pages/changelog.vue`) differs from frame CL-b and `ChangelogPage.dc.html` in these places. Try again really loads again and does not fail once on purpose; each Try again that fails shows the line "Still nothing…" and shakes the card, where the prototype reads "Still nothing. Try once more, the second try is the lucky one.". The `CHANGELOG.md · 404 Not Found` chip and "Read the release notes on GitHub instead" are gone. Back to winnies carries `arrow_back`, as the app's 404 button does, not `home`, which the app does not ship. Try again's busy label is "Looking again…" with the kit's spinner. The card has no grain, fingerprint or gloss sweep. Below `sm` the "4 · Winniebert · 4" row is zoomed to 60 % and the heading is 40px, so the card holds a 390 px phone with no sideways scroll; an own build. This is a component change, not a token block.
+
+**Why.** #190 and spec #456: no staged fail-once, so a promise that the next try works would be false; the release notes no longer live in one file or on GitHub. The icon set is the handoff's cuts the app ships (`app/utils/material-icons.ts`). The 390 px floor allows no sideways scroll, and at the handoff's 190px numerals the row is wider than the phone.
+
+**What the handoff needs to take it in.** Frame CL-b without the chip and the GitHub link, with "Still nothing…" as its line, the button's icon and busy label as above, and its 390 px form. Then this entry goes.
+
+## 2026-12-04 · #472 · The hero clip shows the app's example run, loops softly and has a JPEG poster
+
+**What changed.** The clip in the Landing's video frame (`public/hero/hero.mp4`, `hero.webm`, `hero-poster.jpg`, made by `pnpm clip`) differs from frame 19c's `videoSpec` in these places. It shows the app, not a stream: the Landing's example run played by hand, as four shots of about five seconds each: the Workspace card (a Challenge is started and its Counter ticks), the Shared View at its Share Link, the Overlay over the handoff's busy gameplay stand-in with a WON! stamp, and the Workspace card again as the last Challenges are Won and the Winnie is Complete. There is no real gameplay, and Winniebert reacts where he lives, in the Workspace card, never over the gameplay (#193). "Share" is the Shared View: the Share menu is the signed-in Workspace's and the Landing's example has none (#191). Between two shots the picture dips to the page's colour, and at the end it dips out and back in to its first frame, a soft loop where 19c asks for a seamless one. The two videos are together under 6 MB, where 19c allows 6 MB each. The poster is the clip's first frame as a JPEG only, with no AVIF beside it: a `<video>` takes one poster. The clip is drawn in the light theme and serves the dark Landing too. This is an asset and a script, not a token block.
+
+**Why.** #193: the clip is about the app, nobody records gameplay, the stand-in is the only gameplay, Winniebert stays where he lives, and the loop closes by fading through the background. Spec #456: the clip is captured by a committed script from the built Landing, so it can be made again when the look changes, and its two files are together under 6 MB. The built Landing has no signed-in Workspace and no database, so the Share menu cannot be in a capture of it.
+
+**What the handoff needs to take it in.** Frame 19c's `videoSpec` with the app's story in place of "real gameplay with Winniebert reacting", a soft loop, 6 MB for both files together and a single poster. Then this entry goes.

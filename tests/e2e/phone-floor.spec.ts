@@ -1,0 +1,1003 @@
+import type { Locator, Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { BROKEN_RENDER_PATH } from "../support/test-pages";
+import { test as base, expect, visit } from "./fixtures";
+import { expectAnswered } from "./support/rows";
+
+// The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
+// action stays reachable, and no control works on hover alone. The phone is a touch device that cannot hover, and each
+// action is tapped, never clicked: a tap moves no mouse over anything first. No phone layout beyond that is asked for.
+// The run's screens (spec #406, #430) hold the same floor: an empty Winnie, one mid-way, the edit card, a full Winnie, a
+// Complete one, long content and the Delete Challenge modal; every row's grip shows without a hover. The Shared View
+// (spec #432, #446) holds it in each of its states; the Overlay has no floor.
+
+const WIDTH = 390;
+const PHONE = {
+  viewport: { width: WIDTH, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
+
+const NAME = "Kitty vs. the world";
+const OTHER = "Cozy Sunday";
+// Long content (#427, frame 12): a game and a Win Condition of the full 80 characters, a name of 30.
+const LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
+const LONG_SPEC = "Every boss on Nightmare without upgrades, healing items, summons or a lone death";
+const LONG_NAME = "The Neverending Soulslike Saga";
+
+const test = base.extend<{ phone: Page; visitor: Page }>({
+  // The Owner on a phone: their session in a touch context of its own.
+  phone: async ({ browser, owner }, use) => {
+    const context = await browser.newContext(PHONE);
+    await context.addCookies(owner.cookies);
+    await use(await context.newPage());
+    await context.close();
+  },
+  // A visitor on a phone, signed out.
+  visitor: async ({ browser }, use) => {
+    const context = await browser.newContext(PHONE);
+    await use(await context.newPage());
+    await context.close();
+  },
+});
+
+/**
+ * Checks that the page cannot be scrolled sideways: the document is no wider than the phone.
+ * @param page the page
+ */
+async function expectNoSidewaysScroll(page: Page) {
+  const { client, scroll, body } = await page.evaluate(() => ({
+    client: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+  }));
+  expect(client).toBe(WIDTH);
+  expect(scroll, "the document scrolls sideways").toBeLessThanOrEqual(client);
+  expect(body, "the body scrolls sideways").toBeLessThanOrEqual(client);
+}
+
+/**
+ * Checks that something drawn above the page (a menu, a popover, a dialog) lies inside the phone's width: a fixed or
+ * top-layer box adds no scroll, so a cut one would go unseen by the scroll check.
+ * @param box the box
+ */
+async function expectInsideWidth(box: Locator) {
+  await expect(box).toBeVisible();
+  const rect = (await box.boundingBox())!;
+  expect(rect.x, "starts left of the screen").toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width, "ends right of the screen").toBeLessThanOrEqual(WIDTH);
+}
+
+/**
+ * Checks that a control can be reached on the phone without hovering: on screen once scrolled to, drawn (no ancestor
+ * hides it with opacity or visibility until a hover), inside the width, and pressable.
+ * @param control the control
+ */
+async function expectReachable(control: Locator) {
+  await control.scrollIntoViewIfNeeded();
+  await expect(control).toBeVisible();
+  // A scroll lands on whole pixels and a box may not, so a sliver of a pixel of a scrolled-to control can stay above
+  // the screen. The sideways cut is checked exactly by `expectInsideWidth`.
+  await expect(control).toBeInViewport({ ratio: 0.98 });
+  await expectInsideWidth(control);
+  const hidden = await control.evaluate((element) => {
+    // `pointer-events` is inherited, and a child may take it back (the Shared View's banner floats in a wrapper that
+    // lets taps through): the control's own value is the one that counts.
+    if (getComputedStyle(element).pointerEvents === "none")
+      return `${element.tagName.toLowerCase()}.${element.className}`;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (Number(style.opacity) === 0 || style.visibility === "hidden")
+        return `${node.tagName.toLowerCase()}.${node.className}`;
+    }
+    return null;
+  });
+  expect(hidden, "hidden until hovered").toBeNull();
+  await expect(control).toBeEnabled();
+}
+
+/**
+ * Reaches a control and taps it.
+ * @param control the control
+ */
+async function tap(control: Locator) {
+  await expectReachable(control);
+  await control.tap();
+}
+
+/**
+ * Checks that the page never scrolls sideways while what `act` starts moves: a press's jelly scales a control for a
+ * moment, and a check after it would race it. The page's animations stand still from here on (Chromium's DevTools
+ * protocol), and each one started is walked through its timeline in tenths, checked at each.
+ * @param page the page
+ * @param act what starts the moves, e.g. a tap
+ */
+async function expectNoSidewaysScrollWhileMoving(page: Page, act: () => Promise<void>) {
+  const cdp = await page.context().newCDPSession(page);
+  const started = new Map<string, number>();
+  cdp.on("Animation.animationStarted", ({ animation }) => started.set(animation.id, (animation.source?.delay ?? 0) + (animation.source?.duration ?? 0)));
+  // One the page cancels, as a part replaces another's, moves nothing any more.
+  cdp.on("Animation.animationCanceled", ({ id }) => started.delete(id));
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+  try {
+    await act();
+    expect(started.size, "the moves started").toBeGreaterThan(0);
+    for (let tenth = 0; tenth <= 10; tenth++) {
+      for (const [id, length] of started) {
+        await cdp.send("Animation.seekAnimations", {
+          animations: [id],
+          currentTime: length * tenth / 10,
+        })
+          // Gone between the event and the seek: it was removed with its element.
+          .catch(() => started.delete(id));
+      }
+      await expectNoSidewaysScroll(page);
+    }
+  }
+  finally {
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await cdp.detach();
+  }
+}
+
+const navOf = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+/**
+ * Checks that every control of a Challenge row is reached without hover, its grip included, and that its menu opens
+ * inside the phone's width with every item reached. The menu is closed again afterwards.
+ * @param page the Owner's phone
+ * @param game the row's game
+ * @param row what the row holds
+ * @param row.counter whether it has a Counter
+ * @param row.won whether it is Won: its play toggle then reads "Won" and is disabled, though still in view
+ */
+async function expectRowReachable(page: Page, game: string, { counter = false, won = false } = {}) {
+  await expectReachable(page.getByRole("button", { name: `Drag to reorder, ${game}` }));
+  if (won) {
+    const played = page.getByRole("button", { name: `Won, ${game}`, exact: true });
+    await played.scrollIntoViewIfNeeded();
+    await expectInsideWidth(played);
+    await expect(played).toBeDisabled();
+    await expectReachable(page.getByRole("switch", { name: `Won · undo, ${game}` }));
+  }
+  else {
+    const subject = game.replace(/[()+.]/g, String.raw`\$&`);
+    await expectReachable(page.getByRole("button", {
+      name: new RegExp(`^(Start|Pause), ${subject}$`),
+    }));
+    await expectReachable(page.getByRole("switch", { name: `Mark Won, ${game}` }));
+  }
+  if (counter) {
+    await expectReachable(page.getByRole("button", { name: `Decrease ${game}` }));
+    await expectReachable(page.getByRole("textbox", { name: `${game} count` }));
+    await expectReachable(page.getByRole("button", { name: `Increase ${game}` }));
+  }
+  await tap(page.getByRole("button", { name: `More options for ${game}` }));
+  const menu = page.getByRole("menu", { name: `More options for ${game}` });
+  await expectInsideWidth(menu);
+  await expectNoSidewaysScroll(page);
+  const items = await menu.getByRole("menuitem").all();
+  expect(items.length).toBeGreaterThan(0);
+  for (const item of items)
+    await expectReachable(item);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+}
+
+/**
+ * Checks the add row: its fields, its Counter switch and its button are reached without hover.
+ * @param page the Owner's phone
+ */
+async function expectAddRowReachable(page: Page) {
+  const row = page.getByRole("form", { name: "Add Challenge" });
+  await expectInsideWidth(row);
+  await expectReachable(row.getByRole("textbox", { name: "Game" }));
+  await expectReachable(row.getByRole("textbox", { name: "Win Condition" }));
+  await expectReachable(row.getByRole("switch", { name: "Counter" }));
+  return row;
+}
+
+/**
+ * Seeds a Winnie mid-way: Running, one Challenge running, one Won, one Pinned and one with a Counter.
+ * @param page the Owner's phone
+ * @param name the Winnie's name
+ * @returns the seeded Winnie
+ */
+async function seedMidwayWinnie(page: Page, name: string) {
+  const winnie = await seedWinnie(page.request, {
+    name,
+    challenges: [
+      { game: "Celeste", spec: "Farewell", target: 8 },
+      { game: "Hades", spec: "Heat 32" },
+      { game: "Hollow Knight", spec: "Steel Soul" },
+      { game: "Cuphead", spec: "Expert" },
+    ],
+  });
+  const [celeste, hades, hollow, cuphead] = winnie.challengeIds;
+  await ownerRequest(page.request, "PATCH", `/api/challenges/${celeste}/counter`, { op: "set", count: 3 });
+  await ownerRequest(page.request, "PATCH", `/api/challenges/${hades}`, { pinned: true });
+  await ownerRequest(page.request, "PATCH", `/api/challenges/${hollow}`, { status: "won" });
+  await ownerRequest(page.request, "POST", `/api/challenges/${cuphead}/timer`, { action: "start" });
+  return winnie;
+}
+
+test("an empty Winnie: the summary and the add row, without hover", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: NAME });
+  await visit(phone, "/");
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+
+  // Start Winnie waits for a first Challenge: it is in view and disabled.
+  const start = phone.getByRole("button", { name: "Start Winnie" });
+  await start.scrollIntoViewIfNeeded();
+  await expectInsideWidth(start);
+  await expect(start).toBeDisabled();
+  await tap(phone.getByRole("button", { name: "More Winnie options" }));
+  const menu = phone.getByRole("menu", { name: "More Winnie options" });
+  await expectInsideWidth(menu);
+  for (const item of await menu.getByRole("menuitem").all())
+    await expectReachable(item);
+  await phone.keyboard.press("Escape");
+
+  const row = await expectAddRowReachable(phone);
+  await tap(row.getByRole("switch", { name: "Counter" }));
+  const target = row.getByRole("spinbutton", { name: "Target" });
+  await tap(target);
+  await target.fill("8");
+  await expectNoSidewaysScroll(phone);
+  const game = row.getByRole("textbox", { name: "Game" });
+  await tap(game);
+  await game.fill("Celeste");
+  await tap(row.getByRole("button", { name: "Add Challenge" }));
+  await expect(phone.locator("li [data-name]")).toHaveText(["Celeste"]);
+  await expectNoSidewaysScroll(phone);
+  await expectRowReachable(phone, "Celeste", { counter: true });
+});
+
+test("a Winnie mid-way: every row's controls and menu, the grip always shown, without hover", async ({ phone }) => {
+  await seedMidwayWinnie(phone, NAME);
+  await visit(phone, "/");
+  await expect(phone.locator("li [data-name]")).toHaveCount(4);
+  await expectNoSidewaysScroll(phone);
+
+  await expectReachable(phone.getByRole("button", { name: "Pause Winnie" }));
+  await expectReachable(phone.getByRole("button", { name: "More Winnie options" }));
+  await expectRowReachable(phone, "Celeste", { counter: true });
+  await expectRowReachable(phone, "Hades");
+  await expectRowReachable(phone, "Hollow Knight", { won: true });
+  await expectRowReachable(phone, "Cuphead");
+  await expectAddRowReachable(phone);
+
+  // Each control works by a tap.
+  await tap(phone.getByRole("button", { name: "Increase Celeste" }));
+  await expect(phone.getByRole("textbox", { name: "Celeste count" })).toHaveValue("4");
+  await tap(phone.getByRole("button", { name: "Start, Hades" }));
+  await expectAnswered(phone.getByRole("button", { name: "Pause, Hades" }));
+  await tap(phone.getByRole("switch", { name: "Mark Won, Cuphead" }));
+  await expect(phone.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("a row picked up with the keyboard: its chip stays inside the phone", async ({ phone }) => {
+  await seedMidwayWinnie(phone, NAME);
+  await visit(phone, "/");
+  const grip = phone.getByRole("button", { name: "Drag to reorder, Celeste" });
+  await grip.focus();
+  await grip.press("Space");
+  await expect(grip).toHaveAttribute("aria-pressed", "true");
+  await expectInsideWidth(phone.locator("[data-pick-chip]"));
+  await expectNoSidewaysScroll(phone);
+  await grip.press("Escape");
+  await expect(grip).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the edit card: it fits, and its fields and actions are reached", async ({ phone }) => {
+  await seedMidwayWinnie(phone, NAME);
+  await visit(phone, "/");
+
+  await tap(phone.locator("li [data-name]", { hasText: "Celeste" }));
+  const card = phone.getByRole("group", { name: "Edit Challenge" });
+  await expectInsideWidth(card);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(card.getByRole("textbox", { name: "Game" }));
+  await expectReachable(card.getByRole("textbox", { name: "Win Condition (optional)" }));
+  await expectReachable(card.getByRole("spinbutton", { name: "Target (optional)" }));
+  await expectReachable(card.getByRole("button", { name: "Cancel" }));
+  const game = card.getByRole("textbox", { name: "Game" });
+  await game.fill("Celeste B-Sides");
+  await tap(card.getByRole("button", { name: "Save" }));
+  await expect(card).toHaveCount(0);
+  await expect(phone.locator("li [data-name]", { hasText: "Celeste B-Sides" })).toBeVisible();
+
+  // The menu's Edit opens it too.
+  await tap(phone.getByRole("button", { name: "More options for Hades" }));
+  await tap(phone.getByRole("menuitem", { name: "Edit" }));
+  await expectInsideWidth(card);
+  await tap(card.getByRole("button", { name: "Cancel" }));
+  await expect(card).toHaveCount(0);
+  await expectNoSidewaysScroll(phone);
+});
+
+test("a full Winnie: the locked add row and its link, and the last row, without hover", async ({ phone }) => {
+  const challenges = Array.from({ length: 50 }, (_, i) => ({ game: `Game ${i + 1}` }));
+  await seedWinnie(phone.request, { name: NAME, challenges });
+  await visit(phone, "/");
+  await expect(phone.locator("li [data-name]")).toHaveCount(50);
+  await expectNoSidewaysScroll(phone);
+
+  const row = phone.getByRole("form", { name: "Add Challenge" });
+  await row.scrollIntoViewIfNeeded();
+  await expectInsideWidth(row);
+  await expectRowReachable(phone, "Game 50");
+  await tap(row.getByRole("button", { name: "start a new Winnie" }));
+  const dialog = phone.getByRole("dialog", { name: "Create Winnie" });
+  await expectInsideWidth(dialog);
+  await expectNoSidewaysScroll(phone);
+});
+
+test("a Complete Winnie: the Complete area and the Won rows, without hover", async ({ phone }) => {
+  const winnie = await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+      { game: "Boss Rush", target: 3 },
+    ],
+  });
+  await ownerRequest(phone.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  // A Total Timer stopped within its first second keeps no time and reads as Not started: let it count one.
+  await phone.waitForTimeout(1500);
+  for (const id of winnie.challengeIds)
+    await ownerRequest(phone.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
+  await visit(phone, "/");
+
+  const area = phone.getByRole("region", { name: "Winnie Complete" });
+  await expect(area).toBeVisible();
+  await expectInsideWidth(area);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(area.getByRole("button", { name: "Share the win" }));
+  await expectReachable(area.getByRole("button", { name: "Run it again" }));
+  await expectReachable(phone.getByRole("button", { name: "More Winnie options" }));
+  await expectRowReachable(phone, "Speedrun", { won: true });
+  await expectRowReachable(phone, "Boss Rush", { counter: true, won: true });
+});
+
+test("long content: the cut lines keep the row inside the phone, and a tap on the game shows it whole", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: LONG_NAME,
+    challenges: [
+      { game: LONG_GAME, spec: LONG_SPEC, target: 9999 },
+      { game: "Celeste" },
+    ],
+  });
+  await visit(phone, "/");
+  await expect(phone.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+  await expectRowReachable(phone, LONG_GAME, { counter: true });
+  await expectRowReachable(phone, "Celeste");
+
+  // Touch brings up no tooltip; the edit card holds the whole text.
+  await tap(phone.locator("li [data-name]", { hasText: LONG_GAME }));
+  const card = phone.getByRole("group", { name: "Edit Challenge" });
+  await expectInsideWidth(card);
+  await expectNoSidewaysScroll(phone);
+  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue(LONG_GAME);
+  await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
+});
+
+test("Delete Challenge: the modal fits and its actions are reached", async ({ phone }) => {
+  await seedMidwayWinnie(phone, NAME);
+  await visit(phone, "/");
+
+  await tap(phone.getByRole("button", { name: "More options for Celeste" }));
+  await tap(phone.getByRole("menuitem", { name: "Delete" }));
+  const dialog = phone.getByRole("dialog", { name: "Delete Celeste?" });
+  await expectInsideWidth(dialog);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
+  await tap(dialog.getByRole("button", { name: "Delete Challenge" }));
+  await expect(dialog).toBeHidden();
+  await expect(phone.locator("li [data-name]")).toHaveCount(3);
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the nav of an Owner with Winnies: every control and every menu, without hover", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: OTHER });
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+    ],
+  });
+  await visit(phone, "/");
+  const nav = navOf(phone);
+  await expectNoSidewaysScroll(phone);
+
+  await expectReachable(nav.getByRole("link", { name: "winnies, go to your Workspace" }));
+  await expectReachable(nav.getByRole("link", { name: "Report an issue" }));
+
+  // The Winnie picker: both Winnies and its Create Winnie.
+  const picker = nav.getByRole("button", { name: /^Switch Winnie, / });
+  await tap(picker);
+  const pickerMenu = phone.getByRole("menu", { name: /^Switch Winnie, / });
+  await expectInsideWidth(pickerMenu);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(pickerMenu.getByRole("menuitem", {
+    name: new RegExp(NAME),
+  }));
+  await expectReachable(pickerMenu.getByRole("menuitem", { name: "Create Winnie" }));
+  const shown = (await picker.getAttribute("aria-label")) === `Switch Winnie, ${NAME}`
+    ? NAME
+    : OTHER;
+  const other = shown === NAME
+    ? OTHER
+    : NAME;
+  await tap(pickerMenu.getByRole("menuitem", {
+    name: new RegExp(other),
+  }));
+  await expect(nav.getByRole("button", { name: `Switch Winnie, ${other}` })).toBeVisible();
+
+  // Share: both addresses, their Copy and their Open in a new tab.
+  await tap(nav.getByRole("button", { name: "Share", exact: true }));
+  const share = phone.getByRole("dialog", { name: "Share this Winnie" });
+  await expectInsideWidth(share);
+  await expectNoSidewaysScroll(phone);
+  for (const copy of await share.getByRole("button", { name: "Copy" }).all())
+    await expectReachable(copy);
+  for (const open of await share.getByRole("link", { name: "Open in a new tab" }).all())
+    await expectReachable(open);
+  await phone.keyboard.press("Escape");
+  await expect(share).toBeHidden();
+
+  // The theme popover: the three themes and Reduce motion.
+  await tap(nav.getByRole("button", { name: /^Theme: / }));
+  const theme = phone.getByRole("group", { name: "Theme" });
+  await expectInsideWidth(theme);
+  await expectNoSidewaysScroll(phone);
+  for (const label of ["Light", "Dark", "Match system"])
+    await expectReachable(theme.getByRole("radio", { name: label }));
+  await expectReachable(theme.getByRole("switch", { name: "Reduce motion" }));
+  await tap(theme.getByRole("radio", { name: "Dark" }));
+  await expect(nav.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await phone.keyboard.press("Escape");
+  await expect(theme).toBeHidden();
+
+  // The account menu: Sign out.
+  await tap(nav.getByRole("button", { name: "Account, Test Owner" }));
+  const account = phone.getByRole("menu", { name: "Account, Test Owner" });
+  await expectInsideWidth(account);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(account.getByRole("menuitem", { name: "Sign out" }));
+  await phone.keyboard.press("Escape");
+  await expect(account).toBeHidden();
+});
+
+test("Create Winnie from the nav: the modal fits and its actions are reached", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: OTHER });
+  await visit(phone, "/");
+
+  await tap(navOf(phone).getByRole("button", { name: "Create Winnie" }));
+  const dialog = phone.getByRole("dialog", { name: "Create Winnie" });
+  await expectInsideWidth(dialog);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
+
+  const field = dialog.getByRole("textbox", { name: "Winnie name" });
+  await tap(field);
+  await field.fill(NAME);
+  await tap(dialog.getByRole("button", { name: "Create Winnie" }));
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("Delete Winnie: the modal fits and its actions are reached", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+    ],
+  });
+  await visit(phone, "/");
+
+  await tap(phone.getByRole("button", { name: "More Winnie options" }).first());
+  await tap(phone.getByRole("menuitem", { name: "Delete Winnie" }));
+  const dialog = phone.getByRole("dialog", { name: `Delete ${NAME}?` });
+  await expectInsideWidth(dialog);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
+  await tap(dialog.getByRole("button", { name: "Delete Winnie" }));
+  await expect(dialog).toBeHidden();
+});
+
+test("the welcome and its no-winnies nav: every action, without hover", async ({ phone }) => {
+  await visit(phone, "/");
+  const welcome = phone.getByRole("region", { name: "Welcome, Test Owner!" });
+  await expect(welcome).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+
+  const nav = navOf(phone);
+  await expectReachable(nav.getByRole("link", { name: "Report an issue" }));
+  await expectReachable(nav.getByRole("button", { name: /^Theme: / }));
+  await expectReachable(nav.getByRole("button", { name: "Account, Test Owner" }));
+
+  const field = welcome.getByRole("textbox", { name: "Winnie name" });
+  await tap(field);
+  await field.fill(NAME);
+  await tap(welcome.getByRole("button", { name: "Create Winnie" }));
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the offline banner fits under the nav", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+    ],
+  });
+  await visit(phone, "/");
+
+  await phone.context().setOffline(true);
+  const banner = phone.locator("[data-offline-banner]");
+  await expect(banner).toBeVisible();
+  await expectInsideWidth(banner);
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
+  await visitor.goto("/no-such-page/kitty-vs-the-world-soulsborne-edition");
+  await expect(visitor.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(visitor.getByRole("link", { name: "winnies home" }));
+  await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
+
+  await phone.goto("/no-such-page");
+  await expect(phone.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(phone.getByRole("link", { name: "Go to your Workspace", exact: true }));
+});
+
+test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
+  // A page only the server under test has, whose render always fails (tests/support/test-pages.ts).
+  const visited = await visitor.goto(BROKEN_RENDER_PATH);
+  expect(visited?.status()).toBe(500);
+  await expect(visitor.getByRole("heading", { level: 1, name: "Something broke on our side." })).toBeVisible();
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(visitor.getByRole("button", { name: "Try again" }));
+  await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+
+  const response = await phone.goto(BROKEN_RENDER_PATH);
+  expect(response?.status()).toBe(500);
+  await expect(phone.getByRole("heading", { level: 1, name: "Something broke on our side." })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(phone.getByRole("button", { name: "Try again" }));
+  await expectReachable(phone.getByRole("main").getByRole("link", { name: "Report an issue" }));
+  await expectReachable(navOf(phone).getByRole("button", { name: "Account, Test Owner" }));
+});
+
+// The Landing's floor (#464, spec #456): a visitor on the phone. From the top of the page to its bottom nothing scrolls
+// sideways; the nav keeps the wordmark, the theme popover and Sign in with Discord; every Sign in, Boop Winniebert, How
+// it works' Counter and Won toggle, the example run's toggles, Autoplay and Replay demo are reached and work by a tap.
+// The video frame's one control is reached and plays and pauses the clip by a tap (#472).
+
+/**
+ * Scrolls the Landing from its top to its bottom, a screen at a time, checking at each stop that nothing scrolls
+ * sideways: a section that measures itself after it mounts (the example run's stage) is checked once it has.
+ * @param page the visitor's phone
+ */
+async function expectNoSidewaysScrollTopToBottom(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < height; y += 800) {
+    await page.evaluate(to => window.scrollTo(0, to), y);
+    await expectNoSidewaysScroll(page);
+  }
+}
+
+test.describe("the Landing", () => {
+  test("no sideways scroll from top to bottom, and every section inside the phone", async ({ visitor }) => {
+    await visit(visitor, "/");
+    await expect(visitor.getByRole("main").getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+    await expectNoSidewaysScrollTopToBottom(visitor);
+
+    const main = visitor.getByRole("main");
+    for (const section of [
+      main.getByRole("region", { name: "winnies", exact: true }),
+      main.getByRole("region", { name: "Winnies in action, video" }),
+      main.getByRole("region", { name: "Two words. That’s the whole manual." }),
+      main.getByRole("region", { name: "Kitty vs. the world, live-ish" }),
+      main.getByRole("region", { name: "Made for going live" }),
+      main.getByRole("region", { name: "Your first Winnie is 30 seconds away" }),
+      visitor.getByRole("contentinfo"),
+    ]) {
+      await section.scrollIntoViewIfNeeded();
+      await expectInsideWidth(section);
+    }
+    // The example's three parts stack, each inside the phone; the Overlay over the stand-in is one picture.
+    for (const part of ["workspace", "overlay", "shared"]) {
+      const box = visitor.locator(`[data-example-part="${part}"]`);
+      await box.scrollIntoViewIfNeeded();
+      await expectInsideWidth(box);
+    }
+  });
+
+  test("the nav keeps the wordmark, the theme popover and Sign in, each by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const banner = visitor.getByRole("banner");
+    await expectReachable(banner.getByRole("link", { name: "winnies home" }));
+    await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
+
+    await tap(banner.getByRole("button", { name: /^Theme: / }));
+    const theme = visitor.getByRole("group", { name: "Theme" });
+    await expectInsideWidth(theme);
+    await expectNoSidewaysScroll(visitor);
+    for (const label of ["Light", "Dark", "Match system"])
+      await expectReachable(theme.getByRole("radio", { name: label }));
+    const motion = theme.getByRole("switch", { name: "Reduce motion" });
+    await tap(motion);
+    await expect(motion).toBeChecked();
+    await tap(theme.getByRole("radio", { name: "Dark" }));
+    await expect(banner.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+    await visitor.keyboard.press("Escape");
+    await expect(theme).toBeHidden();
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the hero, How it works and the final call: every action by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const main = visitor.getByRole("main");
+    const hero = main.getByRole("region", { name: "winnies", exact: true });
+    await expectReachable(hero.getByRole("button", { name: "Sign in with Discord" }));
+    const boop = hero.getByRole("button", { name: "Boop Winniebert" });
+    await tap(boop);
+    await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
+
+    const challenge = main.getByRole("article", { name: "A Challenge" });
+    await expectReachable(challenge.getByRole("button", { name: "Decrease All stars" }));
+    await expectReachable(challenge.getByRole("textbox", { name: "All stars count" }));
+    await tap(challenge.getByRole("button", { name: "Increase All stars" }));
+    await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
+    await tap(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }));
+    await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+
+    const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+    await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
+    const footer = visitor.getByRole("contentinfo");
+    for (const name of [
+      "Imprint",
+      "Privacy Policy",
+      "Changelog",
+      "GitHub",
+    ])
+      await expectReachable(footer.getByRole("link", { name }));
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the video frame: its control is inside the well, and plays and pauses the clip by a tap", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const frame = visitor.getByRole("main").getByRole("region", { name: "Winnies in action, video" });
+    const video = frame.locator("video");
+    const control = frame.getByRole("button", { name: /^(?:Pause|Play) video$/ });
+    await expectReachable(control);
+    await expectInsideWidth(video);
+
+    // The control lies inside the well it is drawn over.
+    const well = (await frame.locator("[data-video-well]").boundingBox())!;
+    const disc = (await control.boundingBox())!;
+    expect(disc.x).toBeGreaterThanOrEqual(well.x);
+    expect(disc.y + disc.height).toBeLessThanOrEqual(well.y + well.height);
+
+    // The clip plays inline by itself; a tap pauses it and the next one plays it.
+    await expect(video).toHaveJSProperty("paused", false);
+    await tap(frame.getByRole("button", { name: "Pause video" }));
+    await expect(video).toHaveJSProperty("paused", true);
+    await tap(frame.getByRole("button", { name: "Play video" }));
+    await expect(video).toHaveJSProperty("paused", false);
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  test("the example run: its toggles, Autoplay and Replay demo by a tap", async ({ visitor }) => {
+    // Some thirty controls in the card, each scrolled to and checked.
+    test.setTimeout(90_000);
+    await visit(visitor, "/");
+    const example = visitor.getByRole("main").getByRole("region", { name: "Kitty vs. the world, live-ish" });
+    const autoplay = example.getByRole("switch", { name: "Autoplay" });
+    await expectReachable(autoplay);
+    await expectReachable(example.getByRole("button", { name: "Replay demo" }));
+
+    // A toggle takes the wheel: Autoplay goes off.
+    const card = visitor.locator("[data-example-part=\"workspace\"]");
+    await expect(autoplay).toBeChecked();
+    await tap(card.getByRole("button", { name: /^(Start|Pause) Winnie$/ }));
+    await expect(autoplay).not.toBeChecked();
+    await expectNoSidewaysScroll(visitor);
+
+    // With the script stopped, every control of the Workspace card is reached without a hover, and a row's toggle
+    // works by a tap.
+    const controls = await card.locator("button:enabled, input:enabled").all();
+    expect(controls.length).toBeGreaterThan(10);
+    for (const control of controls)
+      await expectReachable(control);
+    const markWon = card.getByRole("switch", { name: /^Mark Won, / }).first();
+    const game = (await markWon.getAttribute("aria-label"))!.replace("Mark Won, ", "");
+    await tap(markWon);
+    await expect(card.getByRole("switch", { name: `Won · undo, ${game}` })).toBeChecked();
+    // Autoplay by a tap, and Replay demo turns it on again.
+    await tap(autoplay);
+    await expect(autoplay).toBeChecked();
+    await tap(autoplay);
+    await expect(autoplay).not.toBeChecked();
+    await tap(example.getByRole("button", { name: "Replay demo" }));
+    await expect(autoplay).toBeChecked();
+    await expectNoSidewaysScroll(visitor);
+  });
+
+  // The tap's answer is the redirecting state in the hero and in the nav, whose longer words still keep the page from
+  // scrolling sideways. The trip to Discord itself is the landing spec's.
+  test("Sign in with Discord by a tap shows the redirecting state", async ({ visitor }) => {
+    // The trip to Discord is answered, so the page stays where it is.
+    await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
+    await visit(visitor, "/");
+    const hero = visitor.getByRole("main").getByRole("region", { name: "winnies", exact: true });
+    // The redirecting state's longer label brings the hero's button close to the phone's edge, and the press's jelly
+    // scales it past it: checked through the whole jelly.
+    await expectNoSidewaysScrollWhileMoving(visitor, async () => {
+      await tap(hero.getByRole("button", { name: "Sign in with Discord" }));
+      await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+      await expect(visitor.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    });
+    await expectNoSidewaysScroll(visitor);
+  });
+});
+
+// The Shared View's floor (#446, spec #432): a signed-out Viewer on the phone. Each state of the page never scrolls
+// sideways, Copy link, the theme popover with its switch, Retry now and Make your own Winnie are reached and work by a
+// tap, and nothing on the page needs a hover: no control hides until hovered and no text waits in a tooltip.
+
+/**
+ * Checks that no information on the Shared View waits for a hover: no tooltip and no `title` text anywhere on the page.
+ * @param page the Viewer's phone
+ */
+async function expectNothingOnHover(page: Page) {
+  await expect(page.locator("[title]:not(title)")).toHaveCount(0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+}
+
+const sharedHeader = (page: Page) => page.getByRole("banner");
+
+/**
+ * Seeds a Winnie as the Owner and opens its Shared View on the Viewer's phone, checking the floor of what loaded.
+ * @param visitor the Viewer's phone
+ * @param slug the Share Link's slug
+ */
+async function visitShared(visitor: Page, slug: string) {
+  await visit(visitor, `/shared/${slug}`);
+  await expect(sharedHeader(visitor)).toBeVisible();
+  await expectNoSidewaysScroll(visitor);
+  await expectNothingOnHover(visitor);
+}
+
+test("the Shared View mid-run: the header's Copy link and theme popover, by a tap", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitShared(visitor, winnie.shareSlug);
+  await expect(visitor.getByRole("listitem")).toHaveCount(4);
+  await expect(visitor.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+  // The freshness line wraps where it would be cut: its sentence is not lost on a phone.
+  const cut = await visitor.locator("[data-freshness] span:not(:has(*))").evaluateAll(spans => spans
+    .filter(span => span.textContent.trim() && span.scrollWidth > span.clientWidth)
+    .map(span => span.textContent));
+  expect(cut, "cut in the freshness line").toEqual([]);
+
+  const origin = new URL(visitor.url()).origin;
+  await visitor.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expect(sharedHeader(visitor).getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
+  await expectNoSidewaysScroll(visitor);
+
+  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  const theme = visitor.getByRole("group", { name: "Theme" });
+  await expectInsideWidth(theme);
+  await expectNoSidewaysScroll(visitor);
+  for (const label of ["Light", "Dark", "Match system"])
+    await expectReachable(theme.getByRole("radio", { name: label }));
+  const motion = theme.getByRole("switch", { name: "Reduce motion" });
+  await tap(motion);
+  await expect(motion).toBeChecked();
+  await tap(theme.getByRole("radio", { name: "Dark" }));
+  await expect(sharedHeader(visitor).getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await visitor.keyboard.press("Escape");
+  await expect(theme).toBeHidden();
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View when the clipboard refuses: the link's field fits beside Copy link", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visitShared(visitor, winnie.shareSlug);
+
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  const field = visitor.locator("[data-share-link]");
+  await expectInsideWidth(field);
+  await expectInsideWidth(visitor.getByRole("alert"));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View of an empty Winnie", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, { name: NAME });
+  await visitShared(visitor, winnie.shareSlug);
+  await expectInsideWidth(visitor.getByRole("heading", { name: "Nothing to watch yet" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+});
+
+test("the Shared View with long content: the rows wrap inside the phone", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: LONG_NAME,
+    challenges: [
+      { game: LONG_GAME, spec: LONG_SPEC, target: 9999 },
+      { game: "Celeste" },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}/counter`, { op: "set", count: 9998 });
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { pinned: true });
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action: "start" });
+  await visitShared(visitor, winnie.shareSlug);
+  await expect(visitor.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+  const row = visitor.getByRole("listitem").filter({ hasText: "Pinned" });
+  await expectInsideWidth(row.getByText("9998 / 9999"));
+  await expectInsideWidth(row.getByRole("timer"));
+});
+
+test("the Shared View of a Complete Winnie", async ({ visitor, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+      { game: "Boss Rush", target: 3 },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  // A Total Timer stopped within its first second keeps no time and reads as Not started: let it count one.
+  await ownerPage.waitForTimeout(1500);
+  for (const id of winnie.challengeIds)
+    await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
+  await visitShared(visitor, winnie.shareSlug);
+
+  const card = visitor.getByRole("region", { name: "Winnie Complete" });
+  await expectInsideWidth(card);
+  for (const row of await visitor.getByRole("listitem").all())
+    await expectInsideWidth(row);
+});
+
+test("the Shared View while Reconnecting: the banner fits and Retry now works by a tap", async ({ visitor, ownerPage }) => {
+  test.setTimeout(60_000);
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visitor.emulateMedia({ reducedMotion: "reduce" });
+  await visitShared(visitor, winnie.shareSlug);
+
+  const poll = `**/api/share/${winnie.shareSlug}`;
+  await visitor.route(poll, route => route.abort());
+  const banner = visitor.locator("[data-reconnect-banner]");
+  // A first failure is retried after 2 s, and each failure may take the poll's 5 s timeout; plus the first poll's 5 s.
+  await expect(banner).toContainText("Reconnecting…", { timeout: 20_000 });
+  await expectInsideWidth(banner);
+  await expectNoSidewaysScroll(visitor);
+  // The banner leaves the header's actions uncovered: a tap reaches them.
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expect(visitor.getByRole("group", { name: "Theme" })).toBeVisible();
+  await visitor.keyboard.press("Escape");
+
+  await visitor.unroute(poll);
+  await tap(banner.getByRole("button", { name: "Retry now" }));
+  await expect(banner).toContainText("Back live");
+  await expectInsideWidth(banner);
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visitor }) => {
+  await visitShared(visitor, randomUUID());
+  const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  await expectInsideWidth(gone);
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await tap(gone.getByRole("link", { name: "Make your own Winnie" }));
+  await expect(visitor).toHaveURL("/");
+});
+
+test("the Shared View while Loading: the skeleton fits", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await visit(visitor, "/");
+  await visitor.route(`**/api/share/${winnie.shareSlug}`, async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  // A navigation in the browser loads the data there, where the server's render does not wait for it.
+  await visitor.evaluate(async (to) => {
+    await (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(to);
+  }, `/shared/${winnie.shareSlug}`);
+
+  const busy = visitor.getByRole("region", { name: "Loading this Winnie" });
+  await expectInsideWidth(busy);
+  await expectNoSidewaysScroll(visitor);
+  await expectNothingOnHover(visitor);
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+});
+
+// The Changelog's floor (#466, spec #456): a signed-out visitor on the phone. The page never scrolls sideways, the rail
+// is a plain list of links above the cards and does not stick, and every action is reached and works by a tap: the
+// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell GitHub.
+
+test("the Changelog: the rail is a plain list above the releases, every action by a tap", async ({ visitor }) => {
+  await visit(visitor, "/changelog");
+  await expectNoSidewaysScroll(visitor);
+
+  const aside = visitor.getByRole("complementary", { name: "On this page" });
+  expect(await aside.evaluate(element => getComputedStyle(element).position)).not.toBe("sticky");
+  const railBox = (await aside.boundingBox())!;
+  const firstCard = (await visitor.getByRole("main").getByRole("region").first().boundingBox())!;
+  expect(railBox.y + railBox.height, "the rail sits above the cards").toBeLessThanOrEqual(firstCard.y);
+  await expectInsideWidth(aside);
+
+  await expectReachable(navOf(visitor).getByRole("link", { name: /^winnies/ }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
+  await tap(boop);
+  await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
+  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell GitHub" }));
+
+  const releases = visitor.getByRole("navigation", { name: "Releases" });
+  for (const link of await releases.getByRole("link").all())
+    await expectReachable(link);
+  await tap(releases.getByRole("link", { name: /^0\.9\.0/ }));
+  const release = visitor.getByRole("region", { name: "0.9.0", exact: true });
+  await expect(release).toBeInViewport();
+  await expectInsideWidth(release);
+
+  const origin = new URL(visitor.url()).origin;
+  await visitor.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await tap(release.getByRole("button", { name: "Copy link to 0.9.0" }));
+  await expect(release.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/changelog#0.9.0`);
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Changelog when the clipboard refuses: the release's link fits under its heading", async ({ visitor }) => {
+  await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(visitor, "/changelog");
+
+  await tap(visitor.getByRole("button", { name: "Copy link to 0.9.0" }));
+  await expectInsideWidth(visitor.locator("[data-release-link]"));
+  await expectInsideWidth(visitor.getByRole("alert"));
+  await expectNoSidewaysScroll(visitor);
+});
+
+// The Changelog's failure state (#467, frame CL-b) on the phone: the content requests fail after a client-side
+// navigation from the Landing, and the card holds the floor, Try again and Back to winnies by a tap.
+test("the Changelog's failure state: the card fits, Try again and Back to winnies by a tap", async ({ visitor }) => {
+  await visit(visitor, "/");
+  await visitor.route("**/__nuxt_content/**", route => route.abort("internetdisconnected"));
+  await tap(visitor.getByRole("contentinfo").getByRole("link", { name: "Changelog" }));
+  await expect(visitor).toHaveURL(/\/changelog$/);
+
+  const card = visitor.getByRole("region", { name: "Changelog not found" });
+  await expectInsideWidth(card);
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(card.getByRole("link", { name: "Back to winnies" }));
+  await tap(card.getByRole("button", { name: "Try again" }));
+  await expect(card.getByRole("status")).toHaveText("Still nothing…");
+  await expectInsideWidth(card.getByRole("status"));
+  await expectNoSidewaysScroll(visitor);
+});

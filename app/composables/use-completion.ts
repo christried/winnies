@@ -1,8 +1,20 @@
+import { playCompleteBurst } from "~/utils/complete-burst";
+
+/** What the Workspace hands its Complete moment: the two containers it plays on. */
+export interface CompletionParts {
+  /** The summary's container: Winniebert's jump and burst, the progress flash, the Total Timer's jelly */
+  summary: () => { celebrate: () => void } | null | undefined;
+  /** The Complete area's container: the area that unfurls */
+  area: () => { el: () => HTMLElement | null } | null | undefined;
+}
+
 /**
- * Handles a Winnie completion: Timer stopping and celebration
+ * Handles a Winnie completion: Timer stopping and the first Complete's burst (C02, #425).
+ * @param parts the summary and the Complete area the burst plays on
  */
-export function useCompletion() {
+export function useCompletion(parts: CompletionParts) {
   const winnieStore = useWinnieStore();
+  const m = useWinniesMotion();
 
   watch(
     () => [winnieStore.currentWinnieId, winnieStore.isComplete] as const,
@@ -10,22 +22,21 @@ export function useCompletion() {
       if (winnieId !== previousId)
         return;
 
-      if (complete && previousComplete === false) {
+      // Completing stops every timer on the server
+      if (complete && previousComplete === false)
         winnieStore.refreshCurrentWinnie();
-
-        celebrate();
-      }
     },
-    // Can set `immediate: true` if we want to celebrate() upon opening an already won Winnie
   );
-}
 
-/** Runs the celebration unless the visitor asked for less motion. */
-async function celebrate() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    return;
-
-  const { default: confetti } = await import("canvas-confetti");
-  // TODO: Make more fancy firework stuff: https://www.kirilv.com/canvas-confetti/
-  confetti({ particleCount: 400, spread: 250 });
+  // Only the first Complete of a Winnie is celebrated, and only where the Owner's own action caused it (#182): the
+  // counter moves on a response that set first completed at, never on a load. After the render, so the area is there.
+  watch(() => winnieStore.firstCompletions, () => {
+    const id = winnieStore.currentWinnieId;
+    void playCompleteBurst(m, {
+      area: parts.area()?.el(),
+      celebrate: () => parts.summary()?.celebrate(),
+      // A switch begun during the wait stops it, already while its exit plays (#428).
+      shown: () => winnieStore.currentWinnieId === id && winnieStore.isComplete && !winnieStore.switching,
+    });
+  }, { flush: "post" });
 }

@@ -1,11 +1,405 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { servedHtml } from "./support/served-html";
 
-// Today's signed-out `/` is the Workspace shell with the sign-in button; the Landing (#124) replaces it.
-// What is checked here is what survives that: a visitor can sign in, and sees no Workspace controls.
-test("/ signed out shows the sign-in button and no Workspace controls", async ({ page }) => {
+// The Landing (#458, spec #456, frame 19a): `/` is one route with two surfaces, and the server picks one by the
+// session. A visitor gets the Landing, an Owner the Workspace, each in the first HTML. Sign-in from the Landing cannot
+// reach Discord here, so the browser's trip to Discord ends in No Content: the button's redirecting state and the one request to
+// Discord are what a visitor can see of the start of a sign-in.
+
+const HEADLINE = "Challenge runs, but make it a party.";
+const DISCORD = "https://discord.com/**";
+
+/**
+ * Answers every request to Discord with 204 No Content, so the browser stays on the page in its redirecting state. Not
+ * left unanswered: Playwright waits for a navigation under way to finish before it looks at the page, so an
+ * assertion that comes after the browser asked Discord would wait for an answer that never comes.
+ * @param page the signed-out page
+ * @returns the number of times the browser went to Discord so far
+ */
+async function holdDiscord(page: Page) {
+  let visits = 0;
+  await page.route(DISCORD, async (route) => {
+    visits++;
+    await route.fulfill({ status: 204 });
+  });
+  return () => visits;
+}
+
+test("signed out, / serves the Landing in the first HTML", async ({ page }) => {
+  const html = await servedHtml(page, "/");
+
+  expect(html).toContain(HEADLINE);
+  expect(html).toContain("aria-label=\"winnies home\"");
+  // The Workspace's nav is not in it.
+  expect(html).not.toContain("winnies, go to your Workspace");
+});
+
+test("signed in, / serves the Workspace and not the Landing", async ({ ownerPage }) => {
+  const html = await servedHtml(ownerPage, "/");
+
+  expect(html).not.toContain(HEADLINE);
+  expect(html).toContain("winnies, go to your Workspace");
+  // The Workspace's Winniebert is no button (#468).
+  expect(html).not.toContain("Boop Winniebert");
+});
+
+test("the Landing shows its nav, its hero and its footer, and no Workspace controls", async ({ page }) => {
   await visit(page, "/");
 
-  await expect(page.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create new Winnie" })).toHaveCount(0);
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
+  await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+
+  const main = page.getByRole("main");
+  const hero = main.getByRole("region", { name: "winnies" });
+  await expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+  await expect(main.getByText(HEADLINE)).toBeVisible();
+  await expect(hero.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+
+  const footer = page.getByRole("contentinfo");
+  for (const name of [
+    "Imprint",
+    "Privacy Policy",
+    "Changelog",
+    "GitHub",
+  ])
+    await expect(footer.getByRole("link", { name })).toBeVisible();
+  await expect(footer.getByText(/^winnies v\d+\.\d+\.\d+/)).toBeVisible();
+
+  await expect(page.getByRole("button", { name: /^Account/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
   await expect(page).toHaveTitle("Winnies");
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", /\/favicon\.svg$/);
+});
+
+// The hero clip (#472, spec #456): the video frame plays the clip `pnpm clip` made, muted and looping, from the first
+// frame its poster shows. The MP4 is the first source, for Safari; a Chromium that has no H.264 takes the WebM, so the
+// test takes either.
+
+/** Whether the frame's video is playing and has moved on from its start. */
+function playsOn(video: Locator) {
+  return video.evaluate((el: HTMLVideoElement) => !el.paused && el.currentTime > 0);
+}
+
+test("the video frame plays the hero clip, muted and looping, and its control pauses and plays it", async ({ page }) => {
+  await visit(page, "/");
+
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  const video = frame.locator("video");
+  await expect(video).toHaveJSProperty("muted", true);
+  await expect(video).toHaveJSProperty("loop", true);
+  await expect(video).toHaveAttribute("playsinline", "");
+  await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
+  await expect(video.locator("source")).toHaveCount(2);
+  await expect(video.locator("source").first()).toHaveAttribute("src", "/hero/hero.mp4");
+  await expect(video.locator("source").first()).toHaveAttribute("type", "video/mp4");
+  await expect(video.locator("source").last()).toHaveAttribute("src", "/hero/hero.webm");
+
+  // It starts by itself, and it is the clip: 1920 × 1080 and some twenty seconds long.
+  await expect.poll(() => playsOn(video)).toBe(true);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentSrc)).toMatch(/\/hero\/hero\.(?:mp4|webm)$/);
+  expect(await video.evaluate((el: HTMLVideoElement) => [el.videoWidth, el.videoHeight])).toEqual([1920, 1080]);
+  const seconds = await video.evaluate((el: HTMLVideoElement) => el.duration);
+  expect(seconds).toBeGreaterThan(15);
+  expect(seconds).toBeLessThan(30);
+
+  await frame.getByRole("button", { name: "Pause video" }).click();
+  await expect(video).toHaveJSProperty("paused", true);
+  await frame.getByRole("button", { name: "Play video" }).click();
+  await expect(video).toHaveJSProperty("paused", false);
+  await expect(frame.getByRole("button", { name: "Pause video" })).toBeVisible();
+});
+
+test("the site serves the clip's three files: an MP4, a WebM and the poster", async ({ request }) => {
+  for (const [path, type] of [
+    ["/hero/hero.mp4", "video/mp4"],
+    ["/hero/hero.webm", "video/webm"],
+    ["/hero/hero-poster.jpg", "image/jpeg"],
+  ] as const) {
+    const response = await request.head(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toBe(type);
+  }
+});
+
+test("under the browser's reduced motion the clip is held paused on its poster, and Play still plays it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+  const page = await context.newPage();
+  await visit(page, "/");
+
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  const video = frame.locator("video");
+  const play = frame.getByRole("button", { name: "Play video" });
+  await expect(play).toBeVisible();
+  // The sources are in, and nothing started.
+  await expect(video.locator("source")).toHaveCount(2);
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(video).toHaveJSProperty("currentTime", 0);
+  await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
+
+  await play.click();
+  await expect.poll(() => playsOn(video)).toBe(true);
+  await context.close();
+});
+
+test("Reduce motion switched on stops the playing clip", async ({ page }) => {
+  await visit(page, "/");
+  const frame = page.getByRole("region", { name: "Winnies in action, video" });
+  const video = frame.locator("video");
+  await expect.poll(() => playsOn(video)).toBe(true);
+
+  await page.getByRole("banner").getByRole("button", { name: /^Theme: / }).click();
+  await page.getByRole("group", { name: "Theme" }).getByRole("switch", { name: "Reduce motion" }).click();
+
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(frame.getByRole("button", { name: "Play video" })).toBeVisible();
+});
+
+test("no Twitch button and none of the banned words", async ({ page }) => {
+  await visit(page, "/");
+
+  const text = await page.locator("#__nuxt").textContent();
+  expect(text ?? "").not.toMatch(/twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i);
+});
+
+for (const place of ["banner", "hero"] as const) {
+  test(`Sign in with Discord in the ${place === "banner"
+    ? "nav"
+    : "hero"} starts the sign-in and shows the redirecting state`, async ({ page }) => {
+    const visits = await holdDiscord(page);
+    await visit(page, "/");
+    const where = place === "banner"
+      ? page.getByRole("banner")
+      : page.getByRole("main").getByRole("region", { name: "winnies" });
+
+    await where.getByRole("button", { name: "Sign in with Discord" }).click();
+
+    await expect(where.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    await expect.poll(visits).toBe(1);
+  });
+}
+
+test("the Landing's controls are reached by keyboard in reading order", async ({ page }) => {
+  await visit(page, "/");
+
+  const countField = page.getByRole("textbox", { name: "All stars count" });
+  const howItWorks = page.getByRole("article", { name: "A Challenge" });
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" });
+  /**
+   * Tabs to each control in turn and checks its visible focus ring: the 3px outline of `--focus-width`, the Counter's
+   * typeable count draws the card's 2px one.
+   * @param controls the controls, in reading order
+   */
+  async function tabThrough(controls: Locator[]) {
+    for (const control of controls) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      const width = await control.evaluate(element => getComputedStyle(element).outlineWidth);
+      expect(width).toBe(await control.evaluate(element => element.tagName === "INPUT")
+        ? "2px"
+        : "3px");
+    }
+  }
+
+  await tabThrough([
+    page.getByRole("banner").getByRole("link", { name: "winnies home" }),
+    page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
+    page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
+    // The hero's art column: Winniebert (#468).
+    page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Boop Winniebert" }),
+    // The video frame's one control (#472): Pause while the clip plays, Play before it has started.
+    page.getByRole("region", { name: "Winnies in action, video" }).getByRole("button", { name: /^(?:Pause|Play) video$/ }),
+    // How it works: the Challenge's Counter and Won toggle.
+    howItWorks.getByRole("button", { name: "Decrease All stars" }),
+    countField,
+    howItWorks.getByRole("button", { name: "Increase All stars" }),
+    howItWorks.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    // The example run's.
+    page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
+  ]);
+  // Autoplay off holds the run still for the walk through the card: a step the script plays moves rows, and a Won
+  // disables the row's play toggle, which drops the focus when it is on it.
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("main").getByRole("switch", { name: "Autoplay" })).not.toBeChecked();
+  await tabThrough([
+    page.getByRole("main").getByRole("button", { name: "Replay demo" }),
+  ]);
+
+  // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The script may have
+  // played a step before Autoplay went off, so what is checked is what each stop is, not its place.
+  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
+  let stops = 0;
+  for (;;) {
+    await page.keyboard.press("Tab");
+    const focused = page.locator(":focus");
+    if (!(await focused.evaluate(element => !!element.closest("[data-example-part=\"workspace\"]"))))
+      break;
+    stops++;
+    const name = await focused.evaluate(element => element.getAttribute("aria-label")
+      ?? (element as HTMLInputElement).labels?.[0]?.textContent
+      ?? element.textContent);
+    expect(name?.trim()).toMatch(toggle);
+  }
+  expect(stops).toBeGreaterThan(10);
+
+  // The final call's, and the footer's.
+  await expect(finalCall).toBeFocused();
+  await tabThrough([
+    page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
+  ]);
+});
+
+test("Boop Winniebert by keyboard: Enter and Space show Cheer, then Locked in again", async ({ page }) => {
+  await visit(page, "/");
+
+  const hero = page.getByRole("main").getByRole("region", { name: "winnies" });
+  await hero.getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.keyboard.press("Tab");
+  const boop = hero.getByRole("button", { name: "Boop Winniebert" });
+  await expect(boop).toBeFocused();
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "locked-in");
+
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press(key);
+    await expect(face).toHaveAttribute("data-mood", "cheer");
+    await expect(face).toHaveAttribute("data-mood", "locked-in", { timeout: 4000 });
+  }
+});
+
+test("the content sections show between the hero and the footer, in the frame's order", async ({ page }) => {
+  await visit(page, "/");
+
+  const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+  expect(headings.map(heading => heading.trim())).toEqual([
+    "Two words. That’s the whole manual.",
+    "Kitty vs. the world, live-ish",
+    "Made for going live",
+    "Your first Winnie is 30 seconds away",
+  ]);
+  const going = page.getByRole("region", { name: "Made for going live" });
+  await expect(going.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
+  await expect(going.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();
+  await expect(going.getByRole("listitem").filter({ hasText: "Add a Browser Source" })).toBeVisible();
+});
+
+test("Made for going live has nothing to copy and nothing to press", async ({ page }) => {
+  await visit(page, "/");
+
+  const going = page.getByRole("region", { name: "Made for going live" });
+  await expect(going.getByRole("button")).toHaveCount(0);
+  await expect(going.getByRole("textbox")).toHaveCount(0);
+  await expect(going.getByRole("link")).toHaveCount(0);
+  expect(await going.textContent()).not.toMatch(/\bcopy\b(?! your Overlay link)|copied/i);
+});
+
+test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {
+  await visit(page, "/");
+
+  const challenge = page.getByRole("article", { name: "A Challenge" });
+  await challenge.getByRole("button", { name: "Increase All stars" }).click();
+  await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
+  await challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }).click();
+  await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+});
+
+test("Sign in with Discord in the final call starts the sign-in and shows the redirecting state", async ({ page }) => {
+  const visits = await holdDiscord(page);
+  await visit(page, "/");
+
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+  await finalCall.getByRole("button", { name: "Sign in with Discord" }).click();
+
+  await expect(finalCall.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect.poll(visits).toBe(1);
+});
+
+// The hero's wordmark drop (S03, #459): once per page load, from the on-load pose, never under reduced motion.
+
+/** The hero's wordmark letters, which the drop moves. */
+function heroLetters(page: Page) {
+  return page.getByRole("main").locator("h1 [data-wordmark-letter]");
+}
+
+/**
+ * Counts every animation started on a letter of the hero's wordmark, from before the page's first script.
+ * @param page the page to watch
+ */
+async function recordDrops(page: Page) {
+  await page.addInitScript(() => {
+    const state = window as unknown as { __drops: number };
+    state.__drops = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, keyframes, options) {
+      if (this instanceof HTMLElement && "wordmarkLetter" in this.dataset && this.closest("h1"))
+        state.__drops++;
+      return Reflect.apply(animate, this, [keyframes, options]) as Animation;
+    };
+  });
+}
+
+function drops(page: Page) {
+  return page.evaluate(() => (window as unknown as { __drops: number }).__drops);
+}
+
+test("the wordmark drops once per page load: not again on coming back, again after a reload", async ({ page }) => {
+  await recordDrops(page);
+  await visit(page, "/");
+  await expect.poll(() => drops(page)).toBe(7);
+  // The mark the pose waits for is still there with the app running: the letters never showed at rest before the drop.
+  await expect(page.locator("html")).toHaveAttribute("data-scripts", "");
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+  await page.goBack();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(7);
+
+  await page.reload();
+  await expect.poll(() => drops(page)).toBe(7);
+});
+
+test("with scripts off the wordmark is there at rest at once: no pose holds it back", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+
+  await page.goto("/");
+
+  // Playwright still evaluates in a page whose own scripts are off.
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  expect(await heroLetters(page).last().evaluate(el => getComputedStyle(el).opacity)).toBe("1");
+  await context.close();
+});
+
+test("with the app's scripts blocked the wordmark waits in its pose, and the pose's safety timeout shows it at rest", async ({ page }) => {
+  // The scripts only: the stylesheet, which holds the pose, comes from the same folder.
+  await page.route("**/_nuxt/**", route => route.request().resourceType() === "script"
+    ? route.abort()
+    : route.continue());
+
+  // Not `visit`: it waits for hydration, which never comes here.
+  await page.goto("/", { waitUntil: "load" });
+
+  // The inline script in <head> ran, so the page counts on the drop: the letters wait out of sight, with no flash.
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-wordmark-drop");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+});
+
+test("under the browser's reduced motion the wordmark is there at rest and does not drop", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+  const page = await context.newPage();
+  await recordDrops(page);
+
+  await visit(page, "/");
+
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(0);
+  await context.close();
 });

@@ -1,58 +1,55 @@
 <script lang="ts" setup>
-const { appVersion } = useRuntimeConfig().public;
+// The footer (#394, 03-components.md `site-footer`, the prototype's footer): the four links and the version, with no
+// "beta" (spec #384). Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
+// story renders it without the Nuxt app.
+defineProps<{
+  /** The app's version. */
+  version: string;
+}>();
+
+const LINK = "text-text no-underline hover:text-text-accent hover:underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid rounded-xs";
 </script>
 
 <template>
-  <footer class="footer flex footer-center footer-horizontal flex-col gap-3 rounded-lg bg-base-200 p-4">
-    <nav class="flex gap-2">
+  <footer class="px-6 pt-[22px] pb-[30px]">
+    <nav
+      aria-label="Footer"
+      class="flex flex-wrap items-center gap-x-[26px] gap-y-2 border-t-2 border-page-pattern pt-[18px] text-sm [font-weight:var(--font-weight-strong)] text-text-muted"
+    >
+      <!-- Before the links: the Landing's 32px wordmark (frame 19a). -->
+      <slot />
       <NuxtLink
-        to="https://christried.me/imprint.html"
-        class="link link-hover hover:text-success"
+        :to="IMPRINT_URL"
+        :class="LINK"
         external
         rel="noopener"
         target="_blank"
       >
         Imprint
       </NuxtLink>
-
       <NuxtLink
-        to="https://christried.me/privacy-winnies.html"
-        class="link link-hover hover:text-success"
+        :to="PRIVACY_URL"
+        :class="LINK"
         external
         rel="noopener"
         target="_blank"
       >
         Privacy Policy
       </NuxtLink>
-
-      <NuxtLink
-        to="/changelog"
-        class="link link-hover hover:text-success"
-      >
+      <NuxtLink to="/changelog" :class="LINK">
         Changelog
       </NuxtLink>
+      <NuxtLink
+        :to="REPO_URL"
+        class="flex items-center gap-1"
+        :class="LINK"
+        external
+        rel="noopener"
+        target="_blank"
+      >
+        GitHub<UiIcon name="open_in_new" size="sm" />
+      </NuxtLink>
+      <span class="ms-auto text-[13px] [font-weight:var(--font-weight-heavy)]">winnies v{{ version }}</span>
     </nav>
-    <nav>
-      <div class="tooltip tooltip-bottom tooltip-primary" data-tip="See on GitHub">
-        <AppWordmark :is-footer="true" />
-      </div>
-    </nav>
-    <aside>
-      <p>
-        v{{ appVersion }} created with <NuxtLink
-          to="https://nuxt.com/"
-          class="link link-hover hover:text-success"
-          external
-        >
-          Nuxt
-        </NuxtLink> using <NuxtLink
-          to="https://daisyui.com/"
-          class="link link-hover hover:text-success"
-          external
-        >
-          daisyUI
-        </NuxtLink>
-      </p>
-    </aside>
   </footer>
 </template>

@@ -8,6 +8,7 @@ import { buildFixture, createTestContext, getServerLogs, loadFixture, startServe
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 import { createTestDb } from "./db";
 import { readTestEnv, serverEnv, TEST_SERVER_PORT } from "./env";
+import { testPagesConfig } from "./test-pages";
 
 // The one built server both suites run against (the API tests and the e2e tests), started once per
 // run from the suite's global setup: `setup()` of @nuxt/test-utils/e2e would build and start it in
@@ -164,10 +165,10 @@ async function resetDatabase(db: TestDb): Promise<void> {
 }
 
 /**
- * Runs `run` with the server's six variables in process.env, then puts process.env, the console and the
+ * Runs `run` with the server's seven variables in process.env, then puts process.env, the console and the
  * standard streams back as they were, whether `run` returned or threw.
  *
- * The build and the server get the six variables explicitly: the Nuxt config loader also reads a
+ * The build and the server get the seven variables explicitly: the Nuxt config loader also reads a
  * developer's .env, which holds a real database. Variables already in the process win over .env.
  * Only for the build: the test workers inherit this process's environment, and the guard in
  * readTestEnv() must not see DATABASE_URL there.
@@ -180,8 +181,11 @@ async function withBuildEnv<T>(env: TestEnv, run: (buildEnv: Record<string, stri
   const streams = { stdout: process.stdout.write, stderr: process.stderr.write };
   const consoleMethods = { ...console };
   const buildEnv = serverEnv(env);
-  const before = Object.fromEntries(Object.keys(buildEnv).map(key => [key, process.env[key]]));
-  Object.assign(process.env, buildEnv);
+  // WINNIES_STAGE is blanked besides: a developer's .env may hold it, the Nuxt config loader reads .env, and a
+  // variable already in the process wins, so the server under test never carries the dev sign-in (#235).
+  const buildProcessEnv = { ...buildEnv, WINNIES_STAGE: "" };
+  const before = Object.fromEntries(Object.keys(buildProcessEnv).map(key => [key, process.env[key]]));
+  Object.assign(process.env, buildProcessEnv);
 
   try {
     return await run(buildEnv);
@@ -208,7 +212,7 @@ async function withBuildEnv<T>(env: TestEnv, run: (buildEnv: Record<string, stri
  * Builds the app with test-utils and starts it on `TEST_SERVER_PORT`. When it throws the server is
  * stopped and the error carries the server's last output.
  *
- * @param buildEnv the six variables of the build and the server
+ * @param buildEnv the seven variables of the build and the server
  * @returns the started server, which the caller must `stop()`
  */
 async function buildAndStart(buildEnv: Record<string, string>): Promise<{ stop: () => Promise<void> }> {
@@ -220,6 +224,8 @@ async function buildAndStart(buildEnv: Record<string, string>): Promise<{ stop: 
     logLevel: 0,
     port: TEST_SERVER_PORT,
     env: { ...buildEnv, NODE_OPTIONS: nodeOptions },
+    // The pages only the server under test has (a render that fails, for the 500's tests).
+    nuxtConfig: testPagesConfig,
   });
   // test-utils' default compatibility date would override the app's own.
   delete context.options.nuxtConfig.compatibilityDate;

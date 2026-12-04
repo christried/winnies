@@ -13,5 +13,5 @@ export default defineAuthenticatedEventHandler(async (event) => {
     );
   }
 
-  return duplicateChallenge(challengeId);
+  return duplicateChallenge(ownerId, challengeId);
 });

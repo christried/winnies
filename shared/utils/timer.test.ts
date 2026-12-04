@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration } from "./timer";
+import { formatChallengeDuration, formatDuration, hasStarted } from "./timer";
 
 const anyDate = new Date("2026-01-01T12:00:00Z");
 const anyTime = anyDate.getTime();
@@ -54,5 +54,44 @@ describe("formatDuration", () => {
   it("floors fractional seconds and never goes negative", () => {
     expect(formatDuration(9.9)).toBe("00:09");
     expect(formatDuration(-5)).toBe("00:00");
+  });
+});
+
+describe("hasStarted", () => {
+  it("is false for a timer that was never run", () => {
+    expect(hasStarted({ accumulatedSeconds: 0, runningSince: null })).toBe(false);
+  });
+
+  it("is true once the timer runs or has banked time", () => {
+    expect(hasStarted({ accumulatedSeconds: 0, runningSince: anyDate })).toBe(true);
+    expect(hasStarted({ accumulatedSeconds: 12, runningSince: null })).toBe(true);
+  });
+});
+
+describe("formatChallengeDuration", () => {
+  it("reads 00:00 for a challenge timer that was never started", () => {
+    expect(formatChallengeDuration(0, false)).toBe("00:00");
+  });
+
+  it("reads H:MM:SS under an hour once started", () => {
+    expect(formatChallengeDuration(0, true)).toBe("0:00:00");
+    expect(formatChallengeDuration(65, true)).toBe("0:01:05");
+    expect(formatChallengeDuration(52 * 60 + 40, true)).toBe("0:52:40");
+  });
+
+  it("reads H:MM:SS from an hour on", () => {
+    expect(formatChallengeDuration(3725, true)).toBe("1:02:05");
+    expect(formatChallengeDuration(14 * 3600 + 32 * 60 + 7, true)).toBe("14:32:07");
+  });
+
+  it("floors fractional seconds and never goes negative", () => {
+    expect(formatChallengeDuration(9.9, true)).toBe("0:00:09");
+    expect(formatChallengeDuration(-5, true)).toBe("0:00:00");
+    expect(formatChallengeDuration(Number.NaN, true)).toBe("0:00:00");
+  });
+
+  it("leaves the Total Timer's format alone", () => {
+    expect(formatDuration(65)).toBe("01:05");
+    expect(formatDuration(3725)).toBe("1:02:05");
   });
 });
