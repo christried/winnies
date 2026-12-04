@@ -77,17 +77,17 @@ function toggle() {
 <template>
   <section
     aria-label="Winnies in action, video"
-    class="flex justify-center pt-2 pr-6 pb-6 pl-6"
+    class="flex justify-center pt-2 pr-6 pb-6 pl-6 max-sm:px-0"
   >
     <!-- The bezel: the card's clay, 20px of it around the well, with the clay's grain over it. -->
-    <div class="relative box-border w-[1240px] max-w-full rounded-(--card-radius) bg-surface p-5 shadow-raised-lg">
+    <div class="relative box-border w-[1240px] max-w-full rounded-(--card-radius) bg-surface p-5 shadow-raised-lg max-sm:p-2.5">
       <span
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 rounded-[inherit] [background:var(--grain)]"
       />
       <div
         data-video-well
-        class="relative aspect-video overflow-hidden rounded-[46px] bg-surface-sunken shadow-well"
+        class="relative aspect-video overflow-hidden rounded-[46px] bg-surface-sunken shadow-well max-sm:rounded-[26px]"
       >
         <video
           v-if="hasVideo"
@@ -124,7 +124,7 @@ function toggle() {
         <!-- Over any frame the clip draws, so the disc keeps a ring of the keyline colour. -->
         <span
           v-if="hasVideo"
-          class="absolute bottom-[26px] left-7 rounded-full bg-keyline p-1"
+          class="absolute bottom-[26px] left-7 rounded-full bg-keyline p-1 max-sm:bottom-3 max-sm:left-3"
         >
           <UiIconButton
             variant="primary"
