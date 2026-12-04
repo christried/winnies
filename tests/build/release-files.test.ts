@@ -61,9 +61,19 @@ describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
 
-  it("include 1.0.0, named Winniebert, and 0.9.0", () => {
-    expect(files).toEqual(expect.arrayContaining(["0.9.0.md", "1.0.0.md"]));
+  it("include 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
+    expect(files).toEqual(expect.arrayContaining(["0.9.0.md", "1.0.0.md", "1.1.0.md"]));
     expect(readFileSync(join(dir, "1.0.0.md"), "utf8")).toMatch(/^name: Winniebert$/m);
+    expect(readFileSync(join(dir, "1.1.0.md"), "utf8")).toMatch(/^name: Play this myself!$/m);
+  });
+
+  it("have 1.1.0 describe Play this myself! for a Viewer and never name an Owner", () => {
+    const text = readFileSync(join(dir, "1.1.0.md"), "utf8");
+
+    expect(text).toMatch(/^### Added$/m);
+    expect(text).toMatch(/Shared View/);
+    expect(text).toMatch(/sign in/i);
+    expect(text).not.toMatch(/Owner/);
   });
 
   it.each(files)("%s carries its own version and a date the Changelog can show", (name) => {
@@ -75,5 +85,22 @@ describe("the release files in content/releases", () => {
     const { iso, label } = releaseDate(field("date")!);
     expect(iso).toBe(field("date"));
     expect(label).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
+  });
+});
+
+// What's next? (#465): it promises what has not shipped, and its lead line counts the items it lists.
+describe("content/whats-next.md", () => {
+  const text = readFileSync(join(ROOT, "content/whats-next.md"), "utf8");
+  const items = text.split("\n").filter(line => line.startsWith("- "));
+
+  it("lists Overlay settings and \"Still running?\" only, no longer Play this myself!", () => {
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatch(/^- \*\*Overlay settings\.\*\*/);
+    expect(items[1]).toMatch(/^- \*\*"Still running\?"\*\*/);
+    expect(text).not.toMatch(/Play this myself/);
+  });
+
+  it("leads with a line that counts two items", () => {
+    expect(text).toMatch(/^Two things are on the way\./);
   });
 });
