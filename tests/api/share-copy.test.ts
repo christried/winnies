@@ -283,7 +283,12 @@ describe("a Copy by Share Link and the Quotas", () => {
 
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
-      data: { reason: "challenge-quota", limit: 200, left: 0, asked: 50 },
+      data: {
+        reason: "challenge-quota",
+        limit: 200,
+        left: 0,
+        asked: 50,
+      },
     });
     expect(await listWinnies(viewer)).toHaveLength(4);
   }, 120_000);

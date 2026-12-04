@@ -1,8 +1,8 @@
 import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { challenge, winnie } from "../schema";
-import type { Tx } from "./quota";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
