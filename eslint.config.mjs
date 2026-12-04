@@ -171,6 +171,15 @@ export default withNuxt(
     },
   },
   {
+    // The Preview Cards' templates (#470): nuxt-og-image finds them in `components/OgImage/` and names a card by the
+    // part of its component name after that folder's, so the folder keeps the module's name.
+    name: "og-image-templates",
+    files: ["app/components/OgImage/**"],
+    rules: {
+      "unicorn/filename-case": "off",
+    },
+  },
+  {
 
     name: "jsdoc-public-api",
     files: [
