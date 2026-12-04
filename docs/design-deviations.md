@@ -262,6 +262,22 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the example drawn from the three surfaces' own frames (04, 18b, 17b) in their Dialects, the Shared View frame in the example's section, the address, the chip and the pitch as above, and without the copy buttons, the link field, the toasts and the stage's notes, or with notes the code then follows. Then this entry goes.
 
+## 2026-12-04 · #470 · The Landing's Preview Card has no right column
+
+**What changed.** The Landing's Preview Card (`app/components/OgImage/landing-card.takumi.vue`, prerendered to `/_og/s/c_LandingCard.png`) differs from frame 19d (`19d-og-landing-light.jpg`) and `OGCard.dc.html`'s `landing` variant in these places. It draws only the left column: the 128px wordmark, "Challenge runs, but make it a party." and the chip with the site's address. The template's right column, the mock Winnie card with its "WON!" chip and the mochi Winniebert, is left out, so the card's right half is the empty pink ground. The second line, "Free for streamers", is gone, and the chip reads `winnies.christried.me`. Only the light card exists. The card is derived in code from the template with the tokens' values written out, since the renderer (Takumi) reads no custom property and no stylesheet. This is a component change, not a token block.
+
+**Why.** #189 and ticket #470 name what the card holds: the wordmark, the line and the chip with the site's address, no second line, light only. No copy says "free" (`CODING_STANDARDS.md` § Copy). The right column is not among what the ticket lists, and its mock card would show a Winnie that does not exist.
+
+**What the handoff needs to take it in.** Frame 19d's Landing card with the left column only and the address chip, or a right column the code then draws. Then this entry goes.
+
+## 2026-12-04 · #468 · On the Changelog Winniebert rests in Ready, not in Cheer
+
+**What changed.** Frame CL-a draws the Changelog's Winniebert in the Cheer face ("Yay"). As the button "Boop Winniebert" (`app/components/ui/winniebert-button.vue`, placed in `app/components/changelog/changelog-hero.vue`) he rests in Ready, and a boop shows Cheer for `--dur-cheer`, then Ready again. Under reduced motion, where the token reads 0ms, the face holds Cheer for the handoff's 1800ms. This is a component change, not a token block.
+
+**Why.** Spec #456, S02: under reduced motion the face change is a boop's only answer. Resting in Cheer, a boop to Cheer and back would show nothing there.
+
+**What the handoff needs to take it in.** CL-a with Winniebert in Ready, or S02 naming a face for a boop on a Winniebert that rests in Cheer. Then this entry goes.
+
 ## 2026-12-04 · #463 · Taking the wheel in the example run: one line, no toast, and the card's toggles only
 
 **What changed.** Where a visitor takes over the Landing's example run (`app/components/landing/landing-example-run.vue`), the code differs from `LandingPage.dc.html` in these places. With Autoplay off the line beside the switch reads "You’re driving now. Autoplay is off until you flip it back on.", whatever switched it off; the prototype shows that sentence as a toast and the line as "You’re driving. Everything in this Winnie is clickable.". The line is plain text, not the prototype's `role="status"`. Replay demo is the kit's secondary button with `restart_alt`, where the prototype draws a 52px button of its own in the display font. In the Workspace card only the toggles are controls: a Challenge's play and Won toggles, its Counter, and Start or Pause Winnie; the name is a plain heading with no rename, and the rows have no grip and no edit card (`togglesOnly` on `WinnieSummary` and `ChallengeRow`); the empty grip column stays. Start Winnie starts again what Pause Winnie stopped, as the Workspace does, and where Pause Winnie stopped nothing it starts the first open Challenge, as the prototype's `onTotal` does. This is a component change, not a token block.

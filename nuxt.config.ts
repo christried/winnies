@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
 import pkg from "./package.json";
+import env from "./server/utils/env";
+import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
 import { MATCH_SYSTEM_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
-import "./server/utils/env";
 
 // Storybook's default output: already in .gitignore and in eslint's ignores
 const STORYBOOK_DIR = "storybook-static";
@@ -21,6 +22,10 @@ export default defineNuxtConfig({
     "@nuxt/icon",
     "@pinia/nuxt",
     "@nuxt/content",
+    // The Preview Cards (#189, spec #456): nuxt-og-image renders the templates in app/components/OgImage/ with Takumi,
+    // and reads their fonts from @nuxt/fonts only.
+    "@nuxt/fonts",
+    "nuxt-og-image",
     // The dev sign-in (server/dev/sign-in.ts) is registered only in the builds stage.ts names: the dev
     // server and the staging build. tests/build/dev-sign-in.test.ts checks no production build carries it.
     defineNuxtModule({
@@ -96,6 +101,43 @@ export default defineNuxtConfig({
   icon: {
     mode: "svg", // inline SVG required for currentColor
 
+  },
+  // The Preview Cards' one font, Mochiy Pop One, from the app's own file (app/assets/fonts). The app keeps loading its
+  // fonts through fonts.css: no provider is on, so @nuxt/fonts fetches nothing, and a family it resolves is one the
+  // stylesheet already declares.
+  fonts: {
+    providers: {
+      adobe: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+      google: false,
+      googleicons: false,
+      npm: false,
+    },
+    local: {
+      dirs: ["app/assets/fonts"],
+    },
+    families: [
+      {
+        name: "Mochiy Pop One",
+        provider: "local",
+        weights: [400],
+        global: true,
+      },
+    ],
+  },
+  ogImage: {
+    defaults: { ...PREVIEW_CARD_SIZE },
+  },
+  // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
+  site: { url: env.NUXT_PUBLIC_APP_URL },
+  nitro: {
+    // The Landing's card, and only the card: "/" is the Landing or the Workspace by session, so the page is not
+    // prerendered. The file is served as is, with nuxt-og-image's year-long immutable cache.
+    prerender: {
+      routes: [LANDING_CARD_PATH],
+    },
   },
   appConfig: { brand },
   runtimeConfig: {

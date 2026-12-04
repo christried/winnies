@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { wordmarkLetters } from "./wordmark";
+import { WORDMARK_COLOURS, wordmarkLetters } from "./wordmark";
 
 // 03-components.md `wordmark`: each letter its own fill, lip and tilt, a three-step lip of 5/10/15 % of the size and one
 // soft shadow; the values are the prototype's `letters(size)` (LandingPage.dc.html).
@@ -31,5 +33,33 @@ describe("wordmarkLetters", () => {
     const [first] = wordmarkLetters(40);
 
     expect(first!.style.textShadow).toBe("0 2px 0 var(--p-wm-w-lip), 0 4px 0 var(--p-wm-w-lip), 0 6px 0 var(--p-wm-w-lip), 0 9px 10px rgb(0 0 0 / .2)");
+  });
+
+  // A Preview Card's renderer reads no custom property (#470): the same letters with the tokens' values written out.
+  it("writes the colours out for a picture: the 128px card wordmark", () => {
+    const letters = wordmarkLetters(128, "literal");
+
+    expect(letters.map(l => l.style.color)).toEqual([
+      "#FF6FAE",
+      "#FFB547",
+      "#FFD84D",
+      "#4FD18B",
+      "#5CB8FF",
+      "#A985FF",
+      "#FF6FAE",
+    ]);
+    expect(letters[0]!.style.textShadow).toBe("0 6px 0 #B0175A, 0 13px 0 #B0175A, 0 19px 0 #B0175A, 0 29px 32px rgb(0 0 0 / .2)");
+  });
+});
+
+// The written-out colours are the tokens' own: a change to winnies-tokens.css has to reach the cards too.
+describe("the wordmark's written-out colours", () => {
+  it("holds every --p-wm-* token with its value in winnies-tokens.css", () => {
+    const css = readFileSync(resolve(__dirname, "../assets/css/winnies-tokens.css"), "utf8");
+    const tokens = Object.fromEntries([
+      ...css.matchAll(/(--p-wm-[\w-]+):\s*(#[0-9A-F]+)/gi),
+    ].map(([, name, value]) => [name, value]));
+
+    expect(WORDMARK_COLOURS).toEqual(tokens);
   });
 });
