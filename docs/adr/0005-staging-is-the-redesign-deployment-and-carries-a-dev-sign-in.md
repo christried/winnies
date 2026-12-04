@@ -16,4 +16,4 @@ Discord's OAuth needs a fixed redirect address and Better Auth trusts one origin
 - A PR into `redesign` gets no Vercel preview. A ticket is checked on staging after its merge.
 - A non-production build also builds Storybook and serves it at `/storybook/`, behind the same Vercel login as staging; a test on the production build fails when it is there (#298).
 - Production runs migrations in its build from 1.0.0 on, when `redesign` merges into `main`.
-- What staging tracks once `redesign` is gone is decided at the release.
+- What staging tracks once `redesign` is gone is decided at the release: the `staging` branch, which `redesign` became (ADR-0007).

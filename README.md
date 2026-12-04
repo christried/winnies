@@ -89,7 +89,7 @@ A Storybook that outlives the shell that started it (a stopped background task l
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
 `api-tests` job) and the browser tests (the `e2e` job) on every pull request and every pushed branch. The story run (the
-`stories` job, one entry per variant) runs only on a pull request into `redesign` or `main`, once the work is ready (ADR-0006);
+`stories` job, one entry per variant) runs only on a pull request into `staging` or `main`, once the work is ready (ADR-0006);
 its check `stories` is green when every variant passed.
 
 ## Tests
@@ -149,13 +149,13 @@ its check `stories` is green when every variant passed.
 
 ## Deployment
 
-Only `main` and `redesign` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
-other branch creates no deployment, and a pull request into `redesign` gets no preview: a ticket is
+Only `main` and `staging` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
+other branch creates no deployment, and a pull request into `staging` gets no preview: a ticket is
 checked on staging after its merge.
 
 | Branch     | Served at                                                  | Database                                                 |
 | ---------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| `redesign` | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
+| `staging`  | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
 | `main`     | https://winnies.christried.me                              | Neon `production` branch, the project's primary database |
 
 The Vercel build command is `pnpm db:migrate && pnpm build`: each deploy first applies the committed
@@ -164,7 +164,7 @@ migrations in one transaction. If one fails, nothing is applied, the build fails
 deployment keeps serving. Fix forward with a new migration; never edit a migration that has already run
 on staging.
 
-A non-production Vercel build (`VERCEL_ENV` `preview` or `development`, which in practice is the `redesign`
+A non-production Vercel build (`VERCEL_ENV` `preview` or `development`, which in practice is the `staging`
 deployment) also runs `storybook build` inside `nuxt build` and serves the result at `/storybook/`; `nuxt.config.ts`
 does it and `buildsStorybook` in [`stage.ts`](stage.ts) decides. A production build never does, and the build command
 above is unchanged.
@@ -172,7 +172,7 @@ above is unchanged.
 A build or a local command that fails with `Cannot find module '<name>'`, although the lockfile lists the package and
 `pnpm install --frozen-lockfile` answers "Already up to date", has a stale `node_modules` (#342). It predates the package
 becoming a regular dependency: pnpm keeps a package it once skipped in `node_modules/.modules.yaml` and never installs it
-into that folder again. Vercel's build cache for `redesign` can hold such a folder, and so can a long-lived local checkout;
+into that folder again. Vercel's build cache for `staging` can hold such a folder, and so can a long-lived local checkout;
 CI and a fresh worktree install cleanly. On Vercel, redeploy the commit with "Use existing Build Cache" switched off, so the
 clean install becomes the new cache. Locally, delete `node_modules` and run `pnpm install --frozen-lockfile`.
 
