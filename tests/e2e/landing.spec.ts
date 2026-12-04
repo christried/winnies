@@ -37,6 +37,8 @@ test("signed in, / serves the Workspace and not the Landing", async ({ ownerPage
 
   expect(html).not.toContain(HEADLINE);
   expect(html).toContain("winnies, go to your Workspace");
+  // The Workspace's Winniebert is no button (#468).
+  expect(html).not.toContain("Boop Winniebert");
 });
 
 test("the Landing shows its nav, its hero and its footer, and no Workspace controls", async ({ page }) => {
@@ -112,6 +114,8 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
+    // The hero's art column: Winniebert (#468).
+    page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Boop Winniebert" }),
     // How it works: the Challenge's Counter and Won toggle.
     page.getByRole("button", { name: "Decrease All stars" }),
     countField,
@@ -129,6 +133,24 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     expect(width).toBe(control === countField
       ? "2px"
       : "3px");
+  }
+});
+
+test("Boop Winniebert by keyboard: Enter and Space show Cheer, then Locked in again", async ({ page }) => {
+  await visit(page, "/");
+
+  const hero = page.getByRole("main").getByRole("region", { name: "winnies" });
+  await hero.getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.keyboard.press("Tab");
+  const boop = hero.getByRole("button", { name: "Boop Winniebert" });
+  await expect(boop).toBeFocused();
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "locked-in");
+
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press(key);
+    await expect(face).toHaveAttribute("data-mood", "cheer");
+    await expect(face).toHaveAttribute("data-mood", "locked-in", { timeout: 4000 });
   }
 });
 

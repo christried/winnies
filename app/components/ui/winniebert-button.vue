@@ -17,7 +17,10 @@ const props = withDefaults(defineProps<{
 }>(), { size: 320 });
 
 const m = useWinniesMotion();
-const winniebert = useTemplateRef<{ el: HTMLElement | null }>("winniebert");
+const winniebert = useTemplateRef<{
+  /** The wrapper that hops. */
+  el: HTMLElement | null;
+}>("winniebert");
 
 /** Below this size Winniebert bursts the Changelog's smaller boop. */
 const LANDING_SIZE = 320;
@@ -32,6 +35,7 @@ const face = computed<WinniebertFace>(() => cheering.value
 let timer: ReturnType<typeof setTimeout> | undefined;
 onBeforeUnmount(() => clearTimeout(timer));
 
+/** Plays the boop and holds the Cheer face, from the start again when a boop is already under way. */
 function boop() {
   const full = m.on("cel");
   m.boop(winniebert.value?.el ?? null, props.size < LANDING_SIZE);

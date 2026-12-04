@@ -253,3 +253,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456: the clip is silent, so a mute control, a chip and a scrubber would control nothing, and one control is the least that WCAG 2.2.2 asks of a clip that plays longer than five seconds. The 52px disc is the size the kit's icon button has; the larger one was not drawn anywhere else. The gloss sweep is an ambient loop that no ticket of the spec builds.
 
 **What the handoff needs to take it in.** Frame 19c's `videoSpec` Controls and Reduced motion rows with the single Play and Pause control and no chip, scrubber or Mute, and the kit's icon button for the disc. Then this entry goes.
+
+## 2026-12-04 · #468 · On the Changelog Winniebert rests in Ready, not in Cheer
+
+**What changed.** Frame CL-a draws the Changelog's Winniebert in the Cheer face ("Yay"). As the button "Boop Winniebert" (`app/components/ui/winniebert-button.vue`, placed in `app/components/changelog/changelog-hero.vue`) he rests in Ready, and a boop shows Cheer for `--dur-cheer`, then Ready again. Under reduced motion, where the token reads 0ms, the face holds Cheer for the handoff's 1800ms. This is a component change, not a token block.
+
+**Why.** Spec #456, S02: under reduced motion the face change is a boop's only answer. Resting in Cheer, a boop to Cheer and back would show nothing there.
+
+**What the handoff needs to take it in.** CL-a with Winniebert in Ready, or S02 naming a face for a boop on a Winniebert that rests in Cheer. Then this entry goes.

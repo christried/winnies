@@ -86,12 +86,13 @@ export const Landing: Story = {
     expect(footer.getByText(`winnies v${VERSION}`)).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
-    // Every control in reading order: the nav's three, the hero's sign-in, the footer's links.
+    // Every control in reading order: the nav's three, the hero's sign-in and Winniebert (#468), the footer's links.
     const order = [
       banner.getByRole("link", { name: "winnies home" }),
       banner.getByRole("button", { name: /^Theme: / }),
       banner.getByRole("button", { name: "Sign in with Discord" }),
       main.getByRole("button", { name: "Sign in with Discord" }),
+      main.getByRole("button", { name: "Boop Winniebert" }),
       footer.getByRole("link", { name: "Imprint" }),
     ];
     for (const control of order) {

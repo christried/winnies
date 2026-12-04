@@ -83,3 +83,22 @@ test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page })
   await expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
   await expect(link).toHaveAttribute("target", "_blank");
 });
+
+test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, then Ready again", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.keyboard.press("Tab");
+  const boop = page.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
+  await expect(boop).toBeFocused();
+  expect(await boop.evaluate(element => getComputedStyle(element).outlineWidth)).toBe("3px");
+  // He rests in Ready, not CL-a's Cheer, so a boop shows (docs/design-deviations.md).
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "ready");
+
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press(key);
+    await expect(face).toHaveAttribute("data-mood", "cheer");
+    await expect(face).toHaveAttribute("data-mood", "ready", { timeout: 4000 });
+  }
+});
