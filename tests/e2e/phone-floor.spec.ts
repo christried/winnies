@@ -106,6 +106,42 @@ async function tap(control: Locator) {
   await control.tap();
 }
 
+/**
+ * Checks that the page never scrolls sideways while what `act` starts moves: a press's jelly scales a control for a
+ * moment, and a check after it would race it. The page's animations stand still from here on (Chromium's DevTools
+ * protocol), and each one started is walked through its timeline in tenths, checked at each.
+ * @param page the page
+ * @param act what starts the moves, e.g. a tap
+ */
+async function expectNoSidewaysScrollWhileMoving(page: Page, act: () => Promise<void>) {
+  const cdp = await page.context().newCDPSession(page);
+  const started = new Map<string, number>();
+  cdp.on("Animation.animationStarted", ({ animation }) => started.set(animation.id, (animation.source?.delay ?? 0) + (animation.source?.duration ?? 0)));
+  // One the page cancels, as a part replaces another's, moves nothing any more.
+  cdp.on("Animation.animationCanceled", ({ id }) => started.delete(id));
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+  try {
+    await act();
+    expect(started.size, "the moves started").toBeGreaterThan(0);
+    for (let tenth = 0; tenth <= 10; tenth++) {
+      for (const [id, length] of started) {
+        await cdp.send("Animation.seekAnimations", {
+          animations: [id],
+          currentTime: length * tenth / 10,
+        })
+          // Gone between the event and the seek: it was removed with its element.
+          .catch(() => started.delete(id));
+      }
+      await expectNoSidewaysScroll(page);
+    }
+  }
+  finally {
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await cdp.detach();
+  }
+}
+
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 /**
@@ -685,9 +721,13 @@ test.describe("the Landing", () => {
     await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
     await visit(visitor, "/");
     const hero = visitor.getByRole("main").getByRole("region", { name: "winnies", exact: true });
-    await tap(hero.getByRole("button", { name: "Sign in with Discord" }));
-    await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
-    await expect(visitor.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    // The redirecting state's longer label brings the hero's button close to the phone's edge, and the press's jelly
+    // scales it past it: checked through the whole jelly.
+    await expectNoSidewaysScrollWhileMoving(visitor, async () => {
+      await tap(hero.getByRole("button", { name: "Sign in with Discord" }));
+      await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+      await expect(visitor.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    });
     await expectNoSidewaysScroll(visitor);
   });
 });
