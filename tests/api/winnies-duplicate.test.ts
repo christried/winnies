@@ -2,7 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import type { WinnieRow } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
-import { ageCreations } from "../support/creations";
+import { ageCreations, holdCreations } from "../support/creations";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieTimer, winnieWith } from "./helpers";
@@ -155,6 +155,24 @@ describe("who can duplicate", () => {
     expect(refused.status).toBe(401);
     expect(await refused.text()).toContain(NOT_SIGNED_IN);
     expect(await listWinnies(owner)).toHaveLength(1);
+  });
+});
+
+describe("a Winnie deleted while its Duplicate waits for the Owner's other creation", () => {
+  it("gets a 404 and nothing is copied", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ], "Short-lived");
+    const held = await holdCreations(owner);
+
+    const pending = duplicate(owner, winnie.id);
+    await held.waiting();
+    expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).ok).toBe(true);
+    await held.release();
+
+    await expectError(await pending, 404, "That Winnie no longer exists.");
+    expect(await listWinnies(owner)).toEqual([]);
   });
 });
 

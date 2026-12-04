@@ -10,23 +10,22 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!body.success)
     throwValidationError(body.error, 400);
 
-  // The source as it is now: Challenges the Owner added a moment ago come along
-  const source = await findCopySourceBySlug(slug);
-
-  if (!source)
-    throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
-
-  if (source.challenges.length === 0) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: "That Winnie has no Challenges to copy.",
-      data: { reason: "no-challenges" },
-    });
-  }
-
-  // The Quotas are checked in the Copy's own transaction
+  // The source is read and the Quotas are checked in the Copy's own transaction
   return copyWinnie({
-    source,
+    // The source as it is at that moment: Challenges the Owner added a moment ago come along
+    readSource: async (tx) => {
+      const source = await findCopySourceBySlug(slug, tx);
+
+      if (source?.challenges.length === 0) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: "That Winnie has no Challenges to copy.",
+          data: { reason: "no-challenges" },
+        });
+      }
+
+      return source;
+    },
     ownerId: event.context.user.id,
     name: body.data.name,
   });

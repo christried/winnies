@@ -10,16 +10,11 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw createError({ statusCode: 403, statusMessage: "Not your Winnie." });
 
-  const original = await findWinnieWithChallenges(winnieId);
-
-  // Edge case: another tab deleted the Winnie midway
-  if (!original)
-    throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
-
-  // The Quotas are checked in the Copy's own transaction
+  // The Winnie is read and the Quotas are checked in the Copy's own transaction: another tab that deleted the
+  // Winnie midway gets the 404 from there
   return copyWinnie({
-    source: original,
+    readSource: tx => findWinnieWithChallenges(winnieId, tx),
     ownerId,
-    name: winnieCopyName(original.name),
+    name: original => winnieCopyName(original.name),
   });
 });

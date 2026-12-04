@@ -5,7 +5,8 @@ import { and, count, eq, gt, min, sql } from "drizzle-orm";
 import { MAX_CHALLENGES_PER_DAY, MAX_CHALLENGES_PER_WINNIE, MAX_WINNIES_PER_DAY } from "../../../shared/constants";
 import { challenge, creation } from "../schema";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** The open transaction of a creation. */
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const QUOTAS = {
   winnie: {
@@ -37,7 +38,7 @@ export interface QuotaState {
  * @param tx The open transaction of the creation.
  * @param ownerId The Owner who creates.
  */
-async function lockCreations(tx: Tx, ownerId: string) {
+export async function lockCreations(tx: Tx, ownerId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${ownerId}::text, 0))`);
 }
 

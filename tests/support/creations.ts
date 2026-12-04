@@ -26,3 +26,39 @@ export async function ageCreations(owner: SignedInOwner, kind: CreationKind, hou
     .set({ createdAt: sql`${creation.createdAt} - make_interval(hours => ${hours}::int)` })
     .where(inArray(creation.id, picked));
 }
+
+/**
+ * Makes an Owner's next creation wait, as a creation of theirs in another request would: holds the lock every
+ * creation of that Owner takes first, until the returned function is called. With it a test decides what happens to
+ * a Winnie between a request's arrival and the moment it creates.
+ *
+ * @param owner the Owner whose creations wait
+ * @returns `waiting` resolves once a request of that Owner waits for the lock; `release` lets it go on
+ */
+export async function holdCreations(owner: SignedInOwner): Promise<{ waiting: () => Promise<void>; release: () => Promise<void> }> {
+  testDb ??= createTestDb().db;
+  const db = testDb;
+  const holder = await db.$client.connect();
+  await holder.query("begin");
+  await holder.query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))", [owner.user.id]);
+
+  return {
+    async waiting() {
+      for (let tries = 0; tries < 200; tries++) {
+        const { rows } = await db.execute(sql`
+          select 1 from pg_locks
+          where locktype = 'advisory' and not granted
+            and ((classid::bigint << 32) | objid::bigint) = hashtextextended(${owner.user.id}::text, 0)
+        `);
+        if (rows.length > 0)
+          return;
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+      throw new Error("No request waited for the Owner's creations.");
+    },
+    async release() {
+      await holder.query("commit");
+      holder.release();
+    },
+  };
+}
