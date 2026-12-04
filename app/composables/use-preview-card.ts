@@ -1,32 +1,47 @@
-import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "#shared/utils/preview-card";
+import type { SharedCard } from "#shared/utils/preview-card";
+import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE, SHARED_CARD_MAX_AGE_SECONDS, sharedCardAlt } from "#shared/utils/preview-card";
 
 /**
  * Names a page's Preview Card in its served HTML (#189, spec #456): `og:image` with its size and type, and the large
- * card for X (`twitter:card`), which otherwise draws a thumbnail. Today the one card is the Landing's (#470), which the
- * Landing, the Changelog and Gone name, at the address the build prerendered it to. Set in the page's setup, beside its
- * text tags, so the server's HTML carries it for an unfurler.
+ * card for X (`twitter:card`), which otherwise draws a thumbnail. Set in the page's setup, beside its text tags, so the
+ * server's HTML carries it for an unfurler.
  *
- * @param card `landing` for the Landing's card, or null for a page that names none (the Workspace, a Shared View
- * until its own card, the Overlay)
+ * - The Landing's card (#470), which the Landing, the Changelog and Gone name, at the address the build prerendered it
+ *   to.
+ * - A Shared View's own card (#471), rendered on request: nuxt-og-image names it with the same tags and its alt line,
+ *   at an address made of what the card shows, so the address changes when the card does (a Won) and at no other
+ *   time, and the edge keeps it for five minutes. Read once, when the page is set up: an unfurler reads the server's
+ *   HTML, and what the page shows later changes nothing in it.
+ *
+ * @param card `landing` for the Landing's card, what a Shared View's card shows, or null for a page that names none
+ * (the Workspace, the Overlay, a Shared View whose first load failed)
  */
-export function usePreviewCard(card: () => "landing" | null) {
+export function usePreviewCard(card: () => "landing" | SharedCard | null) {
   const { origin } = useRequestURL();
 
-  const current = computed(card);
+  const shared = card();
+  if (shared !== null && shared !== "landing") {
+    defineOgImage("SharedCard", { card: shared }, {
+      alt: sharedCardAlt(shared),
+      cacheMaxAgeSeconds: SHARED_CARD_MAX_AGE_SECONDS,
+    });
+  }
+
+  const landing = computed(() => card() === "landing");
   useSeoMeta({
-    ogImage: () => current.value
+    ogImage: () => landing.value
       ? `${origin}${LANDING_CARD_PATH}`
       : undefined,
-    ogImageWidth: () => current.value
+    ogImageWidth: () => landing.value
       ? PREVIEW_CARD_SIZE.width
       : undefined,
-    ogImageHeight: () => current.value
+    ogImageHeight: () => landing.value
       ? PREVIEW_CARD_SIZE.height
       : undefined,
-    ogImageType: () => current.value
+    ogImageType: () => landing.value
       ? "image/png"
       : undefined,
-    twitterCard: () => current.value
+    twitterCard: () => landing.value
       ? "summary_large_image"
       : undefined,
   });
