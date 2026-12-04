@@ -144,11 +144,17 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     howItWorks.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
     // The example run's.
     page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
+  ]);
+  // Autoplay off holds the run still for the walk through the card: a step the script plays moves rows, and a Won
+  // disables the row's play toggle, which drops the focus when it is on it.
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("main").getByRole("switch", { name: "Autoplay" })).not.toBeChecked();
+  await tabThrough([
     page.getByRole("main").getByRole("button", { name: "Replay demo" }),
   ]);
 
-  // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The run plays on while
-  // the keyboard walks it, so the rows may change order: what is checked is what each stop is, not its place.
+  // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The script may have
+  // played a step before Autoplay went off, so what is checked is what each stop is, not its place.
   const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
   let stops = 0;
   for (;;) {
