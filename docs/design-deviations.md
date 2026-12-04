@@ -269,3 +269,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** #189 and ticket #470 name what the card holds: the wordmark, the line and the chip with the site's address, no second line, light only. No copy says "free" (`CODING_STANDARDS.md` § Copy). The right column is not among what the ticket lists, and its mock card would show a Winnie that does not exist.
 
 **What the handoff needs to take it in.** Frame 19d's Landing card with the left column only and the address chip, or a right column the code then draws. Then this entry goes.
+
+## 2026-12-04 · #468 · On the Changelog Winniebert rests in Ready, not in Cheer
+
+**What changed.** Frame CL-a draws the Changelog's Winniebert in the Cheer face ("Yay"). As the button "Boop Winniebert" (`app/components/ui/winniebert-button.vue`, placed in `app/components/changelog/changelog-hero.vue`) he rests in Ready, and a boop shows Cheer for `--dur-cheer`, then Ready again. Under reduced motion, where the token reads 0ms, the face holds Cheer for the handoff's 1800ms. This is a component change, not a token block.
+
+**Why.** Spec #456, S02: under reduced motion the face change is a boop's only answer. Resting in Cheer, a boop to Cheer and back would show nothing there.
+
+**What the handoff needs to take it in.** CL-a with Winniebert in Ready, or S02 naming a face for a boop on a Winniebert that rests in Cheer. Then this entry goes.

@@ -1103,6 +1103,22 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "none" },
   ], { duration: 900, easing: tk().E["in-out"] });
 
+  // S02, the reference's `boop()` of LandingPage.dc.html and ChangelogPage.dc.html: Winniebert's hop and confetti from
+  // him, in the prototype's four colours as tokens. The Landing's 320px Winniebert bursts 18, the Changelog's 230px one
+  // the smaller burst of 14. Holding the Cheer face is the caller's.
+  m.boop = (el, small = false) => {
+    const hop = m.winniebertHop(el);
+    m.burst("cel", el, {
+      n: small ? 14 : 18,
+      shapes: ["circle", "spark"],
+      colors: [C1, C2, C4, C5],
+      size: small ? 16 : 18,
+      spread: small ? 170 : 220,
+    });
+    m.cue("winniebert.boop", "S02");
+    return hop;
+  };
+
   // ---------- celebratory ----------
   m.won = (mid, face, ov) => {
     m.jelly("cel", mid, ov ? 0.8 : 1);
