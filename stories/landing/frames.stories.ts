@@ -4,13 +4,15 @@ import { h } from "vue";
 import LandingFooter from "../../app/components/landing/landing-footer.vue";
 import LandingHero from "../../app/components/landing/landing-hero.vue";
 import LandingNav from "../../app/components/landing/landing-nav.vue";
+import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
 import { finish } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
 
-// The Landing's frame 19a so far (#458, spec #456): the nav, the hero at rest and the footer, as `layouts/showcase.vue`
-// and `components/landing/landing-page.vue` lay them out. The sections between the hero and the footer are later
-// tickets'. Showcase whatever the toolbar's Dialect says, in its light and dark: the Landing speaks nothing else.
+// The Landing's frame 19a so far (#458, spec #456): the nav, the hero at rest, the video frame (its poster slot, until the
+// clip comes in #472) and the footer, as `layouts/showcase.vue` and `components/landing/landing-page.vue` lay them out.
+// The sections between the video frame and the footer are later tickets'. Showcase whatever the toolbar's Dialect says,
+// in its light and dark: the Landing speaks nothing else.
 
 const meta = {
   title: "Landing/Frames",
@@ -55,6 +57,7 @@ function landingFrame(args: unknown, signingIn: boolean) {
     }),
     h("main", [
       h(LandingHero, { signingIn, onSignIn }),
+      h(LandingVideoFrame, { reduced: false }),
     ]),
     h(LandingFooter, { version: VERSION }),
   ]);
