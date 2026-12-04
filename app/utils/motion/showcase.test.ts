@@ -1,0 +1,155 @@
+import type { FakeElement } from "../../../tests/support/fake-motion";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EASE, motionHarness, SHOWCASE } from "../../../tests/support/fake-motion";
+
+// The Landing hero's three moments (#459, spec #456, frame 19e): S03 the wordmark drop, S04 the parallax chips, S05 the
+// sign-in nudge. Values from LandingPage.dc.html's `intro()`, `heroMove()` and `nudge()`.
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("wordmarkDrop (S03)", () => {
+  const box = {
+    left: 100,
+    top: 50,
+    width: 700,
+    height: 160,
+  };
+
+  it("drops each letter from 200px up, 80ms after the one before, from its on-load pose", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const letters = Array.from({ length: 7 }, () => h.el());
+    h.m.wordmarkDrop(letters, h.el({ rect: box }));
+    expect(h.log).toHaveLength(7);
+    expect(h.log[0]).toMatchObject({
+      target: letters[0],
+      keyframes: [
+        { transform: "translateY(-200px) scale(.8,1.25)", opacity: 0 },
+        { transform: "translateY(0) scale(1.25,.75)", opacity: 1, offset: 0.55 },
+        { transform: "translateY(-20px) scale(.95,1.06)", offset: 0.76 },
+        { transform: "none", opacity: 1 },
+      ],
+      options: {
+        duration: 900,
+        delay: 410,
+        easing: EASE.out,
+        fill: "backwards",
+      },
+    });
+    expect(h.log[6]?.options.delay).toBe(410 + 6 * 80);
+  });
+
+  it("bursts 26 sparkles from the wordmark as the last letter lands, and cues hero.drop", () => {
+    const h = motionHarness({ tokens: SHOWCASE, cue: true });
+    const letters = Array.from({ length: 7 }, () => h.el());
+    h.m.wordmarkDrop(letters, h.el({ rect: box }));
+    const at = 410 + 6 * 80 + 900 * 0.55;
+    vi.advanceTimersByTime(at - 1);
+    expect(h.layer.children).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    const sparkles = h.layer.children as unknown as FakeElement[];
+    expect(sparkles).toHaveLength(26);
+    expect(sparkles[0]?.style).toMatchObject({ left: "450px", top: "130px" });
+    expect(h.cues).toEqual([
+      ["hero.drop", "S03"],
+    ]);
+  });
+
+  it("plays nothing and bursts nothing under reduced motion", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.env.changeMedia(true);
+    h.m.wordmarkDrop([
+      h.el(),
+      h.el(),
+    ], h.el({ rect: box }));
+    vi.runAllTimers();
+    expect(h.log).toHaveLength(0);
+    expect(h.layer.children).toHaveLength(0);
+  });
+
+  it("bursts nothing when reduced motion comes on before the letters land", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.m.wordmarkDrop([
+      h.el(),
+    ], h.el({ rect: box }));
+    h.env.setAttr("data-motion", "reduce");
+    vi.runAllTimers();
+    expect(h.layer.children).toHaveLength(0);
+  });
+});
+
+describe("heroParallax (S04)", () => {
+  it("glides a chip toward the pointer, 36px per unit of depth at the hero's edge, and holds it there", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const chip = h.el();
+    // Pointer at the right edge, a quarter of the way up from the middle.
+    h.m.heroParallax(chip, 0.5, -0.25, 2);
+    expect(h.log[0]).toMatchObject({
+      target: chip,
+      keyframes: [
+        { transform: "none" },
+        { transform: "translate(36.0px,-18.0px)" },
+      ],
+      options: { duration: 600, easing: EASE.out, fill: "forwards" },
+    });
+  });
+
+  it("starts each move where the chip is and drops the move before it", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const chip = h.el();
+    h.m.heroParallax(chip, 0.5, 0, 1);
+    h.env.styleOf({ ...SHOWCASE, transform: "matrix(1, 0, 0, 1, 9, 0)" });
+    h.m.heroParallax(chip, -0.5, 0, 1);
+    expect(h.log[0]?.animation.cancelled).toBe(true);
+    expect(h.log[1]?.keyframes).toEqual([
+      { transform: "matrix(1, 0, 0, 1, 9, 0)" },
+      { transform: "translate(-18.0px,0.0px)" },
+    ]);
+  });
+
+  it("puts the chip back at rest and moves nothing under reduced motion", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const chip = h.el();
+    h.m.heroParallax(chip, 0.5, 0.5, 1);
+    h.env.setAttr("data-motion", "reduce");
+    expect(h.m.heroParallax(chip, 0.5, 0.5, 1)).toBeNull();
+    expect(h.log).toHaveLength(1);
+    expect(h.log[0]?.animation.cancelled).toBe(true);
+  });
+});
+
+describe("signInNudge (S05)", () => {
+  it("wiggles the button once over 900ms", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const button = h.el();
+    h.m.signInNudge(button);
+    expect(h.log[0]).toMatchObject({
+      target: button,
+      keyframes: [
+        { transform: "none" },
+        { transform: "rotate(-4deg) scale(1.05)", offset: 0.15 },
+        { transform: "rotate(4deg) scale(1.05)", offset: 0.3 },
+        { transform: "rotate(-3deg) scale(1.03)", offset: 0.45 },
+        { transform: "rotate(2deg)", offset: 0.6 },
+        { transform: "none" },
+      ],
+      options: { duration: 900, easing: EASE["in-out"] },
+    });
+  });
+
+  it("is an Ambient moment: nothing under reduced motion or while the ambient motion is paused", () => {
+    const reduced = motionHarness({ tokens: SHOWCASE });
+    reduced.env.changeMedia(true);
+    expect(reduced.m.signInNudge(reduced.el())).toBeNull();
+    const paused = motionHarness({
+      tokens: { ...SHOWCASE, "--ambient-motion": "paused" },
+    });
+    expect(paused.m.signInNudge(paused.el())).toBeNull();
+  });
+});

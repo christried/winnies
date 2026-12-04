@@ -222,6 +222,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` without the Twitch button, the badge, the desktop-only line, the section links and the Beta chip, with the theme popover in the nav and the footer line ending after the version. Then this entry goes.
 
+## 2026-12-03 · #461 · The Landing's How it works, Made for going live and final call without the copy of the demo, the cap and Twitch
+
+**What changed.** The three sections (`app/components/landing/landing-how-it-works.vue`, `landing-going-live.vue`, `landing-final-call.vue`) differ from frame 19a and `LandingPage.dc.html` in these places. How it works: "A named list of up to 50 Challenges" reads "A named list of Challenges", and "+ 5 more Challenges · room for 50" reads "+ 5 more Challenges"; the Winnie picture's rows say "Running" and "Won" and an open row has no word, where the prototype's third word is "Idle" (deviation #435). The Challenge's picture is the kit's `UiFace`, `UiCounter` and `UiWinToggle` with a local state, so its Counter and Won toggle work and store nothing; the prototype drew its own. Made for going live: the lead line reads "Two links. One for chat, one for OBS." (no "both free"); the Shared View's picture has no Copy link button and no "Updated 5s ago" line, its address bar reads `winnies.christried.me/shared/` and one made-up UUID cut short with an ellipsis (#191), and it is a still with its own compact rows, not the live board; the Overlay card has no link field and no "Copy Overlay link" button; its chips drop "Calm preset for chill streams", which is not in 1.0 (#184); the first chip, Transparent, takes the `contrast` icon where the prototype draws `layers`, which the handoff's icon files do not hold. The final call has no Sign in with Twitch "Soon" button and no "Free during beta. Up to 10 new Winnies a day…" line (#187, spec #456); its button is `SignInButton` at `lg`, 62px, where the prototype draws 68px. Five icons the handoff ships (`sports_esports`, `format_list_numbered`, `menu_book`, `videocam`, `view_carousel`) join `app/assets/icons/`.
+
+**Why.** Spec #456 and #461: no copy says "free", "beta" or "soon" and none names the daily cap or the 50 Challenges (#187, #189, #191); nothing on the Landing copies a link, so nobody pastes a demo link into a real OBS; the Landing's example of a Winnie must use the glossary's words.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the copy above, without the two Copy buttons, the link field, the Twitch button and the daily-cap line, with the Shared View's address as the site's, and with an icon for the Overlay's Transparent chip among the handoff's icon files. Then this entry goes.
+
 ## 2026-12-03 · #465 · The Changelog's header and narrow widths
 
 **What changed.** The Changelog's header (`app/components/changelog/changelog-nav.vue`) is the Landing's Showcase pill with the 40px wordmark and no version badge, the theme popover with Reduce motion, and Sign in with Discord, or one "Open Workspace" for a signed-in Owner (#190). Frame CL-a's header has a "Beta" badge, the links Changelog and GitHub, and three theme radios: the badge goes because no page says "beta", the two links are the footer's, and the theme control is the one the Workspace's nav has (#397). Under 1024px the rail sits above the cards in one column, and under 768px the hero has no Winniebert; no frame draws either width (spec #456 gives the Changelog the 390px floor only). This is a component change, not a token block.
@@ -229,6 +237,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways until the rail's own phone layout (#466).
 
 **What the handoff needs to take it in.** CL-a with this header and without "Beta", and a Changelog at 390px. Then this entry goes.
+
+## 2026-12-03 · #459 · The hero's chips glide toward the pointer, and the nudge takes the prototype's timing
+
+**What changed.** Where `04-motion-and-sound.md` and `LandingPage.dc.html` disagree about the hero's motion, the code picks one (`app/utils/motion/engine.ts`, `app/components/landing/`). S04: the chips glide toward the pointer, as the table, frame 19e and the ticket say; the prototype's `heroMove()` moved them away from it. The glide is the prototype's 36px per unit of depth (depths 1.3, 1.8, 0.9, 1.5, 2.2), not the table's ".02–.08", and a recipe of the prototype's transition timing (`--dur-land`, `--ease-out`) rather than a stylesheet transition. Winniebert's own glide (the prototype's depth 0.5) is not part of S04's five chips and is left out. S05: the wiggle is the prototype's `nudge()`, 900ms with −4°, 4°, −3°, 2° and a slight scale, on `--ease-in-out`, not the table's 600ms with −4°, 4°, −2°; it also skips a focused button, as the ticket asks. The chips bob on a wrapper, so a tilted chip keeps its tilt while it bobs, where the prototype's loop replaced it. This is a component change, not a token block.
+
+**Why.** The ticket and the table name the direction; for the numbers the prototype is the one that runs, and the table's depths name no unit.
+
+**What the handoff needs to take it in.** One set of S04 and S05 values in `04-motion-and-sound.md` and `LandingPage.dc.html`. Then this entry goes.
 
 ## 2026-12-04 · #470 · The Landing's Preview Card has no right column
 

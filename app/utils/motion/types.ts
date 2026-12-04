@@ -266,6 +266,20 @@ export interface WinniesMotion {
   stampOut: (el: MaybeEl) => Promise<unknown>;
   cardHop: (el: MaybeEl) => void;
 
+  // showcase (the Landing's hero)
+  /**
+   * S03: the wordmark's letters drop in one after another, then sparkles burst from the wordmark. The letters hold the
+   * first keyframe until their turn (`fill: "backwards"`), so the drop takes over from the on-load pose.
+   */
+  wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl) => void;
+  /**
+   * S04: a chip glides toward the pointer by its depth; `x` and `y` are the pointer's place in the hero, -0.5 to 0.5
+   * from its middle. Where the Ambient tier is off it puts the chip back at rest and plays nothing.
+   */
+  heroParallax: (el: MaybeEl, x: number, y: number, depth: number) => Animation | null;
+  /** S05: the hero's Sign in wiggles once. When to call it (every 8 s, not hovered, focused or busy) is the caller's. */
+  signInNudge: (el: MaybeEl) => Animation | null;
+
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;

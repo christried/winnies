@@ -48,9 +48,10 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
   const main = page.getByRole("main");
+  const hero = main.getByRole("region", { name: "winnies" });
   await expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
   await expect(main.getByText(HEADLINE)).toBeVisible();
-  await expect(main.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(hero.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
   const footer = page.getByRole("contentinfo");
   for (const name of [
@@ -76,16 +77,19 @@ test("no Twitch button and none of the banned words", async ({ page }) => {
   expect(text ?? "").not.toMatch(/twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i);
 });
 
-for (const place of ["banner", "main"] as const) {
+for (const place of ["banner", "hero"] as const) {
   test(`Sign in with Discord in the ${place === "banner"
     ? "nav"
     : "hero"} starts the sign-in and shows the redirecting state`, async ({ page }) => {
     const visits = await holdDiscord(page);
     await visit(page, "/");
+    const where = place === "banner"
+      ? page.getByRole("banner")
+      : page.getByRole("main").getByRole("region", { name: "winnies" });
 
-    await page.getByRole(place).getByRole("button", { name: "Sign in with Discord" }).click();
+    await where.getByRole("button", { name: "Sign in with Discord" }).click();
 
-    await expect(page.getByRole(place).getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+    await expect(where.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
     await expect.poll(visits).toBe(1);
   });
 }
@@ -93,17 +97,143 @@ for (const place of ["banner", "main"] as const) {
 test("the Landing's controls are reached by keyboard in reading order", async ({ page }) => {
   await visit(page, "/");
 
+  const countField = page.getByRole("textbox", { name: "All stars count" });
   const order = [
     page.getByRole("banner").getByRole("link", { name: "winnies home" }),
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
-    page.getByRole("main").getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
+    // How it works: the Challenge's Counter and Won toggle.
+    page.getByRole("button", { name: "Decrease All stars" }),
+    countField,
+    page.getByRole("button", { name: "Increase All stars" }),
+    page.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    // The final call's.
+    page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
   ];
   for (const control of order) {
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
-    // A visible focus ring: the 3px outline of `--focus-width`.
-    expect(await control.evaluate(element => getComputedStyle(element).outlineWidth)).toBe("3px");
+    // A visible focus ring: the 3px outline of `--focus-width`, the Counter's typeable count draws the card's 2px one.
+    const width = await control.evaluate(element => getComputedStyle(element).outlineWidth);
+    expect(width).toBe(control === countField
+      ? "2px"
+      : "3px");
   }
+});
+
+test("the content sections show between the hero and the footer, in the frame's order", async ({ page }) => {
+  await visit(page, "/");
+
+  const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+  expect(headings.map(heading => heading.trim())).toEqual([
+    "Two words. That’s the whole manual.",
+    "Made for going live",
+    "Your first Winnie is 30 seconds away",
+  ]);
+  const going = page.getByRole("region", { name: "Made for going live" });
+  await expect(going.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
+  await expect(going.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();
+  await expect(going.getByRole("listitem").filter({ hasText: "Add a Browser Source" })).toBeVisible();
+});
+
+test("Made for going live has nothing to copy and nothing to press", async ({ page }) => {
+  await visit(page, "/");
+
+  const going = page.getByRole("region", { name: "Made for going live" });
+  await expect(going.getByRole("button")).toHaveCount(0);
+  await expect(going.getByRole("textbox")).toHaveCount(0);
+  await expect(going.getByRole("link")).toHaveCount(0);
+  expect(await going.textContent()).not.toMatch(/\bcopy\b(?! your Overlay link)|copied/i);
+});
+
+test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {
+  await visit(page, "/");
+
+  const challenge = page.getByRole("article", { name: "A Challenge" });
+  await challenge.getByRole("button", { name: "Increase All stars" }).click();
+  await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
+  await challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }).click();
+  await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+});
+
+test("Sign in with Discord in the final call starts the sign-in and shows the redirecting state", async ({ page }) => {
+  const visits = await holdDiscord(page);
+  await visit(page, "/");
+
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+  await finalCall.getByRole("button", { name: "Sign in with Discord" }).click();
+
+  await expect(finalCall.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect.poll(visits).toBe(1);
+});
+
+// The hero's wordmark drop (S03, #459): once per page load, from the on-load pose, never under reduced motion.
+
+/** The hero's wordmark letters, which the drop moves. */
+function heroLetters(page: Page) {
+  return page.getByRole("main").locator("h1 [data-wordmark-letter]");
+}
+
+/**
+ * Counts every animation started on a letter of the hero's wordmark, from before the page's first script.
+ * @param page the page to watch
+ */
+async function recordDrops(page: Page) {
+  await page.addInitScript(() => {
+    const state = window as unknown as { __drops: number };
+    state.__drops = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, keyframes, options) {
+      if (this instanceof HTMLElement && "wordmarkLetter" in this.dataset && this.closest("h1"))
+        state.__drops++;
+      return Reflect.apply(animate, this, [keyframes, options]) as Animation;
+    };
+  });
+}
+
+function drops(page: Page) {
+  return page.evaluate(() => (window as unknown as { __drops: number }).__drops);
+}
+
+test("the wordmark drops once per page load: not again on coming back, again after a reload", async ({ page }) => {
+  await recordDrops(page);
+  await visit(page, "/");
+  await expect.poll(() => drops(page)).toBe(7);
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+  await page.goBack();
+  await expect(page.getByRole("main").getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(7);
+
+  await page.reload();
+  await expect.poll(() => drops(page)).toBe(7);
+});
+
+test("with scripts off the wordmark starts from its pose and shows at rest once the pose's safety timeout has dropped it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+
+  await page.goto("/");
+
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-wordmark-drop");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1", { timeout: 5000 });
+  await context.close();
+});
+
+test("under the browser's reduced motion the wordmark is there at rest and does not drop", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", baseURL });
+  const page = await context.newPage();
+  await recordDrops(page);
+
+  await visit(page, "/");
+
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
+  expect(await drops(page)).toBe(0);
+  await context.close();
 });
