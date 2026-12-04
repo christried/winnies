@@ -102,9 +102,14 @@ export default defineNuxtConfig({
     mode: "svg", // inline SVG required for currentColor
 
   },
-  // The Preview Cards' one font, Mochiy Pop One, from the app's own file (app/assets/fonts). The app keeps loading its
-  // fonts through fonts.css: no provider is on, so @nuxt/fonts fetches nothing, and a family it resolves is one the
-  // stylesheet already declares.
+  // The Preview Cards' fonts, all from the app's own files (app/assets/fonts): Mochiy Pop One, and for a Winnie's name
+  // on the Shared View's card (#471) Noto Sans JP for the CJK characters Mochiy's file lacks and Twemoji for emoji.
+  // Twemoji is a COLR (v0) font, whose colour glyphs Takumi draws; it draws Noto Color Emoji's COLRv1 glyphs as
+  // nothing. The app keeps loading its fonts through fonts.css: no provider but the local one is on, so @nuxt/fonts
+  // fetches nothing, at build time or on request. `global` is how @nuxt/fonts hands a family to nuxt-og-image: it puts
+  // one @font-face per family on every page, and no stylesheet of the app names the two fallbacks, so with no preload
+  // a browser never downloads them. Each is one file without a unicode-range, so nuxt-og-image needs no download of
+  // its own for them either.
   fonts: {
     providers: {
       adobe: false,
@@ -125,10 +130,26 @@ export default defineNuxtConfig({
         weights: [400],
         global: true,
       },
+      {
+        name: "Noto Sans JP",
+        provider: "local",
+        weights: [400],
+        global: true,
+        preload: false,
+      },
+      {
+        name: "Twemoji",
+        provider: "local",
+        weights: [400],
+        global: true,
+        preload: false,
+      },
     ],
   },
   ogImage: {
-    defaults: { ...PREVIEW_CARD_SIZE },
+    // Emoji come from the colour emoji font: the module's own emoji pictures would be fetched from the Iconify API
+    // while a card renders.
+    defaults: { ...PREVIEW_CARD_SIZE, emojis: false },
   },
   // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
   site: { url: env.NUXT_PUBLIC_APP_URL },
