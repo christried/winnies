@@ -55,6 +55,12 @@ function open(back = false) {
   modal.value?.open();
 }
 
+/** "Open my Winnie" (#490): the Workspace opens in a new tab; here the prompt closes and the toast says where it went. */
+function onOpenWinnie() {
+  modal.value?.close();
+  useToast().info("Opening your Workspace in a new tab.");
+}
+
 defineExpose({
   open: () => open(),
   // For a Viewer just back from the sign-in the prompt sent them to
@@ -70,5 +76,6 @@ defineExpose({
     :winnie-name="winnie.name"
     :source="winnie"
     :viewer-name="user?.name"
+    @open-winnie="onOpenWinnie"
   />
 </template>

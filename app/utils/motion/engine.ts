@@ -1139,6 +1139,19 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     });
     m.cue("won.yay", "C01", tk().D.jelly * 0.18);
   };
+  // Play this myself!'s copy ready (04h, #490): the row of 04-motion-and-sound.md's Planned features, "Prompt card jelly +
+  // C01 fountain from the button", with C01's cue. That row has no moment ID and names no amplitude: the card's .5 is
+  // the prototype's (SharedViewP6.dc.html's `playConfetti`), the fountain is C01's at the surface's particle count.
+  m.copyReady = (card, button) => {
+    m.jelly("cel", card, 0.5);
+    m.burst("cel", button || card, {
+      ox: 0.5,
+      size: 24,
+      spread: 240,
+      cone: 2,
+    });
+    m.cue("won.yay", "C01", tk().D.jelly * 0.18);
+  };
   // Winniebert's celebratory jump and hop: the handoff's `niniJump` and `niniHop`, renamed (#409).
   m.winniebertJump = (el, n = 2) => m.play("cel", el, [
     { transform: "translateY(0) scale(1,1)" },
