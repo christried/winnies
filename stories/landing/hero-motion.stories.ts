@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { FakeSource } from "../support/motion-surface";
 import { expect, waitFor, within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, onBeforeUnmount, ref } from "vue";
 import { useState } from "../../.storybook/nuxt/stubs";
 import LandingHero from "../../app/components/landing/landing-hero.vue";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { replayButton } from "../support/motion-kit";
-import { frames, layerEl, live, runningLoops, withMotion } from "../support/motion-play";
+import { frames, layerEl, runningLoops, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
 
@@ -16,10 +17,34 @@ import { realPointer } from "../support/real-pointer";
 
 const DROPPED_KEY = "landing:wordmark-dropped";
 
+/** What a beat of the story's clock met and did: whether Sign in's box was hovered at it, and whether it wiggled. */
+interface Beat {
+  hovered: boolean;
+  nudged: boolean;
+}
+
+/** The mounted story's clock source and the beats it has had, for the play function to move and read. */
+const stage: { source: FakeSource | null; beats: Beat[] } = { source: null, beats: [] };
+
 const HeroStage = defineComponent({
   name: "HeroMotionStory",
   setup() {
-    useMotionStory();
+    const { clock, source } = useMotionStory();
+    stage.source = source;
+    stage.beats = [];
+    // Each beat is written down once every listener has heard it: the hero's own decides about the nudge in the same
+    // turn, so what is read here is what it saw.
+    onBeforeUnmount(clock.onBeat(() => {
+      const box = document.querySelector<HTMLElement>("[data-nudge]");
+      if (!box)
+        return;
+      const hovered = box.matches(":hover");
+      const before = new Set(box.getAnimations());
+      queueMicrotask(() => stage.beats.push({
+        hovered,
+        nudged: box.getAnimations().some(a => !before.has(a)),
+      }));
+    }));
     const mount = ref(0);
     const reload = () => {
       useState(DROPPED_KEY).value = false;
@@ -157,48 +182,41 @@ export const ParallaxChips: Story = {
   },
 };
 
-/** The box around the hero's Sign in that wiggles. */
-const nudgeBox = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-nudge]")!;
-
-/** The wiggles the box played or is playing, counted by the animations made on it. */
-function countNudges(el: HTMLElement) {
-  const seen = new Set<Animation>();
-  const timer = setInterval(() => el.getAnimations().forEach(a => seen.add(a)), 50);
-  return {
-    stop: () => clearInterval(timer),
-    get count() {
-      el.getAnimations().forEach(a => seen.add(a));
-      return seen.size;
-    },
-  };
+/**
+ * Moves the story's clock on, and waits for the beat that the move makes.
+ *
+ * @param ms how far, in the clock's own time
+ * @returns what that beat met and did
+ */
+async function pass(ms: number): Promise<Beat> {
+  const source = stage.source!;
+  const heard = stage.beats.length;
+  source.set(source.now() + ms);
+  await waitFor(() => expect(stage.beats).toHaveLength(heard + 1));
+  return stage.beats[heard]!;
 }
 
 export const SignInNudge: Story = {
   parameters: {
-    // Eight source seconds pass in half a real second: a nudge about every 0.5 s.
-    motion: { rate: 16 },
+    // The clock stands still until the story moves it: a beat comes when a step asks for one, never in between.
+    motion: { byHand: true },
   },
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
     const signIn = await canvas.findByRole("button", { name: "Sign in with Discord" });
 
     await step("Sign in wiggles every 8 s of the clock", () => withMotion("full", async () => {
-      const nudges = countNudges(nudgeBox(canvasElement));
-      try {
-        await waitFor(() => expect(nudges.count).toBeGreaterThanOrEqual(2), { timeout: 3000 });
-      }
-      finally {
-        nudges.stop();
-      }
+      // The hero counts from its first beat.
+      expect((await pass(1000)).nudged).toBe(false);
+      expect((await pass(7000)).nudged).toBe(false);
+      expect((await pass(1000)).nudged).toBe(true);
+      expect((await pass(7000)).nudged).toBe(false);
+      expect((await pass(1000)).nudged).toBe(true);
     }));
 
     await step("not while it is focused", () => withMotion("full", async () => {
       signIn.focus();
-      await waitFor(() => expect(live().filter(a => (a.effect as KeyframeEffect).target === nudgeBox(canvasElement))).toHaveLength(0));
-      const nudges = countNudges(nudgeBox(canvasElement));
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      nudges.stop();
-      expect(nudges.count).toBe(0);
+      expect((await pass(8000)).nudged).toBe(false);
       signIn.blur();
     }));
 
@@ -206,21 +224,17 @@ export const SignInNudge: Story = {
     if (pointer) {
       await step("not while it is hovered", () => withMotion("full", async () => {
         await pointer.hover(signIn);
-        await waitFor(() => expect(live().filter(a => (a.effect as KeyframeEffect).target === nudgeBox(canvasElement))).toHaveLength(0));
-        const nudges = countNudges(nudgeBox(canvasElement));
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        nudges.stop();
+        const beat = await pass(8000);
         await pointer.unhover(document.body);
-        expect(nudges.count).toBe(0);
+        // The pointer was on the button at the beat itself, and the beat left it alone.
+        expect(beat).toEqual({ hovered: true, nudged: false });
       }));
     }
 
     await step("not under reduced motion", () => withMotion("reduce", async () => {
-      await frames(3);
-      const nudges = countNudges(nudgeBox(canvasElement));
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      nudges.stop();
-      expect(nudges.count).toBe(0);
+      // Two beats, the second 8 s after the first: one of them is due whatever the steps before did.
+      expect((await pass(8000)).nudged).toBe(false);
+      expect((await pass(8000)).nudged).toBe(false);
     }));
   },
 };

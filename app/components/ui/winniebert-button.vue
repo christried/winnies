@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { WinniebertFace } from "~/utils/winniebert";
 import { defaultTokens } from "~/utils/motion/tokens";
+import { realToastClock } from "~/utils/toast-timer";
+import { cheerClockKey } from "~/utils/winniebert";
 
 // Boop Winniebert (#468, spec #456, S02): Winniebert's interactive form, a button on the Landing and the Changelog. The
 // Workspace's Winniebert stays `UiWinniebert` alone and is no button.
@@ -17,6 +19,8 @@ const props = withDefaults(defineProps<{
 }>(), { size: 320 });
 
 const m = useWinniesMotion();
+// The timer the Cheer face is held with: the browser's, unless a story provides one it moves by hand.
+const clock = inject(cheerClockKey, realToastClock);
 const winniebert = useTemplateRef<{
   /** The wrapper that hops. */
   el: HTMLElement | null;
@@ -32,16 +36,16 @@ const face = computed<WinniebertFace>(() => cheering.value
   ? "cheer"
   : props.mood);
 
-let timer: ReturnType<typeof setTimeout> | undefined;
-onBeforeUnmount(() => clearTimeout(timer));
+let timer: unknown;
+onBeforeUnmount(() => clock.clearTimeout(timer));
 
 /** Plays the boop and holds the Cheer face, from the start again when a boop is already under way. */
 function boop() {
   const full = m.on("cel");
   m.boop(winniebert.value?.el ?? null, props.size < LANDING_SIZE);
   cheering.value = true;
-  clearTimeout(timer);
-  timer = setTimeout(() => {
+  clock.clearTimeout(timer);
+  timer = clock.setTimeout(() => {
     cheering.value = false;
   }, full
     ? m.T().D.cheer

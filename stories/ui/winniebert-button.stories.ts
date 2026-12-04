@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
+import { h, provide } from "vue";
 import UiWinniebertButton from "../../app/components/ui/winniebert-button.vue";
+import { cheerClockKey } from "../../app/utils/winniebert";
 import { expectQuietAfter, settled } from "../support/component-checks";
+import { createFakeClock } from "../support/fake-clock";
 import { frames, isLoop, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { labelled, page, row } from "../support/ui-kit";
 
 // Boop Winniebert (#468, spec #456 S02): Winniebert's interactive form on the Landing (320px, Locked in) and the
 // Changelog (230px, Ready). A press hops him, bursts confetti from the surface's particle layer and shows Cheer for
-// `--dur-cheer`; under reduced motion only the face changes, for the handoff's 1800ms.
+// `--dur-cheer`; under reduced motion only the face changes, for the handoff's 1800ms. The Cheer face is held on a clock
+// the story moves by hand, so each step checks the exact moment it ends.
 
 const meta = {
   title: "UI/Winniebert button",
@@ -22,14 +25,21 @@ type Story = StoryObj<typeof meta>;
 /** The handoff's `--dur-cheer`, which reduced motion zeroes: how long the reduced boop holds the Cheer face. */
 const CHEER_MS = 1800;
 
+/** The clock of the story on screen: the render makes it, the play moves it. */
+let clock = createFakeClock();
+
 export const Boop: Story = {
-  render: () => () => page(
-    "Boop Winniebert",
-    row(
-      labelled("Landing, 320px", h(UiWinniebertButton, { mood: "locked-in", size: 320 })),
-      labelled("Changelog, 230px", h(UiWinniebertButton, { mood: "ready", size: 230 })),
-    ),
-  ),
+  render: () => {
+    clock = createFakeClock();
+    provide(cheerClockKey, clock);
+    return () => page(
+      "Boop Winniebert",
+      row(
+        labelled("Landing, 320px", h(UiWinniebertButton, { mood: "locked-in", size: 320 })),
+        labelled("Changelog, 230px", h(UiWinniebertButton, { mood: "ready", size: 230 })),
+      ),
+    );
+  },
   async play({ canvasElement, step }) {
     const buttons = await waitFor(() => {
       const all = within(canvasElement).getAllByRole("button", { name: "Boop Winniebert" });
@@ -38,8 +48,16 @@ export const Boop: Story = {
     });
     const [landing, changelog] = buttons as [HTMLElement, HTMLElement];
     const face = (button: HTMLElement) => button.querySelector<HTMLElement>("[data-winniebert]")!;
-    const shows = (button: HTMLElement, mood: string, timeout = 1000) =>
-      waitFor(() => expect(face(button)).toHaveAttribute("data-mood", mood), { timeout });
+    const shows = (button: HTMLElement, mood: string) =>
+      waitFor(() => expect(face(button)).toHaveAttribute("data-mood", mood));
+    /** Cheer holds to the last millisecond of its time and ends with it. */
+    const cheersFor = async (button: HTMLElement, ms: number, rest: string) => {
+      clock.advance(ms - 1);
+      await frames(2);
+      expect(face(button)).toHaveAttribute("data-mood", "cheer");
+      clock.advance(1);
+      await shows(button, rest);
+    };
     const hops = (button: HTMLElement) => face(button).getAnimations().filter(a => !isLoop(a));
 
     await step("a button with its name, and the focus ring a keyboard brings", async () => {
@@ -55,20 +73,18 @@ export const Boop: Story = {
 
     await step("reduced: Enter shows Cheer with no hop and no confetti, then the resting Mood after 1800ms", () => expectQuietAfter(async () => {
       landing.focus();
-      const pressed = performance.now();
       await userEvent.keyboard("{Enter}");
       await shows(landing, "cheer");
       await frames(3);
       expect(particleCount()).toBe(0);
-      await shows(landing, "locked-in", CHEER_MS + 1500);
-      expect(performance.now() - pressed).toBeGreaterThanOrEqual(CHEER_MS - 50);
+      await cheersFor(landing, CHEER_MS, "locked-in");
     }));
 
     await step("reduced: Space on the Changelog's form shows Cheer and then Ready again", () => expectQuietAfter(async () => {
       changelog.focus();
       await userEvent.keyboard(" ");
       await shows(changelog, "cheer");
-      await shows(changelog, "ready", CHEER_MS + 1500);
+      await cheersFor(changelog, CHEER_MS, "ready");
     }));
 
     await step("full: a press hops him, bursts 18 confetti and shows Cheer for the token's duration", () => withMotion("full", async () => {
@@ -77,18 +93,17 @@ export const Boop: Story = {
       await shows(landing, "cheer");
       expect(hops(landing)).toHaveLength(1);
       await waitFor(() => expect(particleCount()).toBe(18));
-      await shows(landing, "locked-in", CHEER_MS + 1500);
+      await cheersFor(landing, CHEER_MS, "locked-in");
       await settled();
     }));
 
     await step("full: a boop during a boop starts it again", () => withMotion("full", async () => {
       await userEvent.click(landing);
       await shows(landing, "cheer");
-      await new Promise(resolve => setTimeout(resolve, CHEER_MS / 2));
-      const again = performance.now();
+      clock.advance(CHEER_MS / 2);
       await userEvent.click(landing);
-      await waitFor(() => expect(face(landing)).toHaveAttribute("data-mood", "locked-in"), { timeout: CHEER_MS + 1500 });
-      expect(performance.now() - again).toBeGreaterThanOrEqual(CHEER_MS - 50);
+      // The whole time again from the second press, not the half that was left.
+      await cheersFor(landing, CHEER_MS, "locked-in");
       await settled();
     }));
 
@@ -97,7 +112,7 @@ export const Boop: Story = {
       await userEvent.click(changelog);
       await shows(changelog, "cheer");
       await waitFor(() => expect(particleCount()).toBe(14));
-      await shows(changelog, "ready", CHEER_MS + 1500);
+      await cheersFor(changelog, CHEER_MS, "ready");
       await settled();
     }));
   },

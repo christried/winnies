@@ -1,4 +1,6 @@
+import type { InjectionKey } from "vue";
 import type { FatigueStageName, WinniebertMood } from "../../shared/utils/mood";
+import type { ToastClock } from "./toast-timer";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
 
 // Winniebert's body (#409): the handoff's mascot built in layers (05-assets.md § Mascot), as ClayFace.dc.html draws it
@@ -8,6 +10,12 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 
 /** What Winniebert's face shows: its Mood, or Cheer for a moment after a Won. */
 export type WinniebertFace = WinniebertMood | "cheer";
+
+/**
+ * What a story provides to hold a booped Winniebert's Cheer face on a clock of its own (`UiWinniebertButton`), so the
+ * moment it ends can be checked without waiting for it. The app provides none: the button falls back to the browser's.
+ */
+export const cheerClockKey: InjectionKey<Pick<ToastClock, "setTimeout" | "clearTimeout">> = Symbol("cheer-clock");
 
 /** Where the headband sits on the body. */
 export interface WinniebertBand {

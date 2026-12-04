@@ -53,21 +53,29 @@ test("the run advances by itself: timers tick, a Challenge becomes Won, the Over
 });
 
 test("Autoplay off stops the run, and on continues it", async ({ page }) => {
+  // On the test's clock, held still: the time the script would need passes when the test says so, and at once.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1_000);
   await visit(page, "/");
   const autoplay = example(page).getByRole("switch", { name: "Autoplay" });
   await expect(autoplay).toBeChecked();
+  // The script's first step, 3 s after the page's first beat.
+  await page.clock.runFor(5_000);
   await firstWon(page);
 
   await autoplay.click();
   await expect(autoplay).not.toBeChecked();
   // The next step, Celeste starting, was due 6 s after the Won. It does not come.
-  await page.waitForTimeout(8_000);
+  await page.clock.runFor(8_000);
   await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
   await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%");
 
   await autoplay.press("Space");
   await expect(autoplay).toBeChecked();
-  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "running", { timeout: 5_000 });
+  // Still waiting until the clock moves on; then the step comes, a second after the next beat.
+  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
+  await page.clock.runFor(3_000);
+  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "running");
   await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "running");
 });
 
