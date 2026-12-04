@@ -7,7 +7,7 @@ import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE, SHARED_CARD_MAX_AGE_SECONDS, shar
  * server's HTML carries it for an unfurler.
  *
  * - The Landing's card (#470), which the Landing, the Changelog and Gone name, at the address the build prerendered it
- *   to.
+ *   to, on the site's own address (`site.url`), as a Shared View's card is.
  * - A Shared View's own card (#471), rendered on request: nuxt-og-image names it with the same tags and its alt line,
  *   at an address made of what the card shows, so the address changes when the card does (a Won) and at no other
  *   time, and the edge keeps it for five minutes. Read once, when the page is set up: an unfurler reads the server's
@@ -17,7 +17,7 @@ import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE, SHARED_CARD_MAX_AGE_SECONDS, shar
  * (the Workspace, the Overlay, a Shared View whose first load failed)
  */
 export function usePreviewCard(card: () => "landing" | SharedCard | null) {
-  const { origin } = useRequestURL();
+  const site = useSiteConfig();
 
   const shared = card();
   if (shared !== null && shared !== "landing") {
@@ -30,7 +30,7 @@ export function usePreviewCard(card: () => "landing" | SharedCard | null) {
   const landing = computed(() => card() === "landing");
   useSeoMeta({
     ogImage: () => landing.value
-      ? `${origin}${LANDING_CARD_PATH}`
+      ? new URL(LANDING_CARD_PATH, site.url).href
       : undefined,
     ogImageWidth: () => landing.value
       ? PREVIEW_CARD_SIZE.width

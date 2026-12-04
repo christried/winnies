@@ -76,6 +76,19 @@ test("the Changelog carries its tags, the Landing's picture and no noindex", asy
     image: new URL(LANDING_CARD_PATH, baseURL).href,
   });
   expect(pictureOf(html)).toEqual(CARD_PICTURE);
+  // One line for the page (#189): the search result reads what the link preview reads.
+  expect(servedMeta(html, "description")).toBe("What’s new in Winnies.");
+});
+
+test("asked for on another host, a page names the site's own address, not the request's", async ({ page, baseURL }) => {
+  // The same server by its other name: the site's address is the one the build was given (`NUXT_PUBLIC_APP_URL`).
+  const elsewhere = new URL(baseURL!);
+  elsewhere.hostname = "127.0.0.1";
+
+  const html = await servedHtml(page, new URL("/changelog?from=chat", elsewhere).href);
+
+  expect(servedMeta(html, "og:url")).toBe(new URL("/changelog", baseURL).href);
+  expect(servedMeta(html, "og:image")).toBe(new URL(LANDING_CARD_PATH, baseURL).href);
 });
 
 test("a Shared View carries the Winnie's name and won count, and noindex", async ({ page, ownerPage, baseURL }) => {
