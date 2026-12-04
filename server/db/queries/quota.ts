@@ -107,6 +107,7 @@ export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?:
       reason,
       limit: quota.limit,
       left: quota.left,
+      asked: amount,
       retryAt: quota.retryAt?.toISOString() ?? null,
     };
 

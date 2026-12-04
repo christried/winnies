@@ -269,7 +269,7 @@ describe("a Copy by Share Link and the Quotas", () => {
     expect(await listWinnies(viewer)).toHaveLength(10);
   });
 
-  it("at the Challenge Quota, nothing is copied and the refusal says how many are left", async () => {
+  it("at the Challenge Quota, nothing is copied and the refusal says how many are left and how many the Copy asked for", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const { id: full, shareSlug } = await createWinnie(owner, "Fifty");
@@ -283,7 +283,7 @@ describe("a Copy by Share Link and the Quotas", () => {
 
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
-      data: { reason: "challenge-quota", limit: 200, left: 0 },
+      data: { reason: "challenge-quota", limit: 200, left: 0, asked: 50 },
     });
     expect(await listWinnies(viewer)).toHaveLength(4);
   }, 120_000);

@@ -62,8 +62,6 @@ export interface PlayMyselfDeps {
   copy: (name: string) => Promise<MadeCopy>;
   /** The surface clock's reading, for the Winnie Quota's wait. */
   now: () => number;
-  /** How many Challenges the Shared View shows, for the Challenge Quota's sentence. */
-  challengeCount: () => number;
   /** Whether the Viewer is signed in, asked each time the prompt starts. */
   signedIn: () => boolean;
   /**
@@ -127,12 +125,13 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
 /**
  * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
  * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
+ * The Challenge Quota's sentence counts the Challenges the server tried to copy (`asked`), which can be more or fewer
+ * than the page last showed.
  * @param thrown what `$fetch` threw
- * @param challengeCount how many Challenges the Copy would have taken
  * @param now the surface clock's reading, for the wait
  * @returns the `refused` or `failed` step
  */
-function noCopyStep(thrown: unknown, challengeCount: number, now: number): PlayMyselfStep {
+function noCopyStep(thrown: unknown, now: number): PlayMyselfStep {
   const failed = thrown as FailedFetch | null;
   const refusal = failed?.data?.data;
   if (refusal?.reason === "winnie-quota") {
@@ -153,7 +152,9 @@ function noCopyStep(thrown: unknown, challengeCount: number, now: number): PlayM
       refusal: {
         title: "Not enough Challenges left today",
         message: refusal.message ?? "",
-        detail: `It has ${plural(challengeCount, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+        detail: refusal.asked === undefined
+          ? `You have ${refusal.left} of today’s ${refusal.limit} left.`
+          : `It has ${plural(refusal.asked, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
       },
     };
   }
@@ -194,7 +195,7 @@ export function canSubmit(state: PlayMyselfStep): boolean {
  * empty name, the locked copying step and the ready step. A signed-out Viewer gets the sign-in instead (#492, frames
  * 04c, 04d) and finds the form again once back (04e). A Quota's refusal is 04i, and a Gone or emptied Winnie or a
  * failed request says why no Copy was made (#491). It knows no Nuxt, so a story drives it with fixtures.
- * @param deps the request, the clock and the count for a refusal, and the sign-in
+ * @param deps the request, the clock for a refusal's wait, and the sign-in
  * @returns the prompt's state and actions
  */
 export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
@@ -267,7 +268,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         refuse(fieldError);
       }
       else {
-        state.value = noCopyStep(thrown, deps.challengeCount(), deps.now());
+        state.value = noCopyStep(thrown, deps.now());
       }
       return false;
     }

@@ -94,6 +94,7 @@ const CHALLENGE_QUOTA = answered(429, {
   reason: "challenge-quota",
   limit: 200,
   left: 2,
+  asked: 8,
   retryAt: new Date(NOW + 60 * 60_000).toISOString(),
 });
 
@@ -128,7 +129,6 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
         copy,
         // The story clock's noon, against the refusals' `retryAt`
         now: () => NOW,
-        challengeCount: () => SOURCE.challenges.length,
         signedIn: () => !!viewer.name,
         signIn: viewer.signIn ?? hanging,
         signInFailedMessage: "Couldn’t sign you in with Discord.",

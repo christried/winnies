@@ -87,12 +87,14 @@ test("the Winnie Quota refuses in 04i with its wait, and Keep watching closes it
 });
 
 test("the Challenge Quota refuses in its own 04i, and Go to my Workspace opens the Workspace in a new tab", async ({ viewerPage, ownerPage }) => {
-  // Reaching the Challenge Quota takes 200 creations; the server's refusal is pinned in the API tests.
+  // Reaching the Challenge Quota takes 200 creations; the server's refusal is pinned in the API tests. It tried to
+  // copy five Challenges: two more than the three the page last showed.
   const refusal: QuotaRefusal = {
     message: "You can add 200 Challenges per day.",
     reason: "challenge-quota",
     limit: 200,
     left: 2,
+    asked: 5,
     retryAt: new Date(Date.now() + 60 * 60_000).toISOString(),
   };
   await viewerPage.route("**/api/share/*/copy", route => route.fulfill({
@@ -110,9 +112,9 @@ test("the Challenge Quota refuses in its own 04i, and Go to my Workspace opens t
 
   const refused = viewerPage.getByRole("dialog", { name: "Not enough Challenges left today" });
   await expect(refused).toContainText("You can add 200 Challenges per day.");
-  await expect(refused).toContainText("It has 3 Challenges, and you have 2 of today’s 200 left.");
+  await expect(refused).toContainText("It has 5 Challenges, and you have 2 of today’s 200 left.");
   await expect(refused).not.toContainText("midnight");
-  await expect(announcer(refused)).toHaveText("Not enough Challenges left today. You can add 200 Challenges per day. It has 3 Challenges, and you have 2 of today’s 200 left.");
+  await expect(announcer(refused)).toHaveText("Not enough Challenges left today. You can add 200 Challenges per day. It has 5 Challenges, and you have 2 of today’s 200 left.");
 
   const opened = viewerPage.context().waitForEvent("page");
   await refused.getByRole("link", { name: "Go to my Workspace" }).click();

@@ -9,6 +9,8 @@ export interface QuotaRefusal {
   limit: number;
   /** How many of them the Owner has left; fewer than the request asked for. */
   left: number;
+  /** How many creations of that Quota the request asked for: 1, or the Challenges of the Winnie a Copy was to be made from. */
+  asked: number;
   /** When the oldest counted creation turns 24 hours old and one more is left, as an ISO string; null when nothing is counted. */
   retryAt: string | null;
 }

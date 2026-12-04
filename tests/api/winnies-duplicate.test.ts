@@ -250,7 +250,7 @@ describe("the Quotas", () => {
 
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
-      data: { reason: "challenge-quota", limit: 200, left: 2 },
+      data: { reason: "challenge-quota", limit: 200, left: 2, asked: 3 },
     });
     expect(await listWinnies(owner)).toHaveLength(6);
 
