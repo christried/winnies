@@ -1,0 +1,32 @@
+diff --git a/dist/runtime/internal/database.client.js b/dist/runtime/internal/database.client.js
+index deeb56132000a83f093493713d75856538863a3e..63b5b4ae966c643ad819f23535aefa11c0d4174c 100644
+--- a/dist/runtime/internal/database.client.js
++++ b/dist/runtime/internal/database.client.js
+@@ -12,16 +12,22 @@ export function loadDatabaseAdapter(collection) {
+       if (!dbPromises.has("_")) {
+         dbPromises.set("_", initializeDatabase());
+       }
+-      db = await dbPromises.get("_");
+-      dbPromises.delete("_");
++      try {
++        db = await dbPromises.get("_");
++      } finally {
++        dbPromises.delete("_");
++      }
+     }
+     if (!loadedCollections.has(collectionKey)) {
+       if (!dbPromises.has(collectionKey)) {
+         dbPromises.set(collectionKey, loadCollectionDatabase(collection2));
+       }
+-      await dbPromises.get(collectionKey);
+-      loadedCollections.set(collectionKey, "loaded");
+-      dbPromises.delete(collectionKey);
++      try {
++        await dbPromises.get(collectionKey);
++        loadedCollections.set(collectionKey, "loaded");
++      } finally {
++        dbPromises.delete(collectionKey);
++      }
+     }
+     return db;
+   }
