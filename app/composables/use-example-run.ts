@@ -1,4 +1,5 @@
 import type { ExampleChange, ExampleRunState } from "../utils/example-run";
+import type { SurfaceClock } from "./use-surface-clock";
 import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { EXAMPLE_LEAD_MS, EXAMPLE_SCRIPT, exampleRunAfter, exampleRunSample, exampleRunStep } from "../utils/example-run";
 import { useSurfaceClock } from "./use-surface-clock";
@@ -6,7 +7,8 @@ import { useSurfaceClock } from "./use-surface-clock";
 // The Landing's example run, played (#462, #463, spec #456): the thin part around `utils/example-run.ts`, which holds
 // every rule. This file holds the one state the three parts show, plays the script's next step on a beat of the surface
 // clock while Autoplay is on, takes a visitor's toggles, and resets to the sample with S06. Nothing is fetched and
-// nothing is stored: a reload starts the sample again.
+// nothing is stored: a reload starts the sample again. `createExampleRun` is the player on a clock it is given, so the
+// node tests drive it; `useExampleRun` starts it on the surface's clock when the component mounts.
 // Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
 
 /** How long after Autoplay is switched back on the script's next step plays (the prototype's `onAuto`, 900 ms). */
@@ -26,19 +28,26 @@ export interface ExampleRunMoments {
 }
 
 /**
- * Holds the example's state and plays its script on the surface clock.
+ * The example's player on a clock: its state, and the script played on the clock's beats once started.
  *
+ * @param clock the clock whose beats play the script
  * @param moments what plays around a reset, the script's or Replay demo's
  * @returns `state`, the one state every part reads; `autoplay`, whether the script plays; `setAutoplay`, the Autoplay
- * switch; `drive`, a toggle pressed by hand, which switches Autoplay off; and `replay`, Replay demo
+ * switch; `drive`, a toggle pressed by hand, which switches Autoplay off; `replay`, Replay demo; and `start` and `stop`,
+ * which listen to the clock's beats and stop listening
  */
-export function useExampleRun(moments: ExampleRunMoments = {}) {
-  const clock = useSurfaceClock();
+export function createExampleRun(clock: SurfaceClock, moments: ExampleRunMoments = {}) {
   // The clock's first reading rides the server's payload, so the server and the browser start the same sample.
   const state = shallowRef<ExampleRunState>(exampleRunSample(clock.now.value));
   const autoplay = ref(true);
   /** When the script's next step is due, in the clock's milliseconds. */
-  let due = clock.now.value + EXAMPLE_LEAD_MS;
+  let due = Number.POSITIVE_INFINITY;
+  /**
+   * A wait that counts from the next beat: the next step is due that long after it. `clock.now` is the reading of the
+   * latest beat, up to a second old, so a wait counted from it could end at the very next beat, before the sample or the
+   * visitor's state has shown.
+   */
+  let waiting: number | null = EXAMPLE_LEAD_MS;
   /** A reset's S06 is playing: no step plays and no press is taken until the rows are back. */
   let resetting = false;
 
@@ -71,22 +80,29 @@ export function useExampleRun(moments: ExampleRunMoments = {}) {
     void reset(() => {
       const played = exampleRunStep(state.value, clock.now.value);
       state.value = played.state;
-      due = clock.now.value + played.wait;
+      waiting = played.wait;
     });
   }
 
+  /**
+   * A beat: counts a wait from it, or plays the step that is due.
+   * @param now the beat's reading
+   */
+  function onBeat(now: number) {
+    if (!autoplay.value || resetting)
+      return;
+    if (waiting !== null) {
+      due = now + waiting;
+      waiting = null;
+      return;
+    }
+    // By the second: a beat lands a few milliseconds before or after its second.
+    if (second(now) < second(due))
+      return;
+    step(now);
+  }
+
   let stop: (() => void) | undefined;
-  onMounted(() => {
-    // The run starts in the browser: the server's render is not the moment the sample shows.
-    due = clock.now.value + EXAMPLE_LEAD_MS;
-    stop = clock.onBeat((_beat, now) => {
-      // By the second: a beat lands a few milliseconds before or after its second.
-      if (!autoplay.value || resetting || second(now) < second(due))
-        return;
-      step(now);
-    });
-  });
-  onBeforeUnmount(() => stop?.());
 
   /**
    * Switches Autoplay. Off, the script stops where it is; running Challenge Timers run on, as a Winnie's do. On, the
@@ -96,7 +112,7 @@ export function useExampleRun(moments: ExampleRunMoments = {}) {
   function setAutoplay(on: boolean) {
     autoplay.value = on;
     if (on)
-      due = clock.now.value + RESUME_MS;
+      waiting = RESUME_MS;
   }
 
   return {
@@ -126,7 +142,33 @@ export function useExampleRun(moments: ExampleRunMoments = {}) {
         state.value = exampleRunAfter(state.value, { kind: "reset" }, clock.now.value);
       });
       autoplay.value = true;
-      due = clock.now.value + REPLAY_MS;
+      waiting = REPLAY_MS;
+    },
+    /** Plays the script on the clock's beats, its first step the lead after the next beat. */
+    start() {
+      stop?.();
+      waiting = EXAMPLE_LEAD_MS;
+      stop = clock.onBeat((_beat, now) => onBeat(now));
+    },
+    /** Stops playing the script. */
+    stop() {
+      stop?.();
+      stop = undefined;
     },
   };
+}
+
+/**
+ * Holds the example's state and plays its script on the surface clock.
+ *
+ * @param moments what plays around a reset, the script's or Replay demo's
+ * @returns `state`, the one state every part reads; `autoplay`, whether the script plays; `setAutoplay`, the Autoplay
+ * switch; `drive`, a toggle pressed by hand, which switches Autoplay off; and `replay`, Replay demo
+ */
+export function useExampleRun(moments: ExampleRunMoments = {}) {
+  const { start, stop, ...run } = createExampleRun(useSurfaceClock(), moments);
+  // The run starts in the browser: the server's render is not the moment the sample shows.
+  onMounted(start);
+  onBeforeUnmount(stop);
+  return run;
 }
