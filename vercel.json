@@ -5,7 +5,7 @@
     "deploymentEnabled": {
       "**": false,
       "main": true,
-      "redesign": true
+      "staging": true
     }
   }
 }

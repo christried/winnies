@@ -4,33 +4,33 @@ import { buildsStorybook, carriesDevSignIn, isStagingBuild } from "./stage";
 // Which builds carry the dev sign-in is decided here, from the environment of the build and nothing
 // else (ADR-0005). Environments are data: a new case is a new row.
 
-const PREVIEW_OF_REDESIGN = { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "redesign" };
+const PREVIEW_OF_STAGING = { VERCEL: "1", VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "staging" };
 
 describe("carriesDevSignIn", () => {
   it.each<[string, boolean, Record<string, string>, boolean]>([
     ["the dev server", true, {}, true],
     [
-      "a Vercel preview of redesign",
+      "a Vercel preview of staging",
       false,
-      PREVIEW_OF_REDESIGN,
+      PREVIEW_OF_STAGING,
       true,
     ],
     [
       "a Vercel preview of another branch",
       false,
-      { ...PREVIEW_OF_REDESIGN, VERCEL_GIT_COMMIT_REF: "feat/235-dev-sign-in" },
+      { ...PREVIEW_OF_STAGING, VERCEL_GIT_COMMIT_REF: "feat/235-dev-sign-in" },
       false,
     ],
     [
-      "a Vercel production build of redesign",
+      "a Vercel production build of staging",
       false,
-      { ...PREVIEW_OF_REDESIGN, VERCEL_ENV: "production" },
+      { ...PREVIEW_OF_STAGING, VERCEL_ENV: "production" },
       false,
     ],
     [
       "a Vercel production build of main",
       false,
-      { ...PREVIEW_OF_REDESIGN, VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main" },
+      { ...PREVIEW_OF_STAGING, VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main" },
       false,
     ],
     [
@@ -74,9 +74,9 @@ describe("carriesDevSignIn", () => {
       false,
     ],
     [
-      "a Vercel build of redesign without VERCEL_ENV",
+      "a Vercel build of staging without VERCEL_ENV",
       false,
-      { VERCEL: "1", VERCEL_GIT_COMMIT_REF: "redesign" },
+      { VERCEL: "1", VERCEL_GIT_COMMIT_REF: "staging" },
       false,
     ],
   ])("%s", (_name, dev, env, carries) => {
@@ -98,8 +98,8 @@ describe("buildsStorybook", () => {
       false,
     ],
     [
-      "a Vercel production build of redesign",
-      { VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "redesign" },
+      "a Vercel production build of staging",
+      { VERCEL: "1", VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "staging" },
       false,
     ],
     [
@@ -112,10 +112,10 @@ describe("buildsStorybook", () => {
       },
       false,
     ],
-    ["a Vercel preview of redesign", PREVIEW_OF_REDESIGN, true],
+    ["a Vercel preview of staging", PREVIEW_OF_STAGING, true],
     [
       "a Vercel preview of another branch",
-      { ...PREVIEW_OF_REDESIGN, VERCEL_GIT_COMMIT_REF: "feat/298-x" },
+      { ...PREVIEW_OF_STAGING, VERCEL_GIT_COMMIT_REF: "feat/298-x" },
       true,
     ],
     [
@@ -150,8 +150,8 @@ describe("buildsStorybook", () => {
 });
 
 describe("isStagingBuild", () => {
-  it("says a Vercel preview of redesign is the staging build", () => {
-    expect(isStagingBuild(PREVIEW_OF_REDESIGN)).toBe(true);
+  it("says a Vercel preview of staging is the staging build", () => {
+    expect(isStagingBuild(PREVIEW_OF_STAGING)).toBe(true);
   });
 
   it("says a build with no environment is not", () => {
