@@ -1,7 +1,6 @@
-import type { InsertWinnie } from "../schema";
+import type { InsertWinnie, SelectChallenge } from "../schema";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
-import { winnieCopyName } from "../../../shared/utils/winnie-copy-name";
 import { challenge, winnie } from "../schema";
 import { claimQuota } from "./quota";
 
@@ -56,45 +55,41 @@ export function createWinnie(
 }
 
 /**
- * Copies a Winnie's definition into a new Not started Winnie of the same Owner (#177): each Challenge's Game,
- * Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at start
- * empty, the Share Link is new, and the original is not touched. The copy is one Winnie and one Challenge per
- * copied Challenge in the Owner's Quotas; when either is short, nothing is copied.
- * @param ownerId The Winnie's Owner, who owns the copy and whose Quotas it counts into.
- * @param winnieId The Winnie being duplicated.
- * @returns The copy with its Challenges in position order; throws a 429 with a `QuotaRefusal` when a Quota is short.
+ * The Winnie a Copy is made from, with its Challenges: only their definition is read.
  */
-export function duplicateWinnie(ownerId: string, winnieId: string) {
+export interface CopySource {
+  challenges: Pick<SelectChallenge, "game" | "spec" | "target" | "pinned" | "position">[];
+}
+
+/**
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
+ * Game, Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * start empty, the Share Link is new, and the source is not touched. The Copy is one Winnie and one Challenge
+ * per copied Challenge in the new Owner's Quotas, claimed before anything is written; when either is short,
+ * nothing is copied. Who may copy the source is the caller's to decide: Duplicate passes the Owner's own
+ * Winnie, Play this myself! the Winnie behind a Share Link.
+ * @param copy What to copy and for whom.
+ * @param copy.source The Winnie to copy, with its Challenges.
+ * @param copy.ownerId The new Owner, who owns the Copy and whose Quotas it counts into.
+ * @param copy.name The Copy's validated name.
+ * @returns The Copy with its Challenges in position order; throws a 429 with a `QuotaRefusal` when a Quota is short.
+ */
+export function copyWinnie({ source, ownerId, name }: { source: CopySource; ownerId: string; name: string }) {
   return db.transaction(async (tx) => {
-    const original = await tx.query.winnie.findFirst({
-      where: eq(winnie.id, winnieId),
-      with: {
-        challenges: {
-          orderBy: [challenge.position],
-        },
-      },
-    });
-
-    if (!original)
-      throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
-
-    await claimQuota(tx, ownerId, { winnies: 1, challenges: original.challenges.length });
+    await claimQuota(tx, ownerId, { winnies: 1, challenges: source.challenges.length });
 
     const [copy] = await tx.insert(winnie)
-      .values({
-        ownerId,
-        name: winnieCopyName(original.name),
-      })
+      .values({ ownerId, name })
       .returning();
 
     if (!copy)
-      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be duplicated." });
+      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be copied." });
 
     // drizzle rejects an empty `values`
-    const challenges = original.challenges.length === 0
+    const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(original.challenges.map(({ game, spec, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, spec, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
             spec,

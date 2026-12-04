@@ -1,5 +1,5 @@
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
-import { duplicateWinnie } from "~~/server/db/queries/winnie";
+import { copyWinnie, findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: winnieId } = await getValidatedRouterParams(event, idParamSchema.parse);
@@ -10,6 +10,16 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw createError({ statusCode: 403, statusMessage: "Not your Winnie." });
 
-  // The Quotas are checked in the copy's own transaction
-  return duplicateWinnie(ownerId, winnieId);
+  const original = await findWinnieWithChallenges(winnieId);
+
+  // Edge case: another tab deleted the Winnie midway
+  if (!original)
+    throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
+
+  // The Quotas are checked in the Copy's own transaction
+  return copyWinnie({
+    source: original,
+    ownerId,
+    name: winnieCopyName(original.name),
+  });
 });
