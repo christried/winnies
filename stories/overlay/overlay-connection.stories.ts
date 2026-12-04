@@ -10,10 +10,11 @@ import { OVERLAY_GLOBALS, overlayFrame, overlayGoneFrame, SINGLE_PAGE_WINNIE } f
 // The Overlay's lost connection and its Gone (#451): the offline chip in the card's header while Reconnecting (B02, the
 // Overlay's only sign of it, never a banner), and frame 18h (`18h-gone-corner-light-card.jpg`), the Gone card in the
 // corner (B08). Each a 1920 × 1080 browser source over the busy gameplay stand-in, light and Broadcast whatever the
-// toolbar says: shot in broadcast-light only (`.storybook/visual-variants.ts`).
+// toolbar says.
 
 const meta = {
   title: "Overlay/Connection",
+  tags: ["frame:broadcast"],
   decorators: [withMotionSurface],
   globals: OVERLAY_GLOBALS,
   parameters: {

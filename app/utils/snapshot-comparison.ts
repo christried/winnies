@@ -1,5 +1,6 @@
 import type { ChallengeStatus } from "#shared/constants";
 import { sortChallenges } from "#shared/utils/sort-challenge";
+import { hasStarted } from "#shared/utils/timer";
 
 // The comparison of two snapshots of a Share Link (#434, spec #432 "The snapshot comparison"): one pure function the
 // Shared View and the Overlay both read, so both see the same changes, Wons and first completion.
@@ -34,6 +35,7 @@ export type SnapshotChange
   = | { kind: "won" }
     | { kind: "open" }
     | { kind: "count"; from: number; to: number }
+    | { kind: "reset" }
     | { kind: "started" }
     | { kind: "paused" }
     | { kind: "edited" };
@@ -73,8 +75,28 @@ function runs(challenge: SnapshotChallenge): boolean {
 }
 
 /**
+ * Whether a Challenge Timer was set back to zero between two snapshots: it had started before, has no banked time now,
+ * and is not the same run going on. Time is banked only when a timer stops, so a running timer that never paused had
+ * no banked time before its reset either: what tells a reset is that its run ended, or that a new run began with nothing
+ * banked (a reset and a start between two snapshots; a pause and a start banks time). The comparison has no clock, so
+ * this is the rule, not the elapsed seconds.
+ * @param was the Challenge before
+ * @param now the Challenge now
+ * @returns true for a reset
+ */
+function wasReset(was: SnapshotChallenge, now: SnapshotChallenge): boolean {
+  if (!hasStarted(was) || now.accumulatedSeconds !== 0)
+    return false;
+  if (was.accumulatedSeconds > 0)
+    return true;
+
+  const sameRun = runs(was) && runs(now) && new Date(was.runningSince!).getTime() === new Date(now.runningSince!).getTime();
+  return !sameRun;
+}
+
+/**
  * What changed on a Challenge that is in both snapshots, in chip order. Its position and its Group by pinning are no
- * change.
+ * change. A reset stands for the timer's change: it reports no Started or Paused beside it.
  * @param was the Challenge before
  * @param now the Challenge now
  * @returns its changes, most important first
@@ -91,7 +113,9 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
   if (was.count !== now.count)
     changes.push({ kind: "count", from: was.count, to: now.count });
 
-  if (!runs(was) && runs(now))
+  if (wasReset(was, now))
+    changes.push({ kind: "reset" });
+  else if (!runs(was) && runs(now))
     changes.push({ kind: "started" });
   else if (runs(was) && !runs(now))
     changes.push({ kind: "paused" });

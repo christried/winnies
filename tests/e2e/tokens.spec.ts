@@ -287,3 +287,37 @@ test.describe("the composites resolve under the dialect on <body>", () => {
     });
   }
 });
+
+test("a part with its own Dialect on a Showcase page starts from the root's tokens, and Showcase's looks stop at it", async ({ page }) => {
+  await visit(page, "/changelog");
+  await switchAttributes(page, { dialect: "showcase" });
+
+  const read = await page.evaluate(() => {
+    document.getElementById("probe")?.remove();
+    const probe = document.createElement("div");
+    probe.id = "probe";
+    probe.innerHTML = [
+      "<div class=\"showcase:p-7\"></div>",
+      "<div data-dialect=\"workspace\"><div class=\"showcase:p-7\"></div></div>",
+      "<div data-dialect=\"broadcast\"><div class=\"showcase:p-7 broadcast:p-6\"></div></div>",
+    ].join("");
+    document.body.append(probe);
+    const token = (element: Element, name: string) => getComputedStyle(element).getPropertyValue(name).trim();
+    const [page, workspace, broadcast] = [...probe.children] as [Element, Element, Element];
+    return {
+      root: ["--card-radius", "--motion-gain", "--shadow-raised-lg"].map(name => token(document.documentElement, name)),
+      page: ["--card-radius", "--motion-gain", "--shadow-raised-lg"].map(name => token(page, name)),
+      workspace: ["--card-radius", "--motion-gain", "--shadow-raised-lg"].map(name => token(workspace, name)),
+      // Broadcast's own block still applies over the root's values: its gain is 1.25, the card radius is the root's.
+      broadcast: ["--card-radius", "--motion-gain"].map(name => token(broadcast, name)),
+      padding: [page, workspace.firstElementChild!, broadcast.firstElementChild!].map(element => getComputedStyle(element).paddingTop),
+    };
+  });
+
+  expect(read.page.slice(0, 2)).toEqual(["64px", "1.6"]);
+  expect(read.page[2]).not.toBe(read.root[2]);
+  expect(read.workspace).toEqual(read.root);
+  expect(read.workspace[0]).not.toBe("64px");
+  expect(read.broadcast).toEqual([read.root[0], "1.25"]);
+  expect(read.padding).toEqual(["28px", "0px", "24px"]);
+});

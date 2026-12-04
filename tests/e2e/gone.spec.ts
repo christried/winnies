@@ -62,10 +62,12 @@ test("a Viewer watching a Winnie that the Owner deletes sees Gone without a relo
   expect(navigations).toBe(0);
 });
 
-test("Make your own Winnie leads to the home page", async ({ page }) => {
+test("Make your own Winnie leads to the Landing", async ({ page }) => {
   await visit(page, `/shared/${randomUUID()}`);
 
   await page.getByRole("link", { name: "Make your own Winnie" }).click();
 
   await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+  await expect(page.getByText("Challenge runs, but make it a party.")).toBeVisible();
 });

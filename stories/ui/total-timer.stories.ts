@@ -14,8 +14,8 @@ import { colourOf } from "../support/ui-kit";
 
 // The app's own UiTotalTimer in a real browser (#320): the Total Timer in the Workspace and the Overlay, and a
 // Challenge Timer in a row, in every state and at the edges of the format. The clock is frozen at FAKE_START, so a
-// running timer shows the same digits in every run and the baselines are deterministic; the gloss rests outside its
-// clip when a screenshot cancels the infinite loop. What moves is in Motion/Total Timer.
+// running timer shows the same digits in every run; the gloss rests outside its clip when its infinite loop stands at
+// its first frame. What moves is in Motion/Total Timer.
 
 // The Overlay's card is 616px wide: the Total Timer's well fills its parent.
 const OVERLAY_W = 616;
@@ -423,7 +423,7 @@ function play(cases: Case[]): NonNullable<StoryObj<typeof meta>["play"]> {
           expect(await runningLoops(timerOf(c)), c.id).toHaveLength(1);
       }
       finally {
-        // Back on the shared origin the host gave it, so `finish` and the screenshot find the loop as before.
+        // Back on the shared origin the host gave it, so `finish` finds the loop as before.
         loops.forEach((loop, i) => {
           loop.startTime = started[i]!;
         });

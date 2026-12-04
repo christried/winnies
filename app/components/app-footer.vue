@@ -16,6 +16,8 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
       aria-label="Footer"
       class="flex flex-wrap items-center gap-x-[26px] gap-y-2 border-t-2 border-page-pattern pt-[18px] text-sm [font-weight:var(--font-weight-strong)] text-text-muted"
     >
+      <!-- Before the links: the Landing's 32px wordmark (frame 19a). -->
+      <slot />
       <NuxtLink
         :to="IMPRINT_URL"
         :class="LINK"

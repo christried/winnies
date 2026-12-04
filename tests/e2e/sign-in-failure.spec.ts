@@ -35,11 +35,11 @@ async function discordAnswers(page: Page, error: string) {
 }
 
 /**
- * Presses Sign in with Discord and waits until the browser is back on `/` and hydrated.
+ * Presses Sign in with Discord in the Landing's nav and waits until the browser is back on `/` and hydrated.
  * @param page the signed-out page
  */
 async function signInAndReturn(page: Page) {
-  await page.getByRole("button", { name: "Sign in with Discord" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
   await page.waitForURL(url => url.pathname === "/" && url.searchParams.has("error"));
   await waitForHydration(page, "/", "hydration");
 }
@@ -50,7 +50,7 @@ test("a sign-in cancelled on Discord lands on / with no toast", async ({ page })
 
   await signInAndReturn(page);
 
-  await expect(page.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -75,6 +75,24 @@ test("a failed sign-in lands on / with a sticky toast whose Try again starts the
 
   await toast.getByRole("button", { name: "Try again" }).click();
   await expect.poll(visits).toBe(2);
+});
+
+test("a sign-in the server refuses to start gives the button back and shows the toast", async ({ page }) => {
+  const visits = await discordAnswers(page, "server_error");
+  await visit(page, "/");
+  // Better Auth starts three sign-ins in ten seconds from one address and refuses the next one with 429.
+  for (let started = 0; started < 3; started++) {
+    expect((await page.request.post("/api/auth/sign-in/social", {
+      data: { provider: "discord", callbackURL: "/" },
+      headers: { origin: new URL(page.url()).origin },
+    })).ok()).toBe(true);
+  }
+
+  await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: FAILED })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  expect(visits()).toBe(0);
 });
 
 test("a sign-in that fails inside the app's callback lands on / with the toast too", async ({ page }) => {

@@ -29,6 +29,9 @@ jobs:
       DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
       # Not a secret and not meaningful in CI — the build only checks it parses.
       NUXT_PUBLIC_APP_URL: http://localhost:3000
+      # Only has to pass the schema: nothing this job builds runs and signs a card. Read at run time, so the build
+      # does not carry it.
+      NUXT_APP_SECRET: winnies-ci-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +92,7 @@ jobs:
           - 4444:4444
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
-    # reason as in `check`: `nuxt prepare` runs on install and validates all six app variables. The five
+    # reason as in `check`: `nuxt prepare` runs on install and validates all seven app variables. The six
     # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
@@ -101,6 +104,7 @@ jobs:
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
+      NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -158,6 +162,7 @@ jobs:
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
+      NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 
     steps:
       - uses: actions/checkout@v4
@@ -191,26 +196,37 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  visual:
+  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `redesign` or `main`, and
+  # on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
+  # One entry per variant, so the run takes as long as the slowest variant; the list is the names in
+  # `.storybook/story-variants.ts`, and tests/build/story-variants.test.ts holds the two to each other.
+  stories:
+    if: github.event_name == 'pull_request' && (github.base_ref == 'redesign' || github.base_ref == 'main')
+    name: stories / ${{ matrix.variant }}
     runs-on: ubuntu-latest
-    # The run took about 18 minutes before R4's stories (#432) and was cancelled at 20 with them.
-    timeout-minutes: 35
+    timeout-minutes: 20
 
-    # Read-only on purpose: this job compares against the committed baselines and never writes or pushes one. Baselines
-    # come out of this same image (ADR-0004).
+    strategy:
+      # Every variant reports, not only the first to fail.
+      fail-fast: false
+      matrix:
+        variant:
+          - workspace-light
+          - workspace-dark
+          - browser-prefers-reduced
+          - showcase-light
+          - showcase-dark
+          - broadcast-light
+          - broadcast-dark
+
     permissions:
       contents: read
 
-    # The same pinned image as `e2e`, so a pass under Podman is a pass here: font rasterization is the whole point.
-    # Both images and `@playwright/test` move together.
+    # The same pinned image as `e2e`: its browsers are installed there. The story run takes no picture (ADR-0006) and
+    # runs on a bare machine as well.
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
       options: --ipc=host --init
-
-    env:
-      # Set by Actions already; explicit because a missing baseline must fail here, never be written (Vitest writes the
-      # reference it did not find unless CI is set).
-      CI: "true"
 
     steps:
       - uses: actions/checkout@v4
@@ -227,16 +243,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # Story render, axe and the screenshots in one run, against the baselines in stories/__screenshots__.
-      - name: Screenshot tests
-        run: pnpm test:visual
+      # The variant's stories: their render, their play functions and axe.
+      - name: Story tests
+        run: pnpm test:stories --project ${{ matrix.variant }}
 
-      # The new picture and a diff image of each failed comparison.
-      - name: Upload diff images
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-diffs
-          path: .vitest/attachments/
-          retention-days: 14
-          if-no-files-found: ignore
+  # The one check branch protection requires on `redesign` and `main`: a matrix entry's check is named after its variant,
+  # so the list of required checks would change with the variants. Green when every variant passed; skipped, like the
+  # entries, where the story run does not run.
+  stories-result:
+    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'redesign' || github.base_ref == 'main')
+    name: stories
+    needs: stories
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every variant passed
+        run: test "${{ needs.stories.result }}" = success

@@ -10,12 +10,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     return;
 
   nuxtApp.hook("app:suspense:resolve", async () => {
-    if (error !== SIGN_IN_CANCELLED) {
-      useToast().error(SIGN_IN_FAILED_MESSAGE, {
-        label: "Try again",
-        run: signInWithDiscord,
-      });
-    }
+    if (error !== SIGN_IN_CANCELLED)
+      showSignInFailed();
     const { error: _error, error_description: _description, ...query } = route.query;
     await router.replace({ query });
   });

@@ -1,0 +1,266 @@
+import type { Page } from "@playwright/test";
+import { expect, test, visit } from "./fixtures";
+
+// The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
+// next? above them, and a header with Sign in with Discord or "Open Workspace". It reads the files this repository
+// ships: `content/releases/*.md` and `content/whats-next.md`.
+
+test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const main = page.getByRole("main");
+  const sections = main.getByRole("heading", { level: 2 });
+  await expect(sections.first()).toHaveText("What’s next?");
+
+  // Every release card, in the page's order: a region named by its version, its anchor the version too.
+  const cards = main.getByRole("region").filter({
+    hasNot: page.getByRole("heading", { name: "What’s next?" }),
+  });
+  const versions = await cards.evaluateAll(sections => sections.map(section => section.id));
+  for (const version of versions)
+    await expect(main.getByRole("region", { name: version, exact: true })).toHaveAttribute("id", version);
+  expect(versions.length).toBeGreaterThan(0);
+  expect(versions).toEqual(versions.toSorted((a, b) => b.localeCompare(a, undefined, { numeric: true })));
+
+  const latest = main.getByText("Latest", { exact: true });
+  await expect(latest).toHaveCount(1);
+  const first = main.getByRole("region", { name: versions[0] });
+  await expect(first.getByText("Latest", { exact: true })).toBeVisible();
+});
+
+test("shows 0.9.0 with its date as dd.mm.yy in a time element, no name and its notes", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const release = page.getByRole("region", { name: "0.9.0", exact: true });
+  await expect(release).toHaveAttribute("id", "0.9.0");
+  await expect(release.locator("time")).toHaveText("11.09.26");
+  await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
+  await expect(release.getByText("The first public release.")).toBeVisible();
+  await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
+});
+
+test("shows 1.0.0 \"Winniebert\" as Latest above 0.9.0, with the line about the OBS source", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const main = page.getByRole("main");
+  const versions = await main.getByRole("region").filter({
+    hasNot: page.getByRole("heading", { name: "What’s next?" }),
+  }).evaluateAll(sections => sections.map(section => section.id));
+  expect(versions.slice(0, 2)).toEqual(["1.0.0", "0.9.0"]);
+
+  const release = main.getByRole("region", { name: "1.0.0", exact: true });
+  await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
+  await expect(release.getByText("Latest", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "0.9.0", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(release.getByText("If the Overlay is already in your OBS, set its browser source to 1920 × 1080.")).toBeVisible();
+  // The day is the release process's to set: whatever it is, the card shows a calendar day as dd.mm.yy.
+  await expect(release.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+  await expect(release.locator("time")).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/);
+});
+
+test("What's next? is a card with its three items", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const card = page.getByRole("region", { name: "What’s next?" });
+  await expect(card.getByRole("listitem")).toHaveText([
+    /^Play this myself!/,
+    /^Overlay settings\./,
+    /^"Still running\?"/,
+  ]);
+});
+
+test("never says beta or free", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  await expect(page.locator("body")).not.toContainText(/\bbeta\b|\bfree\b/i);
+});
+
+test("signed out, the header shows Sign in with Discord and the wordmark leads to /", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
+});
+
+test("signed in, the header shows one Open Workspace to / and no account menu", async ({ ownerPage }) => {
+  await visit(ownerPage, "/changelog");
+
+  const nav = ownerPage.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
+
+  await nav.getByRole("link", { name: "Open Workspace" }).click();
+  await expect(ownerPage).toHaveURL(/\/$/);
+});
+
+test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const link = page.getByRole("link", { name: "Found a bug? Tell GitHub" });
+  await expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
+  await expect(link).toHaveAttribute("target", "_blank");
+});
+
+test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, then Ready again", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.keyboard.press("Tab");
+  const boop = page.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
+  await expect(boop).toBeFocused();
+  expect(await boop.evaluate(element => getComputedStyle(element).outlineWidth)).toBe("3px");
+  // He rests in Ready, not CL-a's Cheer, so a boop shows (docs/design-deviations.md).
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "ready");
+
+  for (const key of ["Enter", "Space"]) {
+    await page.keyboard.press(key);
+    await expect(face).toHaveAttribute("data-mood", "cheer");
+    await expect(face).toHaveAttribute("data-mood", "ready", { timeout: 4000 });
+  }
+});
+
+// The rail and the links to a release (#466, frame CL-a): the rail lists What's next? and the releases, sticks while the
+// page scrolls and marks the section in view; each release card copies the page's address with its anchor, as the
+// Shared View's Copy link does, and such an address opens on that release.
+
+const rail = (page: Page) => page.getByRole("navigation", { name: "Releases" });
+
+test("the rail goes to a release on a press, marks it current and stays in view", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const links = rail(page).getByRole("link");
+  await expect(links.first()).toHaveText(/^What’s next\?/);
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+
+  await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+  await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(rail(page).locator("[aria-current]")).toHaveCount(1);
+  // Sticky: 24px under the top of the scrolled page.
+  expect((await page.getByRole("complementary", { name: "On this page" }).boundingBox())!.y).toBe(24);
+
+  // Scrolled back to the top, the mark goes back to the first section.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+});
+
+test("scrolling down to a release moves the rail's current mark to it", async ({ page }) => {
+  await visit(page, "/changelog");
+  const current = rail(page).locator("[aria-current]");
+  await expect(current).toHaveText(/^What’s next\?/);
+
+  // The wheel, as a reader scrolls: until 1.0.0's card is at the top of the window.
+  const release = page.getByRole("region", { name: "1.0.0", exact: true });
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, (await release.boundingBox())!.y);
+
+  await expect(rail(page).getByRole("link", { name: /^1\.0\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(current).toHaveCount(1);
+  // The scroll alone moved the mark: no anchor was pressed.
+  await expect(page).toHaveURL(/\/changelog$/);
+
+  // On down to the page's end: the last release is the current one.
+  await page.mouse.wheel(0, 100_000);
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(current).toHaveCount(1);
+});
+
+test("an address with a release's anchor opens on that release", async ({ page }) => {
+  await visit(page, "/changelog#0.9.0");
+
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Changelog" })).not.toBeInViewport();
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+});
+
+test("a release's copy link puts the address with its anchor on the clipboard and reads Copied!", async ({ page }) => {
+  await visit(page, "/changelog");
+  const origin = new URL(page.url()).origin;
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+
+  const release = page.getByRole("region", { name: "0.9.0", exact: true });
+  await release.getByRole("button", { name: "Copy link to 0.9.0" }).click();
+
+  await expect(release.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/changelog#0.9.0`);
+  // "Copied!" in place is the whole answer, as on the Shared View: no toast and no field.
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("[data-release-link]")).toHaveCount(0);
+  await expect(release.getByRole("button", { name: "Copy link to 0.9.0" })).toBeVisible({ timeout: 5_000 });
+});
+
+test("a clipboard that refuses leaves the release's link selected, with the Shared View's sticky error toast", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(page, "/changelog");
+  const link = `${new URL(page.url()).origin}/changelog#0.9.0`;
+
+  await page.getByRole("button", { name: "Copy link to 0.9.0" }).click();
+
+  const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+  await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
+  await expect(page.locator("[data-release-link]")).toHaveText(link);
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);
+  await expect(page.getByRole("button", { name: "Copy link to 0.9.0" })).toBeVisible();
+});
+
+// The failure state (#467, frame CL-b, #190): when the content cannot be loaded at run time, the Changelog shows its
+// own card and not the 404 or 500 page. A full load renders on the server, so the failure shows on a client-side
+// navigation: the footer's Changelog link from the Landing, with Nuxt Content's requests from the browser blocked.
+const CONTENT = "**/__nuxt_content/**";
+
+/**
+ * Goes from the Landing to the Changelog by the footer's link while the content requests fail.
+ * @param page the page
+ */
+async function openChangelogOffline(page: Page) {
+  await visit(page, "/");
+  await page.route(CONTENT, route => route.abort("internetdisconnected"));
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+}
+
+test("with the content request blocked, the Changelog shows its failure state, and Try again loads the releases", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  const card = page.getByRole("main").getByRole("region", { name: "Changelog not found" });
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page wandered off." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Something broke on our side." })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Back to winnies" })).toHaveAttribute("href", "/");
+  // No file-name chip and no link to release notes on GitHub (#190).
+  await expect(card).not.toContainText("CHANGELOG.md");
+  await expect(card.getByRole("link", { name: /GitHub/ })).toHaveCount(0);
+  await expect(card.getByRole("status")).toHaveText("");
+
+  await page.unroute(CONTENT);
+  await card.getByRole("button", { name: "Try again" }).click();
+
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
+});
+
+test("a second failure says Still nothing, and a later Try again still loads", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  const card = page.getByRole("main").getByRole("region", { name: "Changelog not found" });
+  const tryAgain = card.getByRole("button", { name: "Try again" });
+  await tryAgain.click();
+  await expect(card.getByRole("status")).toHaveText("Still nothing…");
+  await expect(tryAgain).toBeEnabled();
+
+  await page.unroute(CONTENT);
+  await tryAgain.click();
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
+});
+
+test("Back to winnies leads to /", async ({ page }) => {
+  await openChangelogOffline(page);
+
+  await page.getByRole("link", { name: "Back to winnies" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

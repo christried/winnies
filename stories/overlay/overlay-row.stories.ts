@@ -12,7 +12,7 @@ import { HoldClock, holdStill } from "../support/winniebert-picture";
 // The Overlay's row (#447, the handoff's `overlay-row`) in each of its states, on the card's own surface: open and never
 // started (a muted 00:00), open and paused with a Counter, running (the ring and the `timer` badge), Won (Matcha and the
 // `check` badge) and Won by its Counter (the Matcha well). Light and Broadcast whatever the toolbar says, as the Overlay
-// is; shot in broadcast-light only (`.storybook/visual-variants.ts`).
+// is.
 
 const meta = {
   title: "Overlay/Row",
@@ -76,6 +76,38 @@ export const States: Story = {
 
     // The state's word is for a screen reader: the stream reads the marks.
     expect(within(listed[2]!).getByText(", Running")).toHaveClass("sr-only");
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// A Challenge Timer the Owner reset (#454): the running row a poll brings back to zero shows the muted 00:00 of a timer
+// that never started, and its ring goes. The Overlay plays nothing else for it.
+const eldenReset = ref(false);
+
+const resetRows = rows(() => [
+  eldenReset.value
+    ? { ...eldenRing!, accumulatedSeconds: 0, runningSince: null }
+    : eldenRing!,
+]);
+
+export const Reset: Story = {
+  render: () => {
+    // Running again whatever a run before left.
+    eldenReset.value = false;
+    return resetRows();
+  },
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const timer = () => canvas.getByRole("timer", { name: "Challenge Timer, Elden Ring" });
+    expect(timer()).toHaveAttribute("data-state", "running");
+
+    eldenReset.value = true;
+    await waitFor(() => expect(timer()).toHaveAttribute("data-state", "notStarted"));
+    expect(timer().querySelector("[data-digits]")).toHaveTextContent("00:00");
+    expect(canvas.getByRole("listitem").querySelector("[data-ring]")).toBeNull();
 
     await parkPointer();
     holdStill(canvasElement);

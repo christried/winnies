@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cssTimeMs } from "../../stories/support/css-time";
 
-// Staging serves the minified Storybook build, where `--dur-breathe: 2200ms` is `2.2s` (#378); CI's `visual` job
+// Staging serves the minified Storybook build, where `--dur-breathe: 2200ms` is `2.2s` (#378); CI's `stories` job
 // plays the stories on the dev server's unminified CSS and never sees it. Run `pnpm build-storybook` first, then
 // `pnpm test:build`; CI's `check` job builds storybook-static just before this. A stale local storybook-static
 // passes on its own old CSS: build it again after a change to the token file.

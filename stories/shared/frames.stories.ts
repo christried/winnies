@@ -26,6 +26,8 @@ import { holdStill } from "../support/winniebert-picture";
 
 const meta = {
   title: "Shared/Frames",
+  tags: ["frame:broadcast"],
+  globals: { dialect: "broadcast" },
   decorators: [withMotionSurface],
   parameters: {
     motion: { rate: 0.000001 },
@@ -207,7 +209,7 @@ export const Frame17hNoChallenges: Story = {
 const firstChallenge = shallowRef<SharedWinnie>(SHARED_EMPTY);
 
 // A poll brings the first Challenge: the empty state leaves and the row is there, with the heading's count 1 Challenge.
-// It ends on a list of one row, which no frame draws, so it is not shot (`.storybook/visual-variants.ts`).
+// It ends on a list of one row, which no frame draws.
 export const FirstChallengeArrives: Story = {
   render: (args) => {
     firstChallenge.value = SHARED_EMPTY;
@@ -256,7 +258,7 @@ export const Frame17dStale: Story = {
 };
 
 // The theme popover in the header is R3a's (#397): a pick is reported at the end of the wipe, the Reduce motion switch
-// at once. It ends closed, so its picture would be frame 17b's: it is not shot (`.storybook/visual-variants.ts`).
+// at once. It ends closed, on frame 17b.
 export const ThemePopover: Story = {
   render: sharedFrame(SHARED_SAMPLE),
   async play({ canvasElement, args }) {
@@ -294,7 +296,7 @@ const linkField = (canvasElement: HTMLElement) => canvasElement.querySelector<HT
 
 /**
  * Presses Copy link on a clipboard that takes the link, and holds "Copied!" for the picture: the 2 s timer that would
- * turn the button back is not set, so the shot finds frame 17f whatever the runner's speed.
+ * turn the button back is not set, so the story ends on frame 17f whatever the runner's speed.
  * @param canvasElement the story's canvas
  * @param run what happens after the press
  */
@@ -372,8 +374,7 @@ export const Frame17gClipboardFailure: Story = {
 };
 
 // Copy link end to end: the Share Link reaches the clipboard, "Copied!" shows for 2 s and goes back, a second press
-// works again, and sparks fly from the button with full motion and not with Reduce motion. It ends as frame 17b does, so
-// it is not shot (`.storybook/visual-variants.ts`).
+// works again, and sparks fly from the button with full motion and not with Reduce motion. It ends as frame 17b does.
 export const CopyLink: Story = {
   render: sharedFrame(SHARED_SAMPLE),
   async play({ canvasElement, step }) {
@@ -506,8 +507,7 @@ export const Frame17eReconnecting: Story = {
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     await parkPointer();
     holdStill(canvasElement);
-    // B02's muted look is held by its finished animation (`m.mute`, fill forwards), and a picture of it was not the
-    // same from run to run: a few pixels on the rounded corners inside `<main>` differed. For the picture the same
+    // B02's muted look is held by its finished animation (`m.mute`, fill forwards). For the story's end the same
     // filter and opacity stand as the element's own style, as they do under reduced motion.
     await settled();
     for (const mute of canvas.getByRole("main").getAnimations()) {

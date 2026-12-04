@@ -1,0 +1,169 @@
+import type { Dialect } from "../../.storybook/story-variants";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { contextOptions, DIALECTS, excludedTags, runsIn, VARIANTS } from "../../.storybook/story-variants";
+
+// The story run renders each story in the variants it runs in, plays it and runs axe on it, and takes no picture
+// (ADR-0006). Unlike the other build tests it reads no build: it reads the variants file, the stories, CI's workflow and
+// the story run's own files.
+const ROOT = resolve(import.meta.dirname, "../..");
+
+describe("the story run's variants", () => {
+  it("are light and dark in each of the three Dialects, and the run with the browser's reduced motion", () => {
+    expect(VARIANTS).toEqual([
+      {
+        name: "workspace-light",
+        globals: { theme: "light", dialect: "workspace", motion: "full" },
+      },
+      {
+        name: "workspace-dark",
+        globals: { theme: "dark", dialect: "workspace", motion: "full" },
+      },
+      {
+        name: "browser-prefers-reduced",
+        globals: { theme: "light", dialect: "workspace", motion: "full" },
+        emulateReducedMotion: true,
+      },
+      {
+        name: "showcase-light",
+        globals: { theme: "light", dialect: "showcase", motion: "full" },
+      },
+      {
+        name: "showcase-dark",
+        globals: { theme: "dark", dialect: "showcase", motion: "full" },
+      },
+      {
+        name: "broadcast-light",
+        globals: { theme: "light", dialect: "broadcast", motion: "full" },
+      },
+      {
+        name: "broadcast-dark",
+        globals: { theme: "dark", dialect: "broadcast", motion: "full" },
+      },
+    ]);
+  });
+
+  it("emulate the browser's preference for reduced motion in the reduced-motion run only", () => {
+    const emulating = VARIANTS.filter(variant => contextOptions(variant)?.reducedMotion === "reduce");
+    expect(emulating.map(({ name }) => name)).toEqual(["browser-prefers-reduced"]);
+  });
+});
+
+describe("which story runs in which variant", () => {
+  const variantsOf = (frame?: "workspace" | "broadcast" | "showcase") =>
+    VARIANTS.filter(variant => runsIn(variant, frame)).map(({ name }) => name);
+
+  it("runs a component story in all seven", () => {
+    expect(variantsOf()).toEqual([
+      "workspace-light",
+      "workspace-dark",
+      "browser-prefers-reduced",
+      "showcase-light",
+      "showcase-dark",
+      "broadcast-light",
+      "broadcast-dark",
+    ]);
+  });
+
+  it("runs a Workspace frame story in the two Workspace variants and the reduced-motion run", () => {
+    expect(variantsOf("workspace")).toEqual(["workspace-light", "workspace-dark", "browser-prefers-reduced"]);
+  });
+
+  it("runs a Broadcast frame story in the two Broadcast variants and the reduced-motion run", () => {
+    expect(variantsOf("broadcast")).toEqual(["browser-prefers-reduced", "broadcast-light", "broadcast-dark"]);
+  });
+
+  it("runs a Showcase frame story in the two Showcase variants and the reduced-motion run", () => {
+    expect(variantsOf("showcase")).toEqual(["browser-prefers-reduced", "showcase-light", "showcase-dark"]);
+  });
+
+  it("leaves out of a variant's project the tags of the frame stories that do not run there", () => {
+    expect(Object.fromEntries(VARIANTS.map(variant => [
+      variant.name,
+      excludedTags(variant),
+    ]))).toEqual({
+      "workspace-light": ["frame:broadcast", "frame:showcase"],
+      "workspace-dark": ["frame:broadcast", "frame:showcase"],
+      "browser-prefers-reduced": [],
+      "showcase-light": ["frame:workspace", "frame:broadcast"],
+      "showcase-dark": ["frame:workspace", "frame:broadcast"],
+      "broadcast-light": ["frame:workspace", "frame:showcase"],
+      "broadcast-dark": ["frame:workspace", "frame:showcase"],
+    });
+  });
+
+  // Storybook's plugin reads a story's tags from the file without running it: only a literal tag picks the variants.
+  const storyFiles = readdirSync(join(ROOT, "stories"), { recursive: true, encoding: "utf8" })
+    .filter(file => file.endsWith(".stories.ts"))
+    .map(file => ({
+      file: file.replaceAll("\\", "/"),
+      source: readFileSync(join(ROOT, "stories", file), "utf8"),
+    }));
+  const framesOf = (source: string) => [
+    ...source.matchAll(/"frame:([^"]*)"/g),
+  ].map(([, dialect = ""]) => dialect);
+
+  it("knows each Dialect a frame story declares, and every declaration is a literal tag", () => {
+    const declared = storyFiles.flatMap(({ file, source }) => framesOf(source).map(dialect => ({ file, dialect })));
+    expect(declared.filter(({ dialect }) => !DIALECTS.includes(dialect as Dialect))).toEqual([]);
+    expect(storyFiles.filter(({ source }) => /frameTag\(/.test(source)).map(({ file }) => file)).toEqual([]);
+  });
+
+  // The Overlay's stories set theirs through `OVERLAY_GLOBALS` (stories/support/overlay-frame.ts): light and Broadcast.
+  it("renders a Broadcast or Showcase frame story in its own Dialect in the reduced-motion run too", () => {
+    const pins = (source: string, dialect: string) => source.includes(`dialect: "${dialect}"`)
+      || (dialect === "broadcast" && source.includes("globals: OVERLAY_GLOBALS"));
+    const unpinned = storyFiles.flatMap(({ file, source }) => framesOf(source)
+      .filter(dialect => dialect !== "workspace" && !pins(source, dialect))
+      .map(dialect => ({ file, dialect })));
+    expect(unpinned).toEqual([]);
+  });
+
+  it("declares the frames of the Workspace, the Shared View and the Overlay", () => {
+    const frames = Object.fromEntries(storyFiles.filter(({ source }) => framesOf(source).length > 0)
+      .map(({ file, source }) => [
+        file,
+        framesOf(source),
+      ]));
+    expect(frames).toMatchObject({
+      "run/workspace-frames.stories.ts": ["workspace"],
+      "shared/frames.stories.ts": ["broadcast"],
+      "overlay/overlay-card.stories.ts": ["broadcast"],
+    });
+  });
+});
+
+describe("the stories job of CI", () => {
+  const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8").replaceAll("\r\n", "\n");
+  // The job's block: from its key to the next job's key.
+  const job = workflow.match(/^ {2}stories:\n[\s\S]*?(?=^ {2}\S)/m)?.[0] ?? "";
+
+  it("runs one entry per variant, by the variant's name", () => {
+    const entries = job.match(/^ {8}variant:\n((?: {10}- .+\n)+)/m)?.[1] ?? "";
+    expect(entries.split("\n").filter(Boolean).map(line => line.replace(/^ {10}- /, ""))).toEqual(VARIANTS.map(({ name }) => name));
+    expect(job).toMatch(/pnpm test:stories --project \$\{\{ matrix\.variant \}\}\n/);
+  });
+
+  it("runs on a pull request into redesign or main only", () => {
+    expect(job).toContain("if: github.event_name == 'pull_request' && (github.base_ref == 'redesign' || github.base_ref == 'main')");
+  });
+});
+
+describe("the story run", () => {
+  it("has no baseline picture under stories/", () => {
+    const pictures = readdirSync(join(ROOT, "stories"), { recursive: true, encoding: "utf8" })
+      .filter(file => file.endsWith(".png"));
+    expect(pictures).toEqual([]);
+    expect(existsSync(join(ROOT, "stories", "__screenshots__"))).toBe(false);
+  });
+
+  it.each([".storybook/vitest.setup.ts", "vitest.storybook.config.ts"])("has no screenshot matcher in %s", (file) => {
+    expect(readFileSync(join(ROOT, file), "utf8")).not.toMatch(/toMatchScreenshot|screenshot/i);
+  });
+
+  it("has no script that draws or updates a picture", () => {
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
+    expect(Object.entries(scripts).filter(([, command]) => /--update|-u\b/.test(command))).toEqual([]);
+  });
+});

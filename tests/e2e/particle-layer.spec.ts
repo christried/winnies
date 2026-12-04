@@ -46,11 +46,14 @@ test("the Landing renders one particle layer", async ({ page }) => {
   await expectOneLayer(page);
 });
 
-test("the Landing's sign-in button is not covered by the layer", async ({ page }) => {
+test("the Landing's sign-in buttons are not covered by the layer", async ({ page }) => {
   await visit(page, "/");
 
   // A trial click does the hit test without clicking: it fails when something else would receive the click.
-  await page.getByRole("button", { name: "Sign in with Discord" }).click({ trial: true });
+  const buttons = page.getByRole("button", { name: "Sign in with Discord" });
+  await expect(buttons).not.toHaveCount(0);
+  for (const button of await buttons.all())
+    await button.click({ trial: true });
 });
 
 test("the Workspace renders one particle layer", async ({ ownerPage }) => {
@@ -85,7 +88,7 @@ test("client navigation to another page keeps exactly one layer", async ({ page 
   await visit(page, "/");
   await expect(page.locator("[data-particle-layer]")).toHaveCount(1);
 
-  // The footer link is a client-side NuxtLink: the layout stays, so its one instance and one layer stay too.
+  // The footer link is a client-side NuxtLink: the Landing's Showcase layout gives way to the Changelog's, and one layer stays.
   await page.getByRole("link", { name: "Changelog" }).click();
   await expect(page).toHaveURL(/\/changelog$/);
 

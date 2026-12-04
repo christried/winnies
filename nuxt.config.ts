@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
 import pkg from "./package.json";
-import { MATCH_SYSTEM_SCRIPT } from "./shared/utils/theme";
+import env from "./server/utils/env";
+import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
+import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
-import "./server/utils/env";
 
 // Storybook's default output: already in .gitignore and in eslint's ignores
 const STORYBOOK_DIR = "storybook-static";
@@ -21,6 +22,10 @@ export default defineNuxtConfig({
     "@nuxt/icon",
     "@pinia/nuxt",
     "@nuxt/content",
+    // The Preview Cards (#189, spec #456): nuxt-og-image renders the templates in app/components/OgImage/ with Takumi,
+    // and reads their fonts from @nuxt/fonts only.
+    "@nuxt/fonts",
+    "nuxt-og-image",
     // The dev sign-in (server/dev/sign-in.ts) is registered only in the builds stage.ts names: the dev
     // server and the staging build. tests/build/dev-sign-in.test.ts checks no production build carries it.
     defineNuxtModule({
@@ -97,6 +102,64 @@ export default defineNuxtConfig({
     mode: "svg", // inline SVG required for currentColor
 
   },
+  // The Preview Cards' fonts, all from the app's own files (app/assets/fonts): Mochiy Pop One, and for a Winnie's name
+  // on the Shared View's card (#471) Noto Sans JP for the CJK characters Mochiy's file lacks and Twemoji for emoji.
+  // Twemoji is a COLR (v0) font, whose colour glyphs Takumi draws; it draws Noto Color Emoji's COLRv1 glyphs as
+  // nothing. The app keeps loading its fonts through fonts.css: no provider but the local one is on, so @nuxt/fonts
+  // fetches nothing, at build time or on request. `global` is how @nuxt/fonts hands a family to nuxt-og-image: it puts
+  // one @font-face per family on every page, and no stylesheet of the app names the two fallbacks, so with no preload
+  // a browser never downloads them. Each is one file without a unicode-range, so nuxt-og-image needs no download of
+  // its own for them either.
+  fonts: {
+    providers: {
+      adobe: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+      google: false,
+      googleicons: false,
+      npm: false,
+    },
+    local: {
+      dirs: ["app/assets/fonts"],
+    },
+    families: [
+      {
+        name: "Mochiy Pop One",
+        provider: "local",
+        weights: [400],
+        global: true,
+      },
+      {
+        name: "Noto Sans JP",
+        provider: "local",
+        weights: [400],
+        global: true,
+        preload: false,
+      },
+      {
+        name: "Twemoji",
+        provider: "local",
+        weights: [400],
+        global: true,
+        preload: false,
+      },
+    ],
+  },
+  ogImage: {
+    // Emoji come from the colour emoji font: the module's own emoji pictures would be fetched from the Iconify API
+    // while a card renders.
+    defaults: { ...PREVIEW_CARD_SIZE, emojis: false },
+  },
+  // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
+  site: { url: env.NUXT_PUBLIC_APP_URL },
+  nitro: {
+    // The Landing's card, and only the card: "/" is the Landing or the Workspace by session, so the page is not
+    // prerendered. The file is served as is, with nuxt-og-image's year-long immutable cache.
+    prerender: {
+      routes: [LANDING_CARD_PATH],
+    },
+  },
   appConfig: { brand },
   runtimeConfig: {
     public: {
@@ -123,9 +186,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "en" },
-      // Before the stylesheets and the module script, so Match system is resolved before the first paint.
+      // Before the stylesheets and the module script, so Match system is resolved before the first paint, and a pose
+      // that waits for the scripts (the Landing's wordmark) holds from the first paint.
       script: [
         { innerHTML: MATCH_SYSTEM_SCRIPT, tagPriority: "critical", tagPosition: "head" },
+        { innerHTML: SCRIPTS_RUN_SCRIPT, tagPriority: "critical", tagPosition: "head" },
       ],
     },
   },

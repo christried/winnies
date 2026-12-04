@@ -27,7 +27,7 @@ const user = useCurrentUser();
 const route = useRoute();
 const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
-const signingIn = ref(false);
+const { signingIn, signIn } = useSignIn();
 
 const { brand } = useAppConfig();
 
@@ -39,12 +39,6 @@ const notFound = computed(() => props.error.statusCode === 404);
 const path = computed(() => (props.error.url || route.fullPath).split(/[?#]/)[0] || "/");
 const errorRef = computed(() => errorRefOf(props.error.data));
 const retrying = ref(false);
-
-/** Leaves for Discord's sign-in. */
-async function signIn() {
-  signingIn.value = true;
-  await signInWithDiscord();
-}
 
 /** Try again: loads the address afresh. */
 function retry() {

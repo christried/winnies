@@ -6,9 +6,27 @@ export const SIGN_IN_FAILED_MESSAGE = "Couldn’t sign you in with Discord.";
 
 /**
  * Starts the Discord sign-in: the browser leaves for Discord and comes back to `/`, signed in or with `?error=<code>`.
+ * A start the server refuses, as Better Auth does with a fourth one in ten seconds from one address, leaves the browser
+ * where it is and shows the failed sign-in's toast.
+ *
+ * @returns whether the browser is on its way to Discord
  */
-export async function signInWithDiscord() {
-  await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
+export async function signInWithDiscord(): Promise<boolean> {
+  const { error } = await authClient.signIn.social({ provider: "discord", callbackURL: "/" });
+  if (!error)
+    return true;
+  showSignInFailed();
+  return false;
+}
+
+/**
+ * The sticky toast of a sign-in that failed, whose Try again starts the sign-in again.
+ */
+export function showSignInFailed() {
+  useToast().error(SIGN_IN_FAILED_MESSAGE, {
+    label: "Try again",
+    run: signInWithDiscord,
+  });
 }
 
 /**

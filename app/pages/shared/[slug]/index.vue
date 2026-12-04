@@ -2,6 +2,8 @@
 import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { sharedCard } from "#shared/utils/preview-card";
+import { textTags } from "#shared/utils/text-tags";
 import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
@@ -27,12 +29,6 @@ const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`
 const waited = useDelayed(computed(() => !shared.value && !error.value));
 const loading = computed(() => waited.value || !!error.value);
 
-useHead({
-  meta: [
-    { name: "robots", content: "noindex, nofollow" },
-  ],
-});
-
 const clock = useServerClock();
 watch(shared, (value) => {
   if (value)
@@ -51,6 +47,24 @@ const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPo
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
+// Text tags (#469, #189): Gone's from the same 404 the page shows, decided on the server before the HTML goes out; the
+// Winnie's name and won count otherwise. A Share Link's page is kept out of search whatever its first load brought.
+useTextTags(() => {
+  if (gone.value)
+    return textTags({ page: "gone" });
+  return winnie.value
+    ? textTags({ page: "shared", winnie: winnie.value })
+    : null;
+}, { keepOutOfSearch: true });
+// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471), made
+// of its name and won count. A first load that failed otherwise names none.
+usePreviewCard(() => {
+  if (gone.value)
+    return "landing";
+  return winnie.value
+    ? sharedCard(winnie.value)
+    : null;
+});
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {

@@ -254,7 +254,7 @@ export const Active: Story = {
 
 /**
  * The ring of a focused button, read from the tokens: its colour, width and offset, and no transition of the outline.
- * The story takes no picture (`UNSHOT_STORIES`, #358), so the DOM is the only check of the ring.
+ * The DOM is the check of the ring (#358).
  */
 function expectRing(el: HTMLElement, focusColour: string) {
   const ring = getComputedStyle(el);

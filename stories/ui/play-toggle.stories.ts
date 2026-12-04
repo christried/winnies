@@ -45,8 +45,8 @@ const iconWrapOf = (button: HTMLElement) => button.querySelector<HTMLElement>("[
 /** The animations that act on one element, whatever the rest of the page runs. */
 const onEl = (el: HTMLElement) => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === el);
 
-// Stops every ring loop at its first frame. The breathe loop never ends, so a picture of a running toggle would catch it at
-// a different opacity each run: the pictures show the ring dim, the plays check that it breathes. Local to this file, as
+// Stops every ring loop at its first frame. The breathe loop never ends, so a running toggle would end its story at any
+// opacity: the story ends on the ring dim, the plays check that it breathes. Local to this file, as
 // `freezeStripes` is for the progress bar (the shared helpers are not widened for it).
 function freezeRing(canvasElement: HTMLElement) {
   for (const ring of canvasElement.querySelectorAll<HTMLElement>("[data-ring]")) {

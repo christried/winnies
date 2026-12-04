@@ -103,6 +103,131 @@ describe("compareSnapshots", () => {
       ]);
     });
 
+    describe("of a reset Challenge Timer", () => {
+      const RESTARTED = "2026-03-01T12:00:05.000Z";
+
+      /**
+       * The comparison of one Challenge between two snapshots.
+       * @param was the Challenge's fields before
+       * @param now its fields now
+       * @returns what changed on it, or undefined for no change
+       */
+      function changeOf(was: Partial<SnapshotChallenge>, now: Partial<SnapshotChallenge>) {
+        return compareSnapshots(snapshot([
+          challenge("a", 0, was),
+        ]), snapshot([
+          challenge("a", 0, now),
+        ])).challenges[0];
+      }
+
+      it("is Reset for a paused timer set back to zero", () => {
+        expect(changeOf(
+          { status: "active", accumulatedSeconds: 60 },
+          { status: "active" },
+        )).toEqual({
+          id: "a",
+          kind: "changed",
+          changes: [
+            { kind: "reset" },
+          ],
+          chip: { kind: "reset" },
+        });
+      });
+
+      it("is Reset with no Paused for a running timer set back to zero, also one that never banked time", () => {
+        for (const was of [
+          { status: "active", runningSince: RUNNING },
+          { status: "active", accumulatedSeconds: 60, runningSince: RUNNING },
+        ] as const) {
+          expect(changeOf(was, { status: "active" })).toEqual({
+            id: "a",
+            kind: "changed",
+            changes: [
+              { kind: "reset" },
+            ],
+            chip: { kind: "reset" },
+          });
+        }
+      });
+
+      it("is Reset with no Started for a reset followed by a start between two snapshots", () => {
+        for (const was of [
+          { status: "active", runningSince: RUNNING },
+          { status: "active", accumulatedSeconds: 60 },
+          { status: "active", accumulatedSeconds: 60, runningSince: RUNNING },
+        ] as const) {
+          expect(changeOf(was, { status: "active", runningSince: RESTARTED })).toEqual({
+            id: "a",
+            kind: "changed",
+            changes: [
+              { kind: "reset" },
+            ],
+            chip: { kind: "reset" },
+          });
+        }
+      });
+
+      it("is no Won and no first completion, so the Overlay plays no stamp and no moment", () => {
+        const before = snapshot([
+          challenge("a", 0, { status: "active", accumulatedSeconds: 60, runningSince: RUNNING }),
+        ]);
+        const after = snapshot([
+          challenge("a", 0, { status: "active" }),
+        ]);
+
+        expect(compareSnapshots(before, after)).toEqual(expect.objectContaining({ wons: [], firstCompletion: false }));
+      });
+
+      it("knows the same start as a string and as a Date", () => {
+        expect(changeOf(
+          { status: "active", runningSince: RUNNING },
+          {
+            status: "active",
+            runningSince: new Date(RUNNING),
+          },
+        )).toBeUndefined();
+      });
+
+      it("is the count over Reset", () => {
+        expect(changeOf(
+          {
+            status: "active",
+            count: 3,
+            accumulatedSeconds: 60,
+            runningSince: RUNNING,
+          },
+          { status: "active", count: 4 },
+        )).toEqual({
+          id: "a",
+          kind: "changed",
+          changes: [
+            { kind: "count", from: 3, to: 4 },
+            { kind: "reset" },
+          ],
+          chip: { kind: "count", from: 3, to: 4 },
+        });
+      });
+
+      it("is no change for a timer at zero that stays at zero, or one that keeps running", () => {
+        expect(changeOf({}, {})).toBeUndefined();
+        expect(changeOf(
+          { status: "active", runningSince: RUNNING },
+          { status: "active", runningSince: RUNNING },
+        )).toBeUndefined();
+      });
+
+      it("is Started, not Reset, for a first start", () => {
+        expect(changeOf({}, { status: "active", runningSince: RUNNING })?.chip).toEqual({ kind: "started" });
+      });
+
+      it("is no Reset for a pause and a start between two snapshots, which banks time", () => {
+        expect(changeOf(
+          { status: "active", runningSince: RUNNING },
+          { status: "active", accumulatedSeconds: 5, runningSince: RESTARTED },
+        )).toBeUndefined();
+      });
+    });
+
     it("is Won over the count and the timer when the last count wins it", () => {
       const before = snapshot([
         challenge("a", 0, { status: "active", count: 9, runningSince: RUNNING }),
@@ -438,6 +563,37 @@ describe("compareSnapshots", () => {
       wons: ["b"],
       firstCompletion: false,
     });
+  });
+
+  it("catches up after an outage on a Challenge Timer reset since the last good snapshot before it", () => {
+    let snapshots: PollSnapshots<Snapshot> = {
+      snapshot: snapshot([
+        challenge("a", 0, { status: "active", runningSince: RUNNING }),
+        challenge("b", 1, { status: "active", accumulatedSeconds: 60 }),
+      ]),
+      previous: undefined,
+    };
+    // Reconnecting: the Owner resets the running a and the paused b, and no poll sees it.
+    snapshots = snapshotsAfter(snapshots, { kind: "failure" });
+    snapshots = snapshotsAfter(snapshots, {
+      kind: "answer",
+      at: 0,
+      data: snapshot([
+        challenge("a", 0, { status: "active" }),
+        challenge("b", 1, { status: "active" }),
+      ]),
+    });
+
+    expect(compareSnapshots(snapshots.previous!, snapshots.snapshot).challenges).toEqual([
+      expect.objectContaining({
+        id: "a",
+        chip: { kind: "reset" },
+      }),
+      expect.objectContaining({
+        id: "b",
+        chip: { kind: "reset" },
+      }),
+    ]);
   });
 
   it("returns nothing for a renamed Winnie", () => {

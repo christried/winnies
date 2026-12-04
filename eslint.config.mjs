@@ -109,7 +109,7 @@ export default withNuxt(
   }),
   {
     // Test harness: it reports to the console, and tests/support/env.ts is the only place that reads the
-    // environment (the Playwright config only asks whether it runs in CI, the screenshot config which
+    // environment (the Playwright config only asks whether it runs in CI, the story config which
     // Chromium to start).
     name: "tests",
     files: ["tests/**", "playwright.config.ts", "vitest.storybook.config.ts"],
@@ -168,6 +168,15 @@ export default withNuxt(
     ignores: ["app/components/ui/**"],
     rules: {
       "vue/no-restricted-html-elements": ["error", bareButton, bareInput],
+    },
+  },
+  {
+    // The Preview Cards' templates (#470): nuxt-og-image finds them in `components/OgImage/` and names a card by the
+    // part of its component name after that folder's, so the folder keeps the module's name.
+    name: "og-image-templates",
+    files: ["app/components/OgImage/**"],
+    rules: {
+      "unicorn/filename-case": "off",
     },
   },
   {

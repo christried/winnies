@@ -99,10 +99,22 @@ What a Share Link's Shared View and Overlay show once its Winnie is deleted, or 
 _Avoid_: not found, deleted page, 404
 
 **Landing**:
-What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace. Planned (#124).
+What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace.
+
+**Example run**:
+The Landing's demonstration: a script that plays the handoff's sample Winnie by itself and shows it three times at once, as a Workspace card, as the Overlay over gameplay and as the Shared View. A visitor can take over with the Workspace card's toggles, which switches its Autoplay off, and Replay demo starts it again from the sample. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
+_Avoid_: demo Winnie, live demo, sample run
+
+**Changelog**:
+The public page at `/changelog` that lists each release, newest first, and what comes next.
+_Avoid_: release notes page, news
+
+**Preview Card**:
+The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live.
+_Avoid_: OG image, thumbnail, embed
 
 **Dialect**:
-The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none.
+The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none. A page speaks one Dialect; a part of it can speak another, as the three parts of the Example run do on the Landing.
 _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 
 ### Character

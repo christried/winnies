@@ -1,9 +1,8 @@
 // Helpers for the play functions of the motion stories (#306). `expect`, `waitFor` and `userEvent` come from
 // "storybook/test", in the play function itself.
 //
-// A play function runs in every variant (stories/../.storybook/visual-variants.ts), so it never branches on the
-// toolbar's value: it takes control with `withMotion` and `withDialect`, which also covers `workspace-light-reduced`,
-// the variant that starts with `data-motion="reduce"`. `withMotion` also covers the browser's own preference for reduced
+// A play function runs in every variant (.storybook/story-variants.ts), so it never branches on the
+// toolbar's value: it takes control with `withMotion` and `withDialect`. `withMotion` also covers the browser's own preference for reduced
 // motion, which no attribute overrides: it skips a full-motion step there and says why (variant `browser-prefers-reduced`).
 
 /**
@@ -174,10 +173,9 @@ export const isLoop = (a: Animation): boolean => a.effect?.getComputedTiming().i
 export const isRunningLoop = (a: Animation): boolean => isLoop(a) && a.playState === "running";
 
 /**
- * Stops every loop on an element and below it at its first frame, for a picture: a loop never ends, so a shot would
- * catch it at a different frame each run. The rate goes to 0 as well: `v-loop`'s host plays a loop again when its
- * element comes back into view, and the shot's taller viewport does that, so a loop that was only paused (or
- * cancelled) would move again under the shot.
+ * Stops every loop on an element and below it at its first frame, so the story ends still: a loop never ends. The rate
+ * goes to 0 as well: `v-loop`'s host plays a loop again when its element comes back into view, so a loop that was only
+ * paused (or cancelled) would move again.
  *
  * @param root the story's canvas
  */
@@ -190,12 +188,11 @@ export function stillLoops(root: Element): void {
 }
 
 /**
- * Fixes every loop on an element and below it at its first frame for good, for the picture of a page taller than the
- * viewport. `stillLoops` is not enough there: `v-loop`'s host paused the loops below the fold, and when the shot's
- * taller viewport brings them into view it plays them again (at rate 0, so they stay at frame 0). A loop that plays again
- * runs on the compositor, and its layer's anti-aliased edges came out a few pixels different from one image run to the
- * next (#406: the Faces and zzz of the rows just under 900 px in frames 04, 06a, 06c and 08d). Here the first frame
- * becomes the element's own style and the loop loses its effect, so nothing is left to play: the shot finds a still page.
+ * Fixes every loop on an element and below it at its first frame for good, for a page taller than the viewport.
+ * `stillLoops` is not enough there: `v-loop`'s host paused the loops below the fold, and when they come into view it
+ * plays them again (at rate 0, so they stay at frame 0), on the compositor (#406: the Faces and zzz of the rows just under
+ * 900 px in frames 04, 06a, 06c and 08d). Here the first frame becomes the element's own style and the loop loses its
+ * effect, so nothing is left to play: the page stays still.
  *
  * @param root the story's canvas
  */

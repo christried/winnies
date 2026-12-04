@@ -1,6 +1,8 @@
 /* Winnies self-hosted fonts · Latin + Latin Extended only (covers English + German).
    Source: Google Fonts (fonts.gstatic.com), downloaded 2026-10-15. Licences: OFL-1.1, see licences/ in this folder.
-   Japanese subsets are not included; add them from Google Fonts if Japanese UI ever ships. */
+   Japanese subsets are not included; add them from Google Fonts if Japanese UI ever ships.
+   NotoSansJP-400.ttf and Twemoji-400.woff2 are the Shared View's Preview Card's fallback fonts for a Winnie's name
+   (#471, nuxt.config.ts `fonts`): this stylesheet does not declare them and no page uses them. */
 @font-face {
   font-family: 'M PLUS Rounded 1c';
   font-style: normal;

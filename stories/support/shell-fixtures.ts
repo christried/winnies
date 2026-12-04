@@ -4,7 +4,7 @@
 // made up. A later full-screen story (the Welcome, the error pages, frame 11) takes its data from here and adds what it
 // needs beside it, so the shell's stories tell one story.
 
-/** The app's version as the stories show it: `package.json` is not read, so a release does not redraw a baseline. */
+/** The app's version as the stories show it: `package.json` is not read, so a release changes no story. */
 export const VERSION = "0.9.0";
 
 /** A signed-in Owner as the nav gets them: the session's name and Discord picture. */

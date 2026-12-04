@@ -17,7 +17,7 @@ node_modules
 storybook-static
 debug-storybook.log
 
-# Screenshot tests: the new picture and the diff of a failed comparison (the baselines are committed)
+# Vitest's own output in browser mode (the attachments of a failed story)
 .vitest
 
 # Logs

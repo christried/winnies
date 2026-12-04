@@ -14,6 +14,7 @@ import { holdStill } from "../support/winniebert-picture";
 
 const meta = {
   title: "Run/Long content frame",
+  tags: ["frame:workspace"],
   decorators: [withMotionSurface],
   parameters: {
     motion: { rate: 0.000001 },

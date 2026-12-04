@@ -24,9 +24,10 @@ Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a too
 - The look comes from `docs/design_handoff_winnies/` (ADR-0001). Sizes, colours, easings and copy are taken from it, not estimated.
 - A screen, state, component variant, illustration, icon or Winniebert pose the handoff doesn't cover is flagged, never improvised silently. The human decides case by case what goes back to Claude Design.
 - A surface speaks its dialect through `useDialect` where its layout or page is defined (`null` for none). The e2e file pins each surface that exists (`tests/e2e/dialect.spec.ts`).
+- A part of a page that shows another surface's components under that surface's Dialect is wrapped in `<DialectPart>` (the Landing's example run, #462): it writes the part's `data-dialect`, gives the part its own motion instance and particle layer, and `dialect-parts.css` gives it the root's tokens back. Only inside a Showcase page, and a component that calls `useWinniesMotion()` sits in its slot.
 - The app's copy of a handoff file equals the handoff's. A deliberate difference goes in a `winnies:deviation #<issue>` block in the copy, with an entry in `docs/design-deviations.md` that names the issue and says what the handoff needs to take it in, so the block can go.
 - A text button is `UiButton`, an icon-only one `UiIconButton` (its `label` is the accessible name). A menu trigger is one of them; a menu item is neither. A bare `<button>` or `<input>` outside `app/components/ui/` fails the lint (`vue/no-restricted-html-elements`); the lint cannot check the choice between the two, the trigger and the item, or the label.
-- An icon is `UiIcon` with a name from `MATERIAL_ICON_NAMES`. A new one is its four handoff cuts copied into `app/assets/icons/`, its name added to the tuple, and the `ui-icon-default` baselines redrawn. A tabler icon stays `UiTablerIcon` until R3 (#308).
+- An icon is `UiIcon` with a name from `MATERIAL_ICON_NAMES`. A new one is its four handoff cuts copied into `app/assets/icons/`, and its name added to the tuple; the `UiIcon` story then shows it. A tabler icon stays `UiTablerIcon` until R3 (#308).
 
 ## Motion
 

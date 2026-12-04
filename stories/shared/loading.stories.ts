@@ -19,6 +19,8 @@ import { holdStill } from "../support/winniebert-picture";
 
 const meta = {
   title: "Shared/Loading",
+  tags: ["frame:broadcast"],
+  globals: { dialect: "broadcast" },
   decorators: [withMotionSurface],
   parameters: {
     motion: { rate: 0.000001 },

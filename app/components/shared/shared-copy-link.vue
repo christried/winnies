@@ -15,26 +15,9 @@ const emit = defineEmits<{
   refused: [];
 }>();
 
-// How long the button reads "Copied!" (#187).
-const COPIED_MS = 2000;
-
-const isCopied = ref(false);
-const isRefused = ref(false);
-let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
 const field = useTemplateRef<HTMLElement>("field");
-const m = useWinniesMotion();
-
-/** Selects the field's text, for the Viewer to copy by hand. */
-function selectLink() {
-  const selection = window.getSelection();
-  if (!field.value || !selection)
-    return;
-  const range = document.createRange();
-  range.selectNodeContents(field.value);
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
+// The behaviour is shared with the Changelog's link to a release (#466).
+const { copied: isCopied, refused: isRefused, copy } = useCopyLink(field);
 
 /**
  * Copies the Share Link. It worked: "Copied!" in place for 2 s, with R31's morph and sparks. It did not: the field
@@ -42,40 +25,9 @@ function selectLink() {
  * @param event the press, whose button plays R31
  */
 async function copyLink(event: MouseEvent) {
-  const button = event.currentTarget as HTMLElement | null;
-  try {
-    // Not available outside a secure context
-    if (!navigator.clipboard)
-      throw new Error("Clipboard unavailable");
-    await navigator.clipboard.writeText(props.url);
-  }
-  catch {
-    isRefused.value = true;
-    await nextTick();
-    selectLink();
-    m.shake(button);
+  if (!await copy(props.url, event.currentTarget as HTMLElement | null))
     emit("refused");
-    return;
-  }
-  isRefused.value = false;
-  isCopied.value = true;
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => (isCopied.value = false), COPIED_MS);
-  await nextTick();
-  // The icon is an `<svg>`; the recipe only animates it, which an SVG element does as an HTML one does.
-  m.morph(button?.querySelector("svg") as unknown as HTMLElement | null);
-  m.burst("resp", button, {
-    n: 6,
-    shapes: ["spark"],
-    colors: ["var(--p-butter-300)", "var(--p-white)", "var(--p-pink-150)"],
-    size: 14,
-    spread: 80,
-    up: false,
-    gravity: 0,
-  });
 }
-
-onBeforeUnmount(() => clearTimeout(copiedTimer));
 </script>
 
 <template>

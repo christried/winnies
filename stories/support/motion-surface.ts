@@ -1,6 +1,6 @@
 // What a motion story renders under (#306): the same surface a layout makes, with a clock a story can steer. It lives
 // here and not in `.storybook/preview.ts` because it is opt-in per story file (`decorators: [withMotionSurface]`): the
-// token stories' baselines must not gain a wrapper or a particle layer. Vue and Storybook are imported by name, and the
+// token stories must not gain a wrapper or a particle layer. Vue and Storybook are imported by name, and the
 // app's composables by relative path, as the composables' own unit tests do; `.storybook/nuxt-globals.d.ts` types the
 // Nuxt auto-imports those files mention and the stories never reach.
 import type { Decorator } from "@storybook/vue3-vite";
@@ -15,10 +15,18 @@ import { provideWinniesMotion, WINNIES_SURFACE_KEY } from "../../app/composables
 /** Ten seconds before an hour boundary, so a story run at a high rate crosses a second, a minute and an hour quickly. */
 export const FAKE_START = Date.UTC(2026, 0, 1, 9, 59, 50);
 
+/** The `rate` a source moved by hand reports: the clock reads it a hundred times a second, so a move is heard at once. */
+const BY_HAND_LOOKS_PER_SECOND = 100;
+
 /** `parameters.motion` of a meta or a story. */
 export interface MotionParameters {
   /** Source seconds per real second, default 1. */
   rate?: number;
+  /**
+   * The source stands still and only `set` moves it: the clock ticks once for each move that crosses a second, however
+   * loaded the machine is. A story that checks what a beat does, or does not do, moves the time itself with it.
+   */
+  byHand?: boolean;
   /** The first reading of the clock, in milliseconds since the epoch; `FAKE_START` by default. */
   start?: number;
   /** Reduced motion plays the calm variants, as on the Overlay's surface (spec #432). */
@@ -36,11 +44,21 @@ export interface FakeSource extends ClockSource {
  * Builds the clock source a motion story's surface reads.
  *
  * @param o the parameters of the story; none means the defaults
- * @returns a source whose `now()` is `base + (performance.now() - t0) * rate`
+ * @returns a source whose `now()` is `base + (performance.now() - t0) * rate`, or `base` alone when moved by hand
  */
 export function createFakeSource(o: MotionParameters = {}): FakeSource {
-  const rate = o.rate ?? 1;
   let base = o.start ?? FAKE_START;
+  if (o.byHand) {
+    return {
+      // How often the clock looks at the source (every 10 ms at most), not how fast the source runs: it does not run.
+      rate: BY_HAND_LOOKS_PER_SECOND,
+      now: () => base,
+      set: (ms) => {
+        base = ms;
+      },
+    };
+  }
+  const rate = o.rate ?? 1;
   let t0 = performance.now();
   return {
     rate,
