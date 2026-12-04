@@ -62,7 +62,7 @@ const boardRows = [
 <template>
   <section
     aria-labelledby="landing-live-heading"
-    class="flex flex-col gap-10 px-6 pt-24 pb-8"
+    class="flex flex-col gap-10 px-6 pt-24 pb-8 max-sm:px-0 max-sm:pt-16"
   >
     <LandingSectionHeading
       id="landing-live-heading"
@@ -73,16 +73,16 @@ const boardRows = [
       Two links. One for chat, one for OBS. Both update on their own while you play.
     </LandingSectionHeading>
 
-    <div class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-9">
+    <div class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-9 max-lg:grid-cols-1">
       <!-- The Shared View -->
       <article
         aria-labelledby="landing-shared-heading"
-        class="flex flex-col gap-[22px] rounded-(--card-radius) bg-surface p-10 shadow-raised-lg"
+        class="flex flex-col gap-[22px] rounded-(--card-radius) bg-surface p-10 shadow-raised-lg max-sm:p-5"
       >
         <div class="flex items-center gap-4">
           <span
             aria-hidden="true"
-            class="flex size-[62px] flex-none items-center justify-center rounded-round bg-ready text-on-accent shadow-[0_6px_0_-1px_var(--color-ready-lip)]"
+            class="flex size-[62px] flex-none items-center justify-center rounded-round bg-ready text-on-accent shadow-[0_6px_0_-1px_var(--color-ready-lip)] max-sm:size-[52px]"
           >
             <UiIcon
               name="visibility"
@@ -93,7 +93,7 @@ const boardRows = [
           <div class="flex min-w-0 flex-col gap-0.5">
             <h3
               id="landing-shared-heading"
-              class="m-0 font-display text-4xl/[1.3] [font-weight:var(--font-weight-display)]"
+              class="m-0 font-display text-4xl/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[28px]/[1.3]"
             >
               Shared View for chat
             </h3>
@@ -124,7 +124,7 @@ const boardRows = [
 
           <div
             data-dialect="broadcast"
-            class="flex flex-col gap-3.5 bg-page px-5 pt-5 pb-[22px]"
+            class="flex flex-col gap-3.5 bg-page px-5 pt-5 pb-[22px] max-sm:px-3"
           >
             <span class="flex h-[34px] items-center gap-1.5 self-start rounded-[17px] bg-pinned pr-3.5 pl-2.5 font-body text-sm/none font-[800] text-on-accent shadow-[0_3px_0_-1px_var(--color-pinned-lip)]">
               <UiIcon
@@ -133,8 +133,8 @@ const boardRows = [
                 fill
               />View only
             </span>
-            <div class="flex items-center gap-3.5 rounded-[32px] bg-surface py-3.5 pr-4 pl-[18px] shadow-[0_0_0_3px_var(--color-keyline),0_7px_0_0_var(--color-lip)]">
-              <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div class="flex items-center gap-3.5 rounded-[32px] bg-surface py-3.5 pr-4 pl-[18px] shadow-[0_0_0_3px_var(--color-keyline),0_7px_0_0_var(--color-lip)] max-sm:flex-wrap max-sm:pl-4">
+              <div class="flex min-w-0 flex-1 flex-col gap-1.5 max-sm:basis-full">
                 <span class="truncate font-display text-[23px]/[1.35] [font-weight:var(--font-weight-display)]">Kitty vs. the world</span>
                 <div class="flex items-center gap-2.5">
                   <div class="min-w-0 flex-1">
@@ -147,7 +147,7 @@ const boardRows = [
                   <span class="flex-none font-display text-[15px]/[1.4] [font-weight:var(--font-weight-display)]">4 / 8 won · 50%</span>
                 </div>
               </div>
-              <span class="flex h-16 flex-none items-center rounded-[32px] bg-surface-sunken px-5 font-display text-4xl/none [font-weight:var(--font-weight-display)] text-running-text shadow-well">14:32:43</span>
+              <span class="flex h-16 flex-none items-center rounded-[32px] bg-surface-sunken px-5 font-display text-4xl/none [font-weight:var(--font-weight-display)] text-running-text shadow-well max-sm:h-12 max-sm:px-4 max-sm:text-[26px]/none">14:32:43</span>
             </div>
             <div class="flex flex-col gap-2">
               <div
@@ -163,7 +163,7 @@ const boardRows = [
                   :size="38"
                 />
                 <span class="truncate font-display text-base/[1.4] [font-weight:var(--font-weight-display)]">{{ row.game }}</span>
-                <span class="flex justify-end">
+                <span class="flex justify-end max-sm:hidden">
                   <span
                     v-if="row.count"
                     class="flex h-[30px] items-center rounded-[15px] bg-surface-sunken px-[11px] font-display text-sm/none whitespace-nowrap shadow-well"
@@ -179,12 +179,12 @@ const boardRows = [
       <!-- The Overlay -->
       <article
         aria-labelledby="landing-overlay-heading"
-        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface p-10 shadow-raised-lg"
+        class="flex flex-col gap-6 rounded-(--card-radius) bg-surface p-10 shadow-raised-lg max-sm:p-5"
       >
         <div class="flex items-center gap-4">
           <span
             aria-hidden="true"
-            class="flex size-[62px] flex-none items-center justify-center rounded-round bg-accent text-on-accent shadow-[0_6px_0_-1px_var(--color-accent-lip)]"
+            class="flex size-[62px] flex-none items-center justify-center rounded-round bg-accent text-on-accent shadow-[0_6px_0_-1px_var(--color-accent-lip)] max-sm:size-[52px]"
           >
             <UiIcon
               name="cast"
@@ -195,7 +195,7 @@ const boardRows = [
           <div class="flex min-w-0 flex-col gap-0.5">
             <h3
               id="landing-overlay-heading"
-              class="m-0 font-display text-4xl/[1.3] [font-weight:var(--font-weight-display)]"
+              class="m-0 font-display text-4xl/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[28px]/[1.3]"
             >
               Overlay for OBS
             </h3>

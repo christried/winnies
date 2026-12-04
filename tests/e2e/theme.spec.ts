@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { servedHtml, servedThemeOf } from "./support/served-html";
+import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { openThemePopover, pickTheme, themeButton } from "./support/theme-popover";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
@@ -10,11 +10,28 @@ import { openThemePopover, pickTheme, themeButton } from "./support/theme-popove
 // paint, and the Overlay is light only. Signed in, the account decides and a cookie never outranks it (#391). Served HTML is read raw (`request.get`), which is what a browser
 // gets before any script runs.
 
+/**
+ * Every tag after <html> that carries a `data-theme`, and so sets a theme of its own for what it holds. One is allowed:
+ * the Landing's example run shows the Overlay in a `<DialectPart dialect="broadcast" theme="light">` (#462), since the
+ * Overlay is light only (#171) whatever the page's theme.
+ *
+ * @param html the served HTML
+ * @returns the opening tags, none when the page's theme is on <html> alone
+ */
+function strayThemes(html: string) {
+  const root = openingTag(html, "html");
+  return [
+    ...html.slice(html.indexOf(root) + root.length).matchAll(/<[a-z][^>]*\sdata-theme="[^"]*"[^>]*>/gi),
+  ]
+    .map(([tag]) => tag)
+    .filter(tag => !(/\sdata-dialect="broadcast"/.test(tag) && /\sdata-theme="light"/.test(tag)));
+}
+
 /** The `data-theme` on the opening <html> tag of a served page, or undefined when the server left it off. */
 async function servedTheme(page: Page, path: string) {
   const html = await servedHtml(page, path);
-  // Only <html> may carry it: the whole body holds at most one.
-  expect(html.match(/\sdata-theme="/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  // Only <html> carries the page's theme.
+  expect(strayThemes(html)).toEqual([]);
   return servedThemeOf(html);
 }
 
@@ -37,8 +54,6 @@ for (const theme of ["light", "dark"]) {
     ]);
 
     expect(await servedTheme(page, "/")).toBe(theme);
-    const html = await (await page.request.get("/")).text();
-    expect(html.match(/\sdata-theme="/g)).toHaveLength(1);
   });
 }
 

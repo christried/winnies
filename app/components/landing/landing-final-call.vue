@@ -34,12 +34,12 @@ const lineup = [
 <template>
   <section
     aria-labelledby="landing-final-heading"
-    class="px-6 pt-24 pb-10"
+    class="px-6 pt-24 pb-10 max-sm:px-0 max-sm:pt-16"
   >
-    <div class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg">
+    <div class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg max-sm:px-5 max-sm:pt-10 max-sm:pb-10">
       <div
         aria-hidden="true"
-        class="relative mb-1.5 flex items-end gap-3.5"
+        class="relative mb-1.5 flex items-end gap-3.5 max-sm:[zoom:0.42]"
       >
         <span
           v-for="([mood, size], k) in lineup"
@@ -55,11 +55,11 @@ const lineup = [
       </div>
       <h2
         id="landing-final-heading"
-        class="relative m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance"
+        class="relative m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[40px]/[1.25]"
       >
         Your first Winnie is 30 seconds away
       </h2>
-      <p class="relative m-0 max-w-[640px] text-[21px]/[1.6] font-medium text-pretty text-text-muted">
+      <p class="relative m-0 max-w-[640px] text-[21px]/[1.6] font-medium text-pretty text-text-muted max-sm:text-lg/[1.55]">
         Sign in, name it, add a game, press start. Every face from Fired up to Fuming is included. The confetti comes
         pre-installed.
       </p>

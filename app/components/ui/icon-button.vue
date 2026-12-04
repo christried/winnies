@@ -19,8 +19,8 @@ withDefaults(defineProps<{
   icon?: MaterialIconName;
   /** The accessible name, set as `aria-label`. There is no `title`: the tooltip (#311) shows it. */
   label: string;
-  /** The colour: `default` for a control, `primary` for the one action of a surface, `ghost` for a quiet one such as a menu trigger. */
-  variant?: "default" | "primary" | "ghost";
+  /** The colour: `default` for a control, `primary` for the one action of a surface, `ghost` for a quiet one such as a menu trigger, `won` for an action that just worked (a copied link). */
+  variant?: "default" | "primary" | "ghost" | "won";
   /** Diameter: `default` 52px, `sm` 38px. */
   size?: "default" | "sm";
   /** A toggle: sets `aria-pressed` and holds the press-down look. Absent means the button is not a toggle. */
@@ -42,7 +42,12 @@ withDefaults(defineProps<{
 const attrs = useAttrs();
 
 // The handoff's names for the button's own: an icon button's neutral colour is the `secondary` button's.
-const VARIANTS = { default: "secondary", primary: "primary", ghost: "ghost" } as const;
+const VARIANTS = {
+  default: "secondary",
+  primary: "primary",
+  ghost: "ghost",
+  won: "won",
+} as const;
 const SIZES = { default: "md", sm: "sm" } as const;
 
 /**
