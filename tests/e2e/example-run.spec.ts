@@ -23,7 +23,9 @@ test("the example run is in the first HTML, with the sample Winnie in all three 
   const html = await servedHtml(page, "/");
 
   expect(html).toContain("Kitty vs. the world, live-ish");
-  expect(html.match(/3 \/ 8 won/g)).toHaveLength(3);
+  // The example's own section: "Made for going live", the section after it, has a still that reads the same.
+  const section = html.slice(html.indexOf("id=\"example-run\""), html.indexOf("id=\"landing-live-heading\""));
+  expect(section.match(/3 \/ 8 won/g)).toHaveLength(3);
   expect(html).toContain("data-dialect=\"workspace\"");
   expect(html).toContain("data-dialect=\"broadcast\"");
 });

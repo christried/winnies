@@ -131,6 +131,7 @@ test("the content sections show between the hero and the footer, in the frame's 
   const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
   expect(headings.map(heading => heading.trim())).toEqual([
     "Two words. That’s the whole manual.",
+    "Kitty vs. the world, live-ish",
     "Made for going live",
     "Your first Winnie is 30 seconds away",
   ]);
