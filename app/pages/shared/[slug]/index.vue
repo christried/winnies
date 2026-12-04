@@ -55,7 +55,7 @@ useTextTags(() => {
   return winnie.value
     ? textTags({ page: "shared", winnie: winnie.value })
     : null;
-}, true);
+}, { keepOutOfSearch: true });
 // Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471), made
 // of its name and won count. A first load that failed otherwise names none.
 usePreviewCard(() => {

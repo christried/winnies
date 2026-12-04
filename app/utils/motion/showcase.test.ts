@@ -192,7 +192,7 @@ describe("boop (S02)", () => {
 
   it("bursts 14 confetti in the smaller form, the Changelog's", () => {
     const h = motionHarness({ tokens: SHOWCASE });
-    h.m.boop(h.el({ rect: box }), true);
+    h.m.boop(h.el({ rect: box }), "small");
     expect(h.layer.children).toHaveLength(14);
   });
 

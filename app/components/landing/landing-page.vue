@@ -12,14 +12,7 @@ useHead({ title: brand.name });
 useFavicon({ state: "not-started", seconds: null });
 
 // One sign-in for every Sign in with Discord on the page: once one is pressed, each reads "Redirecting to Discord…".
-const signingIn = ref(false);
-
-/** Leaves for Discord's sign-in, or gives the button back when the sign-in could not start. */
-async function signIn() {
-  signingIn.value = true;
-  if (!await signInWithDiscord())
-    signingIn.value = false;
-}
+const { signingIn, signIn } = useSignIn();
 </script>
 
 <template>

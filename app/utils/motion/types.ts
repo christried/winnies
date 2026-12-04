@@ -281,10 +281,11 @@ export interface WinniesMotion {
   signInNudge: (el: MaybeEl) => Animation | null;
 
   /**
-   * S02: Winniebert hops and confetti bursts from him, 18 pieces, or 14 in the `small` form (the Changelog's 230px
-   * Winniebert). Nothing under reduced motion; the Cheer face and how long it holds are the caller's.
+   * S02: Winniebert hops and confetti bursts from him, 18 pieces in the `large` form (the Landing's 320px Winniebert,
+   * the default), or 14 in the `small` one (the Changelog's 230px Winniebert). Nothing under reduced motion; the Cheer
+   * face and how long it holds are the caller's.
    */
-  boop: (el: MaybeEl, small?: boolean) => Animation | null;
+  boop: (el: MaybeEl, form?: "large" | "small") => Animation | null;
 
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;

@@ -1106,7 +1106,8 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // S02, the reference's `boop()` of LandingPage.dc.html and ChangelogPage.dc.html: Winniebert's hop and confetti from
   // him, in the prototype's four colours as tokens. The Landing's 320px Winniebert bursts 18, the Changelog's 230px one
   // the smaller burst of 14. Holding the Cheer face is the caller's.
-  m.boop = (el, small = false) => {
+  m.boop = (el, form = "large") => {
+    const small = form === "small";
     const hop = m.winniebertHop(el);
     m.burst("cel", el, {
       n: small ? 14 : 18,

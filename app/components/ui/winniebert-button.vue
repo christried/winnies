@@ -42,7 +42,9 @@ onBeforeUnmount(() => clock.clearTimeout(timer));
 /** Plays the boop and holds the Cheer face, from the start again when a boop is already under way. */
 function boop() {
   const full = m.on("cel");
-  m.boop(winniebert.value?.el ?? null, props.size < LANDING_SIZE);
+  m.boop(winniebert.value?.el ?? null, props.size < LANDING_SIZE
+    ? "small"
+    : "large");
   cheering.value = true;
   clock.clearTimeout(timer);
   timer = clock.setTimeout(() => {

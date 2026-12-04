@@ -7,9 +7,10 @@ import type { TextTags } from "#shared/utils/text-tags";
  * for an unfurler. The tab title and the `description` meta stay the page's own.
  *
  * @param tags the page's tags from `textTags`, or null for a page that carries none (the Workspace)
- * @param keepOutOfSearch `noindex` also while there are no tags (a Shared View whose first load failed)
+ * @param options how the page is tagged besides
+ * @param options.keepOutOfSearch `noindex` also while there are no tags (a Shared View whose first load failed)
  */
-export function useTextTags(tags: () => TextTags | null, keepOutOfSearch = false) {
+export function useTextTags(tags: () => TextTags | null, { keepOutOfSearch = false }: { keepOutOfSearch?: boolean } = {}) {
   const route = useRoute();
   const site = useSiteConfig();
 

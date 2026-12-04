@@ -1,4 +1,5 @@
 import type { InjectionKey, Ref } from "vue";
+import type { SurfaceMotionOptions } from "../utils/motion/surface";
 import type { MotionDialect, WinniesMotion } from "../utils/motion/types";
 // A surface's motion instance, handed down from its layout to its components (#300). The core is
 // `utils/motion/surface.ts`; this file is the Vue side: provide, inject, start on mount, dispose on unmount. Vue is
@@ -17,6 +18,27 @@ export interface WinniesSurface {
 export const WINNIES_SURFACE_KEY: InjectionKey<WinniesSurface> = Symbol("winnies-surface");
 
 /**
+ * Makes a motion instance with a particle layer of its own and provides it to everything below the caller: what a
+ * layout's surface and a part's have in common. It starts when the caller mounts and is disposed of when it unmounts.
+ *
+ * @param options what the instance is made of, but for the layer, which is the one returned
+ * @returns the instance and the ref its particle layer goes into
+ */
+function provideSurface(options: Omit<SurfaceMotionOptions, "layer">): WinniesSurface {
+  const layer = shallowRef<HTMLElement | null>(null);
+  const { m, start, dispose } = createSurfaceMotion({
+    ...options,
+    layer: () => layer.value,
+  });
+  const surface = { m, layer };
+  provide(WINNIES_SURFACE_KEY, surface);
+  // `onMounted` does not run on the server, so `watch()` never reaches `matchMedia` there.
+  onMounted(start);
+  onBeforeUnmount(dispose);
+  return surface;
+}
+
+/**
  * Creates the surface's one motion instance and provides it to everything below the layout. Call it first in the
  * layout's `<script setup>`, before any `await`: a provide after an await is lost.
  *
@@ -31,20 +53,13 @@ export function provideWinniesMotion(options: {
   interval?: () => number;
   reducedIsCalm?: boolean;
 }): WinniesMotion {
-  const layer = shallowRef<HTMLElement | null>(null);
-  const { m, start, dispose } = createSurfaceMotion({
+  return provideSurface({
     root: () => options.root.value,
-    layer: () => layer.value,
     // Read when an animation is asked for: the page sets its dialect after the layout is set up.
     dialect: (): MotionDialect => bodyDialect(),
     interval: options.interval,
     reducedIsCalm: options.reducedIsCalm,
-  });
-  provide(WINNIES_SURFACE_KEY, { m, layer });
-  // `onMounted` does not run on the server, so `watch()` never reaches `matchMedia` there.
-  onMounted(start);
-  onBeforeUnmount(dispose);
-  return m;
+  }).m;
 }
 
 /**
@@ -69,19 +84,12 @@ export function provideWinniesPart(options: {
   dialect: MotionDialect;
   interval?: () => number;
 }): WinniesSurface {
-  const layer = shallowRef<HTMLElement | null>(null);
-  const { m, start, dispose } = createSurfaceMotion({
+  return provideSurface({
     root: () => options.root.value,
-    layer: () => layer.value,
     dialect: () => options.dialect,
     interval: options.interval,
     animations: () => options.root.value?.getAnimations({ subtree: true }).filter(isPlainAnimation) ?? [],
   });
-  const surface = { m, layer };
-  provide(WINNIES_SURFACE_KEY, surface);
-  onMounted(start);
-  onBeforeUnmount(dispose);
-  return surface;
 }
 
 /**

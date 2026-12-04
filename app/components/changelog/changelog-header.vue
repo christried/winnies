@@ -3,19 +3,12 @@
 // signs in when the nav asks. Kept apart from `app-header.vue`, the Workspace's, whose forms have an account menu.
 const user = useCurrentUser();
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
-const signingIn = ref(false);
+const { signingIn, signIn } = useSignIn();
 
 // The theme popover stays open after a pick, but not across a page change (#397).
 const nav = useTemplateRef("nav");
 const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
-
-/** Leaves for Discord's sign-in, or gives the button back when the sign-in could not start. */
-async function signIn() {
-  signingIn.value = true;
-  if (!await signInWithDiscord())
-    signingIn.value = false;
-}
 </script>
 
 <template>
