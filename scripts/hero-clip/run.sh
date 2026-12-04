@@ -71,20 +71,27 @@ GRAPH="[0:v]fade=t=out:st=$FADE_AT:d=$DIP:color=0x$PAGE[a];[1:v]fade=t=in:st=0:d
 INPUTS=(-framerate "$FPS" -i "$TMP/frames/%04d.png" -loop 1 -framerate "$FPS" -t "$DIP" -i "$TMP/frames/0000.png")
 COLOUR=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv)
 
-# Each encoder starts at a quality that looks clean and gives way in steps until its file fits.
+# Each encoder starts at a quality that looks clean and gives way in steps until its file fits. `worst` is the last
+# `crf` its scale has (51 for x264, 63 for VP9): a clip that does not fit even there cannot fit, and the script says so
+# and stops, where ffmpeg would refuse the next value with an error of its own.
 encode() {
-  local file=$1 crf=$2; shift 2
+  local file=$1 crf=$2 worst=$3; shift 3
   while :; do
     ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -an "$@" -crf "$crf" "${COLOUR[@]}" "$file"
     local size
     size=$(stat -c %s "$file")
     echo "$(basename "$file") at crf $crf: $size bytes"
     [ "$size" -le "$EACH_MAX" ] && break
+    if [ "$crf" -ge "$worst" ]; then
+      echo "$(basename "$file") cannot fit under the limit: over $EACH_MAX bytes even at crf $worst, the encoder's last. Shorten the clip or raise EACH_MAX."
+      exit 1
+    fi
     crf=$((crf + 2))
+    [ "$crf" -gt "$worst" ] && crf=$worst
   done
 }
-encode "$TMP/hero.mp4" 20 -c:v libx264 -preset veryslow -profile:v high -movflags +faststart
-encode "$TMP/hero.webm" 30 -c:v libvpx-vp9 -b:v 0 -deadline good -cpu-used 2 -row-mt 1
+encode "$TMP/hero.mp4" 20 51 -c:v libx264 -preset veryslow -profile:v high -movflags +faststart
+encode "$TMP/hero.webm" 30 63 -c:v libvpx-vp9 -b:v 0 -deadline good -cpu-used 2 -row-mt 1
 
 # The poster is frame 0 of the capture.
 ffmpeg -v error -y -i "$TMP/frames/0000.png" -q:v 3 -pix_fmt yuvj420p "$TMP/hero-poster.jpg"
