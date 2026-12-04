@@ -56,8 +56,7 @@ describe("a build of the Changelog's content", { timeout: 120_000 }, () => {
 });
 
 // The files this repository ships. The Changelog reads the version and the date from the front matter and throws on a
-// date that is not a calendar day, which would take the whole page down. 1.0.0's date is a placeholder until the
-// release process sets it (spec #456, #472): a placeholder has to be a calendar day too.
+// date that is not a calendar day, which would take the whole page down.
 describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
