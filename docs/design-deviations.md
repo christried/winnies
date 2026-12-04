@@ -245,3 +245,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The ticket and the table name the direction; for the numbers the prototype is the one that runs, and the table's depths name no unit.
 
 **What the handoff needs to take it in.** One set of S04 and S05 values in `04-motion-and-sound.md` and `LandingPage.dc.html`. Then this entry goes.
+
+## 2026-12-03 · #460 · The Landing's video frame has one control and no chip, scrubber or Mute
+
+**What changed.** The Landing's video frame (`app/components/landing/landing-video-frame.vue`) differs from frame 19c in these places. The clip is silent (#193), so the frame has no Mute button, no status chip ("Playing · muted", "Paused · reduced motion") and no scrubber; its one control is Play and Pause, named "Pause video" while it plays and "Play video" while it does not. The disc is the kit's 52px `UiIconButton` in the primary colour inside a 4px keyline ring, where 19c draws a 64px disc with the keyline as a shadow. The bezel has the clay's grain but not the gloss sweep that runs across it in the prototype. The `<video>` has no `autoplay` attribute: the sources join it after the first paint, and a script starts it unless motion is reduced (the switch or the browser's own setting). Until the clip ticket (#472) lands the frame shows the poster slot alone, with no video and no control. This is a component change, not a token block.
+
+**Why.** Spec #456: the clip is silent, so a mute control, a chip and a scrubber would control nothing, and one control is the least that WCAG 2.2.2 asks of a clip that plays longer than five seconds. The 52px disc is the size the kit's icon button has; the larger one was not drawn anywhere else. The gloss sweep is an ambient loop that no ticket of the spec builds.
+
+**What the handoff needs to take it in.** Frame 19c's `videoSpec` Controls and Reduced motion rows with the single Play and Pause control and no chip, scrubber or Mute, and the kit's icon button for the disc. Then this entry goes.
