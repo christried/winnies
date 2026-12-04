@@ -1,0 +1,53 @@
+/* A part with its own Dialect inside a Showcase page (#462): the Landing's example run shows the Workspace card, the
+   Overlay and the Shared View as the real components, each under its own Dialect, on the Showcase page. The token file
+   writes a Dialect on <body> and has no rule for the Workspace, which is "no attribute": an element inside a Showcase
+   <body> would inherit every token Showcase redeclares there, and a nested Broadcast element the ones Broadcast leaves
+   alone (the card radius, the composite shadows, the ambient rate).
+
+   So <html>, which no Dialect touches, keeps its own value of each such token under a second name, and an element that
+   carries any Dialect but Showcase starts from those: the Workspace's values, in the theme and the motion preference
+   in force. On a page whose <body> speaks Broadcast this changes nothing, as <body> inherits the same values anyway.
+   The rule has no specificity (:where), so the token file's own Dialect block for that element is applied over it.
+
+   <DialectPart> writes the attribute (data-dialect="workspace" or "broadcast"). The list is every custom property of
+   the token file's Showcase blocks: dialect-parts.test.ts fails when the two differ. */
+:root {
+  --root-lip-lg: var(--lip-lg);
+  --root-lip-xl: var(--lip-xl);
+  --root-card-radius: var(--card-radius);
+  --root-wordmark-size: var(--wordmark-size);
+  --root-winniebert-workspace: var(--winniebert-workspace);
+  --root-text-6xl: var(--text-6xl);
+  --root-hop-wordmark: var(--hop-wordmark);
+  --root-hover-lift: var(--hover-lift);
+  --root-motion-gain: var(--motion-gain);
+  --root-tick-hop: var(--tick-hop);
+  --root-tick-squash: var(--tick-squash);
+  --root-amb-rate: var(--amb-rate);
+  --root-particle-count: var(--particle-count);
+  --root-backdrop-dots: var(--backdrop-dots);
+  --root-shadow-raised: var(--shadow-raised);
+  --root-shadow-raised-lg: var(--shadow-raised-lg);
+  --root-shadow-raised-hover: var(--shadow-raised-hover);
+  --root-shadow-popover: var(--shadow-popover);
+}
+:where([data-dialect]:not([data-dialect="showcase"])) {
+  --lip-lg: var(--root-lip-lg);
+  --lip-xl: var(--root-lip-xl);
+  --card-radius: var(--root-card-radius);
+  --wordmark-size: var(--root-wordmark-size);
+  --winniebert-workspace: var(--root-winniebert-workspace);
+  --text-6xl: var(--root-text-6xl);
+  --hop-wordmark: var(--root-hop-wordmark);
+  --hover-lift: var(--root-hover-lift);
+  --motion-gain: var(--root-motion-gain);
+  --tick-hop: var(--root-tick-hop);
+  --tick-squash: var(--root-tick-squash);
+  --amb-rate: var(--root-amb-rate);
+  --particle-count: var(--root-particle-count);
+  --backdrop-dots: var(--root-backdrop-dots);
+  --shadow-raised: var(--root-shadow-raised);
+  --shadow-raised-lg: var(--root-shadow-raised-lg);
+  --shadow-raised-hover: var(--root-shadow-raised-hover);
+  --shadow-popover: var(--root-shadow-popover);
+}

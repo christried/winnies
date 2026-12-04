@@ -121,6 +121,8 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     countField,
     page.getByRole("button", { name: "Increase All stars" }),
     page.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    // The example run's.
+    page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
     // The final call's.
     page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
@@ -160,6 +162,7 @@ test("the content sections show between the hero and the footer, in the frame's 
   const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
   expect(headings.map(heading => heading.trim())).toEqual([
     "Two words. That’s the whole manual.",
+    "Kitty vs. the world, live-ish",
     "Made for going live",
     "Your first Winnie is 30 seconds away",
   ]);

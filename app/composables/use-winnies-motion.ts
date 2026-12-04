@@ -6,7 +6,7 @@ import type { MotionDialect, WinniesMotion } from "../utils/motion/types";
 // Nothing at module level holds state: a module-level instance would be shared between server requests.
 import { inject, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
 import { createMotionEngine } from "../utils/motion/engine";
-import { bodyDialect, createSurfaceMotion, DEFAULT_TICK_INTERVAL_MS } from "../utils/motion/surface";
+import { bodyDialect, createSurfaceMotion, DEFAULT_TICK_INTERVAL_MS, isPlainAnimation } from "../utils/motion/surface";
 
 /** A surface's engine, and the particle layer the engine draws into once `<ParticleLayer>` has mounted. */
 export interface WinniesSurface {
@@ -45,6 +45,43 @@ export function provideWinniesMotion(options: {
   onMounted(start);
   onBeforeUnmount(dispose);
   return m;
+}
+
+/**
+ * A part of a page that speaks another Dialect than the page does (the Landing's example run, #462): the Workspace card
+ * and the Broadcast parts on the Showcase page. The page's own engine reads its Dialect from `<body>` and its tokens
+ * from the layout's root, so a real component inside such a part would move as the page does. This gives everything
+ * below the part an instance of its own: the Dialect is the part's, the tokens are read from the part's root, which
+ * carries the part's `data-dialect`, and the particles land in the part's own layer. Reduced motion and the clock stay
+ * the page's. `<DialectPart>` is the one caller; call it first in `<script setup>`, before any `await`.
+ *
+ * Quieting and disposing touch only the animations inside the part's root: the page's own belong to the page's
+ * instance.
+ *
+ * @param options what the part is made of
+ * @param options.root the part's root element, which carries its `data-dialect`
+ * @param options.dialect the Dialect the part speaks; null is the Workspace's, which has none
+ * @param options.interval the surface clock's tick interval
+ * @returns the part's instance and the ref its particle layer goes into
+ */
+export function provideWinniesPart(options: {
+  root: Readonly<Ref<HTMLElement | null>>;
+  dialect: MotionDialect;
+  interval?: () => number;
+}): WinniesSurface {
+  const layer = shallowRef<HTMLElement | null>(null);
+  const { m, start, dispose } = createSurfaceMotion({
+    root: () => options.root.value,
+    layer: () => layer.value,
+    dialect: () => options.dialect,
+    interval: options.interval,
+    animations: () => options.root.value?.getAnimations({ subtree: true }).filter(isPlainAnimation) ?? [],
+  });
+  const surface = { m, layer };
+  provide(WINNIES_SURFACE_KEY, surface);
+  onMounted(start);
+  onBeforeUnmount(dispose);
+  return surface;
 }
 
 /**
