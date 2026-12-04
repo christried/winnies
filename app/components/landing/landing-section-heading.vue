@@ -32,11 +32,11 @@ defineSlots<{
     </span>
     <h2
       :id
-      class="m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance"
+      class="m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[40px]/[1.25]"
     >
       {{ title }}
     </h2>
-    <p class="m-0 max-w-[760px] text-[21px]/[1.6] font-medium text-pretty text-text-muted">
+    <p class="m-0 max-w-[760px] text-[21px]/[1.6] font-medium text-pretty text-text-muted max-sm:text-lg/[1.55]">
       <slot />
     </p>
   </div>

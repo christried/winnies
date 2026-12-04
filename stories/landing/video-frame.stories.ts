@@ -156,6 +156,52 @@ export const ReducedBySwitch: Story = {
   },
 };
 
+// The Landing's phone floor (#464): at 390px the frame fits the page with a thinner bezel and a smaller well radius, and
+// the clip's one control sits whole inside the well and plays and pauses. On the Landing the control comes with the
+// clip (#472); until then this story is where it is seen at 390px. The page is the Landing's on a phone: 12px each side.
+export const Phone: Story = {
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  render: () => () => h("div", { class: "px-3" }, [
+    h(LandingVideoFrame, { webmSrc: CLIP, poster: POSTER, reduced: true }),
+  ]),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const video = await theVideo(canvasElement);
+    const root = document.documentElement;
+    expect(root.clientWidth).toBe(390);
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+
+    // The control lies whole inside the well, and the well inside the page.
+    const well = canvasElement.querySelector<HTMLElement>("[data-video-well]")!.getBoundingClientRect();
+    expect(well.left).toBeGreaterThanOrEqual(0);
+    expect(well.right).toBeLessThanOrEqual(390);
+    const play = canvas.getByRole("button", { name: "Play video" });
+    const disc = play.getBoundingClientRect();
+    expect(disc.left).toBeGreaterThanOrEqual(well.left);
+    expect(disc.right).toBeLessThanOrEqual(well.right);
+    expect(disc.top).toBeGreaterThanOrEqual(well.top);
+    expect(disc.bottom).toBeLessThanOrEqual(well.bottom);
+
+    // It plays and pauses by a press.
+    await userEvent.click(play);
+    await expectPlaying(video, true);
+    await userEvent.click(canvas.getByRole("button", { name: "Pause video" }));
+    await expectPlaying(video, false);
+    expect(canvas.getByRole("button", { name: "Play video" })).toBeVisible();
+    await finish(canvasElement);
+  },
+};
+
 export const WithoutVideo: Story = {
   render: () => () => h(Stage, { poster: POSTER }),
   async play({ canvasElement }) {

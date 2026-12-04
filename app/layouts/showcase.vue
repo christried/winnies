@@ -13,7 +13,7 @@ const { toasts, dismiss } = useToast();
 
 <template>
   <div ref="root" class="min-h-dvh">
-    <div class="mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6">
+    <div class="mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6 max-sm:px-3 max-sm:pt-3">
       <slot />
     </div>
     <ParticleLayer />
