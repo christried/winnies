@@ -260,9 +260,10 @@ test("a Workspace address naming an unknown or another Owner's Winnie selects as
     randomUUID(),
     "not-an-id",
   ]) {
-    await visit(viewerPage, `/?winnie=${id}`);
+    // The rest of the address stays
+    await visit(viewerPage, `/?winnie=${id}#top`);
     await expect(viewerPage.getByRole("heading", { level: 1, name: "Newest one", exact: true })).toBeVisible();
-    await expect(viewerPage).toHaveURL(/\/$/);
+    await expect(viewerPage).toHaveURL(/\/#top$/);
     await expect(viewerPage.getByRole("status")).toHaveCount(0);
   }
 });
