@@ -3,6 +3,7 @@ import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
+import { navigateInBrowser } from "./support/navigate";
 import { nameField, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed out (#492, frames 04c, 04d, 04e): the prompt offers the Discord sign-in, which comes back to
@@ -130,6 +131,26 @@ test("signed in, the address with the marker opens the prompt back from sign-in,
   await expect(nameField(promptOf(page))).toBeFocused();
   await expect(promptOf(page).getByRole("status").filter({ hasText: "Picking up where you left off." })).toHaveCount(0);
   await context.close();
+});
+
+test("signed in, the marker waits for the Winnie: a Shared View shown before its first snapshot opens the prompt once it is there", async ({ viewerPage, ownerPage }) => {
+  const shared = await seedShared(ownerPage);
+  await visit(viewerPage, "/");
+  // Reached in the browser, the page is shown before its data: Loading, as after a first load that failed.
+  await viewerPage.route("**/api/share/*", async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+
+  await navigateInBrowser(viewerPage, `${shared}?play=1#top`);
+
+  await expect(viewerPage.getByText("Fetching the latest.")).toBeVisible();
+  expect(new URL(viewerPage.url()).search).toBe("?play=1");
+  const dialog = promptOf(viewerPage);
+  await expect(dialog.getByRole("status").filter({ hasText: "Picking up where you left off." })).toBeVisible({ timeout: 10_000 });
+  await expect(nameField(dialog)).toHaveValue(NAME);
+  // The marker is gone, and the rest of the address stays
+  await expect.poll(() => viewerPage.url()).toBe(new URL(`${shared}#top`, viewerPage.url()).href);
 });
 
 test("signed out, the address with the marker opens nothing and loses the marker", async ({ page, ownerPage }) => {

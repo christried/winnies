@@ -98,15 +98,24 @@ watch(shown, (value) => {
 // Back from the sign-in the prompt started (#492): the address carries the marker. It is read once and taken out of
 // the address, so a reload or a copied address does not open the prompt again. The prompt opens in 04e only for a
 // signed-in Viewer on a Winnie that has the button; a marker anyone else arrives with is only removed.
+// The marker stays until the page can act on it: a signed-in Viewer who arrives while the first snapshot is still on
+// its way (a first load that failed, Loading) gets the prompt once the Winnie is there, or loses the marker to Gone.
+// After the render, so the prompt the first snapshot brings is mounted.
 const user = useCurrentUser();
 const router = useRouter();
-onMounted(async () => {
+onMounted(() => {
   if (!(PLAY_MARKER in route.query))
     return;
-  const { [PLAY_MARKER]: _marker, ...query } = route.query;
-  await router.replace({ query, hash: route.hash });
-  if (user.value && playSource.value && playSource.value.challenges.length > 0 && !gone.value)
-    playMyself.value?.openBack();
+  let taken = false;
+  watch([playSource, gone], async ([source, isGone]) => {
+    const waiting = !!user.value && !source && !isGone;
+    if (taken || waiting)
+      return;
+    taken = true;
+    await router.replace(withoutQueryMarker(route, PLAY_MARKER));
+    if (user.value && source && source.challenges.length > 0 && !isGone)
+      playMyself.value?.openBack();
+  }, { immediate: true, flush: "post" });
 });
 
 // A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and
