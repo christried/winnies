@@ -200,7 +200,10 @@
   }
 }
 /* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459): each letter waits up out of sight where motion
-   is allowed, as the drop's first keyframe has it. Under reduced motion there is no pose and no drop. */
+   is allowed, as the drop's first keyframe has it. Under reduced motion there is no pose and no drop. The wordmark is
+   the page's heading, so the pose holds only in a document whose scripts run (`<html data-scripts>`, set by an inline
+   script in <head> before the first paint): with scripts off the heading is there at rest at once. With the app's
+   scripts slow or blocked, the safety timeout shows it. */
 @keyframes winnies-pose-wordmark-drop {
   from,
   to {
@@ -209,7 +212,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) [data-pose="wordmark-drop"]:not([data-surface-ready] *) [data-wordmark-letter] {
+  html[data-scripts]:not([data-motion="reduce"])
+    [data-pose="wordmark-drop"]:not([data-surface-ready] *)
+    [data-wordmark-letter] {
     animation: winnies-pose-wordmark-drop 3s linear;
   }
 }

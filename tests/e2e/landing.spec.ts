@@ -351,6 +351,8 @@ test("the wordmark drops once per page load: not again on coming back, again aft
   await recordDrops(page);
   await visit(page, "/");
   await expect.poll(() => drops(page)).toBe(7);
+  // The mark the pose waits for is still there with the app running: the letters never showed at rest before the drop.
+  await expect(page.locator("html")).toHaveAttribute("data-scripts", "");
 
   await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
   await expect(page).toHaveURL(/\/changelog$/);
@@ -363,15 +365,30 @@ test("the wordmark drops once per page load: not again on coming back, again aft
   await expect.poll(() => drops(page)).toBe(7);
 });
 
-test("with scripts off the wordmark starts from its pose and shows at rest once the pose's safety timeout has dropped it", async ({ browser, baseURL }) => {
+test("with scripts off the wordmark is there at rest at once: no pose holds it back", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const page = await context.newPage();
 
   await page.goto("/");
 
-  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-wordmark-drop");
-  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1", { timeout: 5000 });
+  // Playwright still evaluates in a page whose own scripts are off.
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("none");
+  expect(await heroLetters(page).last().evaluate(el => getComputedStyle(el).opacity)).toBe("1");
   await context.close();
+});
+
+test("with the app's scripts blocked the wordmark waits in its pose, and the pose's safety timeout shows it at rest", async ({ page }) => {
+  // The scripts only: the stylesheet, which holds the pose, comes from the same folder.
+  await page.route("**/_nuxt/**", route => route.request().resourceType() === "script"
+    ? route.abort()
+    : route.continue());
+
+  // Not `visit`: it waits for hydration, which never comes here.
+  await page.goto("/", { waitUntil: "load" });
+
+  // The inline script in <head> ran, so the page counts on the drop: the letters wait out of sight, with no flash.
+  expect(await heroLetters(page).first().evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-wordmark-drop");
+  await expect(heroLetters(page).last()).toHaveCSS("opacity", "1");
 });
 
 test("under the browser's reduced motion the wordmark is there at rest and does not drop", async ({ browser, baseURL }) => {

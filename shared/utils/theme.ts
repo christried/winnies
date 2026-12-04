@@ -20,6 +20,13 @@ export function themeAttribute(preference: ThemePreference): Exclude<ThemePrefer
 export const MATCH_SYSTEM_SCRIPT = `(function(){var r=document.documentElement;if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()`;
 
 /**
+ * Marks a document whose scripts run (`<html data-scripts>`), inline in <head> before the first paint. An on-load pose
+ * that hides something until its moment plays (the Landing's wordmark, #459) holds only under this mark: a page with
+ * scripts off shows the server's end state at once. Inline as the script above is, and under the same CSP note.
+ */
+export const SCRIPTS_RUN_SCRIPT = `document.documentElement.setAttribute("data-scripts","")`;
+
+/**
  * The preference after this one, wrapping around: system → light → dark → system.
  * @param preference The current choice.
  * @returns The next choice in {@link THEME_PREFERENCE} order.

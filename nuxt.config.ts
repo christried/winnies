@@ -5,7 +5,7 @@ import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
 import pkg from "./package.json";
 import env from "./server/utils/env";
 import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
-import { MATCH_SYSTEM_SCRIPT } from "./shared/utils/theme";
+import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
 
 // Storybook's default output: already in .gitignore and in eslint's ignores
@@ -186,9 +186,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "en" },
-      // Before the stylesheets and the module script, so Match system is resolved before the first paint.
+      // Before the stylesheets and the module script, so Match system is resolved before the first paint, and a pose
+      // that waits for the scripts (the Landing's wordmark) holds from the first paint.
       script: [
         { innerHTML: MATCH_SYSTEM_SCRIPT, tagPriority: "critical", tagPosition: "head" },
+        { innerHTML: SCRIPTS_RUN_SCRIPT, tagPriority: "critical", tagPosition: "head" },
       ],
     },
   },
