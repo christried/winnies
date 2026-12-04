@@ -2,6 +2,7 @@
 import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { sharedCard } from "#shared/utils/preview-card";
 import { textTags } from "#shared/utils/text-tags";
 import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
@@ -55,10 +56,15 @@ useTextTags(() => {
     ? textTags({ page: "shared", winnie: winnie.value })
     : null;
 }, true);
-// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags. The Winnie's own card is #471's.
-usePreviewCard(() => gone.value
-  ? "landing"
-  : null);
+// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471), made
+// of its name and won count. A first load that failed otherwise names none.
+usePreviewCard(() => {
+  if (gone.value)
+    return "landing";
+  return winnie.value
+    ? sharedCard(winnie.value)
+    : null;
+});
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {

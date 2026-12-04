@@ -22,6 +22,7 @@ export const HARNESS_ENV = {
   DISCORD_CLIENT_ID: "test-discord-client-id",
   DISCORD_CLIENT_SECRET: "test-discord-client-secret",
   NUXT_PUBLIC_APP_URL: `http://localhost:${TEST_SERVER_PORT}`,
+  NUXT_APP_SECRET: "winnies-test-app-secret-not-a-secret-0123456789",
 };
 
 // TEST_DATABASE_URL lives here and not in server/utils/env.ts: that schema runs at every build, and
@@ -33,6 +34,7 @@ const testEnvSchema = z.object({
   DISCORD_CLIENT_ID: z.string().min(1),
   DISCORD_CLIENT_SECRET: z.string().min(1),
   NUXT_PUBLIC_APP_URL: z.url(),
+  NUXT_APP_SECRET: z.string().min(32),
 });
 
 /**
@@ -97,7 +99,7 @@ export function readTestEnv(): TestEnv {
  * `.env` (which holds a real database) is never what the server runs with.
  *
  * @param env the validated test environment
- * @returns the six variables `server/utils/env.ts` validates
+ * @returns the seven variables `server/utils/env.ts` validates
  */
 export function serverEnv(env: TestEnv): Record<string, string> {
   const { TEST_DATABASE_URL, ...rest } = env;
