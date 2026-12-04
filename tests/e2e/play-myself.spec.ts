@@ -188,3 +188,97 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
   const again = await openPrompt(viewerPage);
   await expect(nameField(again)).toHaveValue(NAME);
 });
+
+// "Open my Winnie" (#490): the Copy opens selected in a new tab of the Viewer's Workspace, the Shared View stays and
+// says so in a toast, and 04h plays the card's jelly with C01's fountain from the button.
+
+/**
+ * Counts the particles the Shared View's layer receives from now on, however short-lived each one is.
+ * @param page a page whose layer is rendered
+ * @returns reads the count so far
+ */
+async function countParticles(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    const counter = window as unknown as { particles: number };
+    counter.particles = 0;
+    new MutationObserver((records) => {
+      for (const record of records)
+        counter.particles += record.addedNodes.length;
+    }).observe(document.querySelector("[data-particle-layer]")!, { childList: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { particles: number }).particles);
+}
+
+/**
+ * Makes the Copy from the prompt and waits for 04h.
+ * @param page the Viewer's page on the Shared View
+ * @param name the Copy's name
+ * @returns the ready prompt
+ */
+async function makeCopy(page: Page, name: string) {
+  const dialog = await openPrompt(page);
+  await nameField(dialog).fill(name);
+  await dialog.getByRole("button", { name: "Make my copy" }).click();
+  const ready = page.getByRole("dialog", { name: "It’s yours. Go win." });
+  await expect(ready).toBeVisible();
+  return ready;
+}
+
+test("Open my Winnie opens the Workspace in a new tab with the Copy selected, and the Shared View stays with a toast", async ({ viewerPage, ownerPage }) => {
+  const winnie = await seedSource(ownerPage);
+  // The Viewer's own Winnie is the one their Workspace selects today.
+  await seedWinnie(viewerPage.request, { name: "Mine already" });
+  await visit(viewerPage, "/");
+  await expect(viewerPage.getByRole("heading", { level: 1, name: "Mine already" })).toBeVisible();
+
+  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  const particles = await countParticles(viewerPage);
+  const ready = await makeCopy(viewerPage, "My rematch");
+  // 04h's celebration: C01's fountain on the Shared View is 28 pieces
+  await expect.poll(particles).toBeGreaterThanOrEqual(28);
+
+  const opened = viewerPage.context().waitForEvent("page");
+  await ready.getByRole("link", { name: "Open my Winnie" }).click();
+  const tab = await opened;
+
+  await expect(viewerPage.getByRole("status").filter({ hasText: "Opening your Workspace in a new tab." })).toBeVisible();
+  await expect(viewerPage).toHaveURL(new RegExp(`/shared/${winnie.shareSlug}$`));
+
+  await expect(tab.getByRole("heading", { level: 1, name: "My rematch", exact: true })).toBeVisible();
+  await expect(tab.getByText("0 / 3 won · 0%")).toBeVisible();
+  // Once read, the address names no Winnie
+  await expect(tab).toHaveURL(/\/$/);
+  // The Copy stays the selection
+  await visit(tab, "/");
+  await expect(tab.getByRole("heading", { level: 1, name: "My rematch", exact: true })).toBeVisible();
+});
+
+test("with reduced motion, 04h shows at rest: no jelly and no fountain", async ({ viewerPage, ownerPage }) => {
+  const winnie = await seedSource(ownerPage);
+  await viewerPage.emulateMedia({ reducedMotion: "reduce" });
+  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  const particles = await countParticles(viewerPage);
+  const ready = await makeCopy(viewerPage, "Quiet rematch");
+
+  // There is no event for "nothing happened": the fountain would start well inside this wait.
+  await viewerPage.waitForTimeout(1000);
+  expect(await particles()).toBe(0);
+  expect(await ready.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test("a Workspace address naming an unknown or another Owner's Winnie selects as today, and drops the Winnie", async ({ viewerPage, ownerPage }) => {
+  const foreign = await seedSource(ownerPage);
+  await seedWinnie(viewerPage.request, { name: "Older one" });
+  await seedWinnie(viewerPage.request, { name: "Newest one" });
+
+  for (const id of [
+    foreign.id,
+    randomUUID(),
+    "not-an-id",
+  ]) {
+    await visit(viewerPage, `/?winnie=${id}`);
+    await expect(viewerPage.getByRole("heading", { level: 1, name: "Newest one", exact: true })).toBeVisible();
+    await expect(viewerPage).toHaveURL(/\/$/);
+    await expect(viewerPage.getByRole("status")).toHaveCount(0);
+  }
+});

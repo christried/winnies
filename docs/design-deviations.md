@@ -333,3 +333,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #486: the Owner's Discord name stays off public surfaces (#184); a Copy carries no Losses, Notes or Players because they do not exist yet (#479, #480, #481). Winniebert never appears on the Shared View (`GLOSSARY.md`). The phone's header has 326px for its second line, which the medium button with its icon does not leave.
 
 **What the handoff needs to take it in.** Frames 04b to 04h without the Owner's name, the trimmed lists and footnote, no Winniebert in 04h, and a phone header with the small button. Then this entry goes.
+
+## 2026-12-04 · #490 · 04h's celebration follows the motion notes, not the prototype's confetti
+
+**What changed.** When the prompt reaches 04h (`app/components/shared/play-myself-prompt.vue`, recipe `m.copyReady` in `app/utils/motion/engine.ts`), the card jellies at half amplitude and C01's fountain bursts from "Open my Winnie" at the surface's particle count (28 on the Shared View), with C01's cue `won.yay` at 18 % of the jelly. The prototype's `playConfetti` (`SharedViewP6.dc.html`) instead bursts 36 pieces with a wider spread (380), cone 3 and gravity 140 from 04h's icon disc, and cues `play.done` (C10). The card's .5 amplitude is the prototype's, since the motion notes name none. This is a recipe, not a token block.
+
+**Why.** Spec #486 and the ticket ask for the row "Play this myself! copy ready" of `04-motion-and-sound.md`'s Planned features: "Prompt card jelly + C01 fountain from the button (Shared View 28 particles)", cue `won.yay`. The two parts of the handoff disagree, and the motion notes are where a recipe's name and timing come from (`CODING_STANDARDS.md`).
+
+**What the handoff needs to take it in.** One version of 04h's celebration in both the motion notes and the prototype, with the card's amplitude and a moment ID. Then this entry goes.

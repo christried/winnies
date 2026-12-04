@@ -289,6 +289,8 @@ export interface WinniesMotion {
 
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;
+  /** Play this myself!'s copy ready (04h): the prompt's card jellies and C01's fountain bursts from the button. */
+  copyReady: (card: MaybeEl, button: MaybeEl) => void;
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
   winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;

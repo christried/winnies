@@ -17,6 +17,11 @@ const props = defineProps<{
   source: CopySourceFacts;
 }>();
 
+const emit = defineEmits<{
+  /** "Open my Winnie" was pressed: the link opens the Workspace in a new tab, and the Shared View stays. */
+  openWinnie: [];
+}>();
+
 // One prompt per modal for its whole life, so its refs are read once.
 const { state, name, error, refusals, formError, locked } = props.prompt;
 
@@ -35,12 +40,17 @@ const subtitle = computed(() => state.value.step === "ready"
   ? `Copied from “${props.winnieName}”`
   : `Copy “${props.winnieName}”`);
 
-// The form goes from under the focus when 04h replaces it: the focus moves to "Open my Winnie", its way forward.
+// The form goes from under the focus when 04h replaces it: the focus moves to "Open my Winnie", its way forward. 04h
+// celebrates (#490): the card jellies and C01's fountain bursts from that button (`m.copyReady`); under reduced motion
+// it plays nothing.
+const m = useWinniesMotion();
 watch(() => state.value.step, async (step, before) => {
   if (step !== "ready" || before === "ready")
     return;
   await nextTick();
-  readyActions.value?.querySelector<HTMLElement>("[data-open-winnie]")?.focus();
+  const open = readyActions.value?.querySelector<HTMLElement>("[data-open-winnie]");
+  open?.focus();
+  m.copyReady(readyActions.value?.closest<HTMLElement>("[data-card]"), open);
 });
 
 defineExpose({
@@ -166,14 +176,15 @@ defineExpose({
         <UiButton variant="ghost" @click="modal?.close()">
           Keep watching
         </UiButton>
-        <!-- Present in 04h; #490 makes it open the Copy itself, with its toast. -->
+        <!-- The Viewer's Workspace in a new tab, with the Copy selected (#490). -->
         <UiButton
           data-open-winnie
           variant="primary"
           icon="arrow_forward"
-          href="/"
+          :href="openWinnieHref(state.copy.id)"
           target="_blank"
           rel="noopener"
+          @click="emit('openWinnie')"
         >
           Open my Winnie
         </UiButton>
