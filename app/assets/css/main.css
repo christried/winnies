@@ -6,6 +6,7 @@
    3. Tailwind's default palette is removed (--color-*: initial) so nobody ships bg-pink-500 by accident. */
 @import "tailwindcss";
 @import "./winnies-tokens.css";
+@import "./dialect-parts.css";
 @import "../fonts/fonts.css";
 
 /* Tailwind generates a utility only for a class name it finds in a scanned file, and Nuxt 4 serves Vite from app/.
@@ -14,7 +15,10 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant broadcast (&:where([data-dialect="broadcast"], [data-dialect="broadcast"] *));
-@custom-variant showcase (&:where([data-dialect="showcase"], [data-dialect="showcase"] *));
+/* Showcase stops at a part with its own Dialect (#462, dialect-parts.css): the Workspace card and the Broadcast parts of
+   the Landing's example run sit inside the Showcase <body> and must not take its looks. Showcase is only ever the page's
+   Dialect, so "inside Showcase and not inside another Dialect" is the nearest one. */
+@custom-variant showcase (&:where([data-dialect="showcase"], [data-dialect="showcase"] *):not(:where([data-dialect]:not([data-dialect="showcase"]), [data-dialect]:not([data-dialect="showcase"]) *)));
 @custom-variant reduced (&:where([data-motion="reduce"], [data-motion="reduce"] *));
 /* A hover look for a device that can hover: a tap on a phone leaves `:hover` on the button until the next tap, so the
    lift would stick. `.is-hover` is the stories' hook class and draws the look on any device. */

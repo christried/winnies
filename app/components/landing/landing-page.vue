@@ -42,7 +42,7 @@ async function signIn() {
 
       <LandingHowItWorks />
 
-      <!-- The example run (#462) -->
+      <LandingExampleRun />
 
       <LandingGoingLive />
 
