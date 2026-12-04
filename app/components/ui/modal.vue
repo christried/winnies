@@ -22,6 +22,10 @@ const props = defineProps<{
    * button leads with the same icon.
    */
   icon?: MaterialIconName;
+  /** A muted line under the title, cut with an ellipsis when it is longer than the card (Play this myself!, #489). */
+  subtitle?: string;
+  /** The prototype's 660px card of a prompt with two columns (Play this myself!, #489) instead of 520px. */
+  wide?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -203,7 +207,8 @@ defineExpose({ open, close });
           ref="card"
           data-card
           :aria-busy="pending || undefined"
-          class="relative grid w-full max-w-[520px] grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 rounded-[40px] bg-surface px-7 pt-6.5 pb-7 shadow-raised-lg"
+          :class="wide ? 'max-w-[660px]' : 'max-w-[520px]'"
+          class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 rounded-[40px] bg-surface px-7 pt-6.5 pb-7 shadow-raised-lg"
         >
           <div class="col-start-1 row-start-1 flex min-w-0 items-start gap-3.5">
             <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it. -->
@@ -222,13 +227,21 @@ defineExpose({ open, close });
                 :fill="destructive"
               />
             </span>
-            <h2
-              :id="titleId"
-              class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-[25px] leading-[1.4] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
-              :class="icon && 'mt-1.5'"
-            >
-              {{ title }}
-            </h2>
+            <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">
+              <h2
+                :id="titleId"
+                class="m-0 min-w-0 [font-family:var(--font-display)] text-[25px] leading-[1.4] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
+              >
+                {{ title }}
+              </h2>
+              <!-- The prototype's subtitle (SharedViewP6.dc.html, `pSub`): 700 15px/1.4, muted, one line; on a phone it wraps, so a long name is not lost. -->
+              <p
+                v-if="subtitle"
+                class="m-0 font-body text-[15px] leading-[1.4] font-bold [overflow-wrap:anywhere] text-text-muted sm:truncate"
+              >
+                {{ subtitle }}
+              </p>
+            </div>
           </div>
           <div class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted">
             <slot />

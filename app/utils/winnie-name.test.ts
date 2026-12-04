@@ -27,6 +27,11 @@ describe("winnieNameProblem", () => {
     expect(winnieNameProblem("   ")).toBe("Give your Winnie a name.");
   });
 
+  it("asks Play this myself!'s Viewer to name their copy", () => {
+    expect(winnieNameProblem("  ", "copy")).toBe("Give your copy a name.");
+    expect(winnieNameProblem("a".repeat(40), "copy")).toBe("Keep it to 30 characters. This one has 40.");
+  });
+
   it("says how long a name past 30 characters is", () => {
     expect(winnieNameProblem("Kitty vs. the world: Soulsborne edition")).toBe("Keep it to 30 characters. This one has 39.");
   });

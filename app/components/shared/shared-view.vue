@@ -32,6 +32,8 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The content is desaturated while Reconnecting (B02, #441) */
   muted?: boolean;
+  /** The page offers Play this myself! (#489): the header shows its button while the Winnie has Challenges */
+  playable?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -41,6 +43,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** Copy link: the clipboard refused */
   copyRefused: [];
+  /** "Play this myself!" was pressed */
+  play: [];
 }>();
 
 defineSlots<{
@@ -111,9 +115,11 @@ defineExpose({
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :playable="playable && winnie.challenges.length > 0"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
       @copy-refused="emit('copyRefused')"
+      @play="emit('play')"
     />
 
     <main ref="content" class="relative flex flex-col gap-6 pb-3">

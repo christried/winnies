@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
+import { copyContents, readyLine } from "~/utils/play-myself-prompt";
+
+// Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; SharedViewP6.dc.html's `play-myself-prompt`), built
+// from the kit's modal, field and buttons as Create Winnie's is. It only draws: the prompt comes in as one prop, a
+// `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
+// Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
+// the source Owner (#184): the subtitle names the Winnie alone.
+
+const props = defineProps<{
+  /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
+  prompt: PlayMyselfPrompt;
+  /** The original Winnie's name, as the Shared View shows it. */
+  winnieName: string;
+  /** The snapshot the Shared View shows, for the counts of "Comes with you". */
+  source: CopySourceFacts;
+}>();
+
+// One prompt per modal for its whole life, so its refs are read once.
+const { state, name, error, refusals, formError, locked } = props.prompt;
+
+const modal = useTemplateRef("modal");
+const readyActions = useTemplateRef<HTMLElement>("readyActions");
+
+const keepsId = useId();
+const freshId = useId();
+
+const contents = computed(() => copyContents(props.source));
+
+const title = computed(() => state.value.step === "ready"
+  ? "It’s yours. Go win."
+  : "Play this myself!");
+const subtitle = computed(() => state.value.step === "ready"
+  ? `Copied from “${props.winnieName}”`
+  : `Copy “${props.winnieName}”`);
+
+// The form goes from under the focus when 04h replaces it: the focus moves to "Open my Winnie", its way forward.
+watch(() => state.value.step, async (step, before) => {
+  if (step !== "ready" || before === "ready")
+    return;
+  await nextTick();
+  readyActions.value?.querySelector<HTMLElement>("[data-open-winnie]")?.focus();
+});
+
+defineExpose({
+  open: () => modal.value?.open(),
+  close: () => modal.value?.close(),
+});
+</script>
+
+<template>
+  <UiModal
+    ref="modal"
+    :title="title"
+    :subtitle="subtitle"
+    :icon="state.step === 'ready' ? 'celebration' : 'stadia_controller'"
+    action-label="Make my copy"
+    busy-label="Copying…"
+    :pending="locked"
+    wide
+    @action="prompt.submit()"
+  >
+    <div
+      v-if="state.step === 'ready'"
+      data-play-ready
+      class="flex min-w-0 flex-col gap-2 py-1.5"
+    >
+      <p class="m-0 [font-family:var(--font-display)] text-2xl leading-[1.35] [overflow-wrap:anywhere] text-text">
+        {{ state.copy.name }}
+      </p>
+      <p class="m-0 text-[17px] leading-normal font-semibold text-text">
+        {{ readyLine(state.copy.challengeCount) }}
+      </p>
+    </div>
+
+    <form
+      v-else
+      class="flex flex-col gap-4.5"
+      novalidate
+      @submit.prevent="prompt.submit()"
+    >
+      <div class="flex flex-col">
+        <WinnieNameField
+          :model-value="name"
+          label="Name your copy"
+          placeholder=""
+          always-count
+          autofocus
+          :error="error"
+          :refusals="refusals"
+          :readonly="locked"
+          @update:model-value="prompt.input"
+        />
+        <UiFieldMessage v-if="formError" variant="error">
+          {{ formError }}
+        </UiFieldMessage>
+      </div>
+
+      <!-- The prototype's two boxes: Won surface for what comes along, the sunken well for what starts fresh. One column
+           on a phone. -->
+      <div class="grid grid-cols-2 gap-3.5 max-sm:grid-cols-1">
+        <section
+          :aria-labelledby="keepsId"
+          class="flex flex-col gap-2.5 rounded-[30px] bg-won-surface px-4 pt-4 pb-4.5 text-text shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_0_var(--color-won-surface-lip)]"
+        >
+          <h3 :id="keepsId" class="m-0 flex items-center gap-[7px] [font-family:var(--font-display)] text-lg leading-[1.4] font-normal text-won-text">
+            <UiIcon
+              name="content_copy"
+              size="md"
+              fill
+            />Comes with you
+          </h3>
+          <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+            <li
+              v-for="line in contents.keeps"
+              :key="line.icon"
+              class="flex items-start gap-2.5"
+            >
+              <span aria-hidden="true" class="flex size-7 flex-none items-center justify-center rounded-full bg-won text-on-accent">
+                <UiIcon
+                  :name="line.icon"
+                  size="sm"
+                  fill
+                />
+              </span>
+              <span class="flex min-w-0 flex-col gap-px">
+                <span class="text-base leading-[1.35] font-extrabold">{{ line.label }}</span>
+                <span class="text-[13px] leading-[1.35] font-semibold text-text-muted">{{ line.sub }}</span>
+              </span>
+            </li>
+          </ul>
+        </section>
+        <section
+          :aria-labelledby="freshId"
+          class="flex flex-col gap-2.5 rounded-[30px] bg-surface-sunken px-4 pt-4 pb-4.5 text-text shadow-[var(--shadow-well),inset_0_0_0_3px_var(--color-border)]"
+        >
+          <h3 :id="freshId" class="m-0 flex items-center gap-[7px] [font-family:var(--font-display)] text-lg leading-[1.4] font-normal">
+            <UiIcon name="restart_alt" size="md" />Starts fresh
+          </h3>
+          <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+            <li
+              v-for="line in contents.fresh"
+              :key="line.icon"
+              class="flex items-start gap-2.5"
+            >
+              <span aria-hidden="true" class="flex size-7 flex-none items-center justify-center rounded-full bg-surface text-text shadow-[inset_0_0_0_2px_var(--color-border)]">
+                <UiIcon :name="line.icon" size="sm" />
+              </span>
+              <span class="flex min-w-0 flex-col gap-px">
+                <span class="text-base leading-[1.35] font-extrabold">{{ line.label }}</span>
+                <span class="text-[13px] leading-[1.35] font-semibold text-text-muted">{{ line.sub }}</span>
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <p class="m-0 px-2.5 text-sm leading-normal font-semibold text-text-muted">
+        The original never changes.
+      </p>
+    </form>
+
+    <template v-if="state.step === 'ready'" #actions>
+      <div ref="readyActions" class="contents">
+        <UiButton variant="ghost" @click="modal?.close()">
+          Keep watching
+        </UiButton>
+        <!-- Present in 04h; #490 makes it open the Copy itself, with its toast. -->
+        <UiButton
+          data-open-winnie
+          variant="primary"
+          icon="arrow_forward"
+          href="/"
+          target="_blank"
+          rel="noopener"
+        >
+          Open my Winnie
+        </UiButton>
+      </div>
+    </template>
+  </UiModal>
+</template>

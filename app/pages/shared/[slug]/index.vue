@@ -85,6 +85,15 @@ const banner = computed(() => phase.value && reconnectBanner(phase.value, shown.
   ? lastGoodAt.value
   : null, now.value));
 
+// Play this myself! (#489): the header's button opens the prompt, which copies by this page's Share Link. The prompt
+// keeps the last snapshot shown, so a poll that finds the Winnie Gone does not pull it from under an open prompt.
+const playMyself = useTemplateRef("playMyself");
+const playSource = ref<SharedWinnie>();
+watch(shown, (value) => {
+  if (value)
+    playSource.value = value;
+}, { immediate: true });
+
 // A Won (#439) and Complete (#440): a snapshot's Wons and a Winnie become Complete are announced in one sentence, and
 // the one that shows first completed at go from empty to set plays C05 (#182). The first load has no snapshot before
 // it, so a load or a reload of a Complete Winnie shows only the resting state. Read off the snapshot the page shows,
@@ -124,66 +133,78 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
 </script>
 
 <template>
-  <div v-if="gone" class="relative flex flex-col gap-6">
-    <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
-    <SharedHeader
+  <div class="contents">
+    <!-- One root for the page: `contents` leaves the layout's own flow as it was. -->
+    <div v-if="gone" class="relative flex flex-col gap-6">
+      <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
+      <SharedHeader
+        :theme-preference="themePreference"
+        :system-theme="systemTheme"
+        :reduce-motion="reduceMotion"
+        :device-reduces-motion="deviceReducesMotion"
+        :view-only="false"
+        @theme="setTheme"
+        @motion="setReduceMotion"
+      />
+      <SharedGone :url="shareUrl" />
+    </div>
+
+    <SharedLoading
+      v-else-if="!shown && loading"
+      :reconnecting="phase === 'reconnecting'"
+      :share-url="shareUrl"
       :theme-preference="themePreference"
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
-      :view-only="false"
       @theme="setTheme"
       @motion="setReduceMotion"
+      @copy-refused="onCopyRefused"
+    >
+      <template v-if="banner" #banner>
+        <SharedReconnectBanner
+          ref="bannerRef"
+          :look="banner"
+          @retry="retryNow"
+        />
+      </template>
+    </SharedLoading>
+
+    <SharedView
+      v-else-if="shown"
+      ref="view"
+      :winnie="shown"
+      :share-url="shareUrl"
+      :muted="phase === 'reconnecting'"
+      :theme-preference="themePreference"
+      :system-theme="systemTheme"
+      :reduce-motion="reduceMotion"
+      :device-reduces-motion="deviceReducesMotion"
+      playable
+      @theme="setTheme"
+      @motion="setReduceMotion"
+      @copy-refused="onCopyRefused"
+      @play="playMyself?.open()"
+    >
+      <template v-if="banner" #banner>
+        <SharedReconnectBanner
+          ref="bannerRef"
+          :look="banner"
+          @retry="retryNow"
+        />
+      </template>
+
+      <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
+      <template #footer>
+        <SharedFreshnessLine :look="freshness" />
+      </template>
+    </SharedView>
+
+    <SharedPlayMyselfModal
+      v-if="playSource"
+      ref="playMyself"
+      :slug="route.params.slug as string"
+      :winnie="playSource"
     />
-    <SharedGone :url="shareUrl" />
   </div>
-
-  <SharedLoading
-    v-else-if="!shown && loading"
-    :reconnecting="phase === 'reconnecting'"
-    :share-url="shareUrl"
-    :theme-preference="themePreference"
-    :system-theme="systemTheme"
-    :reduce-motion="reduceMotion"
-    :device-reduces-motion="deviceReducesMotion"
-    @theme="setTheme"
-    @motion="setReduceMotion"
-    @copy-refused="onCopyRefused"
-  >
-    <template v-if="banner" #banner>
-      <SharedReconnectBanner
-        ref="bannerRef"
-        :look="banner"
-        @retry="retryNow"
-      />
-    </template>
-  </SharedLoading>
-
-  <SharedView
-    v-else-if="shown"
-    ref="view"
-    :winnie="shown"
-    :share-url="shareUrl"
-    :muted="phase === 'reconnecting'"
-    :theme-preference="themePreference"
-    :system-theme="systemTheme"
-    :reduce-motion="reduceMotion"
-    :device-reduces-motion="deviceReducesMotion"
-    @theme="setTheme"
-    @motion="setReduceMotion"
-    @copy-refused="onCopyRefused"
-  >
-    <template v-if="banner" #banner>
-      <SharedReconnectBanner
-        ref="bannerRef"
-        :look="banner"
-        @retry="retryNow"
-      />
-    </template>
-
-    <!-- The freshness bar of frames 17b and 17d. Copy link is in the header (#442). -->
-    <template #footer>
-      <SharedFreshnessLine :look="freshness" />
-    </template>
-  </SharedView>
 </template>

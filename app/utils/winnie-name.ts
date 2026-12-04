@@ -22,12 +22,13 @@ export function softCounter(value: string, limit: number): { text: string; over:
  * keeps it, trimmed. The server checks the same limit with its own wording (`winnieNameSchema`), which the UI never
  * reaches for these two cases.
  * @param value the text in the field
+ * @param what what is being named: a Winnie, or Play this myself!'s copy (#489)
  * @returns the message, or null when the name can be sent
  */
-export function winnieNameProblem(value: string): string | null {
+export function winnieNameProblem(value: string, what: "Winnie" | "copy" = "Winnie"): string | null {
   const name = value.trim();
   if (name.length === 0)
-    return "Give your Winnie a name.";
+    return `Give your ${what} a name.`;
   if (name.length > MAX_WINNIE_NAME_LENGTH)
     return `Keep it to ${MAX_WINNIE_NAME_LENGTH} characters. This one has ${name.length}.`;
   return null;

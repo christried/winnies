@@ -1,0 +1,190 @@
+import type { Locator, Page } from "@playwright/test";
+import type { WinnieRow } from "../support/rows";
+import { randomUUID } from "node:crypto";
+import { signInAsOwner } from "../support/owner";
+import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { test as base, expect, visit } from "./fixtures";
+
+// Play this myself! signed in (#489, frames 04a, 04b, 04f, 04g, 04h): the Shared View's header offers the button on a
+// Winnie with Challenges, its prompt names no Owner, refuses a name as Create Winnie does, locks while copying and ends
+// in "It's yours. Go win." The Copy is the Viewer's, in their own list.
+
+const NAME = "Kitty vs. the world";
+const PLAY = "Play this myself!";
+
+const test = base.extend<{ viewerPage: Page }>({
+  // A Viewer who is signed in as an Owner of their own, beside the Owner of the Winnie (`ownerPage`).
+  viewerPage: async ({ browser, clientAddress }, use) => {
+    const viewer = await signInAsOwner();
+    const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
+    await context.addCookies(viewer.cookies);
+    await use(await context.newPage());
+    await context.close();
+  },
+});
+
+const playButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: PLAY });
+const promptOf = (page: Page) => page.getByRole("dialog", { name: PLAY });
+const nameField = (dialog: Locator) => dialog.getByRole("textbox", { name: "Name your copy" });
+
+/**
+ * Seeds the Owner's Winnie the Viewer copies: two Challenges, one Pinned, one with a Counter, and a run going on.
+ * @param ownerPage the Owner's page
+ * @returns the seeded Winnie
+ */
+async function seedSource(ownerPage: Page) {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Elden Ring", spec: "Malenia, no summons" },
+      { game: "Super Mario 64", spec: "All stars", target: 120 },
+      { game: "Celeste" },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { pinned: true });
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[2]!}/timer`, { action: "start" });
+  return winnie;
+}
+
+/**
+ * Opens the prompt with the header's button and waits for the focus in the name field.
+ * @param page the Viewer's page
+ * @returns the prompt
+ */
+async function openPrompt(page: Page) {
+  await playButton(page).click();
+  const dialog = promptOf(page);
+  await expect(nameField(dialog)).toBeFocused();
+  return dialog;
+}
+
+test("the button shows on a Winnie with Challenges, and not on an empty Winnie or on Gone", async ({ page, ownerPage }) => {
+  const full = await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  const empty = await seedWinnie(ownerPage.request, { name: "Nothing yet" });
+
+  await visit(page, `/shared/${full.shareSlug}`);
+  const header = page.getByRole("banner");
+  await expect(playButton(page)).toBeVisible();
+  // After "View only", before Copy link
+  await expect(header.getByRole("button")).toHaveText([PLAY, "Copy link", /.*/]);
+
+  await visit(page, `/shared/${empty.shareSlug}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Nothing yet" })).toBeVisible();
+  await expect(playButton(page)).toHaveCount(0);
+
+  await visit(page, `/shared/${randomUUID()}`);
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByText("View only")).toHaveCount(0);
+  await expect(playButton(page)).toHaveCount(0);
+});
+
+test("the prompt says what comes along, refuses a bad name as Create Winnie does, and Esc puts the focus back", async ({ viewerPage, ownerPage }) => {
+  const winnie = await seedSource(ownerPage);
+  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+
+  const dialog = await openPrompt(viewerPage);
+
+  await expect(dialog).toContainText(`Copy “${NAME}”`);
+  await expect(dialog).not.toContainText(" by ");
+  await expect(nameField(dialog)).toHaveValue(NAME);
+  await expect(dialog.getByText("19 / 30")).toBeVisible();
+  const keeps = dialog.getByRole("region", { name: "Comes with you" });
+  await expect(keeps.getByRole("listitem")).toHaveText([
+    /3 Challenges\s*Games and Win Conditions/,
+    /Their order/,
+    /1 Pin\s*Still on top/,
+    /1 counter target\s*Like 0 \/ 120/,
+  ]);
+  await expect(dialog.getByRole("region", { name: "Starts fresh" }).getByRole("listitem")).toHaveText([
+    /Every timer\s*Total and Challenges at 0:00/,
+    /Counter counts\s*Back to 0, targets kept/,
+    /Won states\s*Nothing is Won yet/,
+  ]);
+  await expect(dialog.getByText("The original never changes.")).toBeVisible();
+
+  // 04f: too long, with the count over the limit
+  const long = "Kitty vs. the world: the rematch edition";
+  await nameField(dialog).fill(long);
+  await expect(dialog.getByText("40 / 30")).toBeVisible();
+  await dialog.getByRole("button", { name: "Make my copy" }).click();
+  await expect(dialog.getByText("Keep it to 30 characters. This one has 40.")).toBeVisible();
+  // Empty
+  await nameField(dialog).fill("   ");
+  await nameField(dialog).press("Enter");
+  await expect(dialog.getByText("Give your copy a name.")).toBeVisible();
+
+  // The focus stays inside: Cancel, Make my copy and Close follow the field, and Tab comes round to it again
+  await nameField(dialog).focus();
+  for (let i = 0; i < 4; i++)
+    await viewerPage.keyboard.press("Tab");
+  await expect(nameField(dialog)).toBeFocused();
+
+  await viewerPage.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(playButton(viewerPage)).toBeFocused();
+  const list = await ownerRequest<{ id: string }[]>(viewerPage.request, "GET", "/api/winnies");
+  expect(list).toEqual([]);
+});
+
+test("Make my copy locks the prompt while copying, then the Copy is the Viewer's and Keep watching stays on the Shared View", async ({ viewerPage, ownerPage }) => {
+  const winnie = await seedSource(ownerPage);
+  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  const dialog = await openPrompt(viewerPage);
+
+  // The request waits until the locked state has been seen
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await viewerPage.route(`**/api/share/${winnie.shareSlug}/copy`, async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await nameField(dialog).fill("My rematch");
+  await dialog.getByRole("button", { name: "Make my copy" }).click();
+
+  // 04g
+  await expect(dialog.getByRole("button", { name: "Copying…" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+  await expect(nameField(dialog)).toHaveAttribute("readonly", "");
+  await viewerPage.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  release();
+
+  // 04h
+  const ready = viewerPage.getByRole("dialog", { name: "It’s yours. Go win." });
+  await expect(ready).toContainText(`Copied from “${NAME}”`);
+  await expect(ready).toContainText("My rematch");
+  await expect(ready).toContainText("It’s in your Workspace with 3 Challenges in the same order. Every timer is at 0:00, so it’s your run now.");
+  await expect(ready.getByRole("link", { name: "Open my Winnie" })).toBeFocused();
+
+  const list = await ownerRequest<{ id: string; name: string }[]>(viewerPage.request, "GET", "/api/winnies");
+  expect(list.map(w => w.name)).toEqual(["My rematch"]);
+  const copy = await ownerRequest<WinnieRow>(viewerPage.request, "GET", `/api/winnies/${list[0]!.id}`);
+  expect(copy.challenges.map(c => [
+    c.game,
+    c.pinned,
+    c.target,
+    c.accumulatedSeconds,
+  ])).toEqual([
+    ["Elden Ring", true, 0, 0],
+    ["Super Mario 64", false, 120, 0],
+    ["Celeste", false, 0, 0],
+  ]);
+
+  await ready.getByRole("button", { name: "Keep watching" }).click();
+  await expect(ready).toHaveCount(0);
+  await expect(viewerPage).toHaveURL(new RegExp(`/shared/${winnie.shareSlug}$`));
+  await expect(playButton(viewerPage)).toBeFocused();
+
+  // Opened again, the prompt starts over with the original's name
+  const again = await openPrompt(viewerPage);
+  await expect(nameField(again)).toHaveValue(NAME);
+});

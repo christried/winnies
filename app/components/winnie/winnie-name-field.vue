@@ -17,12 +17,18 @@ const props = withDefaults(defineProps<{
   hideLabel?: boolean;
   /** The modal's is "e.g. Kitty vs. the world". */
   placeholder?: string;
+  /** Play this myself!'s is "Name your copy" (#489). */
+  label?: string;
+  /** Play this myself! shows the counter `n / 30` at any length, as its prototype does (#489). */
+  alwaysCount?: boolean;
 }>(), {
   error: undefined,
   refusals: 0,
   readonly: false,
   hideLabel: false,
   placeholder: "e.g. Kitty vs. the world",
+  label: "Winnie name",
+  alwaysCount: false,
 });
 
 const name = defineModel<string>({ required: true });
@@ -36,8 +42,8 @@ watch(() => [props.refusals, props.error] as const, ([refusals, error], [before,
     field.value?.shake();
 });
 
-// The counter shows only near the limit: the input's `counter` draws it whenever it is set.
-const counter = computed(() => softCounter(name.value, MAX_WINNIE_NAME_LENGTH)
+// The counter shows only near the limit, or always: the input's `counter` draws it whenever it is set.
+const counter = computed(() => props.alwaysCount || softCounter(name.value, MAX_WINNIE_NAME_LENGTH)
   ? MAX_WINNIE_NAME_LENGTH
   : undefined);
 </script>
@@ -46,7 +52,7 @@ const counter = computed(() => softCounter(name.value, MAX_WINNIE_NAME_LENGTH)
   <UiTextInput
     ref="field"
     v-model="name"
-    label="Winnie name"
+    :label="label"
     :hide-label="hideLabel"
     :placeholder="placeholder"
     :counter="counter"
