@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
 import { servedHtml } from "./support/served-html";
 
@@ -107,31 +107,61 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   await visit(page, "/");
 
   const countField = page.getByRole("textbox", { name: "All stars count" });
-  const order = [
+  const howItWorks = page.getByRole("article", { name: "A Challenge" });
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" });
+  /**
+   * Tabs to each control in turn and checks its visible focus ring: the 3px outline of `--focus-width`, the Counter's
+   * typeable count draws the card's 2px one.
+   * @param controls the controls, in reading order
+   */
+  async function tabThrough(controls: Locator[]) {
+    for (const control of controls) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      const width = await control.evaluate(element => getComputedStyle(element).outlineWidth);
+      expect(width).toBe(await control.evaluate(element => element.tagName === "INPUT")
+        ? "2px"
+        : "3px");
+    }
+  }
+
+  await tabThrough([
     page.getByRole("banner").getByRole("link", { name: "winnies home" }),
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
     // How it works: the Challenge's Counter and Won toggle.
-    page.getByRole("button", { name: "Decrease All stars" }),
+    howItWorks.getByRole("button", { name: "Decrease All stars" }),
     countField,
-    page.getByRole("button", { name: "Increase All stars" }),
-    page.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    howItWorks.getByRole("button", { name: "Increase All stars" }),
+    howItWorks.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
     // The example run's.
     page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
-    // The final call's.
-    page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" }),
-    page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
-  ];
-  for (const control of order) {
+    page.getByRole("main").getByRole("button", { name: "Replay demo" }),
+  ]);
+
+  // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The run plays on while
+  // the keyboard walks it, so the rows may change order: what is checked is what each stop is, not its place.
+  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
+  let stops = 0;
+  for (;;) {
     await page.keyboard.press("Tab");
-    await expect(control).toBeFocused();
-    // A visible focus ring: the 3px outline of `--focus-width`, the Counter's typeable count draws the card's 2px one.
-    const width = await control.evaluate(element => getComputedStyle(element).outlineWidth);
-    expect(width).toBe(control === countField
-      ? "2px"
-      : "3px");
+    const focused = page.locator(":focus");
+    if (!(await focused.evaluate(element => !!element.closest("[data-example-part=\"workspace\"]"))))
+      break;
+    stops++;
+    const name = await focused.evaluate(element => element.getAttribute("aria-label")
+      ?? (element as HTMLInputElement).labels?.[0]?.textContent
+      ?? element.textContent);
+    expect(name?.trim()).toMatch(toggle);
   }
+  expect(stops).toBeGreaterThan(10);
+
+  // The final call's, and the footer's.
+  await expect(finalCall).toBeFocused();
+  await tabThrough([
+    page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
+  ]);
 });
 
 test("the content sections show between the hero and the footer, in the frame's order", async ({ page }) => {

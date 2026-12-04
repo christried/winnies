@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type ChallengeRow from "~/components/challenge/challenge-row.vue";
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
-import type { ExampleRunState } from "~/utils/example-run";
+import type { ExampleChange, ExampleRunState } from "~/utils/example-run";
 import { winniebertMood } from "#shared/utils/mood";
 import { exampleWorkspaceCard } from "~/utils/example-run";
 import { playWon } from "~/utils/win-motion";
@@ -11,9 +11,19 @@ import { playWon } from "~/utils/win-motion";
 // the Workspace's Dialect, so its tokens and its motion are the Workspace's. It plays what the Workspace's containers
 // play around those components: a Won's jelly and fountain (C01) with Winniebert's Cheer, and the rows' travel between
 // the Groups (R17). It announces nothing: the Landing has no live region.
+//
+// Its toggles are the visitor's (#463): a Challenge's play and Win toggles, its Counter, and Start or Pause Winnie each
+// ask for a change (`drive`), which the example's state takes as the script's steps are taken. Nothing else in the card is
+// a control: the summary's name is a plain heading with no rename and the rows have no grip and no edit card
+// (`toggles-only`).
 const props = defineProps<{
   /** The example's state */
   state: ExampleRunState;
+}>();
+
+const emit = defineEmits<{
+  /** A toggle was pressed: the change it asks for */
+  drive: [change: ExampleChange];
 }>();
 
 const m = useWinniesMotion();
@@ -60,6 +70,28 @@ watch(wonIds, (now, before) => {
   }
   void summary.value?.cheer();
 });
+
+/**
+ * The list's rows, as S06 moves them.
+ * @returns their elements, in the list's order
+ */
+function rowEls() {
+  return [
+    ...list.value?.querySelectorAll<HTMLElement>("[data-row]") ?? [],
+  ];
+}
+
+defineExpose({
+  /**
+   * S06's first half: the rows leave.
+   * @returns when they are gone
+   */
+  leave: () => m.stagOut(rowEls()),
+  /** S06's second half: the rows come back. */
+  enter: () => {
+    m.stagIn(rowEls());
+  },
+});
 </script>
 
 <template>
@@ -74,6 +106,8 @@ watch(wonIds, (now, before) => {
       :won="card.won"
       :challenge-count="card.challengeCount"
       :running-count="card.runningCount"
+      toggles-only
+      @toggle="emit('drive', { kind: card.state === 'running' ? 'pause-winnie' : 'start-winnie' })"
     />
     <ul
       ref="list"
@@ -90,12 +124,17 @@ watch(wonIds, (now, before) => {
           :ref="row => keep(challenge.id, row)"
           :challenge="challenge"
           :winnie-state="card.state"
+          toggles-only
+          @play="emit('drive', { kind: $event ? 'start' : 'pause', id: challenge.id })"
+          @win="emit('drive', { kind: $event ? 'win' : 'unwin', id: challenge.id })"
         >
           <template v-if="challenge.target > 0" #counter>
             <UiCounter
               :value="challenge.count"
               :target="challenge.target"
               :subject="challenge.game"
+              @step="emit('drive', { kind: 'count', id: challenge.id, by: $event })"
+              @set="emit('drive', { kind: 'count', id: challenge.id, by: $event - challenge.count })"
             />
           </template>
         </ChallengeRow>
