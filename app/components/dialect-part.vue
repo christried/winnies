@@ -15,7 +15,11 @@
 // A component that calls `useWinniesMotion()` has to sit in the slot, not in the component that renders the part: a
 // component cannot inject what its own template provides.
 const props = defineProps<{
-  /** The Dialect the part speaks; `workspace` is the Workspace's, which is no Dialect of the engine's */
+  /**
+   * The Dialect the part speaks; `workspace` is the Workspace's, which is no Dialect of the engine's. Read once, when
+   * the part is set up: its motion instance is made for that Dialect and keeps it. Every caller passes a literal; a
+   * part that has to change its Dialect is rendered anew (a `key`).
+   */
   dialect: "workspace" | "broadcast";
   /** A theme of its own: the Overlay is light only (#171). Without it the part follows the page's theme. */
   theme?: "light";
