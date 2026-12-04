@@ -10,6 +10,9 @@ const envSchema = z.object({
   DISCORD_CLIENT_SECRET: z.string().min(1, "DISCORD_CLIENT_SECRET is required"),
   // wrong value silently falls back to the localhost default in nuxt.config.
   NUXT_PUBLIC_APP_URL: z.url("NUXT_PUBLIC_APP_URL must be a valid URL"),
+  // Nuxt's root secret (runtimeConfig.appSecret, read at run time). nuxt-og-image signs the Shared View's card addresses
+  // with a key derived from it and answers 500 for every on-request card without it (#471).
+  NUXT_APP_SECRET: z.string().min(32, "NUXT_APP_SECRET must be at least 32 characters"),
 });
 
 /**

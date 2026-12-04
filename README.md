@@ -31,6 +31,12 @@ Each variable lives in four places: `.env.example`, the Zod schema in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) plus the repository secrets behind it and
 your hosting provider (Vercel in my case).
 
+`NUXT_APP_SECRET` is Nuxt's own root secret, which Nuxt reads at run time: nuxt-og-image signs the addresses of the
+Shared View's Preview Cards with a key derived from it, and without it every such card answers 500. It needs no
+repository secret: CI's jobs give it a literal that only has to pass the schema. On the hosting provider each
+environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
+card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
+
 The one exception is `TEST_DATABASE_URL`, which only the API and e2e tests read. It is validated by the
 test harness's own schema in [`tests/support/env.ts`](tests/support/env.ts) (the app's schema runs
 at every build, and the app never needs it). It lives in `.env.example`, `.env.test` and every CI job
