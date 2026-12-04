@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { materialIconBody } from "~/utils/material-icons";
+import { SITE_HOST } from "~/utils/site-links";
 
 // The Landing's Preview Card (#470, #189, frame 19d, `OGCard.dc.html` variant `landing`, light): the 128px wordmark,
 // "Challenge runs, but make it a party." and the chip with the site's address, on the cards' ground. The Landing, the
 // Changelog and Gone name it; the build prerenders it once (`LANDING_CARD_PATH`). Derived in code from the template:
-// no second line ("Free for streamers", #189), the chip reads winnies.christried.me, and the template's right-hand
+// no second line ("Free for streamers", #189), the chip reads the site's address (`SITE_HOST`), and the template's right-hand
 // column (the mock Winnie card, the WON! chip and the mochi Winniebert) is not drawn (docs/design-deviations.md).
 // Takumi renders it from the server's HTML: inline styles with the tokens' values written out, as the frame says.
 // Accent `--p-pink-500`, its lip `--p-pink-600`, the ink on it `--p-cocoa-900`. The font is named here as well as on
@@ -58,7 +59,7 @@ const timer = materialIconBody("timer", "w500-fill");
             fill="#4A2B3A"
             v-html="timer"
           />
-          <span>winnies.christried.me</span>
+          <span>{{ SITE_HOST }}</span>
         </div>
       </div>
     </div>

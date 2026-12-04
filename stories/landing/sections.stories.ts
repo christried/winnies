@@ -108,7 +108,10 @@ export const GoingLive: Story = {
     const sharedView = within(canvas.getByRole("article", { name: "Shared View for chat" }));
     expect(sharedView.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
     expect(sharedView.getByText("Read-only. Refreshes itself. Nobody has to mash F5.")).toBeVisible();
-    expect(sharedView.getByText(/^winnies\.christried\.me\/shared\/[0-9a-f-]+…$/)).toBeVisible();
+    // The page's one made-up Share Link (#191, spec #456): the address the example run shows too.
+    expect(sharedView.getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
+    // The still is a part that speaks Broadcast (`<DialectPart>`): it has a particle layer of its own.
+    expect(canvasElement.querySelector("[data-dialect=\"broadcast\"] [data-part-layer]")).not.toBeNull();
 
     const overlay = within(canvas.getByRole("article", { name: "Overlay for OBS" }));
     expect(overlay.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();

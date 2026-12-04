@@ -1,15 +1,18 @@
 <script lang="ts" setup>
+import { exampleShareAddress } from "~/utils/example-run";
+
 // Made for going live (frame 19a, the prototype's `#lp-streamers`; spec #456, #461): the two links of a Winnie, the
 // Shared View for chat and the Overlay for OBS. The Shared View card shows its address and a still of the board; the
 // Overlay card has the three OBS steps and what the Overlay does. This is the one page whose copy addresses Streamers.
 //
 // Nothing here copies a link (#191): the address bar is text, there is no link field and no Copy button, so nobody pastes
-// a demo link into a real OBS. The address is the site's own, with one fixed made-up Share Link cut short (#191). Dropped
+// a demo link into a real OBS. The address is the site's own, with the page's one made-up Share Link cut short (#191): the example run's.
+// The still speaks Broadcast as a `<DialectPart>`, so its progress bar and faces move on a Broadcast engine. Dropped
 // from the prototype (#187, #189, #191, spec #456): "both free" in the lead line, the "Calm preset" chip (not in 1.0,
 // #184) and the demo's Copy buttons.
 
-/** The Shared View's address as the picture's bar shows it: the site, `/shared/` and a made-up UUID, cut short. */
-const ADDRESS = "winnies.christried.me/shared/3f2b8c1e-7a4d-4e9b…";
+/** The Shared View's address as the picture's bar shows it: the one the example run's Shared View part shows. */
+const address = exampleShareAddress();
 
 /** What the Overlay does, one chip each. */
 const overlayFeatures = [
@@ -118,12 +121,12 @@ const boardRows = [
                 size="sm"
                 class="flex-none text-text-muted"
               />
-              <span>{{ ADDRESS }}</span>
+              <span>{{ address }}</span>
             </span>
           </div>
 
-          <div
-            data-dialect="broadcast"
+          <DialectPart
+            dialect="broadcast"
             class="flex flex-col gap-3.5 bg-page px-5 pt-5 pb-[22px] max-sm:px-3"
           >
             <span class="flex h-[34px] items-center gap-1.5 self-start rounded-[17px] bg-pinned pr-3.5 pl-2.5 font-body text-sm/none font-[800] text-on-accent shadow-[0_3px_0_-1px_var(--color-pinned-lip)]">
@@ -172,7 +175,7 @@ const boardRows = [
                 <span class="flex min-w-[76px] justify-end font-display text-[17px]/none [font-weight:var(--font-weight-display)]">{{ row.time }}</span>
               </div>
             </div>
-          </div>
+          </DialectPart>
         </div>
       </article>
 
