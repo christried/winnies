@@ -3,6 +3,10 @@
 // (LandingPage.dc.html). It speaks Showcase, runs its own clock and motion engine with one particle layer, and stacks
 // toasts, such as a failed sign-in's. It has no live region, no footer of its own and no tab title: the page sets
 // those. The Workspace keeps `default`.
+//
+// The root clips sideways (#464): a press's jelly scales a control by up to a tenth, and a control near the edge, as the
+// hero's Sign in in its redirecting state is on a phone, would make the page scroll sideways while it plays. `clip`,
+// not `hidden`: it makes no scroll container, so the nav stays sticky.
 useDialect("showcase");
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -12,7 +16,7 @@ const { toasts, dismiss } = useToast();
 </script>
 
 <template>
-  <div ref="root" class="min-h-dvh">
+  <div ref="root" class="min-h-dvh overflow-x-clip">
     <div class="mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6 max-sm:px-3 max-sm:pt-3">
       <slot />
     </div>
