@@ -104,6 +104,11 @@ test("the address is a Share Link with a made-up id, and nothing copies it or le
 });
 
 test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Replay demo plays the sample again", async ({ page }) => {
+  // The page runs on the test's clock, held still: the script plays only when the test moves the clock. On the wall
+  // clock its first step can come before the test's first press, and after Replay demo it can come before the test
+  // has looked at the sample.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1_000);
   await visit(page, "/");
   const autoplay = example(page).getByRole("switch", { name: "Autoplay" });
   const card = part(page, "workspace");
@@ -123,7 +128,7 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(progress(card)).toHaveText("4 / 8 won · 50%");
 
   // The script stays where it was: Elden Ring, due 3 s in, is not Won.
-  await page.waitForTimeout(4_000);
+  await page.clock.runFor(5_000);
   await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "running");
 
   await example(page).getByRole("button", { name: "Replay demo" }).click();
@@ -132,4 +137,9 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "open");
   await expect(autoplay).toBeChecked();
   await expect(example(page).getByText("Kitty is playing. Click any toggle to take over.")).toBeVisible();
+
+  // And the sample plays again: its first step, Elden Ring Won, comes once the clock moves on.
+  await page.clock.runFor(3_000);
+  await expect(progress(card)).toHaveText("4 / 8 won · 50%");
+  await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "won");
 });
