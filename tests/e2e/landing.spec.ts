@@ -4,21 +4,24 @@ import { servedHtml } from "./support/served-html";
 
 // The Landing (#458, spec #456, frame 19a): `/` is one route with two surfaces, and the server picks one by the
 // session. A visitor gets the Landing, an Owner the Workspace, each in the first HTML. Sign-in from the Landing cannot
-// reach Discord here, so the browser's trip to Discord is held: the button's redirecting state and the one request to
+// reach Discord here, so the browser's trip to Discord ends in No Content: the button's redirecting state and the one request to
 // Discord are what a visitor can see of the start of a sign-in.
 
 const HEADLINE = "Challenge runs, but make it a party.";
 const DISCORD = "https://discord.com/**";
 
 /**
- * Holds every request to Discord, so the page stays on its redirecting state.
+ * Answers every request to Discord with 204 No Content, so the browser stays on the page in its redirecting state. Not
+ * left unanswered: Playwright waits for a navigation under way to finish before it looks at the page, so an
+ * assertion that comes after the browser asked Discord would wait for an answer that never comes.
  * @param page the signed-out page
  * @returns the number of times the browser went to Discord so far
  */
 async function holdDiscord(page: Page) {
   let visits = 0;
-  await page.route(DISCORD, () => {
+  await page.route(DISCORD, async (route) => {
     visits++;
+    await route.fulfill({ status: 204 });
   });
   return () => visits;
 }

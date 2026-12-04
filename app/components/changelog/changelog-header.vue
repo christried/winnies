@@ -10,10 +10,11 @@ const nav = useTemplateRef("nav");
 const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
 
-/** Leaves for Discord's sign-in. */
+/** Leaves for Discord's sign-in, or gives the button back when the sign-in could not start. */
 async function signIn() {
   signingIn.value = true;
-  await signInWithDiscord();
+  if (!await signInWithDiscord())
+    signingIn.value = false;
 }
 </script>
 

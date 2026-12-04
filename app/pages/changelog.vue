@@ -29,6 +29,11 @@ useSeoMeta({
   title: `Changelog · ${brand.name}`,
   description: "Everything new in Winnies, newest first.",
 });
+/** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
+function onCopyRefused() {
+  useToast().error(clipboardBlockedMessage(browserPlatform()));
+}
+
 // Text tags (#469, #189): its own title and line, and indexable.
 useTextTags(() => textTags({ page: "changelog" }));
 // The Landing's Preview Card (#470, #189): the Changelog has no card of its own.
@@ -45,6 +50,9 @@ usePreviewCard(() => "landing");
       </template>
       <template #notes="{ release }">
         <ContentRenderer :value="release.file" class="contents" />
+      </template>
+      <template #actions="{ release }">
+        <ChangelogCopyLink :version="release.version" @refused="onCopyRefused" />
       </template>
     </ChangelogView>
 

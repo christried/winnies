@@ -232,9 +232,9 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-03 · #465 · The Changelog's header and narrow widths
 
-**What changed.** The Changelog's header (`app/components/changelog/changelog-nav.vue`) is the Landing's Showcase pill with the 40px wordmark and no version badge, the theme popover with Reduce motion, and Sign in with Discord, or one "Open Workspace" for a signed-in Owner (#190). Frame CL-a's header has a "Beta" badge, the links Changelog and GitHub, and three theme radios: the badge goes because no page says "beta", the two links are the footer's, and the theme control is the one the Workspace's nav has (#397). Under 1024px the rail sits above the cards in one column, and under 768px the hero has no Winniebert; no frame draws either width (spec #456 gives the Changelog the 390px floor only). This is a component change, not a token block.
+**What changed.** The Changelog's header (`app/components/changelog/changelog-nav.vue`) is the Landing's Showcase pill with the 40px wordmark and no version badge, the theme popover with Reduce motion, and Sign in with Discord, or one "Open Workspace" for a signed-in Owner (#190). Frame CL-a's header has a "Beta" badge, the links Changelog and GitHub, and three theme radios: the badge goes because no page says "beta", the two links are the footer's, and the theme control is the one the Workspace's nav has (#397). Under 1024px the rail sits above the cards in one column; no frame draws that width (spec #456 gives the Changelog the 390px floor only, which #466 logs). This is a component change, not a token block.
 
-**Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways until the rail's own phone layout (#466).
+**Why.** Spec #456 and #190 name what the header holds; CL-a was drawn before both. The narrow widths keep the page from scrolling sideways.
 
 **What the handoff needs to take it in.** CL-a with this header and without "Beta", and a Changelog at 390px. Then this entry goes.
 
@@ -285,6 +285,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #456: the line is the sentence the spec names, and the Landing has no live region and no toast for the example. The other controls of the real components lead to edit cards and reordering that the example does not keep. The example's Total Timer runs only while a Challenge runs, so a Start Winnie must start one.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the line above and no toast, Replay demo as the kit's button, and the card's controls as listed. Then this entry goes.
+
+## 2026-12-04 · #466 · The Changelog's rail, its links to a release and the 390px floor
+
+**What changed.** The rail and the release cards (`app/components/changelog/changelog-rail.vue`, `changelog-release.vue`, `changelog-copy-link.vue`) differ from frame CL-a and `ChangelogPage.dc.html` in these places. A rail entry is a link to the section's anchor (`#0.9.0`, `#whats-next`), where the prototype draws buttons that scroll by script, so the page's address names the release and a press scrolls at once, with no smooth scroll, no gold highlight ring and no jelly on the card it lands on. The current mark follows the section whose top has passed 30% of the window's height, or the last one once the page is scrolled to its end, where the prototype watches a band from 25 to 35%. A release card's copy link is the kit's 52px round icon button, not the prototype's 54px disc, and it behaves as the Shared View's Copy link does: "Copied!" in place for 2s with the check and Matcha, with six sparks and no toast, where the prototype toasts "Link to {version} copied. Go forth and spread the news." and bursts ten; a clipboard that refuses shows the link selected and ringed on a line of its own under the card's heading, with the Shared View's sticky error toast. The version's wave plays at most once in 900ms, as in the prototype. Below 1024px the rail is not sticky and sits above the cards as a list of the same links, at every width down to 390px; below 640px a release's version is 48px, not 64px. Below 768px Winniebert, the button "Boop Winniebert", stands centred under the hero's text at 230px, so the boop stays reachable on a phone. This is a component change, not a token block.
+
+**Why.** Spec #456 and ticket #466: the copy link has the Shared View's "Copied!" and clipboard-failure behaviour, and the rail is not sticky at the 390px floor and sits above the list as a plain list of links, an own build with no frame. A link is what a list of places on a page is, and it keeps the address that a copied link opens. At 390px every action stays reachable, Boop Winniebert included, and a 64px version beside the copy link would scroll the page sideways.
+
+**What the handoff needs to take it in.** CL-a and `ChangelogPage.dc.html` with links in the rail, the copy link's behaviour and look as above and no copy toast, and a Changelog at 390px with the rail above the cards, Winniebert under the hero's text and the 48px version. Then this entry goes.
 
 ## 2026-12-04 · #464 · The Landing at 390px: an own build with no frame
 
