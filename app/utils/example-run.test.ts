@@ -194,6 +194,132 @@ describe("a change", () => {
   });
 });
 
+describe("a toggle pressed by hand (#463)", () => {
+  it("pauses a running Challenge Timer, which banks its time, and with nothing running the Total Timer pauses", () => {
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "elden-ring" }, 2_000);
+
+    expect(challenge(state, "elden-ring")).toMatchObject({ status: "active", accumulatedSeconds: 11566, runningSince: null });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 52329, totalRunningSince: null });
+    expect(winnieState(state.winnie)).toBe("paused");
+  });
+
+  it("starts a paused Challenge Timer again, and the Total Timer with it", () => {
+    const paused = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "elden-ring" }, 2_000);
+
+    const state = exampleRunAfter(paused, { kind: "start", id: "elden-ring" }, 5_000);
+
+    expect(challenge(state, "elden-ring")).toMatchObject({
+      accumulatedSeconds: 11566,
+      runningSince: iso(5),
+    });
+    expect(state.winnie).toMatchObject({
+      totalAccumulatedSeconds: 52329,
+      totalRunningSince: iso(5),
+    });
+  });
+
+  it("wins a Challenge with a Counter, which fills the Counter to its Target", () => {
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "cuphead" }, 1_000);
+
+    expect(challenge(state, "cuphead")).toMatchObject({ status: "won", count: 19 });
+  });
+
+  it("un-wins a Challenge: Open again with its time kept, its timer not restarted, its Counter one below the Target", () => {
+    const state = exampleRunSample(0);
+
+    expect(challenge(exampleRunAfter(state, { kind: "unwin", id: "hades" }, 1_000), "hades")).toMatchObject({
+      status: "active",
+      accumulatedSeconds: 3160,
+      runningSince: null,
+    });
+    expect(challenge(exampleRunAfter(state, { kind: "unwin", id: "tetris-effect" }, 1_000), "tetris-effect")).toMatchObject({
+      status: "active",
+      count: 149,
+    });
+  });
+
+  it("un-wins a Challenge that was Won with no time on it to not started", () => {
+    const won = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "celeste" }, 1_000);
+
+    expect(challenge(exampleRunAfter(won, { kind: "unwin", id: "celeste" }, 2_000), "celeste").status).toBe("todo");
+  });
+
+  it("un-wins the last Won of a Complete Winnie, which is no longer Complete but keeps its first completion", () => {
+    const complete = exampleRunAt(15);
+
+    const state = exampleRunAfter(complete, { kind: "unwin", id: "dark-souls-3" }, 60_000);
+
+    expect(winnieState(state.winnie)).toBe("paused");
+    expect(state.winnie.firstCompletedAt).toBe(iso(47));
+  });
+
+  it("counts down a Won Challenge's Counter, which un-wins it by the Counter's rule", () => {
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "count", id: "tetris-effect", by: -1 }, 1_000);
+
+    expect(challenge(state, "tetris-effect")).toMatchObject({ status: "todo", count: 149 });
+  });
+
+  it("pauses the Winnie: every running timer stops, and Start Winnie starts the same ones again", () => {
+    const two = exampleRunAfter(exampleRunSample(0), { kind: "start", id: "celeste" }, 1_000);
+
+    const paused = exampleRunAfter(two, { kind: "pause-winnie" }, 4_000);
+    expect(paused.winnie.challenges.filter(c => c.runningSince)).toHaveLength(0);
+    expect(challenge(paused, "elden-ring").accumulatedSeconds).toBe(11568);
+    expect(challenge(paused, "celeste").accumulatedSeconds).toBe(3);
+    expect(paused.winnie).toMatchObject({ totalAccumulatedSeconds: 52331, totalRunningSince: null });
+
+    const started = exampleRunAfter(paused, { kind: "start-winnie" }, 10_000);
+    expect(started.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["elden-ring", "celeste"]);
+    expect(started.winnie.totalRunningSince).toBe(iso(10));
+    expect(winnieState(started.winnie)).toBe("running");
+  });
+
+  it("start Winnie with nothing to start again starts the first open Challenge in the Workspace's order", () => {
+    // Elden Ring, Pinned, is Won at step 1: the first open one is then Super Mario 64.
+    const state = exampleRunAfter(exampleRunAt(1), { kind: "start-winnie" }, 20_000);
+
+    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["super-mario-64"]);
+    expect(state.winnie.totalRunningSince).toBe(iso(20));
+  });
+
+  it("a Challenge started on its own forgets the Winnie's pause: Start Winnie later starts only what runs", () => {
+    const paused = exampleRunAfter(exampleRunSample(0), { kind: "pause-winnie" }, 2_000);
+    const one = exampleRunAfter(paused, { kind: "start", id: "cuphead" }, 3_000);
+    const stopped = exampleRunAfter(one, { kind: "pause", id: "cuphead" }, 4_000);
+
+    const state = exampleRunAfter(stopped, { kind: "start-winnie" }, 5_000);
+
+    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["elden-ring"]);
+  });
+
+  it("a toggle pressed at any step leaves the script where it was, and the script plays on from the state it left", () => {
+    for (let step = 0; step < EXAMPLE_SCRIPT.length; step++) {
+      const before = exampleRunAt(step);
+      const after = exampleRunAfter(before, { kind: "win", id: "dark-souls-3" }, 100_000);
+
+      expect(after.step).toBe(before.step);
+      expect(challenge(after, "dark-souls-3").status).toBe("won");
+      expect(exampleRunStep(after, 101_000).state.step).toBe((step + 1) % EXAMPLE_SCRIPT.length);
+    }
+  });
+
+  it("the reset after a hand's changes is the sample, with the script at its start", () => {
+    const byHand = exampleRunAfter(exampleRunAt(4), { kind: "unwin", id: "elden-ring" }, 30_000);
+
+    expect(exampleRunAfter(byHand, { kind: "reset" }, 40_000)).toEqual(exampleRunSample(40_000));
+  });
+
+  it("changes nothing where a toggle has nothing to do", () => {
+    const state = exampleRunSample(0);
+
+    expect(exampleRunAfter(state, { kind: "pause", id: "celeste" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "unwin", id: "celeste" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "start-winnie" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(exampleRunAt(15), { kind: "start-winnie" }, 60_000)).toEqual(exampleRunAt(15));
+    expect(exampleRunAfter(exampleRunAt(1), { kind: "pause-winnie" }, 5_000)).toEqual(exampleRunAt(1));
+  });
+});
+
 describe("the three parts read one state", () => {
   const steps = Array.from({ length: EXAMPLE_SCRIPT.length + 1 }, (_, step) => step);
 

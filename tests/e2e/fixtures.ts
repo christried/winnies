@@ -14,7 +14,35 @@ import { signInAsOwner } from "../support/owner";
 
 export { expect };
 
-export const test = base.extend<{ owner: SignedInOwner; ownerPage: Page }>({
+// The server under test has no proxy in front of it to forward a visitor's address, so without one Better Auth puts
+// every request into one shared rate-limit bucket per path: three sign-ins in ten seconds across all workers, and the
+// fourth test's sign-in is refused with 429. Each test is its own visitor, from its own address, as on Vercel.
+let visitors = 0;
+
+/**
+ * A client address no other test of this run holds: the worker's index and the test's place in that worker.
+ * @param workerIndex the worker's `testInfo.workerIndex`, unique in a run
+ */
+function visitorAddress(workerIndex: number) {
+  const n = visitors++;
+  return `10.${workerIndex & 255}.${(n >> 8) & 255}.${n & 255}`;
+}
+
+export const test = base.extend<{ clientAddress: Record<string, string>; owner: SignedInOwner; ownerPage: Page }>({
+  // The header that gives a browser context the test's own client address: `page`, `ownerPage`, and any context a
+  // test opens itself that hits the auth routes (`browser.newContext({ extraHTTPHeaders: clientAddress })`).
+  // eslint-disable-next-line no-empty-pattern
+  clientAddress: async ({}, use, testInfo) => {
+    await use({
+      "x-forwarded-for": visitorAddress(testInfo.workerIndex),
+    });
+  },
+  extraHTTPHeaders: async ({ extraHTTPHeaders, clientAddress }, use) => {
+    await use({
+      ...extraHTTPHeaders,
+      ...clientAddress,
+    });
+  },
   // A fresh Owner per test: its own user row, never shared.
   // eslint-disable-next-line no-empty-pattern
   owner: async ({}, use) => {
@@ -22,8 +50,8 @@ export const test = base.extend<{ owner: SignedInOwner; ownerPage: Page }>({
   },
   // A page in its own browser context that already holds the Owner's session cookies. The default
   // `page` stays signed out, so one test can hold a Viewer and an Owner side by side.
-  ownerPage: async ({ browser, owner }, use) => {
-    const context = await browser.newContext();
+  ownerPage: async ({ browser, owner, clientAddress }, use) => {
+    const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
     await context.addCookies(owner.cookies);
     await use(await context.newPage());
     await context.close();

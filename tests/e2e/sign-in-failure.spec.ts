@@ -77,6 +77,24 @@ test("a failed sign-in lands on / with a sticky toast whose Try again starts the
   await expect.poll(visits).toBe(2);
 });
 
+test("a sign-in the server refuses to start gives the button back and shows the toast", async ({ page }) => {
+  const visits = await discordAnswers(page, "server_error");
+  await visit(page, "/");
+  // Better Auth starts three sign-ins in ten seconds from one address and refuses the next one with 429.
+  for (let started = 0; started < 3; started++) {
+    expect((await page.request.post("/api/auth/sign-in/social", {
+      data: { provider: "discord", callbackURL: "/" },
+      headers: { origin: new URL(page.url()).origin },
+    })).ok()).toBe(true);
+  }
+
+  await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: FAILED })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  expect(visits()).toBe(0);
+});
+
 test("a sign-in that fails inside the app's callback lands on / with the toast too", async ({ page }) => {
   // No state: Better Auth refuses the callback itself (state_not_found), as it would for an expired or tampered flow.
   await page.goto("/api/auth/callback/discord?error=server_error");

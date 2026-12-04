@@ -49,11 +49,17 @@ const props = withDefaults(defineProps<{
   pickedUp?: GroupPlace | null;
   /** The id of the element that says how the keyboard reorders, for the grip */
   gripDescription?: string;
+  /**
+   * The toggles and the Counter are the row's only controls (the Landing's example run, #463): no grip, and the game
+   * opens no edit card. The grip's column stays, empty.
+   */
+  togglesOnly?: boolean;
 }>(), {
   busy: false,
   dragging: false,
   pickedUp: null,
   gripDescription: undefined,
+  togglesOnly: false,
 });
 
 const emit = defineEmits<{
@@ -175,7 +181,9 @@ defineExpose({
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
+        <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
+          v-else
           :label="controlName('Drag to reorder', game)"
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
@@ -192,8 +200,9 @@ defineExpose({
             <ChallengeClippedText
               :text="challenge.game"
               data-name
-              class="cursor-text font-display text-[19px]/[1.45]"
-              @click="emit('edit')"
+              class="font-display text-[19px]/[1.45]"
+              :class="togglesOnly ? undefined : 'cursor-text'"
+              @click="togglesOnly || emit('edit')"
             />
             <!-- The state words, each the kit's state pill with its icon: Pinned, then Running or Won. -->
             <span

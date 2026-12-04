@@ -102,7 +102,7 @@ _Avoid_: not found, deleted page, 404
 What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace.
 
 **Example run**:
-The Landing's demonstration: a script that plays the handoff's sample Winnie by itself and shows it three times at once, as a Workspace card, as the Overlay over gameplay and as the Shared View. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
+The Landing's demonstration: a script that plays the handoff's sample Winnie by itself and shows it three times at once, as a Workspace card, as the Overlay over gameplay and as the Shared View. A visitor can take over with the Workspace card's toggles, which switches its Autoplay off, and Replay demo starts it again from the sample. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
 _Avoid_: demo Winnie, live demo, sample run
 
 **Changelog**:

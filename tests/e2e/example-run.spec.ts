@@ -88,9 +88,48 @@ test("the address is a Share Link with a made-up id, and nothing copies it or le
   await expect(example(page).getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
   await expect(example(page).getByRole("button", { name: /copy/i })).toHaveCount(0);
   await expect(example(page).getByRole("link")).toHaveCount(0);
-  await expect(example(page).getByRole("textbox")).toHaveCount(0);
-  // What the example offers a screen reader is its switch: the three parts do not speak.
-  await expect(example(page).getByRole("switch")).toHaveCount(1);
-  await expect(example(page).getByRole("timer")).toHaveCount(0);
+  // The Overlay and the Shared View parts do not speak, and nothing in the example announces on its own.
+  for (const name of ["overlay", "shared"] as const) {
+    for (const role of [
+      "button",
+      "switch",
+      "textbox",
+      "timer",
+      "heading",
+    ] as const)
+      await expect(part(page, name).getByRole(role)).toHaveCount(0);
+  }
   await expect(example(page).getByRole("status")).toHaveCount(0);
+  await expect(example(page).locator("[aria-live]")).toHaveCount(0);
+});
+
+test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Replay demo plays the sample again", async ({ page }) => {
+  await visit(page, "/");
+  const autoplay = example(page).getByRole("switch", { name: "Autoplay" });
+  const card = part(page, "workspace");
+
+  // The card's name is a heading under the section's: the Landing keeps its one `<h1>`. Its rows have no grip.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(card.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
+  await expect(card.getByRole("button", { name: /^Drag to reorder/ })).toHaveCount(0);
+
+  // Celeste is Won by keyboard, before the script's first step.
+  await card.getByRole("switch", { name: "Mark Won, Celeste" }).press("Space");
+  await expect(autoplay).not.toBeChecked();
+  await expect(example(page).getByText("You’re driving now. Autoplay is off until you flip it back on.")).toBeVisible();
+  await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "won");
+  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "won");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Celeste");
+  await expect(progress(card)).toHaveText("4 / 8 won · 50%");
+
+  // The script stays where it was: Elden Ring, due 3 s in, is not Won.
+  await page.waitForTimeout(4_000);
+  await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "running");
+
+  await example(page).getByRole("button", { name: "Replay demo" }).click();
+  await expect(progress(card)).toHaveText("3 / 8 won · 38%");
+  await expect(progress(part(page, "shared"))).toHaveText("3 / 8 won · 38%");
+  await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "open");
+  await expect(autoplay).toBeChecked();
+  await expect(example(page).getByText("Kitty is playing. Click any toggle to take over.")).toBeVisible();
 });

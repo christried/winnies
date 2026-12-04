@@ -40,10 +40,11 @@ const path = computed(() => (props.error.url || route.fullPath).split(/[?#]/)[0]
 const errorRef = computed(() => errorRefOf(props.error.data));
 const retrying = ref(false);
 
-/** Leaves for Discord's sign-in. */
+/** Leaves for Discord's sign-in, or gives the button back when the sign-in could not start. */
 async function signIn() {
   signingIn.value = true;
-  await signInWithDiscord();
+  if (!await signInWithDiscord())
+    signingIn.value = false;
 }
 
 /** Try again: loads the address afresh. */

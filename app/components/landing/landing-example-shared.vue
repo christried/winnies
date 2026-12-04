@@ -25,6 +25,29 @@ const { highlights, faded } = useSharedChanges({
   winnie: () => winnie.value,
   root: () => root.value,
 });
+
+const m = useWinniesMotion();
+/**
+ * The list's rows, as S06 moves them.
+ * @returns their elements, in the list's order
+ */
+function rowEls() {
+  return [
+    ...root.value?.querySelectorAll<HTMLElement>("[data-row]") ?? [],
+  ];
+}
+
+defineExpose({
+  /**
+   * S06's first half: the rows leave.
+   * @returns when they are gone
+   */
+  leave: () => m.stagOut(rowEls()),
+  /** S06's second half: the rows come back. */
+  enter: () => {
+    m.stagIn(rowEls());
+  },
+});
 </script>
 
 <template>
