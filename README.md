@@ -176,9 +176,6 @@ into that folder again. Vercel's build cache for `redesign` can hold such a fold
 CI and a fresh worktree install cleanly. On Vercel, redeploy the commit with "Use existing Build Cache" switched off, so the
 clean install becomes the new cache. Locally, delete `node_modules` and run `pnpm install --frozen-lockfile`.
 
-`vercel.json` reaches `main` with 1.0.0 (ADR-0002). Until then `main`, and any branch cut from it for a
-hotfix, builds as before: `nuxt build`, no migration.
-
 ## License
 
 Source-available, all rights reserved — see [LICENSE.md](LICENSE.md). Contributions are
