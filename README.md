@@ -153,10 +153,10 @@ Only `main` and `staging` build on Vercel ([`vercel.json`](vercel.json), ADR-000
 other branch creates no deployment, and a pull request into `staging` gets no preview: a ticket is
 checked on staging after its merge.
 
-| Branch     | Served at                                                  | Database                                                 |
-| ---------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| `staging`  | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
-| `main`     | https://winnies.christried.me                              | Neon `production` branch, the project's primary database |
+| Branch    | Served at                                                  | Database                                                 |
+| --------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| `staging` | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
+| `main`    | https://winnies.christried.me                              | Neon `production` branch, the project's primary database |
 
 The Vercel build command is `pnpm db:migrate && pnpm build`: each deploy first applies the committed
 migrations in `server/db/migrations/` to that environment's `DATABASE_URL`. drizzle-kit runs all pending
