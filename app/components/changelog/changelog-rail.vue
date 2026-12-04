@@ -1,18 +1,62 @@
 <script lang="ts" setup>
-import type { ChangelogRelease } from "~/utils/changelog";
+import type { ChangelogRelease, RailEntry } from "~/utils/changelog";
+import { railEntries } from "~/utils/changelog";
 
-// The Changelog's rail (frame CL-a's `<aside>`): today only "Found a bug? Tell GitHub", which opens GitHub's new-issue
-// form in a new tab (#465). #466 adds the releases above it: the list of links, the current one marked, sticky.
-defineProps<{
-  /** The releases in the page's order, for the list #466 draws. */
+// The Changelog's rail (#466, frame CL-a's `<aside>`): "On this page", the nav "Releases" with a link to What's next?
+// and to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
+// GitHub", which opens GitHub's new-issue form in a new tab (#465). From 1024px it sticks 24px under the top while the
+// page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky (the 390px
+// floor, an own build: `docs/design-deviations.md`). A press follows the link's anchor, which the page's address keeps.
+const props = defineProps<{
+  /** The releases in the page's order. */
   releases: readonly ChangelogRelease[];
   /** The page has a What's next? card, the list's first entry. */
   whatsNext: boolean;
+  /** The anchor of the section in view. */
+  current?: string | null;
 }>();
+
+const entries = computed(() => railEntries(props.releases, props.whatsNext));
+
+/** The disc's colour and lip of an entry that is not current. */
+const DISCS: Record<RailEntry["kind"], string> = {
+  latest: "bg-accent shadow-[0_3px_0_-1px_var(--color-accent-lip)]",
+  release: "bg-pinned shadow-[0_3px_0_-1px_var(--color-pinned-lip)]",
+  next: "bg-ready shadow-[0_3px_0_-1px_var(--color-ready-lip)]",
+};
 </script>
 
 <template>
-  <aside aria-label="On this page" class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised">
+  <aside aria-labelledby="changelog-rail-title" class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6">
+    <span id="changelog-rail-title" class="px-3.5 text-sm leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">On this page</span>
+    <nav aria-label="Releases" class="flex flex-col gap-1.5">
+      <a
+        v-for="entry in entries"
+        :key="entry.anchor"
+        :href="`#${entry.anchor}`"
+        :aria-current="entry.anchor === current ? 'location' : undefined"
+        data-rail-entry
+        class="flex min-h-[58px] items-center gap-3 rounded-[29px] py-1.5 pr-4 pl-2.5 text-text no-underline transition-[transform,background-color] duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid active:translate-y-1 aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:shadow-[0_5px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.5)] hovering:-translate-y-1"
+      >
+        <span
+          aria-hidden="true"
+          class="flex size-[38px] flex-none items-center justify-center rounded-full"
+          :class="entry.anchor === current
+            ? 'bg-control text-text shadow-[0_3px_0_-1px_var(--color-accent-lip)]'
+            : ['text-on-accent', DISCS[entry.kind]]"
+        >
+          <UiIcon :name="entry.icon" fill />
+        </span>
+        <span class="flex min-w-0 flex-col gap-px">
+          <span class="[font-family:var(--font-display)] text-lg leading-[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap">{{ entry.label }}</span>
+          <span
+            class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
+            :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
+          >{{ entry.sub }}</span>
+        </span>
+      </a>
+    </nav>
+    <span aria-hidden="true" class="mx-3.5 my-1.5 h-0 border-t-[3px] border-dashed border-border" />
     <NuxtLink
       :to="REPORT_ISSUE_URL"
       external

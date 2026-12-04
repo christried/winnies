@@ -92,3 +92,71 @@ export function changelogReleases<F extends ReleaseFile>(files: readonly F[]): C
       file,
     }));
 }
+
+/** One entry of the Changelog's rail (#466, frame CL-a's `<aside>`). */
+export interface RailEntry {
+  /** The id of the section it leads to: the version, or `whats-next`. */
+  anchor: string;
+  /** The version, or What's next?'s title. */
+  label: string;
+  /** The line under it: the release's name and date, or "Coming up". */
+  sub: string;
+  /** The disc's icon: `new_releases` on Latest, `sell` on an older release, `explore` on What's next?. */
+  icon: "explore" | "new_releases" | "sell";
+  /** What the entry is, for its disc's colour. */
+  kind: "next" | "latest" | "release";
+}
+
+/** The anchor of What's next?'s card. */
+export const WHATS_NEXT_ANCHOR = "whats-next";
+
+/**
+ * The rail's entries in the page's order: What's next? first when the page has it, then the releases.
+ * @param releases the releases, from `changelogReleases`
+ * @param whatsNext the page has a What's next? card
+ * @returns one entry per section
+ */
+export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean): RailEntry[] {
+  const entries: RailEntry[] = releases.map(release => ({
+    anchor: release.version,
+    label: release.version,
+    sub: release.name
+      ? `${release.name} · ${release.date.label}`
+      : release.date.label,
+    icon: release.latest
+      ? "new_releases"
+      : "sell",
+    kind: release.latest
+      ? "latest"
+      : "release",
+  }));
+  return whatsNext
+    ? [
+        {
+          anchor: WHATS_NEXT_ANCHOR,
+          label: "What’s next?",
+          sub: "Coming up",
+          icon: "explore",
+          kind: "next",
+        },
+        ...entries,
+      ]
+    : entries;
+}
+
+/**
+ * The section the reader is in, for the rail's current mark: the last one whose top has passed the reading line, the
+ * first while none has, and the last once the page cannot scroll further, where a short last section never reaches
+ * the line.
+ * @param tops each section's top against the viewport, in the page's order
+ * @param line the reading line's distance from the viewport's top
+ * @param atEnd the page is scrolled to its end
+ * @returns the section's index, or -1 without sections
+ */
+export function currentSection(tops: readonly number[], line: number, atEnd: boolean): number {
+  if (!tops.length)
+    return -1;
+  if (atEnd)
+    return tops.length - 1;
+  return Math.max(0, tops.findLastIndex(top => top <= line));
+}

@@ -2,6 +2,7 @@
 // The Changelog's hero (#465, frame CL-a): the "Release notes" chip, the page's one h1 and its pitch, page copy and not
 // markdown (#190), with Winniebert at 230px as the button "Boop Winniebert" (#468, S02). He rests in Ready, not in
 // CL-a's Cheer ("Yay"), so that a boop shows Cheer as an answer, under reduced motion too (docs/design-deviations.md).
+// Below 768px he stands under the text, centred, so that the boop stays reachable on a phone (#466).
 </script>
 
 <template>
@@ -21,7 +22,7 @@
         Everything new in Winnies, newest first. Written by humans, mostly. Proofread by a cat, occasionally.
       </p>
     </div>
-    <div data-changelog-winniebert class="me-6 flex-none max-md:hidden">
+    <div data-changelog-winniebert class="me-6 flex-none max-md:me-0 max-md:justify-self-center">
       <UiWinniebertButton mood="ready" :size="230" />
     </div>
   </section>

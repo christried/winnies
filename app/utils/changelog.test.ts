@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changelogReleases, releaseDate } from "./changelog";
+import { changelogReleases, currentSection, railEntries, releaseDate } from "./changelog";
 
 describe("changelogReleases", () => {
   it("orders the releases by version, newest first", () => {
@@ -92,5 +92,66 @@ describe("releaseDate", () => {
 
   it("throws on a date that is not a calendar day, naming it", () => {
     expect(() => releaseDate("soon")).toThrow(/soon/);
+  });
+});
+
+describe("railEntries", () => {
+  const releases = changelogReleases([
+    { version: "0.9.0", date: "2026-09-11" },
+    { version: "1.0.0", date: "2026-12-24", name: "Winniebert" },
+  ]);
+
+  it("lists What's next? first, then each release, each linking to its anchor", () => {
+    expect(railEntries(releases, true)).toEqual([
+      {
+        anchor: "whats-next",
+        label: "What’s next?",
+        sub: "Coming up",
+        icon: "explore",
+        kind: "next",
+      },
+      {
+        anchor: "1.0.0",
+        label: "1.0.0",
+        sub: "Winniebert · 24.12.26",
+        icon: "new_releases",
+        kind: "latest",
+      },
+      {
+        anchor: "0.9.0",
+        label: "0.9.0",
+        sub: "11.09.26",
+        icon: "sell",
+        kind: "release",
+      },
+    ]);
+  });
+
+  it("has no What's next? entry when the page has no such card", () => {
+    expect(railEntries(releases, false).map(entry => entry.anchor)).toEqual(["1.0.0", "0.9.0"]);
+  });
+});
+
+describe("currentSection", () => {
+  // The sections' tops against the viewport, in px, as the page lays them out, with the reading line at 240px.
+  const tops = [600, 1400, 2600];
+
+  it("is the first section while the page is above them all", () => {
+    expect(currentSection(tops, 240, false)).toBe(0);
+  });
+
+  it("is the last section whose top has passed the reading line", () => {
+    expect(currentSection([100, 900, 2100], 240, false)).toBe(0);
+    expect(currentSection([-700, 100, 1300], 240, false)).toBe(1);
+    expect(currentSection([-700, 240, 1300], 240, false)).toBe(1);
+    expect(currentSection([-2000, -1200, 0], 240, false)).toBe(2);
+  });
+
+  it("is the last section once the page is scrolled to its end, though its top never reached the line", () => {
+    expect(currentSection([-2000, -1200, 400], 240, true)).toBe(2);
+  });
+
+  it("is -1 without sections", () => {
+    expect(currentSection([], 240, false)).toBe(-1);
   });
 });
