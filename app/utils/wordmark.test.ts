@@ -39,16 +39,26 @@ describe("wordmarkLetters", () => {
   it("writes the colours out for a picture: the 128px card wordmark", () => {
     const letters = wordmarkLetters(128, "literal");
 
-    expect(letters.map(l => l.style.color)).toEqual(["#FF6FAE", "#FFB547", "#FFD84D", "#4FD18B", "#5CB8FF", "#A985FF", "#FF6FAE"]);
+    expect(letters.map(l => l.style.color)).toEqual([
+      "#FF6FAE",
+      "#FFB547",
+      "#FFD84D",
+      "#4FD18B",
+      "#5CB8FF",
+      "#A985FF",
+      "#FF6FAE",
+    ]);
     expect(letters[0]!.style.textShadow).toBe("0 6px 0 #B0175A, 0 13px 0 #B0175A, 0 19px 0 #B0175A, 0 29px 32px rgb(0 0 0 / .2)");
   });
 });
 
 // The written-out colours are the tokens' own: a change to winnies-tokens.css has to reach the cards too.
-describe("WORDMARK_COLOURS", () => {
+describe("the wordmark's written-out colours", () => {
   it("holds every --p-wm-* token with its value in winnies-tokens.css", () => {
     const css = readFileSync(resolve(__dirname, "../assets/css/winnies-tokens.css"), "utf8");
-    const tokens = Object.fromEntries([...css.matchAll(/(--p-wm-[\w-]+):\s*(#[0-9A-F]+)/gi)].map(([, name, value]) => [name, value]));
+    const tokens = Object.fromEntries([
+      ...css.matchAll(/(--p-wm-[\w-]+):\s*(#[0-9A-F]+)/gi),
+    ].map(([, name, value]) => [name, value]));
 
     expect(WORDMARK_COLOURS).toEqual(tokens);
   });

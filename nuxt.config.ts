@@ -106,9 +106,26 @@ export default defineNuxtConfig({
   // fonts through fonts.css: no provider is on, so @nuxt/fonts fetches nothing, and a family it resolves is one the
   // stylesheet already declares.
   fonts: {
-    providers: { adobe: false, bunny: false, fontshare: false, fontsource: false, google: false, googleicons: false, npm: false },
-    local: { dirs: ["app/assets/fonts"] },
-    families: [{ name: "Mochiy Pop One", provider: "local", weights: [400], global: true }],
+    providers: {
+      adobe: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+      google: false,
+      googleicons: false,
+      npm: false,
+    },
+    local: {
+      dirs: ["app/assets/fonts"],
+    },
+    families: [
+      {
+        name: "Mochiy Pop One",
+        provider: "local",
+        weights: [400],
+        global: true,
+      },
+    ],
   },
   ogImage: {
     defaults: { ...PREVIEW_CARD_SIZE },
@@ -118,7 +135,9 @@ export default defineNuxtConfig({
   nitro: {
     // The Landing's card, and only the card: "/" is the Landing or the Workspace by session, so the page is not
     // prerendered. The file is served as is, with nuxt-og-image's year-long immutable cache.
-    prerender: { routes: [LANDING_CARD_PATH] },
+    prerender: {
+      routes: [LANDING_CARD_PATH],
+    },
   },
   appConfig: { brand },
   runtimeConfig: {

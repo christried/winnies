@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { seedWinnie } from "../support/owner-api";
 import { LANDING_CARD_PATH } from "../../shared/utils/preview-card";
+import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
 import { expect, test } from "./fixtures";
 import { servedHtml } from "./support/served-html";
@@ -40,7 +40,12 @@ function pictureOf(html: string) {
   };
 }
 
-const LANDING_PICTURE = { width: "1200", height: "630", type: "image/png", twitterCard: "summary_large_image" };
+const LANDING_PICTURE = {
+  width: "1200",
+  height: "630",
+  type: "image/png",
+  twitterCard: "summary_large_image",
+};
 
 test("the Landing carries its tags, the Landing's picture and no noindex", async ({ page, baseURL }) => {
   const html = await servedHtml(page, "/?from=chat");

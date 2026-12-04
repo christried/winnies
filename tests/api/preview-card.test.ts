@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { servedMeta } from "../support/served-meta";
@@ -29,7 +30,10 @@ async function pictureOf(path: string): Promise<string> {
 function pngSize(bytes: Buffer) {
   expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
   expect(bytes.subarray(12, 16).toString("ascii")).toBe("IHDR");
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  return {
+    width: bytes.readUInt32BE(16),
+    height: bytes.readUInt32BE(20),
+  };
 }
 
 describe("the Landing's Preview Card", () => {
