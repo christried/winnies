@@ -1,5 +1,5 @@
 // Where a sign-in may send the browser afterwards (#492): the one guard against an open redirect, for the Discord
-// sign-in's return path (`signInWithDiscord`) and the dev sign-in's `to` (server/dev/sign-in-query.ts). A pure module,
+// sign-in's return path (`startDiscordSignIn`) and the dev sign-in's `to` (server/dev/sign-in-query.ts). A pure module,
 // tested by its table (return-path.test.ts).
 
 /** Where a sign-in lands when it was given no return path, or one the guard refuses. */
@@ -10,8 +10,9 @@ export const DEFAULT_RETURN_PATH = "/";
 // sit in a header at all: no control or format character, whitespace or backslash anywhere.
 const PATH_PATTERN = /^\/(?![/\\])[^\\\s\p{Cc}\p{Cf}]*$/u;
 
-// How often a path is decoded before the guard gives up on it: a real path is the same after one round.
-const MAX_DECODINGS = 4;
+// How many readings of a path the guard checks before it gives up on it: the path as given, then each decoding of the
+// one before. A real path is the same after one decoding.
+const MAX_READINGS = 5;
 
 // Any origin that is not the app's: the guard only asks whether a path stays on the origin it is resolved against.
 const ANY_ORIGIN = "https://origin.invalid";
@@ -48,7 +49,7 @@ export function returnPath(path: unknown): string {
     return DEFAULT_RETURN_PATH;
 
   let reading = path;
-  for (let round = 0; round <= MAX_DECODINGS; round++) {
+  for (let round = 0; round < MAX_READINGS; round++) {
     if (!staysInside(reading))
       return DEFAULT_RETURN_PATH;
     let decoded: string;
