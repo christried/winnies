@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterAll, describe, expect, it } from "vitest";
+import { releaseDate } from "../../app/utils/changelog";
 
 // A build with no release file fails (spec #456, #190): the Changelog cannot go out empty. Nuxt Content loads
 // `content.config.ts` when its module sets up, at the start of every `nuxt build` and `nuxt prepare`, and the config
@@ -51,5 +52,29 @@ describe("a build of the Changelog's content", { timeout: 120_000 }, () => {
     const { status, output } = prepareWith({ "releases/0.9.0.md": RELEASE });
 
     expect(status, output).toBe(0);
+  });
+});
+
+// The files this repository ships. The Changelog reads the version and the date from the front matter and throws on a
+// date that is not a calendar day, which would take the whole page down. 1.0.0's date is a placeholder until the
+// release process sets it (spec #456, #472): a placeholder has to be a calendar day too.
+describe("the release files in content/releases", () => {
+  const dir = join(ROOT, "content/releases");
+  const files = readdirSync(dir).filter(name => name.endsWith(".md"));
+
+  it("include 1.0.0, named Winniebert, and 0.9.0", () => {
+    expect(files).toEqual(expect.arrayContaining(["0.9.0.md", "1.0.0.md"]));
+    expect(readFileSync(join(dir, "1.0.0.md"), "utf8")).toMatch(/^name: Winniebert$/m);
+  });
+
+  it.each(files)("%s carries its own version and a date the Changelog can show", (name) => {
+    const [, frontMatter] = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(join(dir, name), "utf8").replaceAll("\r\n", "\n")) ?? [];
+    const field = (key: string) => new RegExp(`^${key}: *(.+)$`, "m").exec(frontMatter ?? "")?.[1]?.trim();
+
+    expect(field("version")).toBe(name.replace(/\.md$/, ""));
+    expect(field("date")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const { iso, label } = releaseDate(field("date")!);
+    expect(iso).toBe(field("date"));
+    expect(label).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
   });
 });
