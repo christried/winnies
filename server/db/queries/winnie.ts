@@ -108,6 +108,31 @@ export function copyWinnie({ source, ownerId, name }: { source: CopySource; owne
 }
 
 /**
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
+ * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * @param shareSlug The slug taken from the Share Link.
+ * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
+ */
+export function findCopySourceBySlug(shareSlug: string): Promise<CopySource | undefined> {
+  return db.query.winnie.findFirst({
+    where: eq(winnie.shareSlug, shareSlug),
+    columns: {},
+    with: {
+      challenges: {
+        orderBy: [challenge.position],
+        columns: {
+          game: true,
+          spec: true,
+          target: true,
+          pinned: true,
+          position: true,
+        },
+      },
+    },
+  });
+}
+
+/**
  * Renames a Winnie in the DB.
  * @param winnieId The Winnie being renamed.
  * @param name The validated new name.

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CHALLENGE_STATUSES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { themePreferenceSchema } from "../../shared/schemas/user";
+import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { insertChallengeSchema } from "../db/schema";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
@@ -14,6 +15,11 @@ export const idParamSchema = z.object({
 
 export const slugParamSchema = z.object({
   slug: z.uuid("Not a valid share link"),
+});
+
+// Play this myself! (#489): the Copy's name is the only thing a Viewer sends, under Create Winnie's rule.
+export const copyBodySchema = z.object({
+  name: winnieNameSchema,
 });
 
 export const timerActionSchema = z.object({
