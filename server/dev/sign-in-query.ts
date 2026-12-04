@@ -1,14 +1,12 @@
 import { createError } from "h3";
+import { returnPath } from "../../shared/utils/return-path";
 
 // What the dev sign-in (sign-in.ts) reads from its query, apart from the handler: no database and no auth
-// import, so sign-in-query.test.ts can run it. The open-redirect guard lives here, where it is tested.
+// import, so sign-in-query.test.ts can run it. The open-redirect guard is the Discord sign-in's too (#492):
+// `returnPath` in shared/utils/return-path.ts, tested there.
 
 export const DEFAULT_OWNER_NAME = "owner";
 const NAME_PATTERN = /^[a-z0-9-]{1,32}$/;
-// Only a path inside the app: one `/`, not followed by `/` or `\` (`/\evil.com` counts as `//evil.com` to a
-// browser). Browsers also strip tab and newline from a URL, so `/<tab>/evil.com` would become `//evil.com`, and
-// a newline cannot sit in a header at all: no control character, whitespace or backslash anywhere.
-const LANDING_PATTERN = /^\/(?![/\\])[^\\\s\p{Cc}]*$/u;
 
 /** What a valid dev sign-in request asks for */
 export interface SignInQuery {
@@ -44,12 +42,6 @@ function wantsReset(query: Record<string, unknown>): boolean {
   return true;
 }
 
-function landing(to: unknown): string {
-  return typeof to === "string" && LANDING_PATTERN.test(to)
-    ? to
-    : "/";
-}
-
 /**
  * Reads the dev sign-in's query. Everything is read before the handler writes anything, so a bad request
  * writes nothing.
@@ -62,6 +54,6 @@ export function parseSignInQuery(query: Record<string, unknown>): SignInQuery {
   return {
     ownerName: devOwnerName(query),
     reset: wantsReset(query),
-    to: landing(query.to),
+    to: returnPath(query.to),
   };
 }

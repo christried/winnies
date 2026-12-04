@@ -1,0 +1,404 @@
+import type { Ref } from "vue";
+import type { QuotaRefusal } from "../../shared/types/quota";
+import type { MaterialIconName } from "./material-icons";
+import { computed, ref } from "vue";
+import { isNetworkFailure } from "./connection";
+import { plural } from "./plural";
+import { retryIn } from "./retry-in";
+import { winnieNameProblem } from "./winnie-name";
+
+/** The Copy as the prompt's ready state (04h) shows it, from what the server answered. */
+export interface MadeCopy {
+  /** The new Winnie's id, for "Open my Winnie" (#490). */
+  id: string;
+  name: string;
+  /** How many Challenges came along. */
+  challengeCount: number;
+}
+
+/** 04i (#491): a Quota refused the Copy, so nothing was copied. Worded once when the step opens; it does not count down. */
+export interface CopyRefusal {
+  /** "That’s 10 for today", or the Challenge Quota's "Not enough Challenges left today". */
+  title: string;
+  /** The server's sentence, shown bold: "You can create 10 Winnies per day." */
+  message: string;
+  /** "Try again in 3 h 12 min.", or "It has 3 Challenges, and you have 2 of today’s 200 left."; null without a time. */
+  detail: string | null;
+}
+
+/**
+ * Why no Copy was made when no Quota refused (#491): the Winnie was deleted (`gone`) or emptied of its Challenges
+ * (`emptied`) while the prompt was open, which no retry mends, or the request failed (`request`), which Try again sends
+ * again with the name kept.
+ */
+export interface CopyFailure {
+  reason: "gone" | "emptied" | "request";
+  message: string;
+}
+
+/**
+ * Where the prompt stands: one value, so the hand-off's frames are one switch in the component. Its steps today:
+ * - `signed-out`: 04c, why a Copy needs an account, the three steps and Sign in with Discord
+ * - `redirecting`: 04d, the browser is on its way to Discord, every control locked, close included
+ * - `form`: 04b, the name and what comes along; 04f is the form with an `error` on the name; 04e is the form with
+ *   `back`, the Viewer just back from the sign-in the prompt sent them to
+ * - `copying`: 04g, every control locked, close included
+ * - `ready`: 04h, the Copy is made
+ * - `refused`: 04i, a Quota refused; the form is replaced
+ * - `failed`: no Copy for another reason; a failed request keeps the form and its name, and its action is Try again
+ */
+export type PlayMyselfStep
+  = | { step: "signed-out" }
+    | { step: "redirecting" }
+    | { step: "form"; back?: boolean }
+    | { step: "copying" }
+    | { step: "ready"; copy: MadeCopy }
+    | { step: "refused"; refusal: CopyRefusal }
+    | { step: "failed"; failure: CopyFailure };
+
+/** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
+export interface PlayMyselfDeps {
+  /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
+  copy: (name: string) => Promise<MadeCopy>;
+  /** The surface clock's reading, for the Winnie Quota's wait. */
+  now: () => number;
+  /** Whether the Viewer is signed in, asked each time the prompt starts. */
+  signedIn: () => boolean;
+  /**
+   * Starts the Discord sign-in that comes back to this prompt. Resolves true when the browser is on its way to
+   * Discord, false when the sign-in could not start. It shows nothing itself: a toast lies under the open prompt, out
+   * of reach.
+   */
+  signIn: () => Promise<boolean>;
+  /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
+  signInFailedMessage: string;
+}
+
+/** The state and the actions of one Play this myself! prompt. */
+export interface PlayMyselfPrompt {
+  state: Ref<PlayMyselfStep>;
+  /** The name in the field, kept across steps so a failure never costs it. */
+  name: Ref<string>;
+  /** The message on the field (04f). */
+  error: Ref<string | undefined>;
+  /** Goes up on every refused submit of the name, so the field shakes each time. */
+  refusals: Ref<number>;
+  /** A sign-in that could not start, said under Sign in with Discord, which is also the way to try again. */
+  signInError: Ref<string | undefined>;
+  /** The Copy is being made, or the browser is leaving for Discord: nothing can be pressed and nothing closes the prompt. */
+  locked: Readonly<Ref<boolean>>;
+  /**
+   * Starts over with the original's name, as when the button opens the prompt: the form for a signed-in Viewer, the
+   * signed-out step for anyone else.
+   * @param originalName the Winnie's name, which the field starts with
+   * @param back the Viewer is just back from the sign-in this prompt sent them to (04e); only a signed-in Viewer is
+   */
+  start: (originalName: string, back?: boolean) => void;
+  /** Sign in with Discord on the signed-out step. Resolves true when the browser is on its way. */
+  signIn: () => Promise<boolean>;
+  /** The page is shown again without having left for good (the browser's Back from Discord): the sign-in is offered again. */
+  cameBack: () => void;
+  /** Takes an edit of the field; an edit takes the field's message away. */
+  input: (value: string) => void;
+  /** Checks the name and makes the Copy, from the form or as Try again. Resolves true once it is made. */
+  submit: () => Promise<boolean>;
+}
+
+/**
+ * What `$fetch` throws when the Copy's request fails, as far as the prompt reads it: the status, and in the answer's
+ * `data` a validation error's fields, a Quota's refusal or a reason.
+ */
+interface FailedCopyRequest {
+  statusCode?: number;
+  data?: {
+    data?: Partial<Omit<QuotaRefusal, "reason">> & {
+      reason?: QuotaRefusal["reason"] | "no-challenges";
+      fieldErrors?: Record<string, string[] | undefined>;
+    };
+  };
+}
+
+/** A failed request no Try again can mend: the Winnie is gone or empty. Each says that nothing was copied. */
+export const COPY_GONE_MESSAGE = "That Winnie no longer exists, so nothing was copied.";
+export const COPY_EMPTIED_MESSAGE = "That Winnie has no Challenges left to copy, so nothing was copied.";
+/** A request that got no answer for lack of network, or a server error: Try again may mend it. */
+export const COPY_OFFLINE_MESSAGE = "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.";
+export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing was copied. Please try again.";
+
+/**
+ * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
+ * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
+ * The Challenge Quota's sentence counts the Challenges the server tried to copy (`asked`), which can be more or fewer
+ * than the page last showed.
+ * @param thrown what `$fetch` threw
+ * @param now the surface clock's reading, for the wait
+ * @returns the `refused` or `failed` step
+ */
+function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
+  const failed = thrown as FailedCopyRequest | null;
+  const refusal = failed?.data?.data;
+  if (refusal?.reason === "winnie-quota") {
+    return {
+      step: "refused",
+      refusal: {
+        title: `That’s ${refusal.limit} for today`,
+        message: refusal.message ?? "",
+        detail: refusal.retryAt
+          ? `Try again ${retryIn(refusal.retryAt, now)}.`
+          : null,
+      },
+    };
+  }
+  if (refusal?.reason === "challenge-quota") {
+    return {
+      step: "refused",
+      refusal: {
+        title: "Not enough Challenges left today",
+        message: refusal.message ?? "",
+        detail: refusal.asked === undefined
+          ? `You have ${refusal.left} of today’s ${refusal.limit} left.`
+          : `It has ${plural(refusal.asked, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+      },
+    };
+  }
+  if (failed?.statusCode === 404) {
+    return {
+      step: "failed",
+      failure: { reason: "gone", message: COPY_GONE_MESSAGE },
+    };
+  }
+  if (refusal?.reason === "no-challenges") {
+    return {
+      step: "failed",
+      failure: { reason: "emptied", message: COPY_EMPTIED_MESSAGE },
+    };
+  }
+  return {
+    step: "failed",
+    failure: {
+      reason: "request",
+      message: isNetworkFailure(thrown)
+        ? COPY_OFFLINE_MESSAGE
+        : COPY_FAILED_MESSAGE,
+    },
+  };
+}
+
+/**
+ * Whether the prompt takes a submit: on the form, and after a failed request, as Try again.
+ * @param state where the prompt stands
+ * @returns true when Make my copy or Try again is offered
+ */
+export function canSubmit(state: PlayMyselfStep): boolean {
+  return state.step === "form" || (state.step === "failed" && state.failure.reason === "request");
+}
+
+/**
+ * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h): Create Winnie's name rule with "copy" for the
+ * empty name, the locked copying step and the ready step. A signed-out Viewer gets the sign-in instead (#492, frames
+ * 04c, 04d) and finds the form again once back (04e). A Quota's refusal is 04i, and a Gone or emptied Winnie or a
+ * failed request says why no Copy was made (#491). It knows no Nuxt, so a story drives it with fixtures.
+ * @param deps the request, the clock for a refusal's wait, and the sign-in
+ * @returns the prompt's state and actions
+ */
+export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
+  const state = ref<PlayMyselfStep>(deps.signedIn()
+    ? { step: "form" }
+    : { step: "signed-out" });
+  const name = ref("");
+  const error = ref<string>();
+  const refusals = ref(0);
+  const signInError = ref<string>();
+  const locked = computed(() => state.value.step === "copying" || state.value.step === "redirecting");
+
+  function refuse(message: string) {
+    error.value = message;
+    refusals.value++;
+  }
+
+  function start(originalName: string, back = false) {
+    if (!deps.signedIn())
+      state.value = { step: "signed-out" };
+    else if (back)
+      state.value = { step: "form", back: true };
+    else
+      state.value = { step: "form" };
+    name.value = originalName;
+    error.value = undefined;
+    signInError.value = undefined;
+  }
+
+  function input(value: string) {
+    name.value = value;
+    error.value = undefined;
+  }
+
+  async function signIn() {
+    if (state.value.step !== "signed-out")
+      return false;
+    signInError.value = undefined;
+    state.value = { step: "redirecting" };
+    if (await deps.signIn())
+      return true;
+    state.value = { step: "signed-out" };
+    signInError.value = deps.signInFailedMessage;
+    return false;
+  }
+
+  function cameBack() {
+    if (state.value.step === "redirecting")
+      state.value = { step: "signed-out" };
+  }
+
+  async function submit() {
+    if (!canSubmit(state.value))
+      return false;
+    const problem = winnieNameProblem(name.value, "copy");
+    if (problem) {
+      refuse(problem);
+      return false;
+    }
+    error.value = undefined;
+    state.value = { step: "copying" };
+    try {
+      state.value = { step: "ready", copy: await deps.copy(name.value.trim()) };
+      return true;
+    }
+    catch (thrown) {
+      const fieldError = (thrown as FailedCopyRequest | null)?.data?.data?.fieldErrors?.name?.[0];
+      if (fieldError) {
+        state.value = { step: "form" };
+        refuse(fieldError);
+      }
+      else {
+        state.value = stepAfterFailedCopy(thrown, deps.now());
+      }
+      return false;
+    }
+  }
+
+  return {
+    state,
+    name,
+    error,
+    refusals,
+    signInError,
+    locked,
+    start,
+    signIn,
+    cameBack,
+    input,
+    submit,
+  };
+}
+
+/**
+ * The query parameter that tells the Shared View to open the prompt on arrival (#492): the sign-in's return path
+ * carries it, and the page takes it out of the address once read.
+ */
+export const PLAY_MARKER = "play";
+
+/**
+ * Where the sign-in started from the prompt comes back to: the same Shared View, with the marker.
+ * @param sharedViewPath the Shared View's own path, without a query
+ * @returns the return path for the sign-in
+ */
+export function playReturnPath(sharedViewPath: string): string {
+  return `${sharedViewPath}?${PLAY_MARKER}=1`;
+}
+
+/** The three steps of 04c, in order. */
+export const SIGN_IN_STEPS = ["Sign in with Discord", "Land back here", "Name your copy"] as const;
+
+/**
+ * 04e's chip. It names the Viewer's own display name, never anyone else's.
+ * @param viewerName the signed-in Viewer's display name
+ * @returns the sentence
+ */
+export function backLine(viewerName: string): string {
+  return `Signed in as ${viewerName}. Picking up where you left off.`;
+}
+
+/** One line of "Comes with you" or "Starts fresh". */
+export interface CopyLine {
+  icon: MaterialIconName;
+  label: string;
+  sub: string;
+}
+
+/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned and Target, nothing of their play. */
+export interface CopySourceFacts {
+  challenges: { pinned: boolean; target: number }[];
+}
+
+/**
+ * The two lists of 04b, trimmed to what a Copy carries today (#486): no Losses, Notes or Players, and no Owner's name.
+ * "Comes with you" counts the snapshot's Challenges, Pins and Counter Targets, and leaves out a line whose count is 0.
+ * @param source the snapshot the Shared View shows
+ * @returns the lines of each list, in the prototype's order
+ */
+export function copyContents(source: CopySourceFacts): { keeps: CopyLine[]; fresh: CopyLine[] } {
+  const pins = source.challenges.filter(c => c.pinned).length;
+  // A Target of 0 is no Counter
+  const targets = source.challenges.map(c => c.target).filter(t => t > 0);
+  const keeps: CopyLine[] = [
+    {
+      icon: "format_list_bulleted",
+      label: plural(source.challenges.length, "Challenge"),
+      sub: "Games and Win Conditions",
+    },
+    { icon: "swap_vert", label: "Their order", sub: "Exactly as they are here" },
+  ];
+  if (pins > 0) {
+    keeps.push({
+      icon: "push_pin",
+      label: plural(pins, "Pin"),
+      sub: "Still on top",
+    });
+  }
+  if (targets.length > 0) {
+    keeps.push({
+      icon: "flag",
+      label: plural(targets.length, "counter target"),
+      sub: `Like 0 / ${targets[0]}`,
+    });
+  }
+  return {
+    keeps,
+    fresh: [
+      { icon: "timer", label: "Every timer", sub: "Total and Challenges at 0:00" },
+      { icon: "exposure_zero", label: "Counter counts", sub: "Back to 0, targets kept" },
+      { icon: "check_circle", label: "Won states", sub: "Nothing is Won yet" },
+    ],
+  };
+}
+
+/**
+ * 04h's body, with the Copy's own Challenge count.
+ * @param challengeCount how many Challenges the Copy has
+ * @returns the sentence
+ */
+export function readyLine(challengeCount: number): string {
+  return `It’s in your Workspace with ${plural(challengeCount, "Challenge")} in the same order. Every timer is at 0:00, so it’s your run now.`;
+}
+
+/**
+ * What the prompt's live region says of a step (#491, story 50): copying, ready, refused and failed are announced; the
+ * form says nothing, its name errors are alerts of their own.
+ * @param state where the prompt stands
+ * @returns the sentence, or "" for the form
+ */
+export function promptAnnouncement(state: PlayMyselfStep): string {
+  switch (state.step) {
+    case "copying":
+      return "Copying…";
+    case "ready":
+      return `It’s yours. Go win. ${readyLine(state.copy.challengeCount)}`;
+    case "refused":
+      return [`${state.refusal.title}.`, state.refusal.message, state.refusal.detail].filter(Boolean).join(" ");
+    case "failed":
+      return state.failure.message;
+    default:
+      return "";
+  }
+}

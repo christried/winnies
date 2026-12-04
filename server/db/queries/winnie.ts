@@ -1,9 +1,9 @@
-import type { InsertWinnie } from "../schema";
+import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
-import { winnieCopyName } from "../../../shared/utils/winnie-copy-name";
 import { challenge, winnie } from "../schema";
-import { claimQuota } from "./quota";
+import { claimQuota, lockCreations } from "./quota";
 
 /**
  * Lists every Winnie owned by a specific user.
@@ -22,10 +22,11 @@ export function findWinniesByOwner(ownerId: string) {
 /**
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
+ * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
  * @returns The Winnie and its challenges or undefined if none exists with the param ID.
  */
-export function findWinnieWithChallenges(winnieId: string) {
-  return db.query.winnie.findFirst({
+export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
+  return within.query.winnie.findFirst({
     where: eq(winnie.id, winnieId),
     with: {
       challenges: {
@@ -56,45 +57,63 @@ export function createWinnie(
 }
 
 /**
- * Copies a Winnie's definition into a new Not started Winnie of the same Owner (#177): each Challenge's Game,
- * Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at start
- * empty, the Share Link is new, and the original is not touched. The copy is one Winnie and one Challenge per
- * copied Challenge in the Owner's Quotas; when either is short, nothing is copied.
- * @param ownerId The Winnie's Owner, who owns the copy and whose Quotas it counts into.
- * @param winnieId The Winnie being duplicated.
- * @returns The copy with its Challenges in position order; throws a 429 with a `QuotaRefusal` when a Quota is short.
+ * The Winnie a Copy is made from, with its Challenges: only their definition is read.
  */
-export function duplicateWinnie(ownerId: string, winnieId: string) {
-  return db.transaction(async (tx) => {
-    const original = await tx.query.winnie.findFirst({
-      where: eq(winnie.id, winnieId),
-      with: {
-        challenges: {
-          orderBy: [challenge.position],
-        },
-      },
-    });
+export interface CopySource {
+  challenges: Pick<SelectChallenge, "game" | "spec" | "target" | "pinned" | "position">[];
+}
 
-    if (!original)
+/**
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
+ * Game, Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * start empty, the Share Link is new, and the source is not touched.
+ *
+ * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
+ * is the Winnie as it is at that moment: a Challenge added a moment ago comes along, and a Winnie deleted meanwhile
+ * is Gone. The Copy is one Winnie and one Challenge per copied Challenge in the new Owner's Quotas, claimed before
+ * anything is written; when either is short, or the source is refused, nothing is copied or claimed.
+ *
+ * Who may copy the source is the caller's to decide: Duplicate reads the Owner's own Winnie, Play this myself! the
+ * Winnie behind a Share Link.
+ * @param copy What to copy and for whom.
+ * @param copy.readSource Reads the Winnie to copy in the Copy's transaction; undefined when it no longer exists. It may throw to refuse the source it read.
+ * @param copy.ownerId The new Owner, who owns the Copy and whose Quotas it counts into.
+ * @param copy.name The Copy's validated name, or how to make it from the source.
+ * @returns The Copy with its Challenges in position order; throws a 404 when the source is Gone and a 429 with a `QuotaRefusal` when a Quota is short.
+ */
+export function copyWinnie<Source extends CopySource>({ readSource, ownerId, name }: {
+  readSource: (tx: Tx) => Promise<Source | undefined>;
+  ownerId: string;
+  name: string | ((source: Source) => string);
+}) {
+  return db.transaction(async (tx) => {
+    // Before the read: nothing the new Owner creates in another request lies between the source read and the claim
+    await lockCreations(tx, ownerId);
+
+    const source = await readSource(tx);
+
+    if (!source)
       throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
 
-    await claimQuota(tx, ownerId, { winnies: 1, challenges: original.challenges.length });
+    await claimQuota(tx, ownerId, { winnies: 1, challenges: source.challenges.length });
 
     const [copy] = await tx.insert(winnie)
       .values({
         ownerId,
-        name: winnieCopyName(original.name),
+        name: typeof name === "string"
+          ? name
+          : name(source),
       })
       .returning();
 
     if (!copy)
-      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be duplicated." });
+      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be copied." });
 
     // drizzle rejects an empty `values`
-    const challenges = original.challenges.length === 0
+    const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(original.challenges.map(({ game, spec, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, spec, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
             spec,
@@ -109,6 +128,32 @@ export function duplicateWinnie(ownerId: string, winnieId: string) {
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
     };
+  });
+}
+
+/**
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
+ * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * @param shareSlug The slug taken from the Share Link.
+ * @param tx The Copy's transaction.
+ * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
+ */
+export function findCopySourceBySlug(shareSlug: string, tx: Tx): Promise<CopySource | undefined> {
+  return tx.query.winnie.findFirst({
+    where: eq(winnie.shareSlug, shareSlug),
+    columns: {},
+    with: {
+      challenges: {
+        orderBy: [challenge.position],
+        columns: {
+          game: true,
+          spec: true,
+          target: true,
+          pinned: true,
+          position: true,
+        },
+      },
+    },
   });
 }
 

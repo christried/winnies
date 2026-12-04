@@ -11,9 +11,11 @@ const winnieStore = useWinnieStore();
 const { currentWinnie } = storeToRefs(winnieStore);
 const user = useCurrentUser();
 
-// "callOnce" runs this during SSR only to avoid mismatches while hydrating
+// "callOnce" runs this during SSR only to avoid mismatches while hydrating. "Open my Winnie" names the Copy in the
+// Workspace's address (#490); `open-winnie.client.ts` takes it off once the page has hydrated.
+const opened = openedWinnie(useRoute());
 if (user.value)
-  await callOnce("winnies:init", () => winnieStore.init());
+  await callOnce("winnies:init", () => winnieStore.init(opened));
 
 // A layout cannot inject the clock it provides, so it reads its own.
 const { now } = clock;

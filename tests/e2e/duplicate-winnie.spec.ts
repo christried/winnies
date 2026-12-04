@@ -85,6 +85,7 @@ test("the Challenge Quota refuses with how many are left, and the selection stay
     reason: "challenge-quota",
     limit: 200,
     left: 2,
+    asked: 3,
     retryAt: new Date(Date.now() + 60 * 60_000).toISOString(),
   };
   await ownerPage.route("**/api/winnies/*/duplicate", route => route.fulfill({

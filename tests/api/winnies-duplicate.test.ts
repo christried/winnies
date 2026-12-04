@@ -2,6 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import type { WinnieRow } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
+import { ageCreations, holdCreations } from "../support/creations";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieTimer, winnieWith } from "./helpers";
@@ -157,6 +158,24 @@ describe("who can duplicate", () => {
   });
 });
 
+describe("a Winnie deleted while its Duplicate waits for the Owner's other creation", () => {
+  it("gets a 404 and nothing is copied", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ], "Short-lived");
+    const held = await holdCreations(owner);
+
+    const pending = duplicate(owner, winnie.id);
+    await held.waiting();
+    expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).ok).toBe(true);
+    await held.release();
+
+    await expectError(await pending, 404, "That Winnie no longer exists.");
+    expect(await listWinnies(owner)).toEqual([]);
+  });
+});
+
 describe("the Quotas", () => {
   it("at the Winnie Quota, nothing is copied and the refusal says when to try again", async () => {
     const owner = await signInAsOwner();
@@ -179,6 +198,32 @@ describe("the Quotas", () => {
     });
     expect(await listWinnies(owner)).toHaveLength(10);
   });
+
+  it("a copy the Winnie Quota refuses takes nothing from the Challenge Quota either", async () => {
+    const owner = await signInAsOwner();
+    const { id: full } = await createWinnie(owner, "Fifty");
+    for (let c = 0; c < 50; c++)
+      await createChallenge(owner, full, { game: `Game ${c}` });
+    // 100 of the 200 Challenges used, and the tenth Winnie of the day
+    await duplicated(owner, full);
+    for (let i = 3; i <= 10; i++)
+      await createWinnie(owner, `Winnie ${i}`);
+
+    const refused = await duplicate(owner, full);
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).data.reason).toBe("winnie-quota");
+
+    // A day later for the Winnies only: the two copies that fit are the 100 Challenges still left
+    await ageCreations(owner, "winnie", 24);
+    await duplicated(owner, full);
+    await duplicated(owner, full);
+    const third = await duplicate(owner, full);
+    expect(third.status).toBe(429);
+    expect(await third.json()).toMatchObject({
+      data: { reason: "challenge-quota", limit: 200, left: 0 },
+    });
+    expect(await listWinnies(owner)).toHaveLength(12);
+  }, 180_000);
 
   it("with fewer Challenges left than the Winnie holds, nothing is copied and the refusal says how many are left", async () => {
     const owner = await signInAsOwner();
@@ -205,7 +250,12 @@ describe("the Quotas", () => {
 
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
-      data: { reason: "challenge-quota", limit: 200, left: 2 },
+      data: {
+        reason: "challenge-quota",
+        limit: 200,
+        left: 2,
+        asked: 3,
+      },
     });
     expect(await listWinnies(owner)).toHaveLength(6);
 

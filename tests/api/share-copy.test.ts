@@ -1,0 +1,295 @@
+import type { SignedInOwner } from "../support/owner";
+import type { WinnieRow } from "../support/rows";
+import { describe, expect, it } from "vitest";
+import { holdCreations } from "../support/creations";
+import { signInAsOwner } from "../support/owner";
+import { api } from "./api";
+import { challengeTimerOk, createChallenge, createWinnie, deleteChallenge, expectError, listWinnies, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieWith } from "./helpers";
+
+// Play this myself! (#489): a Copy made from the Winnie behind a Share Link, by whoever is signed in.
+
+function copyByShareLink(viewer: SignedInOwner | undefined, slug: string, body: unknown): Promise<Response> {
+  return api(`/api/share/${slug}/copy`, { as: viewer, method: "POST", json: body });
+}
+
+async function copied(viewer: SignedInOwner, slug: string, name: string): Promise<WinnieRow> {
+  const response = await copyByShareLink(viewer, slug, { name });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+// A Challenge of a fresh Copy: the definition of the original, nothing of its play.
+function freshCopyOf(original: WinnieRow["challenges"][number]) {
+  return {
+    game: original.game,
+    spec: original.spec,
+    target: original.target,
+    pinned: original.pinned,
+    position: original.position,
+    count: 0,
+    status: "todo",
+    accumulatedSeconds: 0,
+    runningSince: null,
+    resumeOnStart: false,
+  };
+}
+
+describe("copying a Winnie by its Share Link", () => {
+  it("gives the Viewer a fresh Copy of the Challenges in order, under the name they chose, and leaves the original as it was", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie, challenges: [won, pinned, counter, running] } = await winnieWith(owner, [
+      { game: "Won one", spec: "any%" },
+      { game: "Pinned one" },
+      { game: "Counter one", spec: "collect stars", target: 5 },
+      { game: "Running one" },
+    ], "Kitty vs. the world");
+    expect((await patchChallenge(owner, won.id, { status: "won" })).status).toBe(200);
+    expect((await patchChallenge(owner, pinned.id, { pinned: true })).status).toBe(200);
+    expect((await api(`/api/challenges/${counter.id}/counter`, {
+      as: owner,
+      method: "PATCH",
+      json: { op: "set", count: 2 },
+    })).status).toBe(200);
+    await challengeTimerOk(owner, running.id, "start");
+    const before = await readWinnie(owner, winnie.id);
+
+    const copy = await copied(viewer, winnie.shareSlug, "  My rematch  ");
+
+    expect(copy.id).not.toBe(winnie.id);
+    expect(copy.shareSlug).not.toBe(winnie.shareSlug);
+    expect(copy).toMatchObject({
+      name: "My rematch",
+      ownerId: viewer.user.id,
+      totalAccumulatedSeconds: 0,
+      totalRunningSince: null,
+      firstCompletedAt: null,
+    });
+    expect(copy.challenges).toMatchObject(before.challenges.map(freshCopyOf));
+    // It is the Viewer's: in their list, and what they read is what the answer said
+    expect(await listWinnies(viewer)).toMatchObject([
+      { id: copy.id, name: "My rematch" },
+    ]);
+    expect(await readWinnie(viewer, copy.id)).toEqual(copy);
+
+    expect(await readWinnie(owner, winnie.id)).toEqual(before);
+    expect(await listWinnies(owner)).toHaveLength(1);
+  });
+
+  it("lets the Owner copy their own Winnie, under the name they chose", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Only one" },
+    ], "Mine");
+
+    const copy = await copied(owner, winnie.shareSlug, "Mine");
+
+    expect(copy).toMatchObject({
+      name: "Mine",
+      challenges: [
+        { game: "Only one" },
+      ],
+    });
+    expect(await listWinnies(owner)).toHaveLength(2);
+  });
+
+  it("carries nothing of the source Owner, and the Shared View's answer stays as it was", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    const shared = await (await api(`/api/share/${winnie.shareSlug}`)).json();
+
+    const response = await copyByShareLink(viewer, winnie.shareSlug, { name: "Copy" });
+
+    const text = await response.text();
+    expect(text).not.toContain(owner.user.id);
+    expect(text).not.toContain(owner.user.email);
+    expect(text).not.toContain(winnie.id);
+    expect(text).not.toContain(winnie.shareSlug);
+    const after = await (await api(`/api/share/${winnie.shareSlug}`)).json();
+    expect(after.winnie).toEqual(shared.winnie);
+  });
+});
+
+describe("what a Copy by Share Link refuses", () => {
+  it("a visitor who is not signed in gets a 401", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+
+    const refused = await copyByShareLink(undefined, winnie.shareSlug, { name: "Copy" });
+
+    expect(refused.status).toBe(401);
+    expect(await refused.text()).toContain(NOT_SIGNED_IN);
+    expect(await listWinnies(owner)).toHaveLength(1);
+  });
+
+  it.each([
+    ["an empty name", ""],
+    ["a name of spaces", "   "],
+    [
+      "a name over 30 characters",
+      "x".repeat(31),
+    ],
+  ])("%s gets a 400 and nothing is copied", async (_, name) => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+
+    const refused = await copyByShareLink(viewer, winnie.shareSlug, { name });
+
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).data.fieldErrors.name).toHaveLength(1);
+    expect(await listWinnies(viewer)).toEqual([]);
+  });
+
+  it("a Share Link that is not one gets a 400", async () => {
+    const viewer = await signInAsOwner();
+
+    const refused = await copyByShareLink(viewer, "not-a-share-link", { name: "Copy" });
+
+    expect(refused.status).toBe(400);
+    expect(await listWinnies(viewer)).toEqual([]);
+  });
+
+  it("a Share Link with no Winnie behind it gets a 404 (Gone)", async () => {
+    const viewer = await signInAsOwner();
+
+    const refused = await copyByShareLink(viewer, crypto.randomUUID(), { name: "Copy" });
+
+    await expectError(refused, 404, "That Winnie no longer exists.");
+    expect(await listWinnies(viewer)).toEqual([]);
+  });
+
+  it("a Winnie with no Challenges gets a 409 with its reason, and takes nothing from the Quota", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const empty = await createWinnie(owner, "Empty");
+    for (let i = 1; i <= 9; i++)
+      await createWinnie(viewer, `Winnie ${i}`);
+
+    const refused = await copyByShareLink(viewer, empty.shareSlug, { name: "Copy" });
+
+    const body = await expectError(refused, 409, "That Winnie has no Challenges to copy.");
+    expect(body.data).toMatchObject({ reason: "no-challenges" });
+    expect(await listWinnies(viewer)).toHaveLength(9);
+    // The tenth of the day is still there
+    await createWinnie(viewer, "Winnie 10");
+  });
+});
+
+// Story 37: the Copy is made from the Winnie as it is at the moment of copying, not as it was when the request came in.
+describe("a Winnie that changes while its Copy waits for the Viewer's other creation", () => {
+  it("a Challenge added meanwhile comes along", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "There from the start" },
+    ]);
+    const held = await holdCreations(viewer);
+
+    const pending = copyByShareLink(viewer, winnie.shareSlug, { name: "Copy" });
+    await held.waiting();
+    await createChallenge(owner, winnie.id, { game: "Added meanwhile" });
+    await held.release();
+
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect((await response.json() as WinnieRow).challenges.map(c => c.game)).toEqual(["There from the start", "Added meanwhile"]);
+  });
+
+  it("a Winnie deleted meanwhile gets a 404 (Gone), and nothing is copied", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    const held = await holdCreations(viewer);
+
+    const pending = copyByShareLink(viewer, winnie.shareSlug, { name: "Copy" });
+    await held.waiting();
+    expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).ok).toBe(true);
+    await held.release();
+
+    await expectError(await pending, 404, "That Winnie no longer exists.");
+    expect(await listWinnies(viewer)).toEqual([]);
+  });
+
+  it("a Winnie emptied meanwhile gets the 409, and takes nothing from the Quota", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie, challenges: [only] } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    for (let i = 1; i <= 9; i++)
+      await createWinnie(viewer, `Winnie ${i}`);
+    const held = await holdCreations(viewer);
+
+    const pending = copyByShareLink(viewer, winnie.shareSlug, { name: "Copy" });
+    await held.waiting();
+    expect((await deleteChallenge(owner, only.id)).ok).toBe(true);
+    await held.release();
+
+    const body = await expectError(await pending, 409, "That Winnie has no Challenges to copy.");
+    expect(body.data).toMatchObject({ reason: "no-challenges" });
+    expect(await listWinnies(viewer)).toHaveLength(9);
+    // The tenth of the day is still there
+    await createWinnie(viewer, "Winnie 10");
+  });
+});
+
+describe("a Copy by Share Link and the Quotas", () => {
+  it("counts as a created Winnie: the tenth of the day is a Copy, and the eleventh is refused", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    for (let i = 1; i <= 9; i++)
+      await createWinnie(viewer, `Winnie ${i}`);
+
+    await copied(viewer, winnie.shareSlug, "The tenth");
+
+    const refusedCreate = await api("/api/winnies", {
+      as: viewer,
+      method: "POST",
+      json: { name: "Eleventh" },
+    });
+    expect(refusedCreate.status).toBe(429);
+    const refusedCopy = await copyByShareLink(viewer, winnie.shareSlug, { name: "Eleventh" });
+    expect(refusedCopy.status).toBe(429);
+    expect(await refusedCopy.json()).toMatchObject({
+      data: { reason: "winnie-quota", limit: 10, left: 0 },
+    });
+    expect(await listWinnies(viewer)).toHaveLength(10);
+  });
+
+  it("at the Challenge Quota, nothing is copied and the refusal says how many are left and how many the Copy asked for", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { id: full, shareSlug } = await createWinnie(owner, "Fifty");
+    for (let c = 0; c < 50; c++)
+      await createChallenge(owner, full, { game: `Game ${c}` });
+    // Four Copies of 50: the Viewer's 200 Challenges of the day
+    for (let i = 1; i <= 4; i++)
+      await copied(viewer, shareSlug, `Copy ${i}`);
+
+    const refused = await copyByShareLink(viewer, shareSlug, { name: "Copy 5" });
+
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: {
+        reason: "challenge-quota",
+        limit: 200,
+        left: 0,
+        asked: 50,
+      },
+    });
+    expect(await listWinnies(viewer)).toHaveLength(4);
+  }, 120_000);
+});
