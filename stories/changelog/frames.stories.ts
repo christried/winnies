@@ -4,12 +4,13 @@ import type { FixtureRelease } from "../support/changelog-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
+import ChangelogCopyLink from "../../app/components/changelog/changelog-copy-link.vue";
 import ChangelogFailure from "../../app/components/changelog/changelog-failure.vue";
 import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
 import ChangelogView from "../../app/components/changelog/changelog-view.vue";
 import { RELEASES, whatsNextNotes } from "../support/changelog-fixtures";
-import { finish, parkPointer, settled } from "../support/component-checks";
-import { withMotion } from "../support/motion-play";
+import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
+import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
@@ -28,6 +29,7 @@ const meta = {
   },
   args: {
     onSignIn: fn(),
+    onCopyRefused: fn(),
   },
 } satisfies Meta;
 
@@ -55,6 +57,10 @@ function changelogFrame({ signedIn = false, whatsNext = true } = {}) {
           ? { "whats-next": whatsNextNotes }
           : {}),
         notes: ({ release }: { release: ChangelogRelease }) => (release.file as FixtureRelease).notes(),
+        actions: ({ release }: { release: ChangelogRelease }) => h(ChangelogCopyLink, {
+          version: release.version,
+          onRefused: (args as { onCopyRefused: () => void }).onCopyRefused,
+        }),
       }),
     ]),
     h(AppFooter, { version: VERSION }),
@@ -131,6 +137,31 @@ export const ClAReleases: Story = {
       expect(within(canvas.getByRole("region", { name: "0.4.0" })).getAllByRole("listitem")).toHaveLength(3);
     });
 
+    await step("the rail: What's next? and each release, the first current, then the GitHub link", () => {
+      const rail = within(canvas.getByRole("navigation", { name: "Releases" }));
+      const links = rail.getAllByRole("link");
+      expect(links.map(link => link.getAttribute("href"))).toEqual([
+        "#whats-next",
+        "#0.9.2",
+        "#0.9.0",
+        "#0.4.0",
+      ]);
+      expect(links.map(link => link.textContent)).toEqual([
+        "What’s next?Coming up",
+        "0.9.2Lights out · 12.10.26",
+        "0.9.028.09.26",
+        "0.4.0The spreadsheet era · 14.06.26",
+      ]);
+      expect(links[0]).toHaveAttribute("aria-current", "location");
+      expect(canvasElement.querySelectorAll("[aria-current]")).toHaveLength(1);
+      expect(canvas.getByRole("complementary", { name: "On this page" })).toHaveStyle({ position: "sticky", top: "24px" });
+    });
+
+    await step("each release card: a copy link named by its version", () => {
+      for (const version of versionsIn(canvasElement))
+        expect(within(canvas.getByRole("region", { name: version })).getByRole("button", { name: `Copy link to ${version}` })).toBeVisible();
+    });
+
     await step("Found a bug? Tell GitHub opens a new issue in a new tab", () => {
       const link = canvas.getByRole("link", { name: "Found a bug? Tell GitHub" });
       expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
@@ -170,6 +201,151 @@ export const ClANoWhatsNext: Story = {
     expect(canvas.queryByRole("heading", { name: "What’s next?" })).toBeNull();
     expect(canvasElement.querySelector("#whats-next")).toBeNull();
     expect(versionsIn(canvasElement)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * A release card's copy link.
+ * @param canvasElement the story's canvas
+ * @param version the release
+ * @returns the button
+ */
+function copyLinkOf(canvasElement: HTMLElement, version: string) {
+  return within(within(canvasElement).getByRole("region", { name: version })).getByRole("button", { name: `Copy link to ${version}` });
+}
+
+/**
+ * The page's address with a release's anchor, as the copy link puts it on the clipboard.
+ * @param version the release
+ * @returns the address
+ */
+function releaseLink(version: string) {
+  const url = new URL(window.location.href);
+  url.hash = version;
+  return url.href;
+}
+
+// #466: a release's copy link, pressed. It reads "Copied!" with the check, Matcha, and shows no toast and no field.
+// The 2 s timer that turns it back is not set, so the story ends on the pressed card whatever the runner's speed.
+export const ClACopied: Story = {
+  name: "CL-a Copied!",
+  render: changelogFrame(),
+  async play({ canvasElement }) {
+    const writeText = fn(async (_text: string) => undefined);
+    const set = window.setTimeout;
+    window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      ms === 2000
+        ? 0
+        : set(handler, ms, ...rest)) as typeof window.setTimeout;
+    try {
+      await withClipboard({ writeText }, async () => {
+        await userEvent.click(copyLinkOf(canvasElement, "0.9.0"));
+        const card = within(within(canvasElement).getByRole("region", { name: "0.9.0" }));
+        expect(await card.findByRole("button", { name: "Copied!" })).toBeVisible();
+        expect(writeText).toHaveBeenCalledOnce();
+        expect(writeText).toHaveBeenCalledWith(releaseLink("0.9.0"));
+        expect(within(canvasElement).queryByRole("alert")).toBeNull();
+        expect(canvasElement.querySelector("[data-release-link]")).toBeNull();
+        // The other cards are untouched.
+        expect(copyLinkOf(canvasElement, "0.9.2")).toBeVisible();
+        await settled();
+      });
+    }
+    finally {
+      window.setTimeout = set;
+    }
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// #466: the clipboard refuses, as on the Shared View: the link shows selected and ringed on a line of its own under the
+// card's heading, and the card tells the page, whose sticky error toast names the key.
+export const ClAClipboardFailure: Story = {
+  name: "CL-a Clipboard failure",
+  render: changelogFrame(),
+  async play({ canvasElement, args }) {
+    await withClipboard(undefined, async () => {
+      await userEvent.click(copyLinkOf(canvasElement, "0.9.0"));
+      const field = await waitFor(() => {
+        const el = canvasElement.querySelector<HTMLElement>("[data-release-link]");
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      expect(field).toBeVisible();
+      expect(field).toHaveTextContent(releaseLink("0.9.0"));
+      expect(window.getSelection()?.toString()).toBe(releaseLink("0.9.0"));
+      expect(getComputedStyle(field).boxShadow).toContain("0px 0px 0px 3px");
+      // Under the heading, across the card: below the button, not beside it.
+      expect(field.getBoundingClientRect().top).toBeGreaterThan(copyLinkOf(canvasElement, "0.9.0").getBoundingClientRect().bottom);
+      expect((args as { onCopyRefused: () => void }).onCopyRefused).toHaveBeenCalledOnce();
+      expect(copyLinkOf(canvasElement, "0.9.0")).toBeVisible();
+      await settled();
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// #466: the rail follows the page. A scroll moves the mark to the section in view, and the rail sticks 24px under the
+// top. A press on a rail link is a fragment navigation, which the story's runner cannot take: e2e presses it
+// (`tests/e2e/changelog.spec.ts`).
+export const ClARail: Story = {
+  name: "CL-a Rail",
+  render: changelogFrame(),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const current = () => canvasElement.querySelector("[aria-current]")?.getAttribute("href");
+    expect(current()).toBe("#whats-next");
+
+    document.getElementById("0.9.0")!.scrollIntoView({ block: "start" });
+    await waitFor(() => expect(current()).toBe("#0.9.0"));
+    expect(canvas.getByRole("complementary", { name: "On this page" }).getBoundingClientRect().top).toBe(24);
+
+    document.getElementById("0.9.2")!.scrollIntoView({ block: "start" });
+    await waitFor(() => expect(current()).toBe("#0.9.2"));
+    window.scrollTo(0, 0);
+    await waitFor(() => expect(current()).toBe("#whats-next"));
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// #466: a release's version waves per character on hover, and stands still under reduced motion.
+export const ClAVersionWave: Story = {
+  name: "CL-a Version wave",
+  render: changelogFrame(),
+  async play({ canvasElement, step }) {
+    const heading = within(canvasElement).getByRole("heading", { level: 2, name: "0.9.0" });
+    const chars = () => [
+      ...heading.querySelectorAll<HTMLElement>("[data-version-char]"),
+    ];
+    expect(chars().map(char => char.textContent)).toEqual(["0", ".", "9", ".", "0"]);
+
+    await step("under reduced motion a hover moves nothing", () => withMotion("reduce", async () => {
+      await userEvent.hover(heading);
+      await frames(2);
+      expect(chars().flatMap(char => char.getAnimations())).toHaveLength(0);
+      await userEvent.unhover(heading);
+    }));
+
+    await step("a hover waves every character", () => withMotion("full", async () => {
+      await userEvent.hover(heading);
+      expect(chars().every(char => char.getAnimations().length > 0)).toBe(true);
+      await userEvent.unhover(heading);
+      for (const char of chars())
+        char.getAnimations().forEach(animation => animation.finish());
+    }));
 
     await parkPointer();
     holdStill(canvasElement);

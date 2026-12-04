@@ -7,7 +7,7 @@
   <section
     id="whats-next"
     aria-labelledby="whats-next-title"
-    class="relative"
+    class="relative scroll-mt-7"
   >
     <div class="relative rounded-(--card-radius) bg-surface-sunken px-[52px] pt-[38px] pb-11 shadow-well max-sm:px-6">
       <div class="relative flex items-center gap-5">

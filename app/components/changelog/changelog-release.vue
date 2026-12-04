@@ -3,21 +3,40 @@ import type { ChangelogRelease } from "~/utils/changelog";
 
 // One release card (#465, frame CL-a, #190): the version as its anchor and heading, the Latest chip on the newest, the
 // name if it has one, the date as `dd.mm.yy` in a `<time>`, then the notes, passed in as the slot. The Latest card
-// carries the grain and the fingerprint (A05).
-// #466 adds the copy-link control in the `actions` slot, at the card's top right.
+// carries the grain and the fingerprint (A05). The `actions` slot, at the card's top right, holds the link to the
+// release (#466); its items may wrap to a line of their own under the heading.
+// The version waves per character on hover (`m.wave`, at most once in 900 ms as the prototype has it); the engine
+// plays nothing under reduced motion. The characters are hidden from assistive technology: the heading is named by
+// the version as a whole.
 const props = defineProps<{
   /** The release, from `changelogReleases`. */
   release: ChangelogRelease;
 }>();
 
 const headingId = computed(() => `release-${props.release.version.replaceAll(".", "-")}`);
+
+/** The prototype's pause between two waves of one version. */
+const WAVE_GAP_MS = 900;
+
+const m = useWinniesMotion();
+const heading = useTemplateRef<HTMLElement>("heading");
+let lastWave = Number.NEGATIVE_INFINITY;
+
+/** Waves the version's characters, unless it waved a moment ago. */
+function wave() {
+  const now = performance.now();
+  if (!m.on("resp") || now - lastWave < WAVE_GAP_MS || !heading.value)
+    return;
+  lastWave = now;
+  m.wave(heading.value.querySelectorAll<HTMLElement>("[data-version-char]"), 1.3);
+}
 </script>
 
 <template>
   <section
     :id="release.version"
     :aria-labelledby="headingId"
-    class="relative"
+    class="relative scroll-mt-7"
   >
     <div class="relative rounded-(--card-radius) bg-surface px-14 pt-11 pb-[54px] shadow-raised-lg max-sm:px-6">
       <span
@@ -29,11 +48,23 @@ const headingId = computed(() => `release-${props.release.version.replaceAll("."
         <span class="absolute inset-0 [mask-image:var(--texture-fingerprint-mask)] [background:var(--fingerprint)]" />
       </span>
 
-      <div class="relative flex items-start gap-5">
+      <div class="relative flex flex-wrap items-start gap-5">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-[18px]">
-            <h2 :id="headingId" class="m-0 [font-family:var(--font-display)] text-[64px] leading-[1.2] [font-weight:var(--font-weight-display)]">
-              {{ release.version }}
+            <h2
+              :id="headingId"
+              ref="heading"
+              :aria-label="release.version"
+              class="m-0 flex cursor-default [font-family:var(--font-display)] text-[64px] leading-[1.2] [font-weight:var(--font-weight-display)] max-sm:text-[48px]"
+              @mouseenter="wave()"
+            >
+              <span
+                v-for="(char, index) in release.version"
+                :key="index"
+                data-version-char
+                aria-hidden="true"
+                class="inline-block origin-bottom"
+              >{{ char }}</span>
             </h2>
             <span
               v-if="release.latest"

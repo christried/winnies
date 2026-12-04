@@ -104,6 +104,70 @@ test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, 
   }
 });
 
+// The rail and the links to a release (#466, frame CL-a): the rail lists What's next? and the releases, sticks while the
+// page scrolls and marks the section in view; each release card copies the page's address with its anchor, as the
+// Shared View's Copy link does, and such an address opens on that release.
+
+const rail = (page: Page) => page.getByRole("navigation", { name: "Releases" });
+
+test("the rail goes to a release on a press, marks it current and stays in view", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const links = rail(page).getByRole("link");
+  await expect(links.first()).toHaveText(/^What’s next\?/);
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+
+  await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+  await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(rail(page).locator("[aria-current]")).toHaveCount(1);
+  // Sticky: 24px under the top of the scrolled page.
+  expect((await page.getByRole("complementary", { name: "On this page" }).boundingBox())!.y).toBe(24);
+
+  // Scrolled back to the top, the mark goes back to the first section.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+});
+
+test("an address with a release's anchor opens on that release", async ({ page }) => {
+  await visit(page, "/changelog#0.9.0");
+
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Changelog" })).not.toBeInViewport();
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+});
+
+test("a release's copy link puts the address with its anchor on the clipboard and reads Copied!", async ({ page }) => {
+  await visit(page, "/changelog");
+  const origin = new URL(page.url()).origin;
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+
+  const release = page.getByRole("region", { name: "0.9.0", exact: true });
+  await release.getByRole("button", { name: "Copy link to 0.9.0" }).click();
+
+  await expect(release.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/changelog#0.9.0`);
+  // "Copied!" in place is the whole answer, as on the Shared View: no toast and no field.
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("[data-release-link]")).toHaveCount(0);
+  await expect(release.getByRole("button", { name: "Copy link to 0.9.0" })).toBeVisible({ timeout: 5_000 });
+});
+
+test("a clipboard that refuses leaves the release's link selected, with the Shared View's sticky error toast", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(page, "/changelog");
+  const link = `${new URL(page.url()).origin}/changelog#0.9.0`;
+
+  await page.getByRole("button", { name: "Copy link to 0.9.0" }).click();
+
+  const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+  await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
+  await expect(page.locator("[data-release-link]")).toHaveText(link);
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);
+  await expect(page.getByRole("button", { name: "Copy link to 0.9.0" })).toBeVisible();
+});
+
 // The failure state (#467, frame CL-b, #190): when the content cannot be loaded at run time, the Changelog shows its
 // own card and not the 404 or 500 page. A full load renders on the server, so the failure shows on a client-side
 // navigation: the footer's Changelog link from the Landing, with Nuxt Content's requests from the browser blocked.
@@ -159,17 +223,4 @@ test("Back to winnies leads to /", async ({ page }) => {
 
   await page.getByRole("link", { name: "Back to winnies" }).click();
   await expect(page).toHaveURL(/\/$/);
-});
-
-test("the failure state holds at 390 px with no sideways scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openChangelogOffline(page);
-
-  await expect(page.getByRole("region", { name: "Changelog not found" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeInViewport();
-  const { client, scroll } = await page.evaluate(() => ({
-    client: document.documentElement.clientWidth,
-    scroll: document.documentElement.scrollWidth,
-  }));
-  expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(client);
 });

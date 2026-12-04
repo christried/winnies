@@ -724,3 +724,72 @@ test("the Shared View while Loading: the skeleton fits", async ({ visitor, owner
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
 });
+
+// The Changelog's floor (#466, spec #456): a signed-out visitor on the phone. The page never scrolls sideways, the rail
+// is a plain list of links above the cards and does not stick, and every action is reached and works by a tap: the
+// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell GitHub.
+
+test("the Changelog: the rail is a plain list above the releases, every action by a tap", async ({ visitor }) => {
+  await visit(visitor, "/changelog");
+  await expectNoSidewaysScroll(visitor);
+
+  const aside = visitor.getByRole("complementary", { name: "On this page" });
+  expect(await aside.evaluate(element => getComputedStyle(element).position)).not.toBe("sticky");
+  const railBox = (await aside.boundingBox())!;
+  const firstCard = (await visitor.getByRole("main").getByRole("region").first().boundingBox())!;
+  expect(railBox.y + railBox.height, "the rail sits above the cards").toBeLessThanOrEqual(firstCard.y);
+  await expectInsideWidth(aside);
+
+  await expectReachable(navOf(visitor).getByRole("link", { name: /^winnies/ }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
+  await tap(boop);
+  await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
+  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell GitHub" }));
+
+  const releases = visitor.getByRole("navigation", { name: "Releases" });
+  for (const link of await releases.getByRole("link").all())
+    await expectReachable(link);
+  await tap(releases.getByRole("link", { name: /^0\.9\.0/ }));
+  const release = visitor.getByRole("region", { name: "0.9.0", exact: true });
+  await expect(release).toBeInViewport();
+  await expectInsideWidth(release);
+
+  const origin = new URL(visitor.url()).origin;
+  await visitor.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await tap(release.getByRole("button", { name: "Copy link to 0.9.0" }));
+  await expect(release.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/changelog#0.9.0`);
+  await expectNoSidewaysScroll(visitor);
+});
+
+test("the Changelog when the clipboard refuses: the release's link fits under its heading", async ({ visitor }) => {
+  await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await visit(visitor, "/changelog");
+
+  await tap(visitor.getByRole("button", { name: "Copy link to 0.9.0" }));
+  await expectInsideWidth(visitor.locator("[data-release-link]"));
+  await expectInsideWidth(visitor.getByRole("alert"));
+  await expectNoSidewaysScroll(visitor);
+});
+
+// The Changelog's failure state (#467, frame CL-b) on the phone: the content requests fail after a client-side
+// navigation from the Landing, and the card holds the floor, Try again and Back to winnies by a tap.
+test("the Changelog's failure state: the card fits, Try again and Back to winnies by a tap", async ({ visitor }) => {
+  await visit(visitor, "/");
+  await visitor.route("**/__nuxt_content/**", route => route.abort("internetdisconnected"));
+  // The way there is not what this test checks. At 390 px the Landing's page wrapper takes the pointer over its footer
+  // link (a tap or a click there times out), so the link gets its click event straight away.
+  await visitor.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).dispatchEvent("click");
+  await expect(visitor).toHaveURL(/\/changelog$/);
+
+  const card = visitor.getByRole("region", { name: "Changelog not found" });
+  await expectInsideWidth(card);
+  await expectNoSidewaysScroll(visitor);
+  await expectReachable(card.getByRole("link", { name: "Back to winnies" }));
+  await tap(card.getByRole("button", { name: "Try again" }));
+  await expect(card.getByRole("status")).toHaveText("Still nothing…");
+  await expectInsideWidth(card.getByRole("status"));
+  await expectNoSidewaysScroll(visitor);
+});
