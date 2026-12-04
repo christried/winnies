@@ -149,6 +149,27 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 });
 
+test("scrolling down to a release moves the rail's current mark to it", async ({ page }) => {
+  await visit(page, "/changelog");
+  const current = rail(page).locator("[aria-current]");
+  await expect(current).toHaveText(/^What’s next\?/);
+
+  // The wheel, as a reader scrolls: until 1.0.0's card is at the top of the window.
+  const release = page.getByRole("region", { name: "1.0.0", exact: true });
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, (await release.boundingBox())!.y);
+
+  await expect(rail(page).getByRole("link", { name: /^1\.0\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(current).toHaveCount(1);
+  // The scroll alone moved the mark: no anchor was pressed.
+  await expect(page).toHaveURL(/\/changelog$/);
+
+  // On down to the page's end: the last release is the current one.
+  await page.mouse.wheel(0, 100_000);
+  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+  await expect(current).toHaveCount(1);
+});
+
 test("an address with a release's anchor opens on that release", async ({ page }) => {
   await visit(page, "/changelog#0.9.0");
 
