@@ -15,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const modal = useTemplateRef("modal");
+const clock = useSurfaceClock();
 
 const prompt = playMyselfPrompt({
   copy: async (name): Promise<MadeCopy> => {
@@ -24,7 +25,8 @@ const prompt = playMyselfPrompt({
     });
     return { id: copy.id, name: copy.name, challengeCount: copy.challenges.length };
   },
-  failureMessage: thrown => apiErrorMessage(thrown),
+  now: () => clock.now.value,
+  challengeCount: () => props.winnie.challenges.length,
 });
 
 defineExpose({

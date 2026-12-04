@@ -1,7 +1,10 @@
 import type { Ref } from "vue";
+import type { QuotaRefusal } from "../../shared/types/quota";
 import type { MaterialIconName } from "./material-icons";
 import { computed, ref } from "vue";
+import { isNetworkFailure } from "./connection";
 import { plural } from "./plural";
+import { retryIn } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 
 /** The Copy as the prompt's ready state (04h) shows it, from what the server answered. */
@@ -13,27 +16,52 @@ export interface MadeCopy {
   challengeCount: number;
 }
 
+/** 04i (#491): a Quota refused the Copy, so nothing was copied. Worded once when the step opens; it does not count down. */
+export interface CopyRefusal {
+  /** "That’s 10 for today", or the Challenge Quota's "Not enough Challenges left today". */
+  title: string;
+  /** The server's sentence, shown bold: "You can create 10 Winnies per day." */
+  message: string;
+  /** "Try again in 3 h 12 min.", or "It has 3 Challenges, and you have 2 of today’s 200 left."; null without a time. */
+  detail: string | null;
+}
+
+/**
+ * Why no Copy was made when no Quota refused (#491): the Winnie was deleted (`gone`) or emptied of its Challenges
+ * (`emptied`) while the prompt was open, which no retry mends, or the request failed (`request`), which Try again sends
+ * again with the name kept.
+ */
+export interface CopyFailure {
+  reason: "gone" | "emptied" | "request";
+  message: string;
+}
+
 /**
  * Where the prompt stands: one value, so the hand-off's frames are one switch in the component. Its steps today:
  * - `form`: 04b, the name and what comes along; 04f is the form with an `error` on the name
  * - `copying`: 04g, every control locked, close included
  * - `ready`: 04h, the Copy is made
+ * - `refused`: 04i, a Quota refused; the form is replaced
+ * - `failed`: no Copy for another reason; a failed request keeps the form and its name, and its action is Try again
  *
  * The steps still to come extend this union and add their own branch: `signed-out` (04c) and `redirecting` (04d), and a
- * `back` flag on `form` for 04e's chip (#492); `refused` (04i) for either Quota, and `failed` for Gone, an emptied
- * Winnie and a failed request (#491).
+ * `back` flag on `form` for 04e's chip (#492).
  */
 export type PlayMyselfStep
   = | { step: "form" }
     | { step: "copying" }
-    | { step: "ready"; copy: MadeCopy };
+    | { step: "ready"; copy: MadeCopy }
+    | { step: "refused"; refusal: CopyRefusal }
+    | { step: "failed"; failure: CopyFailure };
 
 /** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
 export interface PlayMyselfDeps {
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
-  /** The sentence for a failure the prompt has no state of its own for yet. */
-  failureMessage: (thrown: unknown) => string;
+  /** The surface clock's reading, for the Winnie Quota's wait. */
+  now: () => number;
+  /** How many Challenges the Shared View shows, for the Challenge Quota's sentence. */
+  challengeCount: () => number;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -45,30 +73,102 @@ export interface PlayMyselfPrompt {
   error: Ref<string | undefined>;
   /** Goes up on every refused submit of the name, so the field shakes each time. */
   refusals: Ref<number>;
-  /** Any other failure, said under the form until #491 gives each its own state. */
-  formError: Ref<string | undefined>;
   /** The Copy is being made: nothing can be pressed and nothing closes the prompt. */
   locked: Readonly<Ref<boolean>>;
   /** Back to the form with the original's name, as when the button opens the prompt. */
   start: (originalName: string) => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
-  /** Checks the name and makes the Copy. Resolves true once it is made. */
+  /** Checks the name and makes the Copy, from the form or as Try again. Resolves true once it is made. */
   submit: () => Promise<boolean>;
 }
 
-/** What the server answers a refused name with, in `data`: the validation error's fields. */
+/** What the server answers a refused Copy with, in `data`: a validation error's fields, a Quota's refusal or a reason. */
 interface FailedFetch {
+  statusCode?: number;
   data?: {
-    data?: {
+    data?: Partial<Omit<QuotaRefusal, "reason">> & {
+      reason?: QuotaRefusal["reason"] | "no-challenges";
       fieldErrors?: Record<string, string[] | undefined>;
     };
   };
 }
 
+/** A failed request no Try again can mend: the Winnie is gone or empty. Each says that nothing was copied. */
+export const COPY_GONE_MESSAGE = "That Winnie no longer exists, so nothing was copied.";
+export const COPY_EMPTIED_MESSAGE = "That Winnie has no Challenges left to copy, so nothing was copied.";
+/** A request that got no answer for lack of network, or a server error: Try again may mend it. */
+export const COPY_OFFLINE_MESSAGE = "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.";
+export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing was copied. Please try again.";
+
 /**
- * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h): Create Winnie's name rule with "copy" for the
- * empty name, the locked copying step and the ready step. It knows no Nuxt, so a story drives it with fixtures.
+ * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
+ * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
+ * @param thrown what `$fetch` threw
+ * @param challengeCount how many Challenges the Copy would have taken
+ * @param now the surface clock's reading, for the wait
+ * @returns the `refused` or `failed` step
+ */
+function noCopyStep(thrown: unknown, challengeCount: number, now: number): PlayMyselfStep {
+  const failed = thrown as FailedFetch | null;
+  const refusal = failed?.data?.data;
+  if (refusal?.reason === "winnie-quota") {
+    return {
+      step: "refused",
+      refusal: {
+        title: `That’s ${refusal.limit} for today`,
+        message: refusal.message ?? "",
+        detail: refusal.retryAt
+          ? `Try again ${retryIn(refusal.retryAt, now)}.`
+          : null,
+      },
+    };
+  }
+  if (refusal?.reason === "challenge-quota") {
+    return {
+      step: "refused",
+      refusal: {
+        title: "Not enough Challenges left today",
+        message: refusal.message ?? "",
+        detail: `It has ${plural(challengeCount, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+      },
+    };
+  }
+  if (failed?.statusCode === 404) {
+    return {
+      step: "failed",
+      failure: { reason: "gone", message: COPY_GONE_MESSAGE },
+    };
+  }
+  if (refusal?.reason === "no-challenges") {
+    return {
+      step: "failed",
+      failure: { reason: "emptied", message: COPY_EMPTIED_MESSAGE },
+    };
+  }
+  return {
+    step: "failed",
+    failure: {
+      reason: "request",
+      message: isNetworkFailure(thrown)
+        ? COPY_OFFLINE_MESSAGE
+        : COPY_FAILED_MESSAGE,
+    },
+  };
+}
+
+/**
+ * Whether the prompt takes a submit: on the form, and after a failed request, as Try again.
+ * @param state where the prompt stands
+ * @returns true when Make my copy or Try again is offered
+ */
+export function canSubmit(state: PlayMyselfStep): boolean {
+  return state.step === "form" || (state.step === "failed" && state.failure.reason === "request");
+}
+
+/**
+ * The Play this myself! prompt (#489, frames 04b, 04f, 04g, 04h, 04i): Create Winnie's name rule with "copy" for the
+ * empty name, the locked copying step, the ready step, a Quota's refusal and the failures (#491). It knows no Nuxt, so a story drives it with fixtures.
  * @param deps the request and the wording of a failure
  * @returns the prompt's state and actions
  */
@@ -77,7 +177,6 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   const name = ref("");
   const error = ref<string>();
   const refusals = ref(0);
-  const formError = ref<string>();
   const locked = computed(() => state.value.step === "copying");
 
   function refuse(message: string) {
@@ -89,7 +188,6 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     state.value = { step: "form" };
     name.value = originalName;
     error.value = undefined;
-    formError.value = undefined;
   }
 
   function input(value: string) {
@@ -98,9 +196,8 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   }
 
   async function submit() {
-    if (state.value.step !== "form")
+    if (!canSubmit(state.value))
       return false;
-    formError.value = undefined;
     const problem = winnieNameProblem(name.value, "copy");
     if (problem) {
       refuse(problem);
@@ -113,12 +210,14 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       return true;
     }
     catch (thrown) {
-      state.value = { step: "form" };
-      const fieldError = (thrown as FailedFetch).data?.data?.fieldErrors?.name?.[0];
-      if (fieldError)
+      const fieldError = (thrown as FailedFetch | null)?.data?.data?.fieldErrors?.name?.[0];
+      if (fieldError) {
+        state.value = { step: "form" };
         refuse(fieldError);
-      else
-        formError.value = deps.failureMessage(thrown);
+      }
+      else {
+        state.value = noCopyStep(thrown, deps.challengeCount(), deps.now());
+      }
       return false;
     }
   }
@@ -128,7 +227,6 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     name,
     error,
     refusals,
-    formError,
     locked,
     start,
     input,
@@ -197,4 +295,25 @@ export function copyContents(source: CopySourceFacts): { keeps: CopyLine[]; fres
  */
 export function readyLine(challengeCount: number): string {
   return `It’s in your Workspace with ${plural(challengeCount, "Challenge")} in the same order. Every timer is at 0:00, so it’s your run now.`;
+}
+
+/**
+ * What the prompt's live region says of a step (#491, story 50): copying, ready, refused and failed are announced; the
+ * form says nothing, its name errors are alerts of their own.
+ * @param state where the prompt stands
+ * @returns the sentence, or "" for the form
+ */
+export function promptAnnouncement(state: PlayMyselfStep): string {
+  switch (state.step) {
+    case "copying":
+      return "Copying…";
+    case "ready":
+      return `It’s yours. Go win. ${readyLine(state.copy.challengeCount)}`;
+    case "refused":
+      return [`${state.refusal.title}.`, state.refusal.message, state.refusal.detail].filter(Boolean).join(" ");
+    case "failed":
+      return state.failure.message;
+    default:
+      return "";
+  }
 }

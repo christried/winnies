@@ -49,6 +49,52 @@ function hanging(): Promise<MadeCopy> {
   return new Promise(() => {});
 }
 
+/** The stories' clock: the Winnie Quota's wait is worded against it. */
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+
+/**
+ * What `$fetch` throws for an answer: its status and the body's `data`.
+ * @param statusCode the status
+ * @param data the body's `data`
+ * @returns the thrown value
+ */
+function answered(statusCode: number, data?: unknown) {
+  return Object.assign(new Error(`${statusCode}`), {
+    name: "FetchError",
+    statusCode,
+    data: { statusCode, data },
+  });
+}
+
+/**
+ * The server refuses the Copy, or the request fails, as `$fetch` throws it.
+ * @param thrown what `$fetch` throws
+ * @returns the request
+ */
+function failing(thrown: unknown) {
+  return async (): Promise<MadeCopy> => {
+    throw thrown;
+  };
+}
+
+/** The Winnie Quota's refusal: the oldest of today's ten Winnies turns 24 hours old in 3 h 12 min. */
+const WINNIE_QUOTA = answered(429, {
+  message: "You can create 10 Winnies per day.",
+  reason: "winnie-quota",
+  limit: 10,
+  left: 0,
+  retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
+});
+
+/** The Challenge Quota's refusal: two of today's 200 left, for eight. */
+const CHALLENGE_QUOTA = answered(429, {
+  message: "You can add 200 Challenges per day.",
+  reason: "challenge-quota",
+  limit: 200,
+  left: 2,
+  retryAt: new Date(NOW + 60 * 60_000).toISOString(),
+});
+
 /** What the story's prompt hands out. */
 interface PromptApi { open: () => void }
 
@@ -64,7 +110,9 @@ function frame(copy: (name: string) => Promise<MadeCopy>) {
       let modal: PromptApi | null = null;
       const prompt = playMyselfPrompt({
         copy,
-        failureMessage: () => "(a failure no story reaches)",
+        // The story clock's noon, against the refusals' `retryAt`
+        now: () => NOW,
+        challengeCount: () => SOURCE.challenges.length,
       });
       return () => sharedPage(() => [
         h(SharedHeader, {
@@ -178,6 +226,85 @@ export const Ready: Story = {
     expect(ready).toHaveTextContent("It’s in your Workspace with 8 Challenges in the same order.");
     await waitFor(() => expect(within(ready).getByRole("link", { name: "Open my Winnie" })).toHaveFocus());
     expect(dialog).toBe(ready);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Opens the prompt and presses Make my copy.
+ * @param canvasElement the story's canvas
+ */
+async function makeCopy(canvasElement: HTMLElement) {
+  const dialog = await open(canvasElement);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Make my copy" }));
+}
+
+export const WinnieQuota: Story = {
+  name: "04i Play this myself!, the Winnie Quota",
+  render: frame(failing(WINNIE_QUOTA)),
+  async play({ canvasElement }) {
+    await makeCopy(canvasElement);
+    const refused = await within(canvasElement).findByRole("dialog", { name: "That’s 10 for today" });
+    expect(refused).toHaveTextContent("You can create 10 Winnies per day.Try again in 3 h 12 min.");
+    expect(within(refused).getByRole("status")).toHaveTextContent("That’s 10 for today. You can create 10 Winnies per day. Try again in 3 h 12 min.");
+    expect(within(refused).getByRole("link", { name: "Go to my Workspace" })).toHaveAttribute("target", "_blank");
+    await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ChallengeQuota: Story = {
+  name: "04i Play this myself!, the Challenge Quota",
+  render: frame(failing(CHALLENGE_QUOTA)),
+  async play({ canvasElement }) {
+    await makeCopy(canvasElement);
+    const refused = await within(canvasElement).findByRole("dialog", { name: "Not enough Challenges left today" });
+    expect(refused).toHaveTextContent("You can add 200 Challenges per day.It has 8 Challenges, and you have 2 of today’s 200 left.");
+    await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Gone: Story = {
+  name: "Play this myself!, the Winnie is gone",
+  render: frame(failing(answered(404))),
+  async play({ canvasElement }) {
+    await makeCopy(canvasElement);
+    const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("That Winnie no longer exists, so nothing was copied."));
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Keep watching" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Emptied: Story = {
+  name: "Play this myself!, the Winnie has no Challenges left",
+  render: frame(failing(answered(409, { reason: "no-challenges" }))),
+  async play({ canvasElement }) {
+    await makeCopy(canvasElement);
+    const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("That Winnie has no Challenges left to copy, so nothing was copied."));
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Failed: Story = {
+  name: "Play this myself!, a failed request",
+  render: frame(failing(answered(500))),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await userEvent.clear(fieldOf(dialog));
+    await userEvent.type(fieldOf(dialog), "My rematch");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Make my copy" }));
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("Something went wrong on our side, so nothing was copied. Please try again."));
+    expect(fieldOf(dialog)).toHaveValue("My rematch");
+    expect(within(dialog).getByRole("button", { name: "Try again" })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   },

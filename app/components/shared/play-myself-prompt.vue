@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
-import { copyContents, readyLine } from "~/utils/play-myself-prompt";
+import { canSubmit, copyContents, promptAnnouncement, readyLine } from "~/utils/play-myself-prompt";
 
-// Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; SharedViewP6.dc.html's `play-myself-prompt`), built
+// Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; 04i and the failures, #491; SharedViewP6.dc.html's `play-myself-prompt`), built
 // from the kit's modal, field and buttons as Create Winnie's is. It only draws: the prompt comes in as one prop, a
 // `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
 // Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
@@ -18,29 +18,47 @@ const props = defineProps<{
 }>();
 
 // One prompt per modal for its whole life, so its refs are read once.
-const { state, name, error, refusals, formError, locked } = props.prompt;
+const { state, name, error, refusals, locked } = props.prompt;
 
 const modal = useTemplateRef("modal");
-const readyActions = useTemplateRef<HTMLElement>("readyActions");
+const ownActions = useTemplateRef<HTMLElement>("ownActions");
 
 const keepsId = useId();
 const freshId = useId();
 
 const contents = computed(() => copyContents(props.source));
 
-const title = computed(() => state.value.step === "ready"
-  ? "It’s yours. Go win."
-  : "Play this myself!");
+const title = computed(() => {
+  if (state.value.step === "ready")
+    return "It’s yours. Go win.";
+  if (state.value.step === "refused")
+    return state.value.refusal.title;
+  return "Play this myself!";
+});
 const subtitle = computed(() => state.value.step === "ready"
   ? `Copied from “${props.winnieName}”`
   : `Copy “${props.winnieName}”`);
+const icon = computed(() => {
+  if (state.value.step === "ready")
+    return "celebration";
+  if (state.value.step === "refused")
+    return "schedule";
+  return "stadia_controller";
+});
 
-// The form goes from under the focus when 04h replaces it: the focus moves to "Open my Winnie", its way forward.
+// The form is shown while a name can still be sent: on the form, while copying, and after a failed request (Try again).
+const formShown = computed(() => canSubmit(state.value) || state.value.step === "copying");
+// What the prompt's live region says (story 50). It is in the card from the open, so a change is announced: the page's
+// own region is outside the modal dialog, where a screen reader does not listen while it is open.
+const announcement = computed(() => promptAnnouncement(state.value));
+
+// The form goes from under the focus when a state with its own buttons replaces it: the focus moves to its way forward,
+// "Open my Winnie" in 04h and "Keep watching" in 04i and after a Gone or emptied Winnie.
 watch(() => state.value.step, async (step, before) => {
-  if (step !== "ready" || before === "ready")
+  if (step === before || formShown.value)
     return;
   await nextTick();
-  readyActions.value?.querySelector<HTMLElement>("[data-open-winnie]")?.focus();
+  ownActions.value?.querySelector<HTMLElement>("[data-open-winnie], [data-keep-watching]")?.focus();
 });
 
 defineExpose({
@@ -54,13 +72,21 @@ defineExpose({
     ref="modal"
     :title="title"
     :subtitle="subtitle"
-    :icon="state.step === 'ready' ? 'celebration' : 'stadia_controller'"
-    action-label="Make my copy"
+    :icon="icon"
+    :action-label="state.step === 'failed' ? 'Try again' : 'Make my copy'"
     busy-label="Copying…"
     :pending="locked"
     wide
     @action="prompt.submit()"
   >
+    <p
+      role="status"
+      aria-atomic="true"
+      class="sr-only"
+    >
+      {{ announcement }}
+    </p>
+
     <div
       v-if="state.step === 'ready'"
       data-play-ready
@@ -74,8 +100,30 @@ defineExpose({
       </p>
     </div>
 
+    <!-- 04i: the prototype's Butter box with the clock disc, the server's sentence bold and the wait or the Challenges
+         left under it. -->
+    <div
+      v-else-if="state.step === 'refused'"
+      data-play-refused
+      class="flex items-start gap-3.5 rounded-[30px] bg-complete-surface px-5.5 py-5 text-text shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_0_var(--color-complete-lip)]"
+    >
+      <span
+        aria-hidden="true"
+        class="flex size-11 flex-none items-center justify-center rounded-full bg-complete text-on-accent"
+      >
+        <UiIcon name="schedule" fill />
+      </span>
+      <span class="flex min-w-0 flex-col gap-1.5">
+        <span class="text-lg leading-[1.45] [font-weight:var(--font-weight-heavy)] [text-wrap:pretty]">{{ state.refusal.message }}</span>
+        <span
+          v-if="state.refusal.detail"
+          class="text-base leading-normal font-semibold [text-wrap:pretty]"
+        >{{ state.refusal.detail }}</span>
+      </span>
+    </div>
+
     <form
-      v-else
+      v-if="formShown"
       class="flex flex-col gap-4.5"
       novalidate
       @submit.prevent="prompt.submit()"
@@ -92,9 +140,6 @@ defineExpose({
           :readonly="locked"
           @update:model-value="prompt.input"
         />
-        <UiFieldMessage v-if="formError" variant="error">
-          {{ formError }}
-        </UiFieldMessage>
       </div>
 
       <!-- The prototype's two boxes: Won surface for what comes along, the sunken well for what starts fresh. One column
@@ -161,22 +206,53 @@ defineExpose({
       </p>
     </form>
 
-    <template v-if="state.step === 'ready'" #actions>
-      <div ref="readyActions" class="contents">
-        <UiButton variant="ghost" @click="modal?.close()">
-          Keep watching
-        </UiButton>
-        <!-- Present in 04h; #490 makes it open the Copy itself, with its toast. -->
-        <UiButton
-          data-open-winnie
-          variant="primary"
-          icon="arrow_forward"
-          href="/"
-          target="_blank"
-          rel="noopener"
-        >
-          Open my Winnie
-        </UiButton>
+    <!-- The error box of the kit's modals (Delete Winnie's): after a failed request under the form, whose action is then
+         Try again; for a Gone or emptied Winnie in its place. The live region says it, so it is no alert of its own. -->
+    <div
+      v-if="state.step === 'failed'"
+      data-play-failed
+      class="flex items-start gap-2.5 rounded-lg bg-danger-surface px-4 py-3.5 text-danger-text shadow-[0_0_0_2px_var(--color-danger)]"
+    >
+      <UiIcon name="error" fill />
+      <span class="min-w-0 text-[15px] leading-[1.45] [font-weight:var(--font-weight-strong)] [text-wrap:pretty]">
+        {{ state.failure.message }}
+      </span>
+    </div>
+
+    <template v-if="!formShown" #actions>
+      <div ref="ownActions" class="contents">
+        <template v-if="state.step === 'ready'">
+          <UiButton variant="ghost" @click="modal?.close()">
+            Keep watching
+          </UiButton>
+          <!-- Present in 04h; #490 makes it open the Copy itself, with its toast. -->
+          <UiButton
+            data-open-winnie
+            variant="primary"
+            icon="arrow_forward"
+            href="/"
+            target="_blank"
+            rel="noopener"
+          >
+            Open my Winnie
+          </UiButton>
+        </template>
+        <template v-else>
+          <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. -->
+          <UiButton
+            v-if="state.step === 'refused'"
+            variant="ghost"
+            icon="open_in_new"
+            href="/"
+            target="_blank"
+            rel="noopener"
+          >
+            Go to my Workspace
+          </UiButton>
+          <UiButton data-keep-watching @click="modal?.close()">
+            Keep watching
+          </UiButton>
+        </template>
       </div>
     </template>
   </UiModal>

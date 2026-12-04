@@ -1039,3 +1039,66 @@ test("Play this myself! on a phone: the button on the header's second line, and 
   await expect(ready).toHaveCount(0);
   await expectNoSidewaysScroll(phone);
 });
+
+test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit, and their buttons work by a tap", async ({ phone }) => {
+  // The server's answers are fulfilled in turn (#491): the Winnie Quota, a Gone Winnie, a failed request, then the Copy
+  const winnie = await seedMidwayWinnie(phone, NAME);
+  const answers = [
+    {
+      status: 429,
+      json: {
+        statusCode: 429,
+        message: "You can create 10 Winnies per day.",
+        data: {
+          message: "You can create 10 Winnies per day.",
+          reason: "winnie-quota",
+          limit: 10,
+          left: 0,
+          retryAt: new Date(Date.now() + 3 * 60 * 60_000).toISOString(),
+        },
+      },
+    },
+    {
+      status: 404,
+      json: { statusCode: 404, message: "That Winnie no longer exists." },
+    },
+    {
+      status: 500,
+      json: { statusCode: 500, message: "Server Error" },
+    },
+  ];
+  await phone.route("**/api/share/*/copy", async (route) => {
+    const answer = answers.shift();
+    if (answer)
+      await route.fulfill(answer);
+    else
+      await route.continue();
+  });
+  await visit(phone, `/shared/${winnie.shareSlug}`);
+  const play = sharedHeader(phone).getByRole("button", { name: "Play this myself!" });
+
+  await tap(play);
+  const prompt = phone.getByRole("dialog", { name: "Play this myself!" });
+  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  const refused = phone.getByRole("dialog", { name: "That’s 10 for today" });
+  await expectInsideWidth(refused.locator("[data-card]"));
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(refused.getByRole("link", { name: "Go to my Workspace" }));
+  await tap(refused.getByRole("button", { name: "Keep watching" }));
+  await expect(refused).toHaveCount(0);
+
+  await tap(play);
+  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await expect(prompt.getByRole("status")).toHaveText("That Winnie no longer exists, so nothing was copied.");
+  await expectInsideWidth(prompt.locator("[data-card]"));
+  await tap(prompt.getByRole("button", { name: "Keep watching" }));
+  await expect(prompt).toHaveCount(0);
+
+  await tap(play);
+  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await expect(prompt.getByRole("status")).toHaveText("Something went wrong on our side, so nothing was copied. Please try again.");
+  await expectInsideWidth(prompt.locator("[data-card]"));
+  await expectNoSidewaysScroll(phone);
+  await tap(prompt.getByRole("button", { name: "Try again" }));
+  await expectReachable(phone.getByRole("dialog", { name: "It’s yours. Go win." }).getByRole("link", { name: "Open my Winnie" }));
+});
