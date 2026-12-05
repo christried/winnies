@@ -597,3 +597,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518 (story 78): the hero video shows the Example run as it now looks, with a screenshot behind the Overlay. One fixed screenshot makes `pnpm clip` film the same clip every time.
 
 **What the handoff needs to take it in.** Frame 19c's `videoSpec` with the Overlay over a screenshot of a real game, besides what the #472 entry lists. Then this entry goes.
+
+## 2026-12-05 · #559 · The Example run's Autoplay and Replay demo sit centred
+
+**What changed.** The row of the Example run (`app/components/landing/landing-example-run.vue`, frame 19a's `#lp-demo`) centres its two controls: the Autoplay switch and Replay demo sit on the axis of the Stream Overlay and Shared View buttons under the Workspace card, not at the row's two ends. At a phone's width the row wraps, and each line stays centred: Autoplay on one line, Replay demo under it. Nothing else about the row changes. It amends the #462 entry's layout of the row, which frame 19a draws with Autoplay on the left and Replay demo on the right. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 44): the Landing's Autoplay and Replay demo sit on the same centre line as the disclosure buttons below them, so the run's controls read as one column.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the Autoplay row and Replay demo centred, and that row wrapping centred at 390 px. Then this entry goes.

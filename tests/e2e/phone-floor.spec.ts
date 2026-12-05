@@ -827,6 +827,26 @@ test.describe("the Landing", () => {
     await expectNoSidewaysScroll(visitor);
   });
 
+  // The row wraps at 390 px: Autoplay on one line, Replay demo under it, each centred on the section's axis.
+  test("the example run: Autoplay and Replay demo centred on their own lines when the row wraps", async ({ visitor }) => {
+    await visit(visitor, "/");
+    const example = visitor.locator("#example-run");
+    const autoplay = example.locator("label", {
+      has: visitor.getByRole("switch", { name: "Autoplay" }),
+    });
+    const replay = example.getByRole("button", { name: "Replay demo", exact: true });
+    const section = await example.boundingBox();
+    const autoplayBox = await autoplay.boundingBox();
+    const replayBox = await replay.boundingBox();
+    if (!section || !autoplayBox || !replayBox)
+      throw new Error("the example run has no box");
+
+    expect(replayBox.y).toBeGreaterThan(autoplayBox.y + autoplayBox.height);
+    const axis = section.x + section.width / 2;
+    expect(Math.abs(autoplayBox.x + autoplayBox.width / 2 - axis)).toBeLessThanOrEqual(1);
+    expect(Math.abs(replayBox.x + replayBox.width / 2 - axis)).toBeLessThanOrEqual(1);
+  });
+
   // The tap's answer is the redirecting state in the hero and in the nav, whose longer words still keep the page from
   // scrolling sideways. The trip to Discord itself is the landing spec's.
   test("Sign in with Discord by a tap shows the redirecting state", async ({ visitor }) => {
