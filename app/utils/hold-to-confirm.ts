@@ -2,8 +2,8 @@
 // without confirming, and the hint a press too short gets. `UiHoldButton` turns its pointer, key and focus events into
 // these calls and draws what the events say. Explicit imports only, so a node test runs it.
 import type { InjectionKey } from "vue";
-import type { ToastClock } from "./toast-timer";
-import { realToastClock } from "./toast-timer";
+import type { TimerClock } from "./timer-clock";
+import { realTimerClock } from "./timer-clock";
 
 /** How long the button is held before it confirms. */
 export const HOLD_MS = 1000;
@@ -53,17 +53,16 @@ export interface Hold {
 }
 
 /** What a story provides to give the hold buttons below it a clock it moves by hand; the default is the browser's. */
-export const holdClockKey: InjectionKey<ToastClock> = Symbol("hold-clock");
+export const holdClockKey: InjectionKey<TimerClock> = Symbol("hold-clock");
 
 /**
  * One button's hold.
  *
  * @param on what the hold reports
  * @param clock the time and the timers it uses; a test or a story passes one it moves by hand
- * @param ms the hold's duration
  * @returns the calls the button makes
  */
-export function createHold(on: HoldEvents, clock: ToastClock = realToastClock, ms: number = HOLD_MS): Hold {
+export function createHold(on: HoldEvents, clock: TimerClock = realTimerClock): Hold {
   let holder: HoldSource | null = null;
   let startedAt = 0;
   let confirm: unknown;
@@ -74,7 +73,7 @@ export function createHold(on: HoldEvents, clock: ToastClock = realToastClock, m
     clock.clearTimeout(confirm);
     confirm = undefined;
     holder = null;
-    return Math.min(1, Math.max(0, (clock.now() - startedAt) / ms));
+    return Math.min(1, Math.max(0, (clock.now() - startedAt) / HOLD_MS));
   }
 
   function hideHint() {
@@ -96,7 +95,7 @@ export function createHold(on: HoldEvents, clock: ToastClock = realToastClock, m
       confirm = clock.setTimeout(() => {
         end();
         on.confirmed();
-      }, ms);
+      }, HOLD_MS);
       on.started();
     },
     release(source) {

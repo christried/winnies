@@ -1,10 +1,10 @@
 // A clock a play function moves by hand, for what the app does after a wait (#453). It stands in for the real time and
 // timers of a countdown: nothing runs until `advance` says that time has passed, so a story checks an exact moment, not
 // a measured interval on a loaded runner.
-import type { ToastClock } from "../../app/utils/toast-timer";
+import type { TimerClock } from "../../app/utils/timer-clock";
 
-/** A `ToastClock` that only `advance` moves. */
-export interface FakeClock extends ToastClock {
+/** A `TimerClock` that only `advance` moves. */
+export interface FakeClock extends TimerClock {
   /**
    * Moves the time on and runs every timer that falls due on the way, in order, each at its own moment.
    *

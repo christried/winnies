@@ -3,7 +3,7 @@
 import type { StyleValue } from "vue";
 import type { MaterialIconName } from "~/utils/material-icons";
 import { createHold, HOLD_HINT, HOLD_MS, holdClockKey } from "~/utils/hold-to-confirm";
-import { realToastClock } from "~/utils/toast-timer";
+import { realTimerClock } from "~/utils/timer-clock";
 import { joinAnchorNames } from "~/utils/tooltip";
 
 // The kit's button in its hold form (#507): instead of a click it reports `confirm` once it has been held for one second
@@ -52,7 +52,7 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 const m = useWinniesMotion();
-const clock = inject(holdClockKey, realToastClock);
+const clock = inject(holdClockKey, realTimerClock);
 /** What the template's `UiButton` is reached by: its one root, the `<button>`. */
 interface ButtonRef {
   /** The `<button>` element. */

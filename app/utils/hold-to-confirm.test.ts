@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHold, HOLD_HINT_MS, HOLD_MS } from "./hold-to-confirm";
-import { realToastClock } from "./toast-timer";
+import { realTimerClock } from "./timer-clock";
 
 // The rule of a button that is held instead of clicked (#507). What a caller sees is which of the four events fire and
 // when: the fake timers stand in for the clock.
@@ -20,7 +20,7 @@ describe("hold to confirm", () => {
       hint: vi.fn(),
     };
     const rule = createHold(on, {
-      ...realToastClock,
+      ...realTimerClock,
       now: () => Date.now(),
     });
     return { on, rule };

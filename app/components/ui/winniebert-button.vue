@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WinniebertFace } from "~/utils/winniebert";
 import { defaultTokens } from "~/utils/motion/tokens";
-import { realToastClock } from "~/utils/toast-timer";
+import { realTimerClock } from "~/utils/timer-clock";
 import { cheerClockKey } from "~/utils/winniebert";
 
 // Boop Winniebert (#468, spec #456, S02): Winniebert's interactive form, a button on the Landing and the Changelog. The
@@ -28,7 +28,7 @@ const NAME = "Boop Winniebert";
 
 const m = useWinniesMotion();
 // The timer the Cheer face is held with: the browser's, unless a story provides one it moves by hand.
-const clock = inject(cheerClockKey, realToastClock);
+const clock = inject(cheerClockKey, realTimerClock);
 const winniebert = useTemplateRef<{
   /** The wrapper that hops. */
   el: HTMLElement | null;
