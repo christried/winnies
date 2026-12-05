@@ -365,6 +365,13 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494 (1.1.1, the review of 1.1.0): every state was said twice, by the Face, the timer, the colours and the toggles, and then by a pill. "created" is no longer needed on either summary.
 
 **What the handoff needs to take it in.** Frames 04, 05, 06a, 10, 17b and 17i, the `challenge-row` and `winnie-summary` components and the `state-pill` component without the pills, the Shared View's row without its state column, and both summaries without "created". Then this entry goes.
+## 2026-12-05 · #497 · The nav without version badge and Report an issue, in one row; the footer's Report an issue
+
+**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. It never wraps: its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). Under 640px (Tailwind's `sm`) the wordmark is drawn at 75 %, the gaps are 4px, the picker (`winnie-picker.vue`) shows only its caret, Create Winnie and Share are the kit's small (38px) icon buttons with their names as tooltips (Create Winnie in the Pinned colour), and Sign in with Discord reads "Sign in" (its name stays "Sign in with Discord"), as the Landing's nav does. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
+
+**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
+
+**What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.
 
 ## 2026-12-05 · #502 · The Target field sits left of the Counter switch and hugs its digits
 

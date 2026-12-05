@@ -19,8 +19,8 @@ withDefaults(defineProps<{
   icon?: MaterialIconName;
   /** The accessible name, set as `aria-label`. There is no `title`: the tooltip (#311) shows it. */
   label: string;
-  /** The colour: `default` for a control, `primary` for the one action of a surface, `ghost` for a quiet one such as a menu trigger, `won` for an action that just worked (a copied link). */
-  variant?: "default" | "primary" | "ghost" | "won";
+  /** The colour: `default` for a control, `primary` for the one action of a surface, `ghost` for a quiet one such as a menu trigger, `won` for an action that just worked (a copied link), `pinned` for the nav's Create Winnie on a phone. */
+  variant?: "default" | "primary" | "ghost" | "won" | "pinned";
   /** Diameter: `default` 52px, `sm` 38px. */
   size?: "default" | "sm";
   /** A toggle: sets `aria-pressed` and holds the press-down look. Absent means the button is not a toggle. */
@@ -47,6 +47,7 @@ const VARIANTS = {
   primary: "primary",
   ghost: "ghost",
   won: "won",
+  pinned: "pinned",
 } as const;
 const SIZES = { default: "md", sm: "sm" } as const;
 

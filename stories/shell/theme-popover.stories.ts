@@ -6,7 +6,7 @@ import AppNav from "../../app/components/app-nav.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { layerEl, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The theme popover (#397; #171, #186 item 7, #326 decision 2): the nav's theme button, named after the theme in force,
 // opens R2's three-way theme switch with the Reduce motion switch below it. A pick plays the wipe and the page swaps at its
@@ -64,7 +64,6 @@ function workspaceTop(title: string, args: unknown, start: Start = {}) {
     h(AppNav, {
       ref: (el: unknown) => (nav = el as typeof nav),
       form: start.form ?? "owner",
-      version: VERSION,
       themePreference: theme.value,
       systemTheme: "dark",
       reduceMotion: reduceMotion.value,

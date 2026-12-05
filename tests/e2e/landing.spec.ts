@@ -63,14 +63,14 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
     "Imprint",
     "Privacy Policy",
     "Changelog",
-    "GitHub",
+    "Report an issue",
   ])
     await expect(footer.getByRole("link", { name })).toBeVisible();
   await expect(footer.getByText(/^winnies v\d+\.\d+\.\d+/)).toBeVisible();
 
   await expect(page.getByRole("button", { name: /^Account/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
+  await expect(banner.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
   await expect(page).toHaveTitle("Winnies");
   await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", /\/favicon\.svg$/);
 });
