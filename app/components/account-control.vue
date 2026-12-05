@@ -29,7 +29,9 @@ const initial = computed(() => props.user
     :disabled="signingIn"
     @click="$emit('signIn')"
   >
-    Sign in with Discord
+    <!-- On a phone it reads "Sign in", as the Landing's nav does (#464), so the nav keeps one row (#497). -->
+    <span class="max-sm:sr-only">Sign in with Discord</span>
+    <span aria-hidden="true" class="sm:hidden">Sign in</span>
   </UiButton>
 
   <UiMenu

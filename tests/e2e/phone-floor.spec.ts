@@ -145,6 +145,31 @@ async function expectNoSidewaysScrollWhileMoving(page: Page, act: () => Promise<
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 /**
+ * Checks the nav in one row (#497): every control reached, side by side from left to right without overlapping, each
+ * whole inside the nav's one row, and the last one at the far right.
+ * @param nav the nav
+ * @param controls its controls from left to right
+ */
+async function expectOneRow(nav: Locator, controls: Locator[]) {
+  await expectInsideWidth(nav);
+  const box = (await nav.boundingBox())!;
+  let right = box.x;
+  let last = box;
+  for (const control of controls) {
+    await expectReachable(control);
+    const b = (await control.boundingBox())!;
+    expect(b.x, "beside the control before it").toBeGreaterThanOrEqual(right);
+    expect(b.y, "inside the nav's row").toBeGreaterThanOrEqual(box.y);
+    expect(b.y + b.height, "inside the nav's row").toBeLessThanOrEqual(box.y + box.height);
+    right = b.x + b.width;
+    last = b;
+  }
+  expect(right, "inside the nav").toBeLessThanOrEqual(box.x + box.width);
+  expect(box.x + box.width - (last.x + last.width), "the last control at the far right").toBeLessThanOrEqual(16);
+  expect(box.height, "one row").toBeLessThan(2 * last.height);
+}
+
+/**
  * Checks that every control of a Challenge row is reached without hover, its grip included, and that its menu opens
  * inside the phone's width with every item reached. The menu is closed again afterwards.
  * @param page the Owner's phone
@@ -404,8 +429,9 @@ test("Delete Challenge: the modal fits and its actions are reached", async ({ ph
 
 test("the nav of an Owner with Winnies: every control and every menu, without hover", async ({ phone }) => {
   await seedWinnie(phone.request, { name: OTHER });
+  // The longest name a Winnie can have: the picker draws no name on a phone, so the row holds.
   await seedWinnie(phone.request, {
-    name: NAME,
+    name: LONG_NAME,
     challenges: [
       { game: "Speedrun", spec: "Any%" },
     ],
@@ -414,8 +440,17 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   const nav = navOf(phone);
   await expectNoSidewaysScroll(phone);
 
-  await expectReachable(nav.getByRole("link", { name: "winnies, go to your Workspace" }));
-  await expectReachable(nav.getByRole("link", { name: "Report an issue" }));
+  // One row (#497): the wordmark, the picker, Create Winnie, Share, the theme control and the avatar, side by side,
+  // nothing cut off, the avatar at the far right; no Report an issue.
+  await expectOneRow(nav, [
+    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("button", { name: /^Switch Winnie, / }),
+    nav.getByRole("button", { name: "Create Winnie" }),
+    nav.getByRole("button", { name: "Share", exact: true }),
+    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Account, Test Owner" }),
+  ]);
+  await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
 
   // The Winnie picker: both Winnies and its Create Winnie.
   const picker = nav.getByRole("button", { name: /^Switch Winnie, / });
@@ -424,15 +459,15 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   await expectInsideWidth(pickerMenu);
   await expectNoSidewaysScroll(phone);
   await expectReachable(pickerMenu.getByRole("menuitem", {
-    name: new RegExp(NAME),
+    name: new RegExp(LONG_NAME),
   }));
   await expectReachable(pickerMenu.getByRole("menuitem", { name: "Create Winnie" }));
-  const shown = (await picker.getAttribute("aria-label")) === `Switch Winnie, ${NAME}`
-    ? NAME
+  const shown = (await picker.getAttribute("aria-label")) === `Switch Winnie, ${LONG_NAME}`
+    ? LONG_NAME
     : OTHER;
-  const other = shown === NAME
+  const other = shown === LONG_NAME
     ? OTHER
-    : NAME;
+    : LONG_NAME;
   await tap(pickerMenu.getByRole("menuitem", {
     name: new RegExp(other),
   }));
@@ -518,9 +553,12 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
   await expectNoSidewaysScroll(phone);
 
   const nav = navOf(phone);
-  await expectReachable(nav.getByRole("link", { name: "Report an issue" }));
-  await expectReachable(nav.getByRole("button", { name: /^Theme: / }));
-  await expectReachable(nav.getByRole("button", { name: "Account, Test Owner" }));
+  await expectOneRow(nav, [
+    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Account, Test Owner" }),
+  ]);
+  await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
 
   const field = welcome.getByRole("textbox", { name: "Winnie name" });
   await tap(field);
@@ -550,8 +588,13 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await visitor.goto("/no-such-page/kitty-vs-the-world-soulsborne-edition");
   await expect(visitor.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
   await expectNoSidewaysScroll(visitor);
-  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in with Discord.
+  const nav = navOf(visitor);
+  await expectOneRow(nav, [
+    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Sign in with Discord" }),
+  ]);
   await expectReachable(visitor.getByRole("link", { name: "winnies home" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
 
@@ -672,7 +715,7 @@ test.describe("the Landing", () => {
       "Imprint",
       "Privacy Policy",
       "Changelog",
-      "GitHub",
+      "Report an issue",
     ])
       await expectReachable(footer.getByRole("link", { name }));
     await expectNoSidewaysScroll(visitor);

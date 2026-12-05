@@ -357,3 +357,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #486 and the ticket ask for the row "Play this myself! copy ready" of `04-motion-and-sound.md`'s Planned features: "Prompt card jelly + C01 fountain from the button (Shared View 28 particles)", cue `won.yay`. The two parts of the handoff disagree, and the motion notes are where a recipe's name and timing come from (`CODING_STANDARDS.md`).
 
 **What the handoff needs to take it in.** One version of 04h's celebration in both the motion notes and the prototype, with the card's amplitude and a moment ID. Then this entry goes.
+
+## 2026-12-05 · #497 · The nav without version badge and Report an issue, in one row; the footer's Report an issue
+
+**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. It never wraps: its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). Under 640px (Tailwind's `sm`) the wordmark is drawn at 75 %, the gaps are 4px, the picker (`winnie-picker.vue`) shows only its caret, Create Winnie and Share are the kit's small (38px) icon buttons with their names as tooltips (Create Winnie in the Pinned colour), and Sign in with Discord reads "Sign in" (its name stays "Sign in with Discord"), as the Landing's nav does. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
+
+**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
+
+**What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.

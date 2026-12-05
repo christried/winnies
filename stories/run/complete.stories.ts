@@ -57,7 +57,6 @@ function frame(args: unknown) {
       h("header", [
         h(AppNav, {
           form: "owner",
-          version: VERSION,
           themePreference: "system",
           user: OWNER,
           winnies: SAMPLE_WINNIES,
