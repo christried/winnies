@@ -598,13 +598,6 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 19c's `videoSpec` with the Overlay over a screenshot of a real game, besides what the #472 entry lists. Then this entry goes.
 
-## 2026-12-05 · #560 · The Changelog's hero has no "Release notes" chip
-
-**What changed.** The Changelog's hero (`app/components/changelog/changelog-hero.vue`) starts at its h1 "Changelog": frame CL-a's "Release notes" chip with its `campaign` icon above the heading is gone, with nothing in its place. This is a component change, not a token block.
-
-**Why.** Spec #483 (story 47): the heading already says what the page is, and the chip said it twice.
-
-**What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` without the chip, and `05-assets.md` without the Changelog page among the users of `campaign`. Then this entry goes.
 ## 2026-12-05 · #559 · The Example run's Autoplay and Replay demo sit centred
 
 **What changed.** The row of the Example run (`app/components/landing/landing-example-run.vue`, frame 19a's `#lp-demo`) centres its two controls: the Autoplay switch and Replay demo sit on the axis of the Stream Overlay and Shared View buttons under the Workspace card, not at the row's two ends. At a phone's width the row wraps, and each line stays centred: Autoplay on one line, Replay demo under it. Nothing else about the row changes. It amends the #462 entry's layout of the row, which frame 19a draws with Autoplay on the left and Replay demo on the right. This is a component change, not a token block.
@@ -612,3 +605,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #483 (story 44): the Landing's Autoplay and Replay demo sit on the same centre line as the disclosure buttons below them, so the run's controls read as one column.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the Autoplay row and Replay demo centred, and that row wrapping centred at 390 px. Then this entry goes.
+
+## 2026-12-05 · #560 · The Changelog's hero has no "Release notes" chip
+
+**What changed.** The Changelog's hero (`app/components/changelog/changelog-hero.vue`) starts at its h1 "Changelog": frame CL-a's "Release notes" chip with its `campaign` icon above the heading is gone, with nothing in its place. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 47): the heading already says what the page is, and the chip said it twice.
+
+**What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` without the chip, and `05-assets.md` without the Changelog page among the users of `campaign`. Then this entry goes.
