@@ -3,7 +3,8 @@ import { expect, test, visit } from "./fixtures";
 import { servedHtml } from "./support/served-html";
 
 // The Landing's example run (#462, spec #456): a script that plays itself on the page's clock, shown by three parts
-// that read one state. The script's first step comes 3 s after the page is up (Elden Ring is Won), the next one 6 s
+// that read one state. The Workspace card shows from the start; the Overlay and the Shared View open one at a time under
+// it (#530). The script's first step comes 3 s after the page is up (Elden Ring is Won), the next one 6 s
 // later (Celeste starts); the waits below are those. Nothing is seeded: the example has no Winnie behind it.
 
 const example = (page: Page) => page.locator("#example-run");
@@ -11,23 +12,60 @@ const part = (page: Page, name: "workspace" | "overlay" | "shared") => example(p
 const progress = (el: Locator) => el.locator("[data-progress-line]");
 const totalTimer = (page: Page) => part(page, "workspace").locator("[data-hero] [data-digits]");
 const rowState = (el: Locator, id: string) => el.locator(`[data-row="${id}"] > [data-state]`);
+const disclosure = (page: Page, name: "Stream Overlay" | "Shared View") => example(page).getByRole("button", { name, exact: true });
 
-/** Waits for the script's first step in all three parts: Elden Ring is Won, 4 of 8. */
+/** Waits for the script's first step in the Workspace card: Elden Ring is Won, 4 of 8. */
 async function firstWon(page: Page) {
   await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%", { timeout: 10_000 });
-  await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won · 50%");
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
 }
 
-test("the example run is in the first HTML, with the sample Winnie in all three parts", async ({ page }) => {
+test("the example run is in the first HTML, with the sample Winnie in the Workspace card and nothing opened", async ({ page }) => {
   const html = await servedHtml(page, "/");
 
   expect(html).toContain("Example run");
   // The example's own section, up to the final call after it.
   const section = html.slice(html.indexOf("id=\"example-run\""), html.indexOf("id=\"landing-final-heading\""));
-  expect(section.match(/3 \/ 8 won/g)).toHaveLength(3);
-  expect(html).toContain("data-dialect=\"workspace\"");
-  expect(html).toContain("data-dialect=\"broadcast\"");
+  expect(section.match(/3 \/ 8 won/g)).toHaveLength(1);
+  expect(section).toContain("data-dialect=\"workspace\"");
+  expect(section).not.toContain("data-dialect=\"broadcast\"");
+  expect(section).toContain("Stream Overlay");
+  expect(section).toContain("Shared View");
+});
+
+test("nothing shows under the two buttons until one is pressed; each shows its part, and the open one closes it", async ({ page }) => {
+  await visit(page, "/");
+  const overlay = disclosure(page, "Stream Overlay");
+  const shared = disclosure(page, "Shared View");
+  const obs = example(page).getByText("Add it to OBS as a Browser Source at 1920 × 1080. The background is already transparent.", { exact: true });
+
+  await expect(overlay).toHaveAttribute("aria-pressed", "false");
+  await expect(shared).toHaveAttribute("aria-pressed", "false");
+  await expect(part(page, "overlay")).toHaveCount(0);
+  await expect(part(page, "shared")).toHaveCount(0);
+  await expect(obs).toHaveCount(0);
+
+  await overlay.click();
+  await expect(overlay).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay).toBeFocused();
+  await expect(part(page, "overlay")).toBeVisible();
+  await expect(part(page, "overlay").locator("[data-won-pill]")).toContainText("/ 8 won");
+  await expect(obs).toBeVisible();
+  await expect(part(page, "shared")).toHaveCount(0);
+
+  await shared.press("Enter");
+  await expect(shared).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay).toHaveAttribute("aria-pressed", "false");
+  await expect(shared).toBeFocused();
+  await expect(part(page, "shared")).toBeVisible();
+  await expect(progress(part(page, "shared"))).toContainText("/ 8 won");
+  await expect(part(page, "overlay")).toHaveCount(0);
+  await expect(obs).toHaveCount(0);
+
+  await shared.click();
+  await expect(shared).toHaveAttribute("aria-pressed", "false");
+  await expect(shared).toBeFocused();
+  await expect(part(page, "overlay")).toHaveCount(0);
+  await expect(part(page, "shared")).toHaveCount(0);
 });
 
 test("the run advances by itself: timers tick, a Challenge becomes Won, the Overlay part stamps it", async ({ page }) => {
@@ -45,10 +83,15 @@ test("the run advances by itself: timers tick, a Challenge becomes Won, the Over
   const before = await totalTimer(page).textContent();
   await expect(totalTimer(page)).not.toHaveText(before!, { timeout: 5_000 });
 
+  // The Overlay, open, stamps the Won; the Shared View, opened after it, shows it.
+  await disclosure(page, "Stream Overlay").click();
   await firstWon(page);
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
   await expect(rowState(part(page, "workspace"), "elden-ring")).toHaveAttribute("data-state", "won");
-  await expect(rowState(part(page, "shared"), "elden-ring")).toHaveAttribute("data-state", "won");
   await expect(part(page, "overlay").locator("[data-won-pill]")).toHaveText("4 / 8 won");
+  await disclosure(page, "Shared View").click();
+  await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won · 50%");
+  await expect(rowState(part(page, "shared"), "elden-ring")).toHaveAttribute("data-state", "won");
   expect(complaints).toEqual([]);
 });
 
@@ -76,14 +119,17 @@ test("Autoplay off stops the run, and on continues it", async ({ page }) => {
   await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
   await page.clock.runFor(3_000);
   await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "running");
-  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "running");
 });
 
 test("with reduced motion the data still changes and nothing moves", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await visit(page, "/");
 
+  // The box opens without motion.
+  await disclosure(page, "Stream Overlay").click();
+  await expect(part(page, "overlay")).toBeVisible();
   await firstWon(page);
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
 
   const moving = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running").length);
   expect(moving).toBe(0);
@@ -93,11 +139,15 @@ test("with reduced motion the data still changes and nothing moves", async ({ pa
 test("the address is a Share Link with a made-up id, and nothing copies it or leads anywhere", async ({ page }) => {
   await visit(page, "/");
 
+  await disclosure(page, "Shared View").click();
   await expect(example(page).getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
   await expect(example(page).getByRole("button", { name: /copy/i })).toHaveCount(0);
   await expect(example(page).getByRole("link")).toHaveCount(0);
-  // The Overlay and the Shared View parts do not speak, and nothing in the example announces on its own.
-  for (const name of ["overlay", "shared"] as const) {
+  // The Overlay and the Shared View parts do not speak when open, and nothing in the example announces on its own.
+  for (const name of ["shared", "overlay"] as const) {
+    if (name === "overlay")
+      await disclosure(page, "Stream Overlay").click();
+    await expect(part(page, name)).toBeVisible();
     for (const role of [
       "button",
       "switch",
@@ -126,14 +176,18 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(card.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
   await expect(card.getByRole("button", { name: /^Drag to reorder/ })).toHaveCount(0);
 
-  // Celeste is Won by keyboard, before the script's first step.
+  // Celeste is Won by keyboard, before the script's first step, with the Overlay open: it stamps the Won. No sentence
+  // beside the switch says what happened (#530).
+  await disclosure(page, "Stream Overlay").click();
   await card.getByRole("switch", { name: "Mark Won, Celeste" }).press("Space");
   await expect(autoplay).not.toBeChecked();
-  await expect(example(page).getByText("You’re driving now. Autoplay is off until you flip it back on.")).toBeVisible();
+  await expect(example(page).getByText(/driving now|Kitty is playing/)).toHaveCount(0);
   await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "won");
-  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "won");
   await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Celeste");
   await expect(progress(card)).toHaveText("4 / 8 won · 50%");
+  // The Shared View, opened after the visitor took over, shows the run where it stands.
+  await disclosure(page, "Shared View").click();
+  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "won");
 
   // The script stays where it was: Elden Ring, due 3 s in, is not Won.
   await page.clock.runFor(5_000);
@@ -144,7 +198,6 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(progress(part(page, "shared"))).toHaveText("3 / 8 won · 38%");
   await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "open");
   await expect(autoplay).toBeChecked();
-  await expect(example(page).getByText("Kitty is playing. Click any toggle to take over.")).toBeVisible();
 
   // And the sample plays again: its first step, Elden Ring Won, comes once the clock moves on.
   await page.clock.runFor(3_000);
