@@ -4,13 +4,13 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
-import { layerEl, withMotion } from "../support/motion-play";
+import { revealMark, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The theme popover (#397; #171, #186 item 7, #326 decision 2): the nav's theme button, named after the theme in force,
-// opens R2's three-way theme switch with the Reduce motion switch below it. A pick plays the wipe and the page swaps at its
-// end (the nav reports the theme then); the popover stays open. It closes on a press outside, on Esc with the focus back
+// opens R2's three-way theme switch with the Reduce motion switch below it. A pick plays the reveal and the page swaps
+// inside it (the nav reports the theme then); the popover stays open. It closes on a press outside, on Esc with the focus back
 // on the button, when the focus leaves it, and on a page change, which the container (`app-header.vue`) signals through
 // the nav's exposed `closePopovers()`. The page is the nav as the top of the Workspace, its state held here as the
 // container holds `usePreference()` in the app; the page's own theme stays the variant's, so the pictures do not move.
@@ -127,7 +127,7 @@ export const Open: Story = {
     expect(motion).toBeEnabled();
     expect(within(group).queryByText("Your device asks for reduced motion.")).toBeNull();
 
-    // A pick (here without the wipe) is reported, renames the button and leaves the popover open.
+    // A pick (here without the reveal) is reported, renames the button and leaves the popover open.
     await withMotion("reduce", async () => {
       await userEvent.click(within(group).getByRole("radio", { name: "Dark" }));
       expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark");
@@ -153,19 +153,20 @@ export const Open: Story = {
   },
 };
 
-export const Wipe: Story = {
-  render: args => workspaceTop("Theme popover, a pick with the wipe", args, { theme: "light" }),
+export const Reveal: Story = {
+  render: args => workspaceTop("Theme popover, a pick with the reveal", args, { theme: "light" }),
   async play({ args, canvasElement }) {
     await withMotion("full", async () => {
       const group = await openTheme(canvasElement);
       await userEvent.click(within(group).getByRole("radio", { name: "Dark" }));
-      // The wipe plays, and the theme is reported only when it has covered the page.
-      expect(layerEl().children.length).toBeGreaterThan(0);
+      // The reveal plays, and the theme is reported a frame later, inside it; the radio and the button show it at once.
+      expect(revealMark()).toBe("spread");
       expect(spied(args).onTheme).not.toHaveBeenCalled();
       expect(within(group).getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
       expect(triggerOf(canvasElement)).toHaveAccessibleName("Theme: Dark");
       await waitFor(() => expect(spied(args).onTheme).toHaveBeenCalledWith("dark"), { timeout: 3000 });
-      await waitFor(() => expect(layerEl().children).toHaveLength(0), { timeout: 3000 });
+      await waitFor(() => expect(revealMark()).toBeUndefined(), { timeout: 3000 });
+      expect(spied(args).onTheme).toHaveBeenCalledTimes(1);
       // The popover is still open.
       expect(popoverOf(canvasElement)).not.toBeNull();
     });

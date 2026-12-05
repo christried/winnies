@@ -5,13 +5,13 @@ import { h, ref } from "vue";
 import UiThemeSwitch from "../../app/components/ui/theme-switch.vue";
 import { expectQuietAfter, repaint } from "../support/component-checks";
 import { chip } from "../support/html";
-import { animations, frames, layerEl, particleCount, withMotion } from "../support/motion-play";
+import { animations, frames, particleCount, revealCentre, revealMark, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { page, panel } from "../support/ui-kit";
 
 // The app's own UiThemeSwitch (#324): the handoff's three-way radiogroup, Light, Dark and Match system
 // (03-components.md, `theme-switch`). No screen uses it yet; R3 places it in the account popover. The component never
-// sets the theme: a choice plays the wipe (R28) and the caller swaps at its end, as `Choosing`'s stage does here.
+// sets the theme: a choice plays the reveal (#506) and the caller swaps inside it, as `Choosing`'s stage does here.
 
 // Match system always resolves to this, so the pictures and the emitted values do not depend on the toolbar.
 const SYSTEM = "dark";
@@ -127,7 +127,7 @@ export const Keyboard: Story = {
       expect(el).toHaveAttribute("tabindex", String(expected[i])));
     const calls = (spy: Spy) => spy.mock.calls.map(call => call[0]);
 
-    // The wipe is not what this checks: reduced motion makes every choice swap at once.
+    // The reveal is not what this checks: reduced motion makes every choice swap at once.
     await withMotion("reduce", async () => {
       update.mockClear();
       swap.mockClear();
@@ -286,43 +286,27 @@ export const Choosing: Story = {
       swap.mockClear();
     };
 
-    // The page colour of a theme, read the way the component reads it: from a probe that sets `data-theme` on itself.
-    function pageColor(theme: "light" | "dark") {
-      const probe = document.createElement("span");
-      probe.dataset.theme = theme;
-      probe.style.cssText = "position:absolute;visibility:hidden;background-color:var(--color-page)";
-      canvasElement.appendChild(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    }
-
     const centre = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     };
 
-    /** The one circle of a running wipe: its colour and its centre, from the style the engine wrote. */
-    function circle() {
-      const el = layerEl().children[0] as HTMLElement;
-      return {
-        background: el.style.background,
-        x: Number.parseFloat(el.style.left) + Number.parseFloat(el.style.width) / 2,
-        y: Number.parseFloat(el.style.top) + Number.parseFloat(el.style.height) / 2,
-      };
-    }
-
-    function expectWipe(theme: "light" | "dark", from: HTMLElement) {
-      expect(particleCount()).toBe(1);
-      const c = circle();
-      expect(c.background).toBe(pageColor(theme));
+    /** A reveal is running, its circle growing from the centre of the radio, and nothing is drawn over the page. */
+    async function expectReveal(from: HTMLElement) {
       const at = centre(from);
-      expect(Math.abs(c.x - at.x)).toBeLessThan(1);
-      expect(Math.abs(c.y - at.y)).toBeLessThan(1);
+      await waitFor(() => {
+        const c = revealCentre();
+        expect(c).not.toBeNull();
+        expect(Math.abs(c!.x - at.x)).toBeLessThan(1);
+        expect(Math.abs(c!.y - at.y)).toBeLessThan(1);
+      });
+      expect(revealMark()).toBe("spread");
+      expect(particleCount()).toBe(0);
     }
+    const revealOver = () => waitFor(() => expect(revealMark()).toBeUndefined(), { timeout: 4000 });
 
     // Reduced first: a finished full-motion animation stays in the document and would fail the quiet check.
-    await step("reduced: the choice and the swap are at once, no animation, an empty layer", async () => {
+    await step("reduced: the choice and the swap are at once, no animation, no reveal", async () => {
       clear();
       await expectQuietAfter(async () => {
         await userEvent.click(dark!);
@@ -331,29 +315,31 @@ export const Choosing: Story = {
         expect(stageTheme()).toBe("dark");
       });
       expect(animations()).toHaveLength(0);
-      expect(particleCount()).toBe(0);
+      expect(revealMark()).toBeUndefined();
       reset?.();
       await frames();
     });
 
-    await step("full motion: Dark wipes from its radio in the dark page colour, then the stage swaps", () =>
+    await step("full motion: Dark is revealed from its radio, and the stage swaps inside the reveal", () =>
       withMotion("full", async () => {
         clear();
         const before = html();
         await userEvent.click(dark!);
         expect(update).toHaveBeenCalledTimes(1);
         expect(update).toHaveBeenLastCalledWith("dark");
+        // The browser takes its picture of the old page first: the swap comes a frame later.
         expect(swap).not.toHaveBeenCalled();
-        await waitFor(() => expect(particleCount()).toBe(1));
-        expectWipe("dark", dark!);
-
+        expect(revealMark()).toBe("spread");
         await waitFor(() => expect(swap).toHaveBeenCalledWith("dark"), { timeout: 4000 });
         expect(stageTheme()).toBe("dark");
-        await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
+        await expectReveal(dark!);
+
+        await revealOver();
+        expect(swap).toHaveBeenCalledTimes(1);
         expect(html()).toBe(before);
       }));
 
-    await step("full motion: ArrowLeft from Dark chooses Light and wipes from it in the light page colour", () =>
+    await step("full motion: ArrowLeft from Dark chooses Light and reveals it from the Light radio", () =>
       withMotion("full", async () => {
         clear();
         const before = html();
@@ -361,29 +347,43 @@ export const Choosing: Story = {
         await userEvent.keyboard("{ArrowLeft}");
         expect(update).toHaveBeenCalledTimes(1);
         expect(update).toHaveBeenLastCalledWith("light");
-        await waitFor(() => expect(particleCount()).toBe(1));
-        expectWipe("light", light!);
-
         await waitFor(() => expect(swap).toHaveBeenCalledWith("light"), { timeout: 4000 });
         expect(stageTheme()).toBe("light");
-        await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
+        await expectReveal(light!);
+
+        await revealOver();
         expect(html()).toBe(before);
       }));
 
-    await step("full motion: Match system resolves to the dark systemTheme and wipes dark", () =>
+    await step("full motion: Match system resolves to the dark systemTheme and reveals dark", () =>
       withMotion("full", async () => {
         clear();
         await userEvent.click(system!);
         expect(update).toHaveBeenLastCalledWith("system");
-        await waitFor(() => expect(particleCount()).toBe(1));
-        expectWipe("dark", system!);
-
         await waitFor(() => expect(swap).toHaveBeenCalledWith("dark"), { timeout: 4000 });
         expect(stageTheme()).toBe("dark");
-        await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
+        await expectReveal(system!);
+        await revealOver();
       }));
 
-    await step("full motion: the same resolved theme swaps at once and draws no wipe", () =>
+    await step("full motion: a second choice during a reveal wins, and each choice swaps once", () =>
+      withMotion("full", async () => {
+        reset?.();
+        await frames();
+        clear();
+        await userEvent.click(dark!);
+        await waitFor(() => expect(swap).toHaveBeenCalledWith("dark"), { timeout: 4000 });
+        await userEvent.click(light!);
+        await waitFor(() => expect(swap).toHaveBeenCalledTimes(2), { timeout: 4000 });
+        expect(swap.mock.calls.map(call => call[0])).toEqual(["dark", "light"]);
+        expect(stageTheme()).toBe("light");
+        await expectReveal(light!);
+        await revealOver();
+        expect(swap).toHaveBeenCalledTimes(2);
+        expect(stageTheme()).toBe("light");
+      }));
+
+    await step("full motion: the same resolved theme swaps at once and plays no reveal", () =>
       withMotion("full", async () => {
         // Match system on a dark page, set through the story's own state, not by a click.
         setModel?.("system");
@@ -395,8 +395,9 @@ export const Choosing: Story = {
         expect(swap).toHaveBeenCalledTimes(1);
         expect(swap).toHaveBeenLastCalledWith("dark");
         for (let i = 0; i < 3; i++) {
+          expect(revealMark()).toBeUndefined();
+          expect(animations()).toHaveLength(0);
           await frames();
-          expect(particleCount()).toBe(0);
         }
       }));
 
@@ -408,23 +409,23 @@ export const Choosing: Story = {
         expect(update).not.toHaveBeenCalled();
         expect(swap).not.toHaveBeenCalled();
         expect(animations()).toHaveLength(0);
-        expect(particleCount()).toBe(0);
+        expect(revealMark()).toBeUndefined();
       }));
 
-    await step("the swap still lands when the switch is unmounted while the wipe runs", () =>
+    await step("the swap still lands when the switch is unmounted before the reveal swaps", () =>
       withMotion("full", async () => {
         reset?.();
         await frames();
         clear();
         await userEvent.click(dark!);
-        await waitFor(() => expect(particleCount()).toBe(1));
-        // R3's popover closes on choose: the engine outlives the component, so the swap is a prop, not an event.
+        expect(swap).not.toHaveBeenCalled();
+        // A popover that closes on choose: the engine outlives the component, so the swap is a prop, not an event.
         unmount?.();
         await waitFor(() => expect(within(canvasElement).queryByRole("radiogroup")).toBeNull());
-        expect(swap).not.toHaveBeenCalled();
         await waitFor(() => expect(swap).toHaveBeenCalledTimes(1), { timeout: 4000 });
         expect(swap).toHaveBeenLastCalledWith("dark");
-        await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
+        await revealOver();
+        expect(swap).toHaveBeenCalledTimes(1);
       }));
 
     reset?.();

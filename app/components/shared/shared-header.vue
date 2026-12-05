@@ -26,7 +26,7 @@ withDefaults(defineProps<{
 }>(), { viewOnly: true, shareUrl: undefined, playable: false });
 
 const emit = defineEmits<{
-  /** A theme was chosen, at the end of the wipe */
+  /** A theme was chosen, inside the theme reveal */
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
