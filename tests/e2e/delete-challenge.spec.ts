@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { answered } from "./support/rows";
 
 // Delete Challenge in the built app (#423): a row's Delete always asks first, and the focus keeps its place after a
 // delete. The modal's busy and error states and the choice of its body are pinned in its stories and the unit tests of
@@ -40,12 +41,15 @@ test("Delete asks first, Cancel keeps the Challenge, and after a delete the focu
   await expect(dialog).toBeHidden();
   await expect(names).toHaveText(["Cuphead", "Celeste", "Hades"]);
 
-  // A delete takes the row away, also after a reload, and the focus goes to the next row's menu button.
+  // A delete takes the row away, also after a reload, and the focus goes to the next row's menu button. The row leaves
+  // before the server answered (#524), so the reload waits for the answer.
   dialog = await askDelete(ownerPage, "Celeste");
+  const celesteDeleted = answered(ownerPage, "deleteChallenge");
   await dialog.getByRole("button", { name: "Delete Challenge" }).click();
   await expect(dialog).toBeHidden();
   await expect(names).toHaveText(["Cuphead", "Hades"]);
   await expect(ownerPage.getByRole("button", { name: "More options for Hades" })).toBeFocused();
+  expect((await celesteDeleted).ok()).toBe(true);
   await visit(ownerPage, "/");
   await expect(names).toHaveText(["Cuphead", "Hades"]);
 
@@ -79,7 +83,7 @@ test("deleting the last Open Challenge while a Won one remains asks to Delete an
     "It’s the last Challenge left to win, so Delete and complete Winnie becomes Complete and the Total Timer stops. "
     + "Its timer goes with it. This cannot be undone.",
   );
-  const deleted = ownerPage.waitForResponse(response => response.request().method() === "DELETE");
+  const deleted = answered(ownerPage, "deleteChallenge");
   await dialog.getByRole("button", { name: "Delete and complete" }).click();
 
   // The response to the Owner's own delete sets the first completed at, so the Workspace celebrates it.

@@ -4,7 +4,7 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { countRain } from "./support/particles";
 import { saveToAccount } from "./support/preference";
-import { winAnswered } from "./support/rows";
+import { answered } from "./support/rows";
 import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { pickTheme } from "./support/theme-popover";
 
@@ -112,7 +112,7 @@ test.describe("the Complete celebration", () => {
     await visit(ownerPage, "/");
     const rain = await countRain(ownerPage);
     // The Complete area shows at once (#521); the Overlay shows the Winnie Complete once the server took the Won.
-    const won = winAnswered(ownerPage);
+    const won = answered(ownerPage, "win");
     await ownerPage.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
     await expect(ownerPage.getByRole("region", { name: "Winnie Complete" })).toBeVisible();
     await won;

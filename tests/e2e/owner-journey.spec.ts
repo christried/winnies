@@ -3,7 +3,7 @@ import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
-import { expectAnswered, winAnswered } from "./support/rows";
+import { answered, expectAnswered } from "./support/rows";
 
 // The Owner's journey from an empty Workspace to a Complete Winnie, one test per step of it. Every
 // assertion pins what the app does today, placeholder copy included: the ticket that rebuilds the
@@ -199,16 +199,20 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(area).toHaveCount(0);
   await expect(ownerPage.getByText(/0 \/ 2 won/)).toBeVisible();
 
+  // The count is saved 400 ms after the last click. On a slow run the second click comes later than that, and two
+  // saves in flight can answer out of order: the first one's answer is waited for before the second click.
+  const savedCount = (n: number) => ownerPage.waitForResponse(response => response.request().method() === "PATCH"
+    && /\/api\/challenges\/[^/]+\/counter$/.test(new URL(response.url()).pathname)
+    && response.request().postDataJSON()?.count === n);
+  const savedOne = savedCount(1);
   await increase.click();
   await expect(count).toHaveValue("1");
+  await savedOne;
 
-  // The count is saved 400 ms after the last click. Reaching the Target wins the Challenge on the
-  // page at once, so wait for the save of the final count before anything reloads.
-  const saved = ownerPage.waitForResponse(response => response.request().method() === "PATCH"
-    && /\/api\/challenges\/[^/]+\/counter$/.test(new URL(response.url()).pathname)
-    && response.request().postDataJSON()?.count === 2);
+  // Reaching the Target wins the Challenge on the page at once, so wait for the save of the final count before
+  // anything reloads.
   await Promise.all([
-    saved,
+    savedCount(2),
     increase.click(),
   ]);
 
@@ -224,7 +228,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
 
   const speedrun = rowOf(ownerPage, "Speedrun");
   // Optimistic (#521): the label changes at once, so wait for the server's answer before the reload below.
-  const won = winAnswered(ownerPage);
+  const won = answered(ownerPage, "win");
   await speedrun.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
   await won;
@@ -307,12 +311,14 @@ test("renames a Winnie with a click on its name: Esc cancels, a blur saves", asy
   await expect(editor).toHaveCount(0);
   await expect(title(NAME)).toBeVisible();
 
-  // A blur saves.
+  // A blur saves. The new name shows before the server answered (#523), so the reload below waits for the answer.
   await title(NAME).click();
   await editor.fill(renamed);
+  const saved = answered(ownerPage, "rename");
   await editor.blur();
   await expect(title(renamed)).toBeVisible();
   await expect(title(NAME)).toHaveCount(0);
+  expect((await saved).ok()).toBe(true);
 
   // The new name is on the server, not only on this page.
   await visit(ownerPage, "/");
@@ -327,7 +333,7 @@ test("renames a Winnie with a click on its name: Esc cancels, a blur saves", asy
   await expect(title(NAME)).toBeVisible();
 });
 
-test("a rename that fails to save stays open with its error", async ({ ownerPage }) => {
+test("a rename that fails to save opens again with the typed text and its error", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: NAME });
   await visit(ownerPage, "/");
   await ownerPage.route("**/api/winnies/*", route => route.request().method() === "PATCH"

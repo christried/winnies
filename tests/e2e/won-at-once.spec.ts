@@ -1,36 +1,11 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { winAnswered } from "./support/rows";
+import { answered, holdWrite, order } from "./support/rows";
 
 // A Won shows the moment the win toggle is pressed (#521, spec #517), in the built app: the row reads Won and sits in
 // the Won Group while the request is still on its way, and a Won the server refuses goes back to Open in its place with
 // the error toast.
-
-/**
- * The games of the Challenge rows, top to bottom.
- * @param page the Owner's page
- * @returns the games in the list's order
- */
-function order(page: Page) {
-  return page.locator("[data-row] [data-name]").allTextContents();
-}
-
-/**
- * Holds the Won's request back until the test lets it go.
- * @param page the Owner's page
- * @returns `held`, which resolves with the request once the page has sent it and it waits
- */
-async function holdWon(page: Page) {
-  let arrived!: (route: Route) => void;
-  const held = new Promise<Route>((resolve) => {
-    arrived = resolve;
-  });
-  await page.route(/\/api\/challenges\/[^/]+$/, route => route.request().method() === "PATCH"
-    ? arrived(route)
-    : route.fallback());
-  return { held };
-}
 
 /**
  * A Winnie of three Open Challenges, open in the Workspace.
@@ -52,7 +27,7 @@ async function openThree(page: Page, name: string) {
 
 test("with the Won request held back, the row is Won in the Won Group, and the progress follows", async ({ ownerPage }) => {
   await openThree(ownerPage, "Held back");
-  const { held } = await holdWon(ownerPage);
+  const { held, release } = await holdWrite(ownerPage, "win");
 
   await ownerPage.getByRole("switch", { name: "Mark Won, Celeste" }).click();
   const route = await held;
@@ -67,21 +42,21 @@ test("with the Won request held back, the row is Won in the Won Group, and the p
   await ownerPage.getByRole("switch", { name: "Won · undo, Celeste" }).click();
   await expect(ownerPage.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
 
-  const answered = winAnswered(ownerPage);
+  const won = answered(ownerPage, "win");
   await route.continue();
-  await answered;
+  await won;
   await expect(ownerPage.getByRole("switch", { name: "Won · undo, Celeste" })).toBeVisible();
   await expect(ownerPage.getByRole("region", { name: "Notifications" }).getByRole("alert")).toHaveCount(0);
 
   // The Won is the server's too.
-  await ownerPage.unroute(/\/api\/challenges\/[^/]+$/);
+  await release();
   await ownerPage.reload();
   await expect.poll(() => order(ownerPage)).toEqual(["Hades", "Tetris", "Celeste"]);
 });
 
 test("with the Won request failing, the row is Open again in its place and the toast shows", async ({ ownerPage }) => {
   await openThree(ownerPage, "Refused");
-  const { held } = await holdWon(ownerPage);
+  const { held, release } = await holdWrite(ownerPage, "win");
 
   await ownerPage.getByRole("switch", { name: "Mark Won, Hades" }).click();
   const route = await held;
@@ -100,7 +75,7 @@ test("with the Won request failing, the row is Open again in its place and the t
   await expect(toasts).toHaveText(/The challenge could not be updated\./);
 
   // Nothing was saved.
-  await ownerPage.unroute(/\/api\/challenges\/[^/]+$/);
+  await release();
   await ownerPage.reload();
   await expect.poll(() => order(ownerPage)).toEqual(["Celeste", "Hades", "Tetris"]);
   await expect(ownerPage.getByRole("switch", { name: "Mark Won, Hades" })).toBeVisible();

@@ -3,7 +3,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { confirmDuplicate, copyNameField, duplicateDialogOf } from "./support/duplicate-winnie";
 import { countRain } from "./support/particles";
-import { winAnswered } from "./support/rows";
+import { answered } from "./support/rows";
 
 // The Workspace celebrates a Winnie's first Complete only (#182): the response to the Owner's own action says
 // whether it set the Winnie's first completed at. A Complete Winnie shows the Complete area (#424), with "Share the win"
@@ -22,9 +22,12 @@ test("completing a Winnie for the first time celebrates, a reload and completing
   const area = ownerPage.getByRole("region", { name: "Winnie Complete" });
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
 
+  // The Won shows at once (#521): the reload waits until the server has taken it.
+  const won = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await expect(area).toBeVisible();
   await expect.poll(rain).toBeGreaterThan(0);
+  await won;
 
   // A load of the Complete Winnie is not its first Complete.
   await ownerPage.reload();
@@ -35,12 +38,12 @@ test("completing a Winnie for the first time celebrates, a reload and completing
 
   const rainAgain = await countRain(ownerPage);
   // The un-win shows at once (#521), and a press on the toggle while it is in flight does nothing: wait for its answer.
-  const unwon = winAnswered(ownerPage);
+  const unwon = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
   await unwon;
 
-  const wonAgain = winAnswered(ownerPage);
+  const wonAgain = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await wonAgain;
   await expect(area).toBeVisible();
