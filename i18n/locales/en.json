@@ -104,5 +104,11 @@
       "tryingAgain": "Trying again…"
     },
     "reportIssue": "Report an issue"
+  },
+  "legal": {
+    "tabTitle": {
+      "imprint": "Imprint · {brand}",
+      "privacy": "Privacy Policy · {brand}"
+    }
   }
 }
