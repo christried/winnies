@@ -43,6 +43,7 @@ export const Frame17aLoading: Story = {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
     }),
   ]),
   async play({ canvasElement, step }) {
@@ -69,7 +70,7 @@ export const Frame17aLoading: Story = {
 
     await step("the header already has Copy link and the theme control", () => {
       expect(canvas.getByText("View only")).toBeVisible();
-      expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+      expect(canvas.getByRole("button", { name: "Settings" })).toBeVisible();
       expect(canvas.getByRole("button", { name: "Copy link" })).toBeVisible();
     });
 
@@ -110,6 +111,7 @@ export const Reconnecting: Story = {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
     }, {
       banner: () => h(SharedReconnectBanner, {
         look: reconnectBanner("reconnecting", null, 0),

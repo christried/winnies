@@ -457,7 +457,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
     nav.getByRole("button", { name: /^Switch Winnie, / }),
     nav.getByRole("button", { name: "Create Winnie" }),
     nav.getByRole("button", { name: "Share", exact: true }),
-    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Settings" }),
     nav.getByRole("button", { name: "Account, Test Owner" }),
   ]);
   await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
@@ -496,15 +496,15 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   await expect(share).toBeHidden();
 
   // The theme popover: the three themes and Reduce motion.
-  await tap(nav.getByRole("button", { name: /^Theme: / }));
-  const theme = phone.getByRole("group", { name: "Theme" });
+  await tap(nav.getByRole("button", { name: "Settings" }));
+  const theme = phone.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(phone);
   for (const label of ["Light", "Dark", "Match system"])
     await expectReachable(theme.getByRole("radio", { name: label }));
   await expectReachable(theme.getByRole("switch", { name: "Reduce motion" }));
   await tap(theme.getByRole("radio", { name: "Dark" }));
-  await expect(nav.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
   await phone.keyboard.press("Escape");
   await expect(theme).toBeHidden();
 
@@ -569,7 +569,7 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
   const nav = navOf(phone);
   await expectOneRow(nav, [
     nav.getByRole("link", { name: "winnies, home" }),
-    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Settings" }),
     nav.getByRole("button", { name: "Account, Test Owner" }),
   ]);
   await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
@@ -606,7 +606,7 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   const nav = navOf(visitor);
   await expectOneRow(nav, [
     nav.getByRole("link", { name: "winnies, home" }),
-    nav.getByRole("button", { name: /^Theme: / }),
+    nav.getByRole("button", { name: "Settings" }),
     nav.getByRole("button", { name: "Sign in with Discord" }),
   ]);
   await expectReachable(visitor.getByRole("link", { name: "winnies home" }));
@@ -627,7 +627,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectReachable(visitor.getByRole("button", { name: "Try again" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
 
   const response = await phone.goto(BROKEN_RENDER_PATH);
   expect(response?.status()).toBe(500);
@@ -698,7 +698,7 @@ test.describe("the Landing", () => {
     // One row (#464, #533): the nav leaves its own My Winnies out on a phone, and the hero's is right under it.
     await expectOneRow(banner.getByRole("navigation", { name: "Main" }), [
       banner.getByRole("link", { name: "winnies, home" }),
-      banner.getByRole("button", { name: /^Theme: / }),
+      banner.getByRole("button", { name: "Settings" }),
       banner.getByRole("button", { name: /^Account, / }),
     ]);
     await expect(banner.getByRole("link", { name: "My Winnies" })).toBeHidden();
@@ -713,8 +713,8 @@ test.describe("the Landing", () => {
     await expectReachable(banner.getByRole("link", { name: "winnies, home" }));
     await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
 
-    await tap(banner.getByRole("button", { name: /^Theme: / }));
-    const theme = visitor.getByRole("group", { name: "Theme" });
+    await tap(banner.getByRole("button", { name: "Settings" }));
+    const theme = visitor.getByRole("group", { name: "Settings" });
     await expectInsideWidth(theme);
     await expectNoSidewaysScroll(visitor);
     for (const label of ["Light", "Dark", "Match system"])
@@ -723,7 +723,7 @@ test.describe("the Landing", () => {
     await tap(motion);
     await expect(motion).toBeChecked();
     await tap(theme.getByRole("radio", { name: "Dark" }));
-    await expect(banner.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+    await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
     await visitor.keyboard.press("Escape");
     await expect(theme).toBeHidden();
     await expectNoSidewaysScroll(visitor);
@@ -912,8 +912,8 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
   expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
   await expectNoSidewaysScroll(visitor);
 
-  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
-  const theme = visitor.getByRole("group", { name: "Theme" });
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
+  const theme = visitor.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(visitor);
   for (const label of ["Light", "Dark", "Match system"])
@@ -922,7 +922,7 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
   await tap(motion);
   await expect(motion).toBeChecked();
   await tap(theme.getByRole("radio", { name: "Dark" }));
-  await expect(sharedHeader(visitor).getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
   await visitor.keyboard.press("Escape");
   await expect(theme).toBeHidden();
   await expectNoSidewaysScroll(visitor);
@@ -937,7 +937,7 @@ test("the Shared View when the clipboard refuses: the link's field fits beside C
   const field = visitor.locator("[data-share-link]");
   await expectInsideWidth(field);
   await expectInsideWidth(visitor.getByRole("alert"));
-  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
   await expectNoSidewaysScroll(visitor);
 });
 
@@ -946,7 +946,7 @@ test("the Shared View of an empty Winnie", async ({ visitor, ownerPage }) => {
   await visitShared(visitor, winnie.shareSlug);
   await expectInsideWidth(visitor.getByRole("heading", { name: "Nothing to watch yet" }));
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
-  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
 });
 
 test("the Shared View with long content: the rows wrap inside the phone", async ({ visitor, ownerPage }) => {
@@ -1005,8 +1005,8 @@ test("the Shared View while Reconnecting: the banner fits and Retry now works by
   await expectNoSidewaysScroll(visitor);
   // The banner leaves the header's actions uncovered: a tap reaches them.
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
-  await tap(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
-  await expect(visitor.getByRole("group", { name: "Theme" })).toBeVisible();
+  await tap(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
+  await expect(visitor.getByRole("group", { name: "Settings" })).toBeVisible();
   await visitor.keyboard.press("Escape");
 
   await visitor.unroute(poll);
@@ -1020,7 +1020,7 @@ test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visito
   await visitShared(visitor, randomUUID());
   const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expectInsideWidth(gone);
-  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
   await tap(gone.getByRole("link", { name: "Make your own Winnie" }));
   await expect(visitor).toHaveURL("/");
 });
@@ -1042,7 +1042,7 @@ test("the Shared View while Loading: the skeleton fits", async ({ visitor, owner
   await expectNoSidewaysScroll(visitor);
   await expectNothingOnHover(visitor);
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
-  await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
 });
 
 // The Changelog's floor (#466, spec #456): a signed-out visitor on the phone. The page never scrolls sideways, the rail
@@ -1061,7 +1061,7 @@ test("the Changelog: the rail is a plain list above the releases, every action b
   await expectInsideWidth(aside);
 
   await expectReachable(navOf(visitor).getByRole("link", { name: /^winnies/ }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: /^Theme: / }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
   const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await tap(boop);
@@ -1131,7 +1131,7 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
     header.locator("[data-view-only]"),
     play,
     header.getByRole("button", { name: "Copy link" }),
-    header.getByRole("button", { name: /^Theme: / }),
+    header.getByRole("button", { name: "Settings" }),
   ].map(async part => (await part.boundingBox())!));
   const middle = headerBox.y + headerBox.height / 2;
   for (const [index, box] of boxes.entries()) {

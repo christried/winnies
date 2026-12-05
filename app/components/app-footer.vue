@@ -17,22 +17,22 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
 <template>
   <footer class="px-6 pt-[22px] pb-[30px]">
     <nav
-      aria-label="Footer"
+      :aria-label="$t('footer.label')"
       class="flex flex-wrap items-center gap-x-[26px] gap-y-2 border-t-2 border-page-pattern pt-[18px] text-sm [font-weight:var(--font-weight-strong)] text-text-muted"
     >
       <!-- Before the links: the Landing's 32px wordmark (frame 19a). -->
       <slot />
       <NuxtLink :to="home" :class="LINK">
-        Home
+        {{ $t("footer.home") }}
       </NuxtLink>
       <NuxtLink to="/imprint" :class="LINK">
-        Imprint
+        {{ $t("footer.imprint") }}
       </NuxtLink>
       <NuxtLink to="/privacy" :class="LINK">
-        Privacy Policy
+        {{ $t("footer.privacy") }}
       </NuxtLink>
       <NuxtLink to="/changelog" :class="LINK">
-        Changelog
+        {{ $t("footer.changelog") }}
       </NuxtLink>
       <NuxtLink
         :to="REPORT_ISSUE_URL"
@@ -41,7 +41,7 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
         rel="noopener"
         target="_blank"
       >
-        Report an issue
+        {{ $t("footer.reportIssue") }}
       </NuxtLink>
       <span class="ms-auto text-[13px] [font-weight:var(--font-weight-heavy)]">winnies v{{ version }}</span>
     </nav>

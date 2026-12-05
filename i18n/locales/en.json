@@ -1,0 +1,61 @@
+{
+  "common": {
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "notifications": "Notifications",
+    "boopWinniebert": "Boop Winniebert",
+    "myWinnies": "My Winnies"
+  },
+  "clipboard": {
+    "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
+    "refused": "Couldn’t copy the link. Try again."
+  },
+  "nav": {
+    "main": "Main",
+    "wordmarkHome": "winnies, home",
+    "createWinnie": "Create Winnie",
+    "sections": {
+      "home": "Home",
+      "howItWorks": "How it works",
+      "exampleRun": "Example run",
+      "getStarted": "Get started"
+    }
+  },
+  "account": {
+    "signInWithDiscord": "Sign in with Discord",
+    "signIn": "Sign in",
+    "redirecting": "Redirecting to Discord…",
+    "signedInAs": "Signed in as {name}",
+    "label": "Account, {name}",
+    "signOut": "Sign out"
+  },
+  "settings": {
+    "name": "Settings",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Match system"
+    },
+    "reduceMotion": {
+      "label": "Reduce motion",
+      "deviceHint": "Your device asks for reduced motion."
+    },
+    "language": {
+      "label": "Language"
+    },
+    "saveFailed": {
+      "theme": "Couldn’t save theme.",
+      "reduceMotion": "Couldn’t save Reduce motion.",
+      "language": "Couldn’t save language."
+    }
+  },
+  "footer": {
+    "label": "Footer",
+    "home": "Home",
+    "imprint": "Imprint",
+    "privacy": "Privacy Policy",
+    "changelog": "Changelog",
+    "reportIssue": "Report an issue"
+  }
+}

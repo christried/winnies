@@ -5,38 +5,68 @@ describe("decidePreference", () => {
   it("signed in, the account decides, whatever the cookies say", () => {
     expect(decidePreference(
       { theme: "dark", reduceMotion: true },
-      { theme: "light", reduceMotion: false },
-    )).toEqual({ theme: "dark", reduceMotion: true });
+      { theme: "light", reduceMotion: false, language: undefined },
+    )).toMatchObject({ theme: "dark", reduceMotion: true });
 
     expect(decidePreference(
       { theme: "system", reduceMotion: false },
-      { theme: "dark", reduceMotion: "true" },
-    )).toEqual({ theme: "system", reduceMotion: false });
+      { theme: "dark", reduceMotion: "true", language: undefined },
+    )).toMatchObject({ theme: "system", reduceMotion: false });
   });
 
   it("signed in with nothing chosen yet, it is the default and still not the cookies", () => {
-    expect(decidePreference({}, { theme: "dark", reduceMotion: true }))
-      .toEqual({ theme: "system", reduceMotion: false });
+    expect(decidePreference({}, { theme: "dark", reduceMotion: true, language: undefined }))
+      .toMatchObject({ theme: "system", reduceMotion: false });
   });
 
   it("signed out, the cookies decide", () => {
-    expect(decidePreference(null, { theme: "dark", reduceMotion: true }))
-      .toEqual({ theme: "dark", reduceMotion: true });
+    expect(decidePreference(null, { theme: "dark", reduceMotion: true, language: undefined }))
+      .toMatchObject({ theme: "dark", reduceMotion: true });
     // `useCookie` hands a boolean over as a boolean, a raw header as a string
-    expect(decidePreference(null, { theme: "light", reduceMotion: "true" }))
-      .toEqual({ theme: "light", reduceMotion: true });
+    expect(decidePreference(null, { theme: "light", reduceMotion: "true", language: undefined }))
+      .toMatchObject({ theme: "light", reduceMotion: true });
   });
 
   it("signed out with no cookie, it is Match system with motion on", () => {
-    expect(decidePreference(null, { theme: undefined, reduceMotion: undefined }))
-      .toEqual({ theme: "system", reduceMotion: false });
+    expect(decidePreference(null, { theme: undefined, reduceMotion: undefined, language: undefined }))
+      .toMatchObject({ theme: "system", reduceMotion: false });
   });
 
   it("signed out, a cookie nobody can read counts as absent, each on its own", () => {
-    expect(decidePreference(null, { theme: "purple", reduceMotion: true }))
-      .toEqual({ theme: "system", reduceMotion: true });
-    expect(decidePreference(null, { theme: "dark", reduceMotion: "banana" }))
-      .toEqual({ theme: "dark", reduceMotion: false });
+    expect(decidePreference(null, { theme: "purple", reduceMotion: true, language: undefined }))
+      .toMatchObject({ theme: "system", reduceMotion: true });
+    expect(decidePreference(null, { theme: "dark", reduceMotion: "banana", language: undefined }))
+      .toMatchObject({ theme: "dark", reduceMotion: false });
+  });
+});
+
+describe("decidePreference: the language", () => {
+  const noCookies = { theme: undefined, reduceMotion: undefined, language: undefined };
+
+  it("signed in, the account's language decides and the cookie is never read", () => {
+    expect(decidePreference({ language: "de" }, { ...noCookies, language: "en" }).language).toBe("de");
+    expect(decidePreference({ language: "en" }, { ...noCookies, language: "de" }).language).toBe("en");
+  });
+
+  it("signed in without a choice, it is not chosen, whatever the cookie says", () => {
+    expect(decidePreference({}, { ...noCookies, language: "de" }).language).toBeNull();
+    expect(decidePreference({ language: null }, { ...noCookies, language: "de" }).language).toBeNull();
+  });
+
+  it("signed out, the cookie decides", () => {
+    expect(decidePreference(null, { ...noCookies, language: "de" }).language).toBe("de");
+    expect(decidePreference(null, { ...noCookies, language: "en" }).language).toBe("en");
+  });
+
+  it("signed out with no cookie, or one nobody can read, it is not chosen", () => {
+    expect(decidePreference(null, noCookies).language).toBeNull();
+    expect(decidePreference(null, { ...noCookies, language: "klingon" }).language).toBeNull();
+    expect(decidePreference(null, { ...noCookies, language: true }).language).toBeNull();
+  });
+
+  it("an unreadable language cookie leaves the other two as they are", () => {
+    expect(decidePreference(null, { theme: "dark", reduceMotion: true, language: "klingon" }))
+      .toEqual({ theme: "dark", reduceMotion: true, language: null });
   });
 });
 

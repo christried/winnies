@@ -53,3 +53,17 @@ export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const MOTION_COOKIE = "winnies-reduce-motion";
 // 1 year
 export const MOTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+// The languages Winnies speaks (ADR 0008). English is the fallback.
+export const LANGUAGES = ["en", "de"] as const;
+
+/**
+ * A language Winnies speaks. A Preference without one is "not chosen" and follows the browser.
+ */
+export type Language = typeof LANGUAGES[number];
+
+export const DEFAULT_LANGUAGE: Language = "en";
+
+export const LANGUAGE_COOKIE = "winnies-language";
+// 1 year
+export const LANGUAGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;

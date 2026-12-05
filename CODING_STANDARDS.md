@@ -47,6 +47,9 @@ Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a too
 - Names in code follow the glossary too, comments included: a Winnie's state is Not started, not `untouched` or `idle`, and the mascot is Winniebert, not `Nini`. No tool checks it. `idle` is in more than a dozen places of today's components, which R3 rebuilds.
 - No copy anywhere (app, Landing, Changelog, link-preview cards) says "free", mentions pricing or says "beta": Winnies is free today, and the human wants to stay able to change that without a broken promise. Describing access is fine: "works without an account".
 
+- Every word a person reads or hears comes from the message files, `i18n/locales/en.json` and `de.json` (spec #483), under a key that starts with its surface or area (`nav`, `footer`, `settings`, `account`) and `common` for words several surfaces share. A message is a whole sentence with named values (`{name}`) and plural forms, never glued from pieces. The two files hold the same keys, named values and plural forms: `shared/utils/message-gaps.ts` fails the unit tests and the build otherwise. English by design: the text tags, the Preview Cards, the release notes, and a language's own name ("English", "Deutsch").
+- A pure text module (a toast, a refusal, an announcement, a tab title) takes the translate function as a parameter, typed `Translate` (`app/utils/translate.ts`), and a constant that names a label holds its `MessageKey`. A component hands it `useI18n().t`; a node test hands it `translatorFor("en")` or `translatorFor("de")` (`tests/support/translator.ts`), which is vue-i18n over the real files.
+
 ## Environment
 
 - A new environment variable lives in the four places the README names (README § Environment variables), in the same PR.

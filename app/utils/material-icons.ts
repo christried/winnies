@@ -71,6 +71,7 @@ export const MATERIAL_ICON_NAMES = [
   "schedule",
   "sell",
   "sensors",
+  "settings",
   "share",
   "sports_esports",
   "stadia_controller",

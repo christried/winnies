@@ -1,17 +1,18 @@
 import type { Decorator, Preview } from "@storybook/vue3-vite";
 import { setup } from "@storybook/vue3-vite";
 import { attributesApplied } from "../stories/support/html";
+import { i18n } from "./i18n";
 import { NuxtLinkStub } from "./nuxt/nuxt-link";
 import "./preview.css";
 
 /**
- * Sets the attributes the app sets, on the same elements: `data-theme` and `data-motion` on <html>,
- * `data-dialect` on <body>. Workspace carries no dialect attribute and full motion carries no motion attribute,
+ * Sets the attributes the app sets, on the same elements: `data-theme`, `data-motion` and `lang` on <html>,
+ * `data-dialect` on <body>, and tells vue-i18n the language, as the Preference tells the i18n module in the app. Workspace carries no dialect attribute and full motion carries no motion attribute,
  * so those two are removed, not set to a value. The real attribute is used, not `prefers-reduced-motion` emulation
  * (one variant emulates the preference: browser-prefers-reduced).
  */
 const withWinniesAttributes: Decorator = (story, context) => {
-  const { theme, dialect, motion } = context.globals as Record<string, string>;
+  const { theme, dialect, motion, locale } = context.globals as Record<string, string>;
   const root = document.documentElement;
 
   // A short story would end the body, and with it the dialect backdrop (blobs, dots), partway down the canvas.
@@ -31,6 +32,12 @@ const withWinniesAttributes: Decorator = (story, context) => {
   else
     delete document.body.dataset.dialect;
 
+  const language = locale === "de"
+    ? "de"
+    : "en";
+  i18n.global.locale.value = language;
+  root.lang = language;
+
   attributesApplied.value++;
   return story();
 };
@@ -43,6 +50,8 @@ const UNRESOLVED = /^Failed to resolve (?:component|directive): /;
 setup((app) => {
   // The one Nuxt component a story may render: the shell links with it (`nuxt/nuxt-link.ts`).
   app.component("NuxtLink", NuxtLinkStub);
+  // `$t` and `useI18n` over the app's message files: a component words itself in a story as it does in the app.
+  app.use(i18n);
   app.config.warnHandler = (message, _instance, trace) => {
     if (UNRESOLVED.test(message))
       throw new Error(`${message}\nA story renders without the Nuxt app: a component in it can use only what .storybook/nuxt/ resolves. Add a stub there, or take a prop instead of the Nuxt component.`);
@@ -89,8 +98,25 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    locale: {
+      description: "The language: vue-i18n's locale and lang on <html>",
+      toolbar: {
+        title: "Language",
+        icon: "globe",
+        items: [
+          { value: "en", title: "English" },
+          { value: "de", title: "Deutsch" },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: "light", dialect: "workspace", motion: "full" },
+  initialGlobals: {
+    theme: "light",
+    dialect: "workspace",
+    motion: "full",
+    locale: "en",
+  },
   decorators: [withWinniesAttributes],
   parameters: {
     layout: "fullscreen",

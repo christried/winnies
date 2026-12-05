@@ -7,7 +7,7 @@ import { shareLinks } from "~/utils/share-links";
 const winnieStore = useWinnieStore();
 const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
 const requestUrl = useRequestURL();
 
 // A pick in the picker plays the Winnie switch (R26, #428).
@@ -16,7 +16,7 @@ const switchWinnie = useWinnieSwitch();
 const createWinnie = useTemplateRef("createWinnie");
 const nav = useTemplateRef("nav");
 
-// The theme popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
+// The settings popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
 const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
 const { signingIn, signIn } = useSignIn();
@@ -43,6 +43,7 @@ defineExpose({
       :system-theme
       :reduce-motion
       :device-reduces-motion
+      :language
       :user
       :winnies
       :current-winnie
@@ -52,6 +53,7 @@ defineExpose({
       @create="createWinnie?.open()"
       @theme="setTheme"
       @motion="setReduceMotion"
+      @language="setLanguage"
       @sign-in="signIn()"
       @sign-out="signOutToLanding()"
     />

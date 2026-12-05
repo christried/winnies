@@ -40,6 +40,7 @@ function playableView(args: unknown) {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
       playable: true,
       onPlay: (args as { onPlay: () => void }).onPlay,
     }),

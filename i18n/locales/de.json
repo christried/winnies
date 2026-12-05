@@ -1,0 +1,61 @@
+{
+  "common": {
+    "close": "Schließen",
+    "dismiss": "Ausblenden",
+    "notifications": "Benachrichtigungen",
+    "boopWinniebert": "Winniebert anstupsen",
+    "myWinnies": "Meine Winnies"
+  },
+  "clipboard": {
+    "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
+    "refused": "Der Link ließ sich nicht kopieren. Versuch’s nochmal."
+  },
+  "nav": {
+    "main": "Hauptnavigation",
+    "wordmarkHome": "winnies, zur Startseite",
+    "createWinnie": "Winnie erstellen",
+    "sections": {
+      "home": "Start",
+      "howItWorks": "So funktioniert’s",
+      "exampleRun": "Beispiel-Run",
+      "getStarted": "Loslegen"
+    }
+  },
+  "account": {
+    "signInWithDiscord": "Mit Discord anmelden",
+    "signIn": "Anmelden",
+    "redirecting": "Weiter zu Discord…",
+    "signedInAs": "Angemeldet als {name}",
+    "label": "Konto, {name}",
+    "signOut": "Abmelden"
+  },
+  "settings": {
+    "name": "Einstellungen",
+    "theme": {
+      "label": "Design",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "Wie das System"
+    },
+    "reduceMotion": {
+      "label": "Weniger Bewegung",
+      "deviceHint": "Dein Gerät bittet um weniger Bewegung."
+    },
+    "language": {
+      "label": "Sprache"
+    },
+    "saveFailed": {
+      "theme": "Das Design ließ sich nicht speichern.",
+      "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
+      "language": "Die Sprache ließ sich nicht speichern."
+    }
+  },
+  "footer": {
+    "label": "Fußzeile",
+    "home": "Startseite",
+    "imprint": "Impressum",
+    "privacy": "Datenschutzerklärung",
+    "changelog": "Changelog",
+    "reportIssue": "Problem melden"
+  }
+}

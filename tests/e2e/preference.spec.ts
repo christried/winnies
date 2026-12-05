@@ -6,7 +6,7 @@ import { countRain } from "./support/particles";
 import { saveToAccount } from "./support/preference";
 import { answered } from "./support/rows";
 import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
-import { pickTheme } from "./support/theme-popover";
+import { pickTheme } from "./support/settings-popover";
 
 // The Preference rule (#391; #326, decisions 1 and 3). Signed in, the account decides theme and Reduce motion and
 // the cookies only mirror it; signed out, the cookies decide. The Complete celebration, on the Workspace and on

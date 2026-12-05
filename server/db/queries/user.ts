@@ -1,4 +1,4 @@
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import { eq } from "drizzle-orm";
 import { db } from "..";
 import { user } from "../schema";
@@ -41,4 +41,24 @@ export async function updateUserReduceMotion(userId: string, reduceMotion: boole
     throw createError({ statusCode: 404, statusMessage: "That account no longer exists." });
 
   return updatedMotionPreference;
+}
+
+/**
+ * Stores a user's language.
+ * @param userId The signed in user.
+ * @param language The language the user chose.
+ * @returns The successfully stored preference.
+ */
+export async function updateUserLanguage(userId: string, language: Language) {
+  const [updatedLanguagePreference] = await db
+    .update(user)
+    .set({ language })
+    .where(eq(user.id, userId))
+    .returning({ language: user.language });
+
+  // The account was deleted while its session was still alive
+  if (!updatedLanguagePreference)
+    throw createError({ statusCode: 404, statusMessage: "That account no longer exists." });
+
+  return updatedLanguagePreference;
 }

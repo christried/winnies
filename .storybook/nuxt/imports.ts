@@ -44,10 +44,15 @@ export function importsOptions(root: string): Partial<UnimportPluginOptions> {
     presets: ["vue"],
     // With forward slashes: unimport writes `from` into the import statement as it is, and a Windows path's
     // backslashes are escapes there (`\n` of `\nuxt`), so no story that reaches a stub would load.
-    imports: ["useState", "useRequestEvent"].map(name => ({
-      name,
-      from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
-    })),
+    imports: [
+      ...["useState", "useRequestEvent"].map(name => ({
+        name,
+        from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
+      })),
+      // The i18n module's `useI18n` is vue-i18n's own: a story gets the real one, over the app's message files
+      // (`.storybook/i18n.ts`), and `$t` in a template comes with the plugin.
+      { name: "useI18n", from: "vue-i18n" },
+    ],
     parser: "oxc",
     injectAtEnd: true,
     addons: { vueTemplate: true, vueDirectives: true },

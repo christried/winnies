@@ -79,7 +79,7 @@ Anyone watching a Winnie through its Share Link, signed in or not. Read-only.
 _Avoid_: guest, visitor (except on the Landing page)
 
 **Preference**:
-A person's choice of theme and of Reduce motion. A signed-in Owner's is their account's; anyone signed out has their browser's.
+A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
 _Avoid_: setting (the 6a Settings tab), option
 
 ### Surfaces

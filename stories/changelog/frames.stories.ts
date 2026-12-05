@@ -87,7 +87,7 @@ export const ClAReleases: Story = {
     await step("the header: the wordmark to /, the theme control and Sign in with Discord", () => {
       const nav = within(canvas.getByRole("navigation", { name: "Main" }));
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
-      expect(nav.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+      expect(nav.getByRole("button", { name: "Settings" })).toBeVisible();
       expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
       expect(nav.queryByRole("link", { name: "My Winnies" })).toBeNull();
     });

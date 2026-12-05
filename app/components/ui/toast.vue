@@ -180,7 +180,7 @@ function onFocusOut(event: FocusEvent) {
     </UiButton>
     <UiIconButton
       icon="close"
-      label="Dismiss"
+      :label="$t('common.dismiss')"
       data-toast-dismiss
       variant="ghost"
       size="sm"

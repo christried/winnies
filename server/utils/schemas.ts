@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHALLENGE_STATUSES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
-import { themePreferenceSchema } from "../../shared/schemas/user";
+import { languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { insertChallengeSchema } from "../db/schema";
 
@@ -73,4 +73,8 @@ export const themeBodySchema = z.object({
 
 export const motionBodySchema = z.object({
   reduceMotion: z.boolean(),
+});
+
+export const languageBodySchema = z.object({
+  language: languageSchema,
 });

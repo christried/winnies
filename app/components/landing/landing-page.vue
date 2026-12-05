@@ -6,7 +6,7 @@ import { LANDING_SECTIONS, LANDING_TOP } from "~/utils/landing-sections";
 // the sign-in, and lays the sections out in the spec's order, one component each. For an Owner the nav, the hero and
 // the final call show "My Winnies" where a visitor has Sign in with Discord, and the nav the avatar with Sign out. A section's own motion and state live in its component, so a ticket that builds one adds
 // it at its place below and edits no other section.
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, setTheme, setReduceMotion } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, language, setTheme, setReduceMotion, setLanguage } = usePreference();
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
 const user = useCurrentUser();
@@ -34,12 +34,14 @@ const goToSection = useSectionLinks();
       :system-theme
       :reduce-motion
       :device-reduces-motion
+      :language
       :signing-in
       :path="route.path"
       :current
       :user
       @theme="setTheme"
       @motion="setReduceMotion"
+      @language="setLanguage"
       @sign-in="signIn()"
       @section="goToSection"
       @sign-out="signOutToLanding()"

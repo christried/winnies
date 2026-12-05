@@ -50,7 +50,7 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
 
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
-  await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
   const main = page.getByRole("main");
@@ -153,8 +153,8 @@ test("Reduce motion switched on stops the playing clip", async ({ page }) => {
   const video = frame.locator("video");
   await expect.poll(() => playsOn(video)).toBe(true);
 
-  await page.getByRole("banner").getByRole("button", { name: /^Theme: / }).click();
-  await page.getByRole("group", { name: "Theme" }).getByRole("switch", { name: "Reduce motion" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("group", { name: "Settings" }).getByRole("switch", { name: "Reduce motion" }).click();
 
   await expect(video).toHaveJSProperty("paused", true);
   await expect(frame.getByRole("button", { name: "Play video" })).toBeVisible();
@@ -215,7 +215,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
       "Example run",
       "Get started",
     ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
-    page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
+    page.getByRole("banner").getByRole("button", { name: "Settings" }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
     // The hero's art column: Winniebert (#468).

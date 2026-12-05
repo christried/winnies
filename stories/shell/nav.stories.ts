@@ -133,7 +133,7 @@ export const SignedOut: Story = {
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
     // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
 
@@ -161,7 +161,7 @@ export const Owner: Story = {
     // The picker, the Share menu's trigger and the theme control.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Share" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
 
     // Wide, the picker shows the name, and Create Winnie and Share their words.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toHaveTextContent(CURRENT_WINNIE.name);
@@ -186,7 +186,7 @@ export const NoWinnies: Story = {
     // Only the wordmark, the theme control and the avatar (#326, #497).
     expectNoBadgeNoReport(nav);
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
@@ -252,7 +252,7 @@ export const OwnerPhone: Story = {
     const picker = within(nav).getByRole("button", { name: `Switch Winnie, ${LONG_NAME_WINNIE.name}` });
     const create = within(nav).getByRole("button", { name: "Create Winnie" });
     const share = within(nav).getByRole("button", { name: "Share" });
-    const theme = within(nav).getByRole("button", { name: "Theme: Match system" });
+    const theme = within(nav).getByRole("button", { name: "Settings" });
     const avatar = within(nav).getByRole("button", { name: `Account, ${OWNER.name}` });
     await expectOneRow(nav, [
       wordmark,
@@ -302,7 +302,7 @@ export const NoWinniesPhone: Story = {
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
-      within(nav).getByRole("button", { name: "Theme: Match system" }),
+      within(nav).getByRole("button", { name: "Settings" }),
       within(nav).getByRole("button", { name: `Account, ${OWNER.name}` }),
     ]);
 
@@ -319,7 +319,7 @@ export const SignedOutPhone: Story = {
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
-      within(nav).getByRole("button", { name: "Theme: Match system" }),
+      within(nav).getByRole("button", { name: "Settings" }),
       within(nav).getByRole("button", { name: "Sign in with Discord" }),
     ]);
 

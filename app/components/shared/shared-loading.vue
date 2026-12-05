@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { freshnessLoading } from "~/utils/freshness-line";
 
@@ -25,6 +25,8 @@ defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked */
   deviceReducesMotion: boolean;
+  /** The language the page speaks */
+  language: Language;
 }>();
 
 const emit = defineEmits<{
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
+  /** A language was chosen */
+  language: [language: Language];
   /** Copy link: the clipboard refused */
   copyRefused: [];
 }>();
@@ -64,8 +68,10 @@ const ROW_WIDTHS = [
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :language="language"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
+      @language="emit('language', $event)"
       @copy-refused="emit('copyRefused')"
     />
 

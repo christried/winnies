@@ -6,6 +6,8 @@ import { changelogReleases } from "~/utils/changelog";
 // shares the Landing's Showcase layout (#458), which leaves the footer to the page.
 definePageMeta({ layout: "showcase" });
 
+const { t } = useI18n();
+
 const { data: changelog, status, refresh } = await useAsyncData("changelog", async () => {
   const [files, whatsNext] = await Promise.all([
     queryCollection("releases").all(),
@@ -43,7 +45,7 @@ useSeoMeta({
 });
 /** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
-  useToast().error(clipboardBlockedMessage());
+  useToast().error(clipboardBlockedMessage(t));
 }
 
 useTextTags(() => tags);

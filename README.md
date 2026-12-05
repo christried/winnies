@@ -10,7 +10,7 @@ link.
 ## Stack
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind 4 · Drizzle ORM + Neon Postgres ·
-Better Auth (Discord) · Pinia · Vitest. Deployed on Vercel.
+Better Auth (Discord) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
 
 ## Running locally
 

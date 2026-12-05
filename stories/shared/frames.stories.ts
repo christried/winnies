@@ -3,6 +3,7 @@ import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, provide, ref, shallowRef } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
@@ -72,12 +73,13 @@ function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: Fre
         systemTheme: "light",
         reduceMotion: false,
         deviceReducesMotion: false,
+        language: "en",
         onTheme: spied(args).onTheme,
         onMotion: spied(args).onMotion,
         onCopyRefused: () => toasts.value.push({
           id: crypto.randomUUID(),
           kind: "error",
-          message: clipboardBlockedMessage(),
+          message: clipboardBlockedMessage(i18n.global.t),
         }),
       }, {
         footer: () => h(SharedFreshnessLine, { look: freshness }),
@@ -105,9 +107,9 @@ export const Frame17bMidRun: Story = {
 
     await step("the header says View only, with the theme control and no Workspace control", () => {
       expect(canvas.getByText("View only")).toBeVisible();
-      expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+      expect(canvas.getByRole("button", { name: "Settings" })).toBeVisible();
       // Copy link, the theme button and Boop Winniebert (#537) are the page's only buttons.
-      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Theme: Match system", "Boop Winniebert"]);
+      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Settings", "Boop Winniebert"]);
       expect(canvas.queryAllByRole("switch")).toHaveLength(0);
     });
 
@@ -274,22 +276,22 @@ export const Frame17dStale: Story = {
   },
 };
 
-// The theme popover in the header is R3a's (#397): a pick is reported inside the theme reveal, the Reduce motion switch
+// The settings popover in the header is R3a's theme popover (#397) with the language (spec #483): a pick is reported inside the theme reveal, the Reduce motion switch
 // at once. It ends closed, on frame 17b.
 export const ThemePopover: Story = {
   render: sharedFrame(SHARED_SAMPLE),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
-    const trigger = canvas.getByRole("button", { name: "Theme: Match system" });
+    const trigger = canvas.getByRole("button", { name: "Settings" });
     await userEvent.click(trigger);
-    const popover = await canvas.findByRole("group", { name: "Theme" });
+    const popover = await canvas.findByRole("group", { name: "Settings" });
     await settled();
     await userEvent.click(within(popover).getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark"), { timeout: 3000 });
     await userEvent.click(within(popover).getByRole("switch", { name: "Reduce motion" }));
     expect(spied(args).onMotion).toHaveBeenLastCalledWith(true);
     await userEvent.keyboard("{Escape}");
-    await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Theme]"));
+    await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Settings]"));
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -546,6 +548,7 @@ export const Frame17eReconnecting: Story = {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
       muted: true,
       onTheme: spied(args).onTheme,
       onMotion: spied(args).onMotion,

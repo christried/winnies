@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
 import type { WinnieWithChallenges } from "~/stores/winnies";
-import { COPY_REFUSED_MESSAGE } from "~/utils/clipboard-copy";
+import { copyRefusedMessage } from "~/utils/clipboard-copy";
 import {
   COPY_OVERLAY_LABEL,
   OVERLAY_COPIED_MESSAGE,
@@ -13,6 +13,7 @@ import { shareLinks } from "~/utils/share-links";
 // The container of the Complete area (#424): the store and the clock in, "Share the win"'s copy and "Run it again"'s
 // Duplicate dialog out (#508). `WinnieCompleteArea` draws. It shows while the shown Winnie is Complete, also after a reload.
 
+const { t } = useI18n();
 const winnieStore = useWinnieStore();
 const { currentWinnie, isComplete, wonCount } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
@@ -41,7 +42,7 @@ async function copy(url: string): Promise<boolean> {
     return true;
   }
   catch {
-    useToast().error(COPY_REFUSED_MESSAGE);
+    useToast().error(copyRefusedMessage(t));
     return false;
   }
 }

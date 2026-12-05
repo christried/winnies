@@ -1,7 +1,9 @@
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type { Preference } from "~~/shared/utils/preference";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import {
+  LANGUAGE_COOKIE,
+  LANGUAGE_COOKIE_MAX_AGE,
   MOTION_COOKIE,
   MOTION_COOKIE_MAX_AGE,
   THEME_COOKIE,
@@ -9,10 +11,37 @@ import {
 } from "~~/shared/constants";
 import { browserEnv } from "~/utils/motion/env";
 
-// The Preference (GLOSSARY), theme and Reduce motion in one place: who decides it, its cookies, its attributes
-// on <html> and its save. A plugin, so it runs for every page, layout and the Overlay. Read it through
+// The Preference (GLOSSARY), theme, Reduce motion and language in one place: who decides it, its cookies, its
+// attributes on <html> and its save. A plugin, so it runs for every page, layout and the Overlay. Read it through
 // `usePreference()`.
-export default defineNuxtPlugin(() => {
+//
+// The language (spec #483, ADR 0008): the i18n module's own detection and cookie are off, so this plugin tells the
+// module which language the page speaks, on the server before it renders and in the browser before it hydrates. It
+// runs after the module's own plugin, which sets the default language, so nothing overwrites it.
+export default defineNuxtPlugin({
+  name: "winnies:preference",
+  dependsOn: ["i18n:plugin:route-locale-detect"],
+  async setup(nuxtApp) {
+    // Read through a cast: the app's type includes what this plugin provides, so naming `$i18n` on it would have the
+    // plugin's type depend on itself.
+    const { $i18n } = nuxtApp as unknown as { $i18n: PreferenceI18n };
+    const preference = createPreference($i18n);
+    // Last, and awaited: the module loads a language's messages on demand, and the page must not render before it has
+    // them. Nothing after it reads the Nuxt app, which a plugin has lost by then on the server.
+    await nuxtApp.runWithContext(() => $i18n.setLocale(preference.language.value));
+    return {
+      provide: { preference },
+    };
+  },
+});
+
+/** What the Preference needs of the i18n module: its translate function and a way to tell it the language. */
+interface PreferenceI18n {
+  t: (key: string) => string;
+  setLocale: (locale: Language) => Promise<void>;
+}
+
+function createPreference(i18n: PreferenceI18n) {
   const user = useCurrentUser();
 
   // `unknown`: a cookie is whatever the browser sends, read by `decidePreference`. `decodeCookieValue` reads one
@@ -27,19 +56,39 @@ export default defineNuxtPlugin(() => {
     maxAge: MOTION_COOKIE_MAX_AGE,
     sameSite: "lax",
   });
+  const languageCookie = useCookie<unknown>(LANGUAGE_COOKIE, {
+    decode: decodeCookieValue,
+    maxAge: LANGUAGE_COOKIE_MAX_AGE,
+    sameSite: "lax",
+  });
 
   const decided = decidePreference(user.value, {
     theme: themeCookie.value,
     reduceMotion: motionCookie.value,
+    language: languageCookie.value,
   });
   const theme = ref(decided.theme);
   const reduceMotion = ref(decided.reduceMotion);
+
+  // The language the page speaks. The server resolves it, from the request's Accept-Language when nobody chose, and
+  // hands it to the browser in the payload: the browser renders what the server rendered, whatever it would resolve
+  // itself. Only a page the server did not render resolves in the browser, from the browser's own list.
+  const resolved = useState<Language>("winnies-language", () => resolveLanguage(
+    decided.language,
+    import.meta.server
+      ? useRequestHeaders(["accept-language"])["accept-language"]
+      : navigator.languages.join(","),
+  ));
+  const language = ref(resolved.value);
 
   // Signed in, the cookies only mirror the account, rewritten on every page load: they are what is left to decide
   // after signing out. Signed out, they are left as the browser sent them.
   if (user.value) {
     themeCookie.value = decided.theme;
     motionCookie.value = decided.reduceMotion;
+    // An Owner who never chose has no language to mirror: the cookie stays as the browser sent it.
+    if (decided.language)
+      languageCookie.value = decided.language;
   }
 
   // Browser only. While the theme is Match system the head value follows the OS instead of being undefined:
@@ -59,10 +108,11 @@ export default defineNuxtPlugin(() => {
     env.onMediaChange(readMotion);
   }
 
-  // The server writes both attributes, so the first paint already has the theme and is already still. The device's
-  // own request is not written here: CSS and the motion engine read the media query themselves.
+  // The server writes the attributes, so the first paint already has the theme, is already still and declares its
+  // language. The device's own request is not written here: CSS and the motion engine read the media query themselves.
   useHead({
     htmlAttrs: {
+      "lang": language,
       "data-theme": computed(() =>
         themeAttribute(theme.value) ?? (import.meta.client
           ? systemTheme.value
@@ -79,12 +129,21 @@ export default defineNuxtPlugin(() => {
    * @param cookie The half's cookie.
    * @param next The chosen value.
    * @param save Sends the value to the account.
-   * @param failure The toast when the account refuses it.
+   * @param failure The toast when the account refuses it, read when it does: in the language the page then speaks.
+   * @param apply Makes the page follow the half's state, for a half the page does not read by itself.
    */
-  async function choose<T>(state: Ref<T>, cookie: Ref<unknown>, next: T, save: () => Promise<unknown>, failure: string) {
+  async function choose<T>(
+    state: Ref<T>,
+    cookie: Ref<unknown>,
+    next: T,
+    save: () => Promise<unknown>,
+    failure: () => string,
+    apply: (value: T) => Promise<unknown> = async () => {},
+  ) {
     const previous = state.value;
     state.value = next;
     cookie.value = next;
+    await apply(next);
 
     // Signed out: the cookie alone carries the choice
     if (!user.value)
@@ -98,9 +157,10 @@ export default defineNuxtPlugin(() => {
       if (state.value === next) {
         state.value = previous;
         cookie.value = previous;
+        await apply(previous);
       }
 
-      toastApiError(error, failure);
+      toastApiError(error, failure());
     }
   }
 
@@ -112,7 +172,7 @@ export default defineNuxtPlugin(() => {
       });
       if (user.value)
         user.value.theme = saved.theme;
-    }, "Couldn’t save theme.");
+    }, () => i18n.t("settings.saveFailed.theme"));
   }
 
   function setReduceMotion(next: Preference["reduceMotion"]) {
@@ -123,25 +183,40 @@ export default defineNuxtPlugin(() => {
       });
       if (user.value)
         user.value.reduceMotion = saved.reduceMotion;
-    }, "Couldn’t save Reduce motion.");
+    }, () => i18n.t("settings.saveFailed.reduceMotion"));
+  }
+
+  /**
+   * Chooses the language: the page changes in place, at once and without a reload (spec #483).
+   * @param next The language chosen.
+   * @returns A promise that settles once the page speaks it and, signed in, the account has it or refused it.
+   */
+  function setLanguage(next: Language) {
+    return choose(language, languageCookie, next, async () => {
+      const saved = await $fetch("/api/user/language", {
+        method: "PUT",
+        body: { language: next },
+      });
+      if (user.value)
+        user.value.language = saved.language;
+    }, () => i18n.t("settings.saveFailed.language"), value => i18n.setLocale(value));
   }
 
   return {
-    provide: {
-      preference: {
-        /** The theme chosen: Light, Dark or Match system. */
-        theme: readonly(theme),
-        /** The Preference's Reduce motion, without the device's. */
-        reduceMotion: readonly(reduceMotion),
-        /** What the OS prefers, for Match system. Always "light" on the server. */
-        systemTheme: readonly(systemTheme),
-        /** Whether the device asks for reduced motion. Always false on the server. */
-        deviceReducesMotion: readonly(deviceReducesMotion),
-        /** Whether motion is reduced: by the device, whatever the Preference says, or by the Preference. */
-        motionReduced: computed(() => motionIsReduced(reduceMotion.value, deviceReducesMotion.value)),
-        setTheme,
-        setReduceMotion,
-      },
-    },
+    /** The theme chosen: Light, Dark or Match system. */
+    theme: readonly(theme),
+    /** The Preference's Reduce motion, without the device's. */
+    reduceMotion: readonly(reduceMotion),
+    /** The language the page speaks: the one chosen, or the browser's while nobody chose. */
+    language: readonly(language),
+    /** What the OS prefers, for Match system. Always "light" on the server. */
+    systemTheme: readonly(systemTheme),
+    /** Whether the device asks for reduced motion. Always false on the server. */
+    deviceReducesMotion: readonly(deviceReducesMotion),
+    /** Whether motion is reduced: by the device, whatever the Preference says, or by the Preference. */
+    motionReduced: computed(() => motionIsReduced(reduceMotion.value, deviceReducesMotion.value)),
+    setTheme,
+    setReduceMotion,
+    setLanguage,
   };
-});
+}

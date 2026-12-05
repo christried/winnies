@@ -144,6 +144,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
           systemTheme: "light",
           reduceMotion: false,
           deviceReducesMotion: false,
+          language: "en",
           shareUrl: SHARE_URL,
           playable: true,
           onPlay: () => {

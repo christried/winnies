@@ -47,7 +47,7 @@ test("signed in, the wordmark leads to /home, which shows the Landing with My Wi
     "Get started",
   ])
     await expect(banner.getByRole("link", { name, exact: true })).toBeVisible();
-  await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(banner.getByRole("button", { name: /^Account, / })).toBeVisible();
   for (const name of [/^Switch Winnie/, "Create Winnie", "Share"])
     await expect(banner.getByRole("button", { name })).toHaveCount(0);

@@ -34,8 +34,9 @@ const props = withDefaults(defineProps<{
 
 const attrs = useAttrs();
 
+const { t } = useI18n();
 /** The name, and what the bubble says. */
-const NAME = "Boop Winniebert";
+const name = computed(() => t("common.boopWinniebert"));
 
 const m = useWinniesMotion();
 // The timer the Cheer face is held with: the browser's, unless a story provides one it moves by hand.
@@ -106,7 +107,7 @@ defineExpose({
 <template>
   <UiTooltip
     v-slot="{ trigger }"
-    :text="NAME"
+    :text="name"
     :describes="false"
   >
     <button
@@ -115,7 +116,7 @@ defineExpose({
       class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
       @click="boop()"
     >
-      <span class="sr-only">{{ NAME }}</span>
+      <span class="sr-only">{{ name }}</span>
       <UiWinniebert
         ref="winniebert"
         :mood="face"

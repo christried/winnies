@@ -313,7 +313,7 @@ defineExpose({ open, close, focusAction });
           <UiIconButton
             class="col-start-2 row-start-1 self-start"
             icon="close"
-            label="Close"
+            :label="$t('common.close')"
             variant="ghost"
             size="sm"
             :disabled="pending"

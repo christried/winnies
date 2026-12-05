@@ -37,6 +37,7 @@ function gonePage() {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
       viewOnly: false,
     }),
     h(SharedGone, { key: showing.value, url: SHARE_URL }),
@@ -59,7 +60,7 @@ export const Frame17jGone: Story = {
     expect(within(card).getByRole("link", { name: "Make your own Winnie" })).toHaveAttribute("href", "/");
     // The header has the wordmark and the theme control, and no "View only": there is no Winnie to view.
     expect(canvas.getByRole("banner")).toBeVisible();
-    expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Settings" })).toBeVisible();
     expect(canvas.queryByText("View only")).toBeNull();
     await entranceDone();
     await settled();

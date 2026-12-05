@@ -4,7 +4,7 @@ import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { expect, test, visit } from "./fixtures";
-import { openThemePopover } from "./support/theme-popover";
+import { openSettingsPopover } from "./support/settings-popover";
 
 // The error pages of spec #384 (#402, #185, #326 decisions 15 and 16): the 404 and the 500 for both sessions, and a
 // failed load of the Owner's Winnies, which shows the 500 in the Workspace body.
@@ -109,7 +109,7 @@ test.describe("the theme popover on an error page", () => {
     const html = ownerPage.locator("html");
     await expect(html).not.toHaveAttribute("data-motion");
 
-    const popover = await openThemePopover(ownerPage);
+    const popover = await openSettingsPopover(ownerPage);
     const motion = popover.getByRole("switch", { name: "Reduce motion" });
     await expect(motion).toHaveAttribute("aria-checked", "false");
     const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/motion") && response.ok());
@@ -128,7 +128,7 @@ test.describe("the theme popover on an error page", () => {
     await page.goto("/no-such-page");
     await waitForHydration(page, "/no-such-page", "hydration");
 
-    const popover = await openThemePopover(page);
+    const popover = await openSettingsPopover(page);
     const motion = popover.getByRole("switch", { name: "Reduce motion" });
     await expect(motion).toHaveAttribute("aria-checked", "true");
     await expect(motion).toBeDisabled();
