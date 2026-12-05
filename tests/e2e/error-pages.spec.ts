@@ -4,7 +4,7 @@ import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { expect, test, visit } from "./fixtures";
-import { openSettingsPopover } from "./support/settings-popover";
+import { openSettingsPopover, pickLanguage } from "./support/settings-popover";
 
 // The error pages of spec #384 (#402, #185, #326 decisions 15 and 16): the 404 and the 500 for both sessions, and a
 // failed load of the Owner's Winnies, which shows the 500 in the Workspace body.
@@ -99,6 +99,47 @@ test.describe("the 500", () => {
 
     const nav = ownerPage.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("button", { name: "Account, Test Owner" })).toBeVisible();
+  });
+});
+
+// Deutsch (spec #483, #547): an error page speaks the reader's language, chosen in its own cog.
+test.describe("the error pages in German", () => {
+  test("a visitor's 404 turns German in place, with the way home named in German", async ({ page }) => {
+    await page.goto("/no-such-page/kitty");
+    await waitForHydration(page, "/no-such-page/kitty", "hydration");
+    await pickLanguage(page, "Deutsch");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Diese Seite hat sich verlaufen." })).toBeVisible();
+    await expect(page.getByText("Unter dieser Adresse gibt es nichts. Vielleicht steckt ein Tippfehler im Link.")).toBeVisible();
+    await expect(page.getByText("/no-such-page/kitty", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "winnies-Startseite" })).toHaveAttribute("href", "/");
+    await expect(page.getByRole("main").getByRole("link", { name: "Problem melden" })).toBeVisible();
+    await expect(page.getByText("This page wandered off.")).toHaveCount(0);
+  });
+
+  test("an Owner's 404 says Zu Meine Winnies", async ({ ownerPage }) => {
+    await ownerPage.goto("/no-such-page");
+    await waitForHydration(ownerPage, "/no-such-page", "hydration");
+    await pickLanguage(ownerPage, "Deutsch");
+
+    await expect(ownerPage.getByRole("heading", { level: 1, name: "Diese Seite hat sich verlaufen." })).toBeVisible();
+    await expect(ownerPage.getByRole("link", { name: "Zu Meine Winnies", exact: true })).toHaveAttribute("href", "/");
+  });
+
+  test("the 500 names its ref in German and reports the issue in English", async ({ page }) => {
+    await page.goto(BROKEN_RENDER_PATH);
+    await waitForHydration(page, BROKEN_RENDER_PATH, "hydration");
+    await pickLanguage(page, "Deutsch");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Bei uns ist etwas kaputtgegangen." })).toBeVisible();
+    await expect(page.getByText("Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.")).toBeVisible();
+    const chip = page.getByText(/^Fehler 500 · Ref ([0-9A-F]{4}-[0-9A-F]{4})$/);
+    await expect(chip).toBeVisible();
+    const ref = /Ref (\S+)$/.exec((await chip.textContent())!.trim())![1]!;
+    await expect(page.getByRole("button", { name: "Nochmal versuchen" })).toBeVisible();
+
+    const report = new URL((await page.getByRole("main").getByRole("link", { name: "Problem melden" }).getAttribute("href"))!);
+    expect(report.searchParams.get("title")).toBe(`[BUG] Error 500 · ref ${ref}`);
   });
 });
 
