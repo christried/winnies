@@ -61,7 +61,7 @@ test("the Winnie Quota refuses in 04i with its wait, and Keep watching closes it
   await expect(refused).not.toContainText("midnight");
   await expect(nameField(refused)).toHaveCount(0);
   await expect(announcer(refused)).toHaveText(/^That’s 10 for today\. You can create 10 Winnies per day\. Try again in /);
-  const workspace = refused.getByRole("link", { name: "Go to my Workspace" });
+  const workspace = refused.getByRole("link", { name: "Go to My Winnies" });
   await expect(workspace).toHaveAttribute("href", "/");
   await expect(workspace).toHaveAttribute("target", "_blank");
   const keepWatching = refused.getByRole("button", { name: "Keep watching" });
@@ -73,7 +73,7 @@ test("the Winnie Quota refuses in 04i with its wait, and Keep watching closes it
   expect(await viewerWinnies(viewerPage)).toHaveLength(10);
 });
 
-test("the Challenge Quota refuses in its own 04i, and Go to my Workspace opens the Workspace in a new tab", async ({ viewerPage, ownerPage }) => {
+test("the Challenge Quota refuses in its own 04i, and Go to My Winnies opens the Workspace in a new tab", async ({ viewerPage, ownerPage }) => {
   // Reaching the Challenge Quota takes 200 creations; the server's refusal is pinned in the API tests. It tried to
   // copy five Challenges: two more than the three the page last showed.
   const refusal: QuotaRefusal = {
@@ -106,7 +106,7 @@ test("the Challenge Quota refuses in its own 04i, and Go to my Workspace opens t
   await expect(announcer(refused)).toHaveText("Not enough Challenges left today. You can add 200 Challenges per day. It has 5 Challenges, and you have 2 of today’s 200 left.");
 
   const opened = viewerPage.context().waitForEvent("page");
-  await refused.getByRole("link", { name: "Go to my Workspace" }).click();
+  await refused.getByRole("link", { name: "Go to My Winnies" }).click();
   const tab = await opened;
   await tab.waitForLoadState();
   expect(new URL(tab.url()).pathname).toBe("/");
@@ -130,7 +130,7 @@ test("a Winnie deleted while the prompt was open copies nothing, and the page sh
 
   await prompt.getByRole("button", { name: "Keep watching" }).click();
   await expect(prompt).toHaveCount(0);
-  await expect(viewerPage.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" }))
+  await expect(viewerPage.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." }))
     .toBeVisible({ timeout: 10_000 });
 });
 

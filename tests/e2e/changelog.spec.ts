@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
-// next? above them, and a header with Sign in with Discord or "Open Workspace". It reads the files this repository
+// next? above them, and a header with Sign in with Discord or "My Winnies". It reads the files this repository
 // ships: `content/releases/*.md` and `content/whats-next.md`.
 
 test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
@@ -88,7 +88,7 @@ test("What's next? is a card with its two items", async ({ page }) => {
   await visit(page, "/changelog");
 
   const card = page.getByRole("region", { name: "What’s next?" });
-  await expect(card.getByText("Two things are on the way.")).toBeVisible();
+  await expect(card.getByText("Two things are on the way, without dates.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
     /^Overlay settings\./,
     /^"Still running\?"/,
@@ -106,19 +106,19 @@ test("signed out, the header shows Sign in with Discord and the wordmark leads t
 
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
 });
 
-test("signed in, the header shows one Open Workspace to / and no account menu", async ({ ownerPage }) => {
+test("signed in, the header shows one My Winnies to / and no account menu", async ({ ownerPage }) => {
   await visit(ownerPage, "/changelog");
 
   const nav = ownerPage.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+  await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
   await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
 
-  await nav.getByRole("link", { name: "Open Workspace" }).click();
+  await nav.getByRole("link", { name: "My Winnies" }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
 });
 
@@ -227,7 +227,7 @@ test("a clipboard that refuses leaves the release's link selected, with the Shar
 
   await page.getByRole("button", { name: "Copy link to 0.9.0" }).click();
 
-  const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+  const message = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
   await expect(page.locator("[data-release-link]")).toHaveText(link);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);

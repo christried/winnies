@@ -493,6 +493,13 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: Winniebert could only be booped on the Landing and the Changelog. Nothing is stored or sent, and nobody else sees the Boop.
 
 **What the handoff needs to take it in.** S02 in `04-motion-and-sound.md` extended to the Workspace's Winnie card, with the rule that a Boop does nothing during C01's Cheer and C02; Winniebert in `03-components.md`'s `winnie-summary` and `WinniesWorkspace.dc.html` as the "Boop Winniebert" button with its focus ring and tooltip. Then this entry goes.
+## 2026-12-05 · #527 · The Shared View's Gone is one line
+
+**What changed.** Frame 17j (`app/components/shared/shared-gone.vue`) reads "This Winnie doesn’t exist (anymore)." as its one heading, the Overlay's Gone sentence, where the handoff splits it into "This Winnie doesn’t exist." / "Does it?" / "Did it?" with the last two hopping in turn. The disc still jellies. The copy toasts, the Welcome card, the Changelog and the other lines of the copy pass follow the spec too, but they only differ from `06-copy.md` in words, which the spec's list names. This is a component change, not a token block.
+
+**Why.** The spec's copy pass (#518, story 76) asks for the one line; the two rhetorical questions are the "voice" that read as filler.
+
+**What the handoff needs to take it in.** Frame 17j and `03-components.md` `gone-state` carry the one heading, and `06-copy.md` A6 reads “This Winnie doesn’t exist (anymore).” without the two hopping lines. Then this entry goes.
 
 ## 2026-12-05 · #534 · The Imprint and the Privacy Policy are pages of the app, in the Changelog's look
 

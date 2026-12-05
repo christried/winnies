@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
-import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy";
+import { clipboardBlockedMessage } from "~/utils/clipboard-copy";
 
 // The Share menu (#396, frame 08b, #186; copy from #187 as #189 amends it): the nav's Share button opens a popover dialog
 // with the current Winnie's Shared View and Overlay addresses, each with Copy and Open in a new tab. Copy reads "Copied!"
@@ -90,7 +90,7 @@ async function copy(link: ShareLink, event: MouseEvent) {
   catch {
     selectAddress(link.key);
     // The sticky toast is an alert, which a screen reader reads out: the live region does not say it a second time.
-    useToast().error(clipboardBlockedMessage(browserPlatform()));
+    useToast().error(clipboardBlockedMessage());
     return;
   }
   copied.value = link.key;

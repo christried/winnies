@@ -69,7 +69,7 @@ usePreviewCard(() => {
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
-  useToast().error(clipboardBlockedMessage(browserPlatform()));
+  useToast().error(clipboardBlockedMessage());
 }
 
 // Reconnecting and Back live (#441): the banner, the muted content, and the snapshot held until Back live has left.
