@@ -34,6 +34,17 @@ function setCount(typed: number) {
   won.value = count.value >= TARGET;
 }
 
+/**
+ * A flip of the Won toggle, as the Workspace's: winning fills the Counter, and un-winning sets it one below its Target,
+ * which the toggle's tooltip says.
+ * @param next whether the Challenge is Won now
+ */
+function toggleWon(next: boolean) {
+  setCount(next
+    ? TARGET
+    : TARGET - 1);
+}
+
 const challengeLegend = [
   ["Game", "Required. Any game, any length."],
   ["Win Condition", "Optional. What “done” means."],
@@ -161,7 +172,7 @@ const winnieRows = [
                 :won
                 :subject="GAME"
                 counter
-                @toggle="won = $event"
+                @toggle="toggleWon"
               />
             </span>
           </div>

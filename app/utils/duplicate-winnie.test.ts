@@ -24,7 +24,7 @@ describe("duplicateRefusal", () => {
     });
     expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
       title: "That’s 10 for today",
-      message: "Couldn’t duplicate Kitty vs. the world. You can create 10 Winnies per day.",
+      message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied. You can create 10 Winnies per day.",
       detail: "Try again in 3 h 12 min.",
     });
   });
@@ -38,7 +38,7 @@ describe("duplicateRefusal", () => {
     });
     expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
       title: "That’s 10 for today",
-      message: "Couldn’t duplicate Kitty vs. the world. You can create 10 Winnies per day.",
+      message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied. You can create 10 Winnies per day.",
       detail: null,
     });
   });
@@ -52,7 +52,7 @@ describe("duplicateRefusal", () => {
     });
     expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
       title: "Not enough Challenges left today",
-      message: "Couldn’t duplicate Kitty vs. the world.",
+      message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied.",
       detail: "It has 8 Challenges, and you have 5 of today’s 200 left.",
     });
   });
@@ -141,7 +141,7 @@ describe("duplicateDialog", () => {
       step: "refused",
       refusal: {
         title: "That’s 10 for today",
-        message: "Couldn’t duplicate Kitty vs. the world. You can create 10 Winnies per day.",
+        message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied. You can create 10 Winnies per day.",
         detail: "Try again in 30 min.",
       },
     });

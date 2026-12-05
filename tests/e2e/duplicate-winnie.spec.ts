@@ -242,7 +242,7 @@ test("the Winnie Quota refuses with its wait, and the selection stays", async ({
 
   const refused = ownerPage.getByRole("dialog", { name: "That’s 10 for today" });
   await expect(refused)
-    .toContainText(/Couldn’t duplicate Kitty vs\. the world\. You can create 10 Winnies per day\.\s*Try again in (24 h|23 h \d+ min)\./);
+    .toContainText(/Couldn’t duplicate Kitty vs\. the world, so nothing was copied\. You can create 10 Winnies per day\.\s*Try again in (24 h|23 h \d+ min)\./);
   await refused.getByRole("button", { name: "Got it" }).click();
   await expect(refused).toHaveCount(0);
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
@@ -283,6 +283,6 @@ test("the Challenge Quota refuses with how many are left, and the selection stay
   await confirmDuplicate(ownerPage);
 
   await expect(ownerPage.getByRole("dialog", { name: "Not enough Challenges left today" }))
-    .toContainText(/Couldn’t duplicate Kitty vs\. the world\.\s*It has 3 Challenges, and you have 2 of today’s 200 left\./);
+    .toContainText(/Couldn’t duplicate Kitty vs\. the world, so nothing was copied\.\s*It has 3 Challenges, and you have 2 of today’s 200 left\./);
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
 });

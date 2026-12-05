@@ -24,7 +24,7 @@ interface FailedFetch {
 /**
  * A Duplicate Winnie a Quota refused (#413, #187's copy), as the Duplicate dialog shows it (#508). Nothing was copied.
  * The title names the Quota as Play this myself!'s does; the message and the detail are the words of Duplicate's error
- * toast before the dialog: the Winnie Quota's says when to try again, worded once as Create Winnie's (#172); the
+ * toast before the dialog, with the prompt's "so nothing was copied": the Winnie Quota's says when to try again, worded once as Create Winnie's (#172); the
  * Challenge Quota's says how many are left, with no wait.
  * @param thrown what `$fetch` threw
  * @param original the Winnie that was to be copied
@@ -33,7 +33,8 @@ interface FailedFetch {
  */
 export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number): CopyRefusal | null {
   const refusal = (thrown as FailedFetch | null)?.data?.data;
-  const opening = `Couldn’t duplicate ${original.name}.`;
+  // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures
+  const opening = `Couldn’t duplicate ${original.name}, so nothing was copied.`;
   if (refusal?.reason === "winnie-quota") {
     return {
       title: `That’s ${refusal.limit} for today`,
