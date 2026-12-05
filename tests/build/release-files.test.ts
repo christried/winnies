@@ -129,19 +129,30 @@ describe("the release files in content/releases", () => {
   });
 });
 
-// What's next? (#465): it promises what has not shipped, and its lead line counts the items it lists.
+// What's next? (#465, #560): it promises what has not shipped, and its lead line counts the items it lists.
 describe("content/whats-next.md", () => {
   const text = readFileSync(join(ROOT, "content/whats-next.md"), "utf8");
   const items = text.split("\n").filter(line => line.startsWith("- "));
 
-  it("lists Overlay settings and \"Still running?\" only, no longer Play this myself!", () => {
-    expect(items).toHaveLength(2);
+  it("lists Overlay settings, \"Still running?\" and the Game Modes, no longer Play this myself!", () => {
+    expect(items).toHaveLength(3);
     expect(items[0]).toMatch(/^- \*\*Overlay settings\.\*\*/);
     expect(items[1]).toMatch(/^- \*\*"Still running\?"\*\*/);
+    expect(items[2]).toMatch(/^- \*\*Game Modes\.\*\*/);
     expect(text).not.toMatch(/Play this myself/);
   });
 
-  it("leads with a line that counts two items", () => {
-    expect(text).toMatch(/^Two things are on the way, without dates\./);
+  it("names the four Game Modes as ideas", () => {
+    for (const mode of [
+      "Confirmation",
+      "Gauntlet",
+      "Timeboxed",
+      "Cursed",
+    ])
+      expect(items[2]).toContain(mode);
+  });
+
+  it("leads with a line that counts three items", () => {
+    expect(text).toMatch(/^Three things are on the way, without dates\./);
   });
 });

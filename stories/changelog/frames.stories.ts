@@ -92,8 +92,9 @@ export const ClAReleases: Story = {
       expect(nav.queryByRole("link", { name: "My Winnies" })).toBeNull();
     });
 
-    await step("the hero: its h1, its pitch and Winniebert at 230px", () => {
+    await step("the hero: its h1, its pitch and Winniebert at 230px, and no \"Release notes\" chip", () => {
       expect(canvas.getByRole("heading", { level: 1, name: "Changelog" })).toBeVisible();
+      expect(canvas.queryByText("Release notes")).toBeNull();
       expect(canvas.getByText(/^Everything new in Winnies, newest first\./)).toBeVisible();
       const winniebert = canvasElement.querySelector<HTMLElement>("[data-changelog-winniebert] [data-winniebert]")!;
       // The layout width: the breathing scales the box it draws.

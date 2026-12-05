@@ -79,20 +79,21 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "0.9.0", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
-  await expect(release.getByText("If the Overlay is already in your OBS, set its browser source to 1920 × 1080.")).toBeVisible();
+  await expect(release.getByText("Overlay already in OBS? Set its browser source to 1920 × 1080.")).toBeVisible();
   // The day is the release process's to set: whatever it is, the card shows a calendar day as dd.mm.yy.
   await expect(release.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
   await expect(release.locator("time")).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/);
 });
 
-test("What's next? is a card with its two items", async ({ page }) => {
+test("What's next? is a card with its three items", async ({ page }) => {
   await visit(page, "/changelog");
 
   const card = page.getByRole("region", { name: "What’s next?" });
-  await expect(card.getByText("Two things are on the way, without dates.")).toBeVisible();
+  await expect(card.getByText("Three things are on the way, without dates.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
     /^Overlay settings\./,
     /^"Still running\?"/,
+    /^Game Modes\..*Confirmation.*Gauntlet.*Timeboxed.*Cursed/,
   ]);
 });
 

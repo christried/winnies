@@ -597,3 +597,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518 (story 78): the hero video shows the Example run as it now looks, with a screenshot behind the Overlay. One fixed screenshot makes `pnpm clip` film the same clip every time.
 
 **What the handoff needs to take it in.** Frame 19c's `videoSpec` with the Overlay over a screenshot of a real game, besides what the #472 entry lists. Then this entry goes.
+
+## 2026-12-05 · #560 · The Changelog's hero has no "Release notes" chip
+
+**What changed.** The Changelog's hero (`app/components/changelog/changelog-hero.vue`) starts at its h1 "Changelog": frame CL-a's "Release notes" chip with its `campaign` icon above the heading is gone, with nothing in its place. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 47): the heading already says what the page is, and the chip said it twice.
+
+**What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` without the chip, and `05-assets.md` without the Changelog page among the users of `campaign`. Then this entry goes.
