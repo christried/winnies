@@ -39,6 +39,9 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 
+// The Target's well, as the add row's: two digits wide, growing to the largest Target's.
+const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
+
 const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 
 /**
@@ -143,8 +146,8 @@ function onKeydown(event: KeyboardEvent) {
         :model-value="target"
         class="w-full!"
         variant="number"
-        label="Target (optional)"
-        placeholder="No counter"
+        :digits="TARGET_DIGITS"
+        label="Target"
         :min="MIN_TARGET"
         :max="MAX_TARGET"
         :readonly="pending"

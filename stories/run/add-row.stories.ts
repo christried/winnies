@@ -92,16 +92,33 @@ export const Counter: Story = {
     const spy = (args as unknown as Spied).onAdd;
     const f = fieldsOf(canvasElement);
 
-    // The switch reveals Target, and the add sends it; the row comes back with the switch off.
+    // The switch reveals Target to its left, and stays where it was; the add sends it, and the row comes back with the
+    // switch off.
+    const off = f.counter.getBoundingClientRect();
     await userEvent.click(f.counter);
     expect(f.counter).toHaveAttribute("aria-checked", "true");
+    const on = f.counter.getBoundingClientRect();
+    expect([on.left, on.top]).toEqual([off.left, off.top]);
     const target = f.target()!;
-    expect(target).toHaveAttribute("placeholder", "Target (optional)");
+    expect(target).toHaveAttribute("placeholder", "Target");
+    expect(target.getBoundingClientRect().right).toBeLessThanOrEqual(on.left);
+
+    // About two digits wide, and wider with a longer number, which it never cuts.
+    const empty = target.getBoundingClientRect().width;
+    await userEvent.type(target, "19");
+    expect(target.getBoundingClientRect().width).toBe(empty);
+    expect(target.scrollWidth).toBeLessThanOrEqual(target.clientWidth);
+    await userEvent.clear(target);
+    await userEvent.type(target, "9999");
+    expect(target.getBoundingClientRect().width).toBeGreaterThan(empty);
+    expect(target.scrollWidth).toBeLessThanOrEqual(target.clientWidth);
+    await userEvent.clear(target);
     await userEvent.type(f.game, "Super Mario 64");
     await userEvent.type(target, "120{Enter}");
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ game: "Super Mario 64", spec: "", target: 120 }));
     await waitFor(() => expect(f.counter).toHaveAttribute("aria-checked", "false"));
     expect(f.target()).toBeNull();
+    expect([f.counter.getBoundingClientRect().left, f.counter.getBoundingClientRect().top]).toEqual([off.left, off.top]);
 
     // A Target outside 1 to 9999 is refused on its field.
     await userEvent.click(f.counter);
