@@ -624,7 +624,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-05 · #547 · The Changelog's release dates follow the language's form
 
-**What changed.** A release's date, on its card and in the rail's line under the version, is written in the page's language's form: `11.09.26` in German, `09/11/26` in English (`releaseDateLabel` in `app/utils/changelog.ts`, from `Intl` with the language's code). The handoff writes `dd.mm.yy` in every language (`03-components.md`, `release-card`; frame CL-a). The `<time>`'s `datetime` stays the calendar day. This is a component change, not a token block.
+**What changed.** A release's date, on its card and in the rail's line under the version, is written in the page's language's form: `11.09.26` in German, `11/09/26` in English, which takes British English's day-month order (`releaseDateLabel` in `app/utils/changelog.ts`, from `Intl` with `DATE_LOCALES`: `de-DE` and `en-GB`; corrected by #549, the maintainer's decision of 2026-12-05). The handoff writes `dd.mm.yy` in every language (`03-components.md`, `release-card`; frame CL-a). The `<time>`'s `datetime` stays the calendar day. This is a component change, not a token block.
 
 **Why.** Spec #483 (story 25 and "Dates and numbers"): the fixed date locale goes, and formatting follows the language.
 
@@ -637,3 +637,35 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #483 (story 29 and "Terms"): the German starts from the hand-off's table, corrected to the binding terms and to the copy as it stands after 1.1.4; what the hand-off has no German for is written by the build and read by the maintainer on staging.
 
 **What the handoff needs to take it in.** `copy/strings-by-surface.md` and the German frames 6a 11 with these lines, and German for the reorder's announcements, the spoken timer, the hold hint, the offline banner and the Complete area's toasts. Then this entry goes.
+
+## 2026-12-05 · #549 · German terms and lines that differ from the hand-off's German
+
+**What changed.** The German follows the binding terms of spec #483 (story 29, `GLOSSARY.md` § German) and the English as it stands after 1.1.4, where the hand-off's German (`copy/strings-by-surface.md`, the German frames 6a 11) says otherwise:
+
+- The wordmark's name is „winnies, zur Startseite“, where the hand-off has „winnies, zu deinem Workspace“: the wordmark leads to the Landing since #533, and the app calls the Workspace „Meine Winnies“. The name starts with the wordmark's visible "winnies", which axe's name check holds (the story run has it on, #549).
+- The Winnie name's placeholder is „Benenn deinen Winnie, z. B. Kitty vs. the world“, where the hand-off has „z. B. Kitty gegen den Rest der Welt“: the sample Winnie keeps its name in every language, as the Example run's does (spec #483, story 27). The How it works card's Winnie keeps it too, and its games; its Win Condition is the Landing's own example, so it reads „Alle Sterne“ in German, as the Workspace's empty-state hint already says (frame 19a has no German).
+- The Complete line reads „{n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.“: the hand-off has no German for it, and its buttons' words („Sieg teilen“, „Nochmal spielen“) are the hand-off's.
+- A used-up Quota says when it frees up, „Du kannst 10 Winnies pro Tag erstellen. Versuch es in 3 Std. 12 Min. nochmal.“, where the hand-off has „Versuch es morgen wieder.“ and „Die heutigen 10 findest du im Winnie-Wechsler. Der Zähler setzt sich um Mitternacht zurück.“: the Quota is a rolling 24 hours (`GLOSSARY.md`), not a day that ends at midnight, as the English says since 1.1.4.
+- The Share menu's lines follow the English after 1.1.4: „Eine Nur-lesen-Seite, die jeder mit dem Link öffnen kann.“ and „Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu.“, where the hand-off has „Eine Nur-lesen-Seite für Chat, Mods und Freunde.“ and „In OBS als Browserquelle hinzufügen. Diesen Link geheim halten.“
+
+The lines #543 logged (Create Winnie's lead, Delete and complete, a Challenge's text past its limit) stay as that entry says. This is a copy change, not a token block.
+
+**Why.** Spec #483 ("Terms"): the German starts from the hand-off's table, corrected to the binding terms and to the copy as it stands after 1.1.4; the maintainer reads it on staging.
+
+**What the handoff needs to take it in.** `copy/strings-by-surface.md` and the German frames 6a 11 with these lines, and a German frame 19a with „Alle Sterne“ as the How it works card's Win Condition. Then this entry goes.
+
+## 2026-12-05 · #549 · The Shared View's header and the Workspace's nav take their compact forms below `lg`
+
+**What changed.** The Shared View's header (`app/components/shared/shared-header.vue`, `shared-copy-link.vue`) shows "View only" and Copy link as their icons alone, and Play this myself! as an icon button with its name as its tooltip, below `lg` (1024 px), where #498 did so below `sm` (640 px) only. The Workspace's nav (`app/components/app-nav.vue`) does the same for Create Winnie and Share below `lg`, and the Winnie picker shows its caret alone below `xl` (1280 px), where #497 did both below `sm`. Each control keeps its words for a screen reader, and the wordmark is smaller below `sm` as before. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 32): German runs about 30 % longer, and at 640 to 1023 px the words did not fit on the one row, the Shared View's header was 757 px wide in English and 807 px in German, and the Workspace's nav 996 px in English and 1024 px in German, so the page scrolled sideways. The fix lets the compact forms the frames already draw for a phone serve up to a laptop, instead of shrinking type. The picker's name is the Winnie card's heading right below it.
+
+**What the handoff needs to take it in.** Frames 17b and 04 (and the nav of the Workspace frames) at a tablet's width with the compact forms, and `03-components.md`'s `shared-header` and nav with the `lg` and `xl` breakpoints. Then this entry goes.
+
+## 2026-12-05 · #549 · The Shared View's progress line wraps on a phone
+
+**What changed.** On a phone (below `sm`) the progress line in the Shared View's summary (`app/components/shared/shared-summary.vue`) may wrap onto a second line, balanced, where it stays on one line elsewhere. In German, „8 / 8 gewonnen · 100 %“ at 20 px is wider than the summary's column at 390 px. This is a component change, not a token block.
+
+**Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
+
+**What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.

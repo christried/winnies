@@ -5,6 +5,7 @@ import AppNav from "../../app/components/app-nav.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Workspace's nav (#394, 03-components.md `site-nav`, the prototype's header): one component in three forms, fed by
 // props from its container (`app-header.vue`), so a story renders it without the store, the session or the router.
@@ -31,7 +32,11 @@ type Spy = ReturnType<typeof fn>;
 interface Spied { onSelect: Spy; onCreate: Spy; onTheme: Spy; onSignIn: Spy; onSignOut: Spy }
 const spied = (args: unknown) => args as Spied;
 
-const navOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("navigation", { name: "Main" });
+function navOf(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("navigation", {
+    name: t("nav.main"),
+  });
+}
 
 /**
  * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
@@ -289,6 +294,101 @@ export const OwnerPhone: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * A screen of a width: the story's viewport, 844 px high.
+ * @param name the viewport's name in the toolbar
+ * @param width its width, in pixels
+ * @returns the story's parameters
+ */
+function screen(name: string, width: number) {
+  const key = name.toLowerCase();
+  return {
+    viewport: {
+      options: {
+        [key]: {
+          name,
+          styles: { width: `${width}px`, height: "844px" },
+        },
+      },
+      defaultViewport: key,
+    },
+  };
+}
+
+/**
+ * The Owner's nav at a width, in German, whose words are the longest, with the longest name a Winnie can have, in the
+ * Workspace's 16 px padding (`layouts/default.vue`).
+ * @param args the story's args
+ * @returns the render function
+ */
+function germanOwner(args: unknown) {
+  return () => shell("Nav, an Owner, auf Deutsch", {
+    ...(args as Record<string, unknown>),
+    form: "owner",
+    user: OWNER,
+    winnies: WINNIES,
+    currentWinnie: LONG_NAME_WINNIE,
+    shareUrl: SHARE_URL,
+  }, "16px");
+}
+
+/**
+ * The Owner's nav's controls, left to right, by their German names.
+ * @param nav the nav
+ * @returns the controls
+ */
+function germanControls(nav: HTMLElement) {
+  const by = (name: string) => within(nav).getByRole("button", { name });
+  return {
+    wordmark: within(nav).getByRole("link", { name: "winnies, zur Startseite" }),
+    picker: by(`Winnie wechseln, ${LONG_NAME_WINNIE.name}`),
+    create: by("Winnie erstellen"),
+    share: by("Teilen"),
+    settings: by("Einstellungen"),
+    avatar: by(`Konto, ${OWNER.name}`),
+  };
+}
+
+// Below `lg` (#549) Create Winnie and Share are icon buttons and the picker hides the name, as on a phone: at 640 to 1023
+// px their words did not fit on the row, German's least of all.
+export const OwnerTabletGerman: Story = {
+  name: "Owner, tablet, auf Deutsch",
+  globals: { locale: "de" },
+  parameters: screen("Tablet", 640),
+  render: args => germanOwner(args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(640);
+    const nav = navOf(canvasElement);
+    const controls = germanControls(nav);
+    await expectOneRow(nav, Object.values(controls));
+    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).not.toBeVisible();
+    expect(controls.create).toHaveTextContent(/^$/);
+    expect(controls.share).toHaveTextContent(/^$/);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// From `lg` on Create Winnie and Share have their words again, German's too, on one row; the picker shows the name from
+// `xl` on.
+export const OwnerLaptopGerman: Story = {
+  name: "Owner, laptop, auf Deutsch",
+  globals: { locale: "de" },
+  parameters: screen("Laptop", 1024),
+  render: args => germanOwner(args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(1024);
+    const nav = navOf(canvasElement);
+    const controls = germanControls(nav);
+    await expectOneRow(nav, Object.values(controls));
+    expect(controls.create).toHaveTextContent("Winnie erstellen");
+    expect(controls.share).toHaveTextContent("Teilen");
+    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).not.toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   },

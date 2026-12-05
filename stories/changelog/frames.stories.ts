@@ -14,6 +14,7 @@ import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
+import { inLanguage, startsWith, t } from "../support/words";
 
 // The Changelog's frame CL-a (#465, `cl-a-releases-*.jpg`): the page as `layouts/showcase.vue` and
 // `pages/changelog.vue` lay it out, from fixtures: the header, the hero, the rail, What's next? and the release cards,
@@ -85,17 +86,25 @@ export const ClAReleases: Story = {
     const canvas = within(canvasElement);
 
     await step("the header: the wordmark to /, the theme control and Sign in with Discord", () => {
-      const nav = within(canvas.getByRole("navigation", { name: "Main" }));
+      const nav = within(canvas.getByRole("navigation", {
+        name: t("nav.main"),
+      }));
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
-      expect(nav.getByRole("button", { name: "Settings" })).toBeVisible();
-      expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-      expect(nav.queryByRole("link", { name: "My Winnies" })).toBeNull();
+      expect(nav.getByRole("button", {
+        name: t("settings.name"),
+      })).toBeVisible();
+      expect(nav.getByRole("button", {
+        name: t("account.signInWithDiscord"),
+      })).toBeVisible();
+      expect(nav.queryByRole("link", {
+        name: t("common.myWinnies"),
+      })).toBeNull();
     });
 
     await step("the hero: its h1, its pitch and Winniebert at 230px, and no \"Release notes\" chip", () => {
       expect(canvas.getByRole("heading", { level: 1, name: "Changelog" })).toBeVisible();
       expect(canvas.queryByText("Release notes")).toBeNull();
-      expect(canvas.getByText(/^Everything new in Winnies, newest first\./)).toBeVisible();
+      expect(canvas.getByText(startsWith(t("changelog.hero.line")))).toBeVisible();
       const winniebert = canvasElement.querySelector<HTMLElement>("[data-changelog-winniebert] [data-winniebert]")!;
       // The layout width: the breathing scales the box it draws.
       expect((winniebert.firstElementChild as HTMLElement).offsetWidth).toBe(230);
@@ -103,14 +112,14 @@ export const ClAReleases: Story = {
 
     await step("What's next? first, then the releases newest first, Latest on the first only", () => {
       expect(canvas.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent?.trim())).toEqual([
-        "What’s next?",
+        t("changelog.whatsNext.title"),
         "0.9.2",
         "0.9.0",
         "0.4.0",
       ]);
       expect(versionsIn(canvasElement)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
-      expect(canvas.getAllByText("Latest", { exact: true })).toHaveLength(1);
-      expect(within(canvas.getByRole("region", { name: "0.9.2" })).getByText("Latest", { exact: true })).toBeVisible();
+      expect(canvas.getAllByText(t("changelog.latest"), { exact: true })).toHaveLength(1);
+      expect(within(canvas.getByRole("region", { name: "0.9.2" })).getByText(t("changelog.latest"), { exact: true })).toBeVisible();
     });
 
     await step("the Latest card has the plain surface of the others: no texture, the chip its only mark", () => {
@@ -125,10 +134,10 @@ export const ClAReleases: Story = {
     await step("each card: its name if it has one and its date in the language's form in a time element", () => {
       const named = within(canvas.getByRole("region", { name: "0.9.2" }));
       expect(named.getByText("Lights out")).toBeVisible();
-      expect(named.getByText("10/12/26").closest("time")).toHaveAttribute("datetime", "2026-10-12");
+      expect(named.getByText(inLanguage({ en: "12/10/26", de: "12.10.26" })).closest("time")).toHaveAttribute("datetime", "2026-10-12");
 
       const unnamed = canvas.getByRole("region", { name: "0.9.0" });
-      expect(unnamed.querySelector("time")).toHaveTextContent("09/28/26");
+      expect(unnamed.querySelector("time")).toHaveTextContent(inLanguage({ en: "28/09/26", de: "28.09.26" }));
       expect(unnamed.querySelector("time")!.previousElementSibling).toBeNull();
     });
 
@@ -148,7 +157,9 @@ export const ClAReleases: Story = {
     });
 
     await step("the rail: What's next? and each release, the first current, then the GitHub link", () => {
-      const rail = within(canvas.getByRole("navigation", { name: "Releases" }));
+      const rail = within(canvas.getByRole("navigation", {
+        name: t("changelog.rail.releases"),
+      }));
       const links = rail.getAllByRole("link");
       expect(links.map(link => link.getAttribute("href"))).toEqual([
         "#whats-next",
@@ -157,23 +168,30 @@ export const ClAReleases: Story = {
         "#0.4.0",
       ]);
       expect(links.map(link => link.textContent)).toEqual([
-        "What’s next?Coming up",
-        "0.9.2Lights out · 10/12/26",
-        "0.9.009/28/26",
-        "0.4.0The spreadsheet era · 06/14/26",
+        `${t("changelog.whatsNext.title")}${t("changelog.rail.comingUp")}`,
+        inLanguage({ en: "0.9.2Lights out · 12/10/26", de: "0.9.2Lights out · 12.10.26" }),
+        inLanguage({ en: "0.9.028/09/26", de: "0.9.028.09.26" }),
+        inLanguage({ en: "0.4.0The spreadsheet era · 14/06/26", de: "0.4.0The spreadsheet era · 14.06.26" }),
       ]);
       expect(links[0]).toHaveAttribute("aria-current", "location");
       expect(canvasElement.querySelectorAll("[aria-current]")).toHaveLength(1);
-      expect(canvas.getByRole("complementary", { name: "On this page" })).toHaveStyle({ position: "sticky", top: "24px" });
+      expect(canvas.getByRole("complementary", {
+        name: t("changelog.rail.title"),
+      })).toHaveStyle({ position: "sticky", top: "24px" });
     });
 
     await step("each release card: a copy link named by its version", () => {
-      for (const version of versionsIn(canvasElement))
-        expect(within(canvas.getByRole("region", { name: version })).getByRole("button", { name: `Copy link to ${version}` })).toBeVisible();
+      for (const version of versionsIn(canvasElement)) {
+        expect(within(canvas.getByRole("region", { name: version })).getByRole("button", {
+          name: t("changelog.copyLink.label", { version }),
+        })).toBeVisible();
+      }
     });
 
     await step("Found a bug? Tell GitHub opens a new issue in a new tab", () => {
-      const link = canvas.getByRole("link", { name: "Found a bug? Tell GitHub" });
+      const link = canvas.getByRole("link", {
+        name: t("changelog.rail.reportBug"),
+      });
       expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
       expect(link).toHaveAttribute("target", "_blank");
     });
@@ -255,9 +273,15 @@ export const ClASignedIn: Story = {
   name: "CL-a Signed in",
   render: changelogFrame({ owner: true }),
   async play({ canvasElement }) {
-    const nav = within(within(canvasElement).getByRole("navigation", { name: "Main" }));
-    expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
-    expect(nav.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    const nav = within(within(canvasElement).getByRole("navigation", {
+      name: t("nav.main"),
+    }));
+    expect(nav.getByRole("link", {
+      name: t("common.myWinnies"),
+    })).toHaveAttribute("href", "/");
+    expect(nav.queryByRole("button", {
+      name: t("account.signInWithDiscord"),
+    })).toBeNull();
     expect(nav.queryByRole("button", { name: /^Account/ })).toBeNull();
 
     await parkPointer();
@@ -271,7 +295,9 @@ export const ClANoWhatsNext: Story = {
   render: changelogFrame({ whatsNext: false }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
-    expect(canvas.queryByRole("heading", { name: "What’s next?" })).toBeNull();
+    expect(canvas.queryByRole("heading", {
+      name: t("changelog.whatsNext.title"),
+    })).toBeNull();
     expect(canvasElement.querySelector("#whats-next")).toBeNull();
     expect(versionsIn(canvasElement)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
 
@@ -288,7 +314,9 @@ export const ClANoWhatsNext: Story = {
  * @returns the button
  */
 function copyLinkOf(canvasElement: HTMLElement, version: string) {
-  return within(within(canvasElement).getByRole("region", { name: version })).getByRole("button", { name: `Copy link to ${version}` });
+  return within(within(canvasElement).getByRole("region", { name: version })).getByRole("button", {
+    name: t("changelog.copyLink.label", { version }),
+  });
 }
 
 /**
@@ -318,7 +346,9 @@ export const ClACopied: Story = {
       await withClipboard({ writeText }, async () => {
         await userEvent.click(copyLinkOf(canvasElement, "0.9.0"));
         const card = within(within(canvasElement).getByRole("region", { name: "0.9.0" }));
-        expect(await card.findByRole("button", { name: "Copied!" })).toBeVisible();
+        expect(await card.findByRole("button", {
+          name: t("changelog.copyLink.copied"),
+        })).toBeVisible();
         expect(writeText).toHaveBeenCalledOnce();
         expect(writeText).toHaveBeenCalledWith(releaseLink("0.9.0"));
         expect(within(canvasElement).queryByRole("alert")).toBeNull();
@@ -381,7 +411,9 @@ export const ClARail: Story = {
 
     document.getElementById("0.9.0")!.scrollIntoView({ block: "start" });
     await waitFor(() => expect(current()).toBe("#0.9.0"));
-    expect(canvas.getByRole("complementary", { name: "On this page" }).getBoundingClientRect().top).toBe(24);
+    expect(canvas.getByRole("complementary", {
+      name: t("changelog.rail.title"),
+    }).getBoundingClientRect().top).toBe(24);
 
     document.getElementById("0.9.2")!.scrollIntoView({ block: "start" });
     await waitFor(() => expect(current()).toBe("#0.9.2"));
@@ -467,14 +499,16 @@ export const ClBNotFound: Story = {
   ])),
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
-    const card = canvas.getByRole("region", { name: "Changelog not found" });
+    const card = canvas.getByRole("region", {
+      name: t("changelog.failure.title"),
+    });
     const status = within(card).getByRole("status");
 
     await step("the card in the page's main, its one h1, and no hero, rail or release", () => {
       expect(canvas.getByRole("main")).toContainElement(card);
       expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Changelog not found");
-      expect(within(card).getByText("We couldn’t load the release notes. Try again in a moment.")).toBeVisible();
+      expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(t("changelog.failure.title"));
+      expect(within(card).getByText(t("changelog.failure.line"))).toBeVisible();
       expect(canvas.queryByRole("region", { name: "Changelog" })).toBeNull();
       expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
     });
@@ -489,8 +523,12 @@ export const ClBNotFound: Story = {
     });
 
     await step("Try again and Back to winnies to /; no file-name chip, no GitHub link, nothing said yet", () => {
-      expect(within(card).getByRole("button", { name: "Try again" })).toBeVisible();
-      expect(within(card).getByRole("link", { name: "Back to winnies" })).toHaveAttribute("href", "/");
+      expect(within(card).getByRole("button", {
+        name: t("common.tryAgain"),
+      })).toBeVisible();
+      expect(within(card).getByRole("link", {
+        name: t("changelog.failure.back"),
+      })).toHaveAttribute("href", "/");
       expect(card.textContent).not.toContain("CHANGELOG.md");
       expect(within(card).queryByRole("link", { name: /GitHub/ })).toBeNull();
       expect(status).toHaveTextContent("");
@@ -498,8 +536,10 @@ export const ClBNotFound: Story = {
 
     await step("a failed Try again says Still nothing… and shakes the card", async () => {
       await withMotion("full", async () => {
-        await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
-        await waitFor(() => expect(status).toHaveTextContent("Still nothing…"));
+        await userEvent.click(within(card).getByRole("button", {
+          name: t("common.tryAgain"),
+        }));
+        await waitFor(() => expect(status).toHaveTextContent(t("changelog.failure.stillNothing")));
         expect(card.getAnimations()).not.toHaveLength(0);
       });
       await settled();
@@ -510,9 +550,11 @@ export const ClBNotFound: Story = {
       const counter = canvasElement.querySelector("[data-failed-retries]")!;
       const after = String(Number(counter.getAttribute("data-failed-retries")) + 1);
       await withMotion("reduce", async () => {
-        await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+        await userEvent.click(within(card).getByRole("button", {
+          name: t("common.tryAgain"),
+        }));
         await waitFor(() => expect(counter).toHaveAttribute("data-failed-retries", after));
-        expect(status).toHaveTextContent("Still nothing…");
+        expect(status).toHaveTextContent(t("changelog.failure.stillNothing"));
         expect(card.getAnimations()).toHaveLength(0);
       });
     });

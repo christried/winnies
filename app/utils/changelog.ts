@@ -1,5 +1,6 @@
+import type { Language } from "../../shared/constants";
 import type { Translate } from "./translate";
-import { DATE_FORMAT } from "../../shared/constants";
+import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 
 // The Changelog's releases (#465, spec #456, #190): one content file per release, ordered here and nowhere else. The
 // page reads no headings out of the notes; everything a card shows besides the notes comes from the file's front matter.
@@ -49,13 +50,13 @@ export function releaseDate(date: string): ReleaseDate {
 
 /**
  * A release's date as the card and the rail show it, in the form of the page's language: `11.09.26` in German,
- * `09/11/26` in English (spec #483: formatting follows the language).
+ * `11/09/26` in English, which is British English's order (spec #483: formatting follows the language; `DATE_LOCALES`).
  * @param date the release, from `changelogReleases`
- * @param language the page's language, a code of the message files
+ * @param language the page's language
  * @returns the day, two digits each, in the language's order and separator
  */
-export function releaseDateLabel(date: ReleaseDate, language: string): string {
-  return new Date(`${date.iso}T00:00:00Z`).toLocaleDateString(language, { ...DATE_FORMAT, timeZone: "UTC" });
+export function releaseDateLabel(date: ReleaseDate, language: Language): string {
+  return new Date(`${date.iso}T00:00:00Z`).toLocaleDateString(DATE_LOCALES[language], { ...DATE_FORMAT, timeZone: "UTC" });
 }
 
 /**
@@ -139,7 +140,7 @@ export function railAnchors(releases: readonly ChangelogRelease[], whatsNext: bo
  * @param language the page's language, for the dates
  * @returns one entry per section
  */
-export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean, t: Translate, language: string): RailEntry[] {
+export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean, t: Translate, language: Language): RailEntry[] {
   const entries: RailEntry[] = releases.map(release => ({
     anchor: release.version,
     label: release.version,

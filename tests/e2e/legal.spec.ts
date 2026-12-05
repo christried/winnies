@@ -145,7 +145,7 @@ test.describe("in a German browser", () => {
     await expect(text.getByRole("heading", { level: 2, name: "15. Stand" })).toBeVisible();
     await expect(text.getByText("„__Secure-better-auth.session_token“")).toBeVisible();
     await expect(text.getByText("„winnies-language“")).toBeVisible();
-    await expect(text.getByText("Farbschema, „Reduce motion“ und die gewählte Sprache zusätzlich in Ihrem Konto gespeichert")).toBeVisible();
+    await expect(text.getByText("Farbschema, „Weniger Bewegung“ und die gewählte Sprache zusätzlich in Ihrem Konto gespeichert")).toBeVisible();
     await expect(text.getByText("Stand dieser Datenschutzerklärung: Dezember 2026.")).toBeVisible();
   });
 });

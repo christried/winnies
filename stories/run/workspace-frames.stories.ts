@@ -5,6 +5,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { holdStill } from "../support/winniebert-picture";
+import { control, endsWith, startsWith, t } from "../support/words";
 
 // Frames 04, 05, 06a and 08d of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
 // `06a-inline-edit-rename-winnie-*.jpg`, `08d-menu-winnie-overflow-*.jpg`): the handoff's sample Winnie between the nav and the footer, as
@@ -36,11 +37,17 @@ async function checkRows(canvasElement: HTMLElement, running: string | null) {
   await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SAMPLE_WINNIE.challenges.length));
   const games = canvas.getAllByRole("listitem").map(li => li.querySelector("[data-name]")?.textContent);
   expect(games).toEqual(SAMPLE_WINNIE.challenges.map(c => c.game));
-  const pauses = canvas.queryAllByRole("button", { name: /^Pause, / });
+  const pauses = canvas.queryAllByRole("button", {
+    name: startsWith(control("ui.playToggle.pause", "")),
+  });
   expect(pauses.map(b => b.getAttribute("aria-label"))).toEqual(running
-    ? [`Pause, ${running}`]
+    ? [
+        control("ui.playToggle.pause", running),
+      ]
     : []);
-  expect(canvas.getAllByRole("switch", { name: /^Won · undo, / })).toHaveLength(3);
+  expect(canvas.getAllByRole("switch", {
+    name: startsWith(control("ui.winToggle.wonUndo", "")),
+  })).toHaveLength(3);
 }
 
 export const Frame04MidRun: Story = {
@@ -49,9 +56,13 @@ export const Frame04MidRun: Story = {
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
     expect(summary.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
-    expect(summary.getByText("3 / 8 won · 38%")).toBeVisible();
-    expect(summary.getByRole("timer", { name: "Total Timer" })).toHaveTextContent(/, running$/);
-    expect(summary.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
+    expect(summary.getByText(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }))).toBeVisible();
+    expect(summary.getByRole("timer", {
+      name: t("ui.timer.total"),
+    })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.running")}`));
+    expect(summary.getByRole("button", {
+      name: t("workspace.summary.pause"),
+    })).toBeEnabled();
     await checkRows(canvasElement, "Elden Ring");
     await parkPointer();
     holdStill(canvasElement);
@@ -64,8 +75,12 @@ export const Frame05EverythingPaused: Story = {
   render: () => workspaceFrame(PAUSED_WINNIE),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
-    expect(summary.getByRole("timer", { name: "Total Timer" })).toHaveTextContent(/, paused$/);
-    expect(summary.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
+    expect(summary.getByRole("timer", {
+      name: t("ui.timer.total"),
+    })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.paused")}`));
+    expect(summary.getByRole("button", {
+      name: t("workspace.summary.start"),
+    })).toBeEnabled();
     await checkRows(canvasElement, null);
     await parkPointer();
     holdStill(canvasElement);
@@ -78,10 +93,12 @@ export const Frame06aRenameWinnie: Story = {
   render: () => workspaceFrame(SAMPLE_WINNIE, {}, { renaming: true }),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
-    const input = summary.getByRole("textbox", { name: "Winnie name" });
+    const input = summary.getByRole("textbox", {
+      name: t("workspace.summary.nameLabel"),
+    });
     await waitFor(() => expect(input).toHaveFocus());
     expect(input).toHaveValue("Kitty vs. the world");
-    expect(summary.getByText("Enter saves · Esc cancels")).toBeVisible();
+    expect(summary.getByText(t("ui.keys.saveCancel"))).toBeVisible();
     await checkRows(canvasElement, "Elden Ring");
     await parkPointer();
     // The picture keeps the open rename with its focus ring: `finish` would blur it, and a blur saves. The caret is
@@ -99,8 +116,12 @@ export const Frame06aRenameWinnie: Story = {
  * @returns the open menu
  */
 async function openWinnieMenu(canvasElement: HTMLElement) {
-  await userEvent.click(summaryOf(canvasElement).getByRole("button", { name: "More Winnie options" }));
-  const menu = await within(document.body).findByRole("menu", { name: "More Winnie options" });
+  await userEvent.click(summaryOf(canvasElement).getByRole("button", {
+    name: t("workspace.winnieMenu.trigger"),
+  }));
+  const menu = await within(document.body).findByRole("menu", {
+    name: t("workspace.winnieMenu.trigger"),
+  });
   await settled();
   return menu;
 }
@@ -112,14 +133,24 @@ export const Frame08dWinnieMenu: Story = {
     let menu = await openWinnieMenu(canvasElement);
     // Reset all timers is cut (#177).
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim()))
-      .toEqual(["Rename", "Duplicate Winnie", "Delete Winnie"]);
+      .toEqual([
+        t("workspace.winnieMenu.rename"),
+        t("workspace.winnieMenu.duplicate"),
+        t("workspace.winnieMenu.delete"),
+      ]);
 
     // Rename opens the summary's rename; Esc closes it again.
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Rename" }));
-    const input = await summaryOf(canvasElement).findByRole("textbox", { name: "Winnie name" });
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.rename"),
+    }));
+    const input = await summaryOf(canvasElement).findByRole("textbox", {
+      name: t("workspace.summary.nameLabel"),
+    });
     await waitFor(() => expect(input).toHaveFocus());
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(summaryOf(canvasElement).queryByRole("textbox", { name: "Winnie name" })).toBeNull());
+    await waitFor(() => expect(summaryOf(canvasElement).queryByRole("textbox", {
+      name: t("workspace.summary.nameLabel"),
+    })).toBeNull());
     await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
 
     // The picture is the open menu over the running Winnie.

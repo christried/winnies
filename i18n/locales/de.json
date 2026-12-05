@@ -59,7 +59,8 @@
     "imprint": "Impressum",
     "privacy": "Datenschutzerklärung",
     "changelog": "Changelog",
-    "reportIssue": "Problem melden"
+    "reportIssue": "Problem melden",
+    "version": "winnies v{version}"
   },
   "changelog": {
     "title": "Changelog · {brand}",
@@ -542,6 +543,7 @@
       "challenge": {
         "title": "Eine Challenge",
         "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 87 / 120 Sterne. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
+        "winCondition": "Alle Sterne",
         "partsLabel": "Teile einer Challenge",
         "parts": {
           "game": "Spiel",

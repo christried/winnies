@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease, RailEntry } from "~/utils/changelog";
 import { railEntries } from "~/utils/changelog";
 
@@ -17,7 +18,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-const entries = computed(() => railEntries(props.releases, props.whatsNext, t, locale.value));
+const entries = computed(() => railEntries(props.releases, props.whatsNext, t, locale.value as Language));
 
 /** The disc's colour and lip of an entry that is not current. */
 const DISCS: Record<RailEntry["kind"], string> = {

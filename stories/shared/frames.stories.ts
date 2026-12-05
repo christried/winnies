@@ -23,6 +23,7 @@ import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
 import { holdStill } from "../support/winniebert-picture";
+import { endsWith, startsWith, t } from "../support/words";
 
 // The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
 // `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
@@ -114,10 +115,16 @@ export const Frame17bMidRun: Story = {
     const canvas = within(canvasElement);
 
     await step("the header says View only, with the theme control and no Workspace control", () => {
-      expect(canvas.getByText("View only")).toBeVisible();
-      expect(canvas.getByRole("button", { name: "Settings" })).toBeVisible();
+      expect(canvas.getByText(t("shared.header.viewOnly"))).toBeVisible();
+      expect(canvas.getByRole("button", {
+        name: t("settings.name"),
+      })).toBeVisible();
       // Copy link, the theme button and Boop Winniebert (#537) are the page's only buttons.
-      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Settings", "Boop Winniebert"]);
+      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual([
+        t("shared.copyLink.copy"),
+        t("settings.name"),
+        t("common.boopWinniebert"),
+      ]);
       expect(canvas.queryAllByRole("switch")).toHaveLength(0);
     });
 
@@ -125,8 +132,10 @@ export const Frame17bMidRun: Story = {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
       expect(hero.queryByText(/^created /)).toBeNull();
-      expect(hero.getByText("3 / 8 won · 38%")).toBeVisible();
-      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent(/, running$/);
+      expect(hero.getByText(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }))).toBeVisible();
+      expect(hero.getByRole("timer", {
+        name: startsWith(t("ui.timer.total")),
+      })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.running")}`));
       expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
       expect(canvas.getByText("8 Challenges")).toBeVisible();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
@@ -140,7 +149,7 @@ export const Frame17bMidRun: Story = {
     await step("the freshness line reads Updated just now", () => {
       const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
       expect(line).toHaveAttribute("data-tone", "fresh");
-      expect(within(line).getByText("Updated just now")).toBeVisible();
+      expect(within(line).getByText(t("shared.freshness.justNow"))).toBeVisible();
     });
 
     await step("a row per Challenge in the Workspace's order, each with its Face", async () => {
@@ -168,17 +177,24 @@ export const Frame17iComplete: Story = {
 
     await step("the summary reads Complete at 100%, its gold ring hidden", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
-      expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
-      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent(/, complete$/);
+      expect(hero.getByText(t("workspace.summary.progressLine", { won: 8, total: 8, percent: 100 }))).toBeVisible();
+      expect(hero.getByRole("timer", {
+        name: startsWith(t("ui.timer.total")),
+      })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.complete")}`));
       expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
       expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "party");
     });
 
     await step("the Complete card under the summary, naming no Owner", () => {
-      const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+      const card = within(canvas.getByRole("region", {
+        name: t("workspace.complete.label"),
+      }));
       expect(card.queryByText("Complete", { exact: true })).toBeNull();
-      expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
-      expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
+      expect(card.getByRole("heading", {
+        level: 2,
+        name: t("workspace.complete.title"),
+      })).toBeVisible();
+      expect(card.getByText(t("shared.complete.line", { count: 8, time: "14:31:57" }, 8))).toBeVisible();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
     });
 
@@ -206,8 +222,10 @@ export const Frame17hNoChallenges: Story = {
     await step("the summary reads 00:00, No Challenges yet and no state pill, and the heading's count 0 Challenges", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByRole("heading", { level: 1, name: "Speedrun Saturday" })).toBeVisible();
-      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent("00:00");
-      expect(hero.getByText("No Challenges yet")).toBeVisible();
+      expect(hero.getByRole("timer", {
+        name: startsWith(t("ui.timer.total")),
+      })).toHaveTextContent("00:00");
+      expect(hero.getByText(t("workspace.summary.noChallenges"))).toBeVisible();
       expect(canvasElement.querySelectorAll("[data-hero] [data-state]:not([role=timer])")).toHaveLength(0);
       expect(canvas.getByText("0 Challenges")).toBeVisible();
       expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "ready");
@@ -215,15 +233,20 @@ export const Frame17hNoChallenges: Story = {
 
     await step("the empty state stands where the rows go, with no Owner, no list and no Complete card", () => {
       const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
-      expect(empty.getByRole("heading", { level: 3, name: "Nothing to watch yet" })).toBeVisible();
-      expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own.")).toBeVisible();
+      expect(empty.getByRole("heading", {
+        level: 3,
+        name: t("shared.empty.title"),
+      })).toBeVisible();
+      expect(empty.getByText(t("shared.empty.body"))).toBeVisible();
       expect(canvas.queryByRole("list", { name: "Challenges" })).toBeNull();
-      expect(canvas.queryByRole("region", { name: "Winnie Complete" })).toBeNull();
+      expect(canvas.queryByRole("region", {
+        name: t("workspace.complete.label"),
+      })).toBeNull();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
     });
 
     await step("the freshness line reads Updated just now", () => {
-      expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText("Updated just now")).toBeVisible();
+      expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText(t("shared.freshness.justNow"))).toBeVisible();
     });
 
     await parkPointer();
@@ -271,8 +294,8 @@ export const Frame17dStale: Story = {
   async play({ canvasElement }) {
     const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
     expect(line).toHaveAttribute("data-tone", "stale");
-    expect(within(line).getByText("Updated 47s ago")).toBeVisible();
-    expect(within(line).getByText("Waiting for the next update. Timers keep counting.")).toBeVisible();
+    expect(within(line).getByText(t("shared.freshness.seconds", { seconds: 47 }))).toBeVisible();
+    expect(within(line).getByText(t("shared.freshness.staleDetail"))).toBeVisible();
     // A screen reader never hears the seconds or the stale state.
     expect(line.closest("[aria-live], [role=status]")).toBeNull();
     expect(line.querySelector("[aria-live], [role=status]")).toBeNull();
@@ -290,13 +313,21 @@ export const ThemePopover: Story = {
   render: sharedFrame(SHARED_SAMPLE),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
-    const trigger = canvas.getByRole("button", { name: "Settings" });
+    const trigger = canvas.getByRole("button", {
+      name: t("settings.name"),
+    });
     await userEvent.click(trigger);
-    const popover = await canvas.findByRole("group", { name: "Settings" });
+    const popover = await canvas.findByRole("group", {
+      name: t("settings.name"),
+    });
     await settled();
-    await userEvent.click(within(popover).getByRole("radio", { name: "Dark" }));
+    await userEvent.click(within(popover).getByRole("radio", {
+      name: t("settings.theme.dark"),
+    }));
     await waitFor(() => expect(spied(args).onTheme).toHaveBeenLastCalledWith("dark"), { timeout: 3000 });
-    await userEvent.click(within(popover).getByRole("switch", { name: "Reduce motion" }));
+    await userEvent.click(within(popover).getByRole("switch", {
+      name: t("settings.reduceMotion.label"),
+    }));
     expect(spied(args).onMotion).toHaveBeenLastCalledWith(true);
     await userEvent.keyboard("{Escape}");
     await expectPopoverClosed(trigger, () => canvasElement.querySelector("[role=group][aria-label=Settings]"));
@@ -306,16 +337,15 @@ export const ThemePopover: Story = {
   },
 };
 
-const COPY_LINK = { name: "Copy link" };
-const CLIPBOARD_BLOCKED = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
-
 /**
  * The Copy link button of the story's page.
  * @param canvasElement the story's canvas
  * @returns the button
  */
 function copyLinkButton(canvasElement: HTMLElement) {
-  return within(canvasElement).getByRole("button", COPY_LINK);
+  return within(canvasElement).getByRole("button", {
+    name: t("shared.copyLink.copy"),
+  });
 }
 
 /** The Share Link's field, shown only when the clipboard refused. */
@@ -353,7 +383,9 @@ export const Frame17fCopied: Story = {
   async play({ canvasElement }) {
     await waitFor(() => expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
     await pressCopyLinkAndHold(canvasElement, async () => {
-      const button = within(canvasElement).getByRole("button", { name: "Copied!" });
+      const button = within(canvasElement).getByRole("button", {
+        name: t("changelog.copyLink.copied"),
+      });
       expect(button).toBeVisible();
       expect(button.querySelector("svg")).not.toBeNull();
       // The answer is in the button, in place: no toast, and no field with the link.
@@ -387,7 +419,7 @@ export const Frame17gClipboardFailure: Story = {
       // The ring is the focus colour round the field.
       expect(getComputedStyle(field).boxShadow).toContain("0px 0px 0px 3px");
       const toast = await within(canvasElement).findByRole("alert");
-      expect(toast).toHaveTextContent(CLIPBOARD_BLOCKED);
+      expect(toast).toHaveTextContent(t("clipboard.blocked"));
       // The button still reads Copy link: nothing was copied.
       expect(copyLinkButton(canvasElement)).toBeVisible();
       await settled();
@@ -412,11 +444,13 @@ export const CopyLink: Story = {
         await userEvent.click(copyLinkButton(canvasElement));
         expect(writeText).toHaveBeenCalledTimes(1);
         expect(writeText).toHaveBeenCalledWith(SHARE_URL);
-        const button = await within(canvasElement).findByRole("button", { name: "Copied!" });
+        const button = await within(canvasElement).findByRole("button", {
+          name: t("changelog.copyLink.copied"),
+        });
         expect(window.getSelection()?.toString()).toBe("");
         await new Promise(resolve => setTimeout(resolve, 1500));
-        expect(button).toHaveTextContent("Copied!");
-        await waitFor(() => expect(button).toHaveTextContent("Copy link"), { timeout: 1500 });
+        expect(button).toHaveTextContent(t("changelog.copyLink.copied"));
+        await waitFor(() => expect(button).toHaveTextContent(t("shared.copyLink.copy")), { timeout: 1500 });
         expect(within(canvasElement).queryByRole("alert")).toBeNull();
       });
 
@@ -427,15 +461,17 @@ export const CopyLink: Story = {
       }));
 
       await step("Reduce motion changes the button without its sparks", () => withMotion("reduce", async () => {
-        await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+        await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent(t("shared.copyLink.copy")), { timeout: 3000 });
         await settled();
         const before = particleCount();
         await userEvent.click(copyLinkButton(canvasElement));
-        await within(canvasElement).findByRole("button", { name: "Copied!" });
+        await within(canvasElement).findByRole("button", {
+          name: t("changelog.copyLink.copied"),
+        });
         expect(particleCount()).toBe(before);
       }));
     });
-    await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+    await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent(t("shared.copyLink.copy")), { timeout: 3000 });
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
@@ -460,7 +496,9 @@ export const Boop: Story = {
   async play({ canvasElement, args, step }) {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
-    const boop = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByRole("button", { name: "Boop Winniebert" });
+    const boop = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByRole("button", {
+      name: t("common.boopWinniebert"),
+    });
     const face = () => winniebertOf(canvasElement)!;
     const before = canvasElement.querySelector("main")!.textContent;
     const boopsBack = async () => {
@@ -469,7 +507,7 @@ export const Boop: Story = {
       await waitFor(() => expect(face()).toHaveAttribute("data-mood", "grumpy"));
     };
 
-    await step("his tooltip says Boop Winniebert", () => expectTooltip(boop, "Boop Winniebert", false));
+    await step("his tooltip says Boop Winniebert", () => expectTooltip(boop, t("common.boopWinniebert"), false));
 
     await step("a press, and Enter, show Cheer and then Grumpy again", async () => {
       await userEvent.click(boop);
@@ -575,9 +613,11 @@ export const Frame17eReconnecting: Story = {
     const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
 
     await step("the banner says Reconnecting with the last update, and Retry now asks for a poll", async () => {
-      expect(within(banner).getByText("Reconnecting…")).toBeVisible();
-      expect(within(banner).getByText("Last update 0:12 ago")).toBeVisible();
-      await userEvent.click(within(banner).getByRole("button", { name: "Retry now" }));
+      expect(within(banner).getByText(t("shared.connection.reconnecting"))).toBeVisible();
+      expect(within(banner).getByText(t("shared.connection.lastUpdate", { time: "0:12" }))).toBeVisible();
+      await userEvent.click(within(banner).getByRole("button", {
+        name: t("shared.connection.retry"),
+      }));
       expect(spied(args).onRetry).toHaveBeenCalledTimes(1);
       // The page's one live region says Reconnecting once: the banner, whose line counts every second, is none.
       expect(banner.closest("[aria-live], [role=status]")).toBeNull();
@@ -588,7 +628,7 @@ export const Frame17eReconnecting: Story = {
       await waitFor(() => expect(getComputedStyle(content).filter).toBe("saturate(0.55)"));
       const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
       expect(line).toHaveAttribute("data-tone", "reconnecting");
-      expect(within(line).getByText("Reconnecting…")).toBeVisible();
+      expect(within(line).getByText(t("shared.connection.reconnecting"))).toBeVisible();
     });
 
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
@@ -665,6 +705,37 @@ export const Frame17dStaleGerman: Story = {
     const line = within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!);
     expect(line.getByText("Vor 47 s aktualisiert")).toBeVisible();
     expect(line.getByText("Warte aufs nächste Update. Die Timer zählen weiter.")).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The Shared View on a phone in German (#549): the progress line, which German makes the longest ("8 / 8 gewonnen ·
+// 100 %"), wraps inside the summary instead of pushing the page sideways.
+export const Frame17iCompleteGermanPhone: Story = {
+  name: "17i Complete, auf Deutsch, phone",
+  globals: { locale: "de" },
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
+    const line = within(hero).getByText("8 / 8 gewonnen · 100 %");
+    const title = within(hero).getByRole("heading", { level: 1 });
+    // The line ends where the title's column ends, as wide as the name above it may be, and inside the screen.
+    expect(line.getBoundingClientRect().right, "the progress line ends right of its column").toBeLessThanOrEqual(title.getBoundingClientRect().right + 0.5);
+    expect(line.getBoundingClientRect().right, "the progress line ends right of the screen").toBeLessThanOrEqual(390);
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

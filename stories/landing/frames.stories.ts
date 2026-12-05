@@ -8,6 +8,7 @@ import LandingVideoFrame from "../../app/components/landing/landing-video-frame.
 import { finish } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Landing's frame 19a so far (#458, spec #456): the nav, the hero at rest, the video frame (its poster slot, until the
 // clip comes in #472) and the footer, as `layouts/showcase.vue` and `components/landing/landing-page.vue` lay them out.
@@ -89,26 +90,48 @@ export const Landing: Story = {
     const main = within(canvas.getByRole("main"));
     const footer = within(canvas.getByRole("contentinfo"));
 
-    expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
+    expect(banner.getByRole("link", {
+      name: t("nav.wordmarkHome"),
+    })).toHaveAttribute("href", "/");
     // The section links (#532): Home to the page itself, the others plain hash links, Home marked at the top.
-    const sections = within(banner.getByRole("navigation", { name: "Main" }));
+    const sections = within(banner.getByRole("navigation", {
+      name: t("nav.main"),
+    }));
     const links = [
-      ["Home", "/"],
-      ["How it works", "#how-it-works"],
-      ["Example run", "#example-run"],
-      ["Get started", "#get-started"],
+      [
+        t("nav.sections.home"),
+        "/",
+      ],
+      [
+        t("nav.sections.howItWorks"),
+        "#how-it-works",
+      ],
+      [
+        t("nav.sections.exampleRun"),
+        "#example-run",
+      ],
+      [
+        t("nav.sections.getStarted"),
+        "#get-started",
+      ],
     ] as const;
     for (const [name, href] of links)
       expect(sections.getByRole("link", { name })).toHaveAttribute("href", href);
-    expect(sections.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "location");
-    expect(sections.getByRole("link", { name: "Example run" })).not.toHaveAttribute("aria-current");
+    expect(sections.getByRole("link", {
+      name: t("nav.sections.home"),
+    })).toHaveAttribute("aria-current", "location");
+    expect(sections.getByRole("link", {
+      name: t("nav.sections.exampleRun"),
+    })).not.toHaveAttribute("aria-current");
     expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
-    expect(main.getByText("Challenge runs, but make it a party.")).toBeVisible();
+    expect(main.getByText(t("landing.hero.headline"))).toBeVisible();
     // The hero says only the wordmark, the headline and Sign in (#529): no paragraph under the headline.
     const hero = canvasElement.querySelector("main section")!;
     expect([
       ...hero.querySelectorAll("p"),
-    ].map(p => p.textContent!.trim())).toEqual(["Challenge runs, but make it a party."]);
+    ].map(p => p.textContent!.trim())).toEqual([
+      t("landing.hero.headline"),
+    ]);
     // The five chips around Winniebert, each something the page shows again below, and all of them hidden from
     // assistive technology.
     const chips = [
@@ -118,18 +141,18 @@ export const Landing: Story = {
       "3:12:44",
       "87 / 120",
       "Live",
-      "5 / 8 won",
+      t("landing.hero.won", { won: 5, total: 8 }),
       "1:04:19",
     ]);
     for (const chip of chips)
       expect(chip).toHaveAttribute("aria-hidden", "true");
     expect(chips[4]!.querySelector("[data-face]")).not.toBeNull();
     for (const name of [
-      "Home",
-      "Imprint",
-      "Privacy Policy",
+      t("footer.home"),
+      t("footer.imprint"),
+      t("footer.privacy"),
       "Changelog",
-      "Report an issue",
+      t("footer.reportIssue"),
     ])
       expect(footer.getByRole("link", { name })).toBeVisible();
     expect(footer.getByText(`winnies v${VERSION}`)).toBeVisible();
@@ -137,14 +160,28 @@ export const Landing: Story = {
 
     // Every control in reading order: the nav's three, the hero's sign-in and Winniebert (#468), the footer's links.
     const order = [
-      banner.getByRole("link", { name: "winnies, home" }),
+      banner.getByRole("link", {
+        name: t("nav.wordmarkHome"),
+      }),
       ...links.map(([name]) => sections.getByRole("link", { name })),
-      banner.getByRole("button", { name: "Settings" }),
-      banner.getByRole("button", { name: "Sign in with Discord" }),
-      main.getByRole("button", { name: "Sign in with Discord" }),
-      main.getByRole("button", { name: "Boop Winniebert" }),
-      footer.getByRole("link", { name: "Home" }),
-      footer.getByRole("link", { name: "Imprint" }),
+      banner.getByRole("button", {
+        name: t("settings.name"),
+      }),
+      banner.getByRole("button", {
+        name: t("account.signInWithDiscord"),
+      }),
+      main.getByRole("button", {
+        name: t("account.signInWithDiscord"),
+      }),
+      main.getByRole("button", {
+        name: t("common.boopWinniebert"),
+      }),
+      footer.getByRole("link", {
+        name: t("footer.home"),
+      }),
+      footer.getByRole("link", {
+        name: t("footer.imprint"),
+      }),
     ];
     for (const control of order) {
       await userEvent.tab();
@@ -152,12 +189,18 @@ export const Landing: Story = {
       expect(getComputedStyle(control).outlineStyle).toBe("solid");
     }
 
-    await userEvent.click(main.getByRole("button", { name: "Sign in with Discord" }));
-    await userEvent.click(banner.getByRole("button", { name: "Sign in with Discord" }));
+    await userEvent.click(main.getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    }));
+    await userEvent.click(banner.getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    }));
     expect(spied(args).onSignIn).toHaveBeenCalledTimes(2);
 
     // A press asks the page to go to the section, and the story's frame stays where it is.
-    await userEvent.click(sections.getByRole("link", { name: "Example run" }));
+    await userEvent.click(sections.getByRole("link", {
+      name: t("nav.sections.exampleRun"),
+    }));
     expect(spied(args).onSection).toHaveBeenCalledWith("example-run");
 
     await finish(canvasElement);
@@ -172,34 +215,68 @@ export const Owner: Story = {
     const canvas = within(canvasElement);
     const banner = within(canvas.getByRole("banner"));
     const main = within(canvas.getByRole("main"));
-    const sections = within(banner.getByRole("navigation", { name: "Main" }));
+    const sections = within(banner.getByRole("navigation", {
+      name: t("nav.main"),
+    }));
 
     // The wordmark and Home lead to the Owner's Landing; the sections are plain hash links as on `/`.
-    expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/home");
-    expect(sections.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/home");
-    expect(sections.getByRole("link", { name: "Example run" })).toHaveAttribute("href", "#example-run");
+    expect(banner.getByRole("link", {
+      name: t("nav.wordmarkHome"),
+    })).toHaveAttribute("href", "/home");
+    expect(sections.getByRole("link", {
+      name: t("nav.sections.home"),
+    })).toHaveAttribute("href", "/home");
+    expect(sections.getByRole("link", {
+      name: t("nav.sections.exampleRun"),
+    })).toHaveAttribute("href", "#example-run");
 
     for (const part of [banner, main]) {
-      expect(part.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
-      expect(part.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+      expect(part.getByRole("link", {
+        name: t("common.myWinnies"),
+      })).toHaveAttribute("href", "/");
+      expect(part.queryByRole("button", {
+        name: t("account.signInWithDiscord"),
+      })).toBeNull();
     }
     // The hero's "My Winnies" doesn't wiggle: nothing holds it for the nudge.
     expect(canvasElement.querySelector("[data-nudge]")).toBeNull();
 
-    for (const name of ["Create Winnie", "Share", /^Switch Winnie/])
+    for (const name of [
+      t("nav.createWinnie"),
+      t("workspace.share.button"),
+      /^Switch Winnie/,
+    ])
       expect(banner.queryByRole("button", { name })).toBeNull();
 
     // Every control of the nav and the hero's in reading order.
     const order = [
-      banner.getByRole("link", { name: "winnies, home" }),
-      sections.getByRole("link", { name: "Home" }),
-      sections.getByRole("link", { name: "How it works" }),
-      sections.getByRole("link", { name: "Example run" }),
-      sections.getByRole("link", { name: "Get started" }),
-      banner.getByRole("button", { name: "Settings" }),
-      banner.getByRole("link", { name: "My Winnies" }),
-      banner.getByRole("button", { name: `Account, ${OWNER.name}` }),
-      main.getByRole("link", { name: "My Winnies" }),
+      banner.getByRole("link", {
+        name: t("nav.wordmarkHome"),
+      }),
+      sections.getByRole("link", {
+        name: t("nav.sections.home"),
+      }),
+      sections.getByRole("link", {
+        name: t("nav.sections.howItWorks"),
+      }),
+      sections.getByRole("link", {
+        name: t("nav.sections.exampleRun"),
+      }),
+      sections.getByRole("link", {
+        name: t("nav.sections.getStarted"),
+      }),
+      banner.getByRole("button", {
+        name: t("settings.name"),
+      }),
+      banner.getByRole("link", {
+        name: t("common.myWinnies"),
+      }),
+      banner.getByRole("button", {
+        name: t("account.label", { name: OWNER.name }),
+      }),
+      main.getByRole("link", {
+        name: t("common.myWinnies"),
+      }),
     ];
     for (const control of order) {
       await userEvent.tab();
@@ -207,8 +284,12 @@ export const Owner: Story = {
     }
 
     // The avatar's menu signs out.
-    await userEvent.click(banner.getByRole("button", { name: `Account, ${OWNER.name}` }));
-    await userEvent.click(within(document.body).getByRole("menuitem", { name: "Sign out" }));
+    await userEvent.click(banner.getByRole("button", {
+      name: t("account.label", { name: OWNER.name }),
+    }));
+    await userEvent.click(within(document.body).getByRole("menuitem", {
+      name: t("account.signOut"),
+    }));
     expect(spied(args).onSignOut).toHaveBeenCalledTimes(1);
     expect(spied(args).onSignIn).not.toHaveBeenCalled();
 
@@ -221,8 +302,12 @@ export const Redirecting: Story = {
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     const busy = [
-      within(canvas.getByRole("banner")).getByRole("button", { name: "Redirecting to Discord…" }),
-      within(canvas.getByRole("main")).getByRole("button", { name: "Redirecting to Discord…" }),
+      within(canvas.getByRole("banner")).getByRole("button", {
+        name: t("account.redirecting"),
+      }),
+      within(canvas.getByRole("main")).getByRole("button", {
+        name: t("account.redirecting"),
+      }),
     ];
     for (const button of busy) {
       expect(button).toHaveAttribute("aria-busy", "true");

@@ -12,8 +12,9 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // - `no-winnies`: the wordmark, the settings cog and the avatar (#326; the handoff's frame 02 differs).
 // - `signed-out`: the wordmark, the settings cog and Sign in with Discord (spec #384, user story 72).
 //
-// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row at every width; on a phone
-// the picker shows only its caret, and Create Winnie and Share are icon buttons with their names as tooltips. The kit's
+// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row at every width; below `lg`
+// (#497 on a phone, #549 up to a laptop, where German's words did not fit) Create Winnie and Share are icon buttons with
+// their names as tooltips, and below `xl` the picker shows only its caret. The kit's
 // forms are props, not breakpoints, so each width renders its own and the other is `display: none`, out of the tab order
 // and the accessibility tree.
 const props = withDefaults(defineProps<{
@@ -110,7 +111,7 @@ defineExpose({
       <UiButton
         variant="pinned"
         icon="add"
-        class="max-sm:hidden"
+        class="max-lg:hidden"
         @click="$emit('create')"
       >
         {{ $t("nav.createWinnie") }}
@@ -120,17 +121,17 @@ defineExpose({
         icon="add"
         :label="$t('nav.createWinnie')"
         size="sm"
-        class="sm:hidden"
+        class="lg:hidden"
         @click="$emit('create')"
       />
     </template>
 
     <template v-if="owner && currentWinnie && shareUrl">
-      <ShareMenu :share-url="shareUrl" class="max-sm:hidden" />
+      <ShareMenu :share-url="shareUrl" class="max-lg:hidden" />
       <ShareMenu
         :share-url="shareUrl"
         compact
-        class="sm:hidden"
+        class="lg:hidden"
       />
     </template>
 

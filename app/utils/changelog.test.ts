@@ -102,9 +102,9 @@ describe("releaseDateLabel", () => {
     expect(releaseDateLabel(releaseDate("2027-01-01"), "de")).toBe("01.01.27");
   });
 
-  it("writes month/day/year with two digits each in English", () => {
-    expect(releaseDateLabel(releaseDate("2026-09-11"), "en")).toBe("09/11/26");
-    expect(releaseDateLabel(releaseDate("2027-01-01"), "en")).toBe("01/01/27");
+  it("writes day/month/year with two digits each in English, in British order", () => {
+    expect(releaseDateLabel(releaseDate("2026-09-11"), "en")).toBe("11/09/26");
+    expect(releaseDateLabel(releaseDate("2027-01-31"), "en")).toBe("31/01/27");
   });
 
   it("shows the calendar day whatever the runner's time zone", () => {
@@ -130,14 +130,14 @@ describe("railEntries", () => {
       {
         anchor: "1.0.0",
         label: "1.0.0",
-        sub: "Winniebert · 12/24/26",
+        sub: "Winniebert · 24/12/26",
         icon: "new_releases",
         kind: "latest",
       },
       {
         anchor: "0.9.0",
         label: "0.9.0",
-        sub: "09/11/26",
+        sub: "11/09/26",
         icon: "sell",
         kind: "release",
       },

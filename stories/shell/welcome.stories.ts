@@ -12,6 +12,7 @@ import { atQuota, created, FAILURE, LONG_NAME, NAME, NOW } from "../support/crea
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
+import { escapeRegExp, t } from "../support/words";
 
 // The welcome, frame 02 (#399): an Owner with no Winnies, the nav's no-winnies form, the welcome card and the footer, as
 // `app/pages/index.vue` lays them out. The card's form is the product's (`createWinnieForm`, the same as Create
@@ -65,21 +66,33 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const TITLE = `Welcome, ${OWNER.name}!`;
-const BODY = "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.";
+// The card's words in the story's language: read inside a play function, never at the top level (`support/words.ts`).
+const title = () => t("workspace.welcome.title", { name: OWNER.name });
 
-const cardOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("region", { name: TITLE });
-const fieldOf = (card: HTMLElement) => within(card).getByRole("textbox", { name: "Winnie name" });
-const createOf = (card: HTMLElement) => within(card).getByRole("button", { name: "Create Winnie" });
+function cardOf(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("region", {
+    name: title(),
+  });
+}
+function fieldOf(card: HTMLElement) {
+  return within(card).getByRole("textbox", {
+    name: t("workspace.winnieName.label"),
+  });
+}
+function createOf(card: HTMLElement) {
+  return within(card).getByRole("button", {
+    name: t("nav.createWinnie"),
+  });
+}
 
 export const Default: Story = {
   name: "02 Welcome",
   render: frame(created),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
-    expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(TITLE);
+    expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(title());
     const card = cardOf(canvasElement);
-    expect(within(card).getByText(BODY)).toBeVisible();
+    expect(within(card).getByText(t("workspace.welcome.lead"))).toBeVisible();
 
     // Winniebert, Ready and 180 wide, above the title. He is decorative, so the card keeps its name.
     const [winniebert, ...others] = winniebertsIn(canvasElement);
@@ -95,19 +108,29 @@ export const Default: Story = {
     // The three steps, in order.
     const steps = within(card).getByRole("list");
     expect(within(steps).getAllByRole("listitem").map(item => item.textContent?.trim())).toEqual([
-      "1Name your Winnie",
-      "2Add your Challenges",
-      "3Share your Winnie",
+      `1${t("workspace.welcome.steps.name")}`,
+      `2${t("workspace.welcome.steps.add")}`,
+      `3${t("workspace.welcome.steps.share")}`,
     ]);
 
     // The nav has no picker, no Share and no Create Winnie of its own: the card's is the one.
-    const nav = canvas.getByRole("navigation", { name: "Main" });
-    expect(within(nav).queryByRole("button", { name: /Create Winnie|Share|Switch Winnie/ })).toBeNull();
-    expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
+    const nav = canvas.getByRole("navigation", {
+      name: t("nav.main"),
+    });
+    expect(within(nav).queryByRole("button", {
+      name: new RegExp([
+        t("nav.createWinnie"),
+        t("workspace.share.button"),
+        t("workspace.picker.trigger", { name: "" }),
+      ].map(escapeRegExp).join("|")),
+    })).toBeNull();
+    expect(within(nav).getByRole("button", {
+      name: t("account.label", { name: OWNER.name }),
+    })).toBeVisible();
 
     // The field: the handoff's placeholder, no counter, no message.
     const field = fieldOf(card);
-    expect(field).toHaveAttribute("placeholder", "Name your Winnie, e.g. Kitty vs. the world");
+    expect(field).toHaveAttribute("placeholder", t("workspace.welcome.placeholder"));
     expect(field).not.toHaveAttribute("aria-describedby");
 
     // Enter in the field sends it: the form takes the name and clears nothing on its own.
@@ -130,13 +153,13 @@ export const NameRequired: Story = {
 
     await userEvent.click(createOf(card));
     const alert = await within(card).findByRole("alert");
-    expect(alert).toHaveTextContent("Give your Winnie a name.");
+    expect(alert).toHaveTextContent(t("workspace.winnieName.empty"));
     expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(field).toHaveAccessibleDescription("Give your Winnie a name.");
+    expect(field).toHaveAccessibleDescription(t("workspace.winnieName.empty"));
 
     // Spaces only, by Enter, are no name either.
     await userEvent.type(field, "   {Enter}");
-    expect(await within(card).findByRole("alert")).toHaveTextContent("Give your Winnie a name.");
+    expect(await within(card).findByRole("alert")).toHaveTextContent(t("workspace.winnieName.empty"));
 
     await userEvent.clear(field);
     await userEvent.click(createOf(card));
@@ -160,7 +183,7 @@ export const NameTooLong: Story = {
     expect(field).toHaveValue(LONG_NAME);
     expect(within(card).getByText("39 / 30")).toBeVisible();
     await userEvent.keyboard("{Enter}");
-    expect(await within(card).findByRole("alert")).toHaveTextContent("Keep it to 30 characters. This one has 39.");
+    expect(await within(card).findByRole("alert")).toHaveTextContent(t("workspace.winnieName.tooLong", { max: 30, count: 39 }));
 
     await parkPointer();
     await stillForThePicture(canvasElement);
@@ -177,9 +200,11 @@ export const Quota: Story = {
 
     // The field and the button are replaced by the notice, which takes the focus so it is not lost.
     const status = await within(card).findByRole("status");
-    expect(status).toHaveTextContent("You can create 10 Winnies per day. Try again in 3 h 12 min.");
+    expect(status).toHaveTextContent(`${t("errors.winnieQuota", { limit: 10 })} ${t("errors.retry.hoursMinutes", { hours: 3, minutes: 12 })}`);
     expect(within(card).queryByRole("textbox")).toBeNull();
-    expect(within(card).queryByRole("button", { name: "Create Winnie" })).toBeNull();
+    expect(within(card).queryByRole("button", {
+      name: t("nav.createWinnie"),
+    })).toBeNull();
     await waitFor(() => expect(card.contains(document.activeElement)).toBe(true));
 
     await parkPointer();

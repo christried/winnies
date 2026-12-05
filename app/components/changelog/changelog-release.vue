@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease } from "~/utils/changelog";
 import { releaseDateLabel } from "~/utils/changelog";
 
@@ -73,7 +74,7 @@ function wave() {
               <span aria-hidden="true" class="size-1.5 rounded-full bg-text-muted" />
             </template>
             <time :datetime="release.date.iso" class="flex items-center gap-1.5 text-[17px] leading-[1.4] [font-weight:var(--font-weight-heavy)] text-text-muted">
-              <UiIcon name="calendar_today" size="sm" />{{ releaseDateLabel(release.date, locale) }}
+              <UiIcon name="calendar_today" size="sm" />{{ releaseDateLabel(release.date, locale as Language) }}
             </time>
           </div>
         </div>

@@ -171,6 +171,79 @@ export default withNuxt(
     },
   },
   {
+    // "Every word a person reads or hears comes from the message files" (CODING_STANDARDS.md § Copy, spec #483, #549): a
+    // template's text and its text attributes, the app's own components' `label`, `hint`, `tooltip` and `subject`
+    // included, are a `$t(...)`. Allowed bare: punctuation and symbols (the rule's own list plus the app's), digits (a
+    // sample's time, a numeral), and the wordmark's "winnies", which is a name in every language. It cannot see strings in
+    // `<script>` or in a `.ts` text module: the message files' completeness check (`shared/utils/message-gaps.ts`) and
+    // the review guard those. English by design and left out: the Preview Cards (`OgImage/`) and a Gone Overlay.
+    name: "no-bare-strings",
+    files: ["app/**/*.vue"],
+    ignores: [
+      "app/components/OgImage/**",
+      // A Gone Overlay has no Owner whose language it could speak, so it speaks English (spec #483).
+      "app/components/overlay/overlay-gone.vue",
+    ],
+    rules: {
+      "vue/no-bare-strings-in-template": [
+        "error",
+        {
+          allowlist: [
+            "(",
+            ")",
+            ",",
+            ".",
+            "&",
+            "+",
+            "-",
+            "=",
+            "*",
+            "/",
+            "#",
+            "%",
+            "!",
+            "?",
+            ":",
+            "[",
+            "]",
+            "{",
+            "}",
+            "<",
+            ">",
+            "·",
+            "•",
+            "‐",
+            "–",
+            "—",
+            "−",
+            "|",
+            "×",
+            "★",
+            "✿",
+            "…",
+            "winnies",
+            "/\\d/",
+          ],
+          attributes: {
+            "/.+/": [
+              "title",
+              "aria-label",
+              "aria-placeholder",
+              "aria-roledescription",
+              "aria-valuetext",
+              "label",
+              "hint",
+              "tooltip",
+              "subject",
+              "placeholder",
+            ],
+            "img": ["alt"],
+          },
+        },
+      ],
+    },
+  },
+  {
     // The Preview Cards' templates (#470): nuxt-og-image finds them in `components/OgImage/` and names a card by the
     // part of its component name after that folder's, so the folder keeps the module's name.
     name: "og-image-templates",

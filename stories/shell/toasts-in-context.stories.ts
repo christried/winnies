@@ -11,6 +11,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // Frame 11, toasts in context (#404): the Workspace offline, its banner under the nav, and a success, an info and a sticky
 // error toast in the stack together. The texts are the product's (06-copy's toast examples); where the handoff's frame
@@ -26,35 +27,45 @@ interface Toast {
   action?: ToastAction;
 }
 
+// The handoff's sample success and info lines, as the frame draws them; the error is the app's own message, in the
+// story's language, read when the story renders (`support/words.ts`).
 const SUCCESS = "Speedrun marked Won. 3 / 8 done.";
 const INFO = "Your Overlay updates live. No need to refresh OBS.";
-const ERROR = "You appear to be offline, that change was not saved.";
-const BANNER = "Offline. Changes won’t save until you’re back.";
+const error = () => t("errors.offline");
 
 const tryAgain = fn();
 
-// Held still for the picture: the success and the info would time out in the app, the error is sticky there too.
-const TOASTS: Toast[] = [
-  {
-    id: "success",
-    kind: "success",
-    message: SUCCESS,
-    ttl: null,
-  },
-  {
-    id: "info",
-    kind: "info",
-    message: INFO,
-    ttl: null,
-  },
-  {
-    id: "error",
-    kind: "error",
-    message: ERROR,
-    ttl: null,
-    action: { label: "Try again", run: tryAgain },
-  },
-];
+/**
+ * The three toasts, held still for the picture: the success and the info would time out in the app, the error is sticky
+ * there too.
+ * @returns the toasts, oldest first
+ */
+function toasts(): Toast[] {
+  return [
+    {
+      id: "success",
+      kind: "success",
+      message: SUCCESS,
+      ttl: null,
+    },
+    {
+      id: "info",
+      kind: "info",
+      message: INFO,
+      ttl: null,
+    },
+    {
+      id: "error",
+      kind: "error",
+      message: error(),
+      ttl: null,
+      action: {
+        label: t("common.tryAgain"),
+        run: tryAgain,
+      },
+    },
+  ];
+}
 
 const meta = {
   title: "Shell/Toasts in context",
@@ -92,7 +103,9 @@ function frame() {
       ]),
       h(AppFooter, { version: VERSION }),
     ]),
-    h(UiToastStack, { toasts: TOASTS }),
+    h(UiToastStack, {
+      toasts: toasts(),
+    }),
   ]);
 }
 
@@ -101,21 +114,27 @@ export const Default: Story = {
   render: frame(),
   async play({ canvasElement }) {
     const page = within(canvasElement);
-    expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    expect(page.getByRole("navigation", {
+      name: t("nav.main"),
+    })).toBeVisible();
     const banner = canvasElement.querySelector<HTMLElement>("[data-offline-banner]")!;
-    expect(within(banner).getByText(BANNER)).toBeVisible();
-    expect(within(banner).getByText("Last saved 0:42 ago")).toBeVisible();
+    expect(within(banner).getByText(t("workspace.offline.banner"))).toBeVisible();
+    expect(within(banner).getByText(t("workspace.offline.lastSaved", { time: "0:42" }))).toBeVisible();
 
     // The three toasts, oldest first, each with its one line only.
-    const stack = page.getByRole("region", { name: "Notifications" });
+    const stack = page.getByRole("region", {
+      name: t("common.notifications"),
+    });
     expect(within(stack).getByText(SUCCESS)).toBeVisible();
     expect(within(stack).getByText(INFO)).toBeVisible();
-    expect(within(stack).getByText(ERROR)).toBeVisible();
-    expect(within(stack).getByRole("alert")).toHaveTextContent(ERROR);
+    expect(within(stack).getByText(error())).toBeVisible();
+    expect(within(stack).getByRole("alert")).toHaveTextContent(error());
     expect(stack.textContent).not.toMatch(/keep trying|Stays until|Retry/);
 
     // The error's one action.
-    const action = within(stack).getByRole("button", { name: "Try again" });
+    const action = within(stack).getByRole("button", {
+      name: t("common.tryAgain"),
+    });
     expect(action).toBeVisible();
 
     await parkPointer();

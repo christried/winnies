@@ -13,6 +13,7 @@ import { challengeList } from "../support/run-rows";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // Frame 09, a full Winnie (#415, `09-limit-reached-*.jpg`): the nav, the summary (#412), the locked add row, the list's
 // heading and the 50 rows (#416), then the footer, as `app/pages/index.vue` lays them out. The Winnie is Paused, so no
@@ -81,25 +82,41 @@ export const Frame09LimitReached: Story = {
   async play({ canvasElement, args }) {
     const spy = (args as unknown as Spied).onCreate;
     const canvas = within(canvasElement);
-    const form = canvas.getByRole("form", { name: "Add Challenge" });
+    const form = canvas.getByRole("form", {
+      name: t("workspace.add.label"),
+    });
     const row = within(form);
 
     // Locked: its fields and Add Challenge take nothing, and no Counter switch is drawn.
-    for (const name of ["Game", "Win Condition"]) {
+    for (const name of [
+      t("workspace.fields.game"),
+      t("workspace.fields.winCondition"),
+    ]) {
       const field = row.getByRole("textbox", { name });
       expect(field).toBeDisabled();
       expect(field).toHaveAttribute("aria-disabled", "true");
     }
-    expect(row.getByRole("button", { name: "Add Challenge" })).toBeDisabled();
-    expect(row.queryByRole("switch", { name: "Counter" })).toBeNull();
-    expect(form).toHaveTextContent("This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.");
+    expect(row.getByRole("button", {
+      name: t("workspace.add.label"),
+    })).toBeDisabled();
+    expect(row.queryByRole("switch", {
+      name: t("workspace.fields.counter"),
+    })).toBeNull();
+    expect(form).toHaveTextContent(t("workspace.add.full", {
+      limit: 50,
+      link: t("workspace.add.fullLink"),
+    }));
     // The summary counts the 50, and every one has its row; the empty state is not drawn.
-    expect(within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByText("17 / 50 won · 34%")).toBeVisible();
+    expect(within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByText(t("workspace.summary.progressLine", { won: 17, total: 50, percent: 34 }))).toBeVisible();
     expect(canvas.getAllByRole("listitem")).toHaveLength(50);
-    expect(canvas.queryByRole("heading", { name: "Create your first Challenge" })).toBeNull();
+    expect(canvas.queryByRole("heading", {
+      name: t("workspace.empty.title"),
+    })).toBeNull();
 
     // The link is the row's one stop for Tab, and it asks for Create Winnie.
-    const link = row.getByRole("button", { name: "start a new Winnie" });
+    const link = row.getByRole("button", {
+      name: t("workspace.add.fullLink"),
+    });
     link.focus();
     await userEvent.tab({ shift: true });
     expect(form.contains(document.activeElement)).toBe(false);

@@ -43,7 +43,7 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
       >
         {{ $t("footer.reportIssue") }}
       </NuxtLink>
-      <span class="ms-auto text-[13px] [font-weight:var(--font-weight-heavy)]">winnies v{{ version }}</span>
+      <span class="ms-auto text-[13px] [font-weight:var(--font-weight-heavy)]">{{ $t("footer.version", { version }) }}</span>
     </nav>
   </footer>
 </template>

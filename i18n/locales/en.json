@@ -59,7 +59,8 @@
     "imprint": "Imprint",
     "privacy": "Privacy Policy",
     "changelog": "Changelog",
-    "reportIssue": "Report an issue"
+    "reportIssue": "Report an issue",
+    "version": "winnies v{version}"
   },
   "changelog": {
     "title": "Changelog · {brand}",
@@ -542,6 +543,7 @@
       "challenge": {
         "title": "A Challenge",
         "body": "One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 87 / 120 stars. Each Challenge gets its own Challenge Timer. Try the Counter.",
+        "winCondition": "All stars",
         "partsLabel": "Parts of a Challenge",
         "parts": {
           "game": "Game",

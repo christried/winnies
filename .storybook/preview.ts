@@ -122,7 +122,16 @@ const preview: Preview = {
     layout: "fullscreen",
     // the body paints --backdrop-dots; Storybook's own background would hide it (I1)
     backgrounds: { disable: true },
-    a11y: { test: "error" },
+    // axe's experimental check that a control's accessible name starts with the words it shows is on too (#549): a
+    // German name can drift from its visible text, as the wordmark's "winnies, zur Startseite" must start with "winnies".
+    a11y: {
+      test: "error",
+      options: {
+        rules: {
+          "label-content-name-mismatch": { enabled: true },
+        },
+      },
+    },
   },
 };
 

@@ -9,6 +9,7 @@ import { isRunningLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, innerOf, stillForThePicture, winniebertsIn } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The error page (#402), frames 16a (404) and 16b (500), for an Owner and for a visitor: the nav that fits the session,
 // the error card and the footer, as `app/error.vue` lays them out. An error page has no current Winnie, so an Owner's
@@ -74,16 +75,26 @@ function errorPage(signedIn: boolean, card: Record<string, unknown>) {
 function checkPage(canvasElement: HTMLElement, heading: string, signedIn: boolean) {
   const canvas = within(canvasElement);
   expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
-  const nav = canvas.getByRole("navigation", { name: "Main" });
+  const nav = canvas.getByRole("navigation", {
+    name: t("nav.main"),
+  });
   if (signedIn) {
-    expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
-    expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
+    expect(within(nav).getByRole("button", {
+      name: t("account.label", { name: OWNER.name }),
+    })).toBeVisible();
+    expect(within(nav).queryByRole("button", {
+      name: t("nav.createWinnie"),
+    })).toBeNull();
   }
   else {
-    expect(within(nav).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    expect(within(nav).getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    })).toBeVisible();
   }
   const card = canvas.getByRole("region", { name: heading });
-  const report = within(card).getByRole("link", { name: "Report an issue" });
+  const report = within(card).getByRole("link", {
+    name: t("footer.reportIssue"),
+  });
   expect(report).toHaveAttribute("target", "_blank");
   expect(card.textContent).not.toMatch(/beta/i);
   return card;
@@ -148,12 +159,16 @@ async function checkServerMascot(canvasElement: HTMLElement) {
 export const NotFoundOwner: Story = {
   render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
   async play({ canvasElement }) {
-    const card = checkPage(canvasElement, "This page wandered off.", true);
-    expect(within(card).getByText("There’s nothing at this address. The link might have a typo.")).toBeVisible();
+    const card = checkPage(canvasElement, t("errorPage.notFound.title"), true);
+    expect(within(card).getByText(t("errorPage.notFound.line"))).toBeVisible();
     await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByText(MISSING_PATH)).toBeVisible();
-    expect(within(card).getByRole("link", { name: "Go to My Winnies" })).toHaveAttribute("href", "/");
-    expect(within(card).getByRole("link", { name: "Report an issue" })).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
+    expect(within(card).getByRole("link", {
+      name: t("errorPage.notFound.goToMyWinnies"),
+    })).toHaveAttribute("href", "/");
+    expect(within(card).getByRole("link", {
+      name: t("footer.reportIssue"),
+    })).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
 
     await parkPointer();
     await entranceDone();
@@ -164,10 +179,14 @@ export const NotFoundOwner: Story = {
 export const NotFoundVisitor: Story = {
   render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
   async play({ canvasElement }) {
-    const card = checkPage(canvasElement, "This page wandered off.", false);
+    const card = checkPage(canvasElement, t("errorPage.notFound.title"), false);
     await checkNotFoundNumerals(card, canvasElement);
-    expect(within(card).getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
-    expect(within(card).queryByRole("link", { name: "Go to My Winnies" })).toBeNull();
+    expect(within(card).getByRole("link", {
+      name: t("errorPage.notFound.winniesHome"),
+    })).toHaveAttribute("href", "/");
+    expect(within(card).queryByRole("link", {
+      name: t("errorPage.notFound.goToMyWinnies"),
+    })).toBeNull();
 
     await parkPointer();
     await entranceDone();
@@ -183,16 +202,20 @@ export const ServerErrorOwner: Story = {
     onRetry: onRetry(args),
   }),
   async play({ args, canvasElement }) {
-    const card = checkPage(canvasElement, "Something broke on our side.", true);
-    expect(within(card).getByText("Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.")).toBeVisible();
+    const card = checkPage(canvasElement, t("errorPage.server.title"), true);
+    expect(within(card).getByText(t("errorPage.server.line"))).toBeVisible();
     await checkServerMascot(canvasElement);
-    expect(within(card).getByText(`Error 500 · ref ${REF}`)).toBeVisible();
+    expect(within(card).getByText(t("errorPage.server.label", { ref: REF }))).toBeVisible();
 
-    const report = new URL(within(card).getByRole("link", { name: "Report an issue" }).getAttribute("href")!);
+    const report = new URL(within(card).getByRole("link", {
+      name: t("footer.reportIssue"),
+    }).getAttribute("href")!);
     expect(report.searchParams.get("title")).toContain(REF);
     expect(report.searchParams.get("body")).toContain("Path: /");
 
-    await userEvent.click(within(card).getByRole("button", { name: "Try again" }));
+    await userEvent.click(within(card).getByRole("button", {
+      name: t("common.tryAgain"),
+    }));
     expect(onRetry(args)).toHaveBeenCalledOnce();
 
     await parkPointer();
@@ -209,9 +232,9 @@ export const ServerErrorVisitor: Story = {
     onRetry: onRetry(args),
   }),
   async play({ canvasElement }) {
-    const card = checkPage(canvasElement, "Something broke on our side.", false);
+    const card = checkPage(canvasElement, t("errorPage.server.title"), false);
     await checkServerMascot(canvasElement);
-    expect(within(card).getByText(`Error 500 · ref ${REF}`)).toBeVisible();
+    expect(within(card).getByText(t("errorPage.server.label", { ref: REF }))).toBeVisible();
 
     await parkPointer();
     await entranceDone();
@@ -316,8 +339,8 @@ export const ClientError: Story = {
   }),
   async play({ canvasElement }) {
     // An error the browser met on its own has no ref.
-    const card = checkPage(canvasElement, "Something broke on our side.", true);
-    expect(within(card).getByText("Error 500", { exact: true })).toBeVisible();
+    const card = checkPage(canvasElement, t("errorPage.server.title"), true);
+    expect(within(card).getByText(t("errorPage.server.labelWithoutRef"), { exact: true })).toBeVisible();
     expect(card.textContent).not.toContain("ref");
 
     await parkPointer();
@@ -334,8 +357,10 @@ export const TryingAgain: Story = {
     onRetry: onRetry(args),
   }),
   async play({ canvasElement }) {
-    const card = checkPage(canvasElement, "Something broke on our side.", true);
-    expect(within(card).getByRole("button", { name: "Trying again…" })).toBeVisible();
+    const card = checkPage(canvasElement, t("errorPage.server.title"), true);
+    expect(within(card).getByRole("button", {
+      name: t("errorPage.server.tryingAgain"),
+    })).toBeVisible();
 
     await parkPointer();
     await entranceDone();

@@ -118,7 +118,7 @@ defineExpose({
           <span
             v-if="challengeCount > 0"
             data-progress-line
-            class="font-display text-[20px] leading-[1.45] whitespace-nowrap"
+            class="font-display text-[20px] leading-[1.45] [text-wrap:balance] whitespace-nowrap max-sm:whitespace-normal"
           >{{ line }}</span>
           <span v-else class="font-body text-lg font-bold text-text-muted">{{ line }}</span>
         </div>

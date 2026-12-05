@@ -34,7 +34,7 @@ test("shows 0.9.0 with its date in English's form in a time element, no name and
 
   const release = page.getByRole("region", { name: "0.9.0", exact: true });
   await expect(release).toHaveAttribute("id", "0.9.0");
-  await expect(release.locator("time")).toHaveText("09/11/26");
+  await expect(release.locator("time")).toHaveText("11/09/26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(release.getByText("The first public release.")).toBeVisible();
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();

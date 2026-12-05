@@ -12,7 +12,10 @@ import { progressLine } from "~/utils/progress-bar";
 // toggle that work, and nothing is stored or fetched. The Winnie's picture is a still: hidden from assistive technology,
 // since its legend says all of it.
 
+// The pictures' sample, as an Owner would have typed it: the same in every language, like the Example run's (spec #483).
+// The Win Condition is the Landing's own example and speaks the page's language, as the Workspace's hint does.
 const GAME = "Super Mario 64";
+const WINNIE_NAME = "Kitty vs. the world";
 const TARGET = 120;
 
 const count = ref(87);
@@ -144,7 +147,7 @@ const winnieRows = [
             <span class="relative flex min-w-0 flex-col gap-0.5 max-sm:grow max-sm:basis-0">
               <span class="font-display text-xl/[1.4] [font-weight:var(--font-weight-display)]">{{ GAME }}</span>
               <span class="relative self-start font-body text-[15px]/[1.35] font-bold text-text-muted">
-                All stars
+                {{ $t("landing.howItWorks.challenge.winCondition") }}
                 <LandingCallout
                   :n="2"
                   class="absolute -top-1 -right-8"
@@ -159,7 +162,7 @@ const winnieRows = [
               <UiCounter
                 :value="count"
                 :target="TARGET"
-                subject="All stars"
+                :subject="$t('landing.howItWorks.challenge.winCondition')"
                 @step="step"
                 @set="setCount"
               />
@@ -234,7 +237,7 @@ const winnieRows = [
         >
           <div class="flex items-center gap-3">
             <LandingCallout :n="1" />
-            <span class="min-w-0 flex-1 font-display text-[26px]/[1.4] [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere]">Kitty vs. the world</span>
+            <span class="min-w-0 flex-1 font-display text-[26px]/[1.4] [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere]">{{ WINNIE_NAME }}</span>
           </div>
           <div class="flex items-center gap-3">
             <LandingCallout :n="2" />
