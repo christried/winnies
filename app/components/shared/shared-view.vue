@@ -126,12 +126,10 @@ defineExpose({
       <SharedSummary
         ref="summaryPart"
         :name="winnie.name"
-        :created-at="winnie.createdAt"
         :state="summary.state"
         :total="total"
         :won="summary.won"
         :challenge-count="summary.count"
-        :running-count="summary.running"
       />
 
       <SharedComplete

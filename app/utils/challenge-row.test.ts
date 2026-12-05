@@ -15,14 +15,14 @@ function challenge(over: Partial<RowChallenge> = {}): RowChallenge {
 }
 
 // The three cues of each state (07-accessibility.md, "Non-colour cues"): a colour, a shape or an icon, and a word. The
-// colour and the shape are the row's; this reads which state it is in and the state pills that show its words.
+// colour and the shape are the row's; this reads which state it is in. No state has a pill any more (#499): the
+// Challenge Timer's spoken state, the toggles' names and the Face say it.
 describe("challengeRowLook", () => {
-  it("reads an Open Challenge that never ran as open and not started, with no pill", () => {
+  it("reads an Open Challenge that never ran as open and not started", () => {
     expect(challengeRowLook(challenge())).toEqual({
       state: "open",
       timer: "notStarted",
       tape: false,
-      pills: [],
     });
   });
 
@@ -30,16 +30,14 @@ describe("challengeRowLook", () => {
     expect(challengeRowLook(challenge({ status: "active", accumulatedSeconds: 61 }))).toMatchObject({
       state: "open",
       timer: "paused",
-      pills: [],
     });
   });
 
-  it("reads a running Challenge as running, with the Running pill", () => {
+  it("reads a running Challenge as running", () => {
     expect(challengeRowLook(challenge({ status: "active", runningSince: RUNNING_SINCE }))).toEqual({
       state: "running",
       timer: "running",
       tape: false,
-      pills: ["running"],
     });
   });
 
@@ -49,27 +47,36 @@ describe("challengeRowLook", () => {
         state: "won",
         timer: "complete",
         tape: false,
-        pills: ["won"],
       });
     }
   });
 
-  it("gives a Pinned Challenge the tape and the Pinned pill", () => {
+  it("gives a Pinned Open Challenge the tape", () => {
     expect(challengeRowLook(challenge({ pinned: true, status: "active", runningSince: RUNNING_SINCE }))).toEqual({
       state: "running",
       timer: "running",
       tape: true,
-      pills: ["pinned", "running"],
     });
   });
 
-  it("keeps the Pinned pill of a Won Pinned Challenge, without the tape (#181)", () => {
+  it("gives a Won Pinned Challenge no tape: it sits in the Won Group", () => {
     expect(challengeRowLook(challenge({ pinned: true, status: "won", accumulatedSeconds: 30 }))).toEqual({
       state: "won",
       timer: "complete",
       tape: false,
-      pills: ["pinned", "won"],
     });
+  });
+
+  it("returns no pills in any state (#499)", () => {
+    for (const pinned of [false, true]) {
+      for (const over of [
+        {},
+        { status: "active" as const, accumulatedSeconds: 61 },
+        { status: "active" as const, runningSince: RUNNING_SINCE },
+        { status: "won" as const, accumulatedSeconds: 30 },
+      ])
+        expect(challengeRowLook(challenge({ pinned, ...over }))).not.toHaveProperty("pills");
+    }
   });
 });
 

@@ -4,8 +4,9 @@ import { elapsedSeconds } from "#shared/utils/timer";
 import { sharedCompleteLine } from "~/utils/shared-view";
 
 // The Shared View's Complete card (#440, frame 17i; SharedView.dc.html's `data-completion` section): the Butter card
-// under the summary while the Winnie is Complete, with the trophy disc that wobbles, the "Complete" pill, "Every
-// Challenge Won!" and the line, which names no Owner (#184). It shows while the snapshot is Complete, also on load; the
+// under the summary while the Winnie is Complete, with the trophy disc that wobbles, "Every Challenge Won!" and the
+// line, which names no Owner (#184). No "Complete" pill (#499): the section's name, "Winnie Complete", and its heading
+// say it. It shows while the snapshot is Complete, also on load; the
 // first Complete's unfurl (C05) is the Shared View's `celebrate()`, on this card's element. Presentational: props in.
 const props = defineProps<{
   /** The Won Challenges: all of the Winnie's */
@@ -47,7 +48,6 @@ defineExpose({
       />
     </span>
     <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <UiStatePill variant="complete" class="self-start" />
       <h2 class="m-0 font-display text-[40px]/[1.25] text-balance max-sm:text-[32px]/[1.25]">
         Every Challenge Won!
       </h2>

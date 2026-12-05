@@ -41,7 +41,6 @@ describe("the Shared View's summary", () => {
       state: "not-started",
       won: 0,
       count: 0,
-      running: 0,
       countLabel: "0 Challenges",
     });
   });
@@ -54,7 +53,7 @@ describe("the Shared View's summary", () => {
     })).countLabel).toBe("1 Challenge");
   });
 
-  it("counts the Won and the running Challenges of a running Winnie", () => {
+  it("counts the Won Challenges of a running Winnie", () => {
     const summary = sharedSummary(winnie({
       totalAccumulatedSeconds: 600,
       totalRunningSince: AT,
@@ -69,20 +68,19 @@ describe("the Shared View's summary", () => {
       state: "running",
       won: 1,
       count: 4,
-      running: 2,
       countLabel: "4 Challenges",
     });
   });
 
-  // A Won Challenge whose timer still says it runs is not counted as running, as the row reads it.
-  it("does not count a Won Challenge as running", () => {
+  // A Won Challenge whose timer still says it runs is Won, as the row reads it.
+  it("counts a Won Challenge whose timer still runs as Won", () => {
     const summary = sharedSummary(winnie({
       totalAccumulatedSeconds: 600,
       challenges: [
         challenge({ status: "won", runningSince: AT }),
       ],
     }));
-    expect(summary.running).toBe(0);
+    expect(summary.won).toBe(1);
     expect(summary.state).toBe("complete");
   });
 

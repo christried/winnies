@@ -103,9 +103,9 @@ export const Frame17bMidRun: Story = {
     await step("the summary and the heading's count", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
-      expect(hero.getByText("created 03.10.26")).toBeVisible();
+      expect(hero.queryByText(/^created /)).toBeNull();
       expect(hero.getByText("3 / 8 won · 38%")).toBeVisible();
-      expect(hero.getByText("Running", { exact: true })).toBeVisible();
+      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent(/, running$/);
       expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
       expect(canvas.getByText("8 Challenges")).toBeVisible();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
@@ -133,8 +133,8 @@ export const Frame17bMidRun: Story = {
 };
 
 // Frame 17i (`17i-complete-*.jpg`): the resting Complete, as a load or a reload shows it. C05 itself is played in
-// `Motion/Shared Complete`; the ring it shows fades out, so the picture is the card, the pill, 100% and every Face in
-// Party.
+// `Motion/Shared Complete`; the ring it shows fades out, so the resting page is the card, 100% and every Face in
+// Party. No "Complete" pill (#499).
 export const Frame17iComplete: Story = {
   name: "17i Complete",
   render: sharedFrame(SHARED_COMPLETE),
@@ -144,13 +144,13 @@ export const Frame17iComplete: Story = {
     await step("the summary reads Complete at 100%, its gold ring hidden", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
-      expect(hero.getByText("Complete", { exact: true })).toBeVisible();
+      expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent(/, complete$/);
       expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
     });
 
     await step("the Complete card under the summary, naming no Owner", () => {
       const card = within(canvas.getByRole("region", { name: "Winnie Complete" }));
-      expect(card.getByText("Complete", { exact: true })).toBeVisible();
+      expect(card.queryByText("Complete", { exact: true })).toBeNull();
       expect(card.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
       expect(card.getByText("8 Challenges Won. The Total Timer stopped at 14:31:57.")).toBeVisible();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
@@ -182,7 +182,7 @@ export const Frame17hNoChallenges: Story = {
       expect(hero.getByRole("heading", { level: 1, name: "Speedrun Saturday" })).toBeVisible();
       expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent("00:00");
       expect(hero.getByText("No Challenges yet")).toBeVisible();
-      expect(canvasElement.querySelectorAll("[data-hero] span[data-state]")).toHaveLength(0);
+      expect(canvasElement.querySelectorAll("[data-hero] [data-state]:not([role=timer])")).toHaveLength(0);
       expect(canvas.getByText("0 Challenges")).toBeVisible();
     });
 

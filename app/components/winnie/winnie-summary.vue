@@ -5,21 +5,18 @@ import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type UiWinniebert from "~/components/ui/winniebert.vue";
 import type { TimerState } from "~/utils/total-timer";
-import { DATE_FORMAT, DATE_LOCALE, MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
+import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
 import { progressLine } from "~/utils/progress-bar";
-import { winniePill } from "~/utils/state-pill";
 
 // The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
-// `data-hero` section): Winniebert with the Winnie's Mood, the name as an inline edit, the creation date, the progress
-// line with the state pill, the Total Timer, Start or Pause Winnie and the Winnie's menu. It only draws: its props carry
-// the Winnie and its emits ask for the rename and the start or pause. The Workspace's container is
-// `WorkspaceWinnieSummary`.
+// `data-hero` section): Winniebert with the Winnie's Mood, the name as an inline edit, the progress line, the Total
+// Timer, Start or Pause Winnie and the Winnie's menu. No state pill and no "created" (#499): the Total Timer's spoken
+// state and Winniebert say where the Winnie stands. It only draws: its props carry the Winnie and its emits ask for the
+// rename and the start or pause. The Workspace's container is `WorkspaceWinnieSummary`.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
   name: string;
-  /** When the Winnie was made, an ISO date: shown as "created dd.mm.yy" */
-  createdAt: string;
   /** The Winnie state, from `winnieState` */
   state: WinnieState;
   /** Winniebert's Mood, from `winniebertMood`; a Cheer is asked for with `cheer()` */
@@ -30,8 +27,6 @@ const props = withDefaults(defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
-  /** Running Challenges: from two the pill says how many */
-  runningCount: number;
   /** The rename's request is in flight */
   renameSaving?: boolean;
   /** The rename's message: a refused name or a failed save */
@@ -66,9 +61,7 @@ const winniebert = useTemplateRef<InstanceType<typeof UiWinniebert>>("winniebert
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
-const created = computed(() => `created ${new Date(props.createdAt).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`);
 const line = computed(() => progressLine(props.won, props.challengeCount));
-const pill = computed(() => winniePill(props.state, props.runningCount));
 const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
@@ -138,9 +131,6 @@ defineExpose({
           @save="emit('rename', $event)"
           @click="renaming = true"
         />
-        <p class="m-0 text-sm font-bold text-text-muted">
-          {{ created }}
-        </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-3.5">
@@ -158,9 +148,6 @@ defineExpose({
           class="[font-family:var(--font-display)] text-lg leading-[1.45] [font-weight:var(--font-weight-display)] whitespace-nowrap"
         >{{ line }}</span>
         <span v-else class="text-base font-bold text-text-muted">{{ line }}</span>
-        <UiStatePill v-if="pill" :variant="pill.variant">
-          {{ pill.word }}
-        </UiStatePill>
       </div>
     </div>
 
