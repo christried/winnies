@@ -84,26 +84,12 @@ const address = exampleShareAddress();
     aria-labelledby="landing-example-heading"
     class="relative flex flex-col gap-[30px] overflow-x-clip px-6 pt-24 pb-8 max-sm:-mx-3 max-sm:px-3 max-sm:pt-16 max-sm:[--timer-total-h:76px] max-sm:[--timer-total-pad-x:22px] max-sm:[--timer-total-size:46px]"
   >
-    <div class="flex flex-col items-center gap-4 text-center">
-      <span class="flex h-[38px] items-center gap-2 rounded-[19px] bg-surface pr-4 pl-3 text-[15px]/none font-extrabold [box-shadow:0_5px_0_-1px_var(--color-lip)]">
-        <UiIcon
-          name="play_circle"
-          fill
-          class="text-text-accent"
-          style="font-size: 21px"
-        />Example run
-      </span>
-      <h2
-        id="landing-example-heading"
-        class="m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[40px]/[1.25]"
-      >
-        Kitty vs. the world, live-ish
-      </h2>
-      <p class="m-0 max-w-[760px] text-[21px]/[1.6] font-medium text-pretty text-text-muted max-sm:text-lg/[1.55]">
-        A Winnie playing itself. Timers tick, Challenges get Won, the Overlay below reacts. Click any toggle to take
-        the wheel.
-      </p>
-    </div>
+    <LandingSectionHeading
+      id="landing-example-heading"
+      title="Example run"
+    >
+      A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.
+    </LandingSectionHeading>
 
     <div class="flex flex-wrap items-center gap-4 px-3 max-sm:px-0">
       <label class="flex h-[52px] cursor-pointer items-center gap-3 rounded-[26px] bg-surface pr-5 pl-3 text-base/none font-extrabold whitespace-nowrap [box-shadow:0_6px_0_-1px_var(--color-control-lip)]">
