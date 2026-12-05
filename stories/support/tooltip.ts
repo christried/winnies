@@ -24,8 +24,19 @@ const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigg
 const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
 
 /**
+ * Under the Broadcast Dialect no tooltip shows (the Overlay has no pointer, #510): longer than the tooltip's delay, the
+ * bubble stays hidden.
+ * @param trigger the control
+ */
+async function expectStaysHidden(trigger: HTMLElement) {
+  await new Promise(resolve => setTimeout(resolve, 600));
+  expect(isShown(trigger)).toBe(false);
+}
+
+/**
  * Checks a control's tooltip: its words, how it is wired for a screen reader, and that a resting mouse and the keyboard's
- * focus both bring it up. Tabs from where the focus is until the trigger has it, so the focus is keyboard-driven.
+ * focus both bring it up; under the Broadcast Dialect, that neither does. Tabs from where the focus is until the trigger
+ * has it, so the focus is keyboard-driven.
  * @param trigger the control
  * @param text what the bubble says
  * @param describes whether the bubble is the control's description; otherwise it is hidden from a screen reader
@@ -43,15 +54,20 @@ export async function expectTooltip(trigger: HTMLElement, text: string, describe
     expect(popover).toHaveAttribute("aria-hidden", "true");
   }
 
+  const broadcast = document.body.getAttribute("data-dialect") === "broadcast";
+  const expectUp = broadcast
+    ? expectStaysHidden
+    : expectShown;
+
   await userEvent.hover(trigger);
-  await expectShown(trigger);
+  await expectUp(trigger);
   await userEvent.unhover(trigger);
   await expectHidden(trigger);
 
   for (let i = 0; i < 20 && document.activeElement !== trigger; i++)
     await userEvent.tab();
   expect(trigger).toHaveFocus();
-  await expectShown(trigger);
+  await expectUp(trigger);
   trigger.blur();
   await expectHidden(trigger);
 }

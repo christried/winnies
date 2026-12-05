@@ -775,8 +775,9 @@ test.describe("the Landing", () => {
     await expectNoSidewaysScroll(visitor);
 
     // With the script stopped, every control of the Workspace card is reached without a hover, and a row's toggle
-    // works by a tap.
-    const controls = await card.locator("button:enabled, input:enabled").all();
+    // works by a tap. A Won row's play toggle is locked with `aria-disabled` and stays focusable for its tooltip (#510):
+    // it is not a control a tap works, so it is left out with the natively disabled ones.
+    const controls = await card.locator("button:enabled:not([aria-disabled=\"true\"]), input:enabled").all();
     expect(controls.length).toBeGreaterThan(10);
     for (const control of controls)
       await expectReachable(control);
