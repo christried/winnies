@@ -140,6 +140,58 @@ export const Counter: Story = {
   },
 };
 
+/**
+ * The width of a field's placeholder as drawn, in its own font.
+ * @param input the field
+ * @returns the placeholder's width in px
+ */
+function placeholderWidth(input: HTMLInputElement) {
+  const style = getComputedStyle(input, "::placeholder");
+  const context = document.createElement("canvas").getContext("2d")!;
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return context.measureText(input.placeholder).width;
+}
+
+export const TargetField: Story = {
+  name: "Target field",
+  render: args => rowPage("Add row, Target field", args),
+  async play({ canvasElement }) {
+    const f = fieldsOf(canvasElement);
+    const off = f.counter.getBoundingClientRect();
+    await userEvent.click(f.counter);
+    const target = f.target()! as HTMLInputElement;
+
+    // The placeholder fits inside the well, so it sits centred in it; it is gone as soon as the field has the focus.
+    const pad = Number.parseFloat(getComputedStyle(target).paddingLeft) + Number.parseFloat(getComputedStyle(target).paddingRight);
+    expect(placeholderWidth(target)).toBeLessThanOrEqual(target.clientWidth - pad);
+    expect(getComputedStyle(target, "::placeholder").color).not.toMatch(/rgba\(.*, 0\)|transparent/);
+    target.focus();
+    expect(getComputedStyle(target, "::placeholder").color).toMatch(/rgba\(.*, 0\)|transparent/);
+
+    // At every length the field is as far from the Win Condition as from the switch, and the switch never moves: the
+    // width the field gains comes from the fields to its left.
+    const widths: number[] = [];
+    for (const value of ["7", "19", "120", "9999"]) {
+      await userEvent.clear(target);
+      await userEvent.type(target, value);
+      const spec = f.spec.getBoundingClientRect();
+      const field = target.getBoundingClientRect();
+      const toggle = f.counter.getBoundingClientRect();
+      expect([toggle.left, toggle.top], value).toEqual([off.left, off.top]);
+      expect(field.left - spec.right, value).toBeGreaterThan(0);
+      expect(toggle.left - field.right, value).toBeCloseTo(field.left - spec.right, 1);
+      widths.push(field.width);
+    }
+    expect(widths[3]).toBeGreaterThan(widths[0]!);
+
+    await userEvent.click(f.counter);
+    expect([f.counter.getBoundingClientRect().left, f.counter.getBoundingClientRect().top]).toEqual([off.left, off.top]);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const GameRequired: Story = {
   name: "Game required",
   render: args => rowPage("Add row, game required", args),
