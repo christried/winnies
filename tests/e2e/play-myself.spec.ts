@@ -89,7 +89,7 @@ test("the prompt says what comes along, refuses a bad name as Create Winnie does
     /Counter counts\s*Back to 0, targets kept/,
     /Won states\s*Nothing is Won yet/,
   ]);
-  await expect(dialog.getByText("The original never changes.")).toBeVisible();
+  await expect(dialog.getByText("The original never changes.")).toHaveCount(0);
 
   // 04f: too long, with the count over the limit
   const long = "Kitty vs. the world: the rematch edition";

@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import type { StyleValue } from "vue";
 import type { MaterialIconName } from "~/utils/material-icons";
-import type { TooltipTrigger } from "~/utils/tooltip";
+import type { TooltipTrigger, TooltipWords } from "~/utils/tooltip";
 import { mergeProps } from "vue";
 import { joinAnchorNames } from "~/utils/tooltip";
 
@@ -12,6 +12,7 @@ import { joinAnchorNames } from "~/utils/tooltip";
 // binding is all of these) lands on the one `<button>`, as if there were no tooltip. The tooltip (#311) wraps the button
 // in a fragment, so the root no longer takes the attributes by itself: `bound` merges them with the tooltip's. The bubble
 // repeats the `aria-label`, so it does not describe the button: a caller's own `aria-describedby` is the only description.
+// A caller with other words for the bubble passes `tooltip` (#510), and says there whether they describe the button.
 defineOptions({ inheritAttrs: false });
 
 withDefaults(defineProps<{
@@ -31,6 +32,10 @@ withDefaults(defineProps<{
   disabled?: boolean;
   /** The tooltip shows under Broadcast too: for the Shared View, see `UiTooltip`'s `inBroadcast` (#498). */
   tooltipInBroadcast?: boolean;
+  /** Other words for the bubble than the label, and whether they describe the button (#510). Absent: the bubble repeats the label. */
+  tooltip?: TooltipWords;
+  /** A disabled button that keeps its focus, so its tooltip can say why: see `UiButton`'s `focusableWhenDisabled` (#510). */
+  focusableWhenDisabled?: boolean;
 }>(), {
   icon: undefined,
   variant: "default",
@@ -40,6 +45,8 @@ withDefaults(defineProps<{
   busy: false,
   disabled: false,
   tooltipInBroadcast: false,
+  tooltip: undefined,
+  focusableWhenDisabled: false,
 });
 
 const attrs = useAttrs();
@@ -72,8 +79,8 @@ function bound(trigger: TooltipTrigger) {
 <template>
   <UiTooltip
     v-slot="{ trigger }"
-    :text="label"
-    :describes="false"
+    :text="tooltip?.text ?? label"
+    :describes="tooltip?.describes ?? false"
     :in-broadcast="tooltipInBroadcast"
   >
     <UiButton
@@ -84,6 +91,7 @@ function bound(trigger: TooltipTrigger) {
       :icon="icon"
       :busy="busy"
       :disabled="disabled"
+      :focusable-when-disabled="focusableWhenDisabled"
       :aria-label="label"
       :aria-pressed="pressed === undefined ? undefined : String(pressed)"
     >

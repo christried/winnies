@@ -1,7 +1,16 @@
 <!-- app/components/ui/win-toggle.vue -->
 <script setup lang="ts">
+import type { StyleValue } from "vue";
+import type { TooltipTrigger } from "~/utils/tooltip";
+import { mergeProps } from "vue";
 import { controlName } from "~/utils/challenge-row";
 import { CLAY_LIP, CLAY_LIVELY, clayCursor } from "~/utils/clay";
+import { joinAnchorNames } from "~/utils/tooltip";
+import { winToggleTooltip } from "~/utils/win-toggle";
+
+// The tooltip (#510) wraps the button in a fragment, so the root no longer takes the caller's attributes by itself:
+// `bound` joins them with the tooltip's binding, as `UiIconButton` does.
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
   /** Whether the Challenge is Won. The parent holds it: the toggle only emits. */
@@ -12,7 +21,14 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** The game of the row it sits on, which ends its accessible name: "Mark Won, Hades" (#416). */
   subject?: string;
-}>(), { busy: false, disabled: false, subject: undefined });
+  /** Its Challenge has a Counter: a Won toggle's tooltip says the un-win sets the count one below its Target (#510). */
+  counter?: boolean;
+}>(), {
+  busy: false,
+  disabled: false,
+  subject: undefined,
+  counter: false,
+});
 
 const emit = defineEmits<{
   /** `next` (the opposite of `won`), asked for by a click or Space. Asked for, not done: `won` changes only if the parent takes it. */
@@ -26,6 +42,21 @@ const LABEL_WON = "Won · undo";
 const label = computed(() => controlName(props.won
   ? LABEL_WON
   : LABEL_OPEN, props.subject));
+const tooltip = computed(() => winToggleTooltip(props.won, props.counter));
+
+const attrs = useAttrs();
+
+/**
+ * Everything the button gets: the tooltip's binding and the caller's attributes joined, the `anchor-name` lists by name.
+ * @param trigger the tooltip's binding
+ * @returns the attributes for the `<button>`
+ */
+function bound(trigger: TooltipTrigger) {
+  return {
+    ...mergeProps(trigger as unknown as Record<string, unknown>, attrs),
+    style: joinAnchorNames(attrs.style as StyleValue | undefined, trigger.style["anchor-name"]),
+  };
+}
 
 // The motion of a Won change belongs to the row and its list (C01: `playWon` in `utils/win-motion.ts`; R17, R18:
 // `travelRows` in `utils/row-travel.ts`), because it moves the row's own elements and the row changes group. So the toggle starts nothing but its hover and
@@ -75,37 +106,44 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
-  <button
-    type="button"
-    role="switch"
-    :aria-checked="won ? 'true' : 'false'"
-    :aria-label="label"
-    :aria-busy="busy ? 'true' : undefined"
-    :disabled="disabled"
-    class="relative inline-flex size-(--toggle-size) flex-none appearance-none items-center justify-center rounded-round border-0 p-0 [--btn-lip:var(--lip-md)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
-    :class="[
-      STATE_CLASSES[state],
-      disabled ? CLAY_LIP.disabled : CLAY_LIP.matte,
-      lively,
-      cursor,
-    ]"
-    @click="onClick"
+  <UiTooltip
+    v-slot="{ trigger }"
+    :text="tooltip.text"
+    :describes="tooltip.describes"
   >
-    <UiIcon
-      v-if="busy"
-      v-loop="'spin'"
-      name="progress_activity"
-      size="xl"
-      :weight="700"
-    />
-    <!-- An Open toggle draws the check, a Won one the filled undo arrow: a press un-wins (#500, a deviation from the
+    <button
+      v-bind="bound(trigger)"
+      type="button"
+      role="switch"
+      :aria-checked="won ? 'true' : 'false'"
+      :aria-label="label"
+      :aria-busy="busy ? 'true' : undefined"
+      :disabled="disabled"
+      class="relative inline-flex size-(--toggle-size) flex-none appearance-none items-center justify-center rounded-round border-0 p-0 [--btn-lip:var(--lip-md)] [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
+      :class="[
+        STATE_CLASSES[state],
+        disabled ? CLAY_LIP.disabled : CLAY_LIP.matte,
+        lively,
+        cursor,
+      ]"
+      @click="onClick"
+    >
+      <UiIcon
+        v-if="busy"
+        v-loop="'spin'"
+        name="progress_activity"
+        size="xl"
+        :weight="700"
+      />
+      <!-- An Open toggle draws the check, a Won one the filled undo arrow: a press un-wins (#500, a deviation from the
          handoff's filled check). -->
-    <UiIcon
-      v-else
-      :name="won ? 'undo' : 'check'"
-      size="xl"
-      :weight="700"
-      :fill="won"
-    />
-  </button>
+      <UiIcon
+        v-else
+        :name="won ? 'undo' : 'check'"
+        size="xl"
+        :weight="700"
+        :fill="won"
+      />
+    </button>
+  </UiTooltip>
 </template>

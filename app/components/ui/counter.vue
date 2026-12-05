@@ -39,6 +39,9 @@ const decreaseLabel = computed(() => props.subject
 const increaseLabel = computed(() => props.subject
   ? `Increase ${props.subject}`
   : "Increase");
+// The buttons' tooltips (#510). They say what "Decrease" and "Increase" already say, so they describe nothing.
+const TAKE_ONE = { text: "Take one off", describes: false };
+const ADD_ONE = { text: "Add one", describes: false };
 const countLabel = computed(() => props.subject
   ? `${props.subject} count`
   : "Counter");
@@ -145,6 +148,7 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="remove"
       :label="decreaseLabel"
+      :tooltip="TAKE_ONE"
       :disabled="disabled"
       @click="press(-1)"
     />
@@ -187,6 +191,7 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="add"
       :label="increaseLabel"
+      :tooltip="ADD_ONE"
       :disabled="disabled"
       style="background:var(--color-complete);--lip:var(--color-complete-lip);color:var(--color-on-accent)"
       @click="press(1)"

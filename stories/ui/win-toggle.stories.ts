@@ -7,6 +7,7 @@ import { playWon } from "../../app/utils/win-motion";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
+import { expectTooltip } from "../support/tooltip";
 import { expectHoverGuarded } from "../support/touch";
 import { cutMarkup, labelled, page } from "../support/ui-kit";
 
@@ -223,9 +224,10 @@ export const Focus: Story = {
     await userEvent.tab();
     expect(open).toHaveFocus();
     expect(open.matches(":focus-visible")).toBe(true);
-    // R32: the ring appears at once and never animates.
+    // R32: the ring appears at once and never animates. The keyboard's focus brings up the tooltip (#510), whose pop-in is
+    // the bubble's, not the toggle's.
     await frames(2);
-    expect(animations()).toHaveLength(0);
+    expect(animations().filter(a => (a.effect as KeyframeEffect | null)?.target === open)).toHaveLength(0);
     const ring = getComputedStyle(open);
     expect(ring.outlineStyle).toBe("solid");
     expect(ring.outlineWidth).not.toBe("0px");
@@ -538,6 +540,24 @@ export const Row: Story = {
     })));
 
     expect(order()).toEqual(["boss", "dark", "celeste"]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The tooltips (#510). "Mark Won" repeats the name and describes nothing; a Won toggle's words say what a press does, so
+// they are its description, and a Challenge with a Counter says what happens to the count.
+export const Tooltips: Story = {
+  render: () => () => page(
+    "Win toggle tooltips",
+    labelled("won false", h(UiWinToggle, { won: false, subject: "Hades" })),
+    labelled("won true", h(UiWinToggle, { won: true, subject: "Celeste" })),
+    labelled("won true, counter true", h(UiWinToggle, { won: true, counter: true, subject: "Cuphead" })),
+  ),
+  async play({ canvasElement }) {
+    await expectTooltip(await findToggle(canvasElement, `${NOT_WON}, Hades`), "Mark Won", false);
+    await expectTooltip(await findToggle(canvasElement, `${WON}, Celeste`), "Un-win: back to Open", true);
+    await expectTooltip(await findToggle(canvasElement, `${WON}, Cuphead`), "Un-win: Counter goes one below its Target", true);
     await parkPointer();
     await finish(canvasElement);
   },

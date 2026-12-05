@@ -72,6 +72,18 @@ export interface PlayMyselfDeps {
   signIn: () => Promise<boolean>;
   /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
   signInFailedMessage: string;
+  /**
+   * Words a Quota's refusal in the caller's own words (the Duplicate dialog's, #508). Without it, or when it returns
+   * null, the prompt's own words speak.
+   */
+  refusal?: (thrown: unknown, now: number) => CopyRefusal | null;
+  /** The sentence of a failed request that Try again may mend, in the caller's own words (#508). */
+  failureMessage?: (thrown: unknown) => string;
+  /**
+   * Takes the made Copy instead of the ready step (the Duplicate dialog, #508): the prompt goes back to its form, and the
+   * caller closes it.
+   */
+  made?: (copy: MadeCopy) => void;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -132,10 +144,14 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
  * than the page last showed.
  * @param thrown what `$fetch` threw
  * @param now the surface clock's reading, for the wait
+ * @param deps the caller's own words, when it has them
  * @returns the `refused` or `failed` step
  */
-function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
+function stepAfterFailedCopy(thrown: unknown, now: number, deps: PlayMyselfDeps): PlayMyselfStep {
   const failed = thrown as FailedCopyRequest | null;
+  const own = deps.refusal?.(thrown, now);
+  if (own)
+    return { step: "refused", refusal: own };
   const refusal = failed?.data?.data;
   if (refusal?.reason === "winnie-quota") {
     return {
@@ -177,9 +193,10 @@ function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
     step: "failed",
     failure: {
       reason: "request",
-      message: isNetworkFailure(thrown)
-        ? COPY_OFFLINE_MESSAGE
-        : COPY_FAILED_MESSAGE,
+      message: deps.failureMessage?.(thrown)
+        ?? (isNetworkFailure(thrown)
+          ? COPY_OFFLINE_MESSAGE
+          : COPY_FAILED_MESSAGE),
     },
   };
 }
@@ -261,7 +278,14 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     error.value = undefined;
     state.value = { step: "copying" };
     try {
-      state.value = { step: "ready", copy: await deps.copy(name.value.trim()) };
+      const copy = await deps.copy(name.value.trim());
+      if (deps.made) {
+        state.value = { step: "form" };
+        deps.made(copy);
+      }
+      else {
+        state.value = { step: "ready", copy };
+      }
       return true;
     }
     catch (thrown) {
@@ -271,7 +295,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         refuse(fieldError);
       }
       else {
-        state.value = stepAfterFailedCopy(thrown, deps.now());
+        state.value = stepAfterFailedCopy(thrown, deps.now(), deps);
       }
       return false;
     }

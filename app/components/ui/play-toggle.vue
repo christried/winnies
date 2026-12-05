@@ -10,7 +10,7 @@ import { playToggleView } from "~/utils/play-toggle";
 const props = withDefaults(defineProps<{
   /** The Challenge's timer runs. The parent holds it: the toggle only emits. */
   running?: boolean;
-  /** The Challenge is Won: the toggle is disabled, named "Won", and never shows as running. */
+  /** The Challenge is Won: the toggle is locked, named "Won", and never shows as running. Locked, it keeps its focus, so its tooltip can say why (#510). */
   won?: boolean;
   /** A request is in flight: the spinner replaces the icon, presses are ignored, the toggle stays focusable. */
   busy?: boolean;
@@ -69,6 +69,8 @@ function onClick() {
     :variant="view.variant"
     :busy="busy"
     :disabled="disabled || view.locked"
+    :focusable-when-disabled="view.locked && !disabled"
+    :tooltip="view.tooltip"
     @click="onClick"
   >
     <span
