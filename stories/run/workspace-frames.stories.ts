@@ -50,7 +50,7 @@ export const Frame04MidRun: Story = {
     const summary = summaryOf(canvasElement);
     expect(summary.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
     expect(summary.getByText("3 / 8 won · 38%")).toBeVisible();
-    expect(summary.getByText("Running", { exact: true })).toBeVisible();
+    expect(summary.getByRole("timer", { name: "Total Timer" })).toHaveTextContent(/, running$/);
     expect(summary.getByRole("button", { name: "Pause Winnie" })).toBeEnabled();
     await checkRows(canvasElement, "Elden Ring");
     await parkPointer();
@@ -64,7 +64,7 @@ export const Frame05EverythingPaused: Story = {
   render: () => workspaceFrame(PAUSED_WINNIE),
   async play({ canvasElement }) {
     const summary = summaryOf(canvasElement);
-    expect(summary.getByText("Paused", { exact: true })).toBeVisible();
+    expect(summary.getByRole("timer", { name: "Total Timer" })).toHaveTextContent(/, paused$/);
     expect(summary.getByRole("button", { name: "Start Winnie" })).toBeEnabled();
     await checkRows(canvasElement, null);
     await parkPointer();

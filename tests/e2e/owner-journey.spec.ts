@@ -19,10 +19,9 @@ function rowOf(page: Page, game: string) {
   return page.getByRole("listitem").filter({ hasText: game });
 }
 
-// The summary's state pill (#412): "Running", "Running · N" from two running Challenges, "Paused", "Complete", none
-// while Not started.
-function pillOf(page: Page) {
-  return page.locator("[data-hero]").getByText(/^(Running|Paused|Complete)/);
+// The Winnie state, as the summary's Total Timer says it to a screen reader: the summary draws no state pill (#499).
+function totalTimerOf(page: Page) {
+  return page.locator("[data-hero]").getByRole("timer", { name: "Total Timer" });
 }
 
 // The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target to its left, and Add Challenge.
@@ -110,7 +109,7 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   // The name flips at the click and the toggle is busy while the request runs: answered means the
   // server has.
   await expectAnswered(row.getByRole("button", { name: "Pause, Speedrun" }));
-  await expect(pillOf(ownerPage)).toHaveText("Running");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, running$/);
   // Starting a Challenge Timer starts the Total Timer too.
   await expect(ownerPage.getByRole("button", { name: "Pause Winnie" })).toBeVisible();
   // The text is recomputed every second; 10 s is headroom for a loaded machine.
@@ -121,12 +120,12 @@ test("starts a Challenge Timer and pauses it", async ({ ownerPage }) => {
   // The start is on the server, not only on this page.
   await visit(ownerPage, "/");
   await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
-  await expect(pillOf(ownerPage)).toHaveText("Running");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, running$/);
 
   await row.getByRole("button", { name: "Pause, Speedrun" }).click();
   await expectAnswered(row.getByRole("button", { name: "Start, Speedrun" }));
   // The Challenge pauses, the Total Timer runs on.
-  await expect(pillOf(ownerPage)).toHaveText("Running");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, running$/);
 
   await visit(ownerPage, "/");
   await expect(row.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
@@ -147,7 +146,7 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   const idle = rowOf(ownerPage, "Platformer");
   await running.getByRole("button", { name: "Start, Speedrun" }).click();
   await expectAnswered(running.getByRole("button", { name: "Pause, Speedrun" }));
-  // A Total Timer paused in its first second holds nothing, and the Winnie reads Not started, with no pill: let it run
+  // A Total Timer paused in its first second holds nothing, and the Winnie reads Not started: let it run
   // past one. The page's clock may run a little ahead of the server's, so wait for two seconds on the page.
   await expect(running.getByText(TIME_TEXT)).not.toHaveText(/^(0:)?00:0[01]$/, { timeout: 10_000 });
 
@@ -168,13 +167,13 @@ test("Pause Winnie and Start Winnie resume the Challenge Timers that ran, withou
   answer();
   await expectAnswered(start);
   await expect(running.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
-  await expect(pillOf(ownerPage)).toHaveText("Paused");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, paused$/);
   await expect(live).toHaveText("Winnie paused.");
 
   await start.click();
   await expectAnswered(ownerPage.getByRole("button", { name: "Pause Winnie" }));
   await expect(running.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
-  await expect(pillOf(ownerPage)).toHaveText("Running");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, running$/);
   await expect(live).toHaveText("Winnie started.");
   await expect(idle.getByRole("button", { name: "Start, Platformer" })).toBeVisible();
 });
@@ -234,9 +233,9 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(ownerPage.locator("[data-live-region]")).toHaveText("Complete. Every Challenge Won!");
   await expect(ownerPage.getByText(/^2 \/ 2 won/)).toBeVisible();
   await expect(speedrun.getByRole("button", { name: "Won, Speedrun" })).toBeDisabled();
-  // A Complete Winnie cannot start: Start Winnie is gone (#412), and the pill says Complete.
+  // A Complete Winnie cannot start: Start Winnie is gone (#412), and the Total Timer says Complete.
   await expect(ownerPage.getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
-  await expect(pillOf(ownerPage)).toHaveText("Complete");
+  await expect(totalTimerOf(ownerPage)).toHaveText(/, complete$/);
 
   // Complete is on the server, not only on this page.
   await visit(ownerPage, "/");

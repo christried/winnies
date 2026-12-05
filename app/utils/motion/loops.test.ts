@@ -1,7 +1,7 @@
 import type { LoopName } from "./types";
 import { describe, expect, it } from "vitest";
 import { EASE, motionHarness, SHOWCASE, withTokens, WORKSPACE } from "../../../tests/support/fake-motion";
-import { CALM_OFF, LOOPS, loopTier, RESPONSIVE_LOOPS } from "./loops";
+import { CALM_OFF, GLOSS_BAND_WIDTH, LOOPS, loopTier, RESPONSIVE_LOOPS } from "./loops";
 import { DURATIONS, EASINGS } from "./tokens";
 
 const IO = "cubic-bezier(.45,0,.55,1)";
@@ -56,8 +56,8 @@ const ROWS: [LoopName, Keyframe[], KeyframeAnimationOptions][] = [
     "shimmer",
     [
       { transform: "translateX(-150%) skewX(-18deg)" },
-      { transform: "translateX(350%) skewX(-18deg)", offset: 0.16 },
-      { transform: "translateX(350%) skewX(-18deg)" },
+      { transform: "translateX(650%) skewX(-18deg)", offset: 0.16 },
+      { transform: "translateX(650%) skewX(-18deg)" },
     ],
     { duration: 9000, easing: IO },
   ],
@@ -195,7 +195,7 @@ const ROWS: [LoopName, Keyframe[], KeyframeAnimationOptions][] = [
       { transform: "translateY(-6px) scale(1.08)" },
       { transform: "translateY(2px) scale(.9)" },
     ],
-    { duration: 700, easing: "steps(4,end)" },
+    { duration: 700, easing: IO },
   ],
   [
     "zzz",
@@ -207,6 +207,36 @@ const ROWS: [LoopName, Keyframe[], KeyframeAnimationOptions][] = [
     { duration: 2400, easing: IO },
   ],
 ];
+
+describe("the gloss sweep (spec #494)", () => {
+  // A band's translateX is in percent of its own width, so how far it must travel to leave a timer depends on the
+  // band's width. 110 % of the timer's width is its right edge plus the room the band's skew leans over it.
+  const LEAVES = 110;
+
+  it.each(Object.entries(GLOSS_BAND_WIDTH))("rests past the timer's right edge in a %s band (%d%% wide)", (_surface, width) => {
+    const [keyframes] = LOOPS.shimmer(ctx());
+    const last = keyframes.at(-1)?.transform as string;
+    const travelled = Number(/translateX\((-?[\d.]+)%\)/.exec(last)?.[1]);
+    expect(travelled * width / 100).toBeGreaterThanOrEqual(LEAVES);
+  });
+
+  it("starts out of sight on the left and rests where it ended", () => {
+    const [keyframes] = LOOPS.shimmer(ctx());
+    expect(keyframes.at(0)?.transform).toBe("translateX(-150%) skewX(-18deg)");
+    expect(keyframes.at(-1)?.transform).toBe(keyframes.at(-2)?.transform);
+  });
+
+  it("is used by the Workspace, Shared View and Overlay timers and the Overlay's Complete card", () => {
+    expect(Object.keys(GLOSS_BAND_WIDTH).sort()).toEqual(["complete", "overlay", "workspace"]);
+  });
+});
+
+describe("steam and vibrate move smoothly (spec #494)", () => {
+  it("steam has no stepped easing", () => {
+    const [, options] = LOOPS.steam(ctx());
+    expect(String(options.easing)).not.toMatch(/steps?\(/);
+  });
+});
 
 describe("the key of a loop (#335)", () => {
   it("changes with the gain for a loop that bakes it in, and not for one that does not", () => {

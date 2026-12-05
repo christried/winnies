@@ -80,7 +80,7 @@ export const Landing: Story = {
       "Imprint",
       "Privacy Policy",
       "Changelog",
-      "GitHub",
+      "Report an issue",
     ])
       expect(footer.getByRole("link", { name })).toBeVisible();
     expect(footer.getByText(`winnies v${VERSION}`)).toBeVisible();

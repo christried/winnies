@@ -41,7 +41,6 @@ const EASE_NAMES = [
   "in",
   "in-out",
   "standard",
-  "stepped",
 ] as const;
 const SPRING_NAMES = ["snappy", "bouncy", "soft"] as const;
 
@@ -100,7 +99,7 @@ describe("defaults (the handoff's D and E tables)", () => {
   });
 
   it("hold every --ease-* and --spring-* of winnies-tokens.css, and nothing else", () => {
-    expect(Object.keys(easingsOf(TOKEN_FILE))).toHaveLength(10);
+    expect(Object.keys(easingsOf(TOKEN_FILE))).toHaveLength(9);
     expect(squeezed(EASINGS)).toEqual(easingsOf(TOKEN_FILE));
   });
 
@@ -208,10 +207,14 @@ describe("readTokens easings", () => {
     expect(read({}, false).E.bouncy).toBe("cubic-bezier(.3,1.7,.5,1)");
   });
 
+  it("has no stepped easing: steam and vibrate move smoothly (spec #494)", () => {
+    expect(Object.keys(read(WORKSPACE).E)).not.toContain("stepped");
+    expect(TOKEN_FILE).not.toContain("--ease-stepped");
+  });
+
   it("reads the real token file's values", () => {
     const t = read(WORKSPACE);
     expect(t.E.out).toBe("cubic-bezier(.15, .7, .3, 1)");
-    expect(t.E.stepped).toBe("steps(6, end)");
     expect(t.E.soft).toBe("linear(0, .12 5%, .4 14%, .7 24%, .92 34%, 1.02 44%, 1.03 52%, 1.01 66%, 1)");
   });
 });

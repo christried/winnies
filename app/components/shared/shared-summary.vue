@@ -3,20 +3,17 @@ import type { ComponentPublicInstance } from "vue";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { TimerState } from "~/utils/total-timer";
-import { DATE_FORMAT, DATE_LOCALE } from "#shared/constants";
 import { progressLine } from "~/utils/progress-bar";
-import { winniePill } from "~/utils/state-pill";
 
-// The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): "created dd.mm.yy", the
-// Winnie's name, the progress bar and line with the state pill, and the Total Timer. No Owner name (#184) and no
+// The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): the Winnie's name, the
+// progress bar and line, and the Total Timer. No state pill and no "created" (#499): the Total Timer's spoken state says
+// where the Winnie stands. No Owner name (#184) and no
 // Winniebert (GLOSSARY.md): the Workspace's summary (`WinnieSummary`) without its edit, its buttons and its mascot.
 // The name wraps, never cut (spec #432). Presentational: props in, nothing out. `celebrate()` plays the summary's part of
 // the first Complete (C05, #440): the gold ring around the card, the Total Timer's digits waving, the progress flashing.
 const props = defineProps<{
   /** The Winnie's name */
   name: string;
-  /** When the Winnie was made, an ISO date: shown as "created dd.mm.yy" */
-  createdAt: string;
   /** The Winnie state, from `winnieState` */
   state: WinnieState;
   /** The Total Timer */
@@ -25,8 +22,6 @@ const props = defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
-  /** Running Challenges: from two the pill says how many */
-  runningCount: number;
 }>();
 
 const m = useWinniesMotion();
@@ -35,9 +30,7 @@ const ring = useTemplateRef<HTMLElement>("ring");
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
-const created = computed(() => `created ${new Date(props.createdAt).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`);
 const line = computed(() => progressLine(props.won, props.challengeCount));
-const pill = computed(() => winniePill(props.state, props.runningCount));
 const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
@@ -79,9 +72,6 @@ defineExpose({
     />
 
     <div class="relative flex min-w-0 flex-[1_1_320px] flex-col gap-3">
-      <p class="m-0 font-body text-base/[1.4] font-bold text-text-muted">
-        {{ created }}
-      </p>
       <h1
         data-title
         class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[34px]/[1.25]"
@@ -103,9 +93,6 @@ defineExpose({
           class="font-display text-[20px] leading-[1.45] whitespace-nowrap"
         >{{ line }}</span>
         <span v-else class="font-body text-lg font-bold text-text-muted">{{ line }}</span>
-        <UiStatePill v-if="pill" :variant="pill.variant">
-          {{ pill.word }}
-        </UiStatePill>
       </div>
     </div>
 

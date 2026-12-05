@@ -42,7 +42,6 @@ function frame() {
       h("header", [
         h(AppNav, {
           form: "owner",
-          version: VERSION,
           themePreference: "system",
           user: OWNER,
           winnies: RUN_WINNIES,

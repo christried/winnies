@@ -9,13 +9,13 @@ import { finish } from "../support/component-checks";
 import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { LONG_GAME, LONG_SPEC } from "../support/run-fixtures";
-import { moodOf, pointerOnHeading, rowOf } from "../support/run-rows";
+import { moodOf, pointerOnHeading, rowOf, spokenStates } from "../support/run-rows";
 import { SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { page } from "../support/ui-kit";
 
 // A Challenge's row on the Shared View (#435, frame 17b): read-only, in each state it has. Every state has a colour, a
-// shape or icon, and a word: running the pink surface, the ring and "Running"; Pinned the tape and the pin with
-// "Pinned"; Won the Matcha surface, the ★ sticker and "Won". The Face shows the Mood the Owner's row shows. The clock
+// shape or icon, and a word: running the pink surface, the ring and the Challenge Timer's spoken "running"; Pinned the
+// tape and a visually hidden "Pinned"; Won the Matcha surface, the ★ sticker and the timer's "won". No pill (#499). The Face shows the Mood the Owner's row shows. The clock
 // stands still at the fixtures' start, so a running Challenge Timer reads its fixture's time in every picture.
 
 const meta = {
@@ -46,25 +46,12 @@ function rows(title: string, challenges: readonly SharedChallenge[], state: Winn
   );
 }
 
-/**
- * The words in a row: the Pinned word beside the game, then the state pill in its column.
- * @param row the row
- * @returns the visible words, joined by a comma
- */
-function words(row: HTMLElement): string {
-  return [
-    ...row.querySelectorAll<HTMLElement>("[data-pinned], [data-words] [data-state]"),
-  ]
-    .map(el => el.textContent.trim())
-    .join(", ");
-}
-
-/** What each row of the sample shows: its Face, its words, its tape and its sticker. */
+/** What each row of the sample shows: its Face, the states it says without a pill, its tape and its sticker. */
 const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; sticker: boolean }[] = [
   {
     game: "Elden Ring",
     mood: "grumpy",
-    words: "Pinned, Running",
+    words: "Pinned, running",
     tape: true,
     sticker: false,
   },
@@ -99,21 +86,21 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; st
   {
     game: "Hollow Knight",
     mood: "won",
-    words: "Won",
+    words: "won",
     tape: false,
     sticker: true,
   },
   {
     game: "Hades",
     mood: "too-easy",
-    words: "Won",
+    words: "won",
     tape: false,
     sticker: true,
   },
   {
     game: "Tetris Effect",
     mood: "too-easy",
-    words: "Won",
+    words: "won",
     tape: false,
     sticker: true,
   },
@@ -125,11 +112,11 @@ export const States: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(EXPECTED.length));
 
-    await step("each row shows its Face, its words, its tape and its sticker", () => {
+    await step("each row shows its Face, its tape and its sticker, and says its state without a pill", () => {
       for (const e of EXPECTED) {
         const row = rowOf(canvasElement, e.game);
         expect(moodOf(row), e.game).toBe(e.mood);
-        expect(words(row), e.game).toBe(e.words);
+        expect(spokenStates(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.sticker);
         expect(within(row).getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
@@ -175,9 +162,9 @@ export const Complete: Story = {
     for (const c of SHARED_COMPLETE.challenges) {
       const row = rowOf(canvasElement, c.game);
       expect(moodOf(row), c.game).toBe("party");
-      expect(words(row), c.game).toBe(c.pinned
-        ? "Pinned, Won"
-        : "Won");
+      expect(spokenStates(row), c.game).toBe(c.pinned
+        ? "Pinned, won"
+        : "won");
     }
     stillLoops(canvasElement);
     await pointerOnHeading(canvasElement);

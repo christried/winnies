@@ -150,6 +150,26 @@ export function rowOf(canvasElement: HTMLElement, game: string): HTMLElement {
 export const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.getAttribute("data-mood");
 
 /**
+ * The states a row says to a screen reader now that it draws no pill (#499), on the Workspace and the Shared View: the
+ * visually hidden "Pinned" after the game, then "running" or "won" from the Challenge Timer's spoken state. It also
+ * checks that no state shows as text: the Pinned word takes no room, and the row holds no pill.
+ * @param row the row
+ * @returns the words, joined by a comma: e.g. "Pinned, running", "won" or ""
+ */
+export function spokenStates(row: HTMLElement): string {
+  expect(row.querySelector("[data-words]")).toBeNull();
+  expect(row.querySelectorAll("[data-mid] [data-state]:not([role=timer])")).toHaveLength(0);
+  const pinned = row.querySelector<HTMLElement>("[data-pinned]");
+  if (pinned)
+    expect(pinned.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  const timer = /, (running|won)$/.exec(row.querySelector("[role=timer]")?.textContent.trim() ?? "")?.[1];
+  return [
+    pinned?.textContent.trim(),
+    timer,
+  ].filter(Boolean).join(", ");
+}
+
+/**
  * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
  * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
  * story never settles.

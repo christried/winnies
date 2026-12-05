@@ -86,6 +86,6 @@ test("deleting the last Open Challenge while a Won one remains asks to Delete an
   expect(await (await deleted).json()).toMatchObject({ firstCompletedNow: true });
   await expect(dialog).toBeHidden();
   await expect(ownerPage.locator("li [data-name]")).toHaveText(["Hades"]);
-  await expect(ownerPage.locator("[data-hero]").getByText(/^Complete/)).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByRole("timer", { name: "Total Timer" })).toHaveText(/, complete$/);
   await expect(ownerPage.getByRole("button", { name: "More options for Hades" })).toBeFocused();
 });

@@ -16,9 +16,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
 //
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
-// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. The
-// words are the kit's state pills beside the game (Pinned with its pin, Running, Won), shown and read after it. Every
-// control carries the game in its accessible name (#326).
+// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. No
+// state has a pill (#499): the Challenge Timer's spoken state says running and won, the play and Win toggles' names
+// say them too, and a visually hidden "Pinned" after the game says the pin, which the tape and the menu's "Unpin" only
+// show. Every control carries the game in its accessible name (#326).
 //
 // Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
 // (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
@@ -204,18 +205,12 @@ defineExpose({
               :class="togglesOnly ? undefined : 'cursor-text'"
               @click="togglesOnly || emit('edit')"
             />
-            <!-- The state words, each the kit's state pill with its icon: Pinned, then Running or Won. -->
+            <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
             <span
-              v-if="look.pills.length"
-              data-words
-              class="flex flex-none items-center gap-1.5"
-            >
-              <UiStatePill
-                v-for="pill in look.pills"
-                :key="pill"
-                :variant="pill"
-              />
-            </span>
+              v-if="challenge.pinned"
+              data-pinned
+              class="sr-only"
+            >Pinned</span>
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"

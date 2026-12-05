@@ -358,6 +358,22 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** One version of 04h's celebration in both the motion notes and the prototype, with the card's amplitude and a moment ID. Then this entry goes.
 
+## 2026-12-05 · #499 · No state pills and no "created" on the Workspace and the Shared View
+
+**What changed.** The Workspace's and the Shared View's Challenge rows draw no Pinned, Running or Won pill beside the game (`app/components/challenge/challenge-row.vue`, `app/components/shared/shared-challenge-row.vue`), and the Shared View's row loses its state column: its grid is Face · game and Win Condition · Counter · Challenge Timer. The Winnie summary and the Shared View's summary draw no Winnie state pill and no "created dd.mm.yy" (`app/components/winnie/winnie-summary.vue`, `app/components/shared/shared-summary.vue`). Neither Complete area draws the "Complete" pill (`app/components/winnie/winnie-complete-area.vue`, `app/components/shared/shared-complete.vue`). No state is lost to a screen reader: the Challenge Timer's and the Total Timer's spoken state say running, paused, won and Complete, the toggles' names say them on the Workspace, the Complete areas are named "Winnie Complete" with their heading, and a Pinned row carries a visually hidden "Pinned" after its game. `UiStatePill` keeps only its `offline` variant, for the Overlay's offline chip; the other eight variants, the loading spinner and the slot are gone. The public Shared View payload still carries the creation date. This is a component change, not a token block.
+
+**Why.** Spec #494 (1.1.1, the review of 1.1.0): every state was said twice, by the Face, the timer, the colours and the toggles, and then by a pill. "created" is no longer needed on either summary.
+
+**What the handoff needs to take it in.** Frames 04, 05, 06a, 10, 17b and 17i, the `challenge-row` and `winnie-summary` components and the `state-pill` component without the pills, the Shared View's row without its state column, and both summaries without "created". Then this entry goes.
+
+## 2026-12-05 · #497 · The nav without version badge and Report an issue, in one row; the footer's Report an issue
+
+**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. It never wraps: its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). Under 640px (Tailwind's `sm`) the wordmark is drawn at 75 %, the gaps are 4px, the picker (`winnie-picker.vue`) shows only its caret, Create Winnie and Share are the kit's small (38px) icon buttons with their names as tooltips (Create Winnie in the Pinned colour), and Sign in with Discord reads "Sign in" (its name stays "Sign in with Discord"), as the Landing's nav does. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
+
+**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
+
+**What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.
+
 ## 2026-12-05 · #502 · The Target field sits left of the Counter switch and hugs its digits
 
 **What changed.** In the add row (`app/components/challenge/challenge-add-row.vue`) the Target field comes before the Counter switch, where frame 03 puts it after: its place is held, invisible and inert, while the Counter is off, so switching it on moves nothing. Its well is two digits wide, with one digit's room more for the caret, and grows with a longer number up to the four digits of the largest Target (`UiTextInput`'s `digits`), where the hand-off's is 180px; its padding is 8px a side. Its placeholder reads "Target" in the body font at 11px, where the hand-off's reads "Target (optional)" in the well's display font. Its message may run past the narrow well, up to 16rem, under the switch and Add Challenge. The edit card's Target (`app/components/challenge/challenge-edit-card.vue`) is labelled "Target", without "(optional)", has no placeholder ("No counter" would not fit; the hint under it still says what an empty Target means), and its well is sized the same way inside its 190px column. The add row stands 12px further from the Winnie card, so the card's lip no longer lies over it. This is a component change, not a token block.
@@ -389,3 +405,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494: on the Shared View the header's shadow touched the summary and the summary's cut into the "Challenges" heading.
 
 **What the handoff needs to take it in.** A smaller raised shadow for the Shared View's header and summary in `02-tokens.md`. Then this entry goes.
+
+## 2026-12-05 · #503 · Steam and the Fuming vibrate are smooth, and the gloss leaves the timer
+
+**What changed.** Steam on a Fuming Face (loop `steam`, `app/utils/motion/loops.ts`) and the Fuming vibrate of a Face and of Winniebert (fatigue beat 5, `app/utils/motion/engine.ts`) keep their keyframes and durations but ease smoothly, steam with `--ease-in-out` and the vibrate linearly like stage 4's, where the handoff gives both `--ease-stepped` (`steps(6, end)` and `steps(4, end)`, "on twos"). The token `--ease-stepped` is gone, since nothing else reads it. The gloss sweep (A05, loop `shimmer`) ends at 650 % of its band's width, not 350 %, so that it leaves the Total Timer on the right and rests out of sight between sweeps on every surface that draws it (bands 26 %, 24 % and 18 % wide), where the handoff's end stops the band at about 91 % of the timer's width. This is a recipe and a token change, not a component change.
+
+**Why.** Spec #494: the review of 1.1.0 read the stepped easing as a low frame rate, and the gloss stayed visible in the timer's bottom right corner until the next sweep.
+
+**What the handoff needs to take it in.** Steam and the vibrate with a smooth easing in `04-motion-and-sound.md` and the token file, without `--ease-stepped`, and the gloss sweep's end keyframe past the timer's right edge for every band width. Then this entry goes.

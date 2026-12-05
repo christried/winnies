@@ -8,15 +8,17 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // Each control is its own file, so a later ticket replaces one: `winnie-picker.vue` (#395), `share-menu.vue` (#396),
 // `theme-controller.vue` (#397) and `account-control.vue`.
 //
-// - `owner`: the picker, Report an issue, Create Winnie, Share, the theme control and the avatar.
-// - `no-winnies`: the wordmark, Report an issue, the theme control and the avatar (#326; the handoff's frame 02 differs).
-// - `signed-out`: the wordmark, the theme control and Sign in with Discord (spec #384, user story 72; the prototype
-//   also has Report an issue).
+// - `owner`: the wordmark, the picker, Create Winnie, Share, the theme control and the avatar.
+// - `no-winnies`: the wordmark, the theme control and the avatar (#326; the handoff's frame 02 differs).
+// - `signed-out`: the wordmark, the theme control and Sign in with Discord (spec #384, user story 72).
+//
+// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row at every width; on a phone
+// the picker shows only its caret, and Create Winnie and Share are icon buttons with their names as tooltips. The kit's
+// forms are props, not breakpoints, so each width renders its own and the other is `display: none`, out of the tab order
+// and the accessibility tree.
 const props = withDefaults(defineProps<{
   /** Which of the three forms. */
   form: NavForm;
-  /** The app's version, for the wordmark's badge. */
-  version: string;
   /** The theme preference in force. */
   themePreference: ThemePreference;
   /** What the system prefers, the theme "Match system" resolves to. */
@@ -83,42 +85,49 @@ defineExpose({
 <template>
   <nav
     aria-label="Main"
-    class="relative z-20 flex min-h-(--nav-h) flex-wrap items-center gap-2.5 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised"
+    class="relative z-20 flex min-h-(--nav-h) items-center gap-2.5 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised max-sm:gap-1 max-sm:pr-2 max-sm:pl-4"
   >
-    <AppWordmark :version />
+    <!-- On a phone the wordmark is smaller, as the Landing's is (#464), so the row has room for every control. -->
+    <AppWordmark class="max-sm:[zoom:0.75]" />
 
     <WinniePicker
       v-if="owner && currentWinnie"
       :current-winnie="currentWinnie"
       :winnies="[...winnies]"
-      class="ms-1.5"
+      class="ms-1.5 max-sm:ms-0"
       @update:current-winnie="winnie => $emit('select', winnie)"
       @create="$emit('create')"
     />
 
-    <div class="min-w-2 flex-1" />
+    <div class="min-w-2 flex-1 max-sm:min-w-0" />
 
-    <UiButton
-      v-if="form !== 'signed-out'"
-      variant="ghost"
-      icon="bug_report"
-      :href="REPORT_ISSUE_URL"
-      target="_blank"
-      rel="noopener"
-    >
-      Report an issue
-    </UiButton>
+    <template v-if="owner">
+      <UiButton
+        variant="pinned"
+        icon="add"
+        class="max-sm:hidden"
+        @click="$emit('create')"
+      >
+        Create Winnie
+      </UiButton>
+      <UiIconButton
+        variant="pinned"
+        icon="add"
+        label="Create Winnie"
+        size="sm"
+        class="sm:hidden"
+        @click="$emit('create')"
+      />
+    </template>
 
-    <UiButton
-      v-if="owner"
-      variant="pinned"
-      icon="add"
-      @click="$emit('create')"
-    >
-      Create Winnie
-    </UiButton>
-
-    <ShareMenu v-if="owner && currentWinnie && shareUrl" :share-url="shareUrl" />
+    <template v-if="owner && currentWinnie && shareUrl">
+      <ShareMenu :share-url="shareUrl" class="max-sm:hidden" />
+      <ShareMenu
+        :share-url="shareUrl"
+        compact
+        class="sm:hidden"
+      />
+    </template>
 
     <ThemeController
       ref="themeController"

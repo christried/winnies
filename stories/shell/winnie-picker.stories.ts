@@ -6,7 +6,7 @@ import WinniePicker from "../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Winnie picker of #395, frame 08a: the nav's menu of the Owner's Winnies, headed "Your Winnies", each with its
 // creation date, a marker when it is Running and a check on the current one, and Create Winnie at the bottom. It only
@@ -206,7 +206,6 @@ export const Frame08a: Story = {
     h(AppNav, {
       ...args,
       form: "owner",
-      version: VERSION,
       themePreference: "system",
       user: OWNER,
       winnies: WINNIES,

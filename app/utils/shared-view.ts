@@ -1,6 +1,6 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import { formatDuration, isRunning } from "../../shared/utils/timer";
+import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import { plural } from "./plural";
 
@@ -33,23 +33,20 @@ export interface SharedWinnie {
 
 /** What the Shared View's summary and the list's heading read of a snapshot. */
 export interface SharedSummary {
-  /** The Winnie state, which picks the state pill and the Total Timer's ink */
+  /** The Winnie state, which picks the Total Timer's ink and its spoken state */
   state: WinnieState;
   /** Won Challenges */
   won: number;
   /** All Challenges */
   count: number;
-  /** Open Challenges whose timer runs: from two the pill says how many */
-  running: number;
   /** The count beside the list's heading: "1 Challenge", "8 Challenges", "0 Challenges" (#185, #187) */
   countLabel: string;
 }
 
 /**
- * The Shared View's summary of one snapshot (frame 17b). A Won Challenge never counts as running, as its row reads it
- * (`challengeRowLook`).
+ * The Shared View's summary of one snapshot (frame 17b).
  * @param winnie the snapshot's Winnie
- * @returns its state, its won and running counts, and the count beside the heading
+ * @returns its state, its won count, and the count beside the heading
  */
 export function sharedSummary(winnie: SharedWinnie): SharedSummary {
   const count = winnie.challenges.length;
@@ -57,7 +54,6 @@ export function sharedSummary(winnie: SharedWinnie): SharedSummary {
     state: winnieState(winnie),
     won: winnie.challenges.filter(c => c.status === "won").length,
     count,
-    running: winnie.challenges.filter(c => c.status !== "won" && isRunning(c)).length,
     countLabel: plural(count, "Challenge"),
   };
 }

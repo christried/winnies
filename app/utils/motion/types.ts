@@ -13,9 +13,9 @@ export type DurationName
     | "land" | "jelly" | "minute" | "stamp" | "droop" | "burst" | "hour" | "cheer" | "breathe" | "celebrate" | "wave"
     | "highlight" | "float" | "shimmer" | "page" | "drift";
 
-/** The easings the engine reads: the seven `--ease-*` tokens and the three `--spring-*` curves. */
+/** The easings the engine reads: the six `--ease-*` tokens and the three `--spring-*` curves. */
 export type EaseName
-  = | "spring" | "hover" | "out" | "in" | "in-out" | "standard" | "stepped" | "snappy" | "bouncy" | "soft";
+  = | "spring" | "hover" | "out" | "in" | "in-out" | "standard" | "snappy" | "bouncy" | "soft";
 
 /** The numeric knobs the dialects, the Calm preset and reduced motion turn, plus the Ambient pause. */
 export interface Knobs {

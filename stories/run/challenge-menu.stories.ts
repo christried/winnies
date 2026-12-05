@@ -8,7 +8,7 @@ import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
-import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
+import { challengeList, moodOf, pointerOnHeading, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 
@@ -226,7 +226,7 @@ export const Choices: Story = {
       expect(moodOf(rowOf(canvasElement, "Elden Ring"))).toBe("ready");
       expect(row.getByRole("button", { name: "Start, Elden Ring" })).toBeEnabled();
       expect(row.queryByRole("button", { name: "Pause, Elden Ring" })).toBeNull();
-      expect(rowOf(canvasElement, "Elden Ring").querySelector("[data-words]")).toHaveTextContent(/^Pinned$/);
+      expect(spokenStates(rowOf(canvasElement, "Elden Ring"))).toBe("Pinned");
     });
 
     stillLoops(canvasElement);
