@@ -25,9 +25,9 @@ import { page } from "../support/ui-kit";
 // the app's count rule (`countedChallenge`) to the rows' Counters, so a Counter that reaches its Target wins the row. The
 // place inside a Group is the stored position, as the list sorts it.
 //
-// A Won and an un-win are written as the store writes them (#521): the app's optimistic write (`optimisticWrite`) with
-// the app's prediction (`predictWin`), so the row changes at once, a Won row stays in its Group while C01 plays
-// (`playWon`) and then travels, and a refused change goes back. The story's server answers at once, unless a step holds
+// A Won, an un-win, a pin and an unpin are written as the store writes them (#521, #522): the app's optimistic write
+// (`optimisticWrite`), with the app's prediction (`predictWin`) for a Won, so the row changes at once, a Won row stays
+// in its Group while C01 plays (`playWon`) and then travels, and a refused change goes back. The story's server answers at once, unless a step holds
 // its next answer back to give or to refuse it later.
 //
 // The picture is the sample Winnie as it began, after every move has been undone.
@@ -131,10 +131,26 @@ const TravellingList = defineComponent({
       }
     }
 
+    // A pin and an unpin are written as the store writes them too (#522): at once, and back when refused.
+    async function pin(c: FixtureChallenge, pinned: boolean) {
+      refused.value = "";
+      await optimisticWrite(() => winnie, {
+        apply: (shownWinnie) => {
+          const row = shownWinnie.challenges.find(other => other.id === c.id);
+          if (row)
+            row.pinned = pinned;
+        },
+        request: () => server.request(),
+        failed: () => {
+          refused.value = "That change was not saved.";
+        },
+      });
+    }
+
     // The app's Challenge menu; the story takes only its Pin and Unpin.
     const menu = (c: FixtureChallenge) => h(ChallengeOverflowMenu, {
       challenge: c,
-      onPin: (pinned: boolean) => update(c.id, { pinned }),
+      onPin: (pinned: boolean) => pin(c, pinned),
     });
 
     return () => h("div", null, [
@@ -199,6 +215,16 @@ export const WinPinAndBack: Story = {
       "Super Mario 64",
       "Cuphead",
       "Dark Souls III",
+      "Celeste",
+      "Hollow Knight",
+      "Hades",
+      "Tetris Effect",
+    ];
+    const DARK_SOULS_PINNED = [
+      "Elden Ring",
+      "Dark Souls III",
+      "Super Mario 64",
+      "Cuphead",
       "Celeste",
       "Hollow Knight",
       "Hades",
@@ -296,16 +322,7 @@ export const WinPinAndBack: Story = {
     await step("a pinned row goes to the Pinned Group with its tape; unpinned, it goes back", async () => {
       await userEvent.click(scope.getByRole("button", { name: "More options for Dark Souls III" }));
       await userEvent.click(await scope.findByRole("menuitem", { name: "Pin" }));
-      await waitFor(() => expect(order()).toEqual([
-        "Elden Ring",
-        "Dark Souls III",
-        "Super Mario 64",
-        "Cuphead",
-        "Celeste",
-        "Hollow Knight",
-        "Hades",
-        "Tetris Effect",
-      ]));
+      await waitFor(() => expect(order()).toEqual(DARK_SOULS_PINNED));
       expect(li("Dark Souls III").querySelector("[data-tape]")).not.toBeNull();
       await waitFor(() => expect(scope.getByRole("button", { name: "More options for Dark Souls III" })).toHaveFocus());
 
@@ -313,6 +330,40 @@ export const WinPinAndBack: Story = {
       await userEvent.click(await scope.findByRole("menuitem", { name: "Unpin" }));
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       expect(li("Dark Souls III").querySelector("[data-tape]")).toBeNull();
+    });
+
+    await step("against a late answer, a pinned row is in the Pinned Group before it, and an unpinned one back in its place", async () => {
+      const pinned = server.holdNext();
+      await userEvent.click(scope.getByRole("button", { name: "More options for Dark Souls III" }));
+      await userEvent.click(await scope.findByRole("menuitem", { name: "Pin" }));
+      await waitFor(() => expect(order()).toEqual(DARK_SOULS_PINNED));
+      expect(li("Dark Souls III").querySelector("[data-tape]")).not.toBeNull();
+
+      pinned.resolve();
+      await settled();
+      expect(order()).toEqual(DARK_SOULS_PINNED);
+
+      const unpinned = server.holdNext();
+      await userEvent.click(scope.getByRole("button", { name: "More options for Dark Souls III" }));
+      await userEvent.click(await scope.findByRole("menuitem", { name: "Unpin" }));
+      await waitFor(() => expect(order()).toEqual(START_ORDER));
+
+      unpinned.resolve();
+      await settled();
+      expect(order()).toEqual(START_ORDER);
+      expect(refused()).toBeEmptyDOMElement();
+    });
+
+    await step("a refused pin goes back: the row is in its old Group and place, and it is said once", async () => {
+      const answer = server.holdNext();
+      await userEvent.click(scope.getByRole("button", { name: "More options for Dark Souls III" }));
+      await userEvent.click(await scope.findByRole("menuitem", { name: "Pin" }));
+      await waitFor(() => expect(order()).toEqual(DARK_SOULS_PINNED));
+
+      answer.reject(new Error("refused"));
+      await waitFor(() => expect(order()).toEqual(START_ORDER));
+      expect(li("Dark Souls III").querySelector("[data-tape]")).toBeNull();
+      expect(refused()).toHaveTextContent(/^That change was not saved\.$/);
     });
 
     await step("a Counter typed to its Target wins the row, which travels; typed back below it, the row goes home", async () => {

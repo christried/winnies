@@ -289,6 +289,178 @@ describe("an un-win", () => {
   });
 });
 
+describe("a pin", () => {
+  it("moves the row to the Pinned Group before the request resolves, and the server's answer replaces it", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const pinned = store.pinChallenge("b", true);
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/b", {
+      method: "PATCH",
+      body: { pinned: true },
+    });
+    expect(store.challenges.map(c => [c.id, c.pinned])).toEqual([
+      ["b", true],
+      ["a", false],
+    ]);
+
+    answer.resolve(challenge("b", { position: 1, pinned: true, game: "Renamed by the server" }));
+    await pinned;
+
+    expect(store.challenges[0]).toMatchObject({ id: "b", pinned: true, game: "Renamed by the server" });
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("an unpin that fails moves the row back to the Pinned Group, with one toast", async () => {
+    const before = winnie([
+      challenge("a"),
+      challenge("b", { position: 1, pinned: true }),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const unpinned = store.pinChallenge("b", false);
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/b", {
+      method: "PATCH",
+      body: { pinned: false },
+    });
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "b"]);
+
+    answer.reject(refused());
+    await unpinned;
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.challenges.map(c => c.id)).toEqual(["b", "a"]);
+    expect(toastMessages()).toEqual([
+      ["error", "The challenge could not be updated."],
+    ]);
+  });
+});
+
+describe("a Reset timer", () => {
+  it("shows 0:00 and its toast before the request resolves", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "active", accumulatedSeconds: 5, runningSince: TEN_SECONDS_AGO }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const answer = deferred<{ changed: boolean; serverNow: string }>();
+    api.mockReturnValue(answer.promise);
+
+    const reset = store.resetChallengeTimer("a");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/a/timer", {
+      method: "POST",
+      body: { action: "reset" },
+    });
+    expect(store.challenges[0]).toMatchObject({ accumulatedSeconds: 0, runningSince: null, status: "active" });
+    expect(store.currentWinnie?.totalRunningSince).toBe(TEN_SECONDS_AGO);
+    expect(toastMessages()).toEqual([
+      ["success", "Timer reset"],
+    ]);
+
+    answer.resolve({ changed: true, serverNow: "2026-10-03T18:10:01.000Z" });
+
+    expect(await reset).toBe(true);
+    expect(store.challenges[0]).toMatchObject({ accumulatedSeconds: 0, runningSince: null });
+    expect(toastMessages()).toEqual([
+      ["success", "Timer reset"],
+    ]);
+  });
+
+  it("that fails brings back the time and the running timer, and leaves only the error toast", async () => {
+    const before = winnie([
+      challenge("a", { status: "active", accumulatedSeconds: 5, runningSince: TEN_SECONDS_AGO }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    const store = storeShowing(structuredClone(before));
+    const answer = deferred<{ changed: boolean; serverNow: string }>();
+    api.mockReturnValue(answer.promise);
+
+    const reset = store.resetChallengeTimer("a");
+    answer.reject(refused());
+
+    expect(await reset).toBe(false);
+    expect(store.currentWinnie).toEqual(before);
+    expect(toastMessages()).toEqual([
+      ["error", "The challenge could not be updated."],
+    ]);
+  });
+});
+
+describe("a Remove counter", () => {
+  it("takes the Counter away before the request resolves, and the server's answer replaces the row", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", {
+        status: "active",
+        target: 5,
+        count: 2,
+        accumulatedSeconds: 30,
+      }),
+    ]));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const removed = store.removeCounter("a");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/a/counter", {
+      method: "PATCH",
+      body: { op: "target", target: null },
+    });
+    expect(store.challenges[0]).toMatchObject({ target: 0, status: "active" });
+
+    answer.resolve(challenge("a", {
+      status: "active",
+      target: 0,
+      count: 2,
+      accumulatedSeconds: 31,
+    }));
+
+    expect(await removed).toBe(true);
+    expect(store.challenges[0]).toMatchObject({ target: 0, accumulatedSeconds: 31 });
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("of a Won Challenge makes it Open at once, as the server does", () => {
+    const store = storeShowing(winnie([
+      challenge("a", {
+        status: "won",
+        target: 3,
+        count: 3,
+        accumulatedSeconds: 30,
+      }),
+      challenge("b", { position: 1 }),
+    ]));
+    api.mockReturnValue(deferred<ChallengeRow>().promise);
+
+    void store.removeCounter("a");
+
+    expect(store.challenges.map(c => [c.id, c.status, c.target])).toEqual([
+      ["a", "todo", 0],
+      ["b", "todo", 0],
+    ]);
+  });
+
+  it("that fails brings the Counter back with its count and Target, with one toast", async () => {
+    const before = winnie([
+      challenge("a", { status: "won", target: 3, count: 3 }),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    expect(await store.removeCounter("a")).toBe(false);
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(toastMessages()).toEqual([
+      ["error", "The challenge could not be updated."],
+    ]);
+  });
+});
+
 describe("optimistic", () => {
   it("shows a change of the Winnie itself in the list of Winnies too, and takes it back from both", async () => {
     const store = storeShowing(winnie([]));

@@ -75,3 +75,31 @@ export function countedChallenge(challenge: CountedChallenge, count: number): { 
   }
   return { count: next, status: challenge.status };
 }
+
+/**
+ * The Target, count and status a Challenge has once its Target is set, by the rule the server applies to a new Target
+ * (`targetChange` in `server/db/queries/challenge.ts`): the count never exceeds it, a count that reaches it is Won, and a
+ * Won Challenge whose count is below it is Open again, active while its timer runs, else not started. Target 0 takes the
+ * Counter away and keeps the count; a Won Challenge is then Open again too.
+ * @param challenge the Challenge before the new Target
+ * @param target the new Target, 0 for none
+ * @returns the Target, count and status to show until the server answers
+ */
+export function retargetedChallenge(challenge: CountedChallenge, target: number): { target: number; count: number; status: ChallengeStatus } {
+  const count = target === 0
+    ? challenge.count
+    : Math.min(challenge.count, target);
+
+  if (isWonByCounter({ count, target }))
+    return { target, count, status: "won" };
+  if (challenge.status === "won") {
+    return {
+      target,
+      count,
+      status: challenge.runningSince === null
+        ? "todo"
+        : "active",
+    };
+  }
+  return { target, count, status: challenge.status };
+}

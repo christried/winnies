@@ -356,16 +356,6 @@ export const useWinnieStore = defineStore("winnies", () => {
     applyCompletion(deleted);
   }
 
-  /** Resets a Challenge timer to 0 in the store after the server reset it. */
-  function resetChallengeTimer(challengeId: string) {
-    const target = currentWinnie.value?.challenges.find(challenge => challenge.id === challengeId);
-
-    if (target) {
-      target.accumulatedSeconds = 0;
-      target.runningSince = null;
-    }
-  }
-
   /** Inserts a server-duplicated challenge */
   function insertDuplicateChallenge(created: ChallengeRow) {
     const challengeList = currentWinnie.value?.challenges;
@@ -502,6 +492,81 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
+  /**
+   * Pins or unpins a Challenge (#522): the row moves to its new Group at once, and the server's answer replaces it.
+   * @param challengeId The Challenge to pin or unpin.
+   * @param pinned Whether it is to be Pinned.
+   * @returns whether the server took the change
+   */
+  function pinChallenge(challengeId: string, pinned: boolean) {
+    return optimistic({
+      apply: (winnie) => {
+        const challenge = winnie.challenges.find(c => c.id === challengeId);
+        if (challenge)
+          challenge.pinned = pinned;
+      },
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}`, {
+        method: "PATCH",
+        body: { pinned },
+      }),
+      commit: replaceChallenge,
+    });
+  }
+
+  /**
+   * Takes a Challenge's Counter away (#522), at once and as the server does: a Won Challenge is Open again. The server's
+   * answer replaces the row.
+   * @param challengeId The Challenge whose Counter goes.
+   * @returns whether the server took the change
+   */
+  function removeCounter(challengeId: string) {
+    return optimistic({
+      apply: (winnie) => {
+        const challenge = winnie.challenges.find(c => c.id === challengeId);
+        if (challenge)
+          Object.assign(challenge, retargetedChallenge(challenge, 0));
+      },
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/counter`, {
+        method: "PATCH",
+        body: { op: "target", target: null },
+      }),
+      commit: replaceChallenge,
+    });
+  }
+
+  /**
+   * Stops a Challenge Timer and sets it to zero (#522): the row shows 0:00 and reads as never started at once, with the
+   * "Timer reset" toast. A failure brings the time and the running state back, and the error toast takes that toast's
+   * place.
+   * @param challengeId The Challenge whose timer is reset.
+   * @returns whether the server took the change
+   */
+  function resetChallengeTimer(challengeId: string) {
+    const toast = useToast();
+    let shownToast: string | undefined;
+
+    return optimistic({
+      apply: (winnie) => {
+        const challenge = winnie.challenges.find(c => c.id === challengeId);
+        if (!challenge)
+          return;
+        challenge.accumulatedSeconds = 0;
+        challenge.runningSince = null;
+        shownToast = toast.success("Timer reset");
+      },
+      request: () => $fetch<{ changed: boolean; serverNow: string }>(`/api/challenges/${challengeId}/timer`, {
+        method: "POST",
+        body: { action: "reset" },
+      }),
+      commit: answer => useServerClock().sync(new Date(answer.serverNow).getTime()),
+      failed: (error) => {
+        if (shownToast)
+          toast.dismiss(shownToast);
+        toastApiError(error);
+      },
+    });
+  }
+
   // CHALLENGE TIMER ACTIONS
 
   /** Ids of Challenges whose timer start or stop request is in flight, so it cannot be sent twice by accident */
@@ -600,11 +665,13 @@ export const useWinnieStore = defineStore("winnies", () => {
     replaceChallenge,
     removeChallenge,
     insertDuplicateChallenge,
-    resetChallengeTimer,
     applyChallengeOrder,
     writing,
     optimistic,
     toggleWin,
+    pinChallenge,
+    resetChallengeTimer,
+    removeCounter,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

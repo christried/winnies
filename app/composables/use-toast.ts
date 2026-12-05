@@ -34,13 +34,22 @@ const toasts = ref<Toast[]>([]);
  * and methods to create new toasts of all kinds, each with an optional action and options
  */
 export function useToast() {
-  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction, options: ToastOptions = {}) {
+  /**
+   * Shows a toast, unless the last one says the same.
+   * @param message what it says
+   * @param kind error, success or info
+   * @param action its one button, if any
+   * @param options how it differs from its kind's default
+   * @returns the id of the toast that shows, the new one or the same last one, to dismiss it early
+   */
+  function pushNewToast(message: string, kind: Toast["kind"], action?: ToastAction, options: ToastOptions = {}): string {
     const last = toasts.value.at(-1);
     if (last?.message === message && last.kind === kind)
-      return;
+      return last.id;
 
+    const id = crypto.randomUUID();
     toasts.value.push({
-      id: crypto.randomUUID(),
+      id,
       message,
       kind,
       action,
@@ -48,6 +57,7 @@ export function useToast() {
         ? { ttl: null }
         : {}),
     });
+    return id;
   }
 
   function dismiss(id: string) {
