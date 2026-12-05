@@ -89,10 +89,10 @@ watch(() => props.failedRetries, (failed, before) => {
         id="changelog-failure-title"
         class="m-0 [font-family:var(--font-display)] text-[54px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance] max-sm:text-[40px]"
       >
-        Changelog not found
+        {{ $t("changelog.failure.title") }}
       </h1>
       <p class="m-0 max-w-[620px] text-[19px] leading-[1.6] [font-weight:var(--font-weight-body)] [text-wrap:pretty] text-text-muted">
-        We couldn’t load the release notes. Try again in a moment.
+        {{ $t("changelog.failure.line") }}
       </p>
 
       <div class="mt-3 flex flex-wrap justify-center gap-3.5">
@@ -101,17 +101,17 @@ watch(() => props.failedRetries, (failed, before) => {
           size="lg"
           icon="refresh"
           :busy="retrying"
-          busy-label="Looking again…"
+          :busy-label="$t('changelog.failure.looking')"
           @click="$emit('retry')"
         >
-          Try again
+          {{ $t("changelog.failure.tryAgain") }}
         </UiButton>
         <UiButton
           size="lg"
           icon="arrow_back"
           href="/"
         >
-          Back to winnies
+          {{ $t("changelog.failure.back") }}
         </UiButton>
       </div>
 
@@ -124,7 +124,7 @@ watch(() => props.failedRetries, (failed, before) => {
             name="error"
             fill
             size="md"
-          />Still nothing…
+          />{{ $t("changelog.failure.stillNothing") }}
         </p>
       </div>
     </section>

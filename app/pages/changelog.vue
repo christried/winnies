@@ -37,10 +37,11 @@ async function retry() {
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
 
-// Text tags (#469, #189): its own title and line, and indexable. The search result's line is the link preview's.
+// Text tags (#469, #189): its own title, in the page's language, and line, and indexable. The search result's line is
+// the link preview's, English whatever the language (spec #483).
 const tags = textTags({ page: "changelog" });
 useSeoMeta({
-  title: `Changelog · ${brand.name}`,
+  title: () => t("changelog.title", { brand: brand.name }),
   description: tags.description,
 });
 /** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */

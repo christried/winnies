@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { pickLanguage } from "./support/settings-popover";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
 // next? above them, and a header with Sign in with Discord or "My Winnies". It reads the files this repository
@@ -28,12 +29,12 @@ test("lists the releases newest first, under What's next?, with Latest on the fi
   await expect(first.getByText("Latest", { exact: true })).toBeVisible();
 });
 
-test("shows 0.9.0 with its date as dd.mm.yy in a time element, no name and its notes", async ({ page }) => {
+test("shows 0.9.0 with its date in English's form in a time element, no name and its notes", async ({ page }) => {
   await visit(page, "/changelog");
 
   const release = page.getByRole("region", { name: "0.9.0", exact: true });
   await expect(release).toHaveAttribute("id", "0.9.0");
-  await expect(release.locator("time")).toHaveText("11.09.26");
+  await expect(release.locator("time")).toHaveText("09/11/26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(release.getByText("The first public release.")).toBeVisible();
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
@@ -80,9 +81,55 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "0.9.0", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
   await expect(release.getByText("Overlay already in OBS? Set its browser source to 1920 × 1080.")).toBeVisible();
-  // The day is the release process's to set: whatever it is, the card shows a calendar day as dd.mm.yy.
+  // The day is the release process's to set: whatever it is, the card shows a calendar day, two digits each, in English's form.
   await expect(release.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
-  await expect(release.locator("time")).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/);
+  await expect(release.locator("time")).toHaveText(/^\d{2}\/\d{2}\/\d{2}$/);
+});
+
+// Deutsch (spec #483, #547): the frame speaks the reader's language, the release notes and What's next? stay English, and
+// the dates take German's form.
+test("choosing Deutsch turns the Changelog's frame German in place and leaves the notes English", async ({ page }) => {
+  await visit(page, "/changelog");
+  await pickLanguage(page, "Deutsch");
+
+  const hero = page.getByRole("region", { name: "Changelog", exact: true });
+  await expect(hero.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Was kommt als Nächstes?");
+  await expect(main.getByText("Neueste", { exact: true })).toHaveCount(1);
+  await expect(main.getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s GitHub" })).toHaveAttribute("target", "_blank");
+  const rail = page.getByRole("navigation", { name: "Versionen" });
+  await expect(rail.getByRole("link").first()).toHaveText(/^Was kommt als Nächstes\?Demnächst$/);
+  await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
+
+  // The notes and What's next? stay English, declared as such; the dates follow the language.
+  const release = main.getByRole("region", { name: "0.9.0", exact: true });
+  await expect(release.getByText("The first public release.")).toBeVisible();
+  await expect(release.locator("[data-changelog-notes]")).toHaveAttribute("lang", "en");
+  await expect(release.locator("time")).toHaveText("11.09.26");
+  await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
+  await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.011.09.26");
+  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Three things are on the way, without dates.")).toBeVisible();
+
+  // The copy link says "Kopiert!" and copies the same address.
+  const origin = new URL(page.url()).origin;
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await release.getByRole("button", { name: "Link zu 0.9.0 kopieren" }).click();
+  await expect(release.getByRole("button", { name: "Kopiert!" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/changelog#0.9.0`);
+});
+
+test("the Changelog stays German after a reload, from the server on", async ({ page }) => {
+  await visit(page, "/changelog");
+  await pickLanguage(page, "Deutsch");
+  await expect(page.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(page.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Versionen" })).toBeVisible();
 });
 
 test("What's next? is a card with its three items", async ({ page }) => {
@@ -283,6 +330,26 @@ test("a second failure says Still nothing, and a later Try again still loads", a
 
   await page.unroute(CONTENT);
   await tryAgain.click();
+  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
+});
+
+test("the failure state speaks German when Deutsch is chosen", async ({ page }) => {
+  await visit(page, "/");
+  await pickLanguage(page, "Deutsch");
+  await page.route(CONTENT, route => route.abort("internetdisconnected"));
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page).toHaveURL(/\/changelog$/);
+
+  const card = page.getByRole("main").getByRole("region", { name: "Changelog nicht gefunden" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Wir konnten die Release Notes nicht laden. Versuch’s gleich nochmal.")).toBeVisible();
+  await expect(card.getByRole("link", { name: "Zurück zu winnies" })).toHaveAttribute("href", "/");
+
+  await card.getByRole("button", { name: "Nochmal versuchen" }).click();
+  await expect(card.getByRole("status")).toHaveText("Immer noch nichts…");
+
+  await page.unroute(CONTENT);
+  await card.getByRole("button", { name: "Nochmal versuchen" }).click();
   await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeVisible();
 });
 

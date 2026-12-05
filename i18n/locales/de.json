@@ -57,5 +57,52 @@
     "privacy": "Datenschutzerklärung",
     "changelog": "Changelog",
     "reportIssue": "Problem melden"
+  },
+  "changelog": {
+    "title": "Changelog · {brand}",
+    "hero": {
+      "title": "Changelog",
+      "line": "Alles Neue in Winnies, das Neueste zuerst."
+    },
+    "rail": {
+      "title": "Auf dieser Seite",
+      "releases": "Versionen",
+      "nameAndDate": "{name} · {date}",
+      "comingUp": "Demnächst",
+      "reportBug": "Fehler gefunden? Sag’s GitHub"
+    },
+    "whatsNext": {
+      "title": "Was kommt als Nächstes?"
+    },
+    "latest": "Neueste",
+    "copyLink": {
+      "label": "Link zu {version} kopieren",
+      "copied": "Kopiert!"
+    },
+    "failure": {
+      "title": "Changelog nicht gefunden",
+      "line": "Wir konnten die Release Notes nicht laden. Versuch’s gleich nochmal.",
+      "tryAgain": "Nochmal versuchen",
+      "looking": "Ich schau nochmal…",
+      "stillNothing": "Immer noch nichts…",
+      "back": "Zurück zu winnies"
+    }
+  },
+  "errorPage": {
+    "notFound": {
+      "title": "Diese Seite hat sich verlaufen.",
+      "line": "Unter dieser Adresse gibt es nichts. Vielleicht steckt ein Tippfehler im Link.",
+      "goToMyWinnies": "Zu Meine Winnies",
+      "winniesHome": "winnies-Startseite"
+    },
+    "server": {
+      "title": "Bei uns ist etwas kaputtgegangen.",
+      "line": "Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.",
+      "label": "Fehler 500 · Ref {ref}",
+      "labelWithoutRef": "Fehler 500",
+      "tryAgain": "Nochmal versuchen",
+      "tryingAgain": "Versuche es nochmal…"
+    },
+    "reportIssue": "Problem melden"
   }
 }

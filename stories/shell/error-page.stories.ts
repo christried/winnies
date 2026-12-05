@@ -219,6 +219,95 @@ export const ServerErrorVisitor: Story = {
   },
 };
 
+// Deutsch (spec #483, #547): the same cards in the reader's language. The toolbar's language is German for these alone.
+
+export const NotFoundOwnerDeutsch: Story = {
+  name: "Not found owner, Deutsch",
+  globals: { locale: "de" },
+  render: () => () => errorPage(true, { kind: "not-found", path: MISSING_PATH }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const heading = "Diese Seite hat sich verlaufen.";
+    expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
+    expect(canvas.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
+    const card = canvas.getByRole("region", { name: heading });
+    expect(within(card).getByText("Unter dieser Adresse gibt es nichts. Vielleicht steckt ein Tippfehler im Link.")).toBeVisible();
+    expect(within(card).getByText(MISSING_PATH)).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Zu Meine Winnies" })).toHaveAttribute("href", "/");
+    expect(within(card).getByRole("link", { name: "Problem melden" })).toHaveAttribute("target", "_blank");
+    expect(card.textContent).not.toMatch(/wandered|Go to|Report an issue/);
+
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const NotFoundVisitorDeutsch: Story = {
+  name: "Not found visitor, Deutsch",
+  globals: { locale: "de" },
+  render: () => () => errorPage(false, { kind: "not-found", path: MISSING_PATH }),
+  async play({ canvasElement }) {
+    const card = within(canvasElement).getByRole("region", { name: "Diese Seite hat sich verlaufen." });
+    expect(within(card).getByRole("link", { name: "winnies-Startseite" })).toHaveAttribute("href", "/");
+    expect(within(card).queryByRole("link", { name: "Zu Meine Winnies" })).toBeNull();
+
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const ServerErrorVisitorDeutsch: Story = {
+  name: "Server error visitor, Deutsch",
+  globals: { locale: "de" },
+  render: args => () => errorPage(false, {
+    kind: "server",
+    path: "/changelog",
+    errorRef: REF,
+    onRetry: onRetry(args),
+  }),
+  async play({ args, canvasElement }) {
+    const heading = "Bei uns ist etwas kaputtgegangen.";
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(heading);
+    const card = canvas.getByRole("region", { name: heading });
+    expect(within(card).getByText("Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.")).toBeVisible();
+    expect(within(card).getByText(`Fehler 500 · Ref ${REF}`)).toBeVisible();
+
+    // The report is the maintainer's to read: its title and body stay English, with the same ref.
+    const report = new URL(within(card).getByRole("link", { name: "Problem melden" }).getAttribute("href")!);
+    expect(report.searchParams.get("title")).toContain(`Error 500 · ref ${REF}`);
+
+    await userEvent.click(within(card).getByRole("button", { name: "Nochmal versuchen" }));
+    expect(onRetry(args)).toHaveBeenCalledOnce();
+
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const ClientErrorTryingAgainDeutsch: Story = {
+  name: "Client error trying again, Deutsch",
+  globals: { locale: "de" },
+  render: args => () => errorPage(true, {
+    kind: "server",
+    path: "/",
+    retrying: true,
+    onRetry: onRetry(args),
+  }),
+  async play({ canvasElement }) {
+    const card = within(canvasElement).getByRole("region", { name: "Bei uns ist etwas kaputtgegangen." });
+    expect(within(card).getByText("Fehler 500", { exact: true })).toBeVisible();
+    expect(within(card).getByRole("button", { name: "Versuche es nochmal…" })).toBeVisible();
+
+    await parkPointer();
+    await entranceDone();
+    await stillForThePicture(canvasElement);
+  },
+};
+
 export const ClientError: Story = {
   render: args => () => errorPage(true, {
     kind: "server",

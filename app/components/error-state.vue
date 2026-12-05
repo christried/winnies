@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-// The error card of frames 16a and 16b (#402, 03-components.md `error-page`, the prototype's `is404` and `is500`
+// The error card of frames 16a and 16b, in the page's language (#402, 03-components.md `error-page`, the prototype's `is404` and `is500`
 // sections): the 404 with the requested path, and the 500 with its ref and Try again. One drawing for the error page
 // (`app/error.vue`) and for a failed load of the Workspace (`app/pages/index.vue`), which shows the 500 in its body.
 // The 404 draws "4·4" with Winniebert, Ready, as the zero; the 500 draws him Sweating, without his headband (#410). The
@@ -110,14 +110,14 @@ const reportHref = computed(() => notFound.value
       id="error-state-title"
       class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
     >
-      {{ notFound ? "This page wandered off." : "Something broke on our side." }}
+      {{ notFound ? $t("errorPage.notFound.title") : $t("errorPage.server.title") }}
     </h1>
     <p class="m-0 max-w-[580px] text-lg leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
       <template v-if="notFound">
-        There’s nothing at this address. The link might have a typo.
+        {{ $t("errorPage.notFound.line") }}
       </template>
       <template v-else>
-        Your Winnies and timers are safe. Give it another try, and if it keeps happening, tell us.
+        {{ $t("errorPage.server.line") }}
       </template>
     </p>
 
@@ -130,7 +130,7 @@ const reportHref = computed(() => notFound.value
         size="md"
         :class="notFound ? 'text-gone-text' : 'text-danger-text'"
       />
-      <span class="min-w-0 truncate">{{ notFound ? path : serverErrorLabel(errorRef) }}</span>
+      <span class="min-w-0 truncate">{{ notFound ? path : errorRef ? $t("errorPage.server.label", { ref: errorRef }) : $t("errorPage.server.labelWithoutRef") }}</span>
     </span>
 
     <div class="mt-2.5 flex flex-wrap justify-center gap-3">
@@ -140,17 +140,17 @@ const reportHref = computed(() => notFound.value
         icon="arrow_back"
         href="/"
       >
-        {{ signedIn ? "Go to My Winnies" : "winnies home" }}
+        {{ signedIn ? $t("errorPage.notFound.goToMyWinnies") : $t("errorPage.notFound.winniesHome") }}
       </UiButton>
       <UiButton
         v-else
         variant="primary"
         icon="refresh"
         :busy="retrying"
-        busy-label="Trying again…"
+        :busy-label="$t('errorPage.server.tryingAgain')"
         @click="$emit('retry')"
       >
-        Try again
+        {{ $t("errorPage.server.tryAgain") }}
       </UiButton>
       <UiButton
         icon="bug_report"
@@ -158,7 +158,7 @@ const reportHref = computed(() => notFound.value
         target="_blank"
         rel="noopener"
       >
-        Report an issue
+        {{ $t("errorPage.reportIssue") }}
       </UiButton>
     </div>
   </section>
