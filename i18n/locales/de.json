@@ -58,6 +58,12 @@
     "changelog": "Changelog",
     "reportIssue": "Problem melden"
   },
+  "legal": {
+    "tabTitle": {
+      "imprint": "Impressum · {brand}",
+      "privacy": "Datenschutzerklärung · {brand}"
+    }
+  },
   "overlay": {
     "loading": "Lädt…",
     "noChallenges": "Noch keine Challenges",
