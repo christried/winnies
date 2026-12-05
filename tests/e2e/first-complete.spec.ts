@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { confirmDuplicate, copyNameField, duplicateDialogOf } from "./support/duplicate-winnie";
 import { countRain } from "./support/particles";
 
 // The Workspace celebrates a Winnie's first Complete only (#182): the response to the Owner's own action says
@@ -101,7 +102,7 @@ test("Share the win copies the Share Link and says so", async ({ ownerPage }) =>
   expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
 });
 
-test("Run it again selects a copy that is Not started, and its sticky toast copies the copy's Overlay link", async ({ ownerPage }) => {
+test("Run it again opens the Duplicate dialog, selects a copy that is Not started, and its sticky toast copies the copy's Overlay link", async ({ ownerPage }) => {
   const name = "Again and again";
   await seedCompleteWinnie(ownerPage, name);
   await visit(ownerPage, "/");
@@ -109,6 +110,9 @@ test("Run it again selects a copy that is Not started, and its sticky toast copi
   await ownerPage.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
 
   await ownerPage.getByRole("button", { name: "Run it again" }).click();
+  // The same Duplicate dialog as the Winnie's menu (#508), the name prefilled
+  await expect(copyNameField(duplicateDialogOf(ownerPage))).toHaveValue(`${name} (copy)`);
+  await confirmDuplicate(ownerPage);
 
   const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges. OBS still shows the Complete Winnie, so copy the new Overlay link into it." });
   await expect(toast).toBeVisible();
@@ -148,6 +152,7 @@ test("a blocked clipboard on Copy Overlay link keeps the sticky toast's text and
   await visit(ownerPage, "/");
 
   await ownerPage.getByRole("button", { name: "Run it again" }).click();
+  await confirmDuplicate(ownerPage);
   const toast = ownerPage.getByRole("status").filter({ hasText: "Fresh timers, same Challenges." });
   await expect(toast).toBeVisible();
 

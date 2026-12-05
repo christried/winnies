@@ -9,8 +9,15 @@ import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinni
 
 const DAY_MS = 24 * 3_600_000;
 
-function duplicate(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/duplicate`, { as: owner, method: "POST" });
+// Without a body, as before the Duplicate dialog (#508); with one, the name the dialog sends.
+function duplicate(owner: SignedInOwner | undefined, winnieId: string, body?: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/duplicate`, {
+    as: owner,
+    method: "POST",
+    ...(body === undefined
+      ? {}
+      : { json: body }),
+  });
 }
 
 async function duplicated(owner: SignedInOwner, winnieId: string): Promise<WinnieRow> {
@@ -129,6 +136,62 @@ describe("duplicating a Winnie", () => {
     const copy = await duplicated(owner, winnie.id);
 
     expect(copy.name).toBe("A name of exactly thirt (copy)");
+  });
+});
+
+describe("duplicating under a name of the Owner's choice (#508)", () => {
+  it("names the copy with the name sent, trimmed", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ], "Speedrun night");
+
+    const response = await duplicate(owner, winnie.id, { name: "  Rematch  " });
+
+    expect(response.status).toBe(200);
+    const copy: WinnieRow = await response.json();
+    expect(copy).toMatchObject({
+      name: "Rematch",
+      challenges: [
+        { game: "One", status: "todo" },
+      ],
+    });
+    expect(await readWinnie(owner, copy.id)).toEqual(copy);
+  });
+
+  it("without a name in the body, names the copy as before", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner, "Speedrun night");
+
+    const response = await duplicate(owner, winnie.id, {});
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).name).toBe("Speedrun night (copy)");
+  });
+
+  it.each([
+    ["an empty name", ""],
+    ["a name of spaces", "   "],
+    [
+      "a name over 30 characters",
+      "x".repeat(31),
+    ],
+  ])("%s gets a 400, nothing is copied and the Winnie Quota keeps its spot", async (_, name) => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ], "First");
+    // 9 of the day's 10 Winnies: one spot left
+    for (let i = 2; i <= 9; i++)
+      await createWinnie(owner, `Winnie ${i}`);
+
+    const refused = await duplicate(owner, winnie.id, { name });
+
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).data.fieldErrors.name).toHaveLength(1);
+    expect(await listWinnies(owner)).toHaveLength(9);
+    // The refusal took nothing: the last spot is still there for a valid name
+    expect((await duplicate(owner, winnie.id, { name: "Fits" })).status).toBe(200);
   });
 });
 

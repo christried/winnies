@@ -10,17 +10,22 @@ import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_
 // Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and Sign in with
 // Discord, which stays busy while the browser leaves. Back from that sign-in (04e) the form leads with a chip that
 // names the Viewer's own display name; the Shared View's header gets no avatar.
+// It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
+// `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
+// sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
-  prompt: PlayMyselfPrompt;
+  prompt: Omit<PlayMyselfPrompt, "start">;
+  /** Play this myself! on the Shared View, or Duplicate in the Workspace (#508). */
+  kind?: "play" | "duplicate";
   /** The original Winnie's name, as the Shared View shows it. */
   winnieName: string;
   /** The snapshot the Shared View shows, for the counts of "Comes with you". */
   source: CopySourceFacts;
   /** The signed-in Viewer's own display name, for 04e's chip. Never the source Owner's. */
   viewerName?: string;
-}>();
+}>(), { kind: "play" });
 
 const emit = defineEmits<{
   /** "Open my Winnie" was pressed: the link opens the Workspace in a new tab, and the Shared View stays. */
@@ -50,12 +55,15 @@ const steps = computed(() => SIGN_IN_STEPS.map((label, index) => ({
   active: index === 0 || (index === 1 && redirecting.value),
 })));
 
+const forDuplicate = computed(() => props.kind === "duplicate");
 const title = computed(() => {
   if (state.value.step === "ready")
     return "It’s yours. Go win.";
   if (state.value.step === "refused")
     return state.value.refusal.title;
-  return "Play this myself!";
+  return forDuplicate.value
+    ? "Duplicate Winnie"
+    : "Play this myself!";
 });
 const subtitle = computed(() => state.value.step === "ready"
   ? `Copied from “${props.winnieName}”`
@@ -65,7 +73,17 @@ const icon = computed(() => {
     return "celebration";
   if (state.value.step === "refused")
     return "schedule";
-  return "stadia_controller";
+  return forDuplicate.value
+    ? "control_point_duplicate"
+    : "stadia_controller";
+});
+
+const actionLabel = computed(() => {
+  if (state.value.step === "failed")
+    return "Try again";
+  return forDuplicate.value
+    ? "Duplicate"
+    : "Make my copy";
 });
 
 // The form is shown while a name can still be sent: on the form, while copying, and after a failed request (Try again).
@@ -103,7 +121,7 @@ defineExpose({
     :title="title"
     :subtitle="subtitle"
     :icon="icon"
-    :action-label="state.step === 'failed' ? 'Try again' : 'Make my copy'"
+    :action-label="actionLabel"
     busy-label="Copying…"
     :pending="locked"
     wide
@@ -268,10 +286,6 @@ defineExpose({
           </ul>
         </section>
       </div>
-
-      <p class="m-0 px-2.5 text-sm leading-normal font-semibold text-text-muted">
-        The original never changes.
-      </p>
     </form>
 
     <!-- The error box of the kit's modals (Delete Winnie's): after a failed request under the form, whose action is then
@@ -307,9 +321,10 @@ defineExpose({
           </UiButton>
         </template>
         <template v-else>
-          <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. -->
+          <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. The Duplicate
+               dialog is in the Workspace already: "Got it" only closes it, as Create Winnie's Quota does. -->
           <UiButton
-            v-if="state.step === 'refused'"
+            v-if="state.step === 'refused' && !forDuplicate"
             variant="ghost"
             icon="open_in_new"
             href="/"
@@ -319,7 +334,7 @@ defineExpose({
             Go to my Workspace
           </UiButton>
           <UiButton data-keep-watching @click="modal?.close()">
-            Keep watching
+            {{ forDuplicate ? "Got it" : "Keep watching" }}
           </UiButton>
         </template>
       </div>
