@@ -289,3 +289,46 @@ export const ReducedMotion: Story = {
     await finish(canvasElement);
   },
 };
+
+// Deutsch (spec #483, #546): the section's words, the Workspace card and both parts speak the visitor's language; the
+// sample, its games and "Kitty vs. the world" stay as they are. The toolbar's language is German for this story alone.
+export const PlaysItselfDeutsch: Story = {
+  globals: { locale: "de" },
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const workspace = part(canvasElement, "workspace");
+
+    expect(canvas.getByRole("heading", { level: 2, name: "Beispiel-Run" })).toBeVisible();
+    expect(canvas.getByText("Ein Winnie, der sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.", { exact: true })).toBeVisible();
+    expect(canvas.getByRole("switch", { name: "Autoplay" })).toBeChecked();
+    expect(canvas.getByRole("button", { name: "Demo neu starten" })).toBeVisible();
+
+    // The Workspace card in German, the sample's names as they are.
+    expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent("3 / 8 gewonnen · 38 %");
+    expect(within(workspace).getByRole("list", { name: "Challenges" })).toBeVisible();
+    expect(within(workspace).getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
+    expect(within(workspace).getByRole("button", { name: "Winnie pausieren" })).toBeVisible();
+
+    // Stream-Overlay: the Overlay in the visitor's language, the stage's chip and the OBS line.
+    const overlayButton = canvas.getByRole("button", { name: "Stream-Overlay" });
+    await userEvent.click(overlayButton);
+    expect(overlayButton).toHaveAttribute("aria-pressed", "true");
+    const overlay = part(canvasElement, "overlay");
+    expect(within(overlay).getByText("Live", { exact: true })).toBeVisible();
+    expect(canvas.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.", { exact: true })).toBeVisible();
+    await waitFor(() => {
+      expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent("4 / 8 gewonnen");
+      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Elden Ring");
+    }, { timeout: 8000 });
+
+    // Zuschauer-Ansicht: the Shared View in German.
+    await userEvent.click(canvas.getByRole("button", { name: "Zuschauer-Ansicht" }));
+    expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 gewonnen · 50 %");
+
+    // The section's own words; the timers' spoken values are #543's.
+    expect(canvasElement.textContent).not.toMatch(/Example run|Replay demo|Browser Source|Shared View/);
+
+    await userEvent.click(canvas.getByRole("switch", { name: "Autoplay" }));
+    await finish(canvasElement);
+  },
+};
