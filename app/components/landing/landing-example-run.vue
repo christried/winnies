@@ -123,7 +123,7 @@ const address = exampleShareAddress();
       A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.
     </LandingSectionHeading>
 
-    <div class="flex flex-wrap items-center gap-4 px-3 max-sm:px-0">
+    <div class="flex flex-wrap items-center justify-center gap-4 px-3 max-sm:px-0">
       <label class="flex h-[52px] cursor-pointer items-center gap-3 rounded-[26px] bg-surface pr-5 pl-3 text-base/none font-extrabold whitespace-nowrap [box-shadow:0_6px_0_-1px_var(--color-control-lip)]">
         <UiSwitch
           :model-value="autoplay"
