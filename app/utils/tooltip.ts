@@ -1,8 +1,14 @@
 // What a tooltip decides without the DOM (#311): the delay and the gap the handoff gives, and the join of two
 // `anchor-name` lists on one trigger. The support check for anchor positioning and where a bubble goes in a browser that
 // cannot anchor it are `anchored-popover`'s, shared with the menu (#393). Explicit imports only, so a node test runs it.
-import type { StyleValue } from "vue";
+import type { InjectionKey, Ref, StyleValue } from "vue";
 import { normalizeStyle } from "vue";
+
+/**
+ * Switches off every tooltip below the component that provides it while it is true: a list while one of its rows is
+ * dragged or picked up, so no bubble sits under the pointer in the way of the reorder (#495, story 48).
+ */
+export const TOOLTIPS_OFF: InjectionKey<Readonly<Ref<boolean>>> = Symbol("tooltips-off");
 
 /** R10: the pause of a resting mouse before the bubble shows. */
 export const TOOLTIP_DELAY_MS = 450;

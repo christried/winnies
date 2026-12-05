@@ -2,6 +2,7 @@
 import type { SortableChallenge } from "#shared/utils/sort-challenge";
 import type { GroupPlace } from "~/utils/reorder";
 import { KEYBOARD_REORDER } from "~/utils/reorder";
+import { TOOLTIPS_OFF } from "~/utils/tooltip";
 
 // The list of a Winnie's Challenge rows and their reordering (#421, frame 07): the rows `--row-gap` apart, and the
 // dashed Lilac slot that shows where a dragged row would land. Presentational: the Challenges come in already in the
@@ -81,6 +82,9 @@ const reorder = useReorder({
   announce: text => emit("announce", text),
 });
 const { picked, slot, place } = reorder;
+
+// Story 48: while a row is dragged or picked up, no row's tooltip shows under the pointer.
+provide(TOOLTIPS_OFF, computed(() => picked.value !== null));
 
 const description = useId();
 
