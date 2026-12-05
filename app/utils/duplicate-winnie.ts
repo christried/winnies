@@ -87,9 +87,6 @@ export function duplicateDialog(deps: DuplicateDialogDeps): DuplicateDialog {
   const prompt = playMyselfPrompt({
     copy: deps.copy,
     now: deps.now,
-    signedIn: () => true,
-    signIn: async () => false,
-    signInFailedMessage: "",
     refusal: (thrown, now) => duplicateRefusal(thrown, original, now),
     failureMessage: deps.failureMessage,
     made: deps.made,

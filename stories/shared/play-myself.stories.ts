@@ -132,9 +132,11 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
         copy,
         // The story clock's noon, against the refusals' `retryAt`
         now: () => NOW,
-        signedIn: () => !!viewer.name,
-        signIn: viewer.signIn ?? hanging,
-        signInFailedMessage: "Couldn’t sign you in with Discord.",
+        account: {
+          signedIn: () => !!viewer.name,
+          signIn: viewer.signIn ?? hanging,
+          signInFailedMessage: "Couldn’t sign you in with Discord.",
+        },
       });
       return () => sharedPage(() => [
         h(SharedHeader, {

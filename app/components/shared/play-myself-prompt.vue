@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MaterialIconName } from "~/utils/material-icons";
 import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
 import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_IN_STEPS } from "~/utils/play-myself-prompt";
 
@@ -57,15 +58,44 @@ const steps = computed(() => SIGN_IN_STEPS.map((label, index) => ({
   active: index === 0 || (index === 1 && redirecting.value),
 })));
 
-const forDuplicate = computed(() => props.kind === "duplicate");
+/** What the two Copy dialogs say and offer where they differ (#508). */
+interface KindWords {
+  /** The title on the form and the sign-in. */
+  title: string;
+  /** The title's icon there. */
+  icon: MaterialIconName;
+  /** The confirm's label on the form. */
+  action: string;
+  /** A refusal offers the Workspace in a new tab: not from the Workspace itself. */
+  workspaceLink: boolean;
+  /** The button that closes a refusal or a failure no retry mends. */
+  dismiss: string;
+}
+
+const KINDS: Record<"play" | "duplicate", KindWords> = {
+  play: {
+    title: "Play this myself!",
+    icon: "stadia_controller",
+    action: "Make my copy",
+    workspaceLink: true,
+    dismiss: "Keep watching",
+  },
+  duplicate: {
+    title: "Duplicate Winnie",
+    icon: "control_point_duplicate",
+    action: "Duplicate",
+    workspaceLink: false,
+    dismiss: "Got it",
+  },
+};
+const words = computed(() => KINDS[props.kind]);
+
 const title = computed(() => {
   if (state.value.step === "ready")
     return "It’s yours. Go win.";
   if (state.value.step === "refused")
     return state.value.refusal.title;
-  return forDuplicate.value
-    ? "Duplicate Winnie"
-    : "Play this myself!";
+  return words.value.title;
 });
 const subtitle = computed(() => state.value.step === "ready"
   ? `Copied from “${props.winnieName}”`
@@ -75,18 +105,12 @@ const icon = computed(() => {
     return "celebration";
   if (state.value.step === "refused")
     return "schedule";
-  return forDuplicate.value
-    ? "control_point_duplicate"
-    : "stadia_controller";
+  return words.value.icon;
 });
 
-const actionLabel = computed(() => {
-  if (state.value.step === "failed")
-    return "Try again";
-  return forDuplicate.value
-    ? "Duplicate"
-    : "Make my copy";
-});
+const actionLabel = computed(() => state.value.step === "failed"
+  ? "Try again"
+  : words.value.action);
 
 // The form is shown while a name can still be sent: on the form, while copying, and after a failed request (Try again).
 const formShown = computed(() => canSubmit(state.value) || state.value.step === "copying");
@@ -329,7 +353,7 @@ defineExpose({
           <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. The Duplicate
                dialog is in the Workspace already: "Got it" only closes it, as Create Winnie's Quota does. -->
           <UiButton
-            v-if="state.step === 'refused' && !forDuplicate"
+            v-if="state.step === 'refused' && words.workspaceLink"
             variant="ghost"
             icon="open_in_new"
             href="/"
@@ -339,7 +363,7 @@ defineExpose({
             Go to my Workspace
           </UiButton>
           <UiButton data-keep-watching @click="modal?.close()">
-            {{ forDuplicate ? "Got it" : "Keep watching" }}
+            {{ words.dismiss }}
           </UiButton>
         </template>
       </div>

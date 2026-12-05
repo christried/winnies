@@ -9,9 +9,6 @@ function prompt() {
   const p = playMyselfPrompt({
     copy,
     now: () => 0,
-    signedIn: () => true,
-    signIn: async () => true,
-    signInFailedMessage: "Couldn't start the sign-in.",
   });
   p.start("Elden Ring (copy)");
   return { p, copy };

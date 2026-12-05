@@ -56,12 +56,8 @@ export type PlayMyselfStep
     | { step: "refused"; refusal: CopyRefusal }
     | { step: "failed"; failure: CopyFailure };
 
-/** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
-export interface PlayMyselfDeps {
-  /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
-  copy: (name: string) => Promise<MadeCopy>;
-  /** The surface clock's reading, for the Winnie Quota's wait. */
-  now: () => number;
+/** The Viewer's account, for a prompt whose Viewer may be signed out: the Shared View's (#492). */
+export interface PlayMyselfAccount {
   /** Whether the Viewer is signed in, asked each time the prompt starts. */
   signedIn: () => boolean;
   /**
@@ -72,6 +68,19 @@ export interface PlayMyselfDeps {
   signIn: () => Promise<boolean>;
   /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
   signInFailedMessage: string;
+}
+
+/** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
+export interface PlayMyselfDeps {
+  /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
+  copy: (name: string) => Promise<MadeCopy>;
+  /** The surface clock's reading, for the Winnie Quota's wait. */
+  now: () => number;
+  /**
+   * The Viewer's account and its sign-in. Without it the prompt is for someone who is signed in, the Duplicate dialog's
+   * Owner (#508): it never shows the sign-in.
+   */
+  account?: PlayMyselfAccount;
   /**
    * Words a Quota's refusal in the caller's own words (the Duplicate dialog's, #508). Without it, or when it returns
    * null, the prompt's own words speak.
@@ -149,12 +158,12 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
  * than the page last showed.
  * @param thrown what `$fetch` threw
  * @param now the surface clock's reading, for the wait
- * @param deps the caller's own words, when it has them
+ * @param words the caller's own words for a refusal and a failed request, when it has them
  * @returns the `refused` or `failed` step
  */
-function stepAfterFailedCopy(thrown: unknown, now: number, deps: PlayMyselfDeps): PlayMyselfStep {
+function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage">): PlayMyselfStep {
   const failed = thrown as FailedCopyRequest | null;
-  const own = deps.refusal?.(thrown, now);
+  const own = words.refusal?.(thrown, now);
   if (own)
     return { step: "refused", refusal: own };
   const refusal = failed?.data?.data;
@@ -198,7 +207,7 @@ function stepAfterFailedCopy(thrown: unknown, now: number, deps: PlayMyselfDeps)
     step: "failed",
     failure: {
       reason: "request",
-      message: deps.failureMessage?.(thrown)
+      message: words.failureMessage?.(thrown)
         ?? (isNetworkFailure(thrown)
           ? COPY_OFFLINE_MESSAGE
           : COPY_FAILED_MESSAGE),
@@ -224,7 +233,9 @@ export function canSubmit(state: PlayMyselfStep): boolean {
  * @returns the prompt's state and actions
  */
 export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
-  const state = ref<PlayMyselfStep>(deps.signedIn()
+  const { account } = deps;
+  const signedIn = () => account?.signedIn() ?? true;
+  const state = ref<PlayMyselfStep>(signedIn()
     ? { step: "form" }
     : { step: "signed-out" });
   const name = ref("");
@@ -239,7 +250,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   }
 
   function start(originalName: string, back = false) {
-    if (!deps.signedIn())
+    if (!signedIn())
       state.value = { step: "signed-out" };
     else if (back)
       state.value = { step: "form", back: true };
@@ -256,14 +267,14 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   }
 
   async function signIn() {
-    if (state.value.step !== "signed-out")
+    if (state.value.step !== "signed-out" || !account)
       return false;
     signInError.value = undefined;
     state.value = { step: "redirecting" };
-    if (await deps.signIn())
+    if (await account.signIn())
       return true;
     state.value = { step: "signed-out" };
-    signInError.value = deps.signInFailedMessage;
+    signInError.value = account.signInFailedMessage;
     return false;
   }
 
@@ -306,7 +317,10 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         refuse(fieldError);
       }
       else {
-        state.value = stepAfterFailedCopy(thrown, deps.now(), deps);
+        state.value = stepAfterFailedCopy(thrown, deps.now(), {
+          refusal: deps.refusal,
+          failureMessage: deps.failureMessage,
+        });
       }
       return false;
     }
