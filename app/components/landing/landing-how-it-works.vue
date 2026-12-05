@@ -74,8 +74,10 @@ const winnieRows = [
 
 <template>
   <section
+    id="how-it-works"
+    tabindex="-1"
     aria-labelledby="landing-what-heading"
-    class="flex flex-col gap-10 px-6 pt-22 pb-8 max-sm:px-0 max-sm:pt-16"
+    class="flex scroll-mt-(--landing-nav-clearance) flex-col gap-10 px-6 pt-22 pb-8 outline-none max-sm:px-0 max-sm:pt-16"
   >
     <LandingSectionHeading
       id="landing-what-heading"

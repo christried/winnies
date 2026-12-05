@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { LANDING_SECTIONS, LANDING_TOP } from "~/utils/landing-sections";
+
 // The Landing (spec #456, frames 19a to 19c and 19e): what a visitor sees at `/`, in the Showcase layout. The container:
 // it reads the Preference, the version and the brand, starts the sign-in, and lays the sections out in the spec's
 // order, one component each. A section's own motion and state live in its component, so a ticket that builds one adds
@@ -13,22 +15,36 @@ useFavicon({ state: "not-started", seconds: null });
 
 // One sign-in for every Sign in with Discord on the page: once one is pressed, each reads "Redirecting to Discord…".
 const { signingIn, signIn } = useSignIn();
+
+// The nav's section links (#532): the one in view is marked as the Changelog's rail marks its own, and a press goes
+// there. Home's place is `main`, the top of the page. The page's own path, not `/`: the Landing is also at `/home`.
+const route = useRoute();
+const current = useCurrentSection(() => LANDING_SECTIONS.map(section => section.anchor));
+const goToSection = useSectionLinks();
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <!-- The clearance a section keeps above it when scrolled to: the sticky nav, 16px under the top, and 10px of air. -->
+  <div class="flex flex-col [--landing-nav-clearance:110px] max-sm:[--landing-nav-clearance:94px]">
     <LandingNav
       :theme-preference="preference"
       :system-theme
       :reduce-motion
       :device-reduces-motion
       :signing-in
+      :path="route.path"
+      :current
       @theme="setTheme"
       @motion="setReduceMotion"
       @sign-in="signIn()"
+      @section="goToSection"
     />
 
-    <main>
+    <main
+      :id="LANDING_TOP"
+      tabindex="-1"
+      class="outline-none"
+    >
       <LandingHero :signing-in @sign-in="signIn()" />
 
       <!-- The hero clip (#472): `pnpm clip` makes the three files in `public/hero`. -->
