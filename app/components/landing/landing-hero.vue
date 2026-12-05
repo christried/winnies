@@ -7,7 +7,8 @@
 //
 // Its motion (frame 19e, #459), all of it the engine's and none of it under reduced motion:
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
-//   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over.
+//   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
+//   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
 // - S05 Sign in wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
 const props = defineProps<{
@@ -33,14 +34,20 @@ const chips = useTemplateRef<{
 
 // Once per page load: the state lives as long as the app, so coming back to `/` without a reload does not drop again.
 // It is only set in the browser, where `onMounted` runs.
+// Then the wordmark's wave (#511), also at once when there was no drop to wait for.
 const dropped = useState("landing:wordmark-dropped", () => false);
+const waving = ref(false);
 onMounted(() => {
-  if (dropped.value || !wordmark.value)
+  if (dropped.value || !wordmark.value) {
+    waving.value = true;
     return;
+  }
   dropped.value = true;
-  m.wordmarkDrop([
+  void m.wordmarkDrop([
     ...wordmark.value.querySelectorAll<HTMLElement>("[data-wordmark-letter]"),
-  ], wordmark.value);
+  ], wordmark.value).then(() => {
+    waving.value = true;
+  });
 });
 
 // The reference's `heroMove()`: one glide per animation frame, from the pointer's place in the hero.
@@ -86,7 +93,10 @@ useBeat((_, now) => {
         data-pose="wordmark-drop"
         class="m-0 flex pb-[18px] leading-[1.3] max-sm:[zoom:0.6]"
       >
-        <WordmarkLetters :size="136" />
+        <WordmarkLetters
+          :size="136"
+          :wave="waving"
+        />
       </h1>
       <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]">
         Challenge runs, but make it a party.

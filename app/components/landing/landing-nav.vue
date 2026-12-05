@@ -40,7 +40,11 @@ defineEmits<{
         aria-label="winnies home"
         class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
       >
-        <WordmarkLetters :size="40" class="max-sm:[zoom:0.7]" />
+        <WordmarkLetters
+          :size="40"
+          drop
+          class="max-sm:[zoom:0.7]"
+        />
       </NuxtLink>
 
       <div class="min-w-2 flex-1 max-sm:min-w-0" />

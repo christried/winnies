@@ -61,6 +61,46 @@ describe("wordmarkDrop (S03)", () => {
     ]);
   });
 
+  it("drops a nav's letters from a height scaled to its size, with no sparkles and no cue (#511)", () => {
+    const h = motionHarness({ tokens: SHOWCASE, cue: true });
+    const letters = Array.from({ length: 7 }, () => h.el());
+    void h.m.wordmarkDrop(letters, h.el({ rect: box }), { scale: 0.25, sparkles: false });
+    expect(h.log).toHaveLength(7);
+    expect(h.log[0]?.keyframes).toEqual([
+      { transform: "translateY(-50px) scale(.8,1.25)", opacity: 0 },
+      { transform: "translateY(0) scale(1.25,.75)", opacity: 1, offset: 0.55 },
+      { transform: "translateY(-5px) scale(.95,1.06)", offset: 0.76 },
+      { transform: "none", opacity: 1 },
+    ]);
+    expect(h.log[6]?.options.delay).toBe(410 + 6 * 80);
+    vi.runAllTimers();
+    expect(h.layer.children).toHaveLength(0);
+    expect(h.cues).toEqual([]);
+  });
+
+  it("settles once the last letter has landed", async () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const letters = Array.from({ length: 2 }, () => h.el());
+    let settled = false;
+    void h.m.wordmarkDrop(letters, h.el({ rect: box })).then(() => {
+      settled = true;
+    });
+    h.log[0]?.animation.finish();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    h.log[1]?.animation.finish();
+    await vi.waitFor(() => expect(settled).toBe(true));
+  });
+
+  it("settles at once under reduced motion", async () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.env.changeMedia(true);
+    await expect(h.m.wordmarkDrop([
+      h.el(),
+    ], h.el({ rect: box }))).resolves.toBeUndefined();
+  });
+
   it("plays nothing and bursts nothing under reduced motion", () => {
     const h = motionHarness({ tokens: SHOWCASE });
     h.env.changeMedia(true);
