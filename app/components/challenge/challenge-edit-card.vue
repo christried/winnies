@@ -2,7 +2,7 @@
 import type { FaceMood } from "#shared/utils/mood";
 import type { ChallengeField } from "~/utils/challenge-fields";
 import type { EditChallengeForm, EditFocus } from "~/utils/edit-challenge-form";
-import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
 // The edit card of frames 06b and 06c (#419; WinniesWorkspace.dc.html `data-editcard`, 03-components.md
@@ -38,9 +38,6 @@ const card = useTemplateRef<HTMLElement>("card");
 const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
-
-// The Target's well, as the add row's: two digits wide, growing to the largest Target's.
-const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 
 const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 

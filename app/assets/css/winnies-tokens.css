@@ -141,6 +141,9 @@
   --ease-in: cubic-bezier(.55, 0, .75, .2);  /* exits only */
   --ease-in-out: cubic-bezier(.45, 0, .55, 1);
   --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  /* winnies:deviation #503 start · see docs/design-deviations.md */
+  /* The handoff's "on twos" easing for steam and the vibrate (the token ease-stepped) is removed: both ease smoothly. */
+  /* winnies:deviation #503 end */
   /* springs as linear(): real overshoot + settle, no JS physics needed */
   --spring-snappy: linear(0, .2 4%, .6 10%, .88 16%, 1.02 22%, 1.06 28%, 1.04 36%, 1 46%, .995 60%, 1);
   --spring-bouncy: linear(0, .3 6%, .8 13%, 1.1 20%, 1.15 25%, 1.1 30%, .97 40%, .95 46%, 1 56%, 1.02 64%, 1 78%, 1);

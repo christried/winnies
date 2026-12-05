@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AddChallengeForm } from "~/utils/add-challenge-form";
 import type { ChallengeField } from "~/utils/challenge-fields";
-import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
 // The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Win Condition, the Counter
@@ -39,9 +39,6 @@ const bar = useTemplateRef<HTMLElement>("bar");
 const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
-
-// The Target's well: two digits wide, growing to the largest Target's.
-const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 
 const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
 
