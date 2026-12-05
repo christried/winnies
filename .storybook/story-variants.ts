@@ -1,3 +1,5 @@
+import type { Language } from "../shared/constants";
+
 /**
  * The variants of the story run: one Vitest project per variant, each rendering its stories with these globals (the
  * toolbar's theme, dialect, motion and language, set through the decorator in preview.ts), running its play function and
@@ -8,7 +10,7 @@
  */
 export interface Variant {
   name: string;
-  globals: { theme: "light" | "dark"; dialect: Dialect; motion: "full" | "reduce"; locale: "en" | "de" };
+  globals: { theme: "light" | "dark"; dialect: Dialect; motion: "full" | "reduce"; locale: Language };
   /**
    * The Chromium context emulates `prefers-reduced-motion: reduce` (Playwright's `reducedMotion`): the browser's own
    * preference, whatever `globals.motion` says.

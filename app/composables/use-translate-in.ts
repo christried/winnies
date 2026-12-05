@@ -10,12 +10,5 @@ import type { Translate } from "~/utils/translate";
  */
 export function useTranslateIn(language: () => Language): Translate {
   const { t } = useI18n();
-  return (key, named, plural) => plural === undefined
-    ? t(key, named ?? {}, {
-        locale: language(),
-      })
-    : t(key, named ?? {}, {
-        locale: language(),
-        plural,
-      });
+  return translateWith(t, language);
 }

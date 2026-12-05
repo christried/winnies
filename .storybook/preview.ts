@@ -1,4 +1,5 @@
 import type { Decorator, Preview } from "@storybook/vue3-vite";
+import type { Variant } from "./story-variants";
 import { setup } from "@storybook/vue3-vite";
 import { attributesApplied } from "../stories/support/html";
 import { i18n } from "./i18n";
@@ -12,7 +13,8 @@ import "./preview.css";
  * (one variant emulates the preference: browser-prefers-reduced).
  */
 const withWinniesAttributes: Decorator = (story, context) => {
-  const { theme, dialect, motion, locale } = context.globals as Record<string, string>;
+  const { theme, dialect, motion, locale } = context.globals as Record<string, string>
+    & Pick<Variant["globals"], "locale">;
   const root = document.documentElement;
 
   // A short story would end the body, and with it the dialect backdrop (blobs, dots), partway down the canvas.
@@ -32,11 +34,8 @@ const withWinniesAttributes: Decorator = (story, context) => {
   else
     delete document.body.dataset.dialect;
 
-  const language = locale === "de"
-    ? "de"
-    : "en";
-  i18n.global.locale.value = language;
-  root.lang = language;
+  i18n.global.locale.value = locale;
+  root.lang = locale;
 
   attributesApplied.value++;
   return story();

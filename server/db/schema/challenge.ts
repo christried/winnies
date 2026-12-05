@@ -8,6 +8,10 @@ import { targetSchema } from "../../../shared/schemas/challenge";
 
 import { winnie } from "./winnie";
 
+const GAME_REQUIRED: FieldErrorCode = "game-required";
+const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
+const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
+
 export const challengeStatus = pgEnum("challenge_status", CHALLENGE_STATUSES);
 
 export const challenge = pgTable("challenge", {
@@ -50,9 +54,9 @@ export const challengeRelations = relations(challenge, ({ one }) => ({
 export const insertChallengeSchema = createInsertSchema(challenge,
   // this is just refinement of not-omitted columns
   {
-    game: string => string.min(1, "game-required" satisfies FieldErrorCode)
-      .max(MAX_CHALLENGE_TEXT_LENGTH, "game-too-long" satisfies FieldErrorCode),
-    spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, "spec-too-long" satisfies FieldErrorCode).optional(),
+    game: string => string.min(1, GAME_REQUIRED)
+      .max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
+    spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, SPEC_TOO_LONG).optional(),
     // Left out means no Counter (stored as 0)
     target: () => targetSchema.optional(),
   })

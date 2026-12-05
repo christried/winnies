@@ -323,7 +323,7 @@ export const ClientErrorTryingAgainDeutsch: Story = {
   async play({ canvasElement }) {
     const card = within(canvasElement).getByRole("region", { name: "Bei uns ist etwas kaputtgegangen." });
     expect(within(card).getByText("Fehler 500", { exact: true })).toBeVisible();
-    expect(within(card).getByRole("button", { name: "Versuche es nochmal…" })).toBeVisible();
+    expect(within(card).getByRole("button", { name: "Neuer Versuch…" })).toBeVisible();
 
     await parkPointer();
     await entranceDone();

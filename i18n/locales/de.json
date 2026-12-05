@@ -105,7 +105,7 @@
       "label": "Fehler 500 · Ref {ref}",
       "labelWithoutRef": "Fehler 500",
       "tryAgain": "Nochmal versuchen",
-      "tryingAgain": "Versuche es nochmal…"
+      "tryingAgain": "Neuer Versuch…"
     },
     "reportIssue": "Problem melden"
   },

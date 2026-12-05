@@ -12,7 +12,10 @@ export const API_ERROR_STATUS = {
   "account-not-found": 404,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
-  /** A body or a parameter the schema refused: `data.fieldErrors` names each field's `FieldErrorCode`. */
+  /**
+   * A body or a parameter the schema refused: `data.fieldErrors` names each field's `FieldErrorCode`. The one code with
+   * a second status, `INVALID_BAD_REQUEST`.
+   */
   "invalid": 422,
   /** A reorder that does not list every Challenge of the Winnie exactly once. */
   "order-mismatch": 422,
@@ -31,6 +34,16 @@ export const API_ERROR_STATUS = {
 
 /** A code the API answers a refusal or an error with. */
 export type ApiErrorCode = keyof typeof API_ERROR_STATUS;
+
+/**
+ * The status `invalid` travels under where a route reads the refusal as a bad request rather than as a body it cannot
+ * process: a route's parameters (`routeParams`), and the name sent to Play this myself! (#489) and to Duplicate Winnie
+ * (#508). Clients read the code, not the status.
+ */
+export const INVALID_BAD_REQUEST = 400;
+
+/** A status `invalid` may travel under: its own, or `INVALID_BAD_REQUEST`. */
+export type InvalidStatus = typeof API_ERROR_STATUS["invalid"] | typeof INVALID_BAD_REQUEST;
 
 /**
  * What a validation schema refuses a field with, as the zod message: the schemas shared by client and server report

@@ -1,5 +1,6 @@
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
 import { copyWinnie, findWinnieWithChallenges } from "~~/server/db/queries/winnie";
+import { INVALID_BAD_REQUEST } from "~~/shared/utils/api-error";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: winnieId } = routeParams(event, idParamSchema);
@@ -15,7 +16,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const body = await readValidatedBody(event, sent => duplicateBodySchema.safeParse(sent ?? {}));
 
   if (!body.success)
-    throwValidationError(body.error, 400);
+    throwValidationError(body.error, INVALID_BAD_REQUEST);
 
   // The Winnie is read and the Quotas are checked in the Copy's own transaction: another tab that deleted the
   // Winnie midway gets the 404 from there

@@ -99,16 +99,15 @@ export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?:
     if (quota.left >= amount)
       continue;
 
-    const { code } = QUOTAS[kind];
-    const data: QuotaRefusal = {
-      code,
+    // `apiError` adds the code to `data`
+    const values: Omit<QuotaRefusal, "code"> = {
       limit: quota.limit,
       left: quota.left,
       asked: amount,
       retryAt: quota.retryAt?.toISOString() ?? null,
     };
 
-    throw apiError(code, data);
+    throw apiError(QUOTAS[kind].code, values);
   }
 
   const records = asked.flatMap(([kind, amount]) => Array.from({ length: amount }, () => ({ ownerId, kind })));
@@ -137,9 +136,9 @@ export async function claimChallengeOn(tx: Tx, ownerId: string, winnieId: string
     .where(eq(challenge.winnieId, winnieId));
 
   if ((counted?.count ?? 0) >= MAX_CHALLENGES_PER_WINNIE) {
-    const data: FullWinnieRefusal = { code: "winnie-full", limit: MAX_CHALLENGES_PER_WINNIE };
+    const values: Omit<FullWinnieRefusal, "code"> = { limit: MAX_CHALLENGES_PER_WINNIE };
 
-    throw apiError(data.code, data);
+    throw apiError("winnie-full", values);
   }
 
   await claimQuota(tx, ownerId, { challenges: 1 });

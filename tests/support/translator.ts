@@ -1,6 +1,7 @@
 import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
 import { createI18n } from "vue-i18n";
+import { translateWith } from "../../app/utils/translate";
 import de from "../../i18n/locales/de.json";
 import en from "../../i18n/locales/en.json";
 
@@ -17,7 +18,5 @@ export function translatorFor(language: Language): Translate {
     fallbackLocale: "en",
     messages: { en, de },
   });
-  return (key, named, plural) => plural === undefined
-    ? i18n.global.t(key, named ?? {})
-    : i18n.global.t(key, named ?? {}, plural);
+  return translateWith(i18n.global.t);
 }

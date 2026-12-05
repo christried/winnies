@@ -6,7 +6,15 @@ import { CHALLENGE_STATUSES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
+import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { insertChallengeSchema } from "../db/schema";
+
+const INVALID_ID: FieldErrorCode = "invalid-id";
+const INVALID_SHARE_LINK: FieldErrorCode = "invalid-share-link";
+const NOTHING_TO_UPDATE: FieldErrorCode = "nothing-to-update";
+const NOTHING_TO_REORDER: FieldErrorCode = "nothing-to-reorder";
+const LISTED_TWICE: FieldErrorCode = "listed-twice";
+const COUNT_NEGATIVE: FieldErrorCode = "count-negative";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -14,8 +22,9 @@ import { insertChallengeSchema } from "../db/schema";
 // A schema's own messages are codes (`FieldErrorCode`), never sentences: the client words them (spec #483).
 
 /**
- * A route's parameters, checked against a schema: a refused one answers a 400 with the code `invalid` and the fields'
- * codes, as a refused body does. In place of h3's `getValidatedRouterParams`, whose own 400 says "Validation Error".
+ * A route's parameters, checked against a schema: a refused one answers a 400 (`INVALID_BAD_REQUEST`) with the code
+ * `invalid` and the fields' codes, as a refused body does. In place of h3's `getValidatedRouterParams`, whose own 400
+ * says "Validation Error".
  * @param event the request
  * @param schema the parameters' schema
  * @returns the parameters as the schema reads them
@@ -23,16 +32,16 @@ import { insertChallengeSchema } from "../db/schema";
 export function routeParams<T extends ZodType>(event: H3Event, schema: T): z.output<T> {
   const result = schema.safeParse(getRouterParams(event));
   if (!result.success)
-    throwValidationError(result.error, 400);
+    throwValidationError(result.error, INVALID_BAD_REQUEST);
   return result.data;
 }
 
 export const idParamSchema = z.object({
-  id: z.uuid("invalid-id" satisfies FieldErrorCode),
+  id: z.uuid(INVALID_ID),
 });
 
 export const slugParamSchema = z.object({
-  slug: z.uuid("invalid-share-link" satisfies FieldErrorCode),
+  slug: z.uuid(INVALID_SHARE_LINK),
 });
 
 // Play this myself! (#489): the Copy's name is the only thing a Viewer sends, under Create Winnie's rule.
@@ -58,12 +67,12 @@ export const updateChallengeSchema = insertChallengeSchema
   })
   .partial()
   // Without this an empty body validates, and the handler writes nothing
-  .refine(values => Object.keys(values).length > 0, "nothing-to-update" satisfies FieldErrorCode);
+  .refine(values => Object.keys(values).length > 0, NOTHING_TO_UPDATE);
 
 export const reorderSchema = z.object({
-  ids: z.array(z.uuid("invalid-id" satisfies FieldErrorCode))
-    .min(1, "nothing-to-reorder" satisfies FieldErrorCode)
-    .refine(ids => new Set(ids).size === ids.length, "listed-twice" satisfies FieldErrorCode),
+  ids: z.array(z.uuid(INVALID_ID))
+    .min(1, NOTHING_TO_REORDER)
+    .refine(ids => new Set(ids).size === ids.length, LISTED_TWICE),
 });
 
 export const counterSchema = z.discriminatedUnion("op", [
@@ -81,7 +90,7 @@ export const counterSchema = z.discriminatedUnion("op", [
   z.object({
     // Absolute value instead of increments
     op: z.literal("set"),
-    count: z.number().int().min(0, "count-negative" satisfies FieldErrorCode),
+    count: z.number().int().min(0, COUNT_NEGATIVE),
   }),
 ]);
 

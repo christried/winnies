@@ -1,6 +1,7 @@
 import type { Language, ThemePreference } from "~~/shared/constants";
 import type { Preference } from "~~/shared/utils/preference";
 import type { ResolvedTheme } from "~/utils/theme-switch";
+import type { Translate } from "~/utils/translate";
 import {
   LANGUAGE_COOKIE,
   LANGUAGE_COOKIE_MAX_AGE,
@@ -37,7 +38,7 @@ export default defineNuxtPlugin({
 
 /** What the Preference needs of the i18n module: its translate function and a way to tell it the language. */
 interface PreferenceI18n {
-  t: (key: string) => string;
+  t: Translate;
   setLocale: (locale: Language) => Promise<void>;
 }
 

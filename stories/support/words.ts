@@ -4,7 +4,9 @@
 // Called inside the play function, never at a module's top level, where the language is not yet the story's.
 
 import type { MessageKey, Translate } from "../../app/utils/translate";
+import type { Language } from "../../shared/constants";
 import { i18n } from "../../.storybook/i18n";
+import { translateWith } from "../../app/utils/translate";
 
 /**
  * The app's message in the language the toolbar set for the story: the stories' vue-i18n, which the decorator in
@@ -14,9 +16,7 @@ import { i18n } from "../../.storybook/i18n";
  * @param plural the number that picks a plural form
  * @returns the message
  */
-export const t: Translate = (key, named, plural) => plural === undefined
-  ? i18n.global.t(key, named ?? {})
-  : i18n.global.t(key, named ?? {}, plural);
+export const t: Translate = translateWith(i18n.global.t);
 
 /**
  * A row's control named after what it does and its game, as the row names it ("Pause, Elden Ring").
@@ -62,13 +62,9 @@ export function escapeRegExp(text: string): string {
 /**
  * What a play function expects in each language, where the words are not a message: a date or a number in the
  * language's form (`"11/09/26"` in English, `"11.09.26"` in German).
- * @param byLanguage the text in English and in German
- * @param byLanguage.en the English text
- * @param byLanguage.de the German text
+ * @param byLanguage the text in each language
  * @returns the text in the story's language
  */
-export function inLanguage(byLanguage: { en: string; de: string }): string {
-  return byLanguage[i18n.global.locale.value === "de"
-    ? "de"
-    : "en"];
+export function inLanguage(byLanguage: Record<Language, string>): string {
+  return byLanguage[i18n.global.locale.value];
 }
