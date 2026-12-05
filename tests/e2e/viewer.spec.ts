@@ -109,6 +109,63 @@ test("each row's Face shows its Mood: never started, paused, running and Won", a
   await expect(page.locator("[data-words]")).toHaveCount(0);
 });
 
+// Winniebert on the Shared View (#537, spec #518): he sits in the summary in the Mood the Owner's Winnie card shows, and
+// follows the Winnie as the page refreshes. A Viewer's Boop plays Cheer for a moment and then his Mood again; it asks
+// the server for nothing (the poll goes on as before) and the page's data stays as it was.
+test("Winniebert shows the Owner's Mood, follows the Winnie, and a Viewer's Boop leaves the page's data unchanged", async ({ page, ownerPage }) => {
+  // Hydration, the setup calls, then up to POLL_WAIT_MS: more than the default 30 s allows for.
+  test.setTimeout(60_000);
+  const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
+  await visit(page, `/shared/${winnie.shareSlug}`);
+  const summary = page.getByRole("region", { name: "Winnie summary" });
+  const boop = summary.getByRole("button", { name: "Boop Winniebert" });
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "ready");
+  await expect(page.locator("[data-winniebert]")).toHaveCount(1);
+
+  // The Owner starts the Winnie and a Challenge: Fired up, on the Owner's card and, after a poll, on the Viewer's page.
+  await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action: "start" });
+  await visit(ownerPage, "/");
+  await expect(ownerPage.getByRole("button", { name: "Boop Winniebert" }).locator("[data-winniebert]")).toHaveAttribute("data-mood", "fired-up");
+  await expect(face).toHaveAttribute("data-mood", "fired-up", { timeout: POLL_WAIT_MS });
+
+  // The change highlight of the poll that brought the start fades first (B01), so the page stands still.
+  await expect(page.locator("[data-highlight]")).toHaveCount(0, { timeout: 10_000 });
+  const data = await page.getByRole("main").textContent();
+  /**
+   * What the Owner's Winnie holds, but its timers' moving seconds.
+   * @returns each Challenge's status and count
+   */
+  const owners = async () => (await ownerRequest<WinnieRow>(ownerPage.request, "GET", `/api/winnies/${winnie.id}`))
+    .challenges
+    .map(c => [c.status, c.count]);
+  const ownersBefore = await owners();
+  const requests: string[] = [];
+  // Anything the app asks of the server, but the poll of the snapshot, which keeps its own cadence.
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/") && path !== `/api/share/${winnie.shareSlug}`)
+      requests.push(request.url());
+  });
+  await boop.click();
+  await expect(face).toHaveAttribute("data-mood", "cheer");
+  await expect(face).toHaveAttribute("data-mood", "fired-up", { timeout: 4000 });
+  // By keyboard too.
+  await boop.focus();
+  await page.keyboard.press("Enter");
+  await expect(face).toHaveAttribute("data-mood", "cheer");
+  await expect(face).toHaveAttribute("data-mood", "fired-up", { timeout: 4000 });
+  expect(requests).toEqual([]);
+  // The page's data is the snapshot's still: the name, the progress, the rows. The running timers' digits move on
+  // their own, so the text is compared without digits.
+  const withoutDigits = (text: string | null) => text?.replace(/\d/g, "");
+  expect(withoutDigits(await page.getByRole("main").textContent())).toBe(withoutDigits(data));
+  await expect(page.getByText(/^0 \/ 3 won/)).toBeVisible();
+  // The Owner's Winnie is untouched.
+  expect(await owners()).toEqual(ownersBefore);
+});
+
 test("the Shared View shows a change the Owner makes within the polling cadence, without a reload", async ({ page, ownerPage }) => {
   // Hydration, the setup calls, then up to POLL_WAIT_MS: more than the default 30 s allows for.
   test.setTimeout(60_000);
@@ -166,4 +223,6 @@ test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", asy
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." })).toHaveCount(0);
   await expect(page.getByText("This Winnie doesn't exist. Does it? Did it?")).toHaveCount(0);
+  // The Overlay stays without Winniebert (#537).
+  await expect(page.locator("[data-winniebert]")).toHaveCount(0);
 });
