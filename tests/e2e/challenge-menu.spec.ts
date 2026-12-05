@@ -29,12 +29,15 @@ test("the Challenge menu resets a running Challenge Timer, removes a Counter and
   const timer = ownerPage.getByRole("timer", { name: "Challenge Timer, Cuphead" });
 
   // Reset timer stops the Challenge Timer and sets it to zero: the row reads as never started, and stays so on reload.
+  // It shows before the server answered (#522), so the reload waits for the answer.
   await trigger.click();
+  const reset = ownerPage.waitForResponse(response => response.url().endsWith("/timer") && response.ok());
   await ownerPage.getByRole("menuitem", { name: "Reset timer" }).click();
   await expect(ownerPage.getByRole("menu")).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(timer).toHaveText(NEVER_STARTED);
   await expect(ownerPage.getByRole("button", { name: "Start, Cuphead" })).toBeEnabled();
+  await reset;
   await visit(ownerPage, "/");
   await expect(timer).toHaveText(NEVER_STARTED);
   await expect(ownerPage.getByRole("button", { name: "Start, Cuphead" })).toBeEnabled();

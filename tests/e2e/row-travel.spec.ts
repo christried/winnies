@@ -47,12 +47,15 @@ test("a row travels to its Group on a Won, an un-win, a pin and an unpin, and th
   await expect(ownerPage.getByRole("switch", { name: "Mark Won, Celeste" })).toBeVisible();
   await expect.poll(() => order(ownerPage)).toEqual(["Tetris", "Celeste", "Hades"]);
 
-  // Unpinned, it goes back below them.
+  // Unpinned, it goes back below them, before the server answered (#522).
   await ownerPage.getByRole("button", { name: "More options for Tetris" }).click();
+  const unpinned = ownerPage.waitForResponse(response => response.request().method() === "PATCH"
+    && response.request().postDataJSON()?.pinned === false && response.ok());
   await ownerPage.getByRole("menuitem", { name: "Unpin" }).click();
   await expect.poll(() => order(ownerPage)).toEqual(["Celeste", "Hades", "Tetris"]);
 
-  // The order is the stored one: a reload shows the same list.
+  // The order is the stored one: once the unpin is saved, a reload shows the same list.
+  await unpinned;
   await ownerPage.reload();
   await expect.poll(() => order(ownerPage)).toEqual(["Celeste", "Hades", "Tetris"]);
 });
