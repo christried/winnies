@@ -2,23 +2,30 @@
 import type LandingExampleOverlay from "~/components/landing/landing-example-overlay.vue";
 import type LandingExampleShared from "~/components/landing/landing-example-shared.vue";
 import type LandingExampleWorkspace from "~/components/landing/landing-example-workspace.vue";
-import { exampleShareAddress } from "~/utils/example-run";
+import type { ExampleDisclosure, ExamplePart } from "~/utils/example-run";
+import { exampleDisclosureAfter, exampleShareAddress } from "~/utils/example-run";
 
 // The Landing's example run (#462, spec #456; frame 19a's `#lp-demo` section and the Shared View frame of its
 // `#lp-streamers` one): a script, not a Winnie. `useExampleRun` plays it on the surface clock into one state, and three
 // parts show that state: the Workspace card, the Overlay over the handoff's gameplay stand-in, and the Shared View.
 // Each is drawn by the real components under its own Dialect (`<DialectPart>`). Nothing is fetched or stored.
 //
+// The Overlay and the Shared View are behind a disclosure under the Workspace card (#530, spec #518): two toggle buttons,
+// "Stream Overlay" and "Shared View", and one box under them that shows nothing, the one or the other
+// (`exampleDisclosureAfter`). A part is mounted when it opens and reads the state as it stands, so a Won or a Complete
+// that happened while it was closed is not replayed; while it is open it follows the state as before. The script plays
+// on into the one state whatever the box shows.
+//
 // The Autoplay switch stops and starts the script (WCAG 2.2.2). Under reduced motion the script plays on and nothing
 // moves: every recipe and loop of the three parts is off, so the data changes in place.
 //
 // The visitor takes the wheel (#463): a toggle in the Workspace card makes its change to the one state, so all three
-// parts show it, and switches Autoplay off with the line that says so. Replay demo puts the sample back with S06 (the
+// parts show it, and switches Autoplay off. No line beside the switch says so (#530): the switch itself does. Replay demo puts the sample back with S06 (the
 // rows leave, the data resets, the rows come back; under reduced motion the data swaps) and Autoplay on. The script's
 // own reset at the end of its loop plays S06 too, as the prototype's `reset` does.
 //
-// For assistive technology the example is its heading, its pitch, the Autoplay switch with its line, Replay demo, the
-// Workspace card with its toggles, and the address. The card's toggles are its only controls (`toggles-only`) and it has
+// For assistive technology the example is its heading, its pitch, the Autoplay switch, Replay demo, the Workspace card
+// with its toggles, the disclosure's two buttons, the OBS line and the address. The card's toggles are its only controls (`toggles-only`) and it has
 // no live region, so it says nothing on its own. The Overlay and the Shared View parts are hidden and inert: they show
 // the same Winnie a second and a third time, and the Landing has no live region for what they would say.
 //
@@ -52,22 +59,46 @@ async function resetMoment(swap: () => void) {
 const { state, autoplay, setAutoplay, drive, replay } = useExampleRun({ reset: resetMoment });
 const vLoop = useLoopDirective();
 
+/** What the box under the Workspace card shows: nothing at first. */
+const shown = ref<ExampleDisclosure>("closed");
+const box = useTemplateRef<HTMLElement>("box");
+const m = useWinniesMotion();
+
+/**
+ * A press on one of the disclosure's buttons: it opens its part, swaps the other for it, or closes the box. The box
+ * opening plays the edit card's opening (`editIn`); swapping and closing change it in place, and under reduced motion
+ * nothing moves.
+ * @param part the part whose button was pressed
+ */
+async function press(part: ExamplePart) {
+  const wasClosed = shown.value === "closed";
+  shown.value = exampleDisclosureAfter(shown.value, part);
+  if (wasClosed) {
+    await nextTick();
+    m.editIn(box.value);
+  }
+}
+
 /** The Overlay's source is 1920 wide; the prototype draws it 1044 wide (`OVS`). */
 const SOURCE_WIDTH = 1920;
 const stage = useTemplateRef<HTMLElement>("stage");
-// The server draws the stage at the frame's width; the browser measures it, so a narrower page scales the one picture.
+// The stage is there only while the Overlay is open: it is measured each time it shows, so a narrower page scales the
+// one picture. Until the first measure it is drawn at the frame's width.
 const scale = ref(1044 / SOURCE_WIDTH);
 let observer: ResizeObserver | undefined;
-onMounted(() => {
-  const el = stage.value;
+watch(stage, (el) => {
+  observer?.disconnect();
+  observer = undefined;
   if (!el || typeof ResizeObserver === "undefined")
     return;
+  if (el.clientWidth > 0)
+    scale.value = el.clientWidth / SOURCE_WIDTH;
   observer = new ResizeObserver(() => {
     if (el.clientWidth > 0)
       scale.value = el.clientWidth / SOURCE_WIDTH;
   });
   observer.observe(el);
-});
+}, { flush: "post" });
 onBeforeUnmount(() => observer?.disconnect());
 
 const address = exampleShareAddress();
@@ -100,12 +131,6 @@ const address = exampleShareAddress();
         />
         <span aria-hidden="true">Autoplay</span>
       </label>
-      <p
-        data-autoplay-line
-        class="m-0 min-w-[200px] flex-1 text-[17px]/[1.45] font-bold text-text-muted"
-      >
-        {{ autoplay ? "Kitty is playing. Click any toggle to take over." : "You’re driving now. Autoplay is off until you flip it back on." }}
-      </p>
       <UiButton
         icon="restart_alt"
         @click="replay()"
@@ -127,62 +152,98 @@ const address = exampleShareAddress();
       />
     </DialectPart>
 
-    <!-- The Overlay over the gameplay stand-in: a 1920 × 1080 source, light and Broadcast, scaled as one picture. -->
-    <div
-      ref="stage"
-      data-example-part="overlay"
-      aria-hidden="true"
-      inert
-      class="relative mx-auto mt-7 aspect-[16/9] w-full max-w-[1044px] overflow-hidden rounded-[36px] [box-shadow:0_0_0_5px_var(--color-keyline),0_14px_0_0_var(--color-lip),0_34px_50px_-20px_var(--color-drop-strong)]"
-    >
-      <div
-        class="absolute top-0 left-0 h-[1080px] w-[1920px] origin-top-left"
-        :style="{ transform: `scale(${scale})` }"
+    <!-- The disclosure (#530): two toggle buttons in the look of Replay demo, and the box under them. -->
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <UiButton
+        icon="videocam"
+        :aria-pressed="String(shown === 'overlay')"
+        @click="press('overlay')"
       >
-        <DialectPart
-          dialect="broadcast"
-          theme="light"
-          class="size-full font-body text-text"
-        >
-          <LandingExampleOverlay
-            ref="overlay"
-            :state="state"
-            :scale="scale"
-          />
-        </DialectPart>
-      </div>
-      <span class="absolute top-[18px] left-5 flex h-10 items-center gap-2 rounded-[20px] bg-accent pr-4 pl-3 text-base/none font-extrabold text-on-accent [box-shadow:0_0_0_4px_var(--color-keyline)]">
-        <span v-loop="'glow'" class="size-3 rounded-round bg-on-accent" />Live
-      </span>
+        Stream Overlay
+      </UiButton>
+      <UiButton
+        icon="view_carousel"
+        :aria-pressed="String(shown === 'shared')"
+        @click="press('shared')"
+      >
+        Shared View
+      </UiButton>
     </div>
 
-    <!-- The Shared View in a browser's frame. The address is text: nothing copies it and it leads nowhere (#191). -->
     <div
-      data-example-part="shared"
-      class="mx-auto mt-7 w-full max-w-[1080px] overflow-hidden rounded-[36px] bg-page [box-shadow:0_0_0_3px_var(--color-border),0_10px_0_-2px_var(--color-lip)]"
+      v-if="shown !== 'closed'"
+      ref="box"
+      data-example-box
+      class="mx-auto flex w-full max-w-[1080px] flex-col items-center gap-6"
     >
-      <div class="flex h-[52px] items-center gap-2.5 border-0 border-b-3 border-solid border-border bg-surface-raised pr-2.5 pl-[18px]">
-        <span aria-hidden="true" class="flex gap-[7px]">
-          <span class="size-[13px] rounded-round bg-accent" />
-          <span class="size-[13px] rounded-round bg-complete-lip" />
-          <span class="size-[13px] rounded-round bg-won-lip" />
-        </span>
-        <span class="flex h-[34px] min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-[17px] bg-surface-sunken px-3.5 [font-family:ui-monospace,'SF_Mono',Menlo,monospace] text-[14px]/none font-bold whitespace-nowrap">
-          <UiIcon
-            name="lock"
-            class="text-text-muted"
-            style="font-size: 17px"
-          /><span data-example-address>{{ address }}</span>
-        </span>
-      </div>
-      <DialectPart
-        dialect="broadcast"
-        aria-hidden="true"
-        inert
-        class="px-5 pt-6 pb-7 max-sm:px-3"
+      <!-- The Overlay over the gameplay stand-in: a 1920 × 1080 source, light and Broadcast, scaled as one picture, with
+           the line that says how a Streamer adds it. -->
+      <template v-if="shown === 'overlay'">
+        <div
+          ref="stage"
+          data-example-part="overlay"
+          aria-hidden="true"
+          inert
+          class="relative aspect-[16/9] w-full max-w-[1044px] overflow-hidden rounded-[36px] [box-shadow:0_0_0_5px_var(--color-keyline),0_14px_0_0_var(--color-lip),0_34px_50px_-20px_var(--color-drop-strong)]"
+        >
+          <div
+            class="absolute top-0 left-0 h-[1080px] w-[1920px] origin-top-left"
+            :style="{ transform: `scale(${scale})` }"
+          >
+            <DialectPart
+              dialect="broadcast"
+              theme="light"
+              class="size-full font-body text-text"
+            >
+              <LandingExampleOverlay
+                ref="overlay"
+                :state="state"
+                :scale="scale"
+              />
+            </DialectPart>
+          </div>
+          <span class="absolute top-[18px] left-5 flex h-10 items-center gap-2 rounded-[20px] bg-accent pr-4 pl-3 text-base/none font-extrabold text-on-accent [box-shadow:0_0_0_4px_var(--color-keyline)]">
+            <span v-loop="'glow'" class="size-3 rounded-round bg-on-accent" />Live
+          </span>
+        </div>
+
+        <p
+          data-obs-line
+          class="m-0 px-3 text-center text-[17px]/[1.45] font-bold text-text"
+        >
+          Add it to OBS as a Browser Source at 1920 × 1080. The background is already transparent.
+        </p>
+      </template>
+
+      <!-- The Shared View in a browser's frame. The address is text: nothing copies it and it leads nowhere (#191). -->
+      <div
+        v-else
+        data-example-part="shared"
+        class="w-full max-w-[1080px] overflow-hidden rounded-[36px] bg-page [box-shadow:0_0_0_3px_var(--color-border),0_10px_0_-2px_var(--color-lip)]"
       >
-        <LandingExampleShared ref="shared" :state="state" />
-      </DialectPart>
+        <div class="flex h-[52px] items-center gap-2.5 border-0 border-b-3 border-solid border-border bg-surface-raised pr-2.5 pl-[18px]">
+          <span aria-hidden="true" class="flex gap-[7px]">
+            <span class="size-[13px] rounded-round bg-accent" />
+            <span class="size-[13px] rounded-round bg-complete-lip" />
+            <span class="size-[13px] rounded-round bg-won-lip" />
+          </span>
+          <span class="flex h-[34px] min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-[17px] bg-surface-sunken px-3.5 [font-family:ui-monospace,'SF_Mono',Menlo,monospace] text-[14px]/none font-bold whitespace-nowrap">
+            <UiIcon
+              name="lock"
+              class="text-text-muted"
+              style="font-size: 17px"
+            /><span data-example-address>{{ address }}</span>
+          </span>
+        </div>
+        <DialectPart
+          dialect="broadcast"
+          aria-hidden="true"
+          inert
+          class="px-5 pt-6 pb-7 max-sm:px-3"
+        >
+          <LandingExampleShared ref="shared" :state="state" />
+        </DialectPart>
+      </div>
     </div>
   </section>
 </template>

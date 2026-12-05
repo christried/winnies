@@ -674,11 +674,20 @@ test.describe("the Landing", () => {
       await section.scrollIntoViewIfNeeded();
       await expectInsideWidth(section);
     }
-    // The example's three parts stack, each inside the phone; the Overlay over the stand-in is one picture.
-    for (const part of ["workspace", "overlay", "shared"]) {
+    // The example's three parts, each inside the phone: the Workspace card, then the Overlay over the stand-in as one
+    // picture and the Shared View, each opened by its button under the card (#530).
+    const example = main.getByRole("region", { name: "Example run" });
+    for (const [part, button] of [
+      ["workspace", null],
+      ["overlay", "Stream Overlay"],
+      ["shared", "Shared View"],
+    ] as const) {
+      if (button)
+        await tap(example.getByRole("button", { name: button, exact: true }));
       const box = visitor.locator(`[data-example-part="${part}"]`);
       await box.scrollIntoViewIfNeeded();
       await expectInsideWidth(box);
+      await expectNoSidewaysScroll(visitor);
     }
   });
 
@@ -791,6 +800,13 @@ test.describe("the Landing", () => {
     await expect(autoplay).not.toBeChecked();
     await tap(example.getByRole("button", { name: "Replay demo" }));
     await expect(autoplay).toBeChecked();
+    // The disclosure's two buttons, each by a tap.
+    for (const name of ["Stream Overlay", "Shared View"]) {
+      const button = example.getByRole("button", { name, exact: true });
+      await expectReachable(button);
+      await tap(button);
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    }
     await expectNoSidewaysScroll(visitor);
   });
 
