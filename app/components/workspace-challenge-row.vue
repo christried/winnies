@@ -28,14 +28,17 @@ async function hopName() {
   m.hopText(row.value?.mid?.querySelector<HTMLElement>("[data-name]") ?? null);
 }
 
+const holdRow = useRowHold();
+
 /**
- * Wins or un-wins the Challenge. A Won plays C01 on the row first, and the row moves once the jelly has squashed and the
- * server took it; the list plays the travel (#420). An un-win moves at once when the server took it. No toast either way.
+ * Wins or un-wins the Challenge. The row changes at once, without waiting for the server (#521). A Won plays C01 on the
+ * row and the list holds the row in its Group meanwhile: it travels once the jelly has squashed (#420). An un-win travels
+ * at once. A refused change goes back the same way, with the store's toast. A press while one is in flight plays nothing.
  * @param next whether the Challenge is to be Won
  */
 function win(next: boolean) {
   void winnieStore.toggleWin(props.challenge.id, next
-    ? () => playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null)
+    ? () => holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null))
     : undefined);
 }
 </script>

@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { stoppedTimer, unwonChallenge, wonChallenge } from "./win";
+
+// What a Won and an un-win do to a Challenge (spec #517): the rules the server's queries apply (`winChallengeIn`,
+// `unwinChallenge`, `stopEverything`), so the Workspace can show a change before the server answers.
+
+const NOW = Date.parse("2026-10-03T18:10:00.000Z");
+const TEN_SECONDS_AGO = "2026-10-03T18:09:50.000Z";
+
+describe("wonChallenge", () => {
+  it("wins a Challenge and stops its timer, banking the time it ran", () => {
+    expect(wonChallenge({
+      status: "active",
+      count: 0,
+      target: 0,
+      accumulatedSeconds: 30,
+      runningSince: TEN_SECONDS_AGO,
+    }, NOW)).toEqual({
+      status: "won",
+      count: 0,
+      accumulatedSeconds: 40,
+      runningSince: null,
+      resumeOnStart: false,
+    });
+  });
+
+  it("puts a Counter at its Target", () => {
+    expect(wonChallenge({
+      status: "todo",
+      count: 2,
+      target: 5,
+      accumulatedSeconds: 0,
+      runningSince: null,
+    }, NOW)).toMatchObject({
+      status: "won",
+      count: 5,
+      accumulatedSeconds: 0,
+    });
+  });
+});
+
+describe("unwonChallenge", () => {
+  it("puts a Counter at its Target one below it", () => {
+    expect(unwonChallenge({
+      status: "won",
+      count: 5,
+      target: 5,
+      accumulatedSeconds: 0,
+      runningSince: null,
+    })).toEqual({
+      status: "todo",
+      count: 4,
+    });
+  });
+
+  it("makes a Challenge whose timer has run active again, and leaves a count without a Counter alone", () => {
+    expect(unwonChallenge({
+      status: "won",
+      count: 0,
+      target: 0,
+      accumulatedSeconds: 12,
+      runningSince: null,
+    })).toEqual({
+      status: "active",
+      count: 0,
+    });
+  });
+
+  it("keeps the count of a Challenge that is not Won", () => {
+    expect(unwonChallenge({
+      status: "active",
+      count: 2,
+      target: 5,
+      accumulatedSeconds: 12,
+      runningSince: null,
+    })).toEqual({
+      status: "active",
+      count: 2,
+    });
+  });
+});
+
+describe("stoppedTimer", () => {
+  it("banks the time a running timer ran", () => {
+    expect(stoppedTimer({ accumulatedSeconds: 100, runningSince: TEN_SECONDS_AGO }, NOW)).toEqual({
+      accumulatedSeconds: 110,
+      runningSince: null,
+    });
+  });
+
+  it("leaves a stopped timer as it is", () => {
+    expect(stoppedTimer({ accumulatedSeconds: 100, runningSince: null }, NOW)).toEqual({
+      accumulatedSeconds: 100,
+      runningSince: null,
+    });
+  });
+});

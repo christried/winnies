@@ -1,6 +1,6 @@
 import type { SortableChallenge } from "./sort-challenge";
 import { describe, expect, it } from "vitest";
-import { sortChallenges } from "./sort-challenge";
+import { groupOf, sortChallenges } from "./sort-challenge";
 
 // A challenge carrying an id to identify its position after the test case ran
 interface TestChallenge extends SortableChallenge {
@@ -188,5 +188,35 @@ describe("sortChallenges", () => {
     const [firstChallenge] = sortChallenges(challenges);
 
     expect(firstChallenge).toMatchObject({ id: "a", game: "Counter-Strike 2" });
+  });
+
+  it("sorts by the Group the caller places a Challenge in: a Won row held among the Open ones keeps its place", () => {
+    const challenges = [
+      {
+        id: "a",
+        pinned: false,
+        status: "won",
+        position: 0,
+      },
+      {
+        id: "b",
+        pinned: false,
+        status: "todo",
+        position: 1,
+      },
+      {
+        id: "c",
+        pinned: false,
+        status: "won",
+        position: 2,
+      },
+    ] satisfies TestChallenge[];
+
+    const sorted = sortChallenges(challenges, challenge => challenge.id === "a"
+      ? "open"
+      : groupOf(challenge));
+
+    expect(mapToIds(sorted)).toEqual(["a", "b", "c"]);
+    expect(mapToIds(sortChallenges(challenges))).toEqual(["b", "a", "c"]);
   });
 });

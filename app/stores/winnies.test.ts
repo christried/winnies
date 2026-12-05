@@ -1,0 +1,348 @@
+import type { ChallengeRow, WinnieWithChallenges } from "./winnies";
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deferred } from "../../tests/support/deferred";
+import { fakeFetchError } from "../../tests/support/fetch-error";
+import { useToast } from "../composables/use-toast";
+import { useWinnieStore } from "./winnies";
+
+// The Winnies store's optimistic writes (spec #517): Won and un-win (#521) and the one operation they go through. The
+// store is the app's own; the test swaps what reaches outside it: the requests, the selection cookie and the clock.
+
+const NOW = Date.parse("2026-10-03T18:10:00.000Z");
+const TEN_SECONDS_AGO = "2026-10-03T18:09:50.000Z";
+const MADE = "2026-10-03T18:00:00.000Z";
+
+const { api, reload } = vi.hoisted(() => ({
+  api: vi.fn(),
+  reload: vi.fn(),
+}));
+vi.mock("#build/fetch", () => ({ $fetch: api }));
+vi.mock("#app/composables/cookie", async () => {
+  const { ref } = await import("vue");
+  return {
+    useCookie: () => ref(null),
+  };
+});
+vi.mock("#app/composables/ssr", () => ({
+  useRequestFetch: () => reload,
+}));
+vi.mock("~/composables/use-server-clock", () => ({
+  useServerClock: () => ({
+    now: () => NOW,
+    sync: () => {},
+  }),
+}));
+
+function challenge(id: string, fields: Partial<ChallengeRow> = {}): ChallengeRow {
+  return {
+    id,
+    winnieId: "w",
+    game: `Game ${id}`,
+    spec: "",
+    status: "todo",
+    pinned: false,
+    position: 0,
+    target: 0,
+    count: 0,
+    accumulatedSeconds: 0,
+    runningSince: null,
+    resumeOnStart: false,
+    createdAt: MADE,
+    updatedAt: MADE,
+    ...fields,
+  };
+}
+
+function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges> = {}): WinnieWithChallenges {
+  return {
+    id: "w",
+    name: "Souls run",
+    ownerId: "owner",
+    shareSlug: "slug",
+    playersOn: false,
+    totalAccumulatedSeconds: 100,
+    totalRunningSince: null,
+    firstCompletedAt: null,
+    createdAt: MADE,
+    updatedAt: MADE,
+    challenges,
+    ...fields,
+  };
+}
+
+/**
+ * The store showing a Winnie, as after `init`.
+ * @param shown the Winnie with its Challenges
+ * @returns the store
+ */
+function storeShowing(shown: WinnieWithChallenges) {
+  const store = useWinnieStore();
+  const { challenges: _challenges, ...row } = shown;
+  store.winnies = [row];
+  store.currentWinnie = shown;
+  store.currentWinnieId = shown.id;
+  return store;
+}
+
+const toastMessages = () => useToast().toasts.value.map(toast => [toast.kind, toast.message]);
+function refused() {
+  return fakeFetchError({
+    response: { status: 500 },
+    data: { message: "The challenge could not be updated." },
+  });
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  api.mockReset();
+  reload.mockReset();
+});
+
+afterEach(() => {
+  const { toasts, dismiss } = useToast();
+  for (const { id } of [...toasts.value])
+    dismiss(id);
+});
+
+describe("a Won", () => {
+  it("shows before the request resolves, and the server's answer replaces the row", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "active", accumulatedSeconds: 5, runningSince: TEN_SECONDS_AGO }),
+      challenge("b", { position: 1 }),
+    ]));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const pressed = store.toggleWin("a");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/a", {
+      method: "PATCH",
+      body: { status: "won" },
+    });
+    expect(store.challenges.map(c => [c.id, c.status])).toEqual([
+      ["b", "todo"],
+      ["a", "won"],
+    ]);
+    expect(store.challenges[1]).toMatchObject({ accumulatedSeconds: 15, runningSince: null });
+    expect(store.wonCount).toBe(1);
+
+    answer.resolve({
+      ...challenge("a", { status: "won", accumulatedSeconds: 16 }),
+      firstCompletedAt: null,
+      firstCompletedNow: false,
+    } as ChallengeRow);
+    await pressed;
+
+    expect(store.challenges[1]).toMatchObject({ id: "a", status: "won", accumulatedSeconds: 16 });
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("goes back to what the row showed when the request fails, with one toast", async () => {
+    const before = winnie([
+      challenge("a", {
+        status: "active",
+        accumulatedSeconds: 5,
+        runningSince: TEN_SECONDS_AGO,
+        resumeOnStart: true,
+        target: 3,
+        count: 1,
+      }),
+      challenge("b", { position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    await store.toggleWin("a");
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "b"]);
+    expect(toastMessages()).toEqual([
+      ["error", "The challenge could not be updated."],
+    ]);
+  });
+
+  it("ignores a second press while the first is in flight, and plays the moment once", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+    const moment = vi.fn();
+
+    const first = store.toggleWin("a", moment);
+    await store.toggleWin("a", moment);
+
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(moment).toHaveBeenCalledTimes(1);
+    expect(store.challenges.find(c => c.id === "a")?.status).toBe("won");
+
+    answer.resolve(challenge("a", { status: "won" }));
+    await first;
+    api.mockResolvedValue(challenge("a"));
+    await store.toggleWin("a");
+
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+
+  it("plays its moment before the row changes", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    api.mockResolvedValue(challenge("a", { status: "won" }));
+    const seen: string[] = [];
+
+    await store.toggleWin("a", () => seen.push(store.challenges[0]!.status));
+
+    expect(seen).toEqual(["todo"]);
+  });
+
+  it("that completes the Winnie stops every timer at once, and is celebrated only on the server's answer", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { status: "active", runningSince: TEN_SECONDS_AGO, position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+    const confirmed = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { status: "won", accumulatedSeconds: 11, position: 1 }),
+    ], { totalAccumulatedSeconds: 111, firstCompletedAt: MADE });
+    reload.mockResolvedValue(confirmed);
+
+    const pressed = store.toggleWin("b");
+
+    expect(store.isComplete).toBe(true);
+    expect(store.runningCount).toBe(0);
+    expect(store.currentWinnie).toMatchObject({ totalAccumulatedSeconds: 110, totalRunningSince: null, firstCompletedAt: null });
+    expect(store.firstCompletions).toBe(0);
+    expect(store.writing).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+
+    answer.resolve({
+      ...challenge("b", { status: "won", accumulatedSeconds: 11, position: 1 }),
+      firstCompletedAt: MADE,
+      firstCompletedNow: true,
+    } as ChallengeRow);
+    await pressed;
+
+    expect(store.firstCompletions).toBe(1);
+    expect(store.writing).toBe(false);
+    // The server's timers replace the predicted ones.
+    expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
+    await vi.waitFor(() => expect(store.currentWinnie).toEqual(confirmed));
+  });
+
+  it("that would have completed the Winnie restores the timers and celebrates nothing when it fails", async () => {
+    const before = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { status: "active", runningSince: TEN_SECONDS_AGO, position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    await store.toggleWin("b");
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.isComplete).toBe(false);
+    expect(store.firstCompletions).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+    expect(toastMessages()).toHaveLength(1);
+  });
+});
+
+describe("an un-win", () => {
+  it("shows at once, a Counter at its Target one below, and goes back with a toast when it fails", async () => {
+    const before = winnie([
+      challenge("a", {
+        status: "won",
+        target: 3,
+        count: 3,
+        accumulatedSeconds: 20,
+      }),
+      challenge("b", { position: 1 }),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const pressed = store.toggleWin("a");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/a", {
+      method: "PATCH",
+      body: { status: "active" },
+    });
+    expect(store.challenges[0]).toMatchObject({
+      id: "a",
+      status: "active",
+      count: 2,
+      target: 3,
+    });
+
+    answer.reject(refused());
+    await pressed;
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.challenges.map(c => c.id)).toEqual(["b", "a"]);
+    expect(toastMessages()).toHaveLength(1);
+  });
+});
+
+describe("optimistic", () => {
+  it("shows a change of the Winnie itself in the list of Winnies too, and takes it back from both", async () => {
+    const store = storeShowing(winnie([]));
+    const answer = deferred<void>();
+
+    const written = store.optimistic({
+      apply: (shown) => {
+        shown.name = "Renamed";
+      },
+      request: () => answer.promise,
+    });
+
+    expect(store.currentWinnie?.name).toBe("Renamed");
+    expect(store.winnies[0]?.name).toBe("Renamed");
+
+    answer.reject(refused());
+
+    expect(await written).toBe(false);
+    expect(store.currentWinnie?.name).toBe("Souls run");
+    expect(store.winnies[0]?.name).toBe("Souls run");
+    expect(toastMessages()).toHaveLength(1);
+  });
+
+  it("leaves the failure to the caller that asks for it, with no toast", async () => {
+    const store = storeShowing(winnie([]));
+    const failed = vi.fn();
+    const error = refused();
+
+    await store.optimistic({
+      apply: () => {},
+      request: () => Promise.reject(error),
+      failed,
+    });
+
+    expect(failed).toHaveBeenCalledExactlyOnceWith(error);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("says whether the server took the change, and hands its answer to commit", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    const commit = vi.fn();
+
+    const taken = await store.optimistic({
+      apply: (shown) => {
+        shown.challenges[0]!.pinned = true;
+      },
+      request: () => Promise.resolve("answer"),
+      commit,
+    });
+
+    expect(taken).toBe(true);
+    expect(commit).toHaveBeenCalledExactlyOnceWith("answer");
+    expect(store.challenges[0]?.pinned).toBe(true);
+  });
+});

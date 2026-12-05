@@ -3,7 +3,7 @@ import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
-import { expectAnswered } from "./support/rows";
+import { expectAnswered, winAnswered } from "./support/rows";
 
 // The Owner's journey from an empty Workspace to a Complete Winnie, one test per step of it. Every
 // assertion pins what the app does today, placeholder copy included: the ticket that rebuilds the
@@ -223,9 +223,11 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(area).toHaveCount(0);
 
   const speedrun = rowOf(ownerPage, "Speedrun");
+  // Optimistic (#521): the label changes at once, so wait for the server's answer before the reload below.
+  const won = winAnswered(ownerPage);
   await speedrun.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
-  // Not optimistic: the label only changes once the server has saved the win.
   await expect(speedrun.getByRole("switch", { name: "Won · undo, Speedrun" })).toBeVisible();
+  await won;
 
   // The Complete area (#424) takes the add row's place, and the live region says Complete instead of the last Won.
   await expect(area).toContainText("Every Challenge Won!");

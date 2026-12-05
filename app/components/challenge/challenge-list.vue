@@ -45,8 +45,9 @@ async function saveOrder(ids: string[]) {
 
 const { announce } = useLiveRegion();
 
-// A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420).
-useRowTravel({
+// A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420). The list draws the travel's
+// order: a Won row stays where it is while its moment plays (#521).
+const { shown } = useRowTravel({
   list: () => challenges.value,
   rows: rowEls,
   announce,
@@ -152,7 +153,7 @@ async function showRemoved(deleted: DeletedChallenge) {
     v-show="totalCount > 0"
     ref="rows"
     v-slot="{ challenge, dragging, grab, pickedUp, gripDescription }"
-    :challenges
+    :challenges="shown"
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"

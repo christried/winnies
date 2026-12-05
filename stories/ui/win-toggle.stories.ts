@@ -340,6 +340,7 @@ const PlaceholderList = defineComponent({
         id: row.id,
         game: row.name,
         pinned: false,
+        position: rows.indexOf(row),
         status: row.won
           ? "won" as const
           : "todo" as const,
