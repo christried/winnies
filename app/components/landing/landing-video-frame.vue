@@ -121,10 +121,12 @@ function toggle() {
           class="block size-full object-cover"
         >
 
-        <!-- Over any frame the clip draws, so the disc keeps a ring of the keyline colour. -->
+        <!-- Over any frame the clip draws, so the disc keeps a ring of the keyline colour. The ring encloses the disc's
+             lip too (#525): the lip reaches `--btn-lip` less its 1px of negative spread below the disc, so the ring's
+             bottom is 4px past that, closed all the way round. -->
         <span
           v-if="hasVideo"
-          class="absolute bottom-[26px] left-7 rounded-full bg-keyline p-1 max-sm:bottom-3 max-sm:left-3"
+          class="absolute bottom-[26px] left-7 rounded-full bg-keyline p-1 pb-[calc(var(--btn-lip)+3px)] max-sm:bottom-3 max-sm:left-3"
         >
           <UiIconButton
             variant="primary"

@@ -461,3 +461,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #495: the review of 1.1.0 found that these controls did not explain themselves, and an Owner could not find out by hovering what pressing a Won Challenge's toggle does.
 
 **What the handoff needs to take it in.** The tooltips and their words in `03-components.md` `win-toggle`, `play-toggle`, `counter`, `drag-handle` and Winniebert's button, and in `06-copy.md`'s `row.labels`; the Won play toggle as focusable and locked. Then this entry goes.
+
+## 2026-12-05 · #525 · The Winnie card's columns meet at the bottom, and the video button's ring encloses its lip
+
+**What changed.** The Winnie's summary (`app/components/winnie/winnie-summary.vue`) differs from frames 04 to 06a and `WinniesWorkspace.dc.html`'s `data-hero` section on a wide card: where the card's inner width is 944px or more, the name's column and the column of the Total Timer and the buttons sit on the bottom of their line instead of its centre, and Start or Pause Winnie and the Winnie's menu sit on the bottom of their row, so the progress row, the button and the menu share a bottom edge, also with a one-line name and on a Winnie with no Challenges. Winniebert stays centred. Narrower cards, where the columns wrap, keep the handoff's centring. The Landing's video frame (`app/components/landing/landing-video-frame.vue`): the keyline ring around the Play and Pause disc is 4px at the top and sides and reaches past the disc's lip at the bottom, 4px below it, so it reads as one closed ring; the #460 entry's ring was 4px all round and the lip covered its bottom. This is a component change, not a token block.
+
+**Why.** Ticket #525, spec #517: the review of 1.1.0 found Start Winnie and the menu hanging below the progress row, most on a new Winnie, and the video button's ring open at the bottom. 944px is the inner width at which the three columns share one line with a Total Timer of hours (180 + 28 + 320 + 28 + 385px).
+
+**What the handoff needs to take it in.** The `winnie-summary` in `03-components.md` and `WinniesWorkspace.dc.html` with the two right columns aligned at their bottom edge on the wide layout, and frame 19c's Play and Pause disc inside a ring that encloses its lip. Then this entry goes.
