@@ -336,6 +336,10 @@
   --overlay-stamp-size: 72px; --overlay-banner-size: 60px;
   --overlay-card: var(--color-surface);
   --overlay-shadow: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 30px 50px rgba(74, 43, 58, .5);
+  /* winnies:deviation #498 start · see docs/design-deviations.md */
+  /* The Shared View's header and summary: the Broadcast shadow with a smaller drop, which ends inside the 24px gap below. */
+  --shadow-raised-shared: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 14px 16px -8px rgba(74, 43, 58, .5);
+  /* winnies:deviation #498 end */
   --wordmark-size: 40px; --wordmark-min: 24px;
   --tooltip-bg: var(--p-cocoa-900); --tooltip-text: var(--p-pink-50);
   --toast-w: 420px;
@@ -348,6 +352,9 @@
 [data-theme="dark"] {
   --tooltip-bg: var(--p-pink-50); --tooltip-text: var(--p-cocoa-900);
   --overlay-shadow: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 30px 50px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
+  /* winnies:deviation #498 start · see docs/design-deviations.md */
+  --shadow-raised-shared: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 14px 16px -8px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
+  /* winnies:deviation #498 end */
 }
 
 /* ---------- 4 · DIALECTS ------------------------------------------------ */

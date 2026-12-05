@@ -25,9 +25,15 @@ const props = withDefaults(defineProps<{
    * caller that decides "only when cut" (#326, decision 9): it binds the trigger only then, and passes the same here.
    */
   enabled?: boolean;
+  /**
+   * Shows under the Broadcast Dialect too, which has no tooltip because the Overlay has no pointer. For a control a Viewer
+   * points at on the Shared View, which speaks Broadcast: its header's Play this myself! on a phone (#498).
+   */
+  inBroadcast?: boolean;
 }>(), {
   describes: true,
   enabled: true,
+  inBroadcast: false,
 });
 
 /** Where the popover goes when CSS does not place it: `position: fixed` offsets from the viewport's top left. */
@@ -78,12 +84,12 @@ function place() {
 }
 
 /**
- * Shows the bubble and plays R10. Nothing under Broadcast: the Overlay has no tooltip.
+ * Shows the bubble and plays R10. Nothing under Broadcast, unless `inBroadcast`: the Overlay has no tooltip.
  * @param trigger the element the event came to
  */
 function show(trigger: HTMLElement) {
   const el = popover.value;
-  if (!el || !bubble.value || isOpen() || bodyDialect() === "broadcast")
+  if (!el || !bubble.value || isOpen() || (bodyDialect() === "broadcast" && !props.inBroadcast))
     return;
   triggerEl = trigger;
   placement.value = anchorPositioningSupported()

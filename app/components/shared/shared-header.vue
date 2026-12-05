@@ -4,8 +4,10 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Shared View's header (#435, frame 17b; SharedView.dc.html's header): the wordmark, "View only" and R3a's theme
 // popover (#171, #397), and Copy link when the page gives the Share Link (#442). Gone (#443, frame 17j) draws it without "View only", since there is no Winnie to view.
-// "Play this myself!" (#489, frame 04a) comes after "View only" and before Copy link; on a phone the header wraps and it
-// starts the second line with Copy link and the theme control. Presentational: the Preference in, the theme popover's picks out.
+// "Play this myself!" (#489, frame 04a) comes after "View only" and before Copy link. The header stays one row at every
+// width (#498): below `sm` the wordmark is smaller, as the nav's is (#497), "View only" shows its eye alone and keeps its
+// words for a screen reader, and Play this myself! is an icon button with its name as its tooltip, which shows here
+// although the Broadcast Dialect has none. Presentational: the Preference in, the theme popover's picks out.
 withDefaults(defineProps<{
   /** The theme preference in force */
   themePreference: ThemePreference;
@@ -33,45 +35,47 @@ const emit = defineEmits<{
   /** "Play this myself!" was pressed: the page opens its prompt */
   play: [];
 }>();
-
-const PLAY_SIZES = [
-  { size: "md", class: "max-sm:hidden", icon: "stadia_controller" },
-  { size: "sm", class: "sm:hidden", icon: undefined },
-] as const;
 </script>
 
 <template>
-  <header class="relative z-20 box-border flex h-[76px] items-center gap-3.5 rounded-[38px] bg-surface pr-3 pl-[26px] shadow-raised max-sm:h-auto max-sm:min-h-[76px] max-sm:flex-wrap max-sm:gap-2.5 max-sm:py-3 max-sm:pl-5">
-    <AppWordmark />
+  <header class="relative z-20 box-border flex h-[76px] items-center gap-3.5 rounded-[38px] bg-surface pr-3 pl-[26px] shadow-(--shadow-raised-shared) max-sm:gap-1 max-sm:pr-2 max-sm:pl-4">
+    <AppWordmark class="max-sm:[zoom:0.75]" />
     <span
       v-if="viewOnly"
       data-view-only
-      class="flex h-[38px] flex-none items-center gap-2 rounded-[19px] bg-ready pr-4 pl-3 font-body text-[15px] leading-none font-[800] whitespace-nowrap text-on-accent shadow-[0_4px_0_-1px_var(--color-ready-lip)]"
+      class="flex h-[38px] flex-none items-center gap-2 rounded-[19px] bg-ready pr-4 pl-3 font-body text-[15px] leading-none font-[800] whitespace-nowrap text-on-accent shadow-[0_4px_0_-1px_var(--color-ready-lip)] max-sm:px-[7px]"
     >
       <UiIcon
         name="visibility"
         size="md"
         fill
-      />View only
+      /><span class="max-sm:sr-only">View only</span>
     </span>
-    <!-- On a phone the spacer takes the first line's rest, so the actions share the second line. -->
-    <span class="min-w-2 flex-1" :class="playable && 'max-sm:basis-full'" />
-    <!-- The kit's sizes are props, not breakpoints: the phone's line has room for the small one only, without its icon,
-         so each width renders its own and the other is `display: none`, out of the tab order and the accessibility tree. -->
+    <span class="min-w-2 flex-1 max-sm:min-w-0" />
+    <!-- The kit's forms are components, not breakpoints: each width renders its own and the other is `display: none`,
+         out of the tab order and the accessibility tree. -->
     <template v-if="playable">
       <UiButton
-        v-for="size in PLAY_SIZES"
-        :key="size.size"
         data-play-myself
-        :class="size.class"
+        class="max-sm:hidden"
         variant="pinned"
-        :size="size.size"
-        :icon="size.icon"
+        icon="stadia_controller"
         aria-haspopup="dialog"
         @click="emit('play')"
       >
         Play this myself!
       </UiButton>
+      <UiIconButton
+        data-play-myself
+        class="sm:hidden"
+        variant="pinned"
+        icon="stadia_controller"
+        label="Play this myself!"
+        size="sm"
+        tooltip-in-broadcast
+        aria-haspopup="dialog"
+        @click="emit('play')"
+      />
     </template>
     <SharedCopyLink
       v-if="shareUrl"
