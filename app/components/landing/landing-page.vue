@@ -1,13 +1,15 @@
 <script lang="ts" setup>
 import { LANDING_SECTIONS, LANDING_TOP } from "~/utils/landing-sections";
 
-// The Landing (spec #456, frames 19a to 19c and 19e): what a visitor sees at `/`, in the Showcase layout. The container:
-// it reads the Preference, the version and the brand, starts the sign-in, and lays the sections out in the spec's
-// order, one component each. A section's own motion and state live in its component, so a ticket that builds one adds
+// The Landing (spec #456, frames 19a to 19c and 19e): what a visitor sees at `/` and a signed-in Owner at `/home`
+// (#533), in the Showcase layout. The container: it reads the session, the Preference, the version and the brand, starts
+// the sign-in, and lays the sections out in the spec's order, one component each. For an Owner the nav, the hero and
+// the final call show "My Winnies" where a visitor has Sign in with Discord, and the nav the avatar with Sign out. A section's own motion and state live in its component, so a ticket that builds one adds
 // it at its place below and edits no other section.
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motionReduced, setTheme, setReduceMotion } = usePreference();
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
+const user = useCurrentUser();
 
 // A static tab title and the default favicon (spec #456): the Landing has no Winnie to show.
 useHead({ title: brand.name });
@@ -34,10 +36,12 @@ const goToSection = useSectionLinks();
       :signing-in
       :path="route.path"
       :current
+      :user
       @theme="setTheme"
       @motion="setReduceMotion"
       @sign-in="signIn()"
       @section="goToSection"
+      @sign-out="signOutToLanding()"
     />
 
     <main
@@ -45,7 +49,11 @@ const goToSection = useSectionLinks();
       tabindex="-1"
       class="outline-none"
     >
-      <LandingHero :signing-in @sign-in="signIn()" />
+      <LandingHero
+        :signing-in
+        :owner="Boolean(user)"
+        @sign-in="signIn()"
+      />
 
       <!-- The hero clip (#472): `pnpm clip` makes the three files in `public/hero`. -->
       <LandingVideoFrame
@@ -59,7 +67,11 @@ const goToSection = useSectionLinks();
 
       <LandingExampleRun />
 
-      <LandingFinalCall :signing-in @sign-in="signIn()" />
+      <LandingFinalCall
+        :signing-in
+        :owner="Boolean(user)"
+        @sign-in="signIn()"
+      />
     </main>
 
     <LandingFooter :version="appVersion" />
