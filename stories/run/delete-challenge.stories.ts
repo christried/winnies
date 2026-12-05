@@ -5,7 +5,7 @@ import { defineComponent, h, ref } from "vue";
 import DeleteChallengeModal from "../../app/components/challenge/delete-challenge-modal.vue";
 import { deleteCompletes } from "../../app/utils/delete-challenge";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { frames, stillLoops } from "../support/motion-play";
+import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList, rowOf } from "../support/run-rows";
@@ -13,11 +13,10 @@ import { page } from "../support/ui-kit";
 
 // The Delete Challenge modal of #423: the look of Delete Winnie's frames 14a to 14c with #187's copy, asked from a row's
 // menu. It has no frame of its own. The modal is presentational: the Workspace's container (`WorkspaceDeleteChallengeModal`)
-// deletes and tells it `pending` and `failed`. Here a harness plays that container, with a delete that never answers
-// (busy) or that fails (error); whether the delete completes the Winnie is the app's rule (`deleteCompletes`). The rows
-// are the paused sample Winnie's, so no timer runs under the picture.
+// closes it on the confirm, and the list deletes (#524). Here a harness plays that container: it counts the confirms and
+// closes the modal; whether the delete completes the Winnie is the app's rule (`deleteCompletes`). The rows are the
+// paused sample Winnie's, so no timer runs under the picture.
 
-const ERROR = "Couldn’t delete this Challenge. Nothing was removed. Check your connection and try again.";
 const WINNIE = PAUSED_WINNIE.name;
 
 /** A paused sample Challenge. */
@@ -29,37 +28,25 @@ const CELESTE = paused("Celeste");
 const HOLLOW_KNIGHT = paused("Hollow Knight");
 const HADES = paused("Hades");
 
-/** How the harness's delete ends: `hold` never answers, `fail` fails on the next task. */
-type Outcome = "hold" | "fail";
-
-/** What the harness hands out: how many deletes were asked for. */
+/** What the harness hands out: how many deletes were confirmed. */
 let attempts = 0;
 
 /**
  * The rows with their menus, and the one modal of the list, as `ChallengeList` and its container have them.
  * @param challenges the rows, in the list's order
- * @param outcome how the delete ends
  * @returns the render function
  */
-function deleting(challenges: FixtureChallenge[], outcome: Outcome) {
+function deleting(challenges: FixtureChallenge[]) {
   const Harness = defineComponent({
     name: "DeleteChallengeHarness",
     setup() {
       attempts = 0;
-      const pending = ref(false);
-      const failed = ref(false);
       const asked = ref<FixtureChallenge | null>(null);
-      const dialog = ref<{ open: () => void } | null>(null);
+      const dialog = ref<{ open: () => void; close: () => void } | null>(null);
 
-      async function confirm() {
+      function confirm() {
         attempts++;
-        pending.value = true;
-        failed.value = false;
-        if (outcome === "hold")
-          return;
-        await new Promise(resolve => setTimeout(resolve, 50));
-        pending.value = false;
-        failed.value = true;
+        dialog.value?.close();
       }
 
       return () => page(
@@ -70,7 +57,6 @@ function deleting(challenges: FixtureChallenge[], outcome: Outcome) {
               if (choice !== "delete")
                 return;
               asked.value = challenges.find(c => c.id === id) ?? null;
-              failed.value = false;
               dialog.value?.open();
             },
           }),
@@ -82,8 +68,6 @@ function deleting(challenges: FixtureChallenge[], outcome: Outcome) {
           completes: asked.value && deleteCompletes(asked.value.id, challenges)
             ? WINNIE
             : undefined,
-          pending: pending.value,
-          failed: failed.value,
           onConfirm: confirm,
         }),
       );
@@ -133,7 +117,7 @@ async function picture(canvasElement: HTMLElement) {
 }
 
 export const Confirm: Story = {
-  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT], "hold"),
+  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT]),
   async play({ canvasElement }) {
     // Without a Counter, the body leaves it out.
     const celeste = await askDelete(canvasElement, "Celeste");
@@ -162,7 +146,7 @@ export const Confirm: Story = {
 };
 
 export const DeleteAndComplete: Story = {
-  render: () => deleting([CELESTE, HOLLOW_KNIGHT, HADES], "hold"),
+  render: () => deleting([CELESTE, HOLLOW_KNIGHT, HADES]),
   async play({ canvasElement }) {
     // A Won Challenge's delete does not complete the Winnie: the normal modal.
     const hades = await askDelete(canvasElement, "Hades");
@@ -182,52 +166,15 @@ export const DeleteAndComplete: Story = {
   },
 };
 
-export const Busy: Story = {
-  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT], "hold"),
+export const Confirmed: Story = {
+  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT]),
   async play({ canvasElement }) {
     const { dialog } = await askDelete(canvasElement, "Cuphead");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete Challenge" }));
 
-    const busy = await within(dialog).findByRole("button", { name: "Deleting…" });
-    expect(busy).toHaveAttribute("aria-busy", "true");
-    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
-
-    // Esc, the scrim and Cancel do nothing while it deletes.
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(document.querySelector<HTMLElement>("[data-scrim]")!);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await frames(3);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    expect(dialogOf(canvasElement).open).toBe(true);
-    // A press on the busy button asks for nothing more.
-    await userEvent.click(busy);
+    // The confirm closes the modal at once: no busy button, and nothing to ask a second time.
+    await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
     expect(attempts).toBe(1);
-
-    await picture(canvasElement);
-  },
-};
-
-export const Failed: Story = {
-  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT], "fail"),
-  async play({ canvasElement }) {
-    const { dialog } = await askDelete(canvasElement, "Cuphead");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete Challenge" }));
-
-    // The failure is announced, and the action becomes Try again, with the focus on it.
-    const alert = await within(dialog).findByRole("alert");
-    expect(alert).toHaveTextContent(ERROR);
-    const retry = within(dialog).getByRole("button", { name: "Try again" });
-    expect(retry).toHaveFocus();
-    expect(dialogOf(canvasElement).open).toBe(true);
-    expect(dialog).toHaveTextContent("Its timer and Counter go with it. This cannot be undone.");
-
-    // Try again asks again; this harness fails again, and the modal says so again.
-    await userEvent.click(retry);
-    expect(attempts).toBe(2);
-    expect(await within(dialog).findByRole("button", { name: "Try again" })).toHaveFocus();
-    expect(within(dialog).getByRole("alert")).toHaveTextContent(ERROR);
-    // Nothing was removed.
-    expect(rowOf(canvasElement, "Cuphead")).toBeInTheDocument();
 
     await picture(canvasElement);
   },
