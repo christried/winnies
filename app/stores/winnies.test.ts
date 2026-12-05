@@ -1,6 +1,7 @@
 import type { ChallengeRow, WinnieWithChallenges } from "./winnies";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { deferred } from "../../tests/support/deferred";
 import { fakeFetchError } from "../../tests/support/fetch-error";
 import { useToast } from "../composables/use-toast";
@@ -12,6 +13,7 @@ import { useWinnieStore } from "./winnies";
 const NOW = Date.parse("2026-10-03T18:10:00.000Z");
 const TEN_SECONDS_AGO = "2026-10-03T18:09:50.000Z";
 const MADE = "2026-10-03T18:00:00.000Z";
+const NOW_ISO = "2026-10-03T18:10:00.000Z";
 
 const { api, reload } = vi.hoisted(() => ({
   api: vi.fn(),
@@ -285,6 +287,101 @@ describe("an un-win", () => {
 
     expect(store.currentWinnie).toEqual(before);
     expect(store.challenges.map(c => c.id)).toEqual(["b", "a"]);
+    expect(toastMessages()).toHaveLength(1);
+  });
+});
+
+describe("a rename", () => {
+  it("shows the new name in the Winnie and the list before the request resolves, and closes the rename", async () => {
+    const store = storeShowing(winnie([]));
+    store.startRename();
+    const answer = deferred<ReturnType<typeof winnie>>();
+    api.mockReturnValue(answer.promise);
+
+    const saved = store.rename("Cozy Sunday");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w", {
+      method: "PATCH",
+      body: { name: "Cozy Sunday" },
+    });
+    expect(store.currentWinnie?.name).toBe("Cozy Sunday");
+    expect(store.winnies[0]?.name).toBe("Cozy Sunday");
+    expect(store.renaming).toBe(false);
+
+    const { challenges: _challenges, ...kept } = winnie([], { name: "Cozy Sunday", updatedAt: NOW_ISO });
+    answer.resolve({ ...kept, challenges: [] });
+    await saved;
+
+    expect(store.currentWinnie?.updatedAt).toBe(NOW_ISO);
+    expect(store.winnies[0]?.updatedAt).toBe(NOW_ISO);
+    expect(store.renaming).toBe(false);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("refuses a name past the limit in the open rename, and never shows or sends it", async () => {
+    const store = storeShowing(winnie([]));
+    store.startRename();
+
+    await store.rename("x".repeat(31));
+
+    expect(api).not.toHaveBeenCalled();
+    expect(store.currentWinnie?.name).toBe("Souls run");
+    expect(store.renaming).toBe(true);
+    expect(store.renameError).toBe("Keep it to 30 characters. This one has 31.");
+  });
+
+  it("closes silently on an unchanged name, and sends nothing", async () => {
+    const store = storeShowing(winnie([]));
+    store.startRename();
+
+    await store.rename("Souls run");
+
+    expect(api).not.toHaveBeenCalled();
+    expect(store.renaming).toBe(false);
+  });
+
+  it("that fails restores the old name and reopens the rename with the typed text and the message, with no toast", async () => {
+    const store = storeShowing(winnie([]));
+    store.startRename();
+    const answer = deferred<never>();
+    api.mockReturnValue(answer.promise);
+
+    const saved = store.rename("Cozy Sunday");
+    answer.reject(fakeFetchError({
+      response: { status: 500 },
+      data: { message: "Something went wrong. Please try again." },
+    }));
+    await saved;
+
+    expect(store.currentWinnie?.name).toBe("Souls run");
+    expect(store.winnies[0]?.name).toBe("Souls run");
+    expect(store.renaming).toBe(true);
+    expect(store.renameDraft).toBe("Cozy Sunday");
+    expect(store.renameError).toBe("Something went wrong. Please try again.");
+    expect(toastMessages()).toEqual([]);
+
+    // Closed, the rename forgets the failed text and its message.
+    store.stopRename();
+    await nextTick();
+    expect(store.renameDraft).toBeUndefined();
+    expect(store.renameError).toBeUndefined();
+  });
+
+  it("that fails after the Owner switched Winnie restores the list's name and says so in the toast", async () => {
+    const store = storeShowing(winnie([]));
+    const other = winnie([], { id: "other", name: "Other run" });
+    const { challenges: _challenges, ...otherRow } = other;
+    store.winnies.push(otherRow);
+    const answer = deferred<never>();
+    api.mockReturnValue(answer.promise);
+
+    const saved = store.rename("Cozy Sunday");
+    store.currentWinnie = other;
+    answer.reject(refused());
+    await saved;
+
+    expect(store.winnies[0]?.name).toBe("Souls run");
+    expect(store.renaming).toBe(false);
     expect(toastMessages()).toHaveLength(1);
   });
 });

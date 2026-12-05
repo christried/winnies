@@ -11,7 +11,7 @@ import { softCounter } from "~/utils/winnie-name";
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
-  /** What the text shows. The component never changes it: the caller does, once its request has come back. */
+  /** What the text shows. The component never changes it: the caller does. */
   value: string;
   /** The input's accessible name, e.g. `Winnie name`. */
   label: string;
@@ -25,12 +25,15 @@ const props = withDefaults(defineProps<{
   saving?: boolean;
   /** The caller's message. Its presence is the error state. */
   error?: string;
+  /** The text the input opens with, when not `value`: a failed save reopens with what was typed (#523). */
+  draft?: string;
 }>(), {
   as: "p",
   maxlength: undefined,
   softLimit: undefined,
   saving: false,
   error: undefined,
+  draft: undefined,
 });
 
 const emit = defineEmits<{
@@ -71,9 +74,9 @@ let saved = false;
 // The text the session started from: a save that leaves it as it was (the caller cancels an unchanged name) has nothing to hop.
 let started = props.value;
 
-/** Starts an edit session: the draft is the text on show and nothing has been asked yet. */
+/** Starts an edit session: the draft is the caller's, else the text on show, and nothing has been asked yet. */
 function begin() {
-  draft.value = props.value;
+  draft.value = props.draft ?? props.value;
   started = props.value;
   settled = false;
   saved = false;

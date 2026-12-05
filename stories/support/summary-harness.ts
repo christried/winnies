@@ -1,5 +1,6 @@
 // The Winnie's summary as the run's stories render it (#412): the product's `WinnieSummary` fed from a fixture Winnie,
-// with the product's rename rule (`renameOutcome`) and a fixture for the rename's request. The container in the app is
+// with the product's rename rule (`renameOutcome`) and a fixture for the rename's request. As in the app (#523), a new
+// name shows at once with the rename closed, and a failed save puts the old one back and reopens with the typed text. The container in the app is
 // `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is the product's
 // `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does.
 
@@ -44,8 +45,8 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
       const clock = useSurfaceClock();
       const name = ref(winnie.name);
       const renaming = ref(options.renaming ?? false);
-      const saving = ref(false);
       const error = ref<string>();
+      const failedDraft = ref<string>();
 
       async function rename(draft: string) {
         const outcome = renameOutcome(draft, name.value);
@@ -57,17 +58,17 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
           error.value = outcome.message;
           return;
         }
-        saving.value = true;
-        error.value = undefined;
+        const before = name.value;
+        name.value = outcome.name;
+        renaming.value = false;
         try {
           name.value = await (options.rename ?? renamed)(outcome.name);
-          renaming.value = false;
         }
         catch (failure) {
+          name.value = before;
+          renaming.value = true;
+          failedDraft.value = draft;
           error.value = (failure as Error).message;
-        }
-        finally {
-          saving.value = false;
         }
       }
 
@@ -79,11 +80,14 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
         "won": winnie.challenges.filter(c => c.status === "won").length,
         "challengeCount": winnie.challenges.length,
         "renaming": renaming.value,
-        "renameSaving": saving.value,
         "renameError": error.value,
+        "renameDraft": failedDraft.value,
         "onUpdate:renaming": (open: boolean) => {
           renaming.value = open;
-          error.value = undefined;
+          if (!open) {
+            error.value = undefined;
+            failedDraft.value = undefined;
+          }
         },
         "onRename": rename,
         "onToggle": () => options.onToggle?.(),

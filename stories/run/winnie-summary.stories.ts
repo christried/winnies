@@ -224,7 +224,7 @@ export const RenameFails: Story = {
     const canvas = within(canvasElement);
     const input = await openRename(canvasElement, "Kitty vs. the world");
 
-    // A failed save stays in editing with its error, the text kept.
+    // A failed save reopens the rename with its error and the typed text (#523).
     await userEvent.clear(input);
     await userEvent.type(input, "Cozy Sunday{Enter}");
     await waitFor(() => expect(canvas.getByText("You appear to be offline, that change was not saved.")).toBeVisible());

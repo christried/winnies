@@ -27,10 +27,10 @@ const props = withDefaults(defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
-  /** The rename's request is in flight */
-  renameSaving?: boolean;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
+  /** The text the rename opens with when not the name: what a failed save had typed */
+  renameDraft?: string;
   /** Start or Pause Winnie's request is in flight: the button is busy and takes no press, as a row's play toggle */
   toggling?: boolean;
   /**
@@ -39,8 +39,8 @@ const props = withDefaults(defineProps<{
    */
   togglesOnly?: boolean;
 }>(), {
-  renameSaving: false,
   renameError: undefined,
+  renameDraft: undefined,
   toggling: false,
   togglesOnly: false,
 });
@@ -130,8 +130,8 @@ defineExpose({
           label="Winnie name"
           as="h1"
           :soft-limit="MAX_WINNIE_NAME_LENGTH"
-          :saving="renameSaving"
           :error="renameError"
+          :draft="renameDraft"
           class="text-[46px]"
           @save="emit('rename', $event)"
           @click="renaming = true"
