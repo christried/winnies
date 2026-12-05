@@ -3,10 +3,11 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h, provide } from "vue";
 import UiWinniebertButton from "../../app/components/ui/winniebert-button.vue";
 import { cheerClockKey } from "../../app/utils/winniebert";
-import { expectQuietAfter, settled } from "../support/component-checks";
+import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
 import { frames, isLoop, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectTooltip } from "../support/tooltip";
 import { labelled, page, row } from "../support/ui-kit";
 
 // Boop Winniebert (#468, spec #456 S02): Winniebert's interactive form on the Landing (320px, Locked in) and the
@@ -115,5 +116,17 @@ export const Boop: Story = {
       await cheersFor(changelog, CHEER_MS, "ready");
       await settled();
     }));
+  },
+};
+
+// The app's own tooltip (#510), not the browser's `title`. It repeats the name, so it describes nothing.
+export const Tooltip: Story = {
+  render: () => () => page("Boop Winniebert tooltip", labelled("Changelog, 230px", h(UiWinniebertButton, { mood: "ready", size: 230 }))),
+  async play({ canvasElement }) {
+    const button = await within(canvasElement).findByRole("button", { name: "Boop Winniebert" });
+    expect(button).not.toHaveAttribute("title");
+    await expectTooltip(button, "Boop Winniebert", false);
+    await parkPointer();
+    await finish(canvasElement);
   },
 };

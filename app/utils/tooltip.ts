@@ -38,6 +38,17 @@ export function joinAnchorNames(style: StyleValue | undefined, own: string): Rec
   };
 }
 
+/**
+ * A control's tooltip (#510): what the bubble says, and whether it describes the control. A bubble that only repeats the
+ * control's name does not (a screen reader would hear the name twice); one that adds something does.
+ */
+export interface TooltipWords {
+  /** The bubble's text. */
+  text: string;
+  /** `UiTooltip`'s `describes`: the control's `aria-describedby` points at the bubble. */
+  describes: boolean;
+}
+
 /** What `UiTooltip` hands its slot: bound onto the one element that triggers the bubble. */
 export interface TooltipTrigger {
   /** The bubble's id: the trigger is described by it, and its accessible name stays its own. Absent when the bubble only repeats the name. */

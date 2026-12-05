@@ -15,6 +15,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: false,
+      tooltip: { text: "Start timer", describes: false },
     },
   ],
   [
@@ -26,6 +27,7 @@ const EXPECTED = [
       variant: "primary",
       running: true,
       locked: false,
+      tooltip: { text: "Pause timer", describes: false },
     },
   ],
   [
@@ -37,6 +39,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: true,
+      tooltip: { text: "Won. Un-win to run it again", describes: true },
     },
   ],
   [
@@ -48,6 +51,7 @@ const EXPECTED = [
       variant: "default",
       running: false,
       locked: true,
+      tooltip: { text: "Won. Un-win to run it again", describes: true },
     },
   ],
 ] as const;

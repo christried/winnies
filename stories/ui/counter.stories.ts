@@ -6,6 +6,7 @@ import { isWonByCounter, nextCount } from "../../shared/utils/counter";
 import { expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectTooltip } from "../support/tooltip";
 import { colourOf, findButton, labelled, page } from "../support/ui-kit";
 
 // The app's own UiCounter (#319): the handoff's counter (03-components.md, `counter`; `.w-counter` in the reference CSS and
@@ -429,5 +430,16 @@ export const Wired: Story = {
     await settled();
     await finish(canvasElement);
     await parkPointer();
+  },
+};
+
+// The buttons' tooltips (#510): "Take one off" and "Add one" say what Decrease and Increase say, so they describe nothing.
+export const Tooltips: Story = {
+  render: args => () => page("Counter tooltips", labelled("value 2, target 5", counter(spied(args), { value: 2, target: 5, subject: "Hades" }))),
+  async play({ canvasElement }) {
+    await expectTooltip(await findButton(canvasElement, "Decrease Hades"), "Take one off", false);
+    await expectTooltip(await findButton(canvasElement, "Increase Hades"), "Add one", false);
+    await parkPointer();
+    await finish(canvasElement);
   },
 };
