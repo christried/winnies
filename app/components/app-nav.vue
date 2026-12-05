@@ -12,9 +12,10 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // - `no-winnies`: the wordmark, the settings cog and the avatar (#326; the handoff's frame 02 differs).
 // - `signed-out`: the wordmark, the settings cog and Sign in with Discord (spec #384, user story 72).
 //
-// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row at every width; below `lg`
-// (#497 on a phone, #549 up to a laptop, where German's words did not fit) Create Winnie and Share are icon buttons with
-// their names as tooltips, and below `xl` the picker shows only its caret. The kit's
+// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row on a phone, where
+// the picker shows only its caret and Create Winnie and Share are icon buttons with their names as tooltips (#497). From
+// `sm` up the controls keep their words, and where they and the wordmark with the picker do not fit one row, as with
+// German's longer words on a tablet (#549), the controls drop to a second row. The kit's
 // forms are props, not breakpoints, so each width renders its own and the other is `display: none`, out of the tab order
 // and the accessibility tree.
 const props = withDefaults(defineProps<{
@@ -91,67 +92,72 @@ defineExpose({
 <template>
   <nav
     :aria-label="$t('nav.main')"
-    class="relative z-20 flex min-h-(--nav-h) items-center gap-2.5 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised max-sm:gap-1 max-sm:pr-2 max-sm:pl-4"
+    class="relative z-20 flex min-h-(--nav-h) flex-wrap items-center gap-x-2.5 gap-y-2 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised max-sm:flex-nowrap max-sm:gap-1 max-sm:pr-2 max-sm:pl-4"
   >
-    <!-- On a phone the wordmark is smaller, as the Landing's is (#464), so the row has room for every control. -->
-    <AppWordmark class="max-sm:[zoom:0.75]" />
+    <!-- Two groups, so the row can break between them (spec #483, #549): the wordmark and the picker, whose name gives
+         way first, and the controls, which keep their words. Where both do not fit on a row the controls drop to a second
+         row at the right, as a tablet's width needs for German's longer words; on a phone the row never breaks. -->
+    <div class="flex min-w-0 flex-[1_1_0] items-center gap-2.5 max-sm:gap-1 sm:min-w-[17rem]">
+      <!-- On a phone the wordmark is smaller, as the Landing's is (#464), so the row has room for every control. -->
+      <AppWordmark class="max-sm:[zoom:0.75]" />
 
-    <WinniePicker
-      v-if="owner && currentWinnie"
-      :current-winnie="currentWinnie"
-      :winnies="[...winnies]"
-      class="ms-1.5 max-sm:ms-0"
-      @update:current-winnie="winnie => $emit('select', winnie)"
-      @create="$emit('create')"
-    />
-
-    <div class="min-w-2 flex-1 max-sm:min-w-0" />
-
-    <template v-if="owner">
-      <UiButton
-        variant="pinned"
-        icon="add"
-        class="max-lg:hidden"
-        @click="$emit('create')"
-      >
-        {{ $t("nav.createWinnie") }}
-      </UiButton>
-      <UiIconButton
-        variant="pinned"
-        icon="add"
-        :label="$t('nav.createWinnie')"
-        size="sm"
-        class="lg:hidden"
-        @click="$emit('create')"
+      <WinniePicker
+        v-if="owner && currentWinnie"
+        :current-winnie="currentWinnie"
+        :winnies="[...winnies]"
+        class="ms-1.5 min-w-0 max-sm:ms-0"
+        @update:current-winnie="winnie => $emit('select', winnie)"
+        @create="$emit('create')"
       />
-    </template>
+    </div>
 
-    <template v-if="owner && currentWinnie && shareUrl">
-      <ShareMenu :share-url="shareUrl" class="max-lg:hidden" />
-      <ShareMenu
-        :share-url="shareUrl"
-        compact
-        class="lg:hidden"
+    <div class="ms-auto flex items-center gap-2.5 max-sm:gap-1">
+      <template v-if="owner">
+        <UiButton
+          variant="pinned"
+          icon="add"
+          class="max-sm:hidden"
+          @click="$emit('create')"
+        >
+          {{ $t("nav.createWinnie") }}
+        </UiButton>
+        <UiIconButton
+          variant="pinned"
+          icon="add"
+          :label="$t('nav.createWinnie')"
+          size="sm"
+          class="sm:hidden"
+          @click="$emit('create')"
+        />
+      </template>
+
+      <template v-if="owner && currentWinnie && shareUrl">
+        <ShareMenu :share-url="shareUrl" class="max-sm:hidden" />
+        <ShareMenu
+          :share-url="shareUrl"
+          compact
+          class="sm:hidden"
+        />
+      </template>
+
+      <SettingsController
+        ref="settingsController"
+        :preference="themePreference"
+        :system-theme="systemTheme"
+        :reduce-motion="reduceMotion"
+        :device-reduces-motion="deviceReducesMotion"
+        :language="language"
+        @change="preference => $emit('theme', preference)"
+        @motion="value => $emit('motion', value)"
+        @language="value => $emit('language', value)"
       />
-    </template>
 
-    <SettingsController
-      ref="settingsController"
-      :preference="themePreference"
-      :system-theme="systemTheme"
-      :reduce-motion="reduceMotion"
-      :device-reduces-motion="deviceReducesMotion"
-      :language="language"
-      @change="preference => $emit('theme', preference)"
-      @motion="value => $emit('motion', value)"
-      @language="value => $emit('language', value)"
-    />
-
-    <AccountControl
-      :user="accountUser"
-      :signing-in="signingIn"
-      @sign-in="$emit('signIn')"
-      @sign-out="$emit('signOut')"
-    />
+      <AccountControl
+        :user="accountUser"
+        :signing-in="signingIn"
+        @sign-in="$emit('signIn')"
+        @sign-out="$emit('signOut')"
+      />
+    </div>
   </nav>
 </template>

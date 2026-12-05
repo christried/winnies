@@ -354,8 +354,38 @@ function germanControls(nav: HTMLElement) {
   };
 }
 
-// Below `lg` (#549) Create Winnie and Share are icon buttons and the picker hides the name, as on a phone: at 640 to 1023
-// px their words did not fit on the row, German's least of all.
+/**
+ * Checks that a nav of a width, whose controls keep their words, fits its page: nothing scrolls sideways, nothing is cut
+ * off, every control is drawn inside the nav and no two overlap. The nav may break onto a second row.
+ * @param nav the nav
+ * @param controls the controls
+ */
+async function expectFits(nav: HTMLElement, controls: HTMLElement[]) {
+  // The widths are the display face's: a fallback's are not.
+  await document.fonts.ready;
+  await settled();
+  const root = document.documentElement;
+  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+  expect(nav.scrollWidth, "the nav's content is cut").toBeLessThanOrEqual(nav.clientWidth);
+  const box = nav.getBoundingClientRect();
+  const boxes = controls.map(c => c.getBoundingClientRect());
+  for (const [i, b] of boxes.entries()) {
+    expect(b.width, `control ${i} is drawn`).toBeGreaterThan(0);
+    expect(b.left, `control ${i} starts inside the nav`).toBeGreaterThanOrEqual(box.left);
+    expect(b.right, `control ${i} ends inside the nav`).toBeLessThanOrEqual(box.right);
+    expect(b.top, `control ${i} starts inside the nav`).toBeGreaterThanOrEqual(box.top);
+    expect(b.bottom, `control ${i} ends inside the nav`).toBeLessThanOrEqual(box.bottom);
+    for (const [j, other] of boxes.entries()) {
+      if (j < i) {
+        const apart = b.left >= other.right || b.right <= other.left || b.top >= other.bottom || b.bottom <= other.top;
+        expect(apart, `control ${i} overlaps control ${j}`).toBe(true);
+      }
+    }
+  }
+}
+
+// At 640 px the words of German's Create Winnie and Share do not fit beside the wordmark and the picker (nor English's):
+// the controls drop to a second row at the right, with their words (#549), and the page does not scroll sideways.
 export const OwnerTabletGerman: Story = {
   name: "Owner, tablet, auf Deutsch",
   globals: { locale: "de" },
@@ -365,17 +395,18 @@ export const OwnerTabletGerman: Story = {
     expect(document.documentElement.clientWidth).toBe(640);
     const nav = navOf(canvasElement);
     const controls = germanControls(nav);
-    await expectOneRow(nav, Object.values(controls));
-    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).not.toBeVisible();
-    expect(controls.create).toHaveTextContent(/^$/);
-    expect(controls.share).toHaveTextContent(/^$/);
+    await expectFits(nav, Object.values(controls));
+    expect(controls.create).toHaveTextContent("Winnie erstellen");
+    expect(controls.share).toHaveTextContent("Teilen");
+    expect(controls.create.getBoundingClientRect().top, "the controls are on a second row")
+      .toBeGreaterThanOrEqual(controls.picker.getBoundingClientRect().bottom);
     await parkPointer();
     await finish(canvasElement);
   },
 };
 
-// From `lg` on Create Winnie and Share have their words again, German's too, on one row; the picker shows the name from
-// `xl` on.
+// From 1024 px the nav keeps one row with every word, German's too, and the picker shows as much of the name as there is
+// room for.
 export const OwnerLaptopGerman: Story = {
   name: "Owner, laptop, auf Deutsch",
   globals: { locale: "de" },
@@ -388,7 +419,7 @@ export const OwnerLaptopGerman: Story = {
     await expectOneRow(nav, Object.values(controls));
     expect(controls.create).toHaveTextContent("Winnie erstellen");
     expect(controls.share).toHaveTextContent("Teilen");
-    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).not.toBeVisible();
+    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   },
