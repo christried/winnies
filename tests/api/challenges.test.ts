@@ -185,12 +185,12 @@ describe("adding a Challenge without being allowed", () => {
 
     const valid = await postChallenge(undefined, winnieId, { game: "Hollow Knight" });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("not signed in!");
+    expect(await valid.text()).toContain("You're not signed in.");
 
     // 401 comes before the validation
     const invalid = await postChallenge(undefined, winnieId, { game: "" });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("not signed in!");
+    expect(await invalid.text()).toContain("You're not signed in.");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });

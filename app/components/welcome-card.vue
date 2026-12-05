@@ -42,8 +42,7 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
       Welcome, {{ ownerName }}!
     </h1>
     <p class="m-0 max-w-[600px] text-lg leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one and
-      let’s get winning.
+      A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.
     </p>
 
     <div

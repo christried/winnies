@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 // The Landing's hero (frame 19a, the prototype's `data-hero` section; spec #456): the 136px wordmark as the page's
-// heading, the headline, the pitch and Sign in with Discord on the left, Winniebert at 320px and the clay chips on the
-// right. It only draws, moves and reports: the Landing's container starts the sign-in.
+// heading, the headline and Sign in with Discord on the left, Winniebert at 320px and the clay chips on the right. It
+// only draws, moves and reports: the Landing's container starts the sign-in.
 // Dropped from the prototype (#187, #189, spec #456): the "Now in beta" badge, the Twitch "Soon" button (amends #170)
-// and the "Desktop only for now" line.
+// and the "Desktop only for now" line; and the pitch under the headline (#529, spec #518).
 //
 // Its motion (frame 19e, #459), all of it the engine's and none of it under reduced motion:
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
@@ -11,10 +11,16 @@
 //   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
 // - S05 Sign in wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
-const props = defineProps<{
+//
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was. It doesn't wiggle.
+const props = withDefaults(defineProps<{
   /** A sign-in is under way. */
   signingIn: boolean;
-}>();
+  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  owner?: boolean;
+}>(), {
+  owner: false,
+});
 
 defineEmits<{
   /** Sign in with Discord was pressed. */
@@ -85,12 +91,10 @@ useBeat((_, now) => {
       <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]">
         Challenge runs, but make it a party.
       </p>
-      <p class="m-0 max-w-[600px] text-[21px] leading-[1.6] font-medium text-pretty text-text-muted max-sm:text-lg">
-        Line up the games, start the clock, and let chat watch you suffer in real time. One timer per Challenge, one
-        Total Timer for the whole Winnie, and an Overlay that throws confetti when you finally pull it off.
-      </p>
       <div class="mt-1.5 flex flex-wrap items-center gap-3.5">
+        <MyWinniesButton v-if="owner" size="lg" />
         <span
+          v-else
           ref="nudge"
           data-nudge
           class="inline-flex"

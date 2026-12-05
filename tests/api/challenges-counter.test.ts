@@ -252,12 +252,12 @@ describe("the Counter without being allowed", () => {
 
     const valid = await counter(undefined, challenge.id, { op: "step", delta: 1 });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("not signed in!");
+    expect(await valid.text()).toContain("You're not signed in.");
 
     // 401 comes before the validation
     const invalid = await counter(undefined, challenge.id, { op: "set", count: -1 });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("not signed in!");
+    expect(await invalid.text()).toContain("You're not signed in.");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
   });
@@ -269,13 +269,13 @@ describe("the Counter without being allowed", () => {
 
     const won = await patchStatus(undefined, challenge.id, "won");
     expect(won.status).toBe(401);
-    expect(await won.text()).toContain("not signed in!");
+    expect(await won.text()).toContain("You're not signed in.");
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
 
     await patchStatus(owner, challenge.id, "won");
     const unwon = await patchStatus(undefined, challenge.id, "todo");
     expect(unwon.status).toBe(401);
-    expect(await unwon.text()).toContain("not signed in!");
+    expect(await unwon.text()).toContain("You're not signed in.");
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 3, status: "won" });
   });
 

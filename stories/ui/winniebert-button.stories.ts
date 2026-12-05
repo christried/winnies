@@ -119,6 +119,22 @@ export const Boop: Story = {
   },
 };
 
+// While its owner says a moment is playing (#536: a Won's Cheer, the Complete celebration), a press does nothing.
+export const DuringAMoment: Story = {
+  render: () => () => page("Boop Winniebert during a moment", labelled("Workspace, 180px", h(UiWinniebertButton, { mood: "snooze", size: 180, moment: true }))),
+  async play({ canvasElement }) {
+    const button = await within(canvasElement).findByRole("button", { name: "Boop Winniebert" });
+    const face = button.querySelector<HTMLElement>("[data-winniebert]")!;
+    await userEvent.click(button);
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await frames(3);
+    expect(face).toHaveAttribute("data-mood", "snooze");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 // The app's own tooltip (#510), not the browser's `title`. It repeats the name, so it describes nothing.
 export const Tooltip: Story = {
   render: () => () => page("Boop Winniebert tooltip", labelled("Changelog, 230px", h(UiWinniebertButton, { mood: "ready", size: 230 }))),

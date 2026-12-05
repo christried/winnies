@@ -39,15 +39,15 @@ type Story = StoryObj<typeof meta>;
 /**
  * The Changelog's page.
  * @param options what the frame shows
- * @param options.signedIn an Owner is signed in
+ * @param options.owner an Owner is signed in
  * @param options.whatsNext the page has a What's next? file
  * @returns the render function
  */
-function changelogFrame({ signedIn = false, whatsNext = true } = {}) {
+function changelogFrame({ owner = false, whatsNext = true } = {}) {
   return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
-        signedIn,
+        owner,
         themePreference: "system",
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
@@ -89,7 +89,7 @@ export const ClAReleases: Story = {
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
       expect(nav.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
       expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-      expect(nav.queryByRole("link", { name: "Open Workspace" })).toBeNull();
+      expect(nav.queryByRole("link", { name: "My Winnies" })).toBeNull();
     });
 
     await step("the hero: its h1, its pitch and Winniebert at 230px", () => {
@@ -110,6 +110,15 @@ export const ClAReleases: Story = {
       expect(versionsIn(canvasElement)).toEqual(["0.9.2", "0.9.0", "0.4.0"]);
       expect(canvas.getAllByText("Latest", { exact: true })).toHaveLength(1);
       expect(within(canvas.getByRole("region", { name: "0.9.2" })).getByText("Latest", { exact: true })).toBeVisible();
+    });
+
+    await step("the Latest card has the plain surface of the others: no texture, the chip its only mark", () => {
+      const textured = (region: HTMLElement) => [
+        ...region.querySelectorAll<HTMLElement>("*"),
+      ]
+        .filter(el => getComputedStyle(el).backgroundImage !== "none" || getComputedStyle(el).maskImage !== "none");
+      expect(textured(canvas.getByRole("region", { name: "0.9.2" }))).toEqual([]);
+      expect(textured(canvas.getByRole("region", { name: "0.9.0" }))).toEqual([]);
     });
 
     await step("each card: its name if it has one and its date as dd.mm.yy in a time element", () => {
@@ -180,10 +189,10 @@ export const ClAReleases: Story = {
 
 export const ClASignedIn: Story = {
   name: "CL-a Signed in",
-  render: changelogFrame({ signedIn: true }),
+  render: changelogFrame({ owner: true }),
   async play({ canvasElement }) {
     const nav = within(within(canvasElement).getByRole("navigation", { name: "Main" }));
-    expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+    expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
     expect(nav.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
     expect(nav.queryByRole("button", { name: /^Account/ })).toBeNull();
 
@@ -383,7 +392,7 @@ export const ClBNotFound: Story = {
   render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
-        signedIn: false,
+        owner: false,
         themePreference: "system",
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
@@ -401,7 +410,7 @@ export const ClBNotFound: Story = {
       expect(canvas.getByRole("main")).toContainElement(card);
       expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Changelog not found");
-      expect(within(card).getByText(/^We went to fetch the release notes/)).toBeVisible();
+      expect(within(card).getByText("We couldn’t load the release notes. Try again in a moment.")).toBeVisible();
       expect(canvas.queryByRole("region", { name: "Changelog" })).toBeNull();
       expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
     });

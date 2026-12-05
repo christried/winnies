@@ -84,8 +84,22 @@ describe("textTags", () => {
 
   it("gives Gone its heading and line, kept out of search", () => {
     expect(textTags({ page: "gone" })).toEqual({
-      title: "This Winnie doesn’t exist.",
+      title: "This Winnie doesn’t exist (anymore).",
       description: "The link may have been deleted by its Owner.",
+      noindex: true,
+    });
+  });
+
+  it("gives the Imprint its English title and no description, kept out of search", () => {
+    expect(textTags({ page: "imprint" })).toEqual({
+      title: "Imprint · Winnies",
+      noindex: true,
+    });
+  });
+
+  it("gives the Privacy Policy its English title and no description, kept out of search", () => {
+    expect(textTags({ page: "privacy" })).toEqual({
+      title: "Privacy Policy · Winnies",
       noindex: true,
     });
   });

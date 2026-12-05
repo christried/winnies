@@ -151,7 +151,7 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
   const ready = viewerPage.getByRole("dialog", { name: "It’s yours. Go win." });
   await expect(ready).toContainText(`Copied from “${NAME}”`);
   await expect(ready).toContainText("My rematch");
-  await expect(ready).toContainText("It’s in your Workspace with 3 Challenges in the same order. Every timer is at 0:00, so it’s your run now.");
+  await expect(ready).toContainText("It’s in My Winnies with 3 Challenges in the same order. Every timer is at 0:00.");
   await expect(ready.getByRole("link", { name: "Open my Winnie" })).toBeFocused();
 
   const list = await ownerRequest<{ id: string; name: string }[]>(viewerPage.request, "GET", "/api/winnies");
@@ -256,7 +256,7 @@ test("Open my Winnie opens the Workspace in a new tab with the Copy selected, an
   await ready.getByRole("link", { name: "Open my Winnie" }).click();
   const tab = await opened;
 
-  await expect(viewerPage.getByRole("status").filter({ hasText: "Opening your Workspace in a new tab." })).toBeVisible();
+  await expect(viewerPage.getByRole("status").filter({ hasText: "Opening My Winnies in a new tab." })).toBeVisible();
   await expect(viewerPage).toHaveURL(new RegExp(`/shared/${winnie.shareSlug}$`));
 
   await expect(tab.getByRole("heading", { level: 1, name: "My rematch", exact: true })).toBeVisible();

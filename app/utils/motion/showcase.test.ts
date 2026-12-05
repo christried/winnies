@@ -244,3 +244,29 @@ describe("boop (S02)", () => {
     expect(h.layer.children).toHaveLength(0);
   });
 });
+
+describe("screenshotFade (#531)", () => {
+  it("fades the screenshot that comes next in over the one before, over --dur-land", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const picture = h.el();
+    h.m.screenshotFade(picture);
+    expect(h.log[0]).toMatchObject({
+      target: picture,
+      keyframes: [
+        { opacity: 0 },
+        { opacity: 1 },
+      ],
+      options: { duration: 600, easing: EASE["in-out"] },
+    });
+  });
+
+  it("is an Ambient moment: nothing under reduced motion or while the ambient motion is paused", () => {
+    const reduced = motionHarness({ tokens: SHOWCASE });
+    reduced.env.changeMedia(true);
+    expect(reduced.m.screenshotFade(reduced.el())).toBeNull();
+    const paused = motionHarness({
+      tokens: { ...SHOWCASE, "--ambient-motion": "paused" },
+    });
+    expect(paused.m.screenshotFade(paused.el())).toBeNull();
+  });
+});

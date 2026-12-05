@@ -13,7 +13,12 @@ export type TextTagsPage
     | { page: "shared"; winnie: TextTagsWinnie }
     | { page: "changelog" }
     | { page: "gone" }
-    | { page: "overlay" };
+    | { page: "overlay" }
+    | { page: "imprint" }
+    | { page: "privacy" };
+
+/** The Imprint's and the Privacy Policy's names (#534), in English as the footer gives them: their titles and tab titles. */
+export const LEGAL_PAGE_NAMES = { imprint: "Imprint", privacy: "Privacy Policy" } as const;
 
 /** A page's text tags (#189): what a link preview reads, and whether search engines are kept out. */
 export interface TextTags {
@@ -25,7 +30,8 @@ export interface TextTags {
 
 /**
  * Each page's text tags from #189's table. The app's typographic apostrophe stands where the table has a straight one
- * (#187 A8). The pages a Share Link opens (a Shared View, Gone, the Overlay) are kept out of search (spec #456).
+ * (#187 A8). The pages a Share Link opens (a Shared View, Gone, the Overlay) are kept out of search (spec #456), and so
+ * are the Imprint and the Privacy Policy (#534), whose titles are English as the footer names them.
  *
  * @param page the page, and for a Shared View the Winnie it shows
  * @returns the title and description for `og:title` and `og:description`, and whether the page is `noindex`
@@ -43,9 +49,12 @@ export function textTags(page: TextTagsPage): TextTags {
         noindex: true,
       };
     case "gone":
-      return { title: "This Winnie doesn’t exist.", description: "The link may have been deleted by its Owner.", noindex: true };
+      return { title: "This Winnie doesn’t exist (anymore).", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
       return { title: "Overlay · Winnies", noindex: true };
+    case "imprint":
+    case "privacy":
+      return { title: `${LEGAL_PAGE_NAMES[page.page]} · Winnies`, noindex: true };
   }
 }
 

@@ -50,7 +50,7 @@ test("a failed copy on the Shared View shows a sticky error toast that Dismiss r
 
   await page.getByRole("button", { name: "Copy link" }).click();
 
-  const toast = page.getByRole("alert").filter({ hasText: "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever." });
+  const toast = page.getByRole("alert").filter({ hasText: "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C." });
   await expect(toast).toBeVisible();
   await expectInCorner(toast);
 

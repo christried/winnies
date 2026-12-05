@@ -15,7 +15,7 @@ watch(() => route.fullPath, () => nav.value?.closePopovers());
   <header>
     <ChangelogNav
       ref="nav"
-      :signed-in="Boolean(user)"
+      :owner="Boolean(user)"
       :theme-preference="preference"
       :system-theme
       :reduce-motion

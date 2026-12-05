@@ -18,10 +18,26 @@ test("the Landing (signed out, /) serves Showcase", async ({ page }) => {
   expect(openingTag(html, "body")).toContain("data-dialect=\"showcase\"");
 });
 
+test("the Landing for a signed-in Owner (/home) serves Showcase", async ({ ownerPage }) => {
+  // Signed in: a visitor who opens /home is sent to /.
+  const response = await ownerPage.request.get("/home", { maxRedirects: 0 });
+
+  expect(response.status()).toBe(200);
+  expect(openingTag(await response.text(), "body")).toContain("data-dialect=\"showcase\"");
+});
+
 test("the Changelog serves Showcase", async ({ page }) => {
   const html = await (await page.request.get("/changelog")).text();
 
   expect(openingTag(html, "body")).toContain("data-dialect=\"showcase\"");
+});
+
+test("the Imprint and the Privacy Policy serve Showcase", async ({ page }) => {
+  for (const path of ["/imprint", "/privacy"]) {
+    const html = await (await page.request.get(path)).text();
+
+    expect(openingTag(html, "body")).toContain("data-dialect=\"showcase\"");
+  }
 });
 
 test("the Shared View serves Broadcast, live and gone", async ({ page, ownerPage }) => {

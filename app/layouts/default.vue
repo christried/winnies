@@ -21,7 +21,7 @@ if (user.value)
 const { now } = clock;
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
-// The selected Winnie as the tab shows it (#426): title and favicon, once per second off the clock, hidden or not.
+// The selected Winnie as the tab title shows it (#426): once per second off the clock, hidden or not.
 const tab = computed<TabTitleWinnie | null>(() => {
   const winnie = currentWinnie.value;
   if (!winnie)
@@ -36,12 +36,6 @@ const tab = computed<TabTitleWinnie | null>(() => {
 useHead({
   title: computed(() => tabTitle(tab.value, brand.name)),
 });
-
-const { motionReduced } = usePreference();
-useFavicon(() => ({
-  state: faviconState(tab.value?.state ?? null, motionReduced.value),
-  seconds: tab.value?.totalSeconds ?? null,
-}));
 </script>
 
 <template>

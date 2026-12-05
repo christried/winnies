@@ -3,15 +3,15 @@ import type { ComponentPublicInstance } from "vue";
 import type { ExampleRunState } from "~/utils/example-run";
 import { isWinnieComplete } from "#shared/utils/winnie-completion";
 import { exampleOverlayCard } from "~/utils/example-run";
-import { gameplay } from "~/utils/gameplay";
 import { compareSnapshots } from "~/utils/snapshot-comparison";
 
-// The example run's Overlay part (#462, frame 19a's `data-ovworld`): a 1920 × 1080 browser source with the handoff's
-// busy gameplay stand-in behind the Overlay's own corner card, its WON! stamp and its Complete banner, as
+// The example run's Overlay part (#462, frame 19a's `data-ovworld`): a 1920 × 1080 browser source with the Overlay's own
+// corner card, its WON! stamp and its Complete banner, as
 // `pages/shared/[slug]/overlay.vue` lays them out. That page gets its snapshots from the poll; this part gets the
 // example's state, and compares each new one with the one before exactly as the page does, so a Won gets its stamp and
 // the first Complete its entrance. It fills the box it is put in, a `<DialectPart>` of 1920 × 1080 that speaks Broadcast
-// in the light theme and is drawn scaled as one picture. It has no link field (#191).
+// in the light theme and is drawn scaled as one picture. It has no link field (#191). Its background is transparent, as
+// the Overlay's is: the screenshots of real games behind it are the example run's (#531).
 const props = defineProps<{
   /** The example's state */
   state: ExampleRunState;
@@ -35,12 +35,6 @@ const complete = computed(() => !stamp.value && isWinnieComplete(shown.value));
 const wonCount = computed(() => shown.value.filter(challenge => challenge.status === "won").length);
 const stampGame = computed(() => challenges.value.find(challenge => challenge.id === stamp.value?.id)?.game ?? "");
 
-/**
- * The handoff's busy gameplay stand-in, behind the card.
- * @returns its vnode, which fills the source's box
- */
-const Gameplay = () => gameplay("busy");
-
 const m = useWinniesMotion();
 const card = useTemplateRef<ComponentPublicInstance>("card");
 
@@ -53,7 +47,6 @@ defineExpose({
 </script>
 
 <template>
-  <Gameplay />
   <OverlayCard
     ref="card"
     :winnie="cardWinnie"

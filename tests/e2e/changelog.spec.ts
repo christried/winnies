@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
-// next? above them, and a header with Sign in with Discord or "Open Workspace". It reads the files this repository
+// next? above them, and a header with Sign in with Discord or "My Winnies". It reads the files this repository
 // ships: `content/releases/*.md` and `content/whats-next.md`.
 
 test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
@@ -39,14 +39,15 @@ test("shows 0.9.0 with its date as dd.mm.yy in a time element, no name and its n
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.1.3 \"Snappy\" as Latest above 1.1.2 \"Hold on\"", async ({ page }) => {
+test("shows 1.1.4 \"Front door\" as Latest above 1.1.3 \"Snappy\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 6)).toEqual([
+  expect(versions.slice(0, 7)).toEqual([
+    "1.1.4",
     "1.1.3",
     "1.1.2",
     "1.1.1",
@@ -55,9 +56,12 @@ test("shows 1.1.3 \"Snappy\" as Latest above 1.1.2 \"Hold on\"", async ({ page }
     "0.9.0",
   ]);
 
-  const release = main.getByRole("region", { name: "1.1.3", exact: true });
-  await expect(release.getByText("Snappy", { exact: true })).toBeVisible();
-  await expect(release.getByText("Latest", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.1.4", exact: true });
+  await expect(latest.getByText("Front door", { exact: true })).toBeVisible();
+  await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
+  const previous = main.getByRole("region", { name: "1.1.3", exact: true });
+  await expect(previous.getByText("Snappy", { exact: true })).toBeVisible();
+  await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
   await expect(main.getByRole("region", { name: "1.1.2", exact: true }).getByText("Hold on", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.2", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
 });
@@ -69,7 +73,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(4, 6)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(5, 7)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
@@ -84,7 +88,7 @@ test("What's next? is a card with its two items", async ({ page }) => {
   await visit(page, "/changelog");
 
   const card = page.getByRole("region", { name: "What’s next?" });
-  await expect(card.getByText("Two things are on the way.")).toBeVisible();
+  await expect(card.getByText("Two things are on the way, without dates.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
     /^Overlay settings\./,
     /^"Still running\?"/,
@@ -102,19 +106,19 @@ test("signed out, the header shows Sign in with Discord and the wordmark leads t
 
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
 });
 
-test("signed in, the header shows one Open Workspace to / and no account menu", async ({ ownerPage }) => {
+test("signed in, the header shows one My Winnies to / and no account menu", async ({ ownerPage }) => {
   await visit(ownerPage, "/changelog");
 
   const nav = ownerPage.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+  await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
   await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
 
-  await nav.getByRole("link", { name: "Open Workspace" }).click();
+  await nav.getByRole("link", { name: "My Winnies" }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
 });
 
@@ -223,7 +227,7 @@ test("a clipboard that refuses leaves the release's link selected, with the Shar
 
   await page.getByRole("button", { name: "Copy link to 0.9.0" }).click();
 
-  const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+  const message = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
   await expect(page.locator("[data-release-link]")).toHaveText(link);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);

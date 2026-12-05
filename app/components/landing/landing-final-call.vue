@@ -2,13 +2,18 @@
 import type { FaceMood } from "#shared/utils/mood";
 
 // The final call (frame 19a, the prototype's last section; spec #456, #461): the line of nine Faces from Ready to
-// Complete, the headline, a line, and Sign in with Discord with its redirecting state. It only draws and reports: the
+// Complete, the headline, a line in a sunken well (#528), and Sign in with Discord with its redirecting state. It only draws and reports: the
 // Landing's container starts the sign-in. Dropped from the prototype (#187, #189, spec #456): Sign in with Twitch "Soon"
 // and the "Free during beta. Up to 10 new Winnies a day…" line, which no copy of the Landing says any more.
-defineProps<{
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was.
+withDefaults(defineProps<{
   /** A sign-in is under way. */
   signingIn: boolean;
-}>();
+  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  owner?: boolean;
+}>(), {
+  owner: false,
+});
 
 defineEmits<{
   /** Sign in with Discord was pressed. */
@@ -33,8 +38,10 @@ const lineup = [
 
 <template>
   <section
+    id="get-started"
+    tabindex="-1"
     aria-labelledby="landing-final-heading"
-    class="px-6 pt-24 pb-10 max-sm:px-0 max-sm:pt-16"
+    class="scroll-mt-(--landing-nav-clearance) px-6 pt-24 pb-10 outline-none max-sm:px-0 max-sm:pt-16"
   >
     <div class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg max-sm:px-5 max-sm:pt-10 max-sm:pb-10">
       <div
@@ -59,12 +66,13 @@ const lineup = [
       >
         Your first Winnie is 30 seconds away
       </h2>
-      <p class="relative m-0 max-w-[640px] text-[21px]/[1.6] font-medium text-pretty text-text-muted max-sm:text-lg/[1.55]">
-        Sign in, name it, add a game, press start. Every face from Fired up to Fuming is included. The confetti comes
-        pre-installed.
+      <p class="relative m-0 max-w-[640px] rounded-[28px] bg-surface-sunken px-7 py-4 text-[21px]/[1.6] font-bold text-pretty text-text shadow-well max-sm:rounded-[24px] max-sm:px-5 max-sm:py-3.5 max-sm:text-lg/[1.55]">
+        Sign in, name it, add a game, press start.
       </p>
       <div class="relative mt-2 flex flex-wrap items-center justify-center gap-3.5">
+        <MyWinniesButton v-if="owner" size="lg" />
         <SignInButton
+          v-else
           size="lg"
           :busy="signingIn"
           @sign-in="$emit('signIn')"

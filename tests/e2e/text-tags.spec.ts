@@ -6,10 +6,11 @@ import { expect, test } from "./fixtures";
 import { servedHtml } from "./support/served-html";
 
 // Text tags (#469, #189, spec #456): what an unfurler reads in the served HTML of each page, before any script runs.
-// The pages a Share Link opens are kept out of search; the Landing and the Changelog are not. Each page is asked for
-// with a query string, which `og:url` leaves off. The Landing, the Changelog and Gone name the Landing's Preview Card
-// (#470, #189), a Shared View its own (#471); the Overlay names none. That an address answers with the picture is the
-// API test's (preview-card).
+// The pages a Share Link opens, the Imprint and the Privacy Policy (#534) are kept out of search; the Landing and the
+// Changelog are not. Each page is asked for with a query string, which `og:url` leaves off. The Landing, the Changelog
+// and Gone name the Landing's Preview Card (#470, #189), a Shared View its own (#471); the Overlay and the legal pages
+// name none. The Owner's Landing at `/home` (#533) carries no tags and no picture and is kept out of search: `/` stays
+// the indexed Landing. That an address answers with the picture is the API test's (preview-card).
 
 /**
  * The tags an unfurler reads.
@@ -138,7 +139,7 @@ test("a Gone link carries Gone's tags and the Landing's picture from the server,
   const tags = tagsOf(html);
 
   expect(tags).toEqual({
-    title: "This Winnie doesn’t exist.",
+    title: "This Winnie doesn’t exist (anymore).",
     description: "The link may have been deleted by its Owner.",
     siteName: "Winnies",
     url: new URL(`/shared/${slug}`, baseURL).href,
@@ -147,3 +148,37 @@ test("a Gone link carries Gone's tags and the Landing's picture from the server,
   });
   expect(pictureOf(html)).toEqual(CARD_PICTURE);
 });
+
+test("/home, the Owner's Landing, carries no tags and no picture, and noindex", async ({ ownerPage }) => {
+  const html = await servedHtml(ownerPage, "/home?from=chat");
+
+  expect(tagsOf(html)).toEqual({
+    title: undefined,
+    description: undefined,
+    siteName: undefined,
+    url: undefined,
+    robots: "noindex, nofollow",
+    image: undefined,
+  });
+  expect(servedMeta(html, "twitter:card")).toBeUndefined();
+  // It is the Landing all the same, under the app's name.
+  expect(html).toContain("Challenge runs, but make it a party.");
+});
+
+for (const legal of [
+  { path: "/imprint", title: "Imprint · Winnies" },
+  { path: "/privacy", title: "Privacy Policy · Winnies" },
+]) {
+  test(`${legal.path} carries its English title, no description, no picture and noindex`, async ({ page, baseURL }) => {
+    const tags = tagsOf(await servedHtml(page, `${legal.path}?from=chat`));
+
+    expect(tags).toEqual({
+      title: legal.title,
+      description: undefined,
+      siteName: "Winnies",
+      url: new URL(legal.path, baseURL).href,
+      robots: "noindex, nofollow",
+      image: undefined,
+    });
+  });
+}

@@ -46,7 +46,7 @@ describe("creating a Winnie", () => {
     });
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
 
     const listed = await (await api("/api/winnies", { as: owner })).json();
     expect(listed).toEqual([]);

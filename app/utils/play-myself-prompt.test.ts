@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { playMyselfPrompt } from "./play-myself-prompt";
+import { playMyselfPrompt, readyLine } from "./play-myself-prompt";
 
 // The Copy dialog's prompt (#489, #508) as its hold button asks it (#509): the name is checked before a hold may start,
 // and only the hold that confirms sends it. The request is the test's own.
@@ -60,5 +60,12 @@ describe("the Copy dialog's check before a hold", () => {
     expect(p.error.value).toBeUndefined();
     finish();
     await made;
+  });
+});
+
+describe("the Copy's ready line and its announcement (#527)", () => {
+  it("says where the Copy is, with its Challenges, and ends at the timers", () => {
+    expect(readyLine(8)).toBe("It’s in My Winnies with 8 Challenges in the same order. Every timer is at 0:00.");
+    expect(readyLine(1)).toBe("It’s in My Winnies with 1 Challenge in the same order. Every timer is at 0:00.");
   });
 });

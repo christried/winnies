@@ -30,25 +30,26 @@ test("signed out, / serves the Landing in the first HTML", async ({ page }) => {
   const html = await servedHtml(page, "/");
 
   expect(html).toContain(HEADLINE);
-  expect(html).toContain("aria-label=\"winnies home\"");
+  // Every wordmark is named "winnies, home" (#533); a visitor's leads to `/`.
+  expect(html).toContain("aria-label=\"winnies, home\"");
+  expect(html).toContain("Sign in with Discord");
   // The Workspace's nav is not in it.
-  expect(html).not.toContain("winnies, go to your Workspace");
+  expect(html).not.toContain("Account, ");
 });
 
 test("signed in, / serves the Workspace and not the Landing", async ({ ownerPage }) => {
   const html = await servedHtml(ownerPage, "/");
 
   expect(html).not.toContain(HEADLINE);
-  expect(html).toContain("winnies, go to your Workspace");
-  // The Workspace's Winniebert is no button (#468).
-  expect(html).not.toContain("Boop Winniebert");
+  expect(html).toContain("aria-label=\"winnies, home\"");
+  expect(html).toContain("Account, ");
 });
 
 test("the Landing shows its nav, its hero and its footer, and no Workspace controls", async ({ page }) => {
   await visit(page, "/");
 
   const banner = page.getByRole("banner");
-  await expect(banner.getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
+  await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
   await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
@@ -60,6 +61,7 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
 
   const footer = page.getByRole("contentinfo");
   for (const name of [
+    "Home",
     "Imprint",
     "Privacy Policy",
     "Changelog",
@@ -205,7 +207,14 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   }
 
   await tabThrough([
-    page.getByRole("banner").getByRole("link", { name: "winnies home" }),
+    page.getByRole("banner").getByRole("link", { name: "winnies, home" }),
+    // The nav's section links (#532).
+    ...[
+      "Home",
+      "How it works",
+      "Example run",
+      "Get started",
+    ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
@@ -246,9 +255,17 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   }
   expect(stops).toBeGreaterThan(10);
 
+  // The disclosure's two buttons under the card (#530): the box under them is closed, so nothing of it is a stop.
+  await expect(page.getByRole("main").getByRole("button", { name: "Stream Overlay", exact: true })).toBeFocused();
+  await tabThrough([
+    page.getByRole("main").getByRole("button", { name: "Shared View", exact: true }),
+  ]);
+
   // The final call's, and the footer's.
+  await page.keyboard.press("Tab");
   await expect(finalCall).toBeFocused();
   await tabThrough([
+    page.getByRole("contentinfo").getByRole("link", { name: "Home" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
   ]);
 });
@@ -276,25 +293,17 @@ test("the content sections show between the hero and the footer, in the frame's 
 
   const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
   expect(headings.map(heading => heading.trim())).toEqual([
-    "Two words. That’s the whole manual.",
-    "Kitty vs. the world, live-ish",
-    "Made for going live",
+    "How it works",
+    "Example run",
     "Your first Winnie is 30 seconds away",
   ]);
-  const going = page.getByRole("region", { name: "Made for going live" });
-  await expect(going.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
-  await expect(going.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();
-  await expect(going.getByRole("listitem").filter({ hasText: "Add a Browser Source" })).toBeVisible();
-});
-
-test("Made for going live has nothing to copy and nothing to press", async ({ page }) => {
-  await visit(page, "/");
-
-  const going = page.getByRole("region", { name: "Made for going live" });
-  await expect(going.getByRole("button")).toHaveCount(0);
-  await expect(going.getByRole("textbox")).toHaveCount(0);
-  await expect(going.getByRole("link")).toHaveCount(0);
-  expect(await going.textContent()).not.toMatch(/\bcopy\b(?! your Overlay link)|copied/i);
+  const lead = "A Winnie is the run. A Challenge is one game in it. Everything else is timers.";
+  await expect(page.getByRole("region", { name: "How it works" }).getByText(lead, { exact: true })).toBeVisible();
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+  await expect(finalCall.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
+  // Gone since #528: the section for streamers and the closing card under How it works.
+  await expect(page.getByText("Made for going live")).toHaveCount(0);
+  await expect(page.getByText("Challenges get Won", { exact: true })).toHaveCount(0);
 });
 
 test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {

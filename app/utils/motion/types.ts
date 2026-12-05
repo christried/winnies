@@ -290,6 +290,11 @@ export interface WinniesMotion {
   heroParallax: (el: MaybeEl, x: number, y: number, depth: number) => Animation | null;
   /** S05: the hero's Sign in wiggles once. When to call it (every 8 s, not hovered, focused or busy) is the caller's. */
   signInNudge: (el: MaybeEl) => Animation | null;
+  /**
+   * The Example run's screenshot that comes next fades in over the shown one (#531), an Ambient moment: nothing under
+   * reduced motion or while the ambient motion is paused, where the picture swaps.
+   */
+  screenshotFade: (el: MaybeEl) => Animation | null;
 
   /**
    * S02: Winniebert hops and confetti bursts from him, 18 pieces in the `large` form (the Landing's 320px Winniebert,
