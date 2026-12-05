@@ -1,7 +1,8 @@
 import type { FakeElement, MotionHarness } from "../../../tests/support/fake-motion";
 import type { Tier } from "./types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeRect, motionHarness, REDUCED, SHOWCASE, WORKSPACE } from "../../../tests/support/fake-motion";
+import { fakeEnv, fakeRect, fakeViewTransitions, motionHarness, REDUCED, SHOWCASE, WORKSPACE } from "../../../tests/support/fake-motion";
+import { createMotionEngine } from "./engine";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -284,9 +285,12 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.pop(e),
   ],
   [
-    "themeWipe",
+    "themeReveal",
     "resp",
-    (h, e) => h.m.themeWipe(e, 10, 10, "red", () => {}),
+    (h) => {
+      fakeViewTransitions(h.root.ownerDocument);
+      h.m.themeReveal(10, 10, () => {});
+    },
   ],
   [
     "highlight",
@@ -783,21 +787,28 @@ describe("what a gated recipe still does", () => {
     expect(el.style.zIndex).toBe("");
   });
 
-  it("themeWipe calls swap() at once and adds no node", () => {
+  it("themeReveal calls swap() at once, starts no View Transition and leaves <html> unmarked", () => {
     const h = motionHarness({
       cfg: { reduced: true },
     });
-    const layer = h.el();
+    const transitions = fakeViewTransitions(h.root.ownerDocument);
     const swap = vi.fn();
-    h.m.themeWipe(layer, 10, 10, "red", swap);
+    h.m.themeReveal(10, 10, swap);
     expect(swap).toHaveBeenCalledOnce();
-    expect(layer.children).toHaveLength(0);
+    expect(transitions).toHaveLength(0);
+    expect(h.root.ownerDocument.documentElement.dataset.themeReveal).toBeUndefined();
+    expect(h.log).toEqual([]);
   });
 
-  it("themeWipe calls swap() when there is no layer", () => {
-    const h = motionHarness();
+  it("themeReveal calls swap() at once when the surface has no root yet", () => {
+    const m = createMotionEngine({
+      root: () => null,
+      fx: () => null,
+      cfg: () => ({ reduced: false, dialect: null, interval: 1000 }),
+      env: fakeEnv(),
+    });
     const swap = vi.fn();
-    h.m.themeWipe(null, 10, 10, "red", swap);
+    m.themeReveal(10, 10, swap);
     expect(swap).toHaveBeenCalledOnce();
   });
 });

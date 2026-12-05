@@ -254,7 +254,12 @@ export interface WinniesMotion {
   /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
   holdEmpty: (el: MaybeEl, from: number) => Animation | null;
   pop: (el: MaybeEl, s?: number) => Animation | null;
-  themeWipe: (layer: MaybeEl, x: number, y: number, color: string, swap: () => void) => void;
+  /**
+   * The theme reveal (#506, in place of R28's wipe): the page swaps inside a View Transition, and the new picture
+   * spreads as a circle from (x, y) to the farthest corner. `swap` is called exactly once, also when the reveal is
+   * skipped or cancelled; a promise it returns is waited for, so the new picture is taken with the theme showing.
+   */
+  themeReveal: (x: number, y: number, swap: () => void | Promise<void>) => void;
 
   // broadcast
   highlight: (el: MaybeEl) => Animation | null;

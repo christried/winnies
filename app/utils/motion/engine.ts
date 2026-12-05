@@ -77,6 +77,8 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
   const m = {} as WinniesMotion;
   const loops = new Set<Animation>();
+  // The theme reveal that started last, while it runs.
+  let latestReveal: object | null = null;
   const subscribers = new Set<(s: MotionState) => void>();
 
   // Reduced motion is read live on every call: the config, the media query and <html data-motion>. So gating holds
@@ -206,7 +208,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     const er = el.getBoundingClientRect();
     return { L, x: (er.left + er.width * ox - lr.left) / sc, y: (er.top + er.height * oy - lr.top) / sc };
   }
-  // A one-shot that leaves something behind (a particle, the wipe's disc, a half-swapped theme) settles whether it
+  // A one-shot that leaves something behind (a particle) settles whether it
   // finishes or is cancelled (review of R1): the engine's own `quiet` and a caller's `getAnimations().cancel()` cancel it,
   // and a cancelled animation never fires `onfinish`.
   /**
@@ -890,55 +892,66 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: `scale(${1 + (s - 1) * g()})` },
     { transform: "none" },
   ], { duration: tk().D.flick, easing: tk().E.spring });
-  // theme wipe: circle in the next page colour grows from (x,y), swap at the end, fade out
-  m.themeWipe = (layer, x, y, color, swap) => {
-    const view = layer?.ownerDocument.defaultView;
-    if (!m.on("resp") || !layer || !view) {
-      swap();
+  // The theme reveal (#506, in place of R28's wipe; docs/design-deviations.md). The browser takes a picture of the page,
+  // `swap` changes the theme, and the new picture is laid over the old one, clipped by a circle that grows from (x, y)
+  // to the farthest corner: inside it the page is already the new theme, outside still the old. The stylesheet
+  // (`main.css`, `html[data-theme-reveal]`) switches the two pictures' own cross-fade off for it. The one recipe that
+  // animates `clip-path`, and on a pseudo-element: a picture of the page is all there is to clip.
+  // The View Transition owns the swap, not the circle: it calls `swap` also when it is skipped (a newer reveal, a
+  // hidden tab), and a cancelled circle (`quiet`) leaves the new picture whole. So the page always takes the chosen
+  // theme, once per choice, and of two reveals the later one's swap runs last.
+  m.themeReveal = (x, y, swap) => {
+    const doc = o.root()?.ownerDocument;
+    const html = doc?.documentElement;
+    const view = doc?.defaultView;
+    if (!m.on("resp") || !doc || !html || !view) {
+      void swap();
       return;
     }
-    const W = view.innerWidth;
-    const H = view.innerHeight;
-    const r = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
-    const c = layer.ownerDocument.createElement("div");
-    // 90 sits above the particle layer (--z-confetti: 80).
-    Object.assign(c.style, {
-      position: "fixed",
-      left: `${x - r}px`,
-      top: `${y - r}px`,
-      width: `${2 * r}px`,
-      height: `${2 * r}px`,
-      borderRadius: "50%",
-      background: color,
-      pointerEvents: "none",
-      zIndex: 90,
-      transform: "scale(0)",
-    });
-    layer.appendChild(c);
-    const grow = c.animate([
-      { transform: "scale(0)" },
-      { transform: "scale(1)" },
-    ], { duration: tk().D.theme, easing: tk().E["in-out"], fill: "forwards" });
-    // Finished, the disc covers the page: swap, then fade it out. Cancelled (reduce, another wipe's `quiet`), the page
-    // still takes the chosen theme and the disc goes at once, so no half-applied theme is left.
     let swapped = false;
-    grow.onfinish = () => {
+    const once = async () => {
+      if (swapped)
+        return;
       swapped = true;
-      swap();
-      view.requestAnimationFrame(() => {
-        settle(c.animate([
-          { opacity: 1 },
-          { opacity: 0 },
-        ], { duration: tk().D.base, easing: tk().E.out, fill: "forwards" }), () => c.remove());
-      });
+      await swap();
     };
-    // A grow cancelled after it finished (it holds its end with `fill: forwards`) has swapped already.
-    grow.oncancel = () => {
-      if (!swapped)
-        swap();
-      swapped = true;
-      c.remove();
+    // Only the latest reveal takes the mark off <html>: an older one ending must not end a newer one's.
+    const reveal = {};
+    latestReveal = reveal;
+    const end = () => {
+      if (latestReveal !== reveal)
+        return;
+      latestReveal = null;
+      delete html.dataset.themeReveal;
     };
+    // No View Transitions: the colours cross-fade for --dur-fast, a stylesheet transition that holds while the mark
+    // is there (CODING_STANDARDS.md § Motion). The style is read once so the transition is in place before the swap.
+    if (typeof doc.startViewTransition !== "function") {
+      html.dataset.themeReveal = "fade";
+      void env.computedStyle(html).getPropertyValue("background-color");
+      void once().catch(() => {}).then(() => m.wait(tk().D.fast)).then(end);
+      return;
+    }
+    const r = Math.hypot(Math.max(x, view.innerWidth - x), Math.max(y, view.innerHeight - y));
+    html.dataset.themeReveal = "spread";
+    let transition: ViewTransition;
+    try {
+      transition = doc.startViewTransition(once);
+    }
+    catch {
+      void once().catch(() => {}).then(end);
+      return;
+    }
+    // `ready` rejects for a skipped transition: there is no new picture to clip then.
+    transition.ready.then(() => {
+      html.animate({
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${r}px at ${x}px ${y}px)`,
+        ],
+      }, { duration: tk().D.theme, easing: tk().E["in-out"], pseudoElement: "::view-transition-new(root)" });
+    }, () => {});
+    transition.finished.then(end, end);
   };
 
   // ---------- broadcast ----------

@@ -1,0 +1,194 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { MadeCopy } from "../../app/utils/play-myself-prompt";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { defineComponent, h, ref } from "vue";
+import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
+import UiButton from "../../app/components/ui/button.vue";
+import { duplicateDialog } from "../../app/utils/duplicate-winnie";
+import { finish, parkPointer } from "../support/component-checks";
+import { headingCss } from "../support/html";
+import { withMotionSurface } from "../support/motion-surface";
+import { CURRENT_WINNIE } from "../support/shell-fixtures";
+
+// The Duplicate dialog (#508): Play this myself!'s Copy dialog in its Workspace form, opened as the Winnie's menu and
+// "Run it again" open it. The dialog is the product's (`duplicateDialog`); its request is a fixture. A small harness plays
+// the container `WorkspaceDuplicateModal`: the trigger opens it, a made Copy closes it.
+
+const NAME = CURRENT_WINNIE.name;
+const TRIGGER = "Duplicate Winnie";
+const TITLE = "Duplicate Winnie";
+
+/** The Winnie's Challenges as the dialog reads them: eight, one Pinned, two with a Counter. */
+const SOURCE = {
+  challenges: [
+    { pinned: true, target: 0 },
+    { pinned: false, target: 120 },
+    { pinned: false, target: 0 },
+    { pinned: false, target: 0 },
+    { pinned: false, target: 0 },
+    { pinned: false, target: 0 },
+    { pinned: false, target: 0 },
+    { pinned: false, target: 19 },
+  ],
+};
+
+/** The stories' clock: the Winnie Quota's wait is worded against it. */
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+
+/** What `$fetch` throws for the Winnie Quota's refusal: the oldest of today's ten turns 24 hours old in 3 h 12 min. */
+const WINNIE_QUOTA = Object.assign(new Error("429"), {
+  name: "FetchError",
+  statusCode: 429,
+  data: {
+    statusCode: 429,
+    data: {
+      message: "You can create 10 Winnies per day.",
+      reason: "winnie-quota",
+      limit: 10,
+      left: 0,
+      retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
+    },
+  },
+});
+
+/** What the harness hands out: the dialog's `open`, and the Copies it made. */
+interface HarnessApi { open: () => void; made: () => string[] }
+
+let current: HarnessApi | null = null;
+
+const Harness = defineComponent({
+  name: "DuplicateWinnieHarness",
+  props: {
+    copy: { type: Function as unknown as () => (name: string) => Promise<MadeCopy>, required: true },
+  },
+  setup(props, { expose }) {
+    const modal = ref<{ open: () => void; close: () => void } | null>(null);
+    const made = ref<string[]>([]);
+    const dialog = duplicateDialog({
+      copy: name => props.copy(name),
+      now: () => NOW,
+      made: (copy) => {
+        made.value.push(copy.name);
+        modal.value?.close();
+      },
+      failureMessage: () => "Something went wrong. Please try again.",
+    });
+    expose({
+      open: () => {
+        dialog.start({ name: NAME, challengeCount: SOURCE.challenges.length });
+        modal.value?.open();
+      },
+      made: () => made.value,
+    });
+    return () => h(SharedPlayMyselfPrompt, {
+      ref: modal,
+      kind: "duplicate",
+      prompt: dialog,
+      winnieName: NAME,
+      source: SOURCE,
+    });
+  },
+});
+
+/**
+ * The frame: the Workspace's place for the Winnie (its name on a panel, and the button that opens the dialog) behind the
+ * dialog's scrim.
+ * @param copy the server's answer
+ * @returns the page
+ */
+function frame(copy: (name: string) => Promise<MadeCopy>) {
+  return h("main", {
+    style: "min-height:100vh;display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:24px",
+  }, [
+    h("div", {
+      style: "display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 28px;"
+        + "background:var(--color-surface);border-radius:var(--radius-xl)",
+    }, [
+      h("h1", { style: `${headingCss};font-size:var(--text-4xl);padding:0` }, NAME),
+      h(UiButton, {
+        onClick: () => current?.open(),
+      }, () => TRIGGER),
+    ]),
+    h(Harness, {
+      ref: (instance: unknown) => {
+        current = instance as HarnessApi | null;
+      },
+      copy,
+    }),
+  ]);
+}
+
+const meta = {
+  title: "Shell/Duplicate Winnie",
+  decorators: [withMotionSurface],
+  parameters: { layout: "fullscreen" },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
+const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { name: "Name your copy" });
+
+/**
+ * Opens the dialog with the trigger and waits for the focus in the field.
+ * @param canvasElement the story's canvas
+ * @returns the dialog
+ */
+async function open(canvasElement: HTMLElement) {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
+  const dialog = await within(canvasElement).findByRole("dialog", { name: TITLE });
+  await waitFor(() => expect(fieldOf(dialog)).toHaveFocus());
+  return dialog;
+}
+
+export const Dialog: Story = {
+  name: "Duplicate dialog",
+  render: () => () => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })),
+  async play({ canvasElement }) {
+    let dialog = await open(canvasElement);
+    expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
+    expect(fieldOf(dialog)).toHaveValue(`${NAME} (copy)`);
+    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*2 counter targets/);
+    expect(within(dialog).queryByText("The original never changes.")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Duplicate" })).toBeEnabled();
+
+    // Esc closes it with nothing made, and the focus is back on what opened it.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
+    expect(within(canvasElement).getByRole("button", { name: TRIGGER })).toHaveFocus();
+    expect(current?.made()).toEqual([]);
+
+    // A typed name makes the Copy, and the dialog closes.
+    dialog = await open(canvasElement);
+    await userEvent.clear(fieldOf(dialog));
+    await userEvent.type(fieldOf(dialog), "Rematch");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+    await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
+    expect(current?.made()).toEqual(["Rematch"]);
+
+    // The picture is of the open dialog.
+    await open(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const WinnieQuota: Story = {
+  name: "Duplicate dialog, the Winnie Quota refuses",
+  render: () => () => frame(async () => {
+    throw WINNIE_QUOTA;
+  }),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
+      `That’s 10 for today. Couldn’t duplicate ${NAME}. You can create 10 Winnies per day. Try again in 3 h 12 min.`,
+    ));
+    expect(within(dialog).queryByRole("link", { name: "Go to my Workspace" })).toBeNull();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Got it" })).toHaveFocus());
+    expect(current?.made()).toEqual([]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

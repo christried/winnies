@@ -193,7 +193,7 @@ export const Prompt: Story = {
     expect(fieldOf(dialog)).toHaveValue(NAME);
     expect(within(dialog).getByText(`${NAME.length} / 30`)).toBeVisible();
     expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets/);
-    expect(within(dialog).getByText("The original never changes.")).toBeVisible();
+    expect(within(dialog).queryByText("The original never changes.")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
   },
