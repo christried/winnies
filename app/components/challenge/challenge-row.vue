@@ -191,7 +191,7 @@ defineExpose({
         <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
           v-else
-          :label="controlName(t('workspace.row.drag'), game)"
+          :label="controlName(t, t('workspace.row.drag'), game)"
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
           :describedby="gripDescription"
@@ -235,7 +235,7 @@ defineExpose({
             variant="row"
             :timer="challenge"
             :state="look.timer"
-            :label="controlName(t('ui.timer.challenge'), game)"
+            :label="controlName(t, t('ui.timer.challenge'), game)"
           />
         </div>
 

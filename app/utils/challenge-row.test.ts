@@ -1,5 +1,6 @@
 import type { RowChallenge } from "./challenge-row";
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { challengeRowLook, controlName } from "./challenge-row";
 
 const RUNNING_SINCE = "2026-12-02T09:00:00.000Z";
@@ -83,12 +84,16 @@ describe("challengeRowLook", () => {
 // The maintainer's wording (#416): the control's own label, then the game.
 describe("controlName", () => {
   it("puts the game after the label", () => {
-    expect(controlName("Start", "Elden Ring")).toBe("Start, Elden Ring");
-    expect(controlName("Won · undo", "Hades")).toBe("Won · undo, Hades");
+    expect(controlName(translatorFor("en"), "Start", "Elden Ring")).toBe("Start, Elden Ring");
+    expect(controlName(translatorFor("en"), "Won · undo", "Hades")).toBe("Won · undo, Hades");
+  });
+
+  it("puts the game after the label in German", () => {
+    expect(controlName(translatorFor("de"), "Starten", "Elden Ring")).toBe("Starten, Elden Ring");
   });
 
   it("leaves the label alone without a game", () => {
-    expect(controlName("Mark Won", undefined)).toBe("Mark Won");
-    expect(controlName("Mark Won", "")).toBe("Mark Won");
+    expect(controlName(translatorFor("en"), "Mark Won", undefined)).toBe("Mark Won");
+    expect(controlName(translatorFor("en"), "Mark Won", "")).toBe("Mark Won");
   });
 });

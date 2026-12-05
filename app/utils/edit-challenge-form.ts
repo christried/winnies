@@ -1,6 +1,6 @@
 import type { Ref } from "vue";
 import type { ChallengeField, ChallengeFieldErrors, ChallengeRefusal } from "./challenge-fields";
-import type { Translate } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { challengeFields } from "./challenge-fields";
 
 /** The field of the edit card that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
@@ -51,7 +51,7 @@ export interface EditChallengeForm {
 }
 
 /** The edit card's empty-game refusal (06-copy `edit.errors`). */
-export const EMPTY_EDIT_GAME_MESSAGE = "Add a game name to save this Challenge.";
+export const EMPTY_EDIT_GAME_MESSAGE: MessageKey = "workspace.edit.emptyGame";
 
 /**
  * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the Target

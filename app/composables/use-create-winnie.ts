@@ -24,7 +24,7 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
     },
     onCreated: (created) => {
       winnieStore.addWinnie(created);
-      useToast().success(`${created.name} is ready. Add your first Challenge.`);
+      useToast().success(t("workspace.createModal.created", { name: created.name }));
       onCreated(created);
     },
     now: () => clock.now.value,

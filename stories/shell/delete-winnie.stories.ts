@@ -208,3 +208,57 @@ export const Frame14cError: Story = {
     await finish(canvasElement);
   },
 };
+
+// Delete Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch, the count in number and case. The
+// trigger is the story's own fixture.
+const DE_TITLE = `${SEVERAL_CHALLENGES.name} löschen?`;
+const DE_BODY = "Damit werden auch seine 8 Challenges gelöscht. Das lässt sich nicht rückgängig machen.";
+
+export const Frame14aConfirmGerman: Story = {
+  name: "14a confirm, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
+    const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
+    expect(dialog).toHaveTextContent(DE_BODY);
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeVisible());
+    const confirm = within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" });
+    await userEvent.click(confirm);
+    expect(await within(canvasElement).findByText("Zum Bestätigen halten")).toBeInTheDocument();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Frame14bBusyGerman: Story = {
+  name: "14b busy, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
+    const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
+    await holdButton(within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" }));
+    expect(await within(dialog).findByRole("button", { name: "Wird gelöscht…" })).toHaveAttribute("aria-busy", "true");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const Frame14cErrorGerman: Story = {
+  name: "14c error, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
+    const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
+    await holdButton(within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Der Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+    );
+    expect(within(dialog).getByRole("button", { name: "Nochmal versuchen, zum Bestätigen halten" })).toHaveFocus();
+    expect(dialog).toHaveTextContent(DE_BODY);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

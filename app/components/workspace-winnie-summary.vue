@@ -12,6 +12,7 @@ const winnieStore = useWinnieStore();
 const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
+const { t } = useI18n();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
 
 const state = computed(() => currentWinnie.value
@@ -37,7 +38,7 @@ watch(() => [currentWinnie.value?.id, wonCount.value, takenBack.value] as const,
 watch(() => [currentWinnie.value?.id, state.value, takenBack.value] as const, ([id, next, back], [prevId, prev, prevBack]) => {
   if (id !== prevId || back !== prevBack)
     return;
-  const sentence = winnieStateSentence(prev, next);
+  const sentence = winnieStateSentence(t, prev, next);
   if (sentence)
     announce(sentence);
 });

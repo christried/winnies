@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
+import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // The Workspace in German (#542, spec #483): the Winnie card, the list and the rows read German for an Owner who chose
-// Deutsch. What the Owner typed stays as typed. The dialogs, toasts and announcements are #543's and the refusals #541's,
-// so this reads only the card, the list, the rows and the menus.
+// Deutsch. What the Owner typed stays as typed. The dialogs, toasts and announcements (#543) read German too: a Won's
+// announcement and a Quota refusal stand for them here; the rest is pinned in the unit tests and the stories.
 
 const NAME = "Kitty vs. the world";
 
@@ -89,4 +90,38 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await expect(ownerPage.getByRole("heading", { name: "Diesen Winnie teilen" })).toBeVisible();
   await expect(ownerPage.getByRole("heading", { name: "Zuschauer-Ansicht" })).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Kopieren" })).toHaveCount(2);
+});
+
+test("in German, a Won is announced in German", async ({ ownerPage }) => {
+  await chooseGerman(ownerPage);
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+      { game: "Hades" },
+      { game: "Tetris" },
+    ],
+  });
+  await visit(ownerPage, "/");
+
+  await ownerPage.getByRole("switch", { name: "Als gewonnen markieren, Celeste" }).click();
+  await expect(ownerPage.locator("[data-live-region]")).toHaveText("Celeste gewonnen. 1 / 3 gewonnen.");
+});
+
+test("in German, the Winnie Quota refuses in German", async ({ ownerPage }) => {
+  await chooseGerman(ownerPage);
+  // Ten Winnies are the day's Winnie Quota.
+  for (let i = 1; i <= 10; i++)
+    await seedWinnie(ownerPage.request, { name: `Older ${i}` });
+  await visit(ownerPage, "/");
+
+  await ownerPage.getByRole("button", { name: "Winnie erstellen" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Winnie erstellen" });
+  await dialog.getByRole("textbox", { name: "Name des Winnies" }).fill(NAME);
+  await dialog.getByRole("button", { name: "Winnie erstellen" }).click();
+
+  await expect(dialog.getByRole("status"))
+    .toHaveText(/^Du kannst 10 Winnies pro Tag erstellen\.\s*Versuch es in (24 Std\.|23 Std\. \d+ Min\.) nochmal\.$/);
+  await dialog.getByRole("button", { name: "Alles klar" }).click();
+  await expect(dialog).toHaveCount(0);
 });

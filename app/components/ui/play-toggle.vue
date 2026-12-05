@@ -35,7 +35,7 @@ const emit = defineEmits<{
 // are the component's own copy (`row.labels` in 06-copy.md), never a prop.
 const { t } = useI18n();
 const view = computed(() => playToggleView(t, props.running, props.won));
-const label = computed(() => controlName(view.value.label, props.subject));
+const label = computed(() => controlName(t, view.value.label, props.subject));
 
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();

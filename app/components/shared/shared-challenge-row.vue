@@ -154,7 +154,7 @@ defineExpose({
             variant="row"
             :timer="challenge"
             :state="look.timer"
-            :label="controlName(t('shared.list.challengeTimer'), challenge.game)"
+            :label="controlName(t, t('shared.list.challengeTimer'), challenge.game)"
           />
         </div>
 

@@ -291,7 +291,7 @@ defineExpose({ open, close, focusAction });
                 :disabled="pending"
                 @click="requestClose"
               >
-                Cancel
+                {{ $t("ui.modal.cancel") }}
               </UiButton>
               <UiHoldButton
                 v-if="hold"

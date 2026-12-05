@@ -3,6 +3,7 @@ import { translatorFor } from "../../tests/support/translator";
 import { duplicateDialog, duplicateRefusal } from "./duplicate-winnie";
 
 const en = translatorFor("en");
+const de = translatorFor("de");
 
 // A Duplicate Winnie a Quota refused (#413, #187): the Duplicate dialog (#508) names the Winnie and the Quota. What `$fetch`
 // throws on a 429 carries the server's `QuotaRefusal` in `data.data`.
@@ -69,6 +70,31 @@ describe("duplicateRefusal", () => {
     });
     expect(duplicateRefusal(thrown, { name: "Solo", challengeCount: 1 }, NOW, en)?.detail)
       .toBe("It has 1 Challenge, and you have 0 of today’s 200 left.");
+  });
+
+  it("words both Quotas in German", () => {
+    const winnieQuota = refused({
+      code: "winnie-quota",
+      limit: 10,
+      left: 0,
+      retryAt: new Date(NOW + (3 * 60 + 12) * MINUTE).toISOString(),
+    });
+    expect(duplicateRefusal(winnieQuota, ORIGINAL, NOW, de)).toEqual({
+      title: "Das sind 10 für heute",
+      message: "Kitty vs. the world ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst 10 Winnies pro Tag erstellen.",
+      detail: "Versuch es in 3 Std. 12 Min. nochmal.",
+    });
+    const challengeQuota = refused({
+      code: "challenge-quota",
+      limit: 200,
+      left: 5,
+      retryAt: null,
+    });
+    expect(duplicateRefusal(challengeQuota, ORIGINAL, NOW, de)).toEqual({
+      title: "Heute nicht mehr genug Challenges übrig",
+      message: "Kitty vs. the world ließ sich nicht duplizieren, also wurde nichts kopiert.",
+      detail: "Er hat 8 Challenges, und du hast heute noch 5 von 200 übrig.",
+    });
   });
 
   it("leaves any other failure to the dialog's failure", () => {

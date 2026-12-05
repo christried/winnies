@@ -73,6 +73,18 @@ describe("editChallengeForm", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("asks for a game in German", async () => {
+    const f = editChallengeForm<Row>(CUPHEAD, {
+      save: vi.fn(),
+      onSaved: vi.fn(),
+      failed: vi.fn(),
+      t: translatorFor("de"),
+    });
+    f.input("game", " ");
+    await f.submit();
+    expect(f.errors.value.game).toBe("Gib ein Spiel ein, um die Challenge zu speichern.");
+  });
+
   it("refuses an empty game without a request, and counts each refusal so Game shakes every time", async () => {
     const { f, save } = form(CUPHEAD, vi.fn());
 

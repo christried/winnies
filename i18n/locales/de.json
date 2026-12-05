@@ -4,7 +4,9 @@
     "dismiss": "Ausblenden",
     "notifications": "Benachrichtigungen",
     "boopWinniebert": "Winniebert anstupsen",
-    "myWinnies": "Meine Winnies"
+    "myWinnies": "Meine Winnies",
+    "tryAgain": "Nochmal versuchen",
+    "tabTitleComplete": "✿ Komplett · {name}"
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -160,7 +162,11 @@
       "label": "Winnie komplett",
       "title": "Jede Challenge gewonnen!",
       "share": "Sieg teilen",
-      "runAgain": "Nochmal spielen"
+      "runAgain": "Nochmal spielen",
+      "shareCopied": "Link zur Zuschauer-Ansicht kopiert.",
+      "runAgainToast": "Frische Timer, gleiche Challenges. OBS zeigt noch den kompletten Winnie, also kopier den neuen Overlay-Link hinein.",
+      "copyOverlay": "Overlay-Link kopieren",
+      "overlayCopied": "Kopiert. Füg ihn in deine OBS-Browserquelle ein."
     },
     "picker": {
       "created": "erstellt {date}",
@@ -194,12 +200,15 @@
       "target": "Ziel",
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
-      "counterLike": "Zeigt einen Zähler wie 0 / {target}"
+      "counterLike": "Zeigt einen Zähler wie 0 / {target}",
+      "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
     },
     "add": {
       "label": "Challenge hinzufügen",
       "full": "Dieser Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
-      "fullLink": "starte einen neuen Winnie"
+      "fullLink": "starte einen neuen Winnie",
+      "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
+      "quota": "Du kannst {limit} Challenges pro Tag erstellen."
     },
     "heading": "Challenges",
     "empty": {
@@ -224,16 +233,21 @@
       "unpin": "Lösen",
       "resetTimer": "Timer zurücksetzen",
       "duplicate": "Duplizieren",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "timerReset": "Timer zurückgesetzt"
     },
     "edit": {
       "label": "Challenge bearbeiten",
       "cancel": "Abbrechen",
-      "save": "Speichern"
+      "save": "Speichern",
+      "emptyGame": "Gib ein Spiel ein, um die Challenge zu speichern."
     },
     "winnieName": {
       "label": "Name des Winnies",
-      "placeholder": "z. B. Kitty vs. the world"
+      "placeholder": "z. B. Kitty vs. the world",
+      "empty": "Gib deinem Winnie einen Namen.",
+      "emptyCopy": "Gib deiner Kopie einen Namen.",
+      "tooLong": "Maximal {max} Zeichen. Dieser hat {count}."
     },
     "welcome": {
       "title": "Willkommen, {name}!",
@@ -249,6 +263,60 @@
     "skeleton": {
       "label": "Dein Winnie lädt",
       "loading": "Lädt…"
+    },
+    "createModal": {
+      "title": "Winnie erstellen",
+      "lead": "Benenn ihn nach der Challenge, die du angehst. Du kannst ihn jederzeit umbenennen.",
+      "busy": "Wird erstellt…",
+      "gotIt": "Alles klar",
+      "created": "{name} ist bereit. Füg deine erste Challenge hinzu."
+    },
+    "deleteWinnie": {
+      "title": "{name} löschen?",
+      "action": "Winnie löschen",
+      "busy": "Wird gelöscht…",
+      "body": "Das lässt sich nicht rückgängig machen. | Damit wird auch seine {count} Challenge gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch seine {count} Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
+      "error": "Der Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "deleted": "{name} gelöscht."
+    },
+    "deleteChallenge": {
+      "title": "{game} löschen?",
+      "action": "Challenge löschen",
+      "actionCompletes": "Löschen und abschließen",
+      "busy": "Wird gelöscht…",
+      "body": "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+      "bodyCounter": "Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.",
+      "completes": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+      "completesCounter": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen."
+    },
+    "duplicate": {
+      "done": "Dupliziert. Frische Timer, gleiche Challenges.",
+      "notCopied": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert.",
+      "winnieQuota": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst {limit} Winnies pro Tag erstellen."
+    },
+    "reorder": {
+      "failed": "Die neue Reihenfolge ließ sich nicht speichern. Alles steht wieder, wo es war.",
+      "groups": {
+        "pinned": "Angepinnt",
+        "open": "Offen",
+        "won": "Gewonnen"
+      },
+      "picked": "{game} aufgehoben. Position {position} von {count} in der Gruppe {group}. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+      "moved": "{game}, Position {position} von {count}.",
+      "dropped": "{game} abgelegt auf Position {position} von {count}.",
+      "cancelled": "Sortieren abgebrochen. {game} ist wieder auf Position {position}.",
+      "top": "Ganz oben in der Gruppe {group}. Höher geht’s nicht.",
+      "bottom": "Ganz unten in der Gruppe {group}. Tiefer geht’s nicht."
+    },
+    "live": {
+      "started": "Winnie gestartet.",
+      "paused": "Winnie pausiert.",
+      "complete": "Komplett. Jede Challenge gewonnen!",
+      "won": "{game} gewonnen. {won} / {total} gewonnen."
+    },
+    "offline": {
+      "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
+      "lastSaved": "Zuletzt gespeichert vor {time}"
     }
   },
   "ui": {
@@ -274,7 +342,19 @@
     },
     "timer": {
       "total": "Gesamt-Timer",
-      "challenge": "Challenge-Timer"
+      "challenge": "Challenge-Timer",
+      "spoken": {
+        "minutes": "{minutes} Minute, {state} | {minutes} Minuten, {state}",
+        "hourMinutes": "{hours} Stunde {minutes} Minute, {state} | {hours} Stunde {minutes} Minuten, {state}",
+        "hoursMinutes": "{hours} Stunden {minutes} Minute, {state} | {hours} Stunden {minutes} Minuten, {state}"
+      },
+      "state": {
+        "notStarted": "nicht gestartet",
+        "paused": "pausiert",
+        "running": "läuft",
+        "complete": "komplett",
+        "won": "gewonnen"
+      }
     },
     "counter": {
       "decrease": "Weniger",
@@ -285,7 +365,15 @@
       "addOne": "Eins mehr",
       "count": "Zähler",
       "countFor": "Zählerstand für {subject}"
-    }
+    },
+    "modal": {
+      "cancel": "Abbrechen"
+    },
+    "hold": {
+      "hint": "Zum Bestätigen halten",
+      "label": "{label}, zum Bestätigen halten"
+    },
+    "controlName": "{label}, {game}"
   },
   "overlay": {
     "loading": "Lädt…",

@@ -3,6 +3,7 @@
 // these calls and draws what the events say. Explicit imports only, so a node test runs it.
 import type { InjectionKey } from "vue";
 import type { TimerClock } from "./timer-clock";
+import type { MessageKey } from "./translate";
 import { realTimerClock } from "./timer-clock";
 
 /** How long the button is held before it confirms. */
@@ -10,7 +11,7 @@ export const HOLD_MS = 1000;
 /** How long "Hold to confirm" stays at the button after a press that was too short. */
 export const HOLD_HINT_MS = 1600;
 /** The hint's words, in the button's tooltip bubble. */
-export const HOLD_HINT = "Hold to confirm";
+export const HOLD_HINT: MessageKey = "ui.hold.hint";
 
 /** What holds the button: a pointer (mouse, pen, finger) or Space or Enter. */
 export type HoldSource = "pointer" | "key";

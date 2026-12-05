@@ -4,7 +4,9 @@
     "dismiss": "Dismiss",
     "notifications": "Notifications",
     "boopWinniebert": "Boop Winniebert",
-    "myWinnies": "My Winnies"
+    "myWinnies": "My Winnies",
+    "tryAgain": "Try again",
+    "tabTitleComplete": "✿ Complete · {name}"
   },
   "clipboard": {
     "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
@@ -160,7 +162,11 @@
       "label": "Winnie Complete",
       "title": "Every Challenge Won!",
       "share": "Share the win",
-      "runAgain": "Run it again"
+      "runAgain": "Run it again",
+      "shareCopied": "Shared View link copied.",
+      "runAgainToast": "Fresh timers, same Challenges. OBS still shows the Complete Winnie, so copy the new Overlay link into it.",
+      "copyOverlay": "Copy Overlay link",
+      "overlayCopied": "Copied. Paste it into your OBS Browser Source."
     },
     "picker": {
       "created": "created {date}",
@@ -194,12 +200,15 @@
       "target": "Target",
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
-      "counterLike": "Shows a counter like 0 / {target}"
+      "counterLike": "Shows a counter like 0 / {target}",
+      "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
       "label": "Add Challenge",
       "full": "This Winnie is full: {limit} / {limit} Challenges. Delete one to add another, or {link}.",
-      "fullLink": "start a new Winnie"
+      "fullLink": "start a new Winnie",
+      "emptyGame": "Type a game first, then add it.",
+      "quota": "You can create {limit} Challenges per day."
     },
     "heading": "Challenges",
     "empty": {
@@ -224,16 +233,21 @@
       "unpin": "Unpin",
       "resetTimer": "Reset timer",
       "duplicate": "Duplicate",
-      "delete": "Delete"
+      "delete": "Delete",
+      "timerReset": "Timer reset"
     },
     "edit": {
       "label": "Edit Challenge",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "emptyGame": "Add a game name to save this Challenge."
     },
     "winnieName": {
       "label": "Winnie name",
-      "placeholder": "e.g. Kitty vs. the world"
+      "placeholder": "e.g. Kitty vs. the world",
+      "empty": "Give your Winnie a name.",
+      "emptyCopy": "Give your copy a name.",
+      "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "welcome": {
       "title": "Welcome, {name}!",
@@ -249,6 +263,60 @@
     "skeleton": {
       "label": "Loading your Winnie",
       "loading": "Loading…"
+    },
+    "createModal": {
+      "title": "Create Winnie",
+      "lead": "Name it after the challenge you’re taking on. You can rename it any time.",
+      "busy": "Creating…",
+      "gotIt": "Got it",
+      "created": "{name} is ready. Add your first Challenge."
+    },
+    "deleteWinnie": {
+      "title": "Delete {name}?",
+      "action": "Delete Winnie",
+      "busy": "Deleting…",
+      "body": "This cannot be undone. | This also deletes its {count} Challenge. This cannot be undone. | This also deletes its {count} Challenges. This cannot be undone.",
+      "error": "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.",
+      "deleted": "Deleted {name}."
+    },
+    "deleteChallenge": {
+      "title": "Delete {game}?",
+      "action": "Delete Challenge",
+      "actionCompletes": "Delete and complete",
+      "busy": "Deleting…",
+      "body": "Its timer goes with it. This cannot be undone.",
+      "bodyCounter": "Its timer and Counter go with it. This cannot be undone.",
+      "completes": "It’s the last Challenge left to win, so {name} becomes Complete and the Total Timer stops. Its timer goes with it. This cannot be undone.",
+      "completesCounter": "It’s the last Challenge left to win, so {name} becomes Complete and the Total Timer stops. Its timer and Counter go with it. This cannot be undone."
+    },
+    "duplicate": {
+      "done": "Duplicated. Fresh timers, same Challenges.",
+      "notCopied": "Couldn’t duplicate {name}, so nothing was copied.",
+      "winnieQuota": "Couldn’t duplicate {name}, so nothing was copied. You can create {limit} Winnies per day."
+    },
+    "reorder": {
+      "failed": "Couldn’t save the new order. It’s back where it was.",
+      "groups": {
+        "pinned": "Pinned",
+        "open": "Open",
+        "won": "Won"
+      },
+      "picked": "{game} picked up. Position {position} of {count} in {group}. Arrow keys move it, Space drops it, Escape cancels.",
+      "moved": "{game}, position {position} of {count}.",
+      "dropped": "{game} dropped at position {position} of {count}.",
+      "cancelled": "Reorder cancelled. {game} is back at position {position}.",
+      "top": "Top of {group}. It can’t go higher.",
+      "bottom": "Bottom of {group}. It can’t go lower."
+    },
+    "live": {
+      "started": "Winnie started.",
+      "paused": "Winnie paused.",
+      "complete": "Complete. Every Challenge Won!",
+      "won": "{game} Won. {won} / {total} won."
+    },
+    "offline": {
+      "banner": "Offline. Changes won’t save until you’re back.",
+      "lastSaved": "Last saved {time} ago"
     }
   },
   "ui": {
@@ -274,7 +342,19 @@
     },
     "timer": {
       "total": "Total Timer",
-      "challenge": "Challenge Timer"
+      "challenge": "Challenge Timer",
+      "spoken": {
+        "minutes": "{minutes} minute, {state} | {minutes} minutes, {state}",
+        "hourMinutes": "{hours} hour {minutes} minute, {state} | {hours} hour {minutes} minutes, {state}",
+        "hoursMinutes": "{hours} hours {minutes} minute, {state} | {hours} hours {minutes} minutes, {state}"
+      },
+      "state": {
+        "notStarted": "not started",
+        "paused": "paused",
+        "running": "running",
+        "complete": "complete",
+        "won": "won"
+      }
     },
     "counter": {
       "decrease": "Decrease",
@@ -285,7 +365,15 @@
       "addOne": "Add one",
       "count": "Counter",
       "countFor": "{subject} count"
-    }
+    },
+    "modal": {
+      "cancel": "Cancel"
+    },
+    "hold": {
+      "hint": "Hold to confirm",
+      "label": "{label}, hold to confirm"
+    },
+    "controlName": "{label}, {game}"
   },
   "overlay": {
     "loading": "Loading…",

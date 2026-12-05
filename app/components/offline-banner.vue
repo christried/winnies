@@ -24,7 +24,7 @@ defineProps<{
       fill
       :weight="600"
     />
-    <span>{{ OFFLINE_BANNER_TEXT }}</span>
+    <span>{{ $t(OFFLINE_BANNER_TEXT) }}</span>
     <span
       v-if="lastSaved !== null"
       class="flex items-center gap-1.5 [font-weight:var(--font-weight-strong)]"
@@ -33,7 +33,7 @@ defineProps<{
         aria-hidden="true"
         class="size-2 rounded-full bg-gone-border"
       />
-      Last saved {{ lastSaved }} ago
+      {{ $t("workspace.offline.lastSaved", { time: lastSaved }) }}
     </span>
   </div>
 </template>

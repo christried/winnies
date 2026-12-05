@@ -35,7 +35,7 @@ const emit = defineEmits<{
 // The words are the component's own (`row.labels` in 06-copy.md). They are the accessible name: the disc has no text, and
 // Won and Open differ by this word and by the icon (the check, the filled undo arrow), never by colour alone.
 const { t } = useI18n();
-const label = computed(() => controlName(t(props.won
+const label = computed(() => controlName(t, t(props.won
   ? "ui.winToggle.wonUndo"
   : "ui.winToggle.markWon"), props.subject));
 const tooltip = computed(() => winToggleTooltip(t, props.won, props.counter));

@@ -68,11 +68,12 @@ const button = useTemplateRef<ButtonRef>("button");
 const fill = useTemplateRef<HTMLElement>("fill");
 const tip = useTemplateRef<TooltipRef>("tip");
 
+const { t } = useI18n();
 const inert = computed(() => props.busy || props.disabled);
 // While busy the name is the busy word, as on any busy button.
 const name = computed(() => props.busy
   ? undefined
-  : `${props.label}, hold to confirm`);
+  : t("ui.hold.label", { label: props.label }));
 
 const hold = createHold({
   started: () => m.holdFill(fill.value, HOLD_MS),
@@ -147,7 +148,7 @@ defineExpose({
   <UiTooltip
     ref="tip"
     v-slot="{ trigger }"
-    :text="HOLD_HINT"
+    :text="t(HOLD_HINT)"
     :describes="false"
     in-broadcast
   >

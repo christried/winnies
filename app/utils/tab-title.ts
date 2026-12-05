@@ -1,4 +1,5 @@
 import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
+import type { Translate } from "./translate";
 import { elapsedSeconds, formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 
@@ -18,12 +19,13 @@ export interface TabTitleWinnie {
 
 /**
  * The tab title for the selected Winnie.
+ * @param t the reader's translate function: only the word Complete is translated
  * @param winnie the selected Winnie, or null with none
  * @param productName the build's name (`brand.name`): "Winnies", or "Winnies Staging" on staging
  * @returns "▶ {total} · {winnie}" Running, "❚❚ {total} · {winnie}" Paused, "✿ Complete · {winnie}" Complete,
  * "{winnie} · {product}" Not started, the product name alone with no Winnie; `{total}` in the Total Timer's format
  */
-export function tabTitle(winnie: TabTitleWinnie | null, productName: string): string {
+export function tabTitle(t: Translate, winnie: TabTitleWinnie | null, productName: string): string {
   if (!winnie)
     return productName;
 
@@ -33,7 +35,7 @@ export function tabTitle(winnie: TabTitleWinnie | null, productName: string): st
     case "paused":
       return `❚❚ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
     case "complete":
-      return `✿ Complete · ${winnie.name}`;
+      return t("common.tabTitleComplete", { name: winnie.name });
     case "not-started":
       return `${winnie.name} · ${productName}`;
   }

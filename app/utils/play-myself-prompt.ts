@@ -291,7 +291,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   function check() {
     if (!canSubmit(state.value))
       return false;
-    const problem = winnieNameProblem(name.value, "copy");
+    const problem = winnieNameProblem(deps.t, name.value, "copy");
     if (problem) {
       refuse(problem);
       return false;

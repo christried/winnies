@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { GLOSS_BAND_WIDTH } from "./motion/loops";
 import { changedTimerSlots, formatTimerText, TIMER_GLOSS_BAND_WIDTH, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "./total-timer";
 
@@ -125,33 +126,50 @@ describe("timerTickKind", () => {
   });
 });
 
+const en = translatorFor("en");
+const de = translatorFor("de");
+
 describe("timerSpokenValue", () => {
   it("names hours and minutes, never seconds, then the state", () => {
-    expect(timerSpokenValue(14 * 3600 + 32 * 60 + 7, "running", "workspace")).toBe("14 hours 32 minutes, running");
-    expect(timerSpokenValue(0, "paused", "workspace")).toBe("0 minutes, paused");
-    expect(timerSpokenValue(59, "paused", "workspace")).toBe("0 minutes, paused");
-    expect(timerSpokenValue(60, "paused", "workspace")).toBe("1 minute, paused");
-    expect(timerSpokenValue(32 * 60, "paused", "workspace")).toBe("32 minutes, paused");
-    expect(timerSpokenValue(3600, "paused", "workspace")).toBe("1 hour 0 minutes, paused");
+    expect(timerSpokenValue(en, 14 * 3600 + 32 * 60 + 7, "running", "workspace")).toBe("14 hours 32 minutes, running");
+    expect(timerSpokenValue(en, 0, "paused", "workspace")).toBe("0 minutes, paused");
+    expect(timerSpokenValue(en, 59, "paused", "workspace")).toBe("0 minutes, paused");
+    expect(timerSpokenValue(en, 60, "paused", "workspace")).toBe("1 minute, paused");
+    expect(timerSpokenValue(en, 32 * 60, "paused", "workspace")).toBe("32 minutes, paused");
+    expect(timerSpokenValue(en, 3600, "paused", "workspace")).toBe("1 hour 0 minutes, paused");
   });
 
   it("says the same for 3600 s and 3659 s, so a reader is not told every second", () => {
-    expect(timerSpokenValue(3659, "running", "overlay")).toBe(timerSpokenValue(3600, "running", "overlay"));
+    expect(timerSpokenValue(en, 3659, "running", "overlay")).toBe(timerSpokenValue(en, 3600, "running", "overlay"));
   });
 
   it("says each state by its word", () => {
-    expect(timerSpokenValue(0, "notStarted", "row")).toBe("0 minutes, not started");
-    expect(timerSpokenValue(0, "paused", "row")).toBe("0 minutes, paused");
-    expect(timerSpokenValue(0, "running", "row")).toBe("0 minutes, running");
-    expect(timerSpokenValue(0, "complete", "workspace")).toBe("0 minutes, complete");
+    expect(timerSpokenValue(en, 0, "notStarted", "row")).toBe("0 minutes, not started");
+    expect(timerSpokenValue(en, 0, "paused", "row")).toBe("0 minutes, paused");
+    expect(timerSpokenValue(en, 0, "running", "row")).toBe("0 minutes, running");
+    expect(timerSpokenValue(en, 0, "complete", "workspace")).toBe("0 minutes, complete");
   });
 
   it("calls a complete row won", () => {
-    expect(timerSpokenValue(52 * 60, "complete", "row")).toBe("52 minutes, won");
+    expect(timerSpokenValue(en, 52 * 60, "complete", "row")).toBe("52 minutes, won");
+  });
+
+  it("says 1 hour and 1 minute in the singular", () => {
+    expect(timerSpokenValue(en, 3600 + 60, "running", "workspace")).toBe("1 hour 1 minute, running");
+    expect(timerSpokenValue(en, 2 * 3600 + 60, "running", "workspace")).toBe("2 hours 1 minute, running");
+  });
+
+  it("says it in German, in number", () => {
+    expect(timerSpokenValue(de, 14 * 3600 + 32 * 60, "running", "workspace")).toBe("14 Stunden 32 Minuten, läuft");
+    expect(timerSpokenValue(de, 3600 + 60, "paused", "workspace")).toBe("1 Stunde 1 Minute, pausiert");
+    expect(timerSpokenValue(de, 3600, "complete", "workspace")).toBe("1 Stunde 0 Minuten, komplett");
+    expect(timerSpokenValue(de, 2 * 3600 + 60, "running", "overlay")).toBe("2 Stunden 1 Minute, läuft");
+    expect(timerSpokenValue(de, 0, "notStarted", "row")).toBe("0 Minuten, nicht gestartet");
+    expect(timerSpokenValue(de, 60, "complete", "row")).toBe("1 Minute, gewonnen");
   });
 
   it("reads a negative or non-finite value as 0", () => {
-    expect(timerSpokenValue(-1, "paused", "row")).toBe("0 minutes, paused");
-    expect(timerSpokenValue(Number.NaN, "paused", "row")).toBe("0 minutes, paused");
+    expect(timerSpokenValue(en, -1, "paused", "row")).toBe("0 minutes, paused");
+    expect(timerSpokenValue(en, Number.NaN, "paused", "row")).toBe("0 minutes, paused");
   });
 });

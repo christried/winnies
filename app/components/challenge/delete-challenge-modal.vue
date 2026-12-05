@@ -21,11 +21,12 @@ const emit = defineEmits<{
   closed: [];
 }>();
 
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
-const body = computed(() => deleteChallengeBody(props.counter, props.completes));
-const action = computed(() => props.completes === undefined
-  ? "Delete Challenge"
-  : "Delete and complete");
+const body = computed(() => deleteChallengeBody(t, props.counter, props.completes));
+const action = computed(() => t(props.completes === undefined
+  ? "workspace.deleteChallenge.action"
+  : "workspace.deleteChallenge.actionCompletes"));
 
 defineExpose({
   open: () => modal.value?.open(),
@@ -36,10 +37,10 @@ defineExpose({
 <template>
   <UiModal
     ref="modal"
-    :title="`Delete ${game}?`"
+    :title="t('workspace.deleteChallenge.title', { game })"
     icon="delete"
     :action-label="action"
-    busy-label="Deleting…"
+    :busy-label="t('workspace.deleteChallenge.busy')"
     destructive
     @action="emit('confirm')"
     @closed="emit('closed')"

@@ -1,13 +1,12 @@
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { CopyRefusal, MadeCopy, PlayMyselfPrompt } from "./play-myself-prompt";
-import type { Translate } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { winnieCopyName } from "../../shared/utils/winnie-copy-name";
 import { playMyselfPrompt } from "./play-myself-prompt";
-import { plural } from "./plural";
 import { retryMessage } from "./retry-in";
 
 /** The success toast of Duplicate Winnie (#187). No action. */
-export const DUPLICATED_MESSAGE = "Duplicated. Fresh timers, same Challenges.";
+export const DUPLICATED_MESSAGE: MessageKey = "workspace.duplicate.done";
 
 /** The Winnie a Duplicate Winnie was asked for, as the dialog and the refusal name it. */
 export interface DuplicateOriginal {
@@ -35,12 +34,12 @@ interface FailedFetch {
  */
 export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number, t: Translate): CopyRefusal | null {
   const refusal = (thrown as FailedFetch | null)?.data?.data;
-  // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures
-  const opening = `Couldn’t duplicate ${original.name}, so nothing was copied.`;
+  // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures; the titles and the
+  // Challenge Quota's detail are the prompt's own
   if (refusal?.code === "winnie-quota") {
     return {
-      title: `That’s ${refusal.limit} for today`,
-      message: `${opening} ${t("errors.winnieQuota", { limit: refusal.limit })}`,
+      title: t("shared.copyDialog.refused.winnieQuotaTitle", { limit: refusal.limit }),
+      message: t("workspace.duplicate.winnieQuota", { name: original.name, limit: refusal.limit }),
       detail: refusal.retryAt
         ? retryMessage(refusal.retryAt, now, t)
         : null,
@@ -48,9 +47,13 @@ export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, n
   }
   if (refusal?.code === "challenge-quota") {
     return {
-      title: "Not enough Challenges left today",
-      message: opening,
-      detail: `It has ${plural(original.challengeCount, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+      title: t("shared.copyDialog.refused.challengeQuotaTitle"),
+      message: t("workspace.duplicate.notCopied", { name: original.name }),
+      detail: t("shared.copyDialog.refused.leftAsked", {
+        asked: original.challengeCount,
+        left: refusal.left,
+        limit: refusal.limit,
+      }, original.challengeCount),
     };
   }
   return null;

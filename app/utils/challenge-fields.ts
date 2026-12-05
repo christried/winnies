@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { ApiErrorData } from "./api-error";
-import type { Translate } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "../../shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
@@ -27,13 +27,14 @@ export interface ChallengeRefusal {
 /**
  * What a Game or Win Condition is refused with past the soft limit, in Create Winnie's sentence with 80 (decided
  * 2026-12-02). The text counts as the server keeps it, trimmed.
+ * @param t the Owner's translate function
  * @param value the text in the field
  * @returns the message, or null when it fits
  */
-export function challengeTextProblem(value: string): string | null {
+export function challengeTextProblem(t: Translate, value: string): string | null {
   const text = value.trim();
   return text.length > MAX_CHALLENGE_TEXT_LENGTH
-    ? `Keep it to ${MAX_CHALLENGE_TEXT_LENGTH} characters. This one has ${text.length}.`
+    ? t("workspace.fields.tooLong", { max: MAX_CHALLENGE_TEXT_LENGTH, count: text.length })
     : null;
 }
 
@@ -58,7 +59,7 @@ export interface ChallengeFieldsOptions {
   /** A number, or `""` for no Target */
   target?: number | "";
   /** The form's own refusal of an empty Game */
-  emptyGame: string;
+  emptyGame: MessageKey;
   /** Whether the Target is checked: the add row checks it only while its Counter switch is on */
   checksTarget?: () => boolean;
   /** The reader's translate function, for a code a schema or the API refused a field with */
@@ -128,11 +129,11 @@ export function challengeFields(options: ChallengeFieldsOptions): ChallengeField
   function problems(): ChallengeFieldErrors {
     const found: ChallengeFieldErrors = {};
     const gameProblem = game.value.trim() === ""
-      ? options.emptyGame
-      : challengeTextProblem(game.value);
+      ? options.t(options.emptyGame)
+      : challengeTextProblem(options.t, game.value);
     if (gameProblem)
       found.game = gameProblem;
-    const specProblem = challengeTextProblem(spec.value);
+    const specProblem = challengeTextProblem(options.t, spec.value);
     if (specProblem)
       found.spec = specProblem;
     if ((options.checksTarget?.() ?? true) && target.value !== "") {

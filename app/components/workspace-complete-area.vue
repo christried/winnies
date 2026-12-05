@@ -51,7 +51,7 @@ async function copy(url: string): Promise<boolean> {
 async function share() {
   const winnie = currentWinnie.value;
   if (winnie && await copy(shareLinks(origin, winnie.shareSlug).view))
-    useToast().success(SHARE_COPIED_MESSAGE);
+    useToast().success(t(SHARE_COPIED_MESSAGE));
 }
 
 /**
@@ -61,10 +61,10 @@ async function share() {
  */
 function ranAgain(copied: WinnieWithChallenges) {
   const overlay = shareLinks(origin, copied.shareSlug).overlay;
-  useToast().success(RUN_IT_AGAIN_MESSAGE, {
-    label: COPY_OVERLAY_LABEL,
+  useToast().success(t(RUN_IT_AGAIN_MESSAGE), {
+    label: t(COPY_OVERLAY_LABEL),
     run: () => copy(overlay),
-    replaceWith: OVERLAY_COPIED_MESSAGE,
+    replaceWith: t(OVERLAY_COPIED_MESSAGE),
   }, { sticky: true });
 }
 

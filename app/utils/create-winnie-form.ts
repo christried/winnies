@@ -76,7 +76,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     if (pending.value || quota.value)
       return false;
     formError.value = undefined;
-    const problem = winnieNameProblem(name.value);
+    const problem = winnieNameProblem(deps.t, name.value);
     if (problem) {
       refuse(problem);
       return false;

@@ -1,6 +1,6 @@
 import type { Ref } from "vue";
 import type { ChallengeField, ChallengeFieldErrors, ChallengeRefusal } from "./challenge-fields";
-import type { Translate } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
 import { MAX_CHALLENGES_PER_DAY } from "../../shared/constants";
 import { challengeFields, challengeRefusalOf } from "./challenge-fields";
@@ -62,14 +62,14 @@ export interface AddChallengeForm {
  * @returns "You can create 200 Challenges per day.", then the wait when there is one
  */
 export function challengeQuotaMessage(retryAt: string | null, now: number, t: Translate): string {
-  const quota = `You can create ${MAX_CHALLENGES_PER_DAY} Challenges per day.`;
+  const quota = t("workspace.add.quota", { limit: MAX_CHALLENGES_PER_DAY });
   return retryAt
     ? `${quota} ${retryMessage(retryAt, now, t)}`
     : quota;
 }
 
 /** The add row's empty-game refusal (06-copy `add.error`). */
-export const EMPTY_GAME_MESSAGE = "Type a game first, then add it.";
+export const EMPTY_GAME_MESSAGE: MessageKey = "workspace.add.emptyGame";
 
 /**
  * The add row's form (#414): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the Target

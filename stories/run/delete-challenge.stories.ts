@@ -179,3 +179,26 @@ export const Confirmed: Story = {
     await picture(canvasElement);
   },
 };
+
+// Delete Challenge in German (#543, spec #483): the variant for an Owner who chose Deutsch. The games and the Winnie's
+// name stay as typed.
+export const DeleteAndCompleteGerman: Story = {
+  name: "Delete and complete, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => deleting([CELESTE, HOLLOW_KNIGHT, HADES]),
+  async play({ canvasElement }) {
+    const trigger = within(rowOf(canvasElement, "Celeste")).getByRole("button", { name: "Weitere Optionen für Celeste" });
+    await userEvent.click(trigger);
+    const menu = await within(document.body).findByRole("menu", { name: "Weitere Optionen für Celeste" });
+    await settled();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Löschen" }));
+    const dialog = await within(canvasElement).findByRole("dialog", { name: "Celeste löschen?" });
+    expect(dialog).toHaveTextContent(
+      `Das ist die letzte offene Challenge, also wird ${WINNIE} komplett und der Gesamt-Timer stoppt. `
+      + "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+    );
+    expect(within(dialog).getByRole("button", { name: "Löschen und abschließen" })).toBeEnabled();
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeVisible());
+    await picture(canvasElement);
+  },
+};

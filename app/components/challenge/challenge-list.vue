@@ -182,7 +182,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"
-    @fail="toast.error(REORDER_FAILED)"
+    @fail="toast.error(t(REORDER_FAILED))"
     @announce="announce"
   >
     <WorkspaceChallengeRow

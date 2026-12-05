@@ -11,7 +11,7 @@ interface Row { id: string; game: string }
 /** The clock the Quota's wait is worded by. */
 const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 
-function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
+function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" }), language: "en" | "de" = "en") {
   const onAdded = vi.fn();
   const failed = vi.fn();
   const f = addChallengeForm<Row>({
@@ -19,7 +19,7 @@ function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", ga
     onAdded,
     failed,
     now: () => NOW,
-    t: translatorFor("en"),
+    t: translatorFor(language),
   });
   return { f, onAdded, failed, add };
 }
@@ -237,6 +237,22 @@ describe("addChallengeForm", () => {
     f.input("game", "Hades");
     await f.submit();
     expect(f.quota.value).toBe("You can create 200 Challenges per day.");
+  });
+
+  it("words the empty game, a long text and the Quota in German", async () => {
+    const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
+    const { f } = form(async () => {
+      throw challengeQuotaError(retryAt);
+    }, "de");
+
+    await f.submit();
+    expect(f.errors.value.game).toBe("Erst ein Spiel eintippen, dann hinzufügen.");
+    f.input("game", "g".repeat(81));
+    await f.submit();
+    expect(f.errors.value.game).toBe("Maximal 80 Zeichen. Hier sind es 81.");
+    f.input("game", "Hades");
+    await f.submit();
+    expect(f.quota.value).toBe("Du kannst 200 Challenges pro Tag erstellen. Versuch es in 3 Std. 12 Min. nochmal.");
   });
 
   it("takes the Quota's message away on an edit, a new submit and a reset", async () => {

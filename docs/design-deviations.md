@@ -629,3 +629,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #483 (story 25 and "Dates and numbers"): the fixed date locale goes, and formatting follows the language.
 
 **What the handoff needs to take it in.** `release-card` and the rail's line in `03-components.md`, and frame CL-a with the date in each language's form. Then this entry goes.
+
+## 2026-12-05 · #543 · The Workspace's dialogs, toasts and announcements in German differ from the hand-off's German
+
+**What changed.** The German of Create Winnie's lead is „Benenn ihn nach der Challenge, die du angehst. Du kannst ihn jederzeit umbenennen.“, where the hand-off has „Benenn ihn nach dem Run. …“ (`copy/strings-by-surface.md`): it follows the English as it stands after 1.1.4. Delete and complete reads „Löschen und abschließen“, the Delete Challenge variant's body „Das ist die letzte offene Challenge, also wird {name} komplett …“, and a Challenge's text past its limit „Maximal 80 Zeichen. Hier sind es {n}.“ (the hand-off's „Dieser hat“ stays for a Winnie's name). The reorder's announcements, the timer's spoken value, the hold-to-confirm hint („Zum Bestätigen halten“), the offline banner and the Complete area's toasts have no German in the hand-off and are the build's own. This is a copy change, not a token block.
+
+**Why.** Spec #483 (story 29 and "Terms"): the German starts from the hand-off's table, corrected to the binding terms and to the copy as it stands after 1.1.4; what the hand-off has no German for is written by the build and read by the maintainer on staging.
+
+**What the handoff needs to take it in.** `copy/strings-by-surface.md` and the German frames 6a 11 with these lines, and German for the reorder's announcements, the spoken timer, the hold hint, the offline banner and the Complete area's toasts. Then this entry goes.

@@ -5,42 +5,42 @@ import type { Translate } from "./translate";
 // What the Workspace's one polite live region says about the Winnie (spec #406 § Announcements). The wording is the
 // maintainer's (#412): the Winnie's name is not in it.
 
-/** What the live region says when the Winnie becomes Complete (the maintainer's wording, #424). */
-export const COMPLETE_SENTENCE = "Complete. Every Challenge Won!";
-
 /**
  * The sentence for a change of the Winnie state that starts, pauses or completes the Winnie.
+ * @param t the Owner's translate function
  * @param from the Winnie state before
  * @param to the Winnie state after
  * @returns "Winnie started." when it starts running, "Winnie paused." when a Running Winnie stops without completing
- * (Paused, or Not started when it ran for less than a second), `COMPLETE_SENTENCE` when it becomes Complete, else null:
+ * (Paused, or Not started when it ran for less than a second), "Complete. Every Challenge Won!" (the maintainer's wording,
+ * #424) when it becomes Complete, else null:
  * the Pause an un-win of a Complete Winnie leaves is not a pause
  */
-export function winnieStateSentence(from: WinnieState, to: WinnieState): string | null {
+export function winnieStateSentence(t: Translate, from: WinnieState, to: WinnieState): string | null {
   if (to === "complete") {
     return from === "complete"
       ? null
-      : COMPLETE_SENTENCE;
+      : t("workspace.live.complete");
   }
   if (to === "running" && (from === "not-started" || from === "paused"))
-    return "Winnie started.";
+    return t("workspace.live.started");
   if (from === "running" && (to === "paused" || to === "not-started"))
-    return "Winnie paused.";
+    return t("workspace.live.paused");
   return null;
 }
 
 /**
  * The sentence for a Challenge that has just been Won (#420), with the progress the summary shows after it.
+ * @param t the Owner's translate function
  * @param game the Won Challenge's game
  * @param won how many Challenges of the Winnie are Won, this one included
  * @param total how many Challenges the Winnie has
- * @returns "{game} Won. {won} / {total} won.", or null for the Won that completes the Winnie: `COMPLETE_SENTENCE`
+ * @returns "{game} Won. {won} / {total} won.", or null for the Won that completes the Winnie: the Complete sentence
  * speaks for it in the same live region (#424)
  */
-export function wonSentence(game: string, won: number, total: number): string | null {
+export function wonSentence(t: Translate, game: string, won: number, total: number): string | null {
   if (won >= total)
     return null;
-  return `${game} Won. ${won} / ${total} won.`;
+  return t("workspace.live.won", { game, won, total });
 }
 
 /**
@@ -83,7 +83,7 @@ export interface SharedNews {
  * @param t the Viewer's translate function
  * @param news the Wons and the Winnie state the snapshot brings
  * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
- * Won!" when it completes the Winnie, `COMPLETE_SENTENCE` alone when it becomes Complete with no Won; else null
+ * Won!" when it completes the Winnie, the Complete sentence alone when it becomes Complete with no Won; else null
  */
 export function sharedSentence(t: Translate, news: SharedNews): string | null {
   const wons = news.wonGames.map(game => t("shared.live.won", { game }));

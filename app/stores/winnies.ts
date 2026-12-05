@@ -237,7 +237,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const winnie = currentWinnie.value;
     if (!winnie)
       return;
-    const outcome = renameOutcome(draft, winnie.name);
+    const outcome = renameOutcome(useTranslate(), draft, winnie.name);
     if (outcome.action === "cancel") {
       renaming.value = false;
       return;
@@ -690,7 +690,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     if (!shownChallenge(challengeId))
       return false;
     const toast = useToast();
-    const shownToast = toast.success("Timer reset");
+    const shownToast = toast.success(useTranslate()("workspace.challengeMenu.timerReset"));
 
     return optimistic({
       apply: winnie => predictTimerReset(winnie, challengeId),

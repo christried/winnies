@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { COMPLETE_SENTENCE, connectionSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
+import { connectionSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -15,7 +15,7 @@ describe("winnieStateSentence", () => {
     // A pause in the Total Timer's first second leaves nothing on it: the Winnie reads as Not started, and was paused.
     ["running", "not-started", "Winnie paused."],
   ] as const)("%s to %s says %s", (from, to, sentence) => {
-    expect(winnieStateSentence(from, to)).toBe(sentence);
+    expect(winnieStateSentence(en, from, to)).toBe(sentence);
   });
 
   it.each([
@@ -25,7 +25,7 @@ describe("winnieStateSentence", () => {
     ["complete", "paused"],
     ["not-started", "paused"],
   ] as const)("%s to %s says nothing: an un-win's Pause is not a pause", (from, to) => {
-    expect(winnieStateSentence(from, to)).toBeNull();
+    expect(winnieStateSentence(en, from, to)).toBeNull();
   });
 
   // The maintainer's wording (#424), whatever the Winnie was before.
@@ -34,20 +34,29 @@ describe("winnieStateSentence", () => {
     ["paused"],
     ["not-started"],
   ] as const)("%s to complete says Complete", (from) => {
-    expect(winnieStateSentence(from, "complete")).toBe("Complete. Every Challenge Won!");
-    expect(COMPLETE_SENTENCE).toBe("Complete. Every Challenge Won!");
+    expect(winnieStateSentence(en, from, "complete")).toBe("Complete. Every Challenge Won!");
+  });
+
+  it("says each in German", () => {
+    expect(winnieStateSentence(de, "paused", "running")).toBe("Winnie gestartet.");
+    expect(winnieStateSentence(de, "running", "paused")).toBe("Winnie pausiert.");
+    expect(winnieStateSentence(de, "running", "complete")).toBe("Komplett. Jede Challenge gewonnen!");
   });
 });
 
 // A Won with the progress (#420; 07-accessibility.md, frame 07: "Elden Ring Won. 4 / 8 won.").
 describe("wonSentence", () => {
   it("says the game, Won, and how many of how many are won", () => {
-    expect(wonSentence("Elden Ring", 4, 8)).toBe("Elden Ring Won. 4 / 8 won.");
+    expect(wonSentence(en, "Elden Ring", 4, 8)).toBe("Elden Ring Won. 4 / 8 won.");
+  });
+
+  it("says it in German", () => {
+    expect(wonSentence(de, "Elden Ring", 4, 8)).toBe("Elden Ring gewonnen. 4 / 8 gewonnen.");
   });
 
   // The Won that completes the Winnie is said by the Complete sentence instead (#424).
   it("says nothing for the last Won", () => {
-    expect(wonSentence("Hades", 8, 8)).toBeNull();
+    expect(wonSentence(en, "Hades", 8, 8)).toBeNull();
   });
 });
 
