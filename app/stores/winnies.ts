@@ -3,8 +3,8 @@ import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
-import { optimisticWrite } from "~/utils/optimistic-write";
-import { predictDelete, predictWin } from "~/utils/win-prediction";
+import { optimisticWrites } from "~/utils/optimistic-write";
+import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
@@ -27,8 +27,14 @@ export interface WinnieWithChallenges extends WinnieRow {
  * change in place, `request` sends it, `commit` takes the server's answer. `failed` replaces the API error toast for a
  * caller that says it its own way.
  */
-export type WinnieWrite<Answer> = Omit<OptimisticWrite<WinnieWithChallenges, Answer>, "failed">
-  & Partial<Pick<OptimisticWrite<WinnieWithChallenges, Answer>, "failed">>;
+interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges, Answer>, "failed"> {
+  failed?: (error: unknown) => void;
+  /**
+   * What plays before the change shows (a deleted row's leave). The request does not wait for it: it goes out at once,
+   * for the Winnie that is shown now.
+   */
+  moment?: () => Promise<unknown>;
+}
 
 export const useWinnieStore = defineStore("winnies", () => {
   const winnies = ref<WinnieRow[]>([]);
@@ -82,7 +88,20 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** How often a response to this Owner's own action set a Winnie's first completed at: each one is celebrated. */
   const firstCompletions = ref(0);
 
+  /**
+   * How often a change the server did not take was put back on the shown Winnie (spec #517). What returns with it is no
+   * news: a row that is Won again is neither cheered nor announced, the toast says what happened.
+   */
+  const takenBack = ref(0);
+
   const request = useRequestFetch();
+
+  /** The optimistic writes that wait for their answer: what the Winnie shows is a prediction until then. */
+  let writesInFlight = 0;
+  /** Every optimistic write made so far: a load that was on its way when one began may not hold it. */
+  let writesBegun = 0;
+  /** The shown Winnie is to be reloaded once no write is in flight. */
+  let reloadDue = false;
 
   // WINNIE LEVEL ACTIONS
 
@@ -99,7 +118,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const pick = [wanted, currentWinnieId.value].find(id => id && loaded.some(w => w.id === id)) ?? loaded[0]?.id;
 
       if (pick)
-        currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${pick}`);
+        show(await request<WinnieWithChallenges>(`/api/winnies/${pick}`));
       else
         currentWinnie.value = null;
 
@@ -158,7 +177,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         pending.value = true;
       }
 
-      currentWinnie.value = await loading;
+      show(await loading);
       currentWinnieId.value = id;
     }
     finally {
@@ -270,16 +289,47 @@ export const useWinnieStore = defineStore("winnies", () => {
   // WINNIE TIMER ACTIONS
 
   let currentRefreshCall: Promise<void> | null = null;
-  /** Reloads the active Winnie, integrating successive calls into one request. */
+  /**
+   * Reloads the active Winnie, integrating successive calls into one request. No reload lands over an optimistic write
+   * (spec #517): one asked for while a write is in flight is made once the last write was answered, and so is one that
+   * was on its way when a write began, since the server may have read the Winnie before it took the write.
+   * @returns the reload; resolved at once when it has to wait for a write
+   */
   function refreshCurrentWinnie() {
     if (!currentWinnieId.value)
       return Promise.resolve();
+    if (writesInFlight > 0) {
+      reloadDue = true;
+      return Promise.resolve();
+    }
 
     // Nullish Coalescing Assignment (cool)
-    currentRefreshCall ??= selectWinnie(currentWinnieId.value, { silent: true })
+    currentRefreshCall ??= reloadCurrentWinnie()
       .finally(() => (currentRefreshCall = null));
 
     return currentRefreshCall;
+  }
+
+  /** Loads the active Winnie again, as often as a write began while the load was on its way. */
+  async function reloadCurrentWinnie() {
+    for (;;) {
+      const id = currentWinnieId.value;
+      const begun = writesBegun;
+      if (!id)
+        return;
+      const loaded = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      // The Owner has switched Winnie meanwhile: the switch loaded what is shown.
+      if (currentWinnieId.value !== id)
+        return;
+      if (writesBegun === begun) {
+        show(loaded);
+        return;
+      }
+      if (writesInFlight > 0) {
+        reloadDue = true;
+        return;
+      }
+    }
   }
 
   const timerInFlight = ref(false);
@@ -350,7 +400,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   function resyncWinnie(updated: WinnieWithChallenges) {
     const { challenges, ...row } = updated;
 
-    currentWinnie.value = updated;
+    show(updated);
     replaceWinnie(row);
   }
 
@@ -435,9 +485,27 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   // OPTIMISTIC WRITES (spec #517)
 
-  const writesInFlight = ref(0);
-  /** An optimistic write waits for its answer: what the Winnie shows is a prediction until then. */
-  const writing = computed(() => writesInFlight.value > 0);
+  const writes = optimisticWrites(() => currentWinnie.value);
+
+  /**
+   * Shows a Winnie as the server sent it. The writes in flight are made on it anew: the load may be from before the server
+   * took them, and a Won must not go back and forth.
+   * @param loaded the Winnie with its Challenges, as a load or a timer route returned it
+   */
+  function show(loaded: WinnieWithChallenges) {
+    currentWinnie.value = loaded;
+    writes.relay();
+  }
+
+  /**
+   * A Challenge of the Winnie that is shown. A write names its Challenge by id: one that is not in the shown Winnie (the
+   * Owner has switched) is not written.
+   * @param challengeId the Challenge
+   * @returns the Challenge, or undefined
+   */
+  function shownChallenge(challengeId: string) {
+    return currentWinnie.value?.challenges.find(c => c.id === challengeId);
+  }
 
   /**
    * The one way to write optimistically (spec #517). The change shows at once: `apply` makes it on the current Winnie, in
@@ -446,6 +514,10 @@ export const useWinnieStore = defineStore("winnies", () => {
    * `apply` touched goes back to what it showed (changed fields, and a removed Challenge at its place) and the API error
    * toast shows, or `failed` runs in its place. Nothing is queued and nothing is retried.
    *
+   * The write is bound to the Winnie that is shown when it is made: on another one it applies, commits and restores
+   * nothing. Writes in flight together stay apart (`optimisticWrites`), and once the last of them was answered the Winnie
+   * is reloaded, so the page ends on what the server holds whatever order the answers came in.
+   *
    * A write that makes the Winnie Complete predicts the stopped timers; once the server took it, the Winnie is reloaded
    * for the server's own. The first completion is never predicted: it comes from the answer (`applyCompletion`).
    * @param write the change, its request, and what follows the answer
@@ -453,44 +525,77 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   async function optimistic<Answer>(write: WinnieWrite<Answer>): Promise<boolean> {
     const id = currentWinnie.value?.id;
+    if (!id)
+      return false;
     const listed = winnies.value.find(w => w.id === id);
-    const listedBefore = listed && { ...listed };
     const wasComplete = isComplete.value;
+    const isShown = () => currentWinnie.value?.id === id;
 
     /** The current Winnie's own fields are the list's entry too: the two are two objects. */
     const showInList = () => {
       const winnie = currentWinnie.value;
-      if (!listed || !winnie || winnie.id !== id)
+      if (!listed || !winnie || !isShown())
         return;
       const { challenges: _challenges, ...row } = winnie;
       Object.assign(listed, row);
     };
+    // The list's entry around the change, for a failure after the Owner has left the Winnie.
+    let listedBefore: WinnieRow | undefined;
+    let listedAfter: WinnieRow | undefined;
 
-    writesInFlight.value += 1;
+    if (writesInFlight > 0)
+      reloadDue = true;
+    writesInFlight += 1;
+    writesBegun += 1;
     let taken = false;
     try {
-      taken = await optimisticWrite(() => currentWinnie.value, {
-        ...write,
+      let request = write.request;
+      if (write.moment) {
+        const sent = write.request();
+        // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
+        sent.catch(() => {});
+        await write.moment().catch(() => {});
+        // A request that has already failed takes the change back only after it was drawn, so a row that left is a new
+        // row when it returns.
+        request = () => nextTick().then(() => sent);
+      }
+
+      taken = await writes.write(id, {
         apply: (winnie) => {
+          listedBefore = listed && { ...listed };
           write.apply(winnie);
           showInList();
+          listedAfter = listed && { ...listed };
         },
+        request,
+        commit: write.commit,
         failed: (error) => {
-          // A Winnie the Owner has left meanwhile is not restored; its entry in the list is.
-          if (listed && listedBefore && currentWinnie.value?.id !== id)
-            Object.assign(listed, listedBefore);
-          showInList();
+          if (isShown()) {
+            showInList();
+            takenBack.value += 1;
+          }
+          // A Winnie the Owner has left meanwhile is not restored; what this write still shows in the list is.
+          else if (listed && listedBefore && listedAfter) {
+            for (const key of Object.keys(listedBefore) as (keyof WinnieRow)[]) {
+              if (listedBefore[key] !== listedAfter[key] && listed[key] === listedAfter[key])
+                Object.assign(listed, { [key]: listedBefore[key] });
+            }
+          }
           (write.failed ?? toastApiError)(error);
         },
       });
     }
     finally {
-      writesInFlight.value -= 1;
+      writesInFlight -= 1;
     }
 
     // Completing stops every timer on the server: its times replace the predicted ones.
-    if (taken && !wasComplete && isComplete.value && currentWinnie.value?.id === id)
+    if (taken && !wasComplete && isComplete.value && isShown())
+      reloadDue = true;
+    if (reloadDue && writesInFlight === 0) {
+      reloadDue = false;
       void refreshCurrentWinnie().catch(() => {});
+    }
 
     return taken;
   }
@@ -506,7 +611,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param moment What a press that counts starts before the row changes (C01 on a Won, and the row's hold in its Group).
    */
   async function toggleWin(challengeId: string, moment?: () => void) {
-    const challenge = currentWinnie.value?.challenges.find(c => c.id === challengeId);
+    const challenge = shownChallenge(challengeId);
 
     if (!challenge || winRequestsInFlight.has(challengeId))
       return;
@@ -542,13 +647,11 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param pinned Whether it is to be Pinned.
    * @returns whether the server took the change
    */
-  function pinChallenge(challengeId: string, pinned: boolean) {
+  async function pinChallenge(challengeId: string, pinned: boolean) {
+    if (!shownChallenge(challengeId))
+      return false;
     return optimistic({
-      apply: (winnie) => {
-        const challenge = winnie.challenges.find(c => c.id === challengeId);
-        if (challenge)
-          challenge.pinned = pinned;
-      },
+      apply: winnie => predictPin(winnie, challengeId, pinned),
       request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}`, {
         method: "PATCH",
         body: { pinned },
@@ -563,13 +666,11 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param challengeId The Challenge whose Counter goes.
    * @returns whether the server took the change
    */
-  function removeCounter(challengeId: string) {
+  async function removeCounter(challengeId: string) {
+    if (!shownChallenge(challengeId))
+      return false;
     return optimistic({
-      apply: (winnie) => {
-        const challenge = winnie.challenges.find(c => c.id === challengeId);
-        if (challenge)
-          Object.assign(challenge, retargetedChallenge(challenge, 0));
-      },
+      apply: winnie => predictCounterRemoved(winnie, challengeId),
       request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/counter`, {
         method: "PATCH",
         body: { op: "target", target: null },
@@ -585,41 +686,40 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param challengeId The Challenge whose timer is reset.
    * @returns whether the server took the change
    */
-  function resetChallengeTimer(challengeId: string) {
+  async function resetChallengeTimer(challengeId: string) {
+    if (!shownChallenge(challengeId))
+      return false;
     const toast = useToast();
-    let shownToast: string | undefined;
+    const shownToast = toast.success("Timer reset");
 
     return optimistic({
-      apply: (winnie) => {
-        const challenge = winnie.challenges.find(c => c.id === challengeId);
-        if (!challenge)
-          return;
-        challenge.accumulatedSeconds = 0;
-        challenge.runningSince = null;
-        shownToast = toast.success("Timer reset");
-      },
+      apply: winnie => predictTimerReset(winnie, challengeId),
       request: () => $fetch<{ changed: boolean; serverNow: string }>(`/api/challenges/${challengeId}/timer`, {
         method: "POST",
         body: { action: "reset" },
       }),
       commit: answer => useServerClock().sync(new Date(answer.serverNow).getTime()),
       failed: (error) => {
-        if (shownToast)
-          toast.dismiss(shownToast);
+        toast.dismiss(shownToast);
         toastApiError(error);
       },
     });
   }
 
   /**
-   * Deletes a Challenge (#524). The row is gone at once, and a delete that leaves every other Challenge Won stops every
-   * timer, as the server does. A refused delete puts the Challenge back at its place, as it was, with the toast. Only the
-   * server's answer says that the delete completed the Winnie for the first time.
+   * Deletes a Challenge (#524). The DELETE goes out at once, for the Winnie that is shown at the confirm; the row is gone
+   * once its `moment` is over, and a delete that leaves every other Challenge Won stops every timer, as the server does.
+   * A refused delete puts the Challenge back at its place, as it was, with the toast. Only the server's answer says that
+   * the delete completed the Winnie for the first time.
    * @param challengeId The Challenge to delete.
+   * @param moment What plays before the row is gone: the dialog's close and the row's leave.
    * @returns whether the server deleted it
    */
-  function deleteChallenge(challengeId: string): Promise<boolean> {
+  async function deleteChallenge(challengeId: string, moment?: () => Promise<unknown>): Promise<boolean> {
+    if (!shownChallenge(challengeId))
+      return false;
     return optimistic({
+      moment,
       apply: winnie => predictDelete(winnie, challengeId, useServerClock().now()),
       // Spelled out, as for a Won: inferred through `optimistic`, the route's type is too deep for the compiler.
       request: () => $fetch<{ id: string } & CompletionAnswer>(`/api/challenges/${challengeId}`, { method: "DELETE" }),
@@ -729,8 +829,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     deleteChallenge,
     insertDuplicateChallenge,
     applyChallengeOrder,
-    writing,
-    optimistic,
+    takenBack,
     toggleWin,
     pinChallenge,
     resetChallengeTimer,

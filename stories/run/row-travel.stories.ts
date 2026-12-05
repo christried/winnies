@@ -6,9 +6,9 @@ import { defineComponent, h, reactive, ref } from "vue";
 import ChallengeOverflowMenu from "../../app/components/challenge/challenge-overflow-menu.vue";
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
 import { useRowTravel } from "../../app/composables/use-row-travel";
-import { optimisticWrite } from "../../app/utils/optimistic-write";
+import { optimisticWrites } from "../../app/utils/optimistic-write";
 import { playWon } from "../../app/utils/win-motion";
-import { predictWin } from "../../app/utils/win-prediction";
+import { predictPin, predictWin } from "../../app/utils/win-prediction";
 import { countedChallenge } from "../../shared/utils/counter";
 import { deferred } from "../../tests/support/deferred";
 import { finish } from "../support/component-checks";
@@ -25,10 +25,11 @@ import { page } from "../support/ui-kit";
 // the app's count rule (`countedChallenge`) to the rows' Counters, so a Counter that reaches its Target wins the row. The
 // place inside a Group is the stored position, as the list sorts it.
 //
-// A Won, an un-win, a pin and an unpin are written as the store writes them (#521, #522): the app's optimistic write
-// (`optimisticWrite`), with the app's prediction (`predictWin`) for a Won, so the row changes at once, a Won row stays
-// in its Group while C01 plays (`playWon`) and then travels, and a refused change goes back. The story's server answers at once, unless a step holds
-// its next answer back to give or to refuse it later.
+// A Won, an un-win, a pin and an unpin are written as the store writes them (#521, #522): the app's optimistic writes
+// (`optimisticWrites`) with the app's predictions (`predictWin`, `predictPin`), so the row changes at once, a Won row
+// stays in its Group while C01 plays (`playWon`) and then travels, and a refused change goes back, counted as the store
+// counts it (`takenBack`), so a row that is Won again by that is not announced. The story's server answers at once,
+// unless a step holds its next answer back to give or to refuse it later.
 //
 // The picture is the sample Winnie as it began, after every move has been undone.
 
@@ -86,6 +87,13 @@ const TravellingList = defineComponent({
     const said = ref("");
     // What the Workspace's toast says of a change the server did not take.
     const refused = ref("");
+    // How often a refused change was put back, as the store counts it.
+    const takenBack = ref(0);
+    const writes = optimisticWrites(() => winnie);
+    const failed = () => {
+      takenBack.value += 1;
+      refused.value = "That change was not saved.";
+    };
 
     const rowEls = (): [string, HTMLElement][] => [
       ...(list.value?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
@@ -96,6 +104,7 @@ const TravellingList = defineComponent({
       announce: (sentence) => {
         said.value = sentence;
       },
+      takenBack: () => takenBack.value,
     });
 
     const update = (id: string, fields: Partial<FixtureChallenge>) => {
@@ -118,12 +127,10 @@ const TravellingList = defineComponent({
         const row = handles.get(c.id);
         if (next)
           hold(c.id, playWon(m, row?.mid ?? null, row?.faceEl ?? null));
-        await optimisticWrite(() => winnie, {
+        await writes.write(winnie.id, {
           apply: shownWinnie => predictWin(shownWinnie, c.id, next, Date.now()),
           request: () => server.request(),
-          failed: () => {
-            refused.value = "That change was not saved.";
-          },
+          failed,
         });
       }
       finally {
@@ -134,16 +141,10 @@ const TravellingList = defineComponent({
     // A pin and an unpin are written as the store writes them too (#522): at once, and back when refused.
     async function pin(c: FixtureChallenge, pinned: boolean) {
       refused.value = "";
-      await optimisticWrite(() => winnie, {
-        apply: (shownWinnie) => {
-          const row = shownWinnie.challenges.find(other => other.id === c.id);
-          if (row)
-            row.pinned = pinned;
-        },
+      await writes.write(winnie.id, {
+        apply: shownWinnie => predictPin(shownWinnie, c.id, pinned),
         request: () => server.request(),
-        failed: () => {
-          refused.value = "That change was not saved.";
-        },
+        failed,
       });
     }
 
@@ -303,11 +304,15 @@ export const WinPinAndBack: Story = {
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("18");
 
+      const saidBefore = region().textContent;
       answer.reject(new Error("refused"));
       await waitFor(() => expect(order().indexOf("Cuphead")).toBeGreaterThan(order().indexOf("Dark Souls III")));
       expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
       expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("19");
       expect(refused()).toHaveTextContent(/^That change was not saved\.$/);
+      // The row that is Won again is not announced as a Won: the refusal is what is said.
+      await settled();
+      expect(region().textContent).toBe(saidBefore);
 
       // Back to the sample: the un-win is taken, and the count typed back to the fixture's.
       await userEvent.click(scope.getByRole("switch", { name: "Won · undo, Cuphead" }));

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
 import { winnieStateSentence } from "~/utils/live-sentences";
+import { isWonNews } from "~/utils/won-news";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename (the store's, shown at once,
 // #523) and Start or Pause Winnie out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
@@ -8,7 +9,7 @@ import { winnieStateSentence } from "~/utils/live-sentences";
 // change).
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight } = storeToRefs(winnieStore);
+const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
@@ -24,15 +25,17 @@ const total = computed(() => ({
   runningSince: currentWinnie.value?.totalRunningSince ?? null,
 }));
 
-// Every Won of the shown Winnie Cheers (a switch of Winnie is not a Won). Winniebert itself lets Party win over it.
-watch(() => [currentWinnie.value?.id, wonCount.value] as const, ([id, won], [prevId, prevWon]) => {
-  if (id === prevId && won > prevWon)
+// Every Won of the shown Winnie Cheers (a switch of Winnie is not a Won, and neither is a row that is Won again because
+// a refused un-win was put back). Winniebert itself lets Party win over it.
+watch(() => [currentWinnie.value?.id, wonCount.value, takenBack.value] as const, ([id, won, back], [prevId, prevWon, prevBack]) => {
+  if (id === prevId && isWonNews({ won: prevWon, takenBack: prevBack }, { won, takenBack: back }))
     void summary.value?.cheer();
 });
 
-// The live region follows the Winnie state of the shown Winnie.
-watch(() => [currentWinnie.value?.id, state.value] as const, ([id, next], [prevId, prev]) => {
-  if (id !== prevId)
+// The live region follows the Winnie state of the shown Winnie. A state that returns because a refused change was put
+// back is not said: the toast says that (a refused un-win of a Complete Winnie is not Complete anew).
+watch(() => [currentWinnie.value?.id, state.value, takenBack.value] as const, ([id, next, back], [prevId, prev, prevBack]) => {
+  if (id !== prevId || back !== prevBack)
     return;
   const sentence = winnieStateSentence(prev, next);
   if (sentence)

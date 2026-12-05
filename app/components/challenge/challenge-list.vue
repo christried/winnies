@@ -12,7 +12,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, isComplete } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, isComplete, takenBack } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -50,6 +50,7 @@ const { shown } = useRowTravel({
   list: () => challenges.value,
   rows: rowEls,
   announce,
+  takenBack: () => takenBack.value,
 });
 
 // DUPLICATE (#418)
@@ -104,16 +105,33 @@ const deleteModal = useTemplateRef("deleteModal");
 provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
 
 /**
- * Deletes the confirmed Challenge without waiting for the server (#524): the row leaves (R14), the others close the gap,
- * and the focus goes to the next row's menu button, else the previous row's, else the add row. A refused delete puts the
- * row back at its place, where it enters again, and the store's toast says so.
+ * Deletes the confirmed Challenge without waiting for the server (#524). The store sends the delete at the confirm, for
+ * the Winnie it was confirmed on. Once the modal has closed the row leaves (R14), the others close the gap, and the
+ * focus goes to the next row's menu button, else the previous row's, else the add row. A refused delete puts the row
+ * back at its place, where it enters again, and the store's toast says so. On another Winnie, which the Owner switched
+ * to meanwhile, nothing plays.
  * @param id the Challenge to delete
+ * @param closed the modal has played its leave and given the focus back
  */
-async function deleteConfirmed(id: string) {
-  const next = focusAfterDelete(id, shown.value.map(challenge => challenge.id));
-  await m.exitRow(rowEls().find(([rowId]) => rowId === id)?.[1] ?? null);
-  const prev = m.capture(rowEls());
-  const deleted = winnieStore.deleteChallenge(id);
+async function deleteConfirmed(id: string, closed: Promise<void>) {
+  const winnieId = currentWinnie.value?.id;
+  const onIts = () => currentWinnie.value?.id === winnieId;
+  let next: string | null = null;
+  let prev = new Map<string, DOMRect>();
+  const leave = async () => {
+    await closed;
+    if (!onIts())
+      return;
+    next = focusAfterDelete(id, shown.value.map(challenge => challenge.id));
+    await m.exitRow(rowEls().find(([rowId]) => rowId === id)?.[1] ?? null);
+    prev = m.capture(rowEls());
+  };
+  const left = leave();
+  const deleted = winnieStore.deleteChallenge(id, () => left);
+  await left;
+  if (!onIts())
+    return;
+  // The store has taken the row out by now, or does before the render.
   await nextTick();
   m.flip(prev, rowEls());
   const menu = next === null
@@ -124,7 +142,7 @@ async function deleteConfirmed(id: string) {
   else
     addRow.value?.focus();
 
-  if (await deleted)
+  if (await deleted || !onIts())
     return;
   await nextTick();
   m.enterRow(rowEls().find(([rowId]) => rowId === id)?.[1] ?? null);

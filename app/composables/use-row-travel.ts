@@ -4,9 +4,10 @@ import type { TravelRow } from "../utils/row-travel";
 // Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a story can import this file. The
 // live region is the caller's (`announce`): `useLiveRegion` reads Nuxt's state, which a story's type check cannot see.
 import { computed, inject, nextTick, provide, ref, watch } from "vue";
-import { groupOf, sortChallenges } from "../../shared/utils/sort-challenge";
+import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { wonSentence } from "../utils/live-sentences";
-import { groupMoves, travelRows } from "../utils/row-travel";
+import { groupMoves, shownGroup, travelRows } from "../utils/row-travel";
+import { isWonNews } from "../utils/won-news";
 import { useWinniesMotion } from "./use-winnies-motion";
 
 /** What a list hands its travel. */
@@ -17,6 +18,11 @@ export interface RowTravelList<T extends TravelRow & SortableChallenge> {
   rows: () => [string, HTMLElement][];
   /** Says a sentence in the page's polite live region (`useLiveRegion().announce` in the Workspace). */
   announce: (sentence: string) => void;
+  /**
+   * How often a change the server refused was put back (the store's `takenBack`): a row that is Won again by that is
+   * not announced, the toast says it. A list that takes nothing back leaves it out.
+   */
+  takenBack?: () => number;
 }
 
 /** Keeps a row in the Group it is in until its moment is over, whatever changes its Group meanwhile. */
@@ -53,7 +59,7 @@ export function useRowHold(): HoldRow {
  * The focus follows the row: a moved row's element leaves the document for a moment, which drops its focus, so the
  * element inside the row that had it (the Win toggle after a Won, the menu's trigger after a pin) takes it back. A Won
  * is said in the live region with the progress when the row shows it, except the one that completes the Winnie (the
- * summary says Complete). Under reduced motion the rows change place without travelling; the focus and the sentence are
+ * summary says Complete), and except a row that is Won again because a refused un-win was put back. Under reduced motion the rows change place without travelling; the focus and the sentence are
  * the same.
  * @param o the list, its row elements and its live region
  * @returns the order to draw, and the hold for a row's moment
@@ -63,7 +69,11 @@ export function useRowTravel<T extends TravelRow & SortableChallenge>(o: RowTrav
 
   /** The rows whose moment plays, each with the Group it stays in. */
   const held = ref(new Map<string, Group>());
-  const groupShown = (row: T) => held.value.get(row.id) ?? groupOf(row);
+  const groupShown = (row: T) => shownGroup({
+    pinned: row.pinned,
+    status: row.status,
+    group: held.value.get(row.id),
+  });
   const shown = computed(() => sortChallenges([
     ...o.list(),
   ], groupShown));
@@ -79,19 +89,31 @@ export function useRowTravel<T extends TravelRow & SortableChallenge>(o: RowTrav
   provide(HOLD_ROW_KEY, hold);
 
   // Copies of the fields the travel reads, so the watcher sees the list as it was before the change.
-  const snapshot = () => shown.value.map(row => ({
-    id: row.id,
-    game: row.game,
-    pinned: row.pinned,
-    status: row.status,
-    group: groupShown(row),
-  }));
+  const snapshot = () => ({
+    rows: shown.value.map(row => ({
+      id: row.id,
+      game: row.game,
+      pinned: row.pinned,
+      status: row.status,
+      group: groupShown(row),
+    })),
+    takenBack: o.takenBack?.() ?? 0,
+  });
+  const wonIn = (rows: readonly TravelRow[]) => rows.filter(row => row.status === "won").length;
 
-  watch(snapshot, (after, before) => {
+  watch(snapshot, ({ rows: after, takenBack }, { rows: before, takenBack: takenBackBefore }) => {
     // The Won that completes the Winnie is the summary's to say: "Complete. Every Challenge Won!" (#424).
     const wasWon = new Map(before.map(row => [row.id, row.status === "won"]));
-    const won = after.findLast(row => row.status === "won" && wasWon.get(row.id) === false);
-    const sentence = won && wonSentence(won.game, after.filter(row => row.status === "won").length, after.length);
+    const won = isWonNews({
+      won: wonIn(before),
+      takenBack: takenBackBefore,
+    }, {
+      won: wonIn(after),
+      takenBack,
+    })
+      ? after.findLast(row => row.status === "won" && wasWon.get(row.id) === false)
+      : undefined;
+    const sentence = won && wonSentence(won.game, wonIn(after), after.length);
     if (sentence)
       o.announce(sentence);
 

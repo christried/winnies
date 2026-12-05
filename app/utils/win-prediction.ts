@@ -1,9 +1,13 @@
+import type { CountedChallenge } from "../../shared/utils/counter";
 import type { WinnableChallenge } from "../../shared/utils/win";
+import { retargetedChallenge } from "../../shared/utils/counter";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 
-// What the Workspace shows of a Won, an un-win (#521) or a Delete Challenge (#524) before the server answered, by the rules
-// the server applies (`shared/utils/win.ts`). Explicit imports only, so a node test and a story run it.
+// What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522) or a Delete Challenge
+// (#524) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
+// Each makes its change in place and reads nothing but the Winnie, so the optimistic write can make it again
+// (`optimistic-write.ts`). Explicit imports only, so a node test and a story run it.
 
 /** What a Won, an un-win or a delete reads and changes of a Winnie. */
 export interface PredictedWinnie {
@@ -64,4 +68,46 @@ export function predictDelete(winnie: PredictedWinnie, challengeId: string, now:
 
   winnie.challenges.splice(index, 1);
   stopIfComplete(winnie, now);
+}
+
+/**
+ * Pins or unpins a Challenge, in place (#522): its Group changes, its place inside the Group does not.
+ * @param winnie the Winnie that is shown
+ * @param winnie.challenges its Challenges
+ * @param challengeId the Challenge to pin or unpin
+ * @param pinned whether it is to be Pinned
+ */
+export function predictPin(winnie: { challenges: { id: string; pinned: boolean }[] }, challengeId: string, pinned: boolean): void {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  if (challenge)
+    challenge.pinned = pinned;
+}
+
+/**
+ * Stops a Challenge Timer and sets it to zero, in place (#522): the Challenge reads as never started.
+ * @param winnie the Winnie that is shown
+ * @param winnie.challenges its Challenges
+ * @param challengeId the Challenge whose timer is reset
+ */
+export function predictTimerReset(
+  winnie: { challenges: { id: string; accumulatedSeconds: number; runningSince: string | null }[] },
+  challengeId: string,
+): void {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  if (!challenge)
+    return;
+  challenge.accumulatedSeconds = 0;
+  challenge.runningSince = null;
+}
+
+/**
+ * Takes a Challenge's Counter away, in place, as the server will (#522): a Won Challenge is Open again.
+ * @param winnie the Winnie that is shown
+ * @param winnie.challenges its Challenges
+ * @param challengeId the Challenge whose Counter goes
+ */
+export function predictCounterRemoved(winnie: { challenges: (CountedChallenge & { id: string })[] }, challengeId: string): void {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  if (challenge)
+    Object.assign(challenge, retargetedChallenge(challenge, 0));
 }

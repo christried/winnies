@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../../tests/support/deferred";
-import { optimisticWrite } from "./optimistic-write";
+import { optimisticWrites } from "./optimistic-write";
 
 // The mechanics of an optimistic write (spec #517): the change shows before the request resolves, the server's answer
-// is taken on success, and a rejection puts back exactly what the change touched and reports once.
+// is taken on success, and a rejection puts back exactly what the change touched and reports once. Writes that are in
+// flight together stay apart: a failed one takes back its own change only, from under the later ones.
 
 interface Row { id: string; game: string; pinned: boolean; count: number }
 interface Run { id: string; name: string; challenges: Row[] }
@@ -38,7 +39,7 @@ describe("optimisticWrite", () => {
     });
     const failed = vi.fn();
 
-    const written = optimisticWrite(() => winnie, {
+    const written = optimisticWrites(() => winnie).write("w", {
       apply: (w) => {
         w.challenges[0]!.pinned = true;
       },
@@ -73,7 +74,7 @@ describe("optimisticWrite", () => {
     const failed = vi.fn();
     const refused = new Error("refused");
 
-    const written = optimisticWrite(() => winnie, {
+    const written = optimisticWrites(() => winnie).write("w", {
       apply: (w) => {
         w.name = "Renamed";
         w.challenges[0]!.pinned = true;
@@ -93,7 +94,7 @@ describe("optimisticWrite", () => {
     const winnie = run();
     const request = deferred<never>();
 
-    const written = optimisticWrite(() => winnie, {
+    const written = optimisticWrites(() => winnie).write("w", {
       apply: (w) => {
         w.challenges[0]!.pinned = true;
       },
@@ -125,7 +126,7 @@ describe("optimisticWrite", () => {
   it("puts a Challenge the change removed back at its place", async () => {
     const winnie = run();
 
-    await optimisticWrite(() => winnie, {
+    await optimisticWrites(() => winnie).write("w", {
       apply: (w) => {
         w.challenges = w.challenges.filter(c => c.id !== "a");
       },
@@ -143,14 +144,15 @@ describe("optimisticWrite", () => {
     const lose = deferred<never>();
     const commit = vi.fn();
     const failed = vi.fn();
+    const writes = optimisticWrites(() => current);
 
-    const won = optimisticWrite(() => current, {
+    const won = writes.write("w", {
       apply: w => void (w.name = "A"),
       request: () => win.promise,
       commit,
       failed,
     });
-    const lost = optimisticWrite(() => current, {
+    const lost = writes.write("w", {
       apply: w => void (w.name = "B"),
       request: () => lose.promise,
       commit,
@@ -172,14 +174,192 @@ describe("optimisticWrite", () => {
     expect(failed).toHaveBeenCalledTimes(1);
   });
 
-  it("writes nothing without a Winnie", async () => {
-    const request = vi.fn();
+  it("stays bound to its Winnie: on another one it changes nothing, and its failure is still reported", async () => {
+    const other: Run = { id: "other", name: "Other", challenges: [] };
+    const request = deferred<never>();
+    const apply = vi.fn();
+    const commit = vi.fn();
+    const failed = vi.fn();
 
-    expect(await optimisticWrite(() => null, {
-      apply: () => {},
-      request,
+    const written = optimisticWrites(() => other).write("w", {
+      apply,
+      request: () => request.promise,
+      commit,
+      failed,
+    });
+    request.reject(new Error("refused"));
+
+    expect(await written).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("two writes in flight", () => {
+  it("the first fails after the second was taken: the second's change stays", async () => {
+    const winnie = run();
+    const writes = optimisticWrites(() => winnie);
+    const first = deferred<never>();
+    const second = deferred<void>();
+
+    const a = writes.write("w", {
+      apply: w => void (w.name = "A"),
+      request: () => first.promise,
       failed: () => {},
-    })).toBe(false);
-    expect(request).not.toHaveBeenCalled();
+    });
+    const b = writes.write("w", {
+      apply: w => void (w.name = "B"),
+      request: () => second.promise,
+      failed: () => {},
+    });
+    second.resolve();
+    await b;
+    first.reject(new Error("refused"));
+    await a;
+
+    expect(winnie.name).toBe("B");
+  });
+
+  it("the first fails while the second waits: only the first's change goes, and a failed second goes back to before both", async () => {
+    const winnie = run();
+    const writes = optimisticWrites(() => winnie);
+    const first = deferred<never>();
+    const second = deferred<never>();
+
+    const a = writes.write("w", {
+      apply: (w) => {
+        w.challenges[0]!.pinned = true;
+        w.challenges[0]!.count = 3;
+      },
+      request: () => first.promise,
+      failed: () => {},
+    });
+    // Sets what the first already set (pinned), and one field over it (count).
+    const b = writes.write("w", {
+      apply: (w) => {
+        w.challenges[0]!.pinned = true;
+        w.challenges[0]!.count = 0;
+        w.challenges[0]!.game = "Celeste B-Sides";
+      },
+      request: () => second.promise,
+      failed: () => {},
+    });
+    first.reject(new Error("refused"));
+    await a;
+
+    expect(winnie.challenges[0]).toEqual({
+      id: "a",
+      game: "Celeste B-Sides",
+      pinned: true,
+      count: 0,
+    });
+
+    second.reject(new Error("refused"));
+    await b;
+
+    expect(winnie).toEqual(run());
+  });
+
+  it("an answer that replaces a row keeps what the other write shows on it, and that one still goes back alone", async () => {
+    const winnie = run();
+    const writes = optimisticWrites(() => winnie);
+    const first = deferred<Row>();
+    const second = deferred<never>();
+    const commit = (row: Row) => {
+      winnie.challenges[0] = row;
+    };
+
+    const a = writes.write("w", {
+      apply: w => void (w.challenges[0]!.count = 3),
+      request: () => first.promise,
+      commit,
+      failed: () => {},
+    });
+    const b = writes.write("w", {
+      apply: w => void (w.challenges[0]!.pinned = true),
+      request: () => second.promise,
+      failed: () => {},
+    });
+    // The server answered the first before it took the second: its row is not Pinned.
+    first.resolve({
+      id: "a",
+      game: "Celeste",
+      pinned: false,
+      count: 4,
+    });
+    await a;
+
+    expect(winnie.challenges[0]).toEqual({
+      id: "a",
+      game: "Celeste",
+      pinned: true,
+      count: 4,
+    });
+
+    second.reject(new Error("refused"));
+    await b;
+
+    expect(winnie.challenges[0]).toEqual({
+      id: "a",
+      game: "Celeste",
+      pinned: false,
+      count: 4,
+    });
+  });
+
+  it("a removed Challenge comes back with what a later write that failed first had changed undone", async () => {
+    const winnie = run();
+    const writes = optimisticWrites(() => winnie);
+    const first = deferred<never>();
+    const second = deferred<never>();
+
+    const a = writes.write("w", {
+      apply: w => void (w.challenges[0]!.pinned = true),
+      request: () => first.promise,
+      failed: () => {},
+    });
+    const b = writes.write("w", {
+      apply: w => void w.challenges.splice(0, 1),
+      request: () => second.promise,
+      failed: () => {},
+    });
+    first.reject(new Error("refused"));
+    await a;
+
+    expect(winnie.challenges.map(c => c.id)).toEqual(["b"]);
+
+    second.reject(new Error("refused"));
+    await b;
+
+    expect(winnie).toEqual(run());
+  });
+
+  it("are laid over a Winnie that was loaded anew, and still go back on it", async () => {
+    let current = run();
+    const writes = optimisticWrites(() => current);
+    const request = deferred<never>();
+
+    const written = writes.write("w", {
+      apply: w => void (w.challenges[1]!.pinned = true),
+      request: () => request.promise,
+      failed: () => {},
+    });
+    // The server's Winnie from before it took the write.
+    current = {
+      ...run(),
+      name: "Renamed elsewhere",
+    };
+    writes.relay();
+
+    expect(current.challenges[1]!.pinned).toBe(true);
+
+    request.reject(new Error("refused"));
+    await written;
+
+    expect(current).toEqual({
+      ...run(),
+      name: "Renamed elsewhere",
+    });
   });
 });

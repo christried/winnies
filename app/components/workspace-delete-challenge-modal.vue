@@ -4,10 +4,11 @@ import { deleteCompletes } from "~/utils/delete-challenge";
 
 // The container of the Delete Challenge modal (#423): one per list, opened by a row's menu. It reads the Winnie from the
 // store when it opens and tells the presentational `ChallengeDeleteChallengeModal` what to ask. A confirm closes it at once
-// (#524): the list deletes once the modal has closed (`confirmed`), so the row leaves and the focus can move to a row.
+// (#524) and tells the list at once too (`confirmed`), so the delete is sent for the Winnie it was confirmed on; the row
+// leaves and the focus moves to a row once the modal has closed (`closed`).
 const emit = defineEmits<{
-  /** The Owner confirmed the delete and the modal has closed: the Challenge to delete. */
-  confirmed: [id: string];
+  /** The Owner confirmed the delete: the Challenge to delete, and the modal's close, which the row's leave waits for. */
+  confirmed: [id: string, closed: Promise<void>];
 }>();
 
 /** The Challenge the modal asks about, read when it opens. */
@@ -29,23 +30,23 @@ const modal = useTemplateRef("modal");
 
 // Read once on open: the modal shows the Challenge as it was asked about, also while it plays its leave.
 const shown = ref<Asked | null>(null);
-// The Challenge whose delete was confirmed, handed to the list once the modal has closed.
-let confirmed: string | null = null;
+// Ends the wait of the confirmed delete's row for the modal's leave.
+let closed: (() => void) | null = null;
 
 /** Closes at once, without waiting for the server: the list deletes. */
 function confirmDelete() {
-  if (!shown.value)
+  if (!shown.value || closed)
     return;
-  confirmed = shown.value.id;
+  emit("confirmed", shown.value.id, new Promise<void>((resolve) => {
+    closed = resolve;
+  }));
   modal.value?.close();
 }
 
 /** The leave has played: the list takes the confirmed row out. */
 function onClosed() {
-  const id = confirmed;
-  confirmed = null;
-  if (id)
-    emit("confirmed", id);
+  closed?.();
+  closed = null;
 }
 
 defineExpose({
@@ -54,7 +55,8 @@ defineExpose({
    * @param challenge the Challenge to delete
    */
   open: (challenge: ChallengeRow) => {
-    confirmed = null;
+    // Opened again during the leave of a confirmed delete: that leave never ends, so its row leaves now.
+    onClosed();
     shown.value = {
       id: challenge.id,
       game: challenge.game,

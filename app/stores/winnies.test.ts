@@ -1,14 +1,15 @@
 import type { ChallengeRow, WinnieWithChallenges } from "./winnies";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, watch } from "vue";
 import { deferred } from "../../tests/support/deferred";
 import { fakeFetchError } from "../../tests/support/fetch-error";
 import { useToast } from "../composables/use-toast";
 import { useWinnieStore } from "./winnies";
 
-// The Winnies store's optimistic writes (spec #517): Won and un-win (#521) and the one operation they go through. The
-// store is the app's own; the test swaps what reaches outside it: the requests, the selection cookie and the clock.
+// The Winnies store's optimistic writes (spec #517), through the actions the Workspace calls: Won and un-win (#521), Pin,
+// Reset timer and Remove counter (#522), the rename (#523) and Delete Challenge (#524). The store is the app's own; the
+// test swaps what reaches outside it: the requests, the selection cookie and the clock.
 
 const NOW = Date.parse("2026-10-03T18:10:00.000Z");
 const TEN_SECONDS_AGO = "2026-10-03T18:09:50.000Z";
@@ -219,7 +220,6 @@ describe("a Won", () => {
     expect(store.runningCount).toBe(0);
     expect(store.currentWinnie).toMatchObject({ totalAccumulatedSeconds: 110, totalRunningSince: null, firstCompletedAt: null });
     expect(store.firstCompletions).toBe(0);
-    expect(store.writing).toBe(true);
     expect(reload).not.toHaveBeenCalled();
 
     answer.resolve({
@@ -230,7 +230,6 @@ describe("a Won", () => {
     await pressed;
 
     expect(store.firstCompletions).toBe(1);
-    expect(store.writing).toBe(false);
     // The server's timers replace the predicted ones.
     expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
     await vi.waitFor(() => expect(store.currentWinnie).toEqual(confirmed));
@@ -558,64 +557,6 @@ describe("a rename", () => {
   });
 });
 
-describe("optimistic", () => {
-  it("shows a change of the Winnie itself in the list of Winnies too, and takes it back from both", async () => {
-    const store = storeShowing(winnie([]));
-    const answer = deferred<void>();
-
-    const written = store.optimistic({
-      apply: (shown) => {
-        shown.name = "Renamed";
-      },
-      request: () => answer.promise,
-    });
-
-    expect(store.currentWinnie?.name).toBe("Renamed");
-    expect(store.winnies[0]?.name).toBe("Renamed");
-
-    answer.reject(refused());
-
-    expect(await written).toBe(false);
-    expect(store.currentWinnie?.name).toBe("Souls run");
-    expect(store.winnies[0]?.name).toBe("Souls run");
-    expect(toastMessages()).toHaveLength(1);
-  });
-
-  it("leaves the failure to the caller that asks for it, with no toast", async () => {
-    const store = storeShowing(winnie([]));
-    const failed = vi.fn();
-    const error = refused();
-
-    await store.optimistic({
-      apply: () => {},
-      request: () => Promise.reject(error),
-      failed,
-    });
-
-    expect(failed).toHaveBeenCalledExactlyOnceWith(error);
-    expect(toastMessages()).toEqual([]);
-  });
-
-  it("says whether the server took the change, and hands its answer to commit", async () => {
-    const store = storeShowing(winnie([
-      challenge("a"),
-    ]));
-    const commit = vi.fn();
-
-    const taken = await store.optimistic({
-      apply: (shown) => {
-        shown.challenges[0]!.pinned = true;
-      },
-      request: () => Promise.resolve("answer"),
-      commit,
-    });
-
-    expect(taken).toBe(true);
-    expect(commit).toHaveBeenCalledExactlyOnceWith("answer");
-    expect(store.challenges[0]?.pinned).toBe(true);
-  });
-});
-
 describe("a Delete Challenge", () => {
   it("takes the row out before the request resolves, and the server's answer is taken without a toast", async () => {
     const store = storeShowing(winnie([
@@ -630,7 +571,6 @@ describe("a Delete Challenge", () => {
 
     expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/b", { method: "DELETE" });
     expect(store.challenges.map(c => c.id)).toEqual(["a", "c"]);
-    expect(store.writing).toBe(true);
 
     answer.resolve({ id: "b", firstCompletedAt: null, firstCompletedNow: false });
 
@@ -714,5 +654,310 @@ describe("a Delete Challenge", () => {
     expect(store.firstCompletions).toBe(0);
     expect(reload).not.toHaveBeenCalled();
     expect(toastMessages()).toHaveLength(1);
+  });
+});
+
+describe("a change the server refused", () => {
+  it("is counted as taken back when a refused un-win makes the row Won again, and a Won the server took is not", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { position: 1 }),
+      challenge("c", { position: 2 }),
+    ]));
+    api.mockRejectedValueOnce(refused());
+
+    await store.toggleWin("a");
+
+    expect(store.wonCount).toBe(1);
+    expect(store.takenBack).toBe(1);
+
+    api.mockResolvedValueOnce(challenge("b", { status: "won", position: 1 }));
+    await store.toggleWin("b");
+
+    expect(store.wonCount).toBe(2);
+    expect(store.takenBack).toBe(1);
+  });
+
+  it("is counted as taken back when a refused Won makes the row Open again", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    api.mockRejectedValue(refused());
+
+    await store.toggleWin("a");
+
+    expect(store.wonCount).toBe(0);
+    expect(store.takenBack).toBe(1);
+  });
+});
+
+describe("two writes in flight", () => {
+  it("a rename that fails after a later one was taken leaves the later name, in the Winnie and the list", async () => {
+    const store = storeShowing(winnie([]));
+    const first = deferred<never>();
+    const second = deferred<unknown>();
+    api.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    reload.mockResolvedValue(winnie([], { name: "Second" }));
+
+    const a = store.rename("First");
+    const b = store.rename("Second");
+    const { challenges: _challenges, ...row } = winnie([], { name: "Second" });
+    second.resolve(row);
+    await b;
+    first.reject(refused());
+    await a;
+
+    expect(store.currentWinnie?.name).toBe("Second");
+    expect(store.winnies[0]?.name).toBe("Second");
+  });
+
+  it("a completing Won that fails takes back only its own change: the Reset timer made meanwhile stays", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", {
+        status: "active",
+        accumulatedSeconds: 5,
+        runningSince: TEN_SECONDS_AGO,
+        position: 1,
+      }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const won = deferred<never>();
+    const reset = deferred<{ changed: boolean; serverNow: string }>();
+    api.mockReturnValueOnce(won.promise).mockReturnValueOnce(reset.promise);
+    const held = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { status: "active", position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    reload.mockResolvedValue(held);
+
+    const pressed = store.toggleWin("b");
+    const resetting = store.resetChallengeTimer("b");
+    won.reject(refused());
+    await pressed;
+
+    expect(store.challenges.find(c => c.id === "b")).toMatchObject({ status: "active", accumulatedSeconds: 0, runningSince: null });
+    expect(store.currentWinnie).toMatchObject({ totalAccumulatedSeconds: 100, totalRunningSince: TEN_SECONDS_AGO });
+    expect(reload).not.toHaveBeenCalled();
+
+    reset.resolve({ changed: true, serverNow: NOW_ISO });
+    await resetting;
+
+    // Once every write has answered, the page takes what the server holds.
+    expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
+    await vi.waitFor(() => expect(store.currentWinnie).toEqual(held));
+  });
+
+  it("a Won's answer does not take away the pin made meanwhile", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const won = deferred<ChallengeRow>();
+    const pinned = deferred<ChallengeRow>();
+    api.mockReturnValueOnce(won.promise).mockReturnValueOnce(pinned.promise);
+    reload.mockReturnValue(deferred<never>().promise);
+
+    const pressed = store.toggleWin("a");
+    const pinning = store.pinChallenge("a", true);
+    // The server answered the Won before it took the pin.
+    won.resolve(challenge("a", { status: "won", accumulatedSeconds: 1 }));
+    await pressed;
+
+    expect(store.challenges.find(c => c.id === "a")).toMatchObject({ status: "won", pinned: true, accumulatedSeconds: 1 });
+
+    pinned.reject(refused());
+    await pinning;
+
+    expect(store.challenges.find(c => c.id === "a")).toMatchObject({ status: "won", pinned: false, accumulatedSeconds: 1 });
+  });
+});
+
+describe("a reload of the shown Winnie", () => {
+  it("asked for while a Won is in flight waits for its answer, so the row never shows the server's old one", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+    const after = winnie([
+      challenge("a", { status: "won", game: "Renamed elsewhere" }),
+      challenge("b", { position: 1 }),
+    ]);
+    reload.mockResolvedValue(after);
+
+    const pressed = store.toggleWin("a");
+    await store.refreshCurrentWinnie();
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(store.wonCount).toBe(1);
+
+    answer.resolve(challenge("a", { status: "won" }));
+    await pressed;
+
+    expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
+    await vi.waitFor(() => expect(store.currentWinnie).toEqual(after));
+  });
+
+  it("begun before a Won never lands over it: it is asked again once the Won was answered", async () => {
+    const before = winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    const stale = deferred<WinnieWithChallenges>();
+    const after = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { position: 1 }),
+    ]);
+    reload.mockReturnValueOnce(stale.promise).mockResolvedValueOnce(after);
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const reloading = store.refreshCurrentWinnie();
+    const pressed = store.toggleWin("a");
+    stale.resolve(before);
+    await reloading;
+
+    expect(store.wonCount).toBe(1);
+
+    answer.resolve(challenge("a", { status: "won" }));
+    await pressed;
+
+    expect(reload).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(store.currentWinnie).toEqual(after));
+    expect(store.wonCount).toBe(1);
+  });
+
+  it("begun before a Won and answered after it is not shown either", async () => {
+    const before = winnie([
+      challenge("a"),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    const stale = deferred<WinnieWithChallenges>();
+    const after = winnie([
+      challenge("a", { status: "won" }),
+    ]);
+    reload.mockReturnValueOnce(stale.promise).mockResolvedValueOnce(after);
+    api.mockResolvedValue(challenge("a", { status: "won" }));
+
+    const reloading = store.refreshCurrentWinnie();
+    await store.toggleWin("a");
+    stale.resolve(before);
+    await reloading;
+
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(store.currentWinnie).toEqual(after);
+  });
+
+  it("by a timer's answer keeps the Won that is in flight", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const won = deferred<ChallengeRow>();
+    api.mockReturnValueOnce(won.promise).mockResolvedValueOnce({
+      // The server started the Winnie before it took the Won.
+      winnie: winnie([
+        challenge("a"),
+        challenge("b", { position: 1 }),
+      ], { totalRunningSince: NOW_ISO }),
+      serverNow: NOW_ISO,
+    });
+
+    void store.toggleWin("a");
+    await store.toggleTotalTimer();
+
+    expect(store.currentWinnie?.totalRunningSince).toBe(NOW_ISO);
+    expect(store.challenges.find(c => c.id === "a")?.status).toBe("won");
+  });
+});
+
+describe("a write and the Winnie it was made on", () => {
+  it("a Delete Challenge is sent at the confirm, and the row leaves when its moment is over", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const leave = deferred<void>();
+    api.mockResolvedValue({ id: "b", firstCompletedAt: null, firstCompletedNow: false });
+
+    const deleting = store.deleteChallenge("b", () => leave.promise);
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/b", { method: "DELETE" });
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "b"]);
+
+    leave.resolve();
+
+    expect(await deleting).toBe(true);
+    expect(store.challenges.map(c => c.id)).toEqual(["a"]);
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Delete Challenge the server refused during its moment still leaves, then comes back with one toast", async () => {
+    const before = winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]);
+    const store = storeShowing(structuredClone(before));
+    const leave = deferred<void>();
+    api.mockRejectedValue(refused());
+
+    // What the list draws: a watcher sees only what a render would.
+    const drawn: string[][] = [];
+    watch(() => store.challenges.map(c => c.id), ids => drawn.push(ids));
+
+    const deleting = store.deleteChallenge("b", () => leave.promise);
+    await Promise.resolve();
+    leave.resolve();
+
+    expect(await deleting).toBe(false);
+    await nextTick();
+    expect(drawn).toEqual([
+      ["a"],
+      ["a", "b"],
+    ]);
+    expect(store.currentWinnie).toEqual(before);
+    expect(toastMessages()).toHaveLength(1);
+  });
+
+  it("a Delete Challenge that completes its Winnie writes nothing onto the Winnie the Owner switched to in its moment", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { position: 1 }),
+    ]));
+    const other = winnie([
+      challenge("c", { winnieId: "other" }),
+    ], { id: "other", name: "Other run" });
+    const { challenges: _challenges, ...otherRow } = other;
+    store.winnies.push(otherRow);
+    const leave = deferred<void>();
+    api.mockResolvedValue({ id: "b", firstCompletedAt: MADE, firstCompletedNow: true });
+
+    const deleting = store.deleteChallenge("b", () => leave.promise);
+    store.currentWinnie = structuredClone(other);
+    store.currentWinnieId = "other";
+    leave.resolve();
+
+    expect(await deleting).toBe(true);
+    expect(store.currentWinnie).toEqual(other);
+    expect(store.winnies.find(w => w.id === "other")?.firstCompletedAt).toBeNull();
+    expect(store.firstCompletions).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("a menu's change of a Challenge that is not in the shown Winnie sends nothing", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+
+    expect(await store.pinChallenge("gone", true)).toBe(false);
+    expect(await store.removeCounter("gone")).toBe(false);
+    expect(await store.resetChallengeTimer("gone")).toBe(false);
+    expect(await store.deleteChallenge("gone")).toBe(false);
+
+    expect(api).not.toHaveBeenCalled();
+    expect(toastMessages()).toEqual([]);
   });
 });
