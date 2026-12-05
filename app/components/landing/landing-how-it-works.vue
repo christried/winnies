@@ -160,6 +160,7 @@ const winnieRows = [
               <UiWinToggle
                 :won
                 :subject="GAME"
+                counter
                 @toggle="won = $event"
               />
             </span>
