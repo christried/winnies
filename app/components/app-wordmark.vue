@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 // The nav's wordmark (#394, 03-components.md `wordmark`, the prototype's header): "winnies" as live text in Mochiy, each
-// letter its own fill, lip and tilt (`--p-wm-*`, fixed, never themed), as a link home, with the version badge beside it.
+// letter its own fill, lip and tilt (`--p-wm-*`, fixed, never themed), as a link home. No version badge (#497): the
+// footer's version is the one marker.
 defineProps<{
-  /** The app's version; the badge reads `v{version}`. Absent, no badge. */
-  version?: string;
   /** When navigating to "/" from a pre-rendered page we need a reload to get user session data. */
   needReload?: boolean;
 }>();
@@ -78,9 +77,5 @@ function letterStyle(l: Letter) {
         :style="letterStyle(l)"
       >{{ l.ch }}</span>
     </NuxtLink>
-    <span
-      v-if="version"
-      class="flex h-[26px] flex-none items-center rounded-[13px] bg-surface-sunken px-2.5 text-[12px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted"
-    >v{{ version }}</span>
   </div>
 </template>
