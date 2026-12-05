@@ -29,9 +29,13 @@ Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst von Discord (Discor
 
 Im angemeldeten Bereich wird Ihr Discord-Profilbild direkt von den Servern von Discord (cdn.discordapp.com) geladen. Dabei wird Ihre IP-Adresse an Discord übertragen. Dies ist zur Anzeige Ihres Profilbilds erforderlich (Art. 6 Abs. 1 lit. f DSGVO) und geschieht nur im angemeldeten Bereich. Auf der öffentlichen Teilen-Ansicht (Abschnitt 9) wird kein Profilbild geladen.
 
-## 7. Sitzung und Cookie
+## 7. Sitzung, Cookies und lokaler Speicher
 
-Zur Aufrechterhaltung Ihrer Anmeldung setzen wir ein technisch notwendiges Sitzungs-Cookie (Better Auth). Dieses Cookie ist für die von Ihnen ausdrücklich angeforderte Funktion (angemeldet bleiben) unbedingt erforderlich und bedarf daher keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Zusätzlich speichern wir zu jeder Sitzung Ihre IP-Adresse und die Browserkennung (User-Agent) zu Sicherheitszwecken (Art. 6 Abs. 1 lit. f DSGVO). Diese Sitzungsdaten werden mit Ablauf bzw. Beendigung der Sitzung gelöscht.
+Zur Aufrechterhaltung Ihrer Anmeldung setzen wir technisch notwendige Sitzungs-Cookies (Better Auth): ein Cookie mit dem Sitzungs-Token („\_\_Secure-better-auth.session_token“, Laufzeit 7 Tage, wird bei Nutzung verlängert) und ein Cookie, das die Sitzungs- und Kontodaten für jeweils 5 Minuten zwischenspeichert („\_\_Secure-better-auth.session_data“). Während der Anmeldung über Discord wird außerdem für 5 Minuten ein Cookie gesetzt, das den Anmeldevorgang absichert („\_\_Secure-better-auth.state“). Diese Cookies sind für die von Ihnen ausdrücklich angeforderte Funktion (anmelden und angemeldet bleiben) unbedingt erforderlich und bedürfen daher keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Zusätzlich speichern wir zu jeder Sitzung Ihre IP-Adresse und die Browserkennung (User-Agent) zu Sicherheitszwecken (Art. 6 Abs. 1 lit. f DSGVO). Diese Sitzungsdaten werden mit Ablauf bzw. Beendigung der Sitzung gelöscht.
+
+Daneben setzen wir drei Cookies, die Ihre Einstellungen speichern, jeweils mit einer Laufzeit von einem Jahr: das gewählte Farbschema („winnies-color-theme“), die Einstellung „Reduce motion“ für weniger Bewegung („winnies-reduce-motion“) und den zuletzt ausgewählten Winnie („winnies:current-id“). Die beiden ersten werden gesetzt, sobald Sie die jeweilige Einstellung ändern oder angemeldet sind; das dritte nur im angemeldeten Bereich. Sie enthalten ausschließlich die jeweilige Einstellung. Sind Sie angemeldet, werden Farbschema und „Reduce motion“ zusätzlich in Ihrem Konto gespeichert.
+
+Wechseln Sie innerhalb der Anwendung zum Changelog, zum Impressum oder zu dieser Datenschutzerklärung, legt Ihr Browser die Texte dieser Seiten in seinem lokalen Speicher ab (localStorage, Einträge mit dem Präfix „content_“), damit sie nicht erneut geladen werden müssen. Diese Einträge enthalten keine personenbezogenen Daten und bleiben gespeichert, bis eine neue Fassung sie ersetzt oder Sie sie in Ihrem Browser löschen.
 
 ## 8. Von Ihnen erstellte Inhalte
 
@@ -41,9 +45,11 @@ Innerhalb der Anwendung erstellen Sie Inhalte – „Winnies“ (benannte Challe
 
 Sie können für einen Winnie einen dauerhaften, schreibgeschützten Teilen-Link erzeugen. Jede Person, die diesen Link kennt, kann die Inhalte des betreffenden Winnie (Challenges, Zeiten, Zähler) einsehen. Ihre Identität – insbesondere Name und E-Mail-Adresse – wird über den Teilen-Link nicht offengelegt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; die Veröffentlichung erfolgt auf Ihre Veranlassung.
 
+Angemeldete Personen, die den Link kennen, können außerdem eine eigene Kopie des Winnie in ihrem Konto anlegen. Kopiert werden die Challenges (Spielname, Siegbedingung, Zählerziel, Reihenfolge und Anheftung) und, sofern die kopierende Person ihn nicht ändert, der Name des Winnie; Zeiten, Zählerstände und Angaben zu Ihrer Person werden nicht kopiert. Die Kopie gehört dem Konto, das sie angelegt hat, und bleibt bestehen, auch wenn Sie Ihren Winnie oder Ihr Konto löschen.
+
 ## 10. Schriftarten, Symbole und Tracking
 
-Schriftarten (Chivo, Chivo Mono) werden selbst gehostet ausgeliefert; es wird **keine** Verbindung zu Google Fonts hergestellt. Symbole sind fest in die Anwendung eingebunden und werden nicht von einem externen Dienst nachgeladen. Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz. Ein Cookie-Banner ist daher nicht erforderlich.
+Schriftarten (M PLUS Rounded 1c, Mochiy Pop One, Nunito sowie für Vorschaubilder Noto Sans JP und Twemoji) werden selbst gehostet ausgeliefert; es wird **keine** Verbindung zu Google Fonts hergestellt. Symbole sind fest in die Anwendung eingebunden und werden nicht von einem externen Dienst nachgeladen. Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz. Ein Cookie-Banner ist daher nicht erforderlich.
 
 ## 11. Übermittlung in Drittländer
 
@@ -67,4 +73,4 @@ Kavalleriestraße 2–4\
 
 ## 15. Stand
 
-Stand dieser Datenschutzerklärung: September 2026.
+Stand dieser Datenschutzerklärung: Dezember 2026.
