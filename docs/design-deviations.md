@@ -532,3 +532,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: the Landing had no way to move through it, and its sections had no addresses to share. For streamers is gone with "Made for going live" (#528), and the Changelog has its link in the footer.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the four links, their current state in the well, the 640px breakpoint below which they are hidden, and the section ids and scroll margin above. Then this entry goes.
+
+## 2026-12-05 · #555 · The wordmark's "s" stands closer to the "e"
+
+**What changed.** The wordmark's one drawing (`app/utils/wordmark.ts`, drawn by `app/components/wordmark-letters.vue` and, for the Preview Cards, `app/components/preview-card/preview-card-wordmark.vue`) pulls the last letter, the "s", toward the "e" by 4 % of the font size (`margin-left: -0.04em`, written in px: 5.44px at the hero's 136px, 1.6px at the Showcase nav's 40px, 1.2px at the Workspace nav's 30px, 5.12px on the Landing's Preview Card). The handoff's `letters(size)` lays the seven letters out with Mochiy's own spacing and its tilts (e +2deg, s -4deg). The tilts and every other letter are the handoff's. This is a component change, not a token block.
+
+**Why.** Mochiy Pop One's spacing of "e" and "s" together with their tilts left the "s" visibly further from the "e" than the other letters stand from each other: measured in a browser as the gap between the letters' ink, 0.107em at 136px (0.100em at 40px) against 0.063em (0.065em) for the other pairs on average. After the pull it is 0.063em at 136px and 0.075em at 40px.
+
+**What the handoff needs to take it in.** `letters(size)` in `LandingPage.dc.html` and `OGCard.dc.html` with a `margin-left` of `-0.04 * size` px on the "s". Then this entry goes.

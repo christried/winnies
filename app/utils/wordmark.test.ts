@@ -35,6 +35,26 @@ describe("wordmarkLetters", () => {
     expect(first!.style.textShadow).toBe("0 2px 0 var(--p-wm-w-lip), 0 4px 0 var(--p-wm-w-lip), 0 6px 0 var(--p-wm-w-lip), 0 9px 10px rgb(0 0 0 / .2)");
   });
 
+  // #555: Mochiy's own spacing of "e" and "s" left 0.107em of ink between them at 136px, where the other pairs have
+  // 0.044 to 0.092em (0.063em on average, measured in a browser, tilts included). The "s" is pulled in by 0.04em.
+  it("pulls the s toward the e by 4 % of the size, and no other letter", () => {
+    const letters = wordmarkLetters(136);
+
+    expect(letters[6]!.style.marginLeft).toBe("-5.44px");
+    expect(letters.slice(0, 6).map(l => l.style.marginLeft)).toEqual(Array(6).fill(undefined));
+  });
+
+  it("scales the pull with the size: the nav's 30px and 40px, the footer's 32px", () => {
+    expect(wordmarkLetters(40)[6]!.style.marginLeft).toBe("-1.6px");
+    expect(wordmarkLetters(30)[6]!.style.marginLeft).toBe("-1.2px");
+    expect(wordmarkLetters(32)[6]!.style.marginLeft).toBe("-1.28px");
+  });
+
+  it("pulls the s in the same way for a picture: the card wordmark's 128px and 52px", () => {
+    expect(wordmarkLetters(128, "literal")[6]!.style.marginLeft).toBe("-5.12px");
+    expect(wordmarkLetters(52, "literal")[6]!.style.marginLeft).toBe("-2.08px");
+  });
+
   // A Preview Card's renderer reads no custom property (#470): the same letters with the tokens' values written out.
   it("writes the colours out for a picture: the 128px card wordmark", () => {
     const letters = wordmarkLetters(128, "literal");
