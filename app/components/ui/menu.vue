@@ -14,11 +14,14 @@ const props = withDefaults(defineProps<{
   heading?: string;
   /** `false` forces the placement fallback; absent means the browser's support for anchor positioning decides. */
   anchored?: boolean;
+  /** The menu keeps the side it opened on until it closes, whatever moves under it (the Challenge menu, #501). */
+  holdSide?: boolean;
 }>(), {
   align: "end",
   wide: false,
   heading: undefined,
   anchored: undefined,
+  holdSide: false,
 });
 
 const popover = useTemplateRef<HTMLElement>("popover");
@@ -42,6 +45,7 @@ const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish
   panel,
   align: () => props.align,
   anchored: () => props.anchored,
+  holdSide: () => props.holdSide,
   focusFirst(el) {
     const list = items();
     const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true"));

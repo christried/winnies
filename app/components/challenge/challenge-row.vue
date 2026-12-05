@@ -30,6 +30,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
 // Edit.
 //
+// The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
+// moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
+//
 // Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
 // change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
 // the exposed `mid` and `faceEl`); the travel to a new Group (R16, R17, R18) is the list's (#420), which finds the row's
@@ -160,7 +163,7 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="SURFACE_CLASSES[look.state]"
       >
         <!-- A06: the running row's glow breathes. The 26px blur and the 6px spread are the prototype's literals; the ring
