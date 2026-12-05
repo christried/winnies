@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
+import type { Translate } from "../../app/utils/translate";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, provide, ref, shallowRef } from "vue";
 import { i18n } from "../../.storybook/i18n";
@@ -51,15 +52,20 @@ type Spy = ReturnType<typeof fn>;
 interface Spied { onTheme: Spy; onMotion: Spy; onRetry: Spy }
 const spied = (args: unknown) => args as Spied;
 
-const JUST_NOW = freshnessLine(0, "live");
+/**
+ * The freshness line just after an answer, in the language the story speaks.
+ * @param t the story's translate function
+ * @returns its look
+ */
+const JUST_NOW = (t: Translate) => freshnessLine(t, 0, "live");
 
 /**
  * The Shared View of a Winnie, on the layout's page.
  * @param winnie the snapshot's Winnie, or where to read it as a play changes it
- * @param freshness what the freshness line shows
+ * @param freshness what the freshness line shows, in the language the story speaks
  * @returns the render function
  */
-function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: FreshnessLook = JUST_NOW) {
+function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: (t: Translate) => FreshnessLook = JUST_NOW) {
   return (args: unknown) => {
     // The toast the page shows when Copy link is refused (`pages/shared/[slug]/index.vue`), in the layout's stack.
     const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
@@ -73,7 +79,7 @@ function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: Fre
         systemTheme: "light",
         reduceMotion: false,
         deviceReducesMotion: false,
-        language: "en",
+        language: i18n.global.locale.value,
         onTheme: spied(args).onTheme,
         onMotion: spied(args).onMotion,
         onCopyRefused: () => toasts.value.push({
@@ -82,7 +88,9 @@ function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: Fre
           message: clipboardBlockedMessage(i18n.global.t),
         }),
       }, {
-        footer: () => h(SharedFreshnessLine, { look: freshness }),
+        footer: () => h(SharedFreshnessLine, {
+          look: freshness(i18n.global.t),
+        }),
       }),
       h(UiToastStack, {
         toasts: toasts.value,
@@ -259,7 +267,7 @@ export const FirstChallengeArrives: Story = {
 // Frame 17d: no answer for 47 s. The line is Butter with a clock; the timers keep counting from the last snapshot.
 export const Frame17dStale: Story = {
   name: "17d Updated 47s ago",
-  render: sharedFrame(SHARED_SAMPLE, freshnessLine(47_000, "live")),
+  render: sharedFrame(SHARED_SAMPLE, t => freshnessLine(t, 47_000, "live")),
   async play({ canvasElement }) {
     const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
     expect(line).toHaveAttribute("data-tone", "stale");
@@ -554,11 +562,11 @@ export const Frame17eReconnecting: Story = {
       onMotion: spied(args).onMotion,
     }, {
       banner: () => h(SharedReconnectBanner, {
-        look: reconnectBanner("reconnecting", FAKE_START - 12_000, FAKE_START),
+        look: reconnectBanner(i18n.global.t, "reconnecting", FAKE_START - 12_000, FAKE_START),
         onRetry: spied(args).onRetry,
       }),
       footer: () => h(SharedFreshnessLine, {
-        look: freshnessLine(12_000, "reconnecting"),
+        look: freshnessLine(i18n.global.t, 12_000, "reconnecting"),
       }),
     }),
   ]),
@@ -593,6 +601,72 @@ export const Frame17eReconnecting: Story = {
       mute.commitStyles();
       mute.cancel();
     }
+    await finish(canvasElement);
+  },
+};
+
+// The Shared View in its Viewer's language (#544): the same frames for a Viewer who chose Deutsch, whatever the Owner
+// speaks. What the Owner typed (the name, the games) stays as typed.
+export const Frame17bMidRunGerman: Story = {
+  name: "17b Mid-run, auf Deutsch",
+  globals: { locale: "de" },
+  render: sharedFrame(SHARED_SAMPLE),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByText("Nur zuschauen")).toBeVisible();
+    expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Link kopieren", "Einstellungen", "Winniebert anstupsen"]);
+    const hero = within(canvas.getByRole("region", { name: "Winnie-Übersicht" }));
+    expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
+    expect(hero.getByRole("progressbar", { name: "Fortschritt" })).toBeVisible();
+    expect(hero.getByRole("timer", { name: /^Gesamt-Timer/ })).toBeVisible();
+    expect(canvas.getByRole("list", { name: "Challenges" })).toBeVisible();
+    expect(canvas.getByText("8 Challenges")).toBeVisible();
+    expect(canvas.getAllByRole("timer", { name: /^Challenge-Timer, / })).toHaveLength(SHARED_SAMPLE.challenges.length);
+    expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText("Gerade aktualisiert")).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17iCompleteGerman: Story = {
+  name: "17i Complete, auf Deutsch",
+  globals: { locale: "de" },
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement }) {
+    const card = within(within(canvasElement).getByRole("region", { name: "Winnie komplett" }));
+    expect(card.getByRole("heading", { level: 2, name: "Jede Challenge gewonnen!" })).toBeVisible();
+    expect(card.getByText(/^8 Challenges gewonnen\. Der Gesamt-Timer blieb bei [\d:]+ stehen\.$/)).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17hNoChallengesGerman: Story = {
+  name: "17h No Challenges, auf Deutsch",
+  globals: { locale: "de" },
+  render: sharedFrame(SHARED_EMPTY),
+  async play({ canvasElement }) {
+    const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
+    expect(empty.getByRole("heading", { level: 3, name: "Noch nichts zu sehen" })).toBeVisible();
+    expect(within(canvasElement).getByText("0 Challenges")).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17dStaleGerman: Story = {
+  name: "17d Updated 47s ago, auf Deutsch",
+  globals: { locale: "de" },
+  render: sharedFrame(SHARED_SAMPLE, t => freshnessLine(t, 47_000, "live")),
+  async play({ canvasElement }) {
+    const line = within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!);
+    expect(line.getByText("Vor 47 s aktualisiert")).toBeVisible();
+    expect(line.getByText("Warte aufs nächste Update. Die Timer zählen weiter.")).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
     await finish(canvasElement);
   },
 };

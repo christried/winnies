@@ -1,4 +1,5 @@
 import type { Group } from "../../shared/utils/sort-challenge";
+import type { MessageKey } from "./translate";
 
 // Reordering inside a Group (#421, #181): the arithmetic of the drag, without the DOM. `useReorder` measures the rows
 // and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so.
@@ -138,12 +139,12 @@ export const GROUP_NAMES = { pinned: "Pinned", open: "Open", won: "Won" } as con
 export type GroupName = typeof GROUP_NAMES[Group];
 
 /** The grip's description: how the keyboard reorders. */
-export const KEYBOARD_REORDER = "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.";
+export const KEYBOARD_REORDER: MessageKey = "workspace.row.keyboardReorder";
 
 /** The chip of a row picked up with the keyboard: the word, then its place, then the keys. */
-export const PICKED_UP = "Picked up";
+export const PICKED_UP: MessageKey = "workspace.row.pickedUp";
 /** The keys, on the chip. */
-export const PICKED_UP_KEYS = "↑ ↓ move · Space drops · Esc cancels";
+export const PICKED_UP_KEYS: MessageKey = "workspace.row.pickedUpKeys";
 
 /** Where a row stands inside its Group. */
 export interface GroupPlace {

@@ -26,6 +26,7 @@ const source = ref<CopySourceFacts>({ challenges: [] });
 let made: WinnieWithChallenges | null = null;
 
 const dialog = duplicateDialog({
+  t,
   copy: async (name) => {
     const copy = await $fetch(`/api/winnies/${winnieId.value}/duplicate`, {
       method: "POST",
@@ -43,7 +44,6 @@ const dialog = duplicateDialog({
     emit("duplicated", made);
   },
   failureMessage: thrown => apiErrorMessage(thrown, t),
-  t,
 });
 
 defineExpose({

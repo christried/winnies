@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FreshnessLook } from "../../app/utils/freshness-line";
 import { expect, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import { freshnessLine } from "../../app/utils/freshness-line";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
@@ -27,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 const S = 1000;
 
 // The third bar turns stale in the play; it starts ageing.
-const turning = ref<FreshnessLook>(freshnessLine(12 * S, "live"));
+const turning = ref<FreshnessLook>(freshnessLine(i18n.global.t, 12 * S, "live"));
 
 /**
  * The bar of the line whose tone is named.
@@ -46,19 +47,19 @@ export const Tones: Story = {
     "Freshness line",
     h("div", { style: "max-width:900px;display:flex;flex-direction:column;gap:24px;padding-top:12px" }, [
       h(SharedFreshnessLine, {
-        look: freshnessLine(3 * S, "live"),
+        look: freshnessLine(i18n.global.t, 3 * S, "live"),
       }),
       h(SharedFreshnessLine, {
-        look: freshnessLine(12 * S, "live"),
+        look: freshnessLine(i18n.global.t, 12 * S, "live"),
       }),
       h(SharedFreshnessLine, { look: turning.value }),
       h(SharedFreshnessLine, {
-        look: freshnessLine(42 * S, "reconnecting"),
+        look: freshnessLine(i18n.global.t, 42 * S, "reconnecting"),
       }),
     ]),
   ),
   async play({ canvasElement, step }) {
-    turning.value = freshnessLine(12 * S, "live");
+    turning.value = freshnessLine(i18n.global.t, 12 * S, "live");
     const canvas = within(canvasElement);
 
     await step("each tone reads its line, with no live region", () => {
@@ -71,22 +72,22 @@ export const Tones: Story = {
 
     await step("T10 under reduced motion: the disc turns Butter and nothing moves", async () => {
       await expectQuietAfter(() => {
-        turning.value = freshnessLine(47 * S, "live");
+        turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
       });
       await waitFor(() => expect(linesOf(canvasElement, "stale")).toHaveLength(1));
-      turning.value = freshnessLine(12 * S, "live");
+      turning.value = freshnessLine(i18n.global.t, 12 * S, "live");
       await frames(2);
     });
 
     await step("T10: the clock pops when the data turns stale", () => withMotion("full", async () => {
-      turning.value = freshnessLine(47 * S, "live");
+      turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
       await waitFor(() => {
         const disc = linesOf(canvasElement, "stale")[0]?.querySelector("[data-fresh]");
         expect(disc?.getAnimations().length).toBeGreaterThan(0);
       });
     }));
 
-    turning.value = freshnessLine(47 * S, "live");
+    turning.value = freshnessLine(i18n.global.t, 47 * S, "live");
     expect(await canvas.findByText("Updated 47s ago")).toBeVisible();
     expect(canvas.getByText("Waiting for the next update. Timers keep counting.")).toBeVisible();
     stillLoops(canvasElement);

@@ -68,13 +68,14 @@ defineSlots<{
   footer?: () => unknown;
 }>();
 
-const summary = computed(() => sharedSummary(props.winnie));
+const { t } = useI18n();
+const summary = computed(() => sharedSummary(t, props.winnie));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, faded } = useSharedChanges({
+const { highlights, chipOf, faded } = useSharedChanges({
   winnie: () => props.winnie,
   root: () => root.value,
 });
@@ -154,7 +155,7 @@ defineExpose({
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
       <div class="relative z-2 flex items-baseline justify-between px-4 pt-1">
         <h2 class="m-0 font-display text-[23px]/[1.45]">
-          Challenges
+          {{ $t("shared.list.heading") }}
         </h2>
         <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
       </div>
@@ -165,7 +166,7 @@ defineExpose({
 
       <ul
         v-else
-        aria-label="Challenges"
+        :aria-label="$t('shared.list.heading')"
         class="relative z-1 m-0 flex list-none flex-col gap-[26px] p-0"
       >
         <li
@@ -182,7 +183,7 @@ defineExpose({
                 <SharedHighlight
                   v-if="highlights[challenge.id]"
                   :key="highlights[challenge.id]!.key"
-                  :chip="highlights[challenge.id]!.chip"
+                  :chip="chipOf(challenge.id)"
                   @done="faded(challenge.id, highlights[challenge.id]!.key)"
                 />
               </slot>

@@ -8,6 +8,7 @@ import type { Component, Slots, VNode } from "vue";
 import type { Gameplay } from "../../app/utils/gameplay";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
+import type { Language } from "../../shared/constants";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
@@ -158,9 +159,10 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @param background the gameplay stand-in behind it
  * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
+ * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
  * @returns the render function
  */
-export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}): () => VNode {
+export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en"): () => VNode {
   const Card = defineComponent({
     name: "OverlayFrameCard",
     setup: () => () => {
@@ -173,6 +175,7 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
       const complete = !!winnie && !stamp && isWinnieComplete(shown);
       return h(OverlayCard, {
         winnie: winnie && { ...winnie, challenges: shown },
+        language,
         complete,
         entrance,
         rows: pageOf(shown, page),
@@ -184,6 +187,7 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
       }, {
         above: () => complete
           ? h(OverlayCompleteBanner, {
+              language,
               won: shown.length,
               total: shown.length,
             })
@@ -191,6 +195,7 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
         over: () => on
           ? h(OverlayWonStamp, {
               key: on.id,
+              language,
               game: shown.find(c => c.id === on.id)?.game ?? "",
               leaving: on.phase === "leave",
             })

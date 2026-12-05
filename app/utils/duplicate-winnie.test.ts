@@ -88,11 +88,11 @@ describe("duplicateDialog", () => {
     const made = vi.fn();
     const sent = vi.fn(copy);
     const d = duplicateDialog({
+      t: en,
       copy: sent,
       now: () => NOW,
       made,
       failureMessage: () => "Something went wrong. Please try again.",
-      t: en,
     });
     return { d, made, sent };
   }

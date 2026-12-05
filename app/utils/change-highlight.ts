@@ -1,37 +1,40 @@
 import type { SnapshotChip, SnapshotComparison } from "./snapshot-comparison";
+import type { Translate } from "./translate";
 
 // The Shared View's change highlight (B01, #438, spec #432; frame 17c): which rows of a new snapshot get the gold ring,
-// and the words of each one's chip. The comparison (`compareSnapshots`) picks the chip; this module only words it.
+// and the words of each one's chip. The comparison (`compareSnapshots`) picks the chip; this module only words it, in the
+// Viewer's language at the moment the chip shows (`chipWords`), so a language chosen meanwhile words it anew.
 
-/** A row that gets the gold ring, with the words of its chip, or no chip. */
+/** A row that gets the gold ring, with its chip, or no chip. */
 export interface RowHighlight {
   /** The Challenge's id */
   id: string;
-  /** The chip's words: "Won", "Open", "87 → 88", "Reset", "Started", "Paused" or "New"; null for the ring alone */
-  chip: string | null;
+  /** The chip, which `chipWords` words; null for the ring alone */
+  chip: SnapshotChip | null;
 }
 
 /**
- * The words of a chip.
+ * The words of a chip, in the Viewer's language.
+ * @param t the Viewer's translate function
  * @param chip the comparison's chip of a row
- * @returns its words, or null where the ring shows alone
+ * @returns its words: "Won", "Open", "87 → 88", "Reset", "Started", "Paused" or "New"
  */
-function chipWords(chip: SnapshotChip): string | null {
+export function chipWords(t: Translate, chip: SnapshotChip): string {
   switch (chip.kind) {
     case "won":
-      return "Won";
+      return t("shared.highlight.won");
     case "open":
-      return "Open";
+      return t("shared.highlight.open");
     case "count":
       return `${chip.from} → ${chip.to}`;
     case "reset":
-      return "Reset";
+      return t("shared.highlight.reset");
     case "started":
-      return "Started";
+      return t("shared.highlight.started");
     case "paused":
-      return "Paused";
+      return t("shared.highlight.paused");
     case "new":
-      return "New";
+      return t("shared.highlight.new");
   }
 }
 
@@ -46,6 +49,6 @@ export function rowHighlights(comparison: SnapshotComparison): RowHighlight[] {
     .filter(change => change.kind !== "left")
     .map(change => ({
       id: change.id,
-      chip: change.chip && chipWords(change.chip),
+      chip: change.chip ?? null,
     }));
 }

@@ -1,11 +1,10 @@
 import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { MaterialIconName } from "./material-icons";
-import type { Translate } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { computed, ref } from "vue";
 import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
-import { plural } from "./plural";
 import { retryMessage } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 
@@ -68,12 +67,15 @@ export interface PlayMyselfAccount {
    * of reach.
    */
   signIn: () => Promise<boolean>;
-  /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
-  signInFailedMessage: string;
 }
 
 /** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
 export interface PlayMyselfDeps {
+  /**
+   * The reader's translate function: a refusal or a failure is worded with it when its step opens, in the language the
+   * page speaks then: a Quota's sentence and wait, and the name's code included.
+   */
+  t: Translate;
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
   /** The surface clock's reading, for the Winnie Quota's wait. */
@@ -95,8 +97,6 @@ export interface PlayMyselfDeps {
    * caller closes it.
    */
   made?: (copy: MadeCopy) => void;
-  /** The reader's translate function, for what the API refused: a Quota's sentence and wait, and the name's code. */
-  t: Translate;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -147,25 +147,20 @@ interface FailedCopyRequest {
   };
 }
 
-/** A failed request no Try again can mend: the Winnie is gone or empty. Each says that nothing was copied. */
-export const COPY_GONE_MESSAGE = "That Winnie no longer exists, so nothing was copied.";
-export const COPY_EMPTIED_MESSAGE = "That Winnie has no Challenges left to copy, so nothing was copied.";
-/** A request that got no answer for lack of network, or a server error: Try again may mend it. */
-export const COPY_OFFLINE_MESSAGE = "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.";
-export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing was copied. Please try again.";
-
 /**
  * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
  * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
  * The Challenge Quota's sentence counts the Challenges the server tried to copy (`asked`), which can be more or fewer
  * than the page last showed.
+ * A Gone or emptied Winnie no Try again can mend; a request that got no answer for lack of network, or a server error,
+ * Try again may. Each says that nothing was copied.
+ * @param t the reader's translate function
  * @param thrown what `$fetch` threw
  * @param now the surface clock's reading, for the wait
- * @param words the caller's own words for a refusal and a failed request, when it has them, and the reader's
- * translate function
+ * @param words the caller's own words for a refusal and a failed request, when it has them
  * @returns the `refused` or `failed` step
  */
-function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage" | "t">): PlayMyselfStep {
+function stepAfterFailedCopy(t: Translate, thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage">): PlayMyselfStep {
   const failed = thrown as FailedCopyRequest | null;
   const own = words.refusal?.(thrown, now);
   if (own)
@@ -175,10 +170,10 @@ function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMysel
     return {
       step: "refused",
       refusal: {
-        title: `That’s ${refusal.limit} for today`,
-        message: words.t("errors.winnieQuota", { limit: refusal.limit }),
+        title: t("shared.copyDialog.refused.winnieQuotaTitle", { limit: refusal.limit }),
+        message: t("errors.winnieQuota", { limit: refusal.limit }),
         detail: refusal.retryAt
-          ? retryMessage(refusal.retryAt, now, words.t)
+          ? retryMessage(refusal.retryAt, now, t)
           : null,
       },
     };
@@ -187,24 +182,30 @@ function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMysel
     return {
       step: "refused",
       refusal: {
-        title: "Not enough Challenges left today",
-        message: words.t("errors.challengeQuota", { limit: refusal.limit }),
+        title: t("shared.copyDialog.refused.challengeQuotaTitle"),
+        message: t("errors.challengeQuota", { limit: refusal.limit }),
         detail: refusal.asked === undefined
-          ? `You have ${refusal.left} of today’s ${refusal.limit} left.`
-          : `It has ${plural(refusal.asked, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+          ? t("shared.copyDialog.refused.left", { left: refusal.left, limit: refusal.limit })
+          : t("shared.copyDialog.refused.leftAsked", { asked: refusal.asked, left: refusal.left, limit: refusal.limit }, refusal.asked),
       },
     };
   }
   if (failed?.statusCode === 404) {
     return {
       step: "failed",
-      failure: { reason: "gone", message: COPY_GONE_MESSAGE },
+      failure: {
+        reason: "gone",
+        message: t("shared.copyDialog.failed.gone"),
+      },
     };
   }
   if (refusal?.code === "no-challenges") {
     return {
       step: "failed",
-      failure: { reason: "emptied", message: COPY_EMPTIED_MESSAGE },
+      failure: {
+        reason: "emptied",
+        message: t("shared.copyDialog.failed.emptied"),
+      },
     };
   }
   return {
@@ -213,8 +214,8 @@ function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMysel
       reason: "request",
       message: words.failureMessage?.(thrown)
         ?? (isNetworkFailure(thrown)
-          ? COPY_OFFLINE_MESSAGE
-          : COPY_FAILED_MESSAGE),
+          ? t("shared.copyDialog.failed.offline")
+          : t("shared.copyDialog.failed.request")),
     },
   };
 }
@@ -278,7 +279,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     if (await account.signIn())
       return true;
     state.value = { step: "signed-out" };
-    signInError.value = account.signInFailedMessage;
+    signInError.value = deps.t("account.signInFailed");
     return false;
   }
 
@@ -321,10 +322,9 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         refuse(fieldError);
       }
       else {
-        state.value = stepAfterFailedCopy(thrown, deps.now(), {
+        state.value = stepAfterFailedCopy(deps.t, thrown, deps.now(), {
           refusal: deps.refusal,
           failureMessage: deps.failureMessage,
-          t: deps.t,
         });
       }
       return false;
@@ -362,16 +362,21 @@ export function playReturnPath(sharedViewPath: string): string {
   return `${sharedViewPath}?${PLAY_MARKER}=1`;
 }
 
-/** The three steps of 04c, in order. */
-export const SIGN_IN_STEPS = ["Sign in with Discord", "Land back here", "Name your copy"] as const;
+/** The three steps of 04c, in order, as message keys. */
+export const SIGN_IN_STEPS: readonly MessageKey[] = [
+  "account.signInWithDiscord",
+  "shared.copyDialog.signIn.landBack",
+  "shared.copyDialog.signIn.nameCopy",
+];
 
 /**
  * 04e's chip. It names the Viewer's own display name, never anyone else's.
+ * @param t the reader's translate function
  * @param viewerName the signed-in Viewer's display name
  * @returns the sentence
  */
-export function backLine(viewerName: string): string {
-  return `Signed in as ${viewerName}. Picking up where you left off.`;
+export function backLine(t: Translate, viewerName: string): string {
+  return t("shared.copyDialog.back", { name: viewerName });
 }
 
 /** One line of "Comes with you" or "Starts fresh". */
@@ -389,66 +394,85 @@ export interface CopySourceFacts {
 /**
  * The two lists of 04b, trimmed to what a Copy carries today (#486): no Losses, Notes or Players, and no Owner's name.
  * "Comes with you" counts the snapshot's Challenges, Pins and Counter Targets, and leaves out a line whose count is 0.
+ * @param t the reader's translate function
  * @param source the snapshot the Shared View shows
  * @returns the lines of each list, in the prototype's order
  */
-export function copyContents(source: CopySourceFacts): { keeps: CopyLine[]; fresh: CopyLine[] } {
+export function copyContents(t: Translate, source: CopySourceFacts): { keeps: CopyLine[]; fresh: CopyLine[] } {
   const pins = source.challenges.filter(c => c.pinned).length;
   // A Target of 0 is no Counter
   const targets = source.challenges.map(c => c.target).filter(t => t > 0);
   const keeps: CopyLine[] = [
     {
       icon: "format_list_bulleted",
-      label: plural(source.challenges.length, "Challenge"),
-      sub: "Games and Win Conditions",
+      label: t("shared.copyDialog.keeps.challenges", { count: source.challenges.length }, source.challenges.length),
+      sub: t("shared.copyDialog.keeps.challengesSub"),
     },
-    { icon: "swap_vert", label: "Their order", sub: "Exactly as they are here" },
+    {
+      icon: "swap_vert",
+      label: t("shared.copyDialog.keeps.order"),
+      sub: t("shared.copyDialog.keeps.orderSub"),
+    },
   ];
   if (pins > 0) {
     keeps.push({
       icon: "push_pin",
-      label: plural(pins, "Pin"),
-      sub: "Still on top",
+      label: t("shared.copyDialog.keeps.pins", { count: pins }, pins),
+      sub: t("shared.copyDialog.keeps.pinsSub"),
     });
   }
   if (targets.length > 0) {
     keeps.push({
       icon: "flag",
-      label: plural(targets.length, "counter target"),
-      sub: `Like 0 / ${targets[0]}`,
+      label: t("shared.copyDialog.keeps.targets", { count: targets.length }, targets.length),
+      sub: t("shared.copyDialog.keeps.targetsSub", { target: targets[0] }),
     });
   }
   return {
     keeps,
     fresh: [
-      { icon: "timer", label: "Every timer", sub: "Total and Challenges at 0:00" },
-      { icon: "exposure_zero", label: "Counter counts", sub: "Back to 0, targets kept" },
-      { icon: "check_circle", label: "Won states", sub: "Nothing is Won yet" },
+      {
+        icon: "timer",
+        label: t("shared.copyDialog.fresh.timers"),
+        sub: t("shared.copyDialog.fresh.timersSub"),
+      },
+      {
+        icon: "exposure_zero",
+        label: t("shared.copyDialog.fresh.counts"),
+        sub: t("shared.copyDialog.fresh.countsSub"),
+      },
+      {
+        icon: "check_circle",
+        label: t("shared.copyDialog.fresh.wons"),
+        sub: t("shared.copyDialog.fresh.wonsSub"),
+      },
     ],
   };
 }
 
 /**
  * 04h's body, with the Copy's own Challenge count.
+ * @param t the reader's translate function
  * @param challengeCount how many Challenges the Copy has
  * @returns the sentence
  */
-export function readyLine(challengeCount: number): string {
-  return `It’s in My Winnies with ${plural(challengeCount, "Challenge")} in the same order. Every timer is at 0:00.`;
+export function readyLine(t: Translate, challengeCount: number): string {
+  return t("shared.copyDialog.ready", { count: challengeCount }, challengeCount);
 }
 
 /**
  * What the prompt's live region says of a step (#491, story 50): copying, ready, refused and failed are announced; the
  * form says nothing, its name errors are alerts of their own.
+ * @param t the reader's translate function
  * @param state where the prompt stands
  * @returns the sentence, or "" for the form
  */
-export function promptAnnouncement(state: PlayMyselfStep): string {
+export function promptAnnouncement(t: Translate, state: PlayMyselfStep): string {
   switch (state.step) {
     case "copying":
-      return "Copying…";
+      return t("shared.copyDialog.busy");
     case "ready":
-      return `It’s yours. Go win. ${readyLine(state.copy.challengeCount)}`;
+      return `${t("shared.copyDialog.readyTitle")} ${readyLine(t, state.copy.challengeCount)}`;
     case "refused":
       return [`${state.refusal.title}.`, state.refusal.message, state.refusal.detail].filter(Boolean).join(" ");
     case "failed":

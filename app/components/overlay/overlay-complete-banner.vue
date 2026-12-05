@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { wonCountText } from "~/utils/overlay-card";
+import type { Language } from "#shared/constants";
+import { overlayCompleteLine } from "~/utils/overlay-card";
 
 // The Complete banner over the Overlay's corner card (#450, #184 § 5; the handoff's `complete-banner`, frames 18e and
 // 18f, drawn on OverlayFrame.dc.html's corner): "Complete!" in the 60px display face on Butter with the trophy, 24px
@@ -11,7 +12,9 @@ import { wonCountText } from "~/utils/overlay-card";
 // C04: it wobbles (`v-loop="'wobble'"`) for as long as it shows; C03 drops it in (`m.bannerDrop` on `data-complete-banner`,
 // played by the card). Under reduced motion it stands still.
 
-defineProps<{
+const props = defineProps<{
+  /** The language its words are in: the card's (#545) */
+  language: Language;
   /** The Won Challenges: all of the Winnie's */
   won: number;
   /** The Winnie's Challenges */
@@ -19,6 +22,7 @@ defineProps<{
 }>();
 
 const vLoop = useLoopDirective();
+const t = useTranslateIn(() => props.language);
 </script>
 
 <template>
@@ -37,8 +41,8 @@ const vLoop = useLoopDirective();
           style="font-size: 64px"
         />
         <span class="flex flex-col">
-          <span class="font-display text-(length:--overlay-banner-size)/[1.3] [font-weight:var(--font-weight-display)]">Complete!</span>
-          <span class="font-body text-[19px]/[1.35] font-extrabold">Every Challenge Won · {{ wonCountText(won, total) }}</span>
+          <span class="font-display text-(length:--overlay-banner-size)/[1.3] [font-weight:var(--font-weight-display)]">{{ t("overlay.complete.title") }}</span>
+          <span class="font-body text-[19px]/[1.35] font-extrabold">{{ overlayCompleteLine(t, props.won, props.total) }}</span>
         </span>
       </div>
     </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CreateWinnieForm } from "~/utils/create-winnie-form";
+import type { MessageKey } from "~/utils/translate";
 
 // The welcome, frame 02 (#399, copy #187 as amended by #189): the Workspace's body while the Owner has no Winnies. Its
 // field and Create Winnie are Create Winnie's (#398): the same `WinnieNameField` and `WinnieQuotaNotice`, fed by the same
@@ -16,11 +17,21 @@ const props = defineProps<{
 // One form per card for its whole life, so its refs are read once.
 const { name, error, refusals, formError, pending, quota } = props.form;
 
-const STEPS = [
-  { label: "Name your Winnie", disc: "bg-accent" },
-  { label: "Add your Challenges", disc: "bg-pinned" },
-  { label: "Share your Winnie", disc: "bg-won" },
-] as const;
+const { t } = useI18n();
+
+/** One of the three steps under the form. */
+interface WelcomeStep {
+  /** The step's words. */
+  label: MessageKey;
+  /** The number's disc colour. */
+  disc: string;
+}
+
+const STEPS: readonly WelcomeStep[] = [
+  { label: "workspace.welcome.steps.name", disc: "bg-accent" },
+  { label: "workspace.welcome.steps.add", disc: "bg-pinned" },
+  { label: "workspace.welcome.steps.share", disc: "bg-won" },
+];
 
 // The field goes from under the focus when the Quota state replaces it: the focus moves to the notice, which says why.
 const notice = useTemplateRef<HTMLElement>("notice");
@@ -39,10 +50,10 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
       id="welcome-title"
       class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
     >
-      Welcome, {{ ownerName }}!
+      {{ t("workspace.welcome.title", { name: ownerName }) }}
     </h1>
     <p class="m-0 max-w-[600px] text-lg leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.
+      {{ t("workspace.welcome.lead") }}
     </p>
 
     <div
@@ -63,7 +74,7 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
         <WinnieNameField
           :model-value="name"
           hide-label
-          placeholder="Name your Winnie, e.g. Kitty vs. the world"
+          :placeholder="t('workspace.welcome.placeholder')"
           :error="error"
           :refusals="refusals"
           :readonly="pending"
@@ -78,10 +89,10 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
         variant="primary"
         icon="add"
         :busy="pending"
-        busy-label="Creating…"
+        :busy-label="t('workspace.welcome.creating')"
         class="flex-none"
       >
-        Create Winnie
+        {{ t("nav.createWinnie") }}
       </UiButton>
     </form>
 
@@ -95,7 +106,7 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
           aria-hidden="true"
           class="flex size-7 flex-none items-center justify-center rounded-full [font-family:var(--font-display)] text-[13px] leading-none [font-weight:var(--font-weight-display)] text-on-accent"
           :class="step.disc"
-        >{{ i + 1 }}</span>{{ step.label }}
+        >{{ i + 1 }}</span>{{ t(step.label) }}
       </li>
     </ol>
   </section>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { OverlayRowChallenge } from "~/utils/overlay-card";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
-import { challengeRowLook, controlName } from "~/utils/challenge-row";
+import { challengeRowLook } from "~/utils/challenge-row";
 import { overlayCounter } from "~/utils/overlay-card";
 
 // One row of the Overlay's corner card (#447, #184; the handoff's `overlay-row`, drawn on OverlayFrame.dc.html's corner
@@ -25,6 +26,8 @@ const props = defineProps<{
   challenge: OverlayRowChallenge;
   /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
   winnieState: WinnieState;
+  /** The language its words are in: the card's (#545) */
+  language: Language;
 }>();
 
 const vLoop = useLoopDirective();
@@ -42,10 +45,11 @@ const count = useTemplateRef<HTMLElement>("count");
 const look = computed(() => challengeRowLook(props.challenge));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const counter = computed(() => overlayCounter(props.challenge));
+const t = useTranslateIn(() => props.language);
 const word = computed(() => ({
   open: "",
-  running: ", Running",
-  won: ", Won",
+  running: t("overlay.row.running"),
+  won: t("overlay.row.won"),
 })[look.value.state]);
 
 // The prototype's row surfaces (OverlayFrame.dc.html `renderVals`): the running row's 3px ring and lip, the Won row's
@@ -146,7 +150,7 @@ watch(() => props.challenge.count, (now, before) => {
         in-overlay
         :timer="challenge"
         :state="look.timer"
-        :label="controlName('Challenge Timer', challenge.game)"
+        :label="t('overlay.challengeTimer', { game: challenge.game })"
       />
     </div>
   </div>

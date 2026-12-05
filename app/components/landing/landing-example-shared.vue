@@ -17,7 +17,8 @@ const props = defineProps<{
 }>();
 
 const winnie = computed(() => exampleSharedView(props.state));
-const summary = computed(() => sharedSummary(winnie.value));
+const { t } = useI18n();
+const summary = computed(() => sharedSummary(t, winnie.value));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(winnie.value, clock.now.value));
 const total = computed(() => ({
@@ -26,7 +27,7 @@ const total = computed(() => ({
 }));
 
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, faded } = useSharedChanges({
+const { highlights, chipOf, faded } = useSharedChanges({
   winnie: () => winnie.value,
   root: () => root.value,
 });
@@ -67,7 +68,7 @@ defineExpose({
       :boopable="false"
     />
     <ul
-      aria-label="Challenges"
+      :aria-label="$t('shared.list.heading')"
       class="relative z-1 m-0 flex list-none flex-col gap-[26px] p-0"
     >
       <li
@@ -83,7 +84,7 @@ defineExpose({
             <SharedHighlight
               v-if="highlights[challenge.id]"
               :key="highlights[challenge.id]!.key"
-              :chip="highlights[challenge.id]!.chip"
+              :chip="chipOf(challenge.id)"
               @done="faded(challenge.id, highlights[challenge.id]!.key)"
             />
           </template>

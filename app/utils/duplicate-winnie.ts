@@ -58,6 +58,8 @@ export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, n
 
 /** What the Duplicate dialog is built from. The product's are in `WorkspaceDuplicateModal`. */
 export interface DuplicateDialogDeps {
+  /** The Owner's translate function, for the dialog's own words (`playMyselfPrompt`) and what the API refused. */
+  t: Translate;
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
   /** The surface clock's reading, for the Winnie Quota's wait. */
@@ -66,8 +68,6 @@ export interface DuplicateDialogDeps {
   made: (copy: MadeCopy) => void;
   /** The sentence of a failed request, as Duplicate's error toast said it. */
   failureMessage: (thrown: unknown) => string;
-  /** The reader's translate function, for what the API refused. */
-  t: Translate;
 }
 
 /** The Duplicate dialog: Play this myself!'s prompt, started from the Winnie to copy. */
@@ -89,12 +89,12 @@ export type DuplicateDialog = Omit<PlayMyselfPrompt, "start"> & {
 export function duplicateDialog(deps: DuplicateDialogDeps): DuplicateDialog {
   let original: DuplicateOriginal = { name: "", challengeCount: 0 };
   const prompt = playMyselfPrompt({
+    t: deps.t,
     copy: deps.copy,
     now: deps.now,
     refusal: (thrown, now) => duplicateRefusal(thrown, original, now, deps.t),
     failureMessage: deps.failureMessage,
     made: deps.made,
-    t: deps.t,
   });
   return {
     ...prompt,

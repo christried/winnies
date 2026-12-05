@@ -33,6 +33,7 @@ const emit = defineEmits<{
 // One form per card for its whole life, so its refs are read once.
 const { game, spec, target, errors, refused, pending } = props.form;
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
 const gameField = useTemplateRef("gameField");
@@ -54,8 +55,8 @@ function counterOf(value: string) {
 
 // The Target's hint (06-copy `add.placeholders`), until a message takes its place.
 const targetHint = computed(() => target.value === ""
-  ? "Add a number to count progress"
-  : `Shows a counter like 0 / ${target.value}`);
+  ? t("workspace.fields.counterHint")
+  : t("workspace.fields.counterLike", { target: target.value }));
 
 onMounted(() => {
   m.editIn(card.value);
@@ -107,7 +108,7 @@ function onKeydown(event: KeyboardEvent) {
     ref="card"
     data-editcard
     role="group"
-    aria-label="Edit Challenge"
+    :aria-label="t('workspace.edit.label')"
     class="relative flex flex-col gap-3.5 rounded-(--row-radius) bg-surface py-4.5 pr-5 pl-11.5 [box-shadow:var(--shadow-raised),0_0_0_3px_var(--color-focus)] max-sm:px-4"
     @keydown="onKeydown"
   >
@@ -119,7 +120,7 @@ function onKeydown(event: KeyboardEvent) {
         ref="gameField"
         :model-value="game"
         variant="inline"
-        label="Game"
+        :label="t('workspace.fields.game')"
         autocomplete="off"
         :counter="counterOf(game)"
         :readonly="pending"
@@ -130,8 +131,8 @@ function onKeydown(event: KeyboardEvent) {
         ref="specField"
         :model-value="spec"
         variant="inline"
-        label="Win Condition (optional)"
-        placeholder="e.g. No deaths"
+        :label="t('workspace.fields.winConditionOptional')"
+        :placeholder="t('workspace.fields.winConditionExample')"
         autocomplete="off"
         :counter="counterOf(spec)"
         :readonly="pending"
@@ -144,7 +145,7 @@ function onKeydown(event: KeyboardEvent) {
         class="w-full!"
         variant="number"
         :digits="TARGET_DIGITS"
-        label="Target"
+        :label="t('workspace.fields.target')"
         :min="MIN_TARGET"
         :max="MAX_TARGET"
         :readonly="pending"
@@ -154,9 +155,9 @@ function onKeydown(event: KeyboardEvent) {
       />
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2.5">
-      <span class="mr-auto pl-16 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:pl-0">Enter saves · Esc cancels</span>
+      <span class="mr-auto pl-16 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:pl-0">{{ t("ui.keys.saveCancel") }}</span>
       <UiButton :disabled="pending" @click="emit('cancel')">
-        Cancel
+        {{ t("workspace.edit.cancel") }}
       </UiButton>
       <UiButton
         variant="primary"
@@ -164,7 +165,7 @@ function onKeydown(event: KeyboardEvent) {
         :busy="pending"
         @click="save"
       >
-        Save
+        {{ t("workspace.edit.save") }}
       </UiButton>
     </div>
   </div>

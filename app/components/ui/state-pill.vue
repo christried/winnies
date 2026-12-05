@@ -1,5 +1,6 @@
 <!-- app/components/ui/state-pill.vue -->
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
 import type { StatePillVariant } from "~/utils/state-pill";
 import { STATE_PILLS } from "~/utils/state-pill";
 
@@ -11,8 +12,12 @@ import { STATE_PILLS } from "~/utils/state-pill";
 const props = defineProps<{
   /** Which state: its colour, icon and word. */
   variant: StatePillVariant;
+  /** The language of its word; the page's when not given. The Overlay's offline chip speaks its Owner's (#545). */
+  language?: Language;
 }>();
 
+const { locale } = useI18n();
+const t = useTranslateIn(() => props.language ?? locale.value as Language);
 const pill = computed(() => STATE_PILLS[props.variant]);
 
 // The colours of each variant, tokens only: light, dark and the dialects come with them.
@@ -33,6 +38,6 @@ const VARIANT_CLASSES = {
       fill
       :weight="600"
     />
-    {{ pill.word }}
+    {{ t(pill.word) }}
   </span>
 </template>

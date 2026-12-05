@@ -89,6 +89,7 @@ const slots = defineSlots<{
   }) => unknown;
 }>();
 
+const { t } = useI18n();
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -183,14 +184,14 @@ defineExpose({
           data-tape
           aria-hidden="true"
           class="pointer-events-none absolute -top-2.5 -left-3 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        >Pinned</span>
+        >{{ t("workspace.row.pinned") }}</span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
         <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
           v-else
-          :label="controlName('Drag to reorder', game)"
+          :label="controlName(t('workspace.row.drag'), game)"
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
           :describedby="gripDescription"
@@ -215,7 +216,7 @@ defineExpose({
               v-if="challenge.pinned"
               data-pinned
               class="sr-only"
-            >Pinned</span>
+            >{{ t("workspace.row.pinned") }}</span>
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"
@@ -234,7 +235,7 @@ defineExpose({
             variant="row"
             :timer="challenge"
             :state="look.timer"
-            :label="controlName('Challenge Timer', game)"
+            :label="controlName(t('ui.timer.challenge'), game)"
           />
         </div>
 
@@ -276,7 +277,7 @@ defineExpose({
               name="pan_tool"
               size="sm"
               fill
-            />{{ PICKED_UP }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ PICKED_UP_KEYS }}</span>
+            />{{ t(PICKED_UP) }} · {{ pickedUp.position }} / {{ pickedUp.count }}<span class="font-[700] opacity-85">· {{ t(PICKED_UP_KEYS) }}</span>
           </span>
         </template>
 

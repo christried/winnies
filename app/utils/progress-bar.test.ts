@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { clampedWon, progressLine, progressPercent } from "./progress-bar";
 
 describe("progressPercent", () => {
@@ -87,16 +88,31 @@ describe("progressPercent between two states of a bar", () => {
 // The summary's progress line (#412, A10 kept exactly): "3 / 8 won · 38%" beside the bar, and "No Challenges yet" for a
 // Winnie without any. The percent is `progressPercent`'s, the one percent of the app.
 describe("progressLine", () => {
+  const en = translatorFor("en");
+  const de = translatorFor("de");
+
   it.each([
     [3, 8, "3 / 8 won · 38%"],
     [0, 1, "0 / 1 won · 0%"],
     [8, 8, "8 / 8 won · 100%"],
     [1, 3, "1 / 3 won · 33%"],
   ])("%i of %i reads %s", (won, total, line) => {
-    expect(progressLine(won, total)).toBe(line);
+    expect(progressLine(en, won, total)).toBe(line);
   });
 
   it("a Winnie without Challenges has none yet", () => {
-    expect(progressLine(0, 0)).toBe("No Challenges yet");
+    expect(progressLine(en, 0, 0)).toBe("No Challenges yet");
+  });
+
+  // German writes a space before the percent sign (DIN 5008).
+  it.each([
+    [3, 8, "3 / 8 gewonnen · 38 %"],
+    [1, 1, "1 / 1 gewonnen · 100 %"],
+  ])("in German, %i of %i reads %s", (won, total, line) => {
+    expect(progressLine(de, won, total)).toBe(line);
+  });
+
+  it("in German, a Winnie without Challenges has none yet", () => {
+    expect(progressLine(de, 0, 0)).toBe("Noch keine Challenges");
   });
 });

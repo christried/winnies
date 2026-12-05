@@ -22,6 +22,7 @@ defineProps<{
   current: boolean;
 }>();
 
+const { t } = useI18n();
 const label = useTemplateRef<HTMLElement>("label");
 const cut = ref(false);
 
@@ -46,7 +47,7 @@ onMounted(() => {
               name="timer"
               size="sm"
             />
-            <span class="sr-only">Running</span>
+            <span class="sr-only">{{ t("workspace.picker.running") }}</span>
           </template>
         </span>
       </UiMenuItem>
