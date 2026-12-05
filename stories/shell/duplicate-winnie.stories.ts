@@ -200,7 +200,7 @@ export const WinnieQuota: Story = {
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
       `That’s 10 for today. Couldn’t duplicate ${NAME}, so nothing was copied. You can create 10 Winnies per day. Try again in 3 h 12 min.`,
     ));
-    expect(within(dialog).queryByRole("link", { name: "Go to my Workspace" })).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: "Go to My Winnies" })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Got it" })).toHaveFocus());
     expect(current?.made()).toEqual([]);
     await parkPointer();

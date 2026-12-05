@@ -15,7 +15,7 @@ export const SERVER_NOW = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?[+-]\
 // never from the server.
 export const MIN_RUN_MS = 2500;
 
-export const NOT_SIGNED_IN = "not signed in!";
+export const NOT_SIGNED_IN = "You're not signed in.";
 
 // Fixtures: these call endpoints owned by other tickets to set state up. The helpers that read back
 // assert the status of each request they make, so a broken setup fails where it happens.

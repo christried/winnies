@@ -64,7 +64,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const TITLE = `Welcome, ${OWNER.name}!`;
-const BODY = "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one and let’s get winning.";
+const BODY = "A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.";
 
 const cardOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("region", { name: TITLE });
 const fieldOf = (card: HTMLElement) => within(card).getByRole("textbox", { name: "Winnie name" });

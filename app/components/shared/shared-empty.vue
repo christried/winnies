@@ -31,8 +31,7 @@ onBeforeUnmount(() => clearTimeout(entrance));
       Nothing to watch yet
     </h3>
     <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own. Snacks are optional
-      but recommended.
+      No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own.
     </p>
   </div>
 </template>

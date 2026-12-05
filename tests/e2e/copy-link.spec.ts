@@ -36,7 +36,7 @@ test("a clipboard that refuses leaves the link selected, with a sticky error toa
   await page.getByRole("banner").getByRole("button", { name: "Copy link" }).click();
 
   // The test browser runs on Linux or Windows: the key is Ctrl+C.
-  const message = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+  const message = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
   await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
   await expect(page.locator("[data-share-link]")).toHaveText(link);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(link);

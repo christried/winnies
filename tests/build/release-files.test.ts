@@ -140,6 +140,6 @@ describe("content/whats-next.md", () => {
   });
 
   it("leads with a line that counts two items", () => {
-    expect(text).toMatch(/^Two things are on the way\./);
+    expect(text).toMatch(/^Two things are on the way, without dates\./);
   });
 });

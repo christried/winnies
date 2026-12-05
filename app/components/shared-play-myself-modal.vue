@@ -61,7 +61,7 @@ function open(back = false) {
 /** "Open my Winnie" (#490): the Workspace opens in a new tab; here the prompt closes and the toast says where it went. */
 function onOpenWinnie() {
   modal.value?.close();
-  useToast().info("Opening your Workspace in a new tab.");
+  useToast().info("Opening My Winnies in a new tab.");
 }
 
 defineExpose({
