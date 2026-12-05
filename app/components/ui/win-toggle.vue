@@ -20,7 +20,7 @@ const emit = defineEmits<{
 }>();
 
 // The words are the component's own (`row.labels` in 06-copy.md). They are the accessible name: the disc has no text, and
-// Won and Open differ by this word and by the icon's fill, never by colour alone.
+// Won and Open differ by this word and by the icon (the check, the filled undo arrow), never by colour alone.
 const LABEL_OPEN = "Mark Won";
 const LABEL_WON = "Won · undo";
 const label = computed(() => controlName(props.won
@@ -98,9 +98,11 @@ function onClick(event: MouseEvent) {
       size="xl"
       :weight="700"
     />
+    <!-- An Open toggle draws the check, a Won one the filled undo arrow: a press un-wins (#500, a deviation from the
+         handoff's filled check). -->
     <UiIcon
       v-else
-      name="check"
+      :name="won ? 'undo' : 'check'"
       size="xl"
       :weight="700"
       :fill="won"

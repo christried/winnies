@@ -179,3 +179,32 @@ export async function pointerOnHeading(canvasElement: HTMLElement) {
   const pointer = await realPointer();
   await pointer?.hover(within(canvasElement).getByRole("heading", { level: 1 }));
 }
+
+/**
+ * Checks the tape of a row, if it has one (#500): it reads "Pinned" and is hidden from a screen reader, which hears the
+ * visually hidden word after the game instead (`spokenStates`), so the pin is said once.
+ * @param row the row
+ */
+export function expectTapeWord(row: HTMLElement) {
+  const tape = row.querySelector<HTMLElement>("[data-tape]");
+  if (!tape)
+    return;
+  expect(tape).toHaveTextContent(/^Pinned$/);
+  expect(tape).toHaveAttribute("aria-hidden", "true");
+}
+
+/**
+ * How far a running ring (`[data-ring]`) reaches past the box it surrounds, on each side: the layout's, so the row's
+ * hover lift and tilt do not change it.
+ * @param ring the ring
+ * @returns the gaps at the top, right, bottom and left, in px
+ */
+export function ringGaps(ring: HTMLElement): [number, number, number, number] {
+  const box = ring.offsetParent as HTMLElement;
+  return [
+    -ring.offsetTop,
+    ring.offsetLeft + ring.offsetWidth - box.offsetWidth,
+    ring.offsetTop + ring.offsetHeight - box.offsetHeight,
+    -ring.offsetLeft,
+  ];
+}

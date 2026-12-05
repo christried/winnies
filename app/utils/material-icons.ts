@@ -77,6 +77,7 @@ export const MATERIAL_ICON_NAMES = [
   "star",
   "swap_vert",
   "timer",
+  "undo",
   "videocam",
   "view_carousel",
   "visibility",

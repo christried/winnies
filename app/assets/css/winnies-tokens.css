@@ -187,6 +187,9 @@
   --player-7: var(--p-player-7); --player-7-ink: var(--p-player-7-ink); --player-8: var(--p-player-8); --player-8-ink: var(--p-player-8-ink);
   /* v1.2 */
   --color-tape: var(--p-lilac-300); --color-tape-stripe: var(--p-lilac-200);
+  /* winnies:deviation #500 start · see docs/design-deviations.md */
+  --color-tape-ink: var(--p-cocoa-900);          /* the tape's "Pinned": the tape is Lilac in both themes */
+  /* winnies:deviation #500 end */
   --confetti-1: var(--p-confetti-1); --confetti-2: var(--p-confetti-2); --confetti-3: var(--p-confetti-3);
   --confetti-4: var(--p-confetti-4); --confetti-5: var(--p-confetti-5);
   /* Game Mode identity (planned, Phase 6b). Discs are pastel in both modes, so they keep their own ink. */

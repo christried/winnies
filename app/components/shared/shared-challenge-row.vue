@@ -90,21 +90,23 @@ defineExpose({
         class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3 max-sm:pr-3.5"
         :class="SURFACE_CLASSES[look.state]"
       >
-        <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. -->
+        <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. It
+             sits 4px out, a third of the 12px it sat before (#500), and its corners follow the row's. -->
         <span
           v-if="look.state === 'running'"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
-          class="pointer-events-none absolute -inset-3 rounded-[42px] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+          class="pointer-events-none absolute -inset-1 rounded-[calc(var(--row-radius)_+_4px)] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
         />
-        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°). -->
+        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°), with the word
+             "Pinned" on it (#500). The word only shows: the visually hidden "Pinned" after the game says it. -->
         <span
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-3.5 -left-3.5 h-6 w-[92px] [transform:rotate(-10deg)] opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        />
+          class="pointer-events-none absolute -top-3.5 -left-3.5 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+        >Pinned</span>
 
         <UiFace
           ref="face"

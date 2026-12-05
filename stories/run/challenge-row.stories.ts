@@ -8,7 +8,7 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
-import { challengeList, moodOf, pointerOnHeading, rowOf, sample, spokenStates } from "../support/run-rows";
+import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
@@ -167,6 +167,7 @@ export const States: Story = {
         expect(moodOf(row), e.game).toBe(e.mood);
         expect(spokenStates(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
+        expectTapeWord(row);
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
 
         const play = inRow.getByRole("button", { name: `${e.play}, ${e.game}` });
@@ -176,6 +177,12 @@ export const States: Story = {
         expect(win).toHaveAttribute("aria-checked", String(e.win === "Won · undo"));
         expect(inRow.getByRole("button", { name: `More options for ${e.game}` })).toBeVisible();
         expect(inRow.getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
+      }
+      // The running ring hugs the row and its play toggle: 2px out on every side, a third of the prototype's 6px (#500).
+      for (const game of ["Elden Ring", "Super Metroid"]) {
+        const row = rowOf(canvasElement, game);
+        expect(ringGaps(row.querySelector<HTMLElement>(":scope [data-mid] > div > [data-ring]")!), game).toEqual([2, 2, 2, 2]);
+        expect(ringGaps(within(row).getByRole("button", { name: `Pause, ${game}` }).querySelector<HTMLElement>("[data-ring]")!), game).toEqual([2, 2, 2, 2]);
       }
       // The running Challenge Timers read their fixtures' time, the untouched one 00:00.
       expect(rowOf(canvasElement, "Elden Ring").querySelector("[role=timer]")).toHaveTextContent("3:12:44");

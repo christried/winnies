@@ -139,7 +139,8 @@ defineExpose({
         :total="total"
       />
 
-      <div class="relative flex items-baseline justify-between px-4 pt-1">
+      <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
+      <div class="relative z-2 flex items-baseline justify-between px-4 pt-1">
         <h2 class="m-0 font-display text-[23px]/[1.45]">
           Challenges
         </h2>

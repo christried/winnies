@@ -9,7 +9,7 @@ import { finish } from "../support/component-checks";
 import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { LONG_GAME, LONG_SPEC } from "../support/run-fixtures";
-import { moodOf, pointerOnHeading, rowOf, spokenStates } from "../support/run-rows";
+import { expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, spokenStates } from "../support/run-rows";
 import { SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { page } from "../support/ui-kit";
 
@@ -118,9 +118,12 @@ export const States: Story = {
         expect(moodOf(row), e.game).toBe(e.mood);
         expect(spokenStates(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
+        expectTapeWord(row);
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.sticker);
         expect(within(row).getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
       }
+      // The running ring hugs the row: 4px out on every side, a third of the 12px it sat before (#500).
+      expect(ringGaps(rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-ring]")!)).toEqual([4, 4, 4, 4]);
     });
 
     await step("no row has a control", () => {

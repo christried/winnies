@@ -163,22 +163,24 @@ defineExpose({
         class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
         :class="SURFACE_CLASSES[look.state]"
       >
-        <!-- A06: the running row's glow breathes. The inset, the 26px blur and the 6px spread are the prototype's
-             literals; at rest, in reduced motion and in the server's render it is the static ring at half opacity. -->
+        <!-- A06: the running row's glow breathes. The 26px blur and the 6px spread are the prototype's literals; the ring
+             sits 2px out, a third of the prototype's 6px (#500), and its corners follow the row's. At rest, in reduced
+             motion and in the server's render it is the static ring at half opacity. -->
         <span
           v-if="look.state === 'running'"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
-          class="pointer-events-none absolute -inset-1.5 rounded-[44px] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+          class="pointer-events-none absolute -inset-0.5 rounded-[calc(var(--row-radius)_+_2px)] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
         />
-        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°). -->
+        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°), with the word
+             "Pinned" on it (#500). The word only shows: the visually hidden "Pinned" after the game says it. -->
         <span
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] [transform:rotate(-10deg)] opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        />
+          class="pointer-events-none absolute -top-2.5 -left-3 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+        >Pinned</span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
