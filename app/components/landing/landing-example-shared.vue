@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ExampleRunState } from "~/utils/example-run";
+import { winniebertMood } from "#shared/utils/mood";
 import { exampleSharedView } from "~/utils/example-run";
 import { sharedSummary } from "~/utils/shared-view";
 
@@ -7,7 +8,9 @@ import { sharedSummary } from "~/utils/shared-view";
 // rows, fed with the example's state where the Shared View feeds them a snapshot of the poll. Each new state is
 // compared with the one before as a new snapshot is (`useSharedChanges`), so a changed row gets its gold ring and chip
 // and travels to its Group (B01). It sits in a `<DialectPart>` that speaks Broadcast. Not the whole `SharedView`: that
-// one brings the header with its own theme popover and Copy link, and the example has neither (#191).
+// one brings the header with its own theme popover and Copy link, and the example has neither (#191). Winniebert sits in
+// its summary as on the Shared View (#537), in the Mood of the Workspace card's, but no button: the part is hidden and
+// inert.
 const props = defineProps<{
   /** The example's state */
   state: ExampleRunState;
@@ -15,6 +18,8 @@ const props = defineProps<{
 
 const winnie = computed(() => exampleSharedView(props.state));
 const summary = computed(() => sharedSummary(winnie.value));
+const clock = useSurfaceClock();
+const mood = computed(() => winniebertMood(winnie.value, clock.now.value));
 const total = computed(() => ({
   accumulatedSeconds: winnie.value.totalAccumulatedSeconds,
   runningSince: winnie.value.totalRunningSince,
@@ -58,6 +63,8 @@ defineExpose({
       :total="total"
       :won="summary.won"
       :challenge-count="summary.count"
+      :mood="mood"
+      :boopable="false"
     />
     <ul
       aria-label="Challenges"

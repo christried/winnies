@@ -4,13 +4,16 @@ import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
+import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
 import { sharedSummary } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
 // wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
-// list's heading with its count; and a read-only row per Challenge in the Workspace's order (`sortChallenges`). No Owner name (#184), no Winniebert, no
-// control on any row. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
+// list's heading with its count; and a read-only row per Challenge in the Workspace's order (`sortChallenges`). No Owner
+// name (#184) and no control on any row. Winniebert sits in the summary (#537) in the Mood the shared rule reads off the
+// snapshot on the surface clock (`winniebertMood`), so he shows what the Owner's Winnie card shows and follows each new
+// snapshot. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
 // full-screen story renders it without the Nuxt app. The page (`pages/shared/[slug]/index.vue`) is its container.
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
@@ -62,6 +65,8 @@ defineSlots<{
 }>();
 
 const summary = computed(() => sharedSummary(props.winnie));
+const clock = useSurfaceClock();
+const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
@@ -130,6 +135,7 @@ defineExpose({
         :total="total"
         :won="summary.won"
         :challenge-count="summary.count"
+        :mood="mood"
       />
 
       <SharedComplete
