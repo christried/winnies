@@ -1,17 +1,19 @@
 import type { Ref } from "vue";
 import type { TickKind } from "../utils/motion/types";
 import type { SharedWinnie } from "../utils/shared-view";
+import type { SnapshotChip } from "../utils/snapshot-comparison";
 // Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
 import { nextTick, ref, watch } from "vue";
-import { rowHighlights } from "../utils/change-highlight";
+import { useI18n } from "vue-i18n";
+import { chipWords, rowHighlights } from "../utils/change-highlight";
 import { groupMoves, travelRows } from "../utils/row-travel";
 import { snapshotComparison } from "../utils/snapshot-comparison";
 import { useWinniesMotion } from "./use-winnies-motion";
 
 /** A row's highlight as the list shows it. */
 export interface ShownHighlight {
-  /** The chip's words, or null for the ring alone */
-  chip: string | null;
+  /** The chip, which the list words in the Viewer's language (`chipWords`), or null for the ring alone */
+  chip: SnapshotChip | null;
   /** Which snapshot it came with: a new one remounts the highlight, so it plays again */
   key: number;
 }
@@ -65,10 +67,12 @@ function changedSlots(root: Element, before: Map<string, string>): HTMLElement[]
  *
  * Under reduced motion nothing moves and the ring and the chip stay until the next change: B01's reduced end state.
  * @param o the snapshot and the Shared View's element
- * @returns the rows' highlights by Challenge id, and `faded`, which lets a highlight go once its fade has ended
+ * @returns the rows' highlights by Challenge id; `chipOf`, a row's chip in the language the page speaks now; and `faded`,
+ *   which lets a highlight go once its fade has ended
  */
 export function useSharedChanges(o: SharedChangesList) {
   const m = useWinniesMotion();
+  const { t } = useI18n();
   const highlights: Ref<Record<string, ShownHighlight>> = ref({});
   let snapshots = 0;
 
@@ -138,6 +142,17 @@ export function useSharedChanges(o: SharedChangesList) {
 
   return {
     highlights,
+    /**
+     * The words of a row's chip, in the language the page speaks now: a language chosen while it shows words it anew.
+     * @param id the Challenge's id
+     * @returns the chip's words, or null for the ring alone
+     */
+    chipOf(id: string): string | null {
+      const chip = highlights.value[id]?.chip;
+      return chip
+        ? chipWords(t, chip)
+        : null;
+    },
     /**
      * Lets a row's highlight go once its fade has ended, unless a newer one has taken its place.
      * @param id the Challenge's id

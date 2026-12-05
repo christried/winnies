@@ -75,7 +75,7 @@ defineExpose({
 <template>
   <section
     data-hero
-    aria-label="Winnie summary"
+    :aria-label="$t('shared.summary.label')"
     class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:px-5"
   >
     <!-- Complete's gold ring (C05): hidden at rest, shown and faded by `celebrate()`. -->
@@ -111,7 +111,7 @@ defineExpose({
             class="max-w-[360px] min-w-40 flex-1"
             :won="won"
             :total="challengeCount"
-            label="Progress"
+            :label="$t('shared.summary.progress')"
             :running="state === 'running'"
           />
           <span
@@ -125,10 +125,11 @@ defineExpose({
     </div>
 
     <div class="relative ml-auto flex flex-none flex-col items-end gap-2">
-      <span aria-hidden="true" class="pr-6 font-body text-sm/[1.3] font-[800] text-text-muted">Total Timer</span>
+      <span aria-hidden="true" class="pr-6 font-body text-sm/[1.3] font-[800] text-text-muted">{{ $t("shared.summary.totalTimer") }}</span>
       <UiTotalTimer
         ref="timer"
         variant="workspace"
+        :label="$t('shared.summary.totalTimer')"
         :timer="total"
         :state="timerState"
       />

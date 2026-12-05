@@ -38,10 +38,10 @@ onBeforeUnmount(() => entrance.forEach(clearTimeout));
       id="shared-gone-title"
       class="m-0 mt-1.5 flex flex-col items-center gap-1 [font-family:var(--font-display)] text-[46px] leading-[1.3] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
     >
-      This Winnie doesn’t exist (anymore).
+      {{ $t("shared.gone.title") }}
     </h1>
     <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      The link may have been deleted by its Owner.
+      {{ $t("shared.gone.body") }}
     </p>
     <span
       class="flex h-[46px] max-w-full items-center gap-2 rounded-[23px] bg-surface-sunken pr-5 pl-3.5 text-base [font-weight:var(--font-weight-strong)] shadow-well"
@@ -59,7 +59,7 @@ onBeforeUnmount(() => entrance.forEach(clearTimeout));
       href="/"
       class="mt-2.5"
     >
-      Make your own Winnie
+      {{ $t("shared.gone.makeYourOwn") }}
     </UiButton>
   </section>
 </template>

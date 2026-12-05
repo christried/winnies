@@ -1,4 +1,5 @@
 import type { PollConnection } from "./shared-poll";
+import type { Translate } from "./translate";
 
 // The Shared View's freshness line (#437, spec #432, #173; frames 17b and 17d): what it reads and how its disc looks,
 // from the age of the last good answer and the poll's connection alone, so the node tests drive it.
@@ -22,33 +23,38 @@ export interface FreshnessLook {
   detail: string;
 }
 
-const LIVE_DETAIL = "This page refreshes itself. No need to reload.";
-const STALE_DETAIL = "Waiting for the next update. Timers keep counting.";
-const CATCH_UP_DETAIL = "Catching you up on what you missed.";
-
-const LOADING_DETAIL = "Fetching the latest.";
-
 /**
  * The line while the page has no snapshot (#445, frame 17a): there is no age to count. While the poll is Reconnecting
  * for the first one, it says so and still names no last update.
  *
+ * @param t the Viewer's translate function
  * @param connection the poll's connection
  * @returns the line's look
  */
-export function freshnessLoading(connection: PollConnection): FreshnessLook {
+export function freshnessLoading(t: Translate, connection: PollConnection): FreshnessLook {
+  const detail = t("shared.freshness.loadingDetail");
   return connection === "reconnecting"
-    ? { tone: "reconnecting", text: "Reconnecting…", detail: LOADING_DETAIL }
-    : { tone: "loading", text: "Loading…", detail: LOADING_DETAIL };
+    ? {
+        tone: "reconnecting",
+        text: t("shared.connection.reconnecting"),
+        detail,
+      }
+    : {
+        tone: "loading",
+        text: t("shared.loading.text"),
+        detail,
+      };
 }
 
 /**
  * The line for an age and a connection.
  *
+ * @param t the Viewer's translate function
  * @param ageMs milliseconds since the last good answer; below 0 when the clock has not reached it yet
  * @param connection the poll's connection
  * @returns the line's look
  */
-export function freshnessLine(ageMs: number, connection: PollConnection): FreshnessLook {
+export function freshnessLine(t: Translate, ageMs: number, connection: PollConnection): FreshnessLook {
   const seconds = Math.max(0, Math.floor(ageMs / 1000));
 
   if (connection === "reconnecting") {
@@ -56,23 +62,36 @@ export function freshnessLine(ageMs: number, connection: PollConnection): Freshn
     const ss = String(seconds % 60).padStart(2, "0");
     return {
       tone: "reconnecting",
-      text: "Reconnecting…",
-      detail: `Last update ${m}:${ss} ago. Timers keep counting from there.`,
+      text: t("shared.connection.reconnecting"),
+      detail: t("shared.freshness.reconnectingDetail", { time: `${m}:${ss}` }),
     };
   }
 
-  if (ageMs < FRESH_UNDER_MS)
-    return { tone: "fresh", text: "Updated just now", detail: LIVE_DETAIL };
+  const liveDetail = t("shared.freshness.liveDetail");
+  if (ageMs < FRESH_UNDER_MS) {
+    return {
+      tone: "fresh",
+      text: t("shared.freshness.justNow"),
+      detail: liveDetail,
+    };
+  }
 
-  if (ageMs < STALE_FROM_MS)
-    return { tone: "ageing", text: `Updated ${seconds}s ago`, detail: LIVE_DETAIL };
+  if (ageMs < STALE_FROM_MS) {
+    return {
+      tone: "ageing",
+      text: t("shared.freshness.seconds", { seconds }),
+      detail: liveDetail,
+    };
+  }
 
   return {
     tone: "stale",
     text: ageMs < MINUTES_FROM_MS
-      ? `Updated ${seconds}s ago`
-      : `Updated ${Math.floor(seconds / 60)}m ago`,
-    detail: STALE_DETAIL,
+      ? t("shared.freshness.seconds", { seconds })
+      : t("shared.freshness.minutes", {
+          minutes: Math.floor(seconds / 60),
+        }),
+    detail: t("shared.freshness.staleDetail"),
   };
 }
 
@@ -92,23 +111,24 @@ export interface FreshnessInput {
  * missed." only when something changed meanwhile (#441). While the tab catches up it holds what it showed, so a tab
  * hidden for a minute never flashes stale before the catch-up poll answers.
  *
+ * @param t the Viewer's translate function
  * @param shown what the line shows now; undefined before it first showed anything
  * @param input the age, the connection and whether the tab is catching up
  * @returns the line's look
  */
-export function freshnessAfter(shown: FreshnessLook | undefined, input: FreshnessInput): FreshnessLook {
+export function freshnessAfter(t: Translate, shown: FreshnessLook | undefined, input: FreshnessInput): FreshnessLook {
   if (input.backLive) {
     return {
       tone: "fresh",
-      text: "Back live",
+      text: t("shared.connection.backLive"),
       detail: input.backLive.missed
-        ? CATCH_UP_DETAIL
-        : LIVE_DETAIL,
+        ? t("shared.freshness.catchUpDetail")
+        : t("shared.freshness.liveDetail"),
     };
   }
 
   if (input.catchingUp && shown)
     return shown;
 
-  return freshnessLine(input.ageMs, input.connection);
+  return freshnessLine(t, input.ageMs, input.connection);
 }

@@ -1,7 +1,17 @@
+import type { MessageTree } from "./message-gaps";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import de from "../../i18n/locales/de.json";
-import en from "../../i18n/locales/en.json";
 import { describeMessageGaps, messageGaps } from "./message-gaps";
+
+/**
+ * A message file as it lies on disk. Not an import: the i18n module's Vite plugin compiles an imported file into
+ * vue-i18n's message AST, whose shape differs with the wording, so two right translations would differ.
+ * @param language the file's language
+ * @returns its messages, as strings
+ */
+function messageFile(language: "en" | "de"): MessageTree {
+  return JSON.parse(readFileSync(new URL(`../../i18n/locales/${language}.json`, import.meta.url), "utf8")) as MessageTree;
+}
 
 describe("messageGaps", () => {
   it("finds nothing in files with the same keys, named values and plural forms", () => {
@@ -91,6 +101,6 @@ describe("messageGaps", () => {
 
 describe("the message files", () => {
   it("english and German hold the same keys, named values and plural forms", () => {
-    expect(describeMessageGaps(messageGaps({ en, de }))).toBe("");
+    expect(describeMessageGaps(messageGaps({ en: messageFile("en"), de: messageFile("de") }))).toBe("");
   });
 });

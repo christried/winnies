@@ -53,7 +53,7 @@ const emit = defineEmits<{
         name="visibility"
         size="md"
         fill
-      /><span class="max-sm:sr-only">View only</span>
+      /><span class="max-sm:sr-only">{{ $t("shared.header.viewOnly") }}</span>
     </span>
     <span class="min-w-2 flex-1 max-sm:min-w-0" />
     <!-- The kit's forms are components, not breakpoints: each width renders its own and the other is `display: none`,
@@ -67,14 +67,14 @@ const emit = defineEmits<{
         aria-haspopup="dialog"
         @click="emit('play')"
       >
-        Play this myself!
+        {{ $t("shared.copyDialog.play.title") }}
       </UiButton>
       <UiIconButton
         data-play-myself
         class="sm:hidden"
         variant="pinned"
         icon="stadia_controller"
-        label="Play this myself!"
+        :label="$t('shared.copyDialog.play.title')"
         size="sm"
         tooltip-in-broadcast
         aria-haspopup="dialog"

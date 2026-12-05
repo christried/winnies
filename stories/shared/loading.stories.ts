@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedLoading from "../../app/components/shared/shared-loading.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
@@ -114,7 +115,7 @@ export const Reconnecting: Story = {
       language: "en",
     }, {
       banner: () => h(SharedReconnectBanner, {
-        look: reconnectBanner("reconnecting", null, 0),
+        look: reconnectBanner(i18n.global.t, "reconnecting", null, 0),
         onRetry,
       }),
     }),

@@ -1,8 +1,8 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { Translate } from "./translate";
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
-import { plural } from "./plural";
 
 /**
  * A Challenge as `/api/share/:slug` sends it (`findWinnieBySlug`'s allow-listed columns), with ISO timestamps. Spelled
@@ -44,27 +44,32 @@ export interface SharedSummary {
 }
 
 /**
- * The Shared View's summary of one snapshot (frame 17b).
+ * The Shared View's summary of one snapshot (frame 17b), in the Viewer's language.
+ * @param t the Viewer's translate function
  * @param winnie the snapshot's Winnie
  * @returns its state, its won count, and the count beside the heading
  */
-export function sharedSummary(winnie: SharedWinnie): SharedSummary {
+export function sharedSummary(t: Translate, winnie: SharedWinnie): SharedSummary {
   const count = winnie.challenges.length;
   return {
     state: winnieState(winnie),
     won: winnie.challenges.filter(c => c.status === "won").length,
     count,
-    countLabel: plural(count, "Challenge"),
+    countLabel: t("shared.list.count", { count }, count),
   };
 }
 
 /**
  * The line on the Shared View's Complete card (frame 17i, #440). The handoff's "{owner} won all {n} Challenges. The
  * Total Timer stopped at {time}." without the Owner, whom no public surface names (#184; `docs/design-deviations.md`).
+ * @param t the Viewer's translate function
  * @param won how many Challenges are Won: all of them, as the Winnie is Complete
  * @param totalSeconds the Total Timer's seconds
  * @returns "{n} Challenges Won. The Total Timer stopped at {time}.", the time as the Total Timer shows it
  */
-export function sharedCompleteLine(won: number, totalSeconds: number): string {
-  return `${plural(won, "Challenge")} Won. The Total Timer stopped at ${formatDuration(totalSeconds)}.`;
+export function sharedCompleteLine(t: Translate, won: number, totalSeconds: number): string {
+  return t("shared.complete.line", {
+    count: won,
+    time: formatDuration(totalSeconds),
+  }, won);
 }

@@ -24,7 +24,9 @@ const winnieName = ref("");
 const source = ref<CopySourceFacts>({ challenges: [] });
 let made: WinnieWithChallenges | null = null;
 
+const { t } = useI18n();
 const dialog = duplicateDialog({
+  t,
   copy: async (name) => {
     const copy = await $fetch(`/api/winnies/${winnieId.value}/duplicate`, {
       method: "POST",

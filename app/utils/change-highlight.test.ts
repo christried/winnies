@@ -1,6 +1,7 @@
 import type { Snapshot, SnapshotChallenge } from "./snapshot-comparison";
 import { describe, expect, it } from "vitest";
-import { rowHighlights } from "./change-highlight";
+import { translatorFor } from "../../tests/support/translator";
+import { chipWords, rowHighlights } from "./change-highlight";
 import { compareSnapshots } from "./snapshot-comparison";
 
 const RUNNING = "2026-03-01T12:00:00.000Z";
@@ -32,11 +33,14 @@ function challenge(id: string, position: number, fields: Partial<SnapshotChallen
  * The highlights between two lists of Challenges of one Winnie.
  * @param before the Challenges before
  * @param after the Challenges now
- * @returns the highlighted rows
+ * @param language the Viewer's language, English by default
+ * @returns the highlighted rows, each with its chip's words
  */
-function highlights(before: SnapshotChallenge[], after: SnapshotChallenge[]) {
+function highlights(before: SnapshotChallenge[], after: SnapshotChallenge[], language: "en" | "de" = "en") {
   const winnie = (challenges: SnapshotChallenge[]): Snapshot => ({ name: "Souls run", firstCompletedAt: null, challenges });
-  return rowHighlights(compareSnapshots(winnie(before), winnie(after)));
+  const t = translatorFor(language);
+  return rowHighlights(compareSnapshots(winnie(before), winnie(after)))
+    .map(({ id, chip }) => ({ id, chip: chip && chipWords(t, chip) }));
 }
 
 describe("rowHighlights", () => {
@@ -182,5 +186,24 @@ describe("rowHighlights", () => {
     ], [
       challenge("a", 0),
     ])).toEqual([]);
+  });
+
+  it("words the chips in the Viewer's German, the count's arrow as it is", () => {
+    expect(highlights([
+      challenge("a", 0, { runningSince: RUNNING }),
+      challenge("b", 1),
+      challenge("c", 2, { status: "won", count: 120 }),
+    ], [
+      challenge("a", 0, { status: "won", count: 120, accumulatedSeconds: 60 }),
+      challenge("b", 1, { count: 88 }),
+      challenge("c", 2, { count: 119 }),
+      challenge("d", 3),
+    ], "de"))
+      .toEqual([
+        { id: "b", chip: "87 → 88" },
+        { id: "c", chip: "Offen" },
+        { id: "d", chip: "Neu" },
+        { id: "a", chip: "Gewonnen" },
+      ]);
   });
 });

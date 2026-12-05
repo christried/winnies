@@ -1,5 +1,6 @@
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { CopyRefusal, MadeCopy, PlayMyselfPrompt } from "./play-myself-prompt";
+import type { Translate } from "./translate";
 import { winnieCopyName } from "../../shared/utils/winnie-copy-name";
 import { playMyselfPrompt } from "./play-myself-prompt";
 import { plural } from "./plural";
@@ -56,6 +57,8 @@ export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, n
 
 /** What the Duplicate dialog is built from. The product's are in `WorkspaceDuplicateModal`. */
 export interface DuplicateDialogDeps {
+  /** The Owner's translate function, for the dialog's own words (`playMyselfPrompt`). */
+  t: Translate;
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
   /** The surface clock's reading, for the Winnie Quota's wait. */
@@ -85,6 +88,7 @@ export type DuplicateDialog = Omit<PlayMyselfPrompt, "start"> & {
 export function duplicateDialog(deps: DuplicateDialogDeps): DuplicateDialog {
   let original: DuplicateOriginal = { name: "", challengeCount: 0 };
   const prompt = playMyselfPrompt({
+    t: deps.t,
     copy: deps.copy,
     now: deps.now,
     refusal: (thrown, now) => duplicateRefusal(thrown, original, now),

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { duplicateDialog, duplicateRefusal } from "./duplicate-winnie";
 
 // A Duplicate Winnie a Quota refused (#413, #187): the Duplicate dialog (#508) names the Winnie and the Quota. What `$fetch`
@@ -85,6 +86,7 @@ describe("duplicateDialog", () => {
     const made = vi.fn();
     const sent = vi.fn(copy);
     const d = duplicateDialog({
+      t: translatorFor("en"),
       copy: sent,
       now: () => NOW,
       made,

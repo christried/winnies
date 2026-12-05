@@ -21,7 +21,9 @@ const clock = useSurfaceClock();
 const route = useRoute();
 const user = useCurrentUser();
 
+const { t } = useI18n();
 const prompt = playMyselfPrompt({
+  t,
   copy: async (name): Promise<MadeCopy> => {
     const copy = await $fetch(`/api/share/${props.slug}/copy`, {
       method: "POST",
@@ -34,7 +36,6 @@ const prompt = playMyselfPrompt({
     signedIn: () => !!user.value,
     // The page's own path and nothing else of its address; the sign-in's guard has the last word on it.
     signIn: () => startDiscordSignIn(playReturnPath(route.path)),
-    signInFailedMessage: SIGN_IN_FAILED_MESSAGE,
   },
 });
 
@@ -61,7 +62,7 @@ function open(back = false) {
 /** "Open my Winnie" (#490): the Workspace opens in a new tab; here the prompt closes and the toast says where it went. */
 function onOpenWinnie() {
   modal.value?.close();
-  useToast().info("Opening My Winnies in a new tab.");
+  useToast().info(t("shared.copyDialog.opening"));
 }
 
 defineExpose({

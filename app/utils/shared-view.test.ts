@@ -1,6 +1,10 @@
 import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { sharedCompleteLine, sharedSummary } from "./shared-view";
+
+const en = translatorFor("en");
+const de = translatorFor("de");
 
 // The Shared View's summary, read off one snapshot of `/api/share/:slug` (#435, frame 17b): the Winnie state, the won
 // count, the running count for the pill and the count beside the list's heading. The payload carries no Owner (#184).
@@ -37,7 +41,7 @@ function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
 
 describe("the Shared View's summary", () => {
   it("reads an empty, never started Winnie as Not started with 0 Challenges", () => {
-    expect(sharedSummary(winnie())).toEqual({
+    expect(sharedSummary(en, winnie())).toEqual({
       state: "not-started",
       won: 0,
       count: 0,
@@ -46,7 +50,7 @@ describe("the Shared View's summary", () => {
   });
 
   it("says 1 Challenge in the singular", () => {
-    expect(sharedSummary(winnie({
+    expect(sharedSummary(en, winnie({
       challenges: [
         challenge(),
       ],
@@ -54,7 +58,7 @@ describe("the Shared View's summary", () => {
   });
 
   it("counts the Won Challenges of a running Winnie", () => {
-    const summary = sharedSummary(winnie({
+    const summary = sharedSummary(en, winnie({
       totalAccumulatedSeconds: 600,
       totalRunningSince: AT,
       challenges: [
@@ -74,7 +78,7 @@ describe("the Shared View's summary", () => {
 
   // A Won Challenge whose timer still says it runs is Won, as the row reads it.
   it("counts a Won Challenge whose timer still runs as Won", () => {
-    const summary = sharedSummary(winnie({
+    const summary = sharedSummary(en, winnie({
       totalAccumulatedSeconds: 600,
       challenges: [
         challenge({ status: "won", runningSince: AT }),
@@ -85,22 +89,36 @@ describe("the Shared View's summary", () => {
   });
 
   it("reads a stopped Winnie that has run as Paused", () => {
-    expect(sharedSummary(winnie({
+    expect(sharedSummary(en, winnie({
       totalAccumulatedSeconds: 60,
       challenges: [
         challenge(),
       ],
     })).state).toBe("paused");
   });
+
+  it("counts in German, whatever the Owner speaks", () => {
+    expect(sharedSummary(de, winnie()).countLabel).toBe("0 Challenges");
+    expect(sharedSummary(de, winnie({
+      challenges: [
+        challenge(),
+      ],
+    })).countLabel).toBe("1 Challenge");
+  });
 });
 
 // The line on the Shared View's Complete card (frame 17i), without the Owner the handoff names (#184).
 describe("sharedCompleteLine", () => {
   it("says how many Challenges were Won and where the Total Timer stopped", () => {
-    expect(sharedCompleteLine(8, 52327)).toBe("8 Challenges Won. The Total Timer stopped at 14:32:07.");
+    expect(sharedCompleteLine(en, 8, 52327)).toBe("8 Challenges Won. The Total Timer stopped at 14:32:07.");
   });
 
   it("says one Challenge in the singular, and the time under an hour as MM:SS", () => {
-    expect(sharedCompleteLine(1, 125)).toBe("1 Challenge Won. The Total Timer stopped at 02:05.");
+    expect(sharedCompleteLine(en, 1, 125)).toBe("1 Challenge Won. The Total Timer stopped at 02:05.");
+  });
+
+  it("says it in German", () => {
+    expect(sharedCompleteLine(de, 8, 52327)).toBe("8 Challenges gewonnen. Der Gesamt-Timer blieb bei 14:32:07 stehen.");
+    expect(sharedCompleteLine(de, 1, 125)).toBe("1 Challenge gewonnen. Der Gesamt-Timer blieb bei 02:05 stehen.");
   });
 });
