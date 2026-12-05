@@ -1083,21 +1083,26 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // S03, the reference's `intro()`: 150ms after the page mounts, each letter falls with an 80ms stagger, and 26 sparkles
   // burst from the wordmark as the last one squashes. The 150ms is in the delays, so the backwards fill holds every
   // letter out of sight from the first frame.
-  m.wordmarkDrop = (letters, wordmark) => {
+  // A nav's wordmark (#511, docs/design-deviations.md) drops the same way from a height scaled to its size, without the
+  // sparkles and the cue, which belong to the hero.
+  m.wordmarkDrop = (letters, wordmark, { scale = 1, sparkles = true } = {}) => {
     if (!m.on("resp"))
-      return;
+      return Promise.resolve();
     const start = 150 + 260;
-    letters.forEach((el, i) => m.play("resp", el, [
-      { transform: "translateY(-200px) scale(.8,1.25)", opacity: 0 },
+    const drops = letters.map((el, i) => m.done(m.play("resp", el, [
+      { transform: `translateY(${-200 * scale}px) scale(.8,1.25)`, opacity: 0 },
       { transform: "translateY(0) scale(1.25,.75)", opacity: 1, offset: 0.55 },
-      { transform: "translateY(-20px) scale(.95,1.06)", offset: 0.76 },
+      { transform: `translateY(${-20 * scale}px) scale(.95,1.06)`, offset: 0.76 },
       { transform: "none", opacity: 1 },
     ], {
       duration: tk().D.stamp,
       delay: start + i * 80,
       easing: tk().E.out,
       fill: "backwards",
-    }));
+    })));
+    const settled = Promise.all(drops).then(() => {});
+    if (!sparkles)
+      return settled;
     const landed = start + Math.max(letters.length - 1, 0) * 80 + tk().D.stamp * 0.55;
     setTimeout(() => m.burst("cel", wordmark, {
       n: 26,
@@ -1107,6 +1112,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       gravity: 40,
     }), landed);
     m.cue("hero.drop", "S03", landed);
+    return settled;
   };
   // S04, the reference's `heroMove()`: there a stylesheet transition over --dur-land eased it, here a recipe of the same
   // timing (CODING_STANDARDS § Motion). Each move starts where the chip is, mid-glide included, and replaces the one

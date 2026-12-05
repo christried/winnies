@@ -204,6 +204,18 @@ export const LOOPS: Record<LoopName, LoopRecipe> = {
     ],
     { duration: 2400, easing: c.E["in-out"] },
   ],
+  // The wordmark's wave (#511, not in the reference): a letter rises 3px and settles in 420ms, then rests for the rest
+  // of six seconds. Each letter starts it 100ms after the one before (`wordmark-letters.vue`), so the wave crosses the word
+  // in about a second.
+  wordmark: c => [
+    [
+      { transform: "translateY(0)" },
+      { transform: "translateY(-3px)", offset: 0.035 },
+      { transform: "translateY(0)", offset: 0.07 },
+      { transform: "translateY(0)" },
+    ],
+    { duration: 6000, easing: c.E["in-out"] },
+  ],
 };
 /* eslint-enable jsdoc/require-jsdoc */
 
@@ -221,6 +233,7 @@ export const CALM_OFF: ReadonlySet<LoopName> = new Set<LoopName>([
   "vein",
   "steam",
   "zzz",
+  "wordmark",
 ]);
 
 /** The loops that belong to the Responsive tier (a spinner, a skeleton); every other loop is Ambient. */

@@ -225,15 +225,16 @@ html[data-theme-reveal="fade"] *::after {
     animation-name: winnies-pose-card-enter;
   }
 }
-/* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459): each letter waits up out of sight where motion
-   is allowed, as the drop's first keyframe has it. Under reduced motion there is no pose and no drop. The wordmark is
+/* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459) and a nav's (#511): each letter waits up out of
+   sight where motion is allowed, as the drop's first keyframe has it. A nav's wordmark sets `--wordmark-drop-scale`, its
+   size over the hero's, as it passes to `m.wordmarkDrop`. Under reduced motion there is no pose and no drop. The wordmark is
    the page's heading, so the pose holds only in a document whose scripts run (`<html data-scripts>`, set by an inline
    script in <head> before the first paint): with scripts off the heading is there at rest at once. With the app's
    scripts slow or blocked, the safety timeout shows it. */
 @keyframes winnies-pose-wordmark-drop {
   from,
   to {
-    transform: translateY(-200px) scale(0.8, 1.25);
+    transform: translateY(calc(-200px * var(--wordmark-drop-scale, 1))) scale(0.8, 1.25);
     opacity: 0;
   }
 }
