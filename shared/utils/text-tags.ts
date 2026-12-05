@@ -13,7 +13,9 @@ export type TextTagsPage
     | { page: "shared"; winnie: TextTagsWinnie }
     | { page: "changelog" }
     | { page: "gone" }
-    | { page: "overlay" };
+    | { page: "overlay" }
+    | { page: "imprint" }
+    | { page: "privacy" };
 
 /** A page's text tags (#189): what a link preview reads, and whether search engines are kept out. */
 export interface TextTags {
@@ -25,7 +27,8 @@ export interface TextTags {
 
 /**
  * Each page's text tags from #189's table. The app's typographic apostrophe stands where the table has a straight one
- * (#187 A8). The pages a Share Link opens (a Shared View, Gone, the Overlay) are kept out of search (spec #456).
+ * (#187 A8). The pages a Share Link opens (a Shared View, Gone, the Overlay) are kept out of search (spec #456), and so
+ * are the Imprint and the Privacy Policy (#534), whose titles are English as the footer names them.
  *
  * @param page the page, and for a Shared View the Winnie it shows
  * @returns the title and description for `og:title` and `og:description`, and whether the page is `noindex`
@@ -46,6 +49,10 @@ export function textTags(page: TextTagsPage): TextTags {
       return { title: "This Winnie doesn’t exist.", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
       return { title: "Overlay · Winnies", noindex: true };
+    case "imprint":
+      return { title: "Imprint · Winnies", noindex: true };
+    case "privacy":
+      return { title: "Privacy Policy · Winnies", noindex: true };
   }
 }
 

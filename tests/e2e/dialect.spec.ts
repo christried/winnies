@@ -24,6 +24,14 @@ test("the Changelog serves Showcase", async ({ page }) => {
   expect(openingTag(html, "body")).toContain("data-dialect=\"showcase\"");
 });
 
+test("the Imprint and the Privacy Policy serve Showcase", async ({ page }) => {
+  for (const path of ["/imprint", "/privacy"]) {
+    const html = await (await page.request.get(path)).text();
+
+    expect(openingTag(html, "body")).toContain("data-dialect=\"showcase\"");
+  }
+});
+
 test("the Shared View serves Broadcast, live and gone", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Dialect test Winnie");
 

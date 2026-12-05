@@ -43,8 +43,6 @@ const { signingIn, signIn } = useSignIn();
 
       <LandingExampleRun />
 
-      <LandingGoingLive />
-
       <LandingFinalCall :signing-in @sign-in="signIn()" />
     </main>
 

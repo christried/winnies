@@ -22,9 +22,9 @@ async function firstWon(page: Page) {
 test("the example run is in the first HTML, with the sample Winnie in all three parts", async ({ page }) => {
   const html = await servedHtml(page, "/");
 
-  expect(html).toContain("Kitty vs. the world, live-ish");
-  // The example's own section: "Made for going live", the section after it, has a still that reads the same.
-  const section = html.slice(html.indexOf("id=\"example-run\""), html.indexOf("id=\"landing-live-heading\""));
+  expect(html).toContain("Example run");
+  // The example's own section, up to the final call after it.
+  const section = html.slice(html.indexOf("id=\"example-run\""), html.indexOf("id=\"landing-final-heading\""));
   expect(section.match(/3 \/ 8 won/g)).toHaveLength(3);
   expect(html).toContain("data-dialect=\"workspace\"");
   expect(html).toContain("data-dialect=\"broadcast\"");
@@ -38,7 +38,7 @@ test("the run advances by itself: timers tick, a Challenge becomes Won, the Over
   });
   await visit(page, "/");
 
-  await expect(page.getByRole("heading", { level: 2, name: "Kitty vs. the world, live-ish" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Example run" })).toBeVisible();
   await expect(example(page).getByText(/A Winnie playing itself\. Timers tick/)).toBeVisible();
 
   // Elden Ring runs in the sample, so the Total Timer ticks.

@@ -60,8 +60,10 @@ export const PlaysItself: Story = {
     const overlay = part(canvasElement, "overlay");
     const shared = part(canvasElement, "shared");
 
-    expect(canvas.getByRole("heading", { level: 2, name: "Kitty vs. the world, live-ish" })).toBeVisible();
-    expect(canvas.getByText(/^A Winnie playing itself\./)).toBeVisible();
+    // A plain heading (#528): no pill above it that says the same words again.
+    expect(canvas.getByRole("heading", { level: 2, name: "Example run" })).toBeVisible();
+    expect(canvas.getAllByText("Example run")).toHaveLength(1);
+    expect(canvas.getByText("A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.", { exact: true })).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(/\breal\b|twitch|\bfree\b|\bbeta\b|\bsoon\b/i);
 
     // The sample, the same Winnie three times: 3 of 8 Won, the Total Timer past 14 hours.
