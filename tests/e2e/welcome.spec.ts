@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { MAX_WINNIES_PER_DAY } from "../../shared/constants";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
 
 // The welcome (#399): the Workspace of an Owner with no Winnies, also after they delete their last one. Its form is
 // Create Winnie's (#398), whose states the stories and workspace.spec.ts cover; here it runs against the server.
@@ -91,7 +92,7 @@ test("deleting the last Winnie shows the welcome again", async ({ ownerPage }) =
 
   await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
   await ownerPage.getByRole("menuitem", { name: "Delete Winnie" }).click();
-  await ownerPage.getByRole("dialog").getByRole("button", { name: "Delete Winnie" }).click();
+  await hold(ownerPage.getByRole("dialog").getByRole("button", { name: "Delete Winnie" }));
 
   await expect(welcomeOf(ownerPage).getByRole("heading", { name: TITLE })).toBeVisible();
   await expectNoWinniesNav(ownerPage);

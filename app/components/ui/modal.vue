@@ -26,6 +26,11 @@ const props = defineProps<{
   subtitle?: string;
   /** The prototype's 660px card of a prompt with two columns (Play this myself!, #489) instead of 520px. */
   wide?: boolean;
+  /**
+   * The action button is held for one second instead of clicked (`UiHoldButton`, #507), for an action that is hard to
+   * take back. Closing the modal ends a running hold.
+   */
+  hold?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -51,6 +56,12 @@ defineSlots<{
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const card = useTemplateRef<HTMLElement>("card");
 const titleId = useId();
+/** What `UiHoldButton` exposes. */
+interface HoldButtonRef {
+  /** Ends a running hold without confirming. */
+  cancel: () => void;
+}
+const holdButton = useTemplateRef<HoldButtonRef>("holdButton");
 
 // The content is mounted only while `shown`. The <dialog> itself stays open until R07 has played: a native `close()`
 // takes it out of the top layer at once, and the leave would play on nothing. So `close()` flips the flag, the
@@ -137,6 +148,8 @@ function requestClose() {
 function close() {
   if (!shown.value)
     return;
+  // The leave keeps the button in the page for a moment: a hold must not confirm in it.
+  holdButton.value?.cancel();
   shown.value = false;
 }
 
@@ -259,7 +272,18 @@ defineExpose({ open, close });
               >
                 Cancel
               </UiButton>
+              <UiHoldButton
+                v-if="hold"
+                ref="holdButton"
+                :variant="destructive ? 'danger' : 'primary'"
+                :icon="icon"
+                :busy="pending"
+                :busy-label="busyLabel"
+                :label="actionLabel"
+                @confirm="emit('action')"
+              />
               <UiButton
+                v-else
                 :variant="destructive ? 'danger' : 'primary'"
                 :icon="icon"
                 :busy="pending"

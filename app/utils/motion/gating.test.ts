@@ -272,6 +272,12 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     "resp",
     (h, e) => h.m.progress(e, 0, 50),
   ],
+  // `holdFill` has no row: it is progress and plays under reduced motion on purpose (#507, responsive.test.ts).
+  [
+    "holdEmpty",
+    "resp",
+    (h, e) => h.m.holdEmpty(e, 0.5),
+  ],
   [
     "pop",
     "resp",

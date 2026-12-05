@@ -185,6 +185,10 @@ watch(() => props.enabled, (on) => {
 
 onBeforeUnmount(hide);
 
+// For a caller that shows the bubble itself, not on hover or focus: the hold button's "Hold to confirm" after a press too
+// short (#507). Nothing else calls them, so every other tooltip behaves as before.
+defineExpose({ show, hide });
+
 /**
  * The popover's own style. P is B's exact size (no padding, B is its only child): `position-area` places it above the
  * trigger, `flip-block` moves it below where there is no room, and the margin is the 10px gap, which flips with it.

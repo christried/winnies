@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { expectAnswered } from "./support/rows";
 
 // The Owner's journey from an empty Workspace to a Complete Winnie, one test per step of it. Every
@@ -361,7 +362,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   const dialog = ownerPage.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
   await expect(dialog).toContainText("This also deletes its 1 Challenge. This cannot be undone.");
-  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
 
   await expect(dialog).toBeHidden();
   await expect(winnie).toHaveCount(0);

@@ -1253,3 +1253,70 @@ describe("themeWipe", () => {
     expect(swap).toHaveBeenCalledOnce();
   });
 });
+
+describe("holdFill and holdEmpty (#507)", () => {
+  it("fills from empty to full, linearly, over the hold, and stays full", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        [
+          { transform: "scaleX(0)" },
+          { transform: "scaleX(1)" },
+        ],
+        { duration: 1000, easing: "linear", fill: "forwards" },
+      ],
+    ]);
+  });
+
+  it("still fills under reduced motion and with Responsive off: the fill is progress, not decoration", () => {
+    for (const cfg of [
+      { reduced: true },
+      { resp: false },
+    ]) {
+      const h = motionHarness({
+        cfg,
+        tokens: { "--dur-fast": "0ms" },
+      });
+      h.m.holdFill(h.el(), 1000);
+      expect(h.log.map(c => c.options)).toEqual([
+        { duration: 1000, easing: "linear", fill: "forwards" },
+      ]);
+    }
+  });
+
+  it("empties quickly from where the hold got to, and cancels the fill", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    const fill = h.log[0]!.animation as unknown as { cancelled: boolean };
+    h.m.holdEmpty(e, 0.4);
+    expect(fill.cancelled).toBe(true);
+    expect(h.log[1]!.keyframes).toEqual([
+      { transform: "scaleX(0.4)" },
+      { transform: "scaleX(0)" },
+    ]);
+    expect(h.log[1]!.options).toEqual({ duration: 160, easing: EASE.standard });
+  });
+
+  it("empties at once under reduced motion: the fill is cancelled and nothing new plays", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    const fill = h.log[0]!.animation as unknown as { cancelled: boolean };
+    h.m.holdEmpty(e, 0.4);
+    expect(fill.cancelled).toBe(true);
+    expect(h.log).toHaveLength(1);
+  });
+
+  it("does nothing without an element", () => {
+    const h = motionHarness();
+    expect(h.m.holdFill(null, 1000)).toBeNull();
+    expect(h.m.holdEmpty(undefined, 0.5)).toBeNull();
+    expect(h.log).toEqual([]);
+  });
+});

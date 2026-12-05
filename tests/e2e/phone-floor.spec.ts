@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { expectAnswered } from "./support/rows";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
@@ -542,8 +543,12 @@ test("Delete Winnie: the modal fits and its actions are reached", async ({ phone
   await expectInsideWidth(dialog);
   await expectNoSidewaysScroll(phone);
   await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
-  await tap(dialog.getByRole("button", { name: "Delete Winnie" }));
+  // A tap only hints: the confirm is held (#507), by a finger, with no text selected and no menu of the browser's.
+  const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
+  await expectReachable(confirm);
+  await hold(confirm, "touch");
   await expect(dialog).toBeHidden();
+  expect(await phone.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
 });
 
 test("the welcome and its no-winnies nav: every action, without hover", async ({ phone }) => {
