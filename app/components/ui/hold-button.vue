@@ -1,10 +1,9 @@
 <!-- app/components/ui/hold-button.vue -->
 <script setup lang="ts">
-import type { StyleValue } from "vue";
 import type { MaterialIconName } from "~/utils/material-icons";
 import { createHold, HOLD_HINT, HOLD_MS, holdClockKey } from "~/utils/hold-to-confirm";
 import { realTimerClock } from "~/utils/timer-clock";
-import { joinAnchorNames } from "~/utils/tooltip";
+import { triggerAttrs } from "~/utils/tooltip";
 
 // The kit's button in its hold form (#507): instead of a click it reports `confirm` once it has been held for one second
 // (`HOLD_MS`), by a pointer or by Space or Enter. It fills from one side to the other while held; letting go early,
@@ -128,18 +127,6 @@ function onKeyup(event: KeyboardEvent) {
   hold.release("key");
 }
 
-/**
- * Everything the button gets: the caller's attributes, and the tooltip's `anchor-name` joined to the caller's.
- * @param anchor the tooltip's anchor name
- * @returns the attributes for `UiButton`
- */
-function bound(anchor: string) {
-  return {
-    ...attrs,
-    style: joinAnchorNames(attrs.style as StyleValue | undefined, anchor),
-  };
-}
-
 // A button that goes busy or disabled mid-hold lets go.
 watch(inert, (now) => {
   if (now)
@@ -169,7 +156,7 @@ defineExpose({
          mouse events and no click (`touchstart` prevented): when it lifts, what is under it may be another control
          already (the Copy dialog's next step, or the card moved by a name's error, #509), and the click would land there. -->
     <UiButton
-      v-bind="bound(trigger.style['anchor-name'])"
+      v-bind="triggerAttrs({ style: trigger.style }, attrs)"
       ref="button"
       class="isolate touch-none select-none [-webkit-touch-callout:none]"
       :variant="variant"

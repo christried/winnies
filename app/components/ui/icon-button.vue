@@ -1,10 +1,8 @@
 <!-- app/components/ui/icon-button.vue -->
 <script setup lang="ts">
-import type { StyleValue } from "vue";
 import type { MaterialIconName } from "~/utils/material-icons";
-import type { TooltipTrigger, TooltipWords } from "~/utils/tooltip";
-import { mergeProps } from "vue";
-import { joinAnchorNames } from "~/utils/tooltip";
+import type { TooltipWords } from "~/utils/tooltip";
+import { triggerAttrs } from "~/utils/tooltip";
 
 // The handoff's round icon button (#310). It is `UiButton`'s icon-only form: the press, the busy spinner, the click guard,
 // the lift, the release jelly and the focus ring live once, in `ui/button.vue`. No `click` emit and no `type` prop here:
@@ -60,20 +58,6 @@ const VARIANTS = {
   pinned: "pinned",
 } as const;
 const SIZES = { default: "md", sm: "sm" } as const;
-
-/**
- * Everything the button gets: the tooltip's binding and the caller's attributes, `on*` handlers and `class` joined. Both
- * can anchor a popover to this button (a menu's trigger sets `anchor-name`, and so does the tooltip), and `anchor-name` is
- * a list, so the style is joined by name and not merged by property.
- * @param trigger the tooltip's binding
- * @returns the attributes for `UiButton`
- */
-function bound(trigger: TooltipTrigger) {
-  return {
-    ...mergeProps(trigger as unknown as Record<string, unknown>, attrs),
-    style: joinAnchorNames(attrs.style as StyleValue | undefined, trigger.style["anchor-name"]),
-  };
-}
 </script>
 
 <template>
@@ -84,7 +68,7 @@ function bound(trigger: TooltipTrigger) {
     :in-broadcast="tooltipInBroadcast"
   >
     <UiButton
-      v-bind="bound(trigger)"
+      v-bind="triggerAttrs(trigger, attrs)"
       icon-only
       :variant="VARIANTS[variant]"
       :size="SIZES[size]"

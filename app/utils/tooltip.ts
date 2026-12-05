@@ -2,7 +2,7 @@
 // `anchor-name` lists on one trigger. The support check for anchor positioning and where a bubble goes in a browser that
 // cannot anchor it are `anchored-popover`'s, shared with the menu (#393). Explicit imports only, so a node test runs it.
 import type { InjectionKey, Ref, StyleValue } from "vue";
-import { normalizeStyle } from "vue";
+import { mergeProps, normalizeStyle } from "vue";
 
 /**
  * Switches off every tooltip below the component that provides it while it is true: a list while one of its rows is
@@ -41,6 +41,23 @@ export function joinAnchorNames(style: StyleValue | undefined, own: string): Rec
     [DASHED]: [
       ...new Set(names),
     ].join(", "),
+  };
+}
+
+/**
+ * Everything a tooltip's trigger gets: the tooltip's binding and the component's own attributes, `on*` handlers and
+ * `class` joined. Both can anchor a popover to the trigger (a menu's trigger sets `anchor-name`, and so does the
+ * tooltip), and `anchor-name` is a list, so the style is joined by name and not merged by property. A trigger that shows
+ * its bubble itself (the hold button's hint) passes the tooltip's `style` alone.
+ *
+ * @param trigger the tooltip's binding, or its `style` alone
+ * @param attrs the component's fallthrough attributes (`useAttrs()`)
+ * @returns the attributes for the trigger
+ */
+export function triggerAttrs(trigger: Pick<TooltipTrigger, "style"> & Partial<TooltipTrigger>, attrs: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...mergeProps(trigger as Record<string, unknown>, attrs),
+    style: joinAnchorNames(attrs.style as StyleValue | undefined, trigger.style["anchor-name"]),
   };
 }
 

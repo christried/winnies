@@ -1,5 +1,7 @@
 <!-- app/components/ui/drag-handle.vue -->
 <script setup lang="ts">
+import { triggerAttrs } from "~/utils/tooltip";
+
 // The handoff's `drag-handle` (03-components.md, #421, #422): the `drag_indicator` grip in its 22px column. It is a
 // control, a Tab stop with a name and a focus ring; it only says that a pointer took hold of it (`grab`), and the list
 // it belongs to does the dragging (`useReorder`) and hears its keys (`data-grip`). As the 6a prototype's grip
@@ -28,6 +30,8 @@ const emit = defineEmits<{
   grab: [event: PointerEvent];
 }>();
 
+const attrs = useAttrs();
+
 /** The tooltip's words: the start of the name, so they do not describe the grip. */
 const TOOLTIP = "Drag to reorder";
 
@@ -54,7 +58,7 @@ function onPointerDown(event: PointerEvent) {
     <!-- The picked grip's ink is the prototype's literal: white on the light Lilac, cocoa on the dark one. The trigger's
        binding goes first, so the grip's own `aria-describedby` and its pointerdown stand beside it. -->
     <button
-      v-bind="{ ...trigger, ...$attrs }"
+      v-bind="triggerAttrs(trigger, attrs)"
       type="button"
       data-grip
       :aria-label="label"

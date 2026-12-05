@@ -2,6 +2,7 @@
 import type { WinniebertFace } from "~/utils/winniebert";
 import { defaultTokens } from "~/utils/motion/tokens";
 import { realTimerClock } from "~/utils/timer-clock";
+import { triggerAttrs } from "~/utils/tooltip";
 import { cheerClockKey } from "~/utils/winniebert";
 
 // Boop Winniebert (#468, spec #456, S02): Winniebert's interactive form, a button on the Landing and the Changelog. The
@@ -22,6 +23,8 @@ const props = withDefaults(defineProps<{
   /** The body's width in px: 320 on the Landing, 230 on the Changelog, which bursts the prototype's smaller 14 */
   size?: number;
 }>(), { size: 320 });
+
+const attrs = useAttrs();
 
 /** The name, and what the bubble says. */
 const NAME = "Boop Winniebert";
@@ -70,7 +73,7 @@ function boop() {
     :describes="false"
   >
     <button
-      v-bind="{ ...trigger, ...$attrs }"
+      v-bind="triggerAttrs(trigger, attrs)"
       type="button"
       :aria-label="NAME"
       class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"

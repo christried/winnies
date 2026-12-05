@@ -105,6 +105,17 @@ function tabbables(): HTMLElement[] {
     .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
 }
 
+/** What the action button is, held or clicked: its look, its icon and its busy state. */
+const action = computed(() => ({
+  "data-modal-action": "",
+  "variant": props.destructive
+    ? "danger" as const
+    : "primary" as const,
+  "icon": props.icon,
+  "busy": props.pending,
+  "busyLabel": props.busyLabel,
+}));
+
 /** Where the focus lands when the modal opens: the field that asks for it, else the safe action, else the first stop. */
 function focusInitial() {
   const root = card.value;
@@ -285,22 +296,14 @@ defineExpose({ open, close, focusAction });
               <UiHoldButton
                 v-if="hold"
                 ref="holdButton"
-                data-modal-action
-                :variant="destructive ? 'danger' : 'primary'"
-                :icon="icon"
-                :busy="pending"
-                :busy-label="busyLabel"
+                v-bind="action"
                 :label="actionLabel"
                 :may-start="mayHold"
                 @confirm="emit('action')"
               />
               <UiButton
                 v-else
-                data-modal-action
-                :variant="destructive ? 'danger' : 'primary'"
-                :icon="icon"
-                :busy="pending"
-                :busy-label="busyLabel"
+                v-bind="action"
                 @click="emit('action')"
               >
                 {{ actionLabel }}

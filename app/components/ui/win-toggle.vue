@@ -1,11 +1,8 @@
 <!-- app/components/ui/win-toggle.vue -->
 <script setup lang="ts">
-import type { StyleValue } from "vue";
-import type { TooltipTrigger } from "~/utils/tooltip";
-import { mergeProps } from "vue";
 import { controlName } from "~/utils/challenge-row";
 import { CLAY_LIP, CLAY_LIVELY, clayCursor } from "~/utils/clay";
-import { joinAnchorNames } from "~/utils/tooltip";
+import { triggerAttrs } from "~/utils/tooltip";
 import { winToggleTooltip } from "~/utils/win-toggle";
 
 // The tooltip (#510) wraps the button in a fragment, so the root no longer takes the caller's attributes by itself:
@@ -45,18 +42,6 @@ const label = computed(() => controlName(props.won
 const tooltip = computed(() => winToggleTooltip(props.won, props.counter));
 
 const attrs = useAttrs();
-
-/**
- * Everything the button gets: the tooltip's binding and the caller's attributes joined, the `anchor-name` lists by name.
- * @param trigger the tooltip's binding
- * @returns the attributes for the `<button>`
- */
-function bound(trigger: TooltipTrigger) {
-  return {
-    ...mergeProps(trigger as unknown as Record<string, unknown>, attrs),
-    style: joinAnchorNames(attrs.style as StyleValue | undefined, trigger.style["anchor-name"]),
-  };
-}
 
 // The motion of a Won change belongs to the row and its list (C01: `playWon` in `utils/win-motion.ts`; R17, R18:
 // `travelRows` in `utils/row-travel.ts`), because it moves the row's own elements and the row changes group. So the toggle starts nothing but its hover and
@@ -112,7 +97,7 @@ function onClick(event: MouseEvent) {
     :describes="tooltip.describes"
   >
     <button
-      v-bind="bound(trigger)"
+      v-bind="triggerAttrs(trigger, attrs)"
       type="button"
       role="switch"
       :aria-checked="won ? 'true' : 'false'"
