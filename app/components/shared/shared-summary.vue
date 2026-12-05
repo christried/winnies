@@ -39,13 +39,14 @@ const props = withDefaults(defineProps<{
 /** Winniebert's width in px: the Workspace card's 180, scaled to this summary's name and progress rows. */
 const WINNIEBERT_SIZE = 120;
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 const ring = useTemplateRef<HTMLElement>("ring");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
-const line = computed(() => progressLine(props.won, props.challengeCount));
+const line = computed(() => progressLine(t, props.won, props.challengeCount));
 const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",

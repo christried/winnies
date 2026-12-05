@@ -12,6 +12,8 @@ const emit = defineEmits<{
   /** Delete Winnie was chosen. */
   delete: [];
 }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -20,15 +22,15 @@ const emit = defineEmits<{
       <UiIconButton
         v-bind="trigger"
         icon="more_horiz"
-        label="More Winnie options"
+        :label="t('workspace.winnieMenu.trigger')"
       />
     </template>
 
     <UiMenuItem icon="edit" @click="emit('rename')">
-      Rename
+      {{ t("workspace.winnieMenu.rename") }}
     </UiMenuItem>
     <UiMenuItem icon="control_point_duplicate" @click="emit('duplicate')">
-      Duplicate Winnie
+      {{ t("workspace.winnieMenu.duplicate") }}
     </UiMenuItem>
     <UiMenuItem separator />
     <UiMenuItem
@@ -36,7 +38,7 @@ const emit = defineEmits<{
       danger
       @click="emit('delete')"
     >
-      Delete Winnie
+      {{ t("workspace.winnieMenu.delete") }}
     </UiMenuItem>
   </UiMenu>
 </template>

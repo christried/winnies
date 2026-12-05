@@ -1,5 +1,5 @@
+import type { Translate } from "./translate";
 import { formatDuration } from "../../shared/utils/timer";
-import { plural } from "./plural";
 
 // The words of the Complete area (#424, frame 10; #187 as #189 amends it: "Share it, or run it again." replaces the
 // handoff's "Share it, or line up the next run.").
@@ -18,11 +18,15 @@ export const OVERLAY_COPIED_MESSAGE = "Copied. Paste it into your OBS Browser So
 
 /**
  * The line under "Every Challenge Won!".
+ * @param t the reader's translate function
  * @param won how many Challenges are Won: all of them, as the Winnie is Complete
  * @param totalSeconds the Total Timer's seconds
  * @returns "{n} Challenges Won in {time} on the Total Timer. Share it, or run it again.", the time as the Total Timer shows
  * it
  */
-export function completeLine(won: number, totalSeconds: number): string {
-  return `${plural(won, "Challenge")} Won in ${formatDuration(totalSeconds)} on the Total Timer. Share it, or run it again.`;
+export function completeLine(t: Translate, won: number, totalSeconds: number): string {
+  return t("workspace.complete.line", {
+    n: won,
+    time: formatDuration(totalSeconds),
+  }, won);
 }

@@ -28,6 +28,7 @@ const emit = defineEmits<{
   delete: [];
 }>();
 
+const { t } = useI18n();
 const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
@@ -37,37 +38,37 @@ const hasCounter = computed(() => props.challenge.target > 0);
       <UiIconButton
         v-bind="trigger"
         icon="more_vert"
-        :label="`More options for ${challenge.game}`"
+        :label="t('workspace.challengeMenu.trigger', { game: challenge.game })"
         variant="ghost"
         size="sm"
       />
     </template>
 
     <UiMenuItem icon="edit" @click="emit('edit')">
-      Edit
+      {{ t("workspace.challengeMenu.edit") }}
     </UiMenuItem>
     <UiMenuItem
       v-if="hasCounter"
       icon="exposure_neg_1"
       @click="emit('removeCounter')"
     >
-      Remove counter
+      {{ t("workspace.challengeMenu.removeCounter") }}
     </UiMenuItem>
     <UiMenuItem
       v-else
       icon="exposure_plus_1"
       @click="emit('addCounter')"
     >
-      Add counter
+      {{ t("workspace.challengeMenu.addCounter") }}
     </UiMenuItem>
     <UiMenuItem icon="push_pin" @click="emit('pin', !challenge.pinned)">
-      {{ challenge.pinned ? "Unpin" : "Pin" }}
+      {{ challenge.pinned ? t("workspace.challengeMenu.unpin") : t("workspace.challengeMenu.pin") }}
     </UiMenuItem>
     <UiMenuItem icon="restart_alt" @click="emit('resetTimer')">
-      Reset timer
+      {{ t("workspace.challengeMenu.resetTimer") }}
     </UiMenuItem>
     <UiMenuItem icon="control_point_duplicate" @click="emit('duplicate')">
-      Duplicate
+      {{ t("workspace.challengeMenu.duplicate") }}
     </UiMenuItem>
     <UiMenuItem separator />
     <UiMenuItem
@@ -75,7 +76,7 @@ const hasCounter = computed(() => props.challenge.target > 0);
       danger
       @click="emit('delete')"
     >
-      Delete
+      {{ t("workspace.challengeMenu.delete") }}
     </UiMenuItem>
   </UiMenu>
 </template>

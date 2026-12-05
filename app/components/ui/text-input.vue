@@ -67,6 +67,7 @@ interface Digits {
 /** `undefined` and `null` show as empty. The number variant emits a number when the text parses and `""` when empty. */
 const model = defineModel<string | number | null | undefined>();
 
+const { t } = useI18n();
 const attrs = useAttrs();
 const uid = useId();
 const inputId = `${uid}-input`;
@@ -228,7 +229,7 @@ defineExpose({
         :id="counterId"
         class="[font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
         :class="count.over ? 'text-danger-text' : 'text-text-muted'"
-      >{{ count.text }}<span v-if="count.over" class="sr-only"> over the limit</span></span>
+      >{{ count.text }}<span v-if="count.over" class="sr-only"> {{ t("ui.textInput.overLimit") }}</span></span>
     </div>
 
     <input
@@ -276,7 +277,7 @@ defineExpose({
           :id="counterId"
           class="mt-1.5 ml-auto pr-2 [font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
           :class="count.over ? 'text-danger-text' : 'text-text-muted'"
-        >{{ count.text }}<span v-if="count.over" class="sr-only"> over the limit</span></span>
+        >{{ count.text }}<span v-if="count.over" class="sr-only"> {{ t("ui.textInput.overLimit") }}</span></span>
       </div>
     </div>
   </div>

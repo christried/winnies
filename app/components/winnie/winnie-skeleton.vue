@@ -3,6 +3,7 @@
 // Winnie switch has taken longer than 200 ms. The summary's blocks, the add row's, "Loading…" and five rows of the
 // prototype's widths. Only the summary's section speaks, as busy and "Loading your Winnie"; the rest is hidden from
 // assistive technology. Under Reduce motion nothing shimmers or spins.
+const { t } = useI18n();
 const vLoop = useLoopDirective();
 
 // The prototype's title widths of the five rows (WW 1154).
@@ -12,7 +13,7 @@ const ROW_WIDTHS = ["34%", "28%", "38%", "24%", "31%"];
 <template>
   <section
     aria-busy="true"
-    aria-label="Loading your Winnie"
+    :aria-label="t('workspace.skeleton.label')"
     class="relative z-3 flex flex-wrap items-center gap-7 rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
   >
     <WinnieSkeletonBlock class="mx-[5px] h-[129px] w-[150px] flex-none rounded-mochi" />
@@ -38,7 +39,7 @@ const ROW_WIDTHS = ["34%", "28%", "38%", "24%", "31%"];
       name="progress_activity"
       size="md"
     />
-    Loading…
+    {{ t("workspace.skeleton.loading") }}
   </div>
 
   <div class="flex flex-col gap-(--row-gap)">

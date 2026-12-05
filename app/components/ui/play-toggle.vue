@@ -33,7 +33,8 @@ const emit = defineEmits<{
 
 // No `pressed`: the name changes with the state ("Start", "Pause"), so `aria-pressed` would announce it twice. The words
 // are the component's own copy (`row.labels` in 06-copy.md), never a prop.
-const view = computed(() => playToggleView(props.running, props.won));
+const { t } = useI18n();
+const view = computed(() => playToggleView(t, props.running, props.won));
 const label = computed(() => controlName(view.value.label, props.subject));
 
 const vLoop = useLoopDirective();

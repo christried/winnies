@@ -58,6 +58,7 @@ const emit = defineEmits<{
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
 const renaming = defineModel<boolean>("renaming", { default: false });
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 /** What the summary plays on Winniebert, in either of his forms (`UiWinniebert`, `UiWinniebertButton`). */
 interface SummaryWinniebert {
@@ -73,7 +74,7 @@ const winniebert = useTemplateRef<SummaryWinniebert>("winniebert");
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
 
-const line = computed(() => progressLine(props.won, props.challengeCount));
+const line = computed(() => progressLine(t, props.won, props.challengeCount));
 const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
@@ -176,7 +177,7 @@ defineExpose({
           v-else
           v-model:editing="renaming"
           :value="name"
-          label="Winnie name"
+          :label="t('workspace.summary.nameLabel')"
           as="h1"
           :soft-limit="MAX_WINNIE_NAME_LENGTH"
           :error="renameError"
@@ -193,7 +194,7 @@ defineExpose({
           class="max-w-[360px] min-w-40 flex-1"
           :won="won"
           :total="challengeCount"
-          label="Progress"
+          :label="t('workspace.summary.progress')"
           :running="running"
         />
         <span
@@ -222,7 +223,7 @@ defineExpose({
           :busy="toggling"
           @click="emit('toggle')"
         >
-          {{ running ? "Pause Winnie" : "Start Winnie" }}
+          {{ running ? t("workspace.summary.pause") : t("workspace.summary.start") }}
         </UiButton>
         <slot name="menu" />
       </div>

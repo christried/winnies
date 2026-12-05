@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import { KEYBOARD_REORDER } from "../../app/utils/reorder";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
@@ -112,7 +113,7 @@ export const Reorders: Story = {
       await userEvent.tab();
       expect(gripOf(canvasElement, "Cuphead")).toHaveFocus();
       expect(getComputedStyle(grip).opacity).toBe("1");
-      expect(grip).toHaveAccessibleDescription(KEYBOARD_REORDER);
+      expect(grip).toHaveAccessibleDescription(i18n.global.t(KEYBOARD_REORDER));
       expect(grip).toHaveAttribute("aria-roledescription", "sortable");
       expect(grip).toHaveAttribute("aria-pressed", "false");
     });

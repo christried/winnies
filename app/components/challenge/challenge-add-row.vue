@@ -35,6 +35,7 @@ defineEmits<{
 // One form per row for its whole life, so its refs are read once.
 const { game, spec, counter, target, errors, quota, refused, pending } = props.form;
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 const bar = useTemplateRef<HTMLElement>("bar");
 const gameField = useTemplateRef("gameField");
@@ -56,8 +57,8 @@ function counterOf(value: string) {
 
 // The switch's hint (06-copy `add.placeholders`), in its tooltip.
 const counterHint = computed(() => counter.value && target.value !== ""
-  ? `Shows a counter like 0 / ${target.value}`
-  : "Add a number to count progress");
+  ? t("workspace.fields.counterLike", { target: target.value })
+  : t("workspace.fields.counterHint"));
 
 // A refused submit puts the focus on the field it is about. The input shakes by itself when its message appears or
 // changes (R33); a refusal with the same message changes nothing it sees, so that one is shaken here.
@@ -93,7 +94,7 @@ defineExpose({ focus });
   <form
     ref="bar"
     data-stag
-    aria-label="Add Challenge"
+    :aria-label="t('workspace.add.label')"
     novalidate
     class="relative z-2 mt-3 flex flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised"
     :class="full && 'pb-3.5'"
@@ -104,9 +105,9 @@ defineExpose({ focus });
         ref="gameField"
         :model-value="game"
         class="min-w-[140px] flex-[1.1]"
-        label="Game"
+        :label="t('workspace.fields.game')"
         hide-label
-        placeholder="Game"
+        :placeholder="t('workspace.fields.game')"
         autocomplete="off"
         :counter="counterOf(game)"
         :readonly="pending"
@@ -119,9 +120,9 @@ defineExpose({ focus });
         ref="specField"
         :model-value="spec"
         class="min-w-[140px] flex-[1.5]"
-        label="Win Condition"
+        :label="t('workspace.fields.winCondition')"
         hide-label
-        placeholder="Win Condition (optional)"
+        :placeholder="t('workspace.fields.winConditionOptional')"
         autocomplete="off"
         :counter="counterOf(spec)"
         :readonly="pending"
@@ -139,9 +140,9 @@ defineExpose({ focus });
         :inert="!counter"
         variant="number"
         :digits="TARGET_DIGITS"
-        label="Target"
+        :label="t('workspace.fields.target')"
         hide-label
-        placeholder="Target"
+        :placeholder="t('workspace.fields.target')"
         :min="MIN_TARGET"
         :max="MAX_TARGET"
         :readonly="pending"
@@ -154,13 +155,13 @@ defineExpose({ focus });
             <UiSwitch
               v-bind="trigger"
               :model-value="counter"
-              label="Counter"
+              :label="t('workspace.fields.counter')"
               :disabled="pending"
               @update:model-value="form.setCounter($event)"
             />
           </template>
         </UiTooltip>
-        <span aria-hidden="true">Counter</span>
+        <span aria-hidden="true">{{ t("workspace.fields.counter") }}</span>
       </div>
       <UiButton
         type="submit"
@@ -170,7 +171,7 @@ defineExpose({ focus });
         :busy="pending"
         :disabled="full"
       >
-        Add Challenge
+        {{ t("workspace.add.label") }}
       </UiButton>
     </div>
     <UiFieldMessage
@@ -190,8 +191,20 @@ defineExpose({ focus });
         fill
         class="flex-none text-text-muted"
       />
-      <span>This Winnie is full: {{ MAX_CHALLENGES_PER_WINNIE }} / {{ MAX_CHALLENGES_PER_WINNIE }} Challenges. Delete one to add
-        another, or <UiLinkButton @click="$emit('create')">start a new Winnie</UiLinkButton>.</span>
+      <i18n-t
+        keypath="workspace.add.full"
+        tag="span"
+        scope="global"
+      >
+        <template #limit>
+          {{ MAX_CHALLENGES_PER_WINNIE }}
+        </template>
+        <template #link>
+          <UiLinkButton @click="$emit('create')">
+            {{ t("workspace.add.fullLink") }}
+          </UiLinkButton>
+        </template>
+      </i18n-t>
     </p>
   </form>
 </template>

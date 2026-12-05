@@ -6,6 +6,8 @@ defineEmits<{
   /** "Add your first Challenge" was pressed. */
   add: [];
 }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -18,11 +20,10 @@ defineEmits<{
       <div aria-hidden="true" class="size-[72px]" />
     </slot>
     <h3 class="m-0 mt-1.5 [font-family:var(--font-display)] text-[28px] leading-[1.3] [font-weight:var(--font-weight-display)]">
-      Create your first Challenge
+      {{ t("workspace.empty.title") }}
     </h3>
     <p class="m-0 max-w-[520px] text-[17px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every
-      Challenge gets its own timer.
+      {{ t("workspace.empty.lead") }}
     </p>
     <UiButton
       variant="pinned"
@@ -30,7 +31,7 @@ defineEmits<{
       class="mt-1.5"
       @click="$emit('add')"
     >
-      Add your first Challenge
+      {{ t("workspace.empty.add") }}
     </UiButton>
   </div>
 </template>

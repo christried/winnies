@@ -67,3 +67,12 @@ export const DEFAULT_LANGUAGE: Language = "en";
 export const LANGUAGE_COOKIE = "winnies-language";
 // 1 year
 export const LANGUAGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/**
+ * The locale a language's dates are written in (spec #483): day, month, year in both, with slashes in English and dots
+ * in German.
+ */
+export const DATE_LOCALES: Record<Language, string> = {
+  en: "en-GB",
+  de: "de-DE",
+};

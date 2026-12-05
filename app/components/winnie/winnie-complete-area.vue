@@ -23,7 +23,8 @@ const emit = defineEmits<{
 }>();
 
 const root = useTemplateRef<HTMLElement>("root");
-const line = computed(() => completeLine(props.won, props.totalSeconds));
+const { t } = useI18n();
+const line = computed(() => completeLine(t, props.won, props.totalSeconds));
 
 defineExpose({
   /**
@@ -44,11 +45,11 @@ defineExpose({
     ref="root"
     data-stag
     data-completion
-    aria-label="Winnie Complete"
+    :aria-label="t('workspace.complete.label')"
     class="relative z-2 flex origin-top flex-col items-start gap-3.5 rounded-(--card-radius) bg-complete-surface px-9 py-8 [box-shadow:0_8px_0_-2px_var(--color-complete-lip),0_18px_30px_-14px_var(--color-drop)]"
   >
     <h2 class="m-0 [font-family:var(--font-display)] text-[38px] leading-[1.25] [font-weight:var(--font-weight-display)] text-balance">
-      Every Challenge Won!
+      {{ t("workspace.complete.title") }}
     </h2>
     <p class="m-0 text-[17px] leading-[1.55] font-medium text-pretty text-text-muted">
       {{ line }}
@@ -60,13 +61,13 @@ defineExpose({
         icon="share"
         @click="emit('share')"
       >
-        Share the win
+        {{ t("workspace.complete.share") }}
       </UiButton>
       <UiButton
         icon="control_point_duplicate"
         @click="emit('runAgain')"
       >
-        Run it again
+        {{ t("workspace.complete.runAgain") }}
       </UiButton>
     </div>
   </section>

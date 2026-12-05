@@ -49,6 +49,7 @@ interface RowSlotProps {
   gripDescription: string;
 }
 
+const { t } = useI18n();
 const list = useTemplateRef<HTMLElement>("list");
 const slotEl = useTemplateRef<HTMLElement>("dropSlot");
 
@@ -139,7 +140,7 @@ defineExpose({
       class="pointer-events-none absolute inset-x-0 top-0 rounded-(--row-radius) bg-[color-mix(in_oklab,var(--color-pinned)_22%,transparent)] outline-3 -outline-offset-3 outline-pinned-lip outline-dashed"
       :style="slot ? { height: `${slot.height}px`, transform: `translateY(${slot.top}px)` } : undefined"
     />
-    <span :id="description" class="sr-only">{{ KEYBOARD_REORDER }}</span>
+    <span :id="description" class="sr-only">{{ t(KEYBOARD_REORDER) }}</span>
     <ul
       ref="list"
       class="relative flex flex-col gap-(--row-gap)"
