@@ -15,6 +15,7 @@ const letters = computed(() => wordmarkLetters(props.size, "literal").map(({ ch,
     display: "flex",
     color: style.color,
     textShadow: style.textShadow,
+    marginLeft: style.marginLeft,
     transform: `rotate(${style.rotate})`,
   },
 })));

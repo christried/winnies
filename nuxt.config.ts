@@ -186,6 +186,10 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "en" },
+      // One still favicon on every page, staging's a tinted copy (#556): no page sets its own.
+      link: [
+        { rel: "icon", type: "image/svg+xml", href: brand.favicon },
+      ],
       // Before the stylesheets and the module script, so Match system is resolved before the first paint, and a pose
       // that waits for the scripts (the Landing's wordmark) holds from the first paint.
       script: [

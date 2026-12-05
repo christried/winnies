@@ -127,7 +127,7 @@ export const SignedOut: Story = {
   render: args => () => shell("Nav, signed out", { ...args, form: "signed-out" }),
   async play({ args, canvasElement }) {
     const nav = navOf(canvasElement);
-    expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toHaveAttribute("href", "/");
+    expect(within(nav).getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
     expectNoBadgeNoReport(nav);
     expect(within(nav).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
@@ -156,7 +156,7 @@ export const Owner: Story = {
   }),
   async play({ args, canvasElement }) {
     const nav = navOf(canvasElement);
-    expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: "winnies, home" })).toBeVisible();
     expectNoBadgeNoReport(nav);
     // The picker, the Share menu's trigger and the theme control.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
@@ -185,7 +185,7 @@ export const NoWinnies: Story = {
     const nav = navOf(canvasElement);
     // Only the wordmark, the theme control and the avatar (#326, #497).
     expectNoBadgeNoReport(nav);
-    expect(within(nav).getByRole("link", { name: "winnies, go to your Workspace" })).toBeVisible();
+    expect(within(nav).getByRole("link", { name: "winnies, home" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
@@ -248,7 +248,7 @@ export const OwnerPhone: Story = {
     expect(document.documentElement.clientWidth).toBe(390);
     const nav = navOf(canvasElement);
     expectNoBadgeNoReport(nav);
-    const wordmark = within(nav).getByRole("link", { name: "winnies, go to your Workspace" });
+    const wordmark = within(nav).getByRole("link", { name: "winnies, home" });
     const picker = within(nav).getByRole("button", { name: `Switch Winnie, ${LONG_NAME_WINNIE.name}` });
     const create = within(nav).getByRole("button", { name: "Create Winnie" });
     const share = within(nav).getByRole("button", { name: "Share" });
@@ -301,7 +301,7 @@ export const NoWinniesPhone: Story = {
     const nav = navOf(canvasElement);
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
-      within(nav).getByRole("link", { name: "winnies, go to your Workspace" }),
+      within(nav).getByRole("link", { name: "winnies, home" }),
       within(nav).getByRole("button", { name: "Theme: Match system" }),
       within(nav).getByRole("button", { name: `Account, ${OWNER.name}` }),
     ]);
@@ -318,7 +318,7 @@ export const SignedOutPhone: Story = {
     const nav = navOf(canvasElement);
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
-      within(nav).getByRole("link", { name: "winnies, go to your Workspace" }),
+      within(nav).getByRole("link", { name: "winnies, home" }),
       within(nav).getByRole("button", { name: "Theme: Match system" }),
       within(nav).getByRole("button", { name: "Sign in with Discord" }),
     ]);

@@ -144,13 +144,14 @@ export const ParallaxChips: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { level: 1, name: "winnies" });
 
-    await step("the five chips bob on their own loops", () => withMotion("full", async () => {
+    await step("the five chips bob on their own loops, and the Live chip's dot glows", () => withMotion("full", async () => {
       canvas.getByRole("button", { name: "Replay after a reload" }).click();
       await waitFor(async () => {
         const boxes = chipBoxes(canvasElement);
         expect(boxes).toHaveLength(5);
-        for (const box of boxes)
-          expect(await runningLoops(box)).toHaveLength(1);
+        // Timer, Counter, Live (its bob and its dot's glow), progress, Face.
+        const loops = await Promise.all(boxes.map(async box => (await runningLoops(box)).length));
+        expect(loops).toEqual([1, 1, 2, 1, 1]);
       });
     }));
 
@@ -162,8 +163,8 @@ export const ParallaxChips: Story = {
           expect(o.x).toBeGreaterThan(0);
           expect(o.y).toBeGreaterThan(0);
         }
-        // Depths 1.3, 1.8, 0.9, 1.5, 2.2: the Complete chip goes furthest, the Counter least.
-        expect(moved[4]!.x).toBeGreaterThan(moved[2]!.x);
+        // Depths 1.3, 0.9, 1.8, 1.5, 2.2: the Face chip goes furthest, the Counter least.
+        expect(moved[4]!.x).toBeGreaterThan(moved[1]!.x);
       }, { timeout: 2000 });
       await waitFor(() => expect(chipBoxes(canvasElement).flatMap(el => el.getAnimations()).filter(a => a.playState === "running")).toHaveLength(0));
       expect(offset(chipBoxes(canvasElement)[4]!).x).toBeCloseTo(0.5 * 2.2 * 36, 0);

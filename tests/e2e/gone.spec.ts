@@ -19,7 +19,7 @@ const POLL_WAIT_MS = 5_000 + 5_000;
  * @param page the Viewer's page
  */
 async function expectGone(page: Page) {
-  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expect(gone).toBeVisible({ timeout: POLL_WAIT_MS });
   await expect(gone.getByText("The link may have been deleted by its Owner.")).toBeVisible();
   await expect(gone.getByRole("link", { name: "Make your own Winnie" })).toHaveAttribute("href", "/");
@@ -28,6 +28,8 @@ async function expectGone(page: Page) {
   await expect(page.getByText("This page wandered off.")).toHaveCount(0);
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByText(NAME, { exact: true })).toHaveCount(0);
+  // Gone stays without Winniebert (#537).
+  await expect(page.locator("[data-winniebert]")).toHaveCount(0);
 }
 
 test("a Share Link that no Winnie ever had shows Gone, not the 404 page", async ({ page }) => {

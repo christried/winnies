@@ -2,14 +2,13 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import LandingFinalCall from "../../app/components/landing/landing-final-call.vue";
-import LandingGoingLive from "../../app/components/landing/landing-going-live.vue";
 import LandingHowItWorks from "../../app/components/landing/landing-how-it-works.vue";
 import { finish } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 
-// The Landing's three sections of plain content (#461, spec #456, frame 19a): How it works, Made for going live and the
-// final call. Each is a frame of its own here, the way `components/landing/landing-page.vue` lays it out in the Showcase
-// layout's 1440px column. Showcase whatever the toolbar's Dialect says, in its light and dark.
+// The Landing's two sections of plain content (#461, spec #456, frame 19a; #528): How it works and the final call.
+// Each is a frame of its own here, the way `components/landing/landing-page.vue` lays it out in the Showcase layout's
+// 1440px column. Showcase whatever the toolbar's Dialect says, in its light and dark.
 
 const meta = {
   title: "Landing/Sections",
@@ -36,7 +35,7 @@ const signInSpy = (args: unknown) => (args as { onSignIn: Spy }).onSignIn;
  * @param props its props
  * @returns the render function
  */
-function inMain(section: typeof LandingHowItWorks | typeof LandingGoingLive | typeof LandingFinalCall, props: Record<string, unknown> = {}) {
+function inMain(section: typeof LandingHowItWorks | typeof LandingFinalCall, props: Record<string, unknown> = {}) {
   return () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("main", [
       h(section, props),
@@ -52,8 +51,10 @@ export const HowItWorks: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
 
-    expect(canvas.getByRole("heading", { level: 2, name: "Two words. That’s the whole manual." })).toBeVisible();
-    expect(canvas.getByText(/A Winnie is the run\. A Challenge is one game in it\./)).toBeVisible();
+    // A plain heading (#528): no pill above it that says the same words again.
+    expect(canvas.getByRole("heading", { level: 2, name: "How it works" })).toBeVisible();
+    expect(canvas.getAllByText("How it works")).toHaveLength(1);
+    expect(canvas.getByText("A Winnie is the run. A Challenge is one game in it. Everything else is timers.", { exact: true })).toBeVisible();
 
     // A Challenge: its own card, with a Counter and a Won toggle that work, and the legend of the picture.
     const challenge = within(canvas.getByRole("article", { name: "A Challenge" }));
@@ -91,55 +92,11 @@ export const HowItWorks: Story = {
     expect(winnie.getByText(/A named list of Challenges with one Total Timer ticking over all of it\./)).toBeVisible();
     const parts = within(winnie.getByRole("list", { name: "Parts of a Winnie" }));
     expect(parts.getAllByRole("listitem")).toHaveLength(4);
+    expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 to 30 characters\.$/);
 
-    expect(canvas.getByText("Challenges get Won")).toBeVisible();
-    expect(canvas.getByText("Winnies get Complete")).toBeVisible();
-    expect(canvasElement.textContent).not.toMatch(BANNED);
-
-    await finish(canvasElement);
-  },
-};
-
-export const GoingLive: Story = {
-  render: () => inMain(LandingGoingLive)(),
-  async play({ canvasElement }) {
-    const canvas = within(canvasElement);
-
-    expect(canvas.getByRole("heading", { level: 2, name: "Made for going live" })).toBeVisible();
-    expect(canvas.getByText("Two links. One for chat, one for OBS. Both update on their own while you play.")).toBeVisible();
-
-    const sharedView = within(canvas.getByRole("article", { name: "Shared View for chat" }));
-    expect(sharedView.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
-    expect(sharedView.getByText("Read-only. Refreshes itself. Nobody has to mash F5.")).toBeVisible();
-    // The page's one made-up Share Link (#191, spec #456): the address the example run shows too.
-    expect(sharedView.getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
-    // The still is a part that speaks Broadcast (`<DialectPart>`): it has a particle layer of its own.
-    expect(canvasElement.querySelector("[data-dialect=\"broadcast\"] [data-part-layer]")).not.toBeNull();
-
-    const overlay = within(canvas.getByRole("article", { name: "Overlay for OBS" }));
-    expect(overlay.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();
-    const steps = overlay.getAllByRole("listitem").slice(0, 3);
-    expect(steps.map(step => step.textContent)).toEqual([
-      expect.stringContaining("Copy your Overlay link"),
-      expect.stringContaining("Add a Browser Source"),
-      expect.stringContaining("Go live"),
-    ]);
-    expect(overlay.getByText("It lives in the Share menu of every Winnie.")).toBeVisible();
-    expect(overlay.getByText(/set it to 1920 × 1080/)).toBeVisible();
-    for (const feature of [
-      "Transparent",
-      "5 Challenges per page",
-      "Live Total Timer",
-      "Complete celebration",
-    ])
-      expect(overlay.getByText(feature)).toBeVisible();
-
-    // Nothing to copy and nothing to press (#191): no link field, no Copy button, no control at all.
-    expect(canvas.queryAllByRole("button")).toHaveLength(0);
-    expect(canvas.queryAllByRole("switch")).toHaveLength(0);
-    expect(canvas.queryAllByRole("textbox")).toHaveLength(0);
-    expect(canvas.queryAllByRole("link")).toHaveLength(0);
-    expect(canvasElement.textContent).not.toMatch(/\bcopy\b(?! your Overlay link)|copied/i);
+    // No closing card under the two (#528).
+    expect(canvas.queryByText("Challenges get Won")).toBeNull();
+    expect(canvas.queryByText("Winnies get Complete")).toBeNull();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
@@ -155,11 +112,30 @@ export const FinalCall: Story = {
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", { level: 2, name: "Your first Winnie is 30 seconds away" })).toBeVisible();
-    expect(canvas.getByText(/^Sign in, name it, add a game, press start\./)).toBeVisible();
+    expect(canvas.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await userEvent.click(canvas.getByRole("button", { name: "Sign in with Discord" }));
     expect(signInSpy(args)).toHaveBeenCalledTimes(1);
+
+    await finish(canvasElement);
+  },
+};
+
+// For a signed-in Owner at `/home` (#533): "My Winnies", a link to the Workspace, where a visitor has Sign in.
+export const FinalCallOwner: Story = {
+  render: args => inMain(LandingFinalCall, {
+    signingIn: false,
+    owner: true,
+    onSignIn: signInSpy(args),
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "Your first Winnie is 30 seconds away" })).toBeVisible();
+    expect(canvas.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
+    expect(canvas.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
   },

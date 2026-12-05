@@ -348,7 +348,7 @@ describe("refused Winnie timer requests", () => {
     const rejected = await winnieTimer(undefined, winnie.id, action);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
     const seen = await readWinnie(owner, winnie.id);
     expect(seen.totalRunningSince).toBeNull();
     expect(findChallenge(seen, c1.id)).toMatchObject({ runningSince: null, status: "todo" });

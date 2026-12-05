@@ -573,3 +573,67 @@ const EXAMPLE_SHARE_SLUG = "4b1d7e52-9c3a-4f6e-8a21-d05c7b9e3f14";
 export function exampleShareAddress(): string {
   return `${SITE_HOST}/shared/${EXAMPLE_SHARE_SLUG.slice(0, 13)}…`;
 }
+
+/** The two parts the disclosure under the Workspace card can show (#530). */
+export type ExamplePart = "overlay" | "shared";
+
+/** What the disclosure under the Workspace card shows: nothing, or one of the two parts. */
+export type ExampleDisclosure = "closed" | ExamplePart;
+
+/**
+ * The disclosure's rule (#530): a press opens its part, swaps the other one for it, or closes it when it is on show.
+ *
+ * @param shown what the disclosure shows now
+ * @param pressed the part whose button was pressed
+ * @returns what it shows after the press
+ */
+export function exampleDisclosureAfter(shown: ExampleDisclosure, pressed: ExamplePart): ExampleDisclosure {
+  return shown === pressed
+    ? "closed"
+    : pressed;
+}
+
+/** How long each screenshot behind the example's Overlay shows before the next one fades in (#531). */
+export const EXAMPLE_SCREENSHOT_MS = 10_000;
+
+/** Which screenshot behind the example's Overlay is on show, and which one is loaded ahead of it, by their place. */
+export interface ExampleScreenshots {
+  shown: number;
+  /** The one that comes next, loaded while the shown one shows; null when nothing comes next. */
+  next: number | null;
+}
+
+/**
+ * The order the slideshow shows its pictures in (#531): every picture once, shuffled (Fisher-Yates), so no picture
+ * comes twice before all were shown. The slideshow keeps one order per page load and plays it round after round; the
+ * randomness comes in as an argument so a test can pin it.
+ *
+ * @param count how many screenshots there are
+ * @param random a function like `Math.random`: a number from 0 up to, not including, 1
+ * @returns the pictures' places, in the order they show
+ */
+export function exampleScreenshotOrder(count: number, random: () => number): number[] {
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
+/**
+ * The slideshow's rule (#531): one screenshot every 10 seconds, in order and round again, with the next one loaded
+ * ahead. Held, as under reduced motion, the first one stays and nothing else is loaded. The places are those of the
+ * show's order (`exampleScreenshotOrder`), not of the pictures themselves.
+ *
+ * @param elapsed milliseconds since the slideshow started
+ * @param count how many screenshots there are, at least 1
+ * @param held true when the slideshow must not move
+ * @returns the shown screenshot and the next one
+ */
+export function exampleScreenshotsAt(elapsed: number, count: number, held: boolean): ExampleScreenshots {
+  if (held || count < 2)
+    return { shown: 0, next: null };
+  const shown = Math.floor(Math.max(elapsed, 0) / EXAMPLE_SCREENSHOT_MS) % count;
+  return { shown, next: (shown + 1) % count };
+}

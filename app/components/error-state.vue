@@ -140,7 +140,7 @@ const reportHref = computed(() => notFound.value
         icon="arrow_back"
         href="/"
       >
-        {{ signedIn ? "Go to your Workspace" : "winnies home" }}
+        {{ signedIn ? "Go to My Winnies" : "winnies home" }}
       </UiButton>
       <UiButton
         v-else

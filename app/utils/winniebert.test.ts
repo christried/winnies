@@ -1,6 +1,6 @@
 import type { WinniebertFace } from "./winniebert";
 import { describe, expect, it } from "vitest";
-import { winniebertLook } from "./winniebert";
+import { boop, winniebertLook } from "./winniebert";
 
 // The worked examples are ClayFace.dc.html's `mochi` + `mascot` at its own scale (size 170, where its `kk` is 1) and
 // the static compositions in `assets/mascot/` (05-assets.md § Mascot).
@@ -89,5 +89,19 @@ describe("the crown", () => {
     expect(winniebertLook("party", { size: 180 }).crown).toBe(true);
     for (const face of [...RUNNING, "ready", "snooze", "cheer"] as const)
       expect(winniebertLook(face, { size: 180 }).crown).toBe(false);
+  });
+});
+
+describe("a Boop", () => {
+  const MOODS: WinniebertFace[] = ["ready", "snooze", ...RUNNING, "party"];
+
+  it("plays in every Mood: Cheer for a moment, then that Mood again", () => {
+    for (const mood of MOODS)
+      expect(boop(mood, { moment: false })).toEqual({ plays: true, face: "cheer", after: mood });
+  });
+
+  it("does nothing while a moment plays, a Won's Cheer or the Complete celebration, which it never cuts short", () => {
+    for (const mood of MOODS)
+      expect(boop(mood, { moment: true })).toEqual({ plays: false, face: mood, after: mood });
   });
 });

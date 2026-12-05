@@ -44,8 +44,7 @@ export function tabTitle(winnie: TabTitleWinnie | null, productName: string): st
  * @param winnie the snapshot's Winnie, or undefined before there is one
  * @param gone whether the Share Link is Gone
  * @param now the surface clock's time in milliseconds, which moves the Total Timer once per second
- * @returns the Winnie as the tab title and the favicon read it; null when Gone or with no snapshot, which is the plain
- * product title and the Not started icon
+ * @returns the Winnie as the tab title reads it; null when Gone or with no snapshot, which is the plain product title
  */
 export function sharedTabWinnie(winnie: (StateWinnie & { name: string }) | undefined, gone: boolean, now: number): TabTitleWinnie | null {
   if (!winnie || gone)

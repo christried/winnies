@@ -360,7 +360,7 @@ defineExpose({
             target="_blank"
             rel="noopener"
           >
-            Go to my Workspace
+            Go to My Winnies
           </UiButton>
           <UiButton data-keep-watching @click="modal?.close()">
             {{ words.dismiss }}

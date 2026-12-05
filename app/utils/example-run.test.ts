@@ -4,11 +4,14 @@ import { elapsedSeconds } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import {
   EXAMPLE_SCRIPT,
+  exampleDisclosureAfter,
   exampleOverlayCard,
   exampleRunAfter,
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
+  exampleScreenshotOrder,
+  exampleScreenshotsAt,
   exampleShareAddress,
   exampleSharedView,
   exampleWorkspaceCard,
@@ -383,5 +386,79 @@ describe("the three parts read one state", () => {
 describe("the address in the Shared View part", () => {
   it("is the site's address, /shared/ and a made-up UUID cut short with an ellipsis", () => {
     expect(exampleShareAddress()).toBe("winnies.christried.me/shared/4b1d7e52-9c3a…");
+  });
+});
+
+describe("the disclosure under the Workspace card", () => {
+  it("opens the part whose button is pressed while nothing shows", () => {
+    expect(exampleDisclosureAfter("closed", "overlay")).toBe("overlay");
+    expect(exampleDisclosureAfter("closed", "shared")).toBe("shared");
+  });
+
+  it("swaps to the other part when its button is pressed", () => {
+    expect(exampleDisclosureAfter("overlay", "shared")).toBe("shared");
+    expect(exampleDisclosureAfter("shared", "overlay")).toBe("overlay");
+  });
+
+  it("closes when the button of the part on show is pressed", () => {
+    expect(exampleDisclosureAfter("overlay", "overlay")).toBe("closed");
+    expect(exampleDisclosureAfter("shared", "shared")).toBe("closed");
+  });
+});
+
+describe("the screenshots behind the Overlay (#531)", () => {
+  it("shows the first and preloads the second for the first 10 seconds", () => {
+    expect(exampleScreenshotsAt(0, 7, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleScreenshotsAt(9_999, 7, false)).toEqual({ shown: 0, next: 1 });
+  });
+
+  it("moves on every 10 seconds, the preloaded one becoming the shown one", () => {
+    expect(exampleScreenshotsAt(10_000, 7, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleScreenshotsAt(25_000, 7, false)).toEqual({ shown: 2, next: 3 });
+    expect(exampleScreenshotsAt(59_999, 7, false)).toEqual({ shown: 5, next: 6 });
+  });
+
+  it("loops: the last one preloads the first, which comes back after it", () => {
+    expect(exampleScreenshotsAt(60_000, 7, false)).toEqual({ shown: 6, next: 0 });
+    expect(exampleScreenshotsAt(70_000, 7, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleScreenshotsAt(145_000, 7, false)).toEqual({ shown: 0, next: 1 });
+  });
+
+  it("holds the first under reduced motion, with nothing preloaded, however long it runs", () => {
+    expect(exampleScreenshotsAt(0, 7, true)).toEqual({ shown: 0, next: null });
+    expect(exampleScreenshotsAt(35_000, 7, true)).toEqual({ shown: 0, next: null });
+  });
+
+  it("preloads nothing when there is only one", () => {
+    expect(exampleScreenshotsAt(20_000, 1, false)).toEqual({ shown: 0, next: null });
+  });
+
+  it("shuffles the places of the pictures by the random function it is given", () => {
+    // A random function that always answers 0 takes each pick from the front of what is left: the Fisher-Yates walk
+    // from the end swaps every place with the first.
+    expect(exampleScreenshotOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
+    // One that always answers just under 1 keeps every place where it is.
+    expect(exampleScreenshotOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
+    // A fixed sequence pins one shuffled order.
+    const answers = [0.5, 0.1, 0.9, 0.3, 0.7, 0.2];
+    let call = 0;
+    expect(exampleScreenshotOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
+  });
+
+  it("puts every picture in the order once, whatever the random function says", () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16_807) % 2_147_483_647;
+      return seed / 2_147_483_647;
+    };
+    for (let round = 0; round < 50; round++) {
+      const order = exampleScreenshotOrder(7, random);
+      expect([...order].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    }
+  });
+
+  it("gives a count of 0 or 1 its only order", () => {
+    expect(exampleScreenshotOrder(0, () => 0.5)).toEqual([]);
+    expect(exampleScreenshotOrder(1, () => 0.5)).toEqual([0]);
   });
 });

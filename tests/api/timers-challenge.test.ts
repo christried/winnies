@@ -239,7 +239,7 @@ describe("refused Challenge timer requests", () => {
     const rejected = await timer(undefined, c1.id, action);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
     const seen = await readWinnie(owner, winnie.id);
     expect(findChallenge(seen, c1.id)).toMatchObject({ status: "todo", accumulatedSeconds: 0, runningSince: null });
     expect(seen.totalRunningSince).toBeNull();

@@ -64,7 +64,7 @@ const header = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLE
 export const Default: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
-    const link = () => canvas.getByRole("link", { name: "winnies, go to your Workspace" });
+    const link = () => canvas.getByRole("link", { name: "winnies, home" });
     await waitFor(() => expect(link()).toBeVisible());
 
     await step("seven letters, hidden on their own: the link names the wordmark", () => {

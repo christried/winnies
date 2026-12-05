@@ -3,9 +3,10 @@
 // made-up sample data, the real components and the real motion engine. No account, no database.
 //
 // The story (#193): the Workspace card (a Winnie, its Challenges, a Start, a Counter ticking), the Shared View at its
-// Share Link, the Overlay over the handoff's gameplay stand-in with a WON! stamp, and the Wons that make the Winnie
+// Share Link, the Overlay over a screenshot of a real game (#531, always Fall Guys) with a WON! stamp, and the Wons that make the Winnie
 // Complete. The camera is a 16:9 window on the page, drawn at 1920 × 1080; between two shots the picture dips to the
-// page's colour.
+// page's colour. The Shared View and the Overlay are behind the example's disclosure (#530), which shows one of them at
+// a time: the script opens the Shared View before the first frame and swaps the Overlay in while the picture is dipped.
 //
 // Time is stepped, not recorded: `page.clock` holds the page's clock and moves it one frame at a time, and
 // `virtual-time.js` moves every Web Animation with it, so each frame shows the page at its exact time however slow the
@@ -143,11 +144,17 @@ async function look(name, width, above) {
  * @param name the part the camera looks at next
  * @param width the box's width
  * @param above how far above the part's top the box starts
+ * @param [veiled] what happens while the picture is the page's colour alone: the camera is off, so the frames it plays
+ *   are not in the clip
  */
-async function cut(name, width, above) {
+async function cut(name, width, above, veiled) {
   for (let i = 1; i <= DIP; i++) {
     await veil(i / DIP);
     await frame();
+  }
+  if (veiled) {
+    clip = null;
+    await veiled();
   }
   await look(name, width, above);
   for (let i = DIP - 1; i >= 0; i--) {
@@ -197,6 +204,8 @@ async function expectProgress(what) {
 await example.getByRole("button", { name: "Replay demo" }).click();
 await play(seconds(1));
 await example.getByRole("switch", { name: "Autoplay" }).click();
+// The disclosure under the card opens on the Shared View, below the camera's first box.
+await example.getByRole("button", { name: "Shared View" }).click();
 await page.mouse.move(0, VIEWPORT.height - 1);
 await play(seconds(4));
 await expectProgress("3 / 8 won · 38%");
@@ -222,8 +231,21 @@ await play(seconds(0.8));
 await pressUnseen(card.getByRole("button", { name: "Increase Super Mario 64" }));
 await play(seconds(1.8));
 
-// 3. The Overlay over the gameplay stand-in: a Challenge is Won, and the card stamps it.
-await cut("overlay", 1120, 22);
+// 3. The Overlay over a screenshot of a real game: a Challenge is Won, and the card stamps it. The disclosure swaps the
+// Overlay in while the picture is dipped. Its slideshow shuffles its order once per page load, at this first opening,
+// with the page's seeded randomness: seeded with 472 just before, the shuffle puts Fall Guys first, so every capture
+// films it. The script stops if it is another one. The picture is decoded before the camera comes back, and the shot
+// ends before the next one would fade in (10 s).
+await cut("overlay", 1120, 22, async () => {
+  await page.evaluate(() => window.__seedRandom(472));
+  await example.getByRole("button", { name: "Stream Overlay" }).evaluate(el => el.click());
+  const shown = part("overlay").locator("img[data-shown]");
+  const src = await shown.getAttribute("src");
+  if (!src.includes("fall-guys"))
+    throw new Error(`The Overlay's slideshow starts on ${src} where the clip's story expects Fall Guys.`);
+  await shown.evaluate(img => img.decode());
+  await play(seconds(0.5));
+});
 await play(seconds(0.9));
 await pressUnseen(card.getByRole("switch", { name: "Mark Won, Elden Ring" }));
 await play(seconds(4.6));
