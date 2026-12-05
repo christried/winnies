@@ -160,3 +160,63 @@ export const FinalCallRedirecting: Story = {
     await finish(canvasElement);
   },
 };
+
+// Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Win Condition stay as
+// they are, as an Owner typed them. The toolbar's language is German for these stories alone.
+export const HowItWorksDeutsch: Story = {
+  globals: { locale: "de" },
+  render: () => inMain(LandingHowItWorks)(),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "So funktioniert’s" })).toBeVisible();
+    expect(canvas.getByText("Ein Winnie ist der Run. Eine Challenge ist ein Spiel darin. Der Rest sind Timer.", { exact: true })).toBeVisible();
+
+    const challenge = within(canvas.getByRole("article", { name: "Eine Challenge" }));
+    expect(challenge.getByText(/Probier den Zähler aus\.$/)).toBeVisible();
+    const legend = within(challenge.getByRole("list", { name: "Teile einer Challenge" }));
+    expect(legend.getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      "Spiel Pflicht. Jedes Spiel, jede Länge.",
+      "Siegbedingung Optional. Was „geschafft“ heißt.",
+      "Zähler Optional. Stand / Ziel, zum Eintippen.",
+      "Challenge-Timer Ihre eigene Stoppuhr.",
+      "Gewonnen-Schalter Umlegen, wenn du’s geschafft hast.",
+    ].map(text => expect.stringContaining(text)));
+    // The sample is the same in both languages: its game and its Win Condition.
+    expect(challenge.getByText("Super Mario 64")).toBeVisible();
+    expect(challenge.getByRole("textbox", { name: "Zählerstand für All stars" })).toHaveValue("87");
+    expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Super Mario 64" })).toBeVisible();
+
+    const winnie = within(canvas.getByRole("article", { name: "Ein Winnie" }));
+    expect(winnie.getByText(/^Dein ganzer Run\./)).toBeVisible();
+    expect(winnie.getByText("Kitty vs. the world")).toBeVisible();
+    expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
+    expect(winnie.getByText("Läuft")).toBeVisible();
+    expect(winnie.getByText("Gewonnen")).toBeVisible();
+    expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
+    const parts = within(winnie.getByRole("list", { name: "Teile eines Winnies" }));
+    expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 bis 30 Zeichen\.$/);
+    expect(parts.getAllByRole("listitem")[3]).toHaveTextContent(/Challenges Angepinnte oben, gewonnene sinken nach unten\.$/);
+
+    expect(canvasElement.textContent).not.toMatch(/How it works|A Challenge|A Winnie|Parts of|more Challenges|\bwon\b/);
+
+    await finish(canvasElement);
+  },
+};
+
+export const FinalCallDeutsch: Story = {
+  globals: { locale: "de" },
+  render: args => inMain(LandingFinalCall, {
+    signingIn: false,
+    onSignIn: signInSpy(args),
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "Dein erster Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
+    expect(canvas.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.", { exact: true })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+
+    await finish(canvasElement);
+  },
+};

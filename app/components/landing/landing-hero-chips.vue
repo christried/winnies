@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { LoopSpec } from "~/utils/motion/loop-sync";
+import type { Translate } from "~/utils/translate";
 
 // The hero's five clay chips around Winniebert (frame 19a, the prototype's `data-par` blocks; S04 in frame 19e), each
 // something the page shows again below (#529, spec #518): the running timer and the Counter as the frame has them, a
@@ -17,8 +18,8 @@ interface Chip {
   depth: number;
   /** Its own loop, with a delay so two bobbing chips are out of step. */
   loop: LoopSpec;
-  /** Its words. */
-  text: string;
+  /** Its words, in the reader's language: the numbers are the same in both. */
+  text: (t: Translate) => string;
   /** Where it sits in the art column. */
   place: string;
   /** Its own look: size, colours, lip, type and tilt. */
@@ -37,7 +38,7 @@ const CHIPS: Chip[] = [
     kind: "timer",
     depth: 1.3,
     loop: { name: "bob" },
-    text: "3:12:44",
+    text: () => "3:12:44",
     place: "top-10 left-0",
     look: `h-[62px] ${DISPLAY} gap-2.5 rounded-[31px] pr-[22px] pl-2.5 text-[26px] bg-(--color-running-surface) text-(--color-running-text) shadow-[0_0_0_4px_var(--color-running-ring),0_8px_0_0_var(--color-running-lip)] rotate-[-6deg]`,
   },
@@ -45,7 +46,7 @@ const CHIPS: Chip[] = [
     kind: "counter",
     depth: 0.9,
     loop: { name: "bob", delay: -900 },
-    text: "87 / 120",
+    text: () => "87 / 120",
     place: "top-[300px] -left-[30px]",
     look: `h-[54px] ${DISPLAY} gap-1.5 rounded-[27px] px-5 text-[22px] ${SURFACE} rotate-[5deg]`,
   },
@@ -53,7 +54,7 @@ const CHIPS: Chip[] = [
     kind: "live",
     depth: 1.8,
     loop: "stick",
-    text: "Live",
+    text: t => t("landing.hero.live"),
     place: "top-5 right-6",
     look: "h-[52px] gap-2.5 rounded-[26px] pr-[22px] pl-[18px] text-[22px] font-extrabold bg-accent text-on-accent shadow-[0_0_0_4px_var(--color-keyline),0_9px_0_0_var(--color-accent-lip)] rotate-[4deg]",
   },
@@ -61,7 +62,7 @@ const CHIPS: Chip[] = [
     kind: "progress",
     depth: 1.5,
     loop: "wobble",
-    text: "5 / 8 won",
+    text: t => t("landing.hero.won", { won: 5, total: 8 }),
     place: "top-[320px] -right-2.5",
     look: `h-[54px] ${DISPLAY} gap-3 rounded-[27px] pr-4 pl-5 text-[20px] ${SURFACE} rotate-[-4deg]`,
   },
@@ -69,12 +70,13 @@ const CHIPS: Chip[] = [
     kind: "face",
     depth: 2.2,
     loop: { name: "bob", delay: -1700 },
-    text: "1:04:19",
+    text: () => "1:04:19",
     place: "bottom-1.5 left-[160px]",
     look: `h-[62px] ${DISPLAY} gap-3 rounded-[31px] pr-6 pl-2.5 text-[26px] ${SURFACE} rotate-[-3deg]`,
   },
 ];
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
 const glides = useTemplateRef<HTMLElement[]>("glides");
@@ -144,7 +146,7 @@ defineExpose({ follow });
           mood="locked-in"
           :size="44"
         />
-        {{ chip.text }}
+        {{ chip.text(t) }}
         <!-- Five of eight Won: the track and its striped fill, as the Winnie card's progress bar draws them. -->
         <span
           v-if="chip.kind === 'progress'"

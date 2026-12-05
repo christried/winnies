@@ -109,7 +109,7 @@ defineExpose({
     />
     <ul
       ref="list"
-      aria-label="Challenges"
+      :aria-label="$t('workspace.heading')"
       class="relative m-0 flex list-none flex-col gap-(--row-gap) p-0"
     >
       <li

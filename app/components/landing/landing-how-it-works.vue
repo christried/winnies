@@ -1,6 +1,8 @@
 <script lang="ts" setup>
+import type { MessageKey } from "~/utils/translate";
 import { nextCount } from "#shared/utils/counter";
 import { fatigueStage } from "#shared/utils/mood";
+import { progressLine } from "~/utils/progress-bar";
 
 // How it works (frame 19a, the prototype's `#lp-what`; spec #456, #461): the two words of the glossary, a Challenge and
 // a Winnie, each as a card with a picture of the real part and a numbered legend. Copy follows #187, #189 and #191: no
@@ -45,20 +47,27 @@ function toggleWon(next: boolean) {
     : TARGET - 1);
 }
 
+const { t } = useI18n();
+
+// The legends' parts and what each is, as message keys.
 const challengeLegend = [
-  ["Game", "Required. Any game, any length."],
-  ["Win Condition", "Optional. What “done” means."],
-  ["Counter", "Optional. Count / Target, typeable."],
-  ["Challenge Timer", "Its own stopwatch."],
-  ["Won toggle", "Flip it when you’ve done it."],
-] as const;
+  ["landing.howItWorks.challenge.parts.game", "landing.howItWorks.challenge.parts.gameWhat"],
+  ["landing.howItWorks.challenge.parts.winCondition", "landing.howItWorks.challenge.parts.winConditionWhat"],
+  ["landing.howItWorks.challenge.parts.counter", "landing.howItWorks.challenge.parts.counterWhat"],
+  ["landing.howItWorks.challenge.parts.timer", "landing.howItWorks.challenge.parts.timerWhat"],
+  ["landing.howItWorks.challenge.parts.wonToggle", "landing.howItWorks.challenge.parts.wonToggleWhat"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
 
 const winnieLegend = [
-  ["Name", "1 to 30 characters."],
-  ["Total Timer", "Runs while any Challenge runs."],
-  ["Progress", "Won / total, as a percentage."],
-  ["Challenges", "Pinned on top, Won sink down."],
-] as const;
+  ["landing.howItWorks.winnie.parts.name", "landing.howItWorks.winnie.parts.nameWhat"],
+  ["landing.howItWorks.winnie.parts.totalTimer", "landing.howItWorks.winnie.parts.totalTimerWhat"],
+  ["landing.howItWorks.winnie.parts.progress", "landing.howItWorks.winnie.parts.progressWhat"],
+  ["landing.howItWorks.winnie.parts.challenges", "landing.howItWorks.winnie.parts.challengesWhat"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
+
+/** The Winnie's picture's progress: 3 of its 8 Challenges Won. */
+const WINNIE_WON = 3;
+const WINNIE_TOTAL = 8;
 
 /** The Winnie's picture: three of its Challenges. */
 const winnieRows = [
@@ -81,9 +90,9 @@ const winnieRows = [
   >
     <LandingSectionHeading
       id="landing-what-heading"
-      title="How it works"
+      :title="t('nav.sections.howItWorks')"
     >
-      A Winnie is the run. A Challenge is one game in it. Everything else is timers.
+      {{ t("landing.howItWorks.lead") }}
     </LandingSectionHeading>
 
     <div class="grid grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] items-stretch gap-8 max-lg:grid-cols-1">
@@ -107,12 +116,11 @@ const winnieRows = [
             id="landing-challenge-heading"
             class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[32px]/[1.3]"
           >
-            A Challenge
+            {{ t("landing.howItWorks.challenge.title") }}
           </h3>
         </div>
         <p class="m-0 text-[19px]/[1.6] font-medium text-pretty max-sm:text-[17px]/[1.6]">
-          One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 87 / 120 stars. Each
-          Challenge gets its own Challenge Timer. Try the Counter.
+          {{ t("landing.howItWorks.challenge.body") }}
         </p>
 
         <div class="relative pt-[18px]">
@@ -179,7 +187,7 @@ const winnieRows = [
         </div>
 
         <ol
-          aria-label="Parts of a Challenge"
+          :aria-label="t('landing.howItWorks.challenge.partsLabel')"
           class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold max-sm:grid-cols-1"
         >
           <li
@@ -188,7 +196,7 @@ const winnieRows = [
             class="flex items-start gap-2.5"
           >
             <LandingCallout :n="k + 1" />
-            <span class="min-w-0"><strong class="font-[800]">{{ part }}</strong> <span class="text-text-muted">{{ what }}</span></span>
+            <span class="min-w-0"><strong class="font-[800]">{{ t(part) }}</strong> <span class="text-text-muted">{{ t(what) }}</span></span>
           </li>
         </ol>
       </article>
@@ -213,12 +221,11 @@ const winnieRows = [
             id="landing-winnie-heading"
             class="m-0 font-display text-[40px]/[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[32px]/[1.3]"
           >
-            A Winnie
+            {{ t("landing.howItWorks.winnie.title") }}
           </h3>
         </div>
         <p class="m-0 text-[19px]/[1.6] font-medium text-pretty max-sm:text-[17px]/[1.6]">
-          Your whole run. A named list of Challenges with one Total Timer ticking over all of it. Start any Challenge and
-          the Total Timer starts too.
+          {{ t("landing.howItWorks.winnie.body") }}
         </p>
 
         <div
@@ -245,12 +252,12 @@ const winnieRows = [
             <LandingCallout :n="3" />
             <div class="min-w-0 flex-1">
               <UiProgressBar
-                :won="3"
-                :total="8"
-                label="Progress"
+                :won="WINNIE_WON"
+                :total="WINNIE_TOTAL"
+                :label="t('landing.howItWorks.winnie.parts.progress')"
               />
             </div>
-            <span class="flex-none font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]">3 / 8 won · 38%</span>
+            <span class="flex-none font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]">{{ progressLine(t, WINNIE_WON, WINNIE_TOTAL) }}</span>
           </div>
           <div class="flex items-start gap-3">
             <LandingCallout
@@ -282,16 +289,16 @@ const winnieRows = [
                     :name="row.word === 'Running' ? 'timer' : 'check_circle'"
                     size="sm"
                     fill
-                  />{{ row.word }}
+                  />{{ row.word === 'Running' ? t("landing.howItWorks.winnie.running") : t("landing.howItWorks.winnie.won") }}
                 </span>
               </div>
-              <span class="pl-2.5 font-body text-[15px]/[1.4] font-[800] text-text-muted">+ 5 more Challenges</span>
+              <span class="pl-2.5 font-body text-[15px]/[1.4] font-[800] text-text-muted">{{ t("landing.howItWorks.winnie.more", { count: WINNIE_TOTAL - winnieRows.length }, WINNIE_TOTAL - winnieRows.length) }}</span>
             </div>
           </div>
         </div>
 
         <ol
-          aria-label="Parts of a Winnie"
+          :aria-label="t('landing.howItWorks.winnie.partsLabel')"
           class="m-0 grid list-none grid-cols-2 gap-x-5 gap-y-3 p-0 font-body text-base/[1.45] font-bold max-sm:grid-cols-1"
         >
           <li
@@ -300,7 +307,7 @@ const winnieRows = [
             class="flex items-start gap-2.5"
           >
             <LandingCallout :n="k + 1" />
-            <span class="min-w-0"><strong class="font-[800]">{{ part }}</strong> <span class="text-text-muted">{{ what }}</span></span>
+            <span class="min-w-0"><strong class="font-[800]">{{ t(part) }}</strong> <span class="text-text-muted">{{ t(what) }}</span></span>
           </li>
         </ol>
       </article>

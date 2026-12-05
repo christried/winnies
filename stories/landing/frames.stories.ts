@@ -45,7 +45,7 @@ const spied = (args: unknown) => args as Spied;
  * @param owner the signed-in Owner the Landing is shown to at `/home`, or null for a visitor at `/`
  * @returns the render function
  */
-function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | null = null) {
+function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
   const { onTheme, onMotion, onSignIn, onSection, onSignOut } = spied(args);
   const path = owner
     ? "/home"
@@ -56,7 +56,7 @@ function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | n
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
-      language: "en",
+      language,
       signingIn,
       path,
       current: "top",
@@ -232,6 +232,35 @@ export const Redirecting: Story = {
       await userEvent.click(button);
     }
     expect(spied(args).onSignIn).not.toHaveBeenCalled();
+
+    await finish(canvasElement);
+  },
+};
+
+// Deutsch (spec #483, #546): the hero and the video frame speak the reader's language; the chips' numbers stay as they
+// are. The toolbar's language is German for this story alone.
+export const LandingDeutsch: Story = {
+  globals: { locale: "de" },
+  render: args => landingFrame(args, false, null, "de"),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const main = within(canvas.getByRole("main"));
+
+    expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
+    expect(main.getByText("Challenge-Runs, aber als Party.")).toBeVisible();
+    expect(main.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+    const hero = canvasElement.querySelector("main section")!;
+    expect([
+      ...hero.querySelectorAll<HTMLElement>("[data-hero-chip]"),
+    ].map(chip => chip.textContent!.replace(/\s+/g, " ").trim())).toEqual([
+      "3:12:44",
+      "87 / 120",
+      "Live",
+      "5 / 8 gewonnen",
+      "1:04:19",
+    ]);
+    expect(main.getByRole("region", { name: "Winnies in Aktion, Video" })).toBeVisible();
+    expect(canvasElement.textContent).not.toMatch(/make it a party|\bwon\b/);
 
     await finish(canvasElement);
   },

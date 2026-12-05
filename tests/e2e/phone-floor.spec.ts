@@ -692,6 +692,49 @@ test.describe("the Landing", () => {
     }
   });
 
+  // Deutsch (spec #483, #546): German runs longer, and still nothing scrolls sideways and every section and part fits.
+  test("in German: no sideways scroll from top to bottom, and every section and part inside the phone", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      ...PHONE,
+      baseURL,
+      locale: "de-DE",
+      extraHTTPHeaders: { "accept-language": "de-DE,de;q=0.9" },
+    });
+    const visitor = await context.newPage();
+    await visit(visitor, "/");
+    const main = visitor.getByRole("main");
+    await expect(main.getByText("Challenge-Runs, aber als Party.")).toBeVisible();
+    await expectNoSidewaysScrollTopToBottom(visitor);
+
+    for (const section of [
+      main.getByRole("region", { name: "winnies", exact: true }),
+      main.getByRole("region", { name: "Winnies in Aktion, Video" }),
+      main.getByRole("region", { name: "So funktioniert’s" }),
+      main.getByRole("region", { name: "Beispiel-Run" }),
+      main.getByRole("region", { name: "Dein erster Winnie ist nur 30 Sekunden entfernt" }),
+      visitor.getByRole("contentinfo"),
+    ]) {
+      await section.scrollIntoViewIfNeeded();
+      await expectInsideWidth(section);
+    }
+    const example = main.getByRole("region", { name: "Beispiel-Run" });
+    await expectReachable(example.getByRole("switch", { name: "Autoplay" }));
+    await expectReachable(example.getByRole("button", { name: "Demo neu starten" }));
+    for (const [part, button] of [
+      ["workspace", null],
+      ["overlay", "Stream-Overlay"],
+      ["shared", "Zuschauer-Ansicht"],
+    ] as const) {
+      if (button)
+        await tap(example.getByRole("button", { name: button, exact: true }));
+      const box = visitor.locator(`[data-example-part="${part}"]`);
+      await box.scrollIntoViewIfNeeded();
+      await expectInsideWidth(box);
+      await expectNoSidewaysScroll(visitor);
+    }
+    await context.close();
+  });
+
   test("at /home the Owner's nav keeps one row: the wordmark, the theme control and the avatar; My Winnies is in the hero", async ({ phone }) => {
     await visit(phone, "/home");
     await expectNoSidewaysScroll(phone);

@@ -525,5 +525,68 @@
         "request": "Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."
       }
     }
+  },
+  "landing": {
+    "hero": {
+      "headline": "Challenge-Runs, aber als Party.",
+      "live": "Live",
+      "won": "{won} / {total} gewonnen"
+    },
+    "video": {
+      "label": "Winnies in Aktion, Video",
+      "play": "Video abspielen",
+      "pause": "Video pausieren"
+    },
+    "howItWorks": {
+      "lead": "Ein Winnie ist der Run. Eine Challenge ist ein Spiel darin. Der Rest sind Timer.",
+      "challenge": {
+        "title": "Eine Challenge",
+        "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 87 / 120 Sterne. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
+        "partsLabel": "Teile einer Challenge",
+        "parts": {
+          "game": "Spiel",
+          "gameWhat": "Pflicht. Jedes Spiel, jede Länge.",
+          "winCondition": "Siegbedingung",
+          "winConditionWhat": "Optional. Was „geschafft“ heißt.",
+          "counter": "Zähler",
+          "counterWhat": "Optional. Stand / Ziel, zum Eintippen.",
+          "timer": "Challenge-Timer",
+          "timerWhat": "Ihre eigene Stoppuhr.",
+          "wonToggle": "Gewonnen-Schalter",
+          "wonToggleWhat": "Umlegen, wenn du’s geschafft hast."
+        }
+      },
+      "winnie": {
+        "title": "Ein Winnie",
+        "body": "Dein ganzer Run. Eine Liste von Challenges mit Namen und einem Gesamt-Timer, der über allem tickt. Startest du eine Challenge, startet der Gesamt-Timer mit.",
+        "partsLabel": "Teile eines Winnies",
+        "parts": {
+          "name": "Name",
+          "nameWhat": "1 bis 30 Zeichen.",
+          "totalTimer": "Gesamt-Timer",
+          "totalTimerWhat": "Läuft, solange eine Challenge läuft.",
+          "progress": "Fortschritt",
+          "progressWhat": "Gewonnen / gesamt, in Prozent.",
+          "challenges": "Challenges",
+          "challengesWhat": "Angepinnte oben, gewonnene sinken nach unten."
+        },
+        "running": "Läuft",
+        "won": "Gewonnen",
+        "more": "+ {count} weitere Challenge | + {count} weitere Challenges"
+      }
+    },
+    "exampleRun": {
+      "lead": "Ein Winnie, der sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.",
+      "autoplay": "Autoplay",
+      "replay": "Demo neu starten",
+      "overlay": "Stream-Overlay",
+      "shared": "Zuschauer-Ansicht",
+      "live": "Live",
+      "obs": "Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent."
+    },
+    "finalCall": {
+      "title": "Dein erster Winnie ist nur 30 Sekunden entfernt",
+      "lead": "Anmelden, benennen, ein Spiel eintragen, Start drücken."
+    }
   }
 }
