@@ -21,8 +21,6 @@ const props = withDefaults(defineProps<{
   maxlength?: number;
   /** A soft limit instead (#172), as Create Winnie's name has: the input takes any length, the counter `n / limit` shows within 10 characters of it and turns Cherry past it. The caller refuses a save past it. */
   softLimit?: number;
-  /** The caller's request is in flight: the input is read-only and a spinner turns beside it. */
-  saving?: boolean;
   /** The caller's message. Its presence is the error state. */
   error?: string;
   /** The text the input opens with, when not `value`: a failed save reopens with what was typed (#523). */
@@ -31,7 +29,6 @@ const props = withDefaults(defineProps<{
   as: "p",
   maxlength: undefined,
   softLimit: undefined,
-  saving: false,
   error: undefined,
   draft: undefined,
 });
@@ -45,7 +42,6 @@ const emit = defineEmits<{
 const editing = defineModel<boolean>("editing", { default: false });
 
 const m = useWinniesMotion();
-const vLoop = useLoopDirective();
 const attrs = useAttrs();
 const field = useTemplateRef<InstanceType<typeof UiTextInput>>("field");
 const well = useTemplateRef<HTMLElement>("well");
@@ -113,14 +109,9 @@ onMounted(() => {
     focusIn();
 });
 
-// A failed save can be tried again, by Enter or by a blur: a new message, or the end of `saving` with the input still
-// open, makes the next trigger a new attempt.
+// A failed save can be tried again, by Enter or by a blur: a new message makes the next trigger a new attempt.
 watch(() => props.error, () => {
   settled = false;
-});
-watch(() => props.saving, (now, was) => {
-  if (was && !now && editing.value)
-    settled = false;
 });
 
 /**
@@ -142,7 +133,7 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === "Enter") {
     // A rename in a form must not submit it.
     event.preventDefault();
-    if (props.saving || settled)
+    if (settled)
       return;
     settled = true;
     saved = true;
@@ -153,9 +144,6 @@ function onKeydown(event: KeyboardEvent) {
     // The edit gets the Escape and nothing else does: a rename inside a modal must not close the modal.
     event.preventDefault();
     event.stopPropagation();
-    // The caller's request is out, and its answer needs the input open to show an error in.
-    if (props.saving)
-      return;
     settled = true;
     saved = false;
     draft.value = props.value;
@@ -163,9 +151,9 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-/** A blur saves, unless the text is blank, which gives the edit up. It is ignored when this attempt is already settled, while saving, and once the input is gone (Chrome blurs a removed input). */
+/** A blur saves, unless the text is blank, which gives the edit up. It is ignored when this attempt is already settled, and once the input is gone (Chrome blurs a removed input). */
 function onBlur() {
-  if (settled || props.saving || !editing.value)
+  if (settled || !editing.value)
     return;
   const result = settle(draft.value, "blur");
   if (result.action === "save") {
@@ -209,7 +197,6 @@ defineExpose({
   <!-- The default size is the reference's `text-xl`, at no specificity so that a size class on the root wins. The fill is the raised one the handoff gives an editing title; the rest of the input is the `inline` variant's. -->
   <div
     class="min-w-0 [&_input]:bg-surface-raised [:where(&)]:text-xl"
-    :aria-busy="editing && saving ? 'true' : undefined"
     v-bind="rootBindings()"
   >
     <div
@@ -227,20 +214,11 @@ defineExpose({
         :counter="counter"
         :error="error"
         hint="Enter saves · Esc cancels"
-        :readonly="saving"
         class="min-w-0 flex-1"
         @update:model-value="onModel"
         @keydown="onKeydown"
         @blur="onBlur"
       />
-      <!-- Our own build: the handoff lists `saving` and draws none. The button's spinner, centred on the 50px well. -->
-      <span v-if="saving" class="flex h-(--btn-h) flex-none items-center">
-        <UiIcon
-          v-loop="'spin'"
-          name="progress_activity"
-          size="md"
-        />
-      </span>
     </div>
     <!-- The padding is negative-margined away, so the text sits where it would without the hover fill. `1lh` keeps one line of height for an empty value. -->
     <component
