@@ -69,7 +69,7 @@ function legalFrame({ owner = false } = {}) {
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
       })),
-      h(LegalView, null, legalText),
+      h(LegalView, { lang: "de" }, legalText),
     ]),
     h(AppFooter, { version: VERSION }),
   ]);

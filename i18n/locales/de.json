@@ -59,6 +59,12 @@
     "changelog": "Changelog",
     "reportIssue": "Problem melden"
   },
+  "legal": {
+    "tabTitle": {
+      "imprint": "Impressum · {brand}",
+      "privacy": "Datenschutzerklärung · {brand}"
+    }
+  },
   "shared": {
     "header": {
       "viewOnly": "Nur zuschauen"
