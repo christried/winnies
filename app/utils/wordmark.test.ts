@@ -41,7 +41,7 @@ describe("wordmarkLetters", () => {
     const letters = wordmarkLetters(136);
 
     expect(letters[6]!.style.marginLeft).toBe("-5.44px");
-    expect(letters.slice(0, 6).map(l => l.style.marginLeft)).toEqual(Array(6).fill(undefined));
+    expect(letters.slice(0, 6).some(l => "marginLeft" in l.style)).toBe(false);
   });
 
   it("scales the pull with the size: the nav's 30px and 40px, the footer's 32px", () => {
