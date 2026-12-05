@@ -99,13 +99,11 @@ defineExpose({
     <WinnieSummary
       ref="summary"
       :name="card.name"
-      :created-at="card.createdAt"
       :state="card.state"
       :mood="mood"
       :total="card.total"
       :won="card.won"
       :challenge-count="card.challengeCount"
-      :running-count="card.runningCount"
       toggles-only
       @toggle="emit('drive', { kind: card.state === 'running' ? 'pause-winnie' : 'start-winnie' })"
     />

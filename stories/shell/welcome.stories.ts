@@ -42,7 +42,6 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
       h("header", [
         h(AppNav, {
           form: "no-winnies",
-          version: VERSION,
           themePreference: "system",
           user: OWNER,
         }),

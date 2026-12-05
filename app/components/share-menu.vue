@@ -7,9 +7,12 @@ import { browserPlatform, clipboardBlockedMessage } from "~/utils/clipboard-copy
 // in place for 2 seconds and shows no toast (R31). A blocked clipboard selects the address and shows a sticky error toast
 // that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
 // screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
+// On a phone (#497) the nav draws it `compact`: its trigger is an icon button with "Share" as its name and tooltip.
 const props = defineProps<{
   /** The current Winnie's Shared View address; its Overlay is this plus `/overlay`. */
   shareUrl: string;
+  /** The trigger as an icon button, for the nav on a phone. */
+  compact?: boolean;
 }>();
 
 /** One of the two addresses. */
@@ -114,7 +117,16 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
 <template>
   <UiPopover trap-focus>
     <template #trigger="{ trigger, open }">
+      <UiIconButton
+        v-if="compact"
+        v-bind="trigger"
+        variant="primary"
+        icon="share"
+        label="Share"
+        size="sm"
+      />
       <UiButton
+        v-else
         v-bind="trigger"
         variant="primary"
         icon="share"

@@ -22,6 +22,11 @@ export interface AnchoredPopoverOptions {
   align: () => "start" | "end";
   /** `false` forces the placement fallback; undefined lets the browser's support for anchor positioning decide. */
   anchored: () => boolean | undefined;
+  /**
+   * `true` keeps the side measured at the opening until the close: the browser's `flip-block` does not run while it is
+   * open (#501). Absent, the browser may flip it where the page scrolls or resizes under it.
+   */
+  holdSide?: () => boolean;
   /** Puts the first focus into the open, placed panel. */
   focusFirst: (panel: HTMLElement) => void;
   /** Called when the panel opened (`true`) or closed (`false`). */
@@ -73,13 +78,15 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
   /**
    * The wrapper's placement. The popover's UA box is reset in the class, and its `margin: auto` with it: the margin here
    * is the gap, applied inside the area `position-area` picks next to the anchor. `flip-block` still moves it to the
-   * other side where the page scrolls or resizes under an open panel.
+   * other side where the page scrolls or resizes under an open panel, unless `holdSide` keeps the side of the opening.
    */
   const placement = computed(() => fixed.value
     ? `position-area:none;margin:0;top:${fixed.value.top}px;left:${fixed.value.left}px`
     : `position-anchor:--${id};position-area:${side.value} ${options.align() === "start"
       ? "span-right"
-      : "span-left"};position-try-fallbacks:flip-block;margin-block:var(--space-3)`);
+      : "span-left"};position-try-fallbacks:${options.holdSide?.()
+      ? "none"
+      : "flip-block"};margin-block:var(--space-3)`);
 
   // The trigger element the caller drew, found by the id the slot handed out.
   const triggerEl = () => document.getElementById(triggerId);

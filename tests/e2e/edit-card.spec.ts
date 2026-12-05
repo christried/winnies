@@ -44,7 +44,7 @@ test("a click on the game opens the card, and Save stores game, Win Condition an
 
   await game.fill("Celeste B-Sides");
   await card.getByRole("textbox", { name: "Win Condition (optional)" }).fill("Every cassette");
-  await card.getByRole("spinbutton", { name: "Target (optional)" }).fill("8");
+  await card.getByRole("spinbutton", { name: "Target" }).fill("8");
   await game.press("Enter");
 
   await expect(card).toHaveCount(0);
@@ -73,7 +73,7 @@ test("Add counter opens the card on an empty Target, and a Target lowered to the
   await ownerPage.getByRole("button", { name: "More options for Hades" }).click();
   await ownerPage.getByRole("menuitem", { name: "Add counter" }).click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
-  const target = card.getByRole("spinbutton", { name: "Target (optional)" });
+  const target = card.getByRole("spinbutton", { name: "Target" });
   await expect(target).toBeFocused();
   await expect(target).toHaveValue("");
   await target.fill("5");

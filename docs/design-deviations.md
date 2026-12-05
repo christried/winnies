@@ -192,7 +192,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-03 · #446 · The Shared View under 640px
 
-**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) wraps like the Workspace's nav: Copy link and the theme control go to a second line under the wordmark and "View only". The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter, the state word and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
+**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) keeps one row, smaller on a phone (#498, below). The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
 
 **Why.** At 390px the desktop layout scrolls sideways, the banner covers Copy link and the theme control, and the freshness line's sentence and a long name's words are cut (#326, #446). The sizes are the nearest the page already uses; nothing new was drawn.
 
@@ -357,3 +357,67 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #486 and the ticket ask for the row "Play this myself! copy ready" of `04-motion-and-sound.md`'s Planned features: "Prompt card jelly + C01 fountain from the button (Shared View 28 particles)", cue `won.yay`. The two parts of the handoff disagree, and the motion notes are where a recipe's name and timing come from (`CODING_STANDARDS.md`).
 
 **What the handoff needs to take it in.** One version of 04h's celebration in both the motion notes and the prototype, with the card's amplitude and a moment ID. Then this entry goes.
+
+## 2026-12-05 · #499 · No state pills and no "created" on the Workspace and the Shared View
+
+**What changed.** The Workspace's and the Shared View's Challenge rows draw no Pinned, Running or Won pill beside the game (`app/components/challenge/challenge-row.vue`, `app/components/shared/shared-challenge-row.vue`), and the Shared View's row loses its state column: its grid is Face · game and Win Condition · Counter · Challenge Timer. The Winnie summary and the Shared View's summary draw no Winnie state pill and no "created dd.mm.yy" (`app/components/winnie/winnie-summary.vue`, `app/components/shared/shared-summary.vue`). Neither Complete area draws the "Complete" pill (`app/components/winnie/winnie-complete-area.vue`, `app/components/shared/shared-complete.vue`). No state is lost to a screen reader: the Challenge Timer's and the Total Timer's spoken state say running, paused, won and Complete, the toggles' names say them on the Workspace, the Complete areas are named "Winnie Complete" with their heading, and a Pinned row carries a visually hidden "Pinned" after its game. `UiStatePill` keeps only its `offline` variant, for the Overlay's offline chip; the other eight variants, the loading spinner and the slot are gone. The public Shared View payload still carries the creation date. This is a component change, not a token block.
+
+**Why.** Spec #494 (1.1.1, the review of 1.1.0): every state was said twice, by the Face, the timer, the colours and the toggles, and then by a pill. "created" is no longer needed on either summary.
+
+**What the handoff needs to take it in.** Frames 04, 05, 06a, 10, 17b and 17i, the `challenge-row` and `winnie-summary` components and the `state-pill` component without the pills, the Shared View's row without its state column, and both summaries without "created". Then this entry goes.
+
+## 2026-12-05 · #497 · The nav without version badge and Report an issue, in one row; the footer's Report an issue
+
+**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. It never wraps: its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). Under 640px (Tailwind's `sm`) the wordmark is drawn at 75 %, the gaps are 4px, the picker (`winnie-picker.vue`) shows only its caret, Create Winnie and Share are the kit's small (38px) icon buttons with their names as tooltips (Create Winnie in the Pinned colour), and Sign in with Discord reads "Sign in" (its name stays "Sign in with Discord"), as the Landing's nav does. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
+
+**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
+
+**What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.
+
+## 2026-12-05 · #502 · The Target field sits left of the Counter switch and hugs its digits
+
+**What changed.** In the add row (`app/components/challenge/challenge-add-row.vue`) the Target field comes before the Counter switch, where frame 03 puts it after: its place is held, invisible and inert, while the Counter is off, so switching it on moves nothing. Its well is two digits wide, with one digit's room more for the caret, and grows with a longer number up to the four digits of the largest Target (`UiTextInput`'s `digits`), where the hand-off's is 180px; its padding is 8px a side. Its placeholder reads "Target" in the body font at 11px, where the hand-off's reads "Target (optional)" in the well's display font. Its message may run past the narrow well, up to 16rem, under the switch and Add Challenge. The edit card's Target (`app/components/challenge/challenge-edit-card.vue`) is labelled "Target", without "(optional)", has no placeholder ("No counter" would not fit; the hint under it still says what an empty Target means), and its well is sized the same way inside its 190px column. The add row stands 12px further from the Winnie card, so the card's lip no longer lies over it. This is a component change, not a token block.
+
+**Why.** Spec #494: the switch moved sideways when switched on, and a 180px field for a one or two digit number with a placeholder that did not fit read as rough in the review of 1.1.0.
+
+**What the handoff needs to take it in.** Frame 03's add row with Target left of the switch, its narrow well and placeholder, the edit card's label "Target" without a placeholder, and the larger gap under the Winnie card. Then this entry goes.
+
+## 2026-12-05 · #504 · The Overlay deals its pages evenly, and its card keeps one height
+
+**What changed.** The Overlay's pages (`app/utils/overlay-paging.ts`) hold at most 5 Challenges, as before, but deal them evenly: the page count is the count divided by 5, rounded up, every page holds the count divided by the pages, rounded down, and the first pages take one more until none are left over. Frame 18c's eight Challenges page as 4 + 4, where the frame draws 5 + 3; seven page as 4 + 3 and eleven as 4 + 4 + 3. With more than one page the card (`app/components/overlay/overlay-card.vue`) is as tall as its fullest page on every page: the rows sit at the top, and a page with one row fewer keeps the free room below them, above the page dots. A card of one page hugs its rows as before. This is a component change, not a token block.
+
+**Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
+
+**What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.
+
+## 2026-12-05 · #498 · The Shared View's header keeps one row on a phone
+
+**What changed.** Below the `sm` breakpoint the Shared View's header (`app/components/shared/shared-header.vue`) stays one row, where frame 04a's phone width wraps it into a second line: the wordmark is drawn at three quarters of its size, as the nav's is; "View only" shows its eye alone, its words kept for a screen reader; and Play this myself! is the kit's small icon button in Pinned with `stadia_controller`, its name as accessible name and tooltip. That tooltip shows although the Broadcast Dialect has none (`UiTooltip`'s `inBroadcast`): a Viewer points at the Shared View, the Overlay is the one with no pointer. This is a component change, not a token block.
+
+**Why.** Spec #494: the header grew a second line on a phone once Play this myself! was added, and every header now keeps one row at every width.
+
+**What the handoff needs to take it in.** Frame 04a at 390px in one row, "View only" as its eye, and a tooltip on the Shared View in `03-components.md` `tooltip`. Then this entry goes.
+
+## 2026-12-05 · #498 · The Shared View's header and summary cast a smaller shadow
+
+**What changed.** The Shared View's header and summary (`app/components/shared/shared-header.vue`, `app/components/shared/shared-summary.vue`) cast `--shadow-raised-shared` (`app/assets/css/winnies-tokens.css`): Broadcast's raised shadow with the same keyline and lip and a drop of `0 14px 16px -8px` where `--overlay-shadow`'s is `0 30px 50px`, in both themes. The drop now ends inside the 24px gap below, so the header's no longer reaches the summary and the summary's no longer lies over the "Challenges" heading; the gaps are unchanged. The Overlay keeps `--overlay-shadow`. The token is a `winnies:deviation #498` block in each theme.
+
+**Why.** Spec #494: on the Shared View the header's shadow touched the summary and the summary's cut into the "Challenges" heading.
+
+**What the handoff needs to take it in.** A smaller raised shadow for the Shared View's header and summary in `02-tokens.md`. Then this entry goes.
+
+## 2026-12-05 · #503 · Steam and the Fuming vibrate are smooth, and the gloss leaves the timer
+
+**What changed.** Steam on a Fuming Face (loop `steam`, `app/utils/motion/loops.ts`) and the Fuming vibrate of a Face and of Winniebert (fatigue beat 5, `app/utils/motion/engine.ts`) keep their keyframes and durations but ease smoothly, steam with `--ease-in-out` and the vibrate linearly like stage 4's, where the handoff gives both `--ease-stepped` (`steps(6, end)` and `steps(4, end)`, "on twos"). The token `--ease-stepped` is gone, since nothing else reads it. The gloss sweep (A05, loop `shimmer`) ends at 650 % of its band's width, not 350 %, so that it leaves the Total Timer on the right and rests out of sight between sweeps on every surface that draws it (bands 26 %, 24 % and 18 % wide), where the handoff's end stops the band at about 91 % of the timer's width. This is a recipe and a token change, not a component change.
+
+**Why.** Spec #494: the review of 1.1.0 read the stepped easing as a low frame rate, and the gloss stayed visible in the timer's bottom right corner until the next sweep.
+
+**What the handoff needs to take it in.** Steam and the vibrate with a smooth easing in `04-motion-and-sound.md` and the token file, without `--ease-stepped`, and the gloss sweep's end keyframe past the timer's right edge for every band width. Then this entry goes.
+
+## 2026-12-05 · #500 · The tape says "Pinned", a Won toggle draws an undo arrow, and the running glow sits closer
+
+**What changed.** The Pinned row's tape (`app/components/challenge/challenge-row.vue`, `app/components/shared/shared-challenge-row.vue`) carries the word "Pinned" in 12px body type at weight 800, without an icon, in the new semantic token `--color-tape-ink` (`--p-cocoa-900`, as the tape is Lilac in both themes), where the handoff's tape is bare. The word stays hidden from a screen reader, which hears the visually hidden "Pinned" after the game (#499). The "Challenges" heading stacks above the rows (`app/components/challenge/challenge-heading.vue`, `app/components/shared/shared-view.vue`), so the topmost row's tape no longer lies over it. A Won win toggle (`app/components/ui/win-toggle.vue`) draws the filled `undo` glyph where the handoff draws the filled `check`; an Open one keeps the outline check, and the names are unchanged. The `undo` glyph is not among the handoff's icon files: its four cuts are Material Symbols Rounded's own (Apache 2.0, like the others) and join `app/assets/icons/`. The breathing ring (A06) sits 2px out from a running Workspace row and from the play toggle (`app/components/ui/play-toggle.vue`), where the prototype has 6px, and 4px out from a running Shared View row, where it sat 12px out; its corners follow the row's radius. The Overlay's row is unchanged. The token is the `winnies:deviation #500` block in `app/assets/css/winnies-tokens.css`; the rest is a component change.
+
+**Why.** Spec #494: the bare tape did not say what it meant and covered the heading, nothing showed that pressing a Won toggle un-wins, and the glow sat too far from the row and the toggle to read as their own edge.
+
+**What the handoff needs to take it in.** The tape with its word and ink, and the heading above it, in `03-components.md` `challenge-row` and frame 03; the Won toggle with `undo` in `win-toggle` and the `undo` cuts in `assets/icons/`; the ring's smaller inset in the row's glow (WinniesWorkspace.dc.html) and the motion notes for A06; `--color-tape-ink` in the token file. Then the block and this entry go.

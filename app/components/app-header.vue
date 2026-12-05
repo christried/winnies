@@ -7,7 +7,6 @@ import { shareLinks } from "~/utils/share-links";
 const winnieStore = useWinnieStore();
 const { winnies, currentWinnie, loadState } = storeToRefs(winnieStore);
 const user = useCurrentUser();
-const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
 const requestUrl = useRequestURL();
 
@@ -40,7 +39,6 @@ defineExpose({
     <AppNav
       ref="nav"
       :form
-      :version="appVersion"
       :theme-preference="preference"
       :system-theme
       :reduce-motion

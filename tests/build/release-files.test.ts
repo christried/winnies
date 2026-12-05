@@ -61,8 +61,14 @@ describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
 
-  it("include 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
-    expect(files).toEqual(expect.arrayContaining(["0.9.0.md", "1.0.0.md", "1.1.0.md"]));
+  it("include 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
+    expect(files).toEqual(expect.arrayContaining([
+      "0.9.0.md",
+      "1.0.0.md",
+      "1.1.0.md",
+      "1.1.1.md",
+    ]));
+    expect(readFileSync(join(dir, "1.1.1.md"), "utf8")).toMatch(/^name: Tidy up$/m);
     expect(readFileSync(join(dir, "1.0.0.md"), "utf8")).toMatch(/^name: Winniebert$/m);
     expect(readFileSync(join(dir, "1.1.0.md"), "utf8")).toMatch(/^name: Play this myself!$/m);
   });
@@ -74,6 +80,16 @@ describe("the release files in content/releases", () => {
     expect(text).toMatch(/Shared View/);
     expect(text).toMatch(/sign in/i);
     expect(text).not.toMatch(/Owner/);
+  });
+
+  it("have 1.1.1 open with an intro, then sections the Changelog's lines go into", () => {
+    const text = readFileSync(join(dir, "1.1.1.md"), "utf8").replaceAll("\r\n", "\n");
+    const body = text.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+
+    expect(body).toMatch(/^[^#\s]/);
+    expect(body).toMatch(/^### Changed$/m);
+    expect(body).toMatch(/^### Removed$/m);
+    expect(body).toMatch(/^### Fixed$/m);
   });
 
   it.each(files)("%s carries its own version and a date the Changelog can show", (name) => {

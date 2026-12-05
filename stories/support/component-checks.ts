@@ -37,7 +37,7 @@ export async function settled() {
 /**
  * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its story at any
  * angle: the story ends on the icon, the plays check that it turns. A spinner is the icon of
- * anything that says `aria-busy`: a busy button or link, the loading state pill (#321).
+ * anything that says `aria-busy`: a busy button or link.
  */
 export function freezeSpinners(canvasElement: HTMLElement) {
   for (const svg of canvasElement.querySelectorAll("[aria-busy='true'] svg")) {

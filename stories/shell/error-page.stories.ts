@@ -49,7 +49,6 @@ function errorPage(signedIn: boolean, card: Record<string, unknown>) {
           form: signedIn
             ? "no-winnies"
             : "signed-out",
-          version: VERSION,
           themePreference: "system",
           user: signedIn
             ? OWNER

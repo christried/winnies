@@ -8,7 +8,7 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
-import { challengeList, moodOf, pointerOnHeading, rowOf, sample } from "../support/run-rows";
+import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
@@ -86,12 +86,12 @@ function rows(title: string, challenges: readonly FixtureChallenge[], state: Win
   );
 }
 
-/** What each row of `States` shows: its Face, its state pills, its tape, and its controls' state. */
+/** What each row of `States` shows: its Face, the states it says without a pill (#499), its tape, and its controls' state. */
 const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; play: string; win: string }[] = [
   {
     game: "Elden Ring",
     mood: "grumpy",
-    words: "Pinned, Running",
+    words: "Pinned, running",
     tape: true,
     play: "Pause",
     win: "Mark Won",
@@ -99,7 +99,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
   {
     game: "Super Metroid",
     mood: "fired-up",
-    words: "Running",
+    words: "running",
     tape: false,
     play: "Pause",
     win: "Mark Won",
@@ -131,7 +131,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
   {
     game: "Hollow Knight",
     mood: "won",
-    words: "Won",
+    words: "won",
     tape: false,
     play: "Won",
     win: "Won · undo",
@@ -139,7 +139,7 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
   {
     game: "Hades",
     mood: "too-easy",
-    words: "Pinned, Won",
+    words: "Pinned, won",
     tape: false,
     play: "Won",
     win: "Won · undo",
@@ -147,26 +147,12 @@ const EXPECTED: { game: string; mood: FaceMood; words: string; tape: boolean; pl
   {
     game: "Tetris Effect",
     mood: "too-easy",
-    words: "Won",
+    words: "won",
     tape: false,
     play: "Won",
     win: "Won · undo",
   },
 ];
-
-/**
- * The words of a row's state pills, as they show beside its game.
- * @param row the row
- * @returns the visible words, joined by a comma
- */
-function pillWords(row: HTMLElement): string {
-  return [
-    ...row.querySelectorAll<HTMLElement>("[data-words] [data-state]"),
-  ]
-    .filter(pill => pill.checkVisibility())
-    .map(pill => pill.textContent.trim())
-    .join(", ");
-}
 
 export const States: Story = {
   render: rows("Challenge row states", STATES, "running"),
@@ -174,13 +160,14 @@ export const States: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(STATES.length));
 
-    await step("each row shows its Face, its state pills and its controls, named after its game", () => {
+    await step("each row shows its Face and its controls, named after its game, and says its state without a pill", () => {
       for (const e of EXPECTED) {
         const row = rowOf(canvasElement, e.game);
         const inRow = within(row);
         expect(moodOf(row), e.game).toBe(e.mood);
-        expect(pillWords(row), e.game).toBe(e.words);
+        expect(spokenStates(row), e.game).toBe(e.words);
         expect(!!row.querySelector("[data-tape]"), e.game).toBe(e.tape);
+        expectTapeWord(row);
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
 
         const play = inRow.getByRole("button", { name: `${e.play}, ${e.game}` });
@@ -190,6 +177,12 @@ export const States: Story = {
         expect(win).toHaveAttribute("aria-checked", String(e.win === "Won · undo"));
         expect(inRow.getByRole("button", { name: `More options for ${e.game}` })).toBeVisible();
         expect(inRow.getByRole("timer", { name: `Challenge Timer, ${e.game}` })).toBeVisible();
+      }
+      // The running ring hugs the row and its play toggle: 2px out on every side, a third of the prototype's 6px (#500).
+      for (const game of ["Elden Ring", "Super Metroid"]) {
+        const row = rowOf(canvasElement, game);
+        expect(ringGaps(row.querySelector<HTMLElement>(":scope [data-mid] > div > [data-ring]")!), game).toEqual([2, 2, 2, 2]);
+        expect(ringGaps(within(row).getByRole("button", { name: `Pause, ${game}` }).querySelector<HTMLElement>("[data-ring]")!), game).toEqual([2, 2, 2, 2]);
       }
       // The running Challenge Timers read their fixtures' time, the untouched one 00:00.
       expect(rowOf(canvasElement, "Elden Ring").querySelector("[role=timer]")).toHaveTextContent("3:12:44");

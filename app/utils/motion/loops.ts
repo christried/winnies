@@ -1,5 +1,17 @@
 import type { LoopName, LoopRecipe, Tier } from "./types";
 
+/**
+ * How wide the gloss band is, in percent of the Total Timer's width, on each surface that draws one: the Workspace's
+ * and the Shared View's timer, the Overlay's timer and the Overlay's Complete card.
+ */
+export const GLOSS_BAND_WIDTH = { workspace: 26, overlay: 24, complete: 18 } as const;
+
+/**
+ * Where the gloss sweep ends, in percent of the band's own width. The narrowest band (18 %) is then past the timer's
+ * right edge by more than the lean of its skew, and wider bands are further out, so one recipe serves every surface.
+ */
+const GLOSS_END = 650;
+
 /* eslint-disable jsdoc/require-jsdoc -- one entry per loop name: the table's block says what they are, a block each would only repeat the name */
 /**
  * Every ambient and responsive loop as keyframes and timing options, ported line for line from the reference. The
@@ -54,8 +66,8 @@ export const LOOPS: Record<LoopName, LoopRecipe> = {
   shimmer: c => [
     [
       { transform: "translateX(-150%) skewX(-18deg)" },
-      { transform: "translateX(350%) skewX(-18deg)", offset: 0.16 },
-      { transform: "translateX(350%) skewX(-18deg)" },
+      { transform: `translateX(${GLOSS_END}%) skewX(-18deg)`, offset: 0.16 },
+      { transform: `translateX(${GLOSS_END}%) skewX(-18deg)` },
     ],
     { duration: c.D.shimmer * (c.calm ? 2 : 1), easing: c.E["in-out"] },
   ],
@@ -176,13 +188,13 @@ export const LOOPS: Record<LoopName, LoopRecipe> = {
     ],
     { duration: 900 },
   ],
-  steam: () => [
+  steam: c => [
     [
       { transform: "translateY(2px) scale(.9)" },
       { transform: "translateY(-6px) scale(1.08)" },
       { transform: "translateY(2px) scale(.9)" },
     ],
-    { duration: 700, easing: "steps(4,end)" },
+    { duration: 700, easing: c.E["in-out"] },
   ],
   zzz: c => [
     [

@@ -32,6 +32,8 @@ export const MAX_WINNIE_NAME_LENGTH = 30;
 // A Counter's Target; an empty Target means no Counter
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 9999;
+// The Target's well: two digits wide, growing to the largest Target's
+export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { changedTimerSlots, formatTimerText, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "./total-timer";
+import { GLOSS_BAND_WIDTH } from "./motion/loops";
+import { changedTimerSlots, formatTimerText, TIMER_GLOSS_BAND_WIDTH, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "./total-timer";
+
+// The gloss sweep is tested against every width in `GLOSS_BAND_WIDTH` (loops.test.ts), so a timer's band must be one.
+describe("the gloss band of each timer variant", () => {
+  it("gives each glossed variant a band whose width the gloss sweep is tested against", () => {
+    expect(TIMER_GLOSS_BAND_WIDTH).toEqual({ workspace: GLOSS_BAND_WIDTH.workspace, overlay: GLOSS_BAND_WIDTH.overlay });
+    for (const width of Object.values(TIMER_GLOSS_BAND_WIDTH))
+      expect(Object.values(GLOSS_BAND_WIDTH)).toContain(width);
+  });
+});
 
 // A Challenge Timer's `H:MM:SS` is always three parts, so a row never changes width mid-run: `formatDuration` would
 // give `52:40` here (handoff 02-tokens.md, 08 A8).
