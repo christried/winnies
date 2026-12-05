@@ -152,7 +152,7 @@ export const NotFoundOwner: Story = {
     expect(within(card).getByText("There’s nothing at this address. The link might have a typo.")).toBeVisible();
     await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByText(MISSING_PATH)).toBeVisible();
-    expect(within(card).getByRole("link", { name: "Go to your Workspace" })).toHaveAttribute("href", "/");
+    expect(within(card).getByRole("link", { name: "Go to My Winnies" })).toHaveAttribute("href", "/");
     expect(within(card).getByRole("link", { name: "Report an issue" })).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
 
     await parkPointer();
@@ -167,7 +167,7 @@ export const NotFoundVisitor: Story = {
     const card = checkPage(canvasElement, "This page wandered off.", false);
     await checkNotFoundNumerals(card, canvasElement);
     expect(within(card).getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
-    expect(within(card).queryByRole("link", { name: "Go to your Workspace" })).toBeNull();
+    expect(within(card).queryByRole("link", { name: "Go to My Winnies" })).toBeNull();
 
     await parkPointer();
     await entranceDone();

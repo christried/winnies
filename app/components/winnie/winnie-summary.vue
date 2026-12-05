@@ -3,7 +3,6 @@ import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
-import type UiWinniebert from "~/components/ui/winniebert.vue";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
 import { progressLine } from "~/utils/progress-bar";
@@ -13,6 +12,10 @@ import { progressLine } from "~/utils/progress-bar";
 // Timer, Start or Pause Winnie and the Winnie's menu. No state pill and no "created" (#499): the Total Timer's spoken
 // state and Winniebert say where the Winnie stands. It only draws: its props carry the Winnie and its emits ask for the
 // rename and the start or pause. The Workspace's container is `WorkspaceWinnieSummary`.
+//
+// Winniebert is the button "Boop Winniebert" (#536), resting in the Winnie's Mood. The summary says when a moment of its
+// own plays on him (a Won's Cheer, the Complete celebration), and a Boop does nothing then. With `togglesOnly` (the
+// Landing's example run, where Start or Pause Winnie is the one control) he stays no button.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -56,7 +59,16 @@ const emit = defineEmits<{
 const renaming = defineModel<boolean>("renaming", { default: false });
 
 const m = useWinniesMotion();
-const winniebert = useTemplateRef<InstanceType<typeof UiWinniebert>>("winniebert");
+/** What the summary plays on Winniebert, in either of his forms (`UiWinniebert`, `UiWinniebertButton`). */
+interface SummaryWinniebert {
+  /** The wrapper that hops and jumps. */
+  el: HTMLElement | null;
+  /** The Cheer for a Won. */
+  cheer: () => Promise<void> | undefined;
+  /** The Complete moment's double jump and burst. */
+  celebrate: () => void;
+}
+const winniebert = useTemplateRef<SummaryWinniebert>("winniebert");
 // The progress bar's track and the Total Timer's well are their components' roots.
 const progress = useTemplateRef<ComponentPublicInstance>("progress");
 const timer = useTemplateRef<ComponentPublicInstance>("timer");
@@ -70,12 +82,41 @@ const timerState = computed<TimerState>(() => ({
 } as const)[props.state]);
 const running = computed(() => props.state === "running");
 
+// The moments playing on Winniebert: while there is one, a Boop does nothing.
+const moments = ref(0);
+const moment = computed(() => moments.value > 0);
+
+/**
+ * Counts a moment for as long as it plays.
+ * @param played resolves when the moment is over
+ */
+async function during(played: Promise<unknown> | undefined) {
+  moments.value++;
+  try {
+    await played;
+  }
+  finally {
+    moments.value--;
+  }
+}
+
+/**
+ * Winniebert's Cheer for a Won.
+ * @returns when the Cheer is over
+ */
+function cheer() {
+  return during(winniebert.value?.cheer());
+}
+
 /**
  * The summary's part of the Complete moment (C02): Winniebert's double jump and burst, the progress flash and the Total
  * Timer's jelly. The Complete area's unfurl and the rain are the caller's (`playCompleteBurst`).
  */
 function celebrate() {
   winniebert.value?.celebrate();
+  void during(m.wait(m.on("cel")
+    ? m.T().D.celebrate
+    : 0));
   m.flash(progress.value?.$el as HTMLElement | undefined);
   m.jelly("cel", timer.value?.$el as HTMLElement | undefined, 0.6);
 }
@@ -85,7 +126,7 @@ defineExpose({
    * Winniebert's Cheer, for a Won.
    * @returns when the Cheer is over
    */
-  cheer: () => winniebert.value?.cheer(),
+  cheer,
   celebrate,
   /**
    * Winniebert's element, for the Complete moment's burst.
@@ -103,9 +144,17 @@ defineExpose({
   >
     <div class="flex flex-none justify-center pt-3.5">
       <UiWinniebert
+        v-if="togglesOnly"
         ref="winniebert"
         :mood="mood"
         :size="180"
+      />
+      <UiWinniebertButton
+        v-else
+        ref="winniebert"
+        :mood="mood"
+        :size="180"
+        :moment="moment"
       />
     </div>
 

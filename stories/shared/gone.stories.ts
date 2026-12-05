@@ -12,8 +12,7 @@ import { stillForThePicture } from "../support/winniebert-picture";
 
 // The Shared View's Gone (#443), frame 17j: a Share Link whose Winnie is deleted, or that no Winnie ever had. The page
 // as `app/pages/shared/[slug]/index.vue` and the shared layout lay it out: the Shared View's header without "View only",
-// the Gone card and the footer. On show the disc jellies and "Does it?" and "Did it?" hop in turn; under reduced motion
-// they stand still.
+// the Gone card and the footer. On show the disc jellies; under reduced motion it stands still.
 
 const meta = {
   title: "Shared/Gone",
@@ -25,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const HEADING = "This Winnie doesn’t exist. Does it? Did it?";
+const HEADING = "This Winnie doesn’t exist (anymore).";
 
 // Raised to show the card afresh, so its entrance plays again under the motion a step sets.
 const showing = ref(0);
@@ -44,20 +43,8 @@ function gonePage() {
   ]);
 }
 
-/** Long enough for the entrance (the last hop starts at 1180 ms) to have started and ended. */
+/** Long enough for the entrance (the disc jellies at 380 ms) to have started and ended. */
 const entranceDone = () => new Promise(resolve => setTimeout(resolve, 2000));
-
-/**
- * The two lines that hop.
- * @param card the Gone card
- * @returns "Does it?" and "Did it?"
- */
-function hopsOf(card: HTMLElement) {
-  const [doesIt, didIt] = card.querySelectorAll<HTMLElement>("[data-gone-hop]");
-  expect(doesIt).toHaveTextContent("Does it?");
-  expect(didIt).toHaveTextContent("Did it?");
-  return [doesIt!, didIt!] as const;
-}
 
 export const Frame17jGone: Story = {
   name: "17j Gone",
@@ -77,24 +64,19 @@ export const Frame17jGone: Story = {
     await entranceDone();
     await settled();
 
-    await step("under reduced motion the two lines stand still", async () => {
+    await step("under reduced motion the disc stands still", async () => {
       await expectQuietAfter(async () => {
         showing.value++;
         await entranceDone();
       });
     });
 
-    await step("\"Does it?\" hops, then \"Did it?\"", async () => {
+    await step("the disc jellies", async () => {
       await withMotion("full", async () => {
         showing.value++;
         await waitFor(() => {
-          const [doesIt, didIt] = hopsOf(canvas.getByRole("region", { name: HEADING }));
-          expect(doesIt.getAnimations()).not.toHaveLength(0);
-          expect(didIt.getAnimations()).toHaveLength(0);
-        }, { timeout: 1500, interval: 20 });
-        await waitFor(() => {
-          const [, didIt] = hopsOf(canvas.getByRole("region", { name: HEADING }));
-          expect(didIt.getAnimations()).not.toHaveLength(0);
+          const disc = canvas.getByRole("region", { name: HEADING }).querySelector<HTMLElement>("[aria-hidden]");
+          expect(disc!.getAnimations()).not.toHaveLength(0);
         }, { timeout: 1500, interval: 20 });
         await entranceDone();
       });

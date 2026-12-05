@@ -19,7 +19,7 @@
         Changelog
       </h1>
       <p class="m-0 max-w-[620px] text-[21px] leading-[1.55] [font-weight:var(--font-weight-body)] text-pretty text-text-muted">
-        Everything new in Winnies, newest first. Written by humans, mostly. Proofread by a cat, occasionally.
+        Everything new in Winnies, newest first.
       </p>
     </div>
     <div data-changelog-winniebert class="me-6 flex-none max-md:me-0 max-md:justify-self-center">

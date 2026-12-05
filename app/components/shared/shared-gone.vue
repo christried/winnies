@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 // The Shared View's Gone (#443, frame 17j, 03-components.md `gone-state`, the prototype's `gone` section): what a Share
 // Link shows once its Winnie is deleted, or when no Winnie ever had that link, in place of the Winnie and never as the
-// 404 page. A Mist card with a dashed outline and no lip, the `link_off` disc, the three lines of A6 (#187), the link
-// that led here and a way to `/`. On show the disc jellies and "Does it?" and "Did it?" hop in turn, at the prototype's
-// 380, 760 and 1180 ms; under reduced motion the engine plays none of it, so the lines stand still.
+// 404 page. A Mist card with a dashed outline and no lip, the `link_off` disc, the one line "This Winnie doesn't exist
+// (anymore)." (#527; the handoff's "Does it? Did it?" are gone), the link that led here and a way to `/`. On show the
+// disc jellies, at the prototype's 380 ms; under reduced motion the engine plays none of it, so the disc stands still.
 const props = defineProps<{
   /** The Share Link that led here, shown in the chip without its scheme. */
   url: string;
@@ -13,25 +13,10 @@ const link = computed(() => props.url.replace(/^https?:\/\//, ""));
 
 const m = useWinniesMotion();
 const disc = useTemplateRef<HTMLElement>("disc");
-const doesIt = useTemplateRef<HTMLElement>("doesIt");
-const didIt = useTemplateRef<HTMLElement>("didIt");
 const entrance: ReturnType<typeof setTimeout>[] = [];
 
-/**
- * One line's hop: the prototype's wave, stronger than a timer digit's.
- * @param line "Does it?" or "Did it?"
- */
-function hop(line: HTMLElement | null) {
-  if (line)
-    m.wave([line], 1.8);
-}
-
 onMounted(() => {
-  entrance.push(
-    setTimeout(() => m.jelly("resp", disc.value, 1.2), 380),
-    setTimeout(hop, 760, doesIt.value),
-    setTimeout(hop, 1180, didIt.value),
-  );
+  entrance.push(setTimeout(() => m.jelly("resp", disc.value, 1.2), 380));
 });
 onBeforeUnmount(() => entrance.forEach(clearTimeout));
 </script>
@@ -53,19 +38,7 @@ onBeforeUnmount(() => entrance.forEach(clearTimeout));
       id="shared-gone-title"
       class="m-0 mt-1.5 flex flex-col items-center gap-1 [font-family:var(--font-display)] text-[46px] leading-[1.3] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
     >
-      <span>This Winnie doesn’t exist.</span>{{ " " }}
-      <span class="flex flex-wrap justify-center gap-x-[18px] text-gone-text">
-        <span
-          ref="doesIt"
-          data-gone-hop
-          class="inline-block"
-        >Does it?</span>{{ " " }}
-        <span
-          ref="didIt"
-          data-gone-hop
-          class="inline-block"
-        >Did it?</span>
-      </span>
+      This Winnie doesn’t exist (anymore).
     </h1>
     <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
       The link may have been deleted by its Owner.

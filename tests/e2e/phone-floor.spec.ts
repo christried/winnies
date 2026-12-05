@@ -615,7 +615,7 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await phone.goto("/no-such-page");
   await expect(phone.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
   await expectNoSidewaysScroll(phone);
-  await expectReachable(phone.getByRole("link", { name: "Go to your Workspace", exact: true }));
+  await expectReachable(phone.getByRole("link", { name: "Go to My Winnies", exact: true }));
 });
 
 test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
@@ -981,7 +981,7 @@ test("the Shared View while Reconnecting: the banner fits and Retry now works by
 
 test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visitor }) => {
   await visitShared(visitor, randomUUID());
-  const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expectInsideWidth(gone);
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: /^Theme: / }));
   await tap(gone.getByRole("link", { name: "Make your own Winnie" }));
@@ -1171,7 +1171,7 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
   const refused = phone.getByRole("dialog", { name: "That’s 10 for today" });
   await expectInsideWidth(refused.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
-  await expectReachable(refused.getByRole("link", { name: "Go to my Workspace" }));
+  await expectReachable(refused.getByRole("link", { name: "Go to My Winnies" }));
   await tap(refused.getByRole("button", { name: "Keep watching" }));
   await expect(refused).toHaveCount(0);
 

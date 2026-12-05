@@ -6,9 +6,10 @@ import { expect, test } from "./fixtures";
 import { servedHtml } from "./support/served-html";
 
 // Text tags (#469, #189, spec #456): what an unfurler reads in the served HTML of each page, before any script runs.
-// The pages a Share Link opens are kept out of search; the Landing and the Changelog are not. Each page is asked for
-// with a query string, which `og:url` leaves off. The Landing, the Changelog and Gone name the Landing's Preview Card
-// (#470, #189), a Shared View its own (#471); the Overlay names none. That an address answers with the picture is the
+// The pages a Share Link opens, the Imprint and the Privacy Policy (#534) are kept out of search; the Landing and the
+// Changelog are not. Each page is asked for with a query string, which `og:url` leaves off. The Landing, the Changelog
+// and Gone name the Landing's Preview Card (#470, #189), a Shared View its own (#471); the Overlay and the legal pages
+// name none. That an address answers with the picture is the
 // API test's (preview-card).
 
 /**
@@ -147,3 +148,21 @@ test("a Gone link carries Gone's tags and the Landing's picture from the server,
   });
   expect(pictureOf(html)).toEqual(CARD_PICTURE);
 });
+
+for (const legal of [
+  { path: "/imprint", title: "Imprint · Winnies" },
+  { path: "/privacy", title: "Privacy Policy · Winnies" },
+]) {
+  test(`${legal.path} carries its English title, no description, no picture and noindex`, async ({ page, baseURL }) => {
+    const tags = tagsOf(await servedHtml(page, `${legal.path}?from=chat`));
+
+    expect(tags).toEqual({
+      title: legal.title,
+      description: undefined,
+      siteName: "Winnies",
+      url: new URL(legal.path, baseURL).href,
+      robots: "noindex, nofollow",
+      image: undefined,
+    });
+  });
+}

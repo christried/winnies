@@ -25,11 +25,5 @@ export function reportIssueUrl({ ref, path }: { ref: string | null; path: string
   return `${REPO_URL}/issues/new?${query}`;
 }
 
-/** The Imprint, on the maintainer's site. */
-export const IMPRINT_URL = "https://christried.me/imprint.html";
-
-/** The Privacy Policy, on the maintainer's site. */
-export const PRIVACY_URL = "https://christried.me/privacy-winnies.html";
-
 /** The site's address as copy shows it (#191), without the scheme: the Landing's example run writes a Share Link with it. */
 export const SITE_HOST = "winnies.christried.me";

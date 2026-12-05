@@ -17,6 +17,36 @@ export type WinniebertFace = WinniebertMood | "cheer";
  */
 export const cheerClockKey: InjectionKey<Pick<TimerClock, "setTimeout" | "clearTimeout">> = Symbol("cheer-clock");
 
+/** What a press on Winniebert's button does (`boop`). */
+export interface BoopOutcome {
+  /** Whether the Boop plays: the hop, the confetti and Cheer for a moment */
+  plays: boolean;
+  /** The face the press leaves him with */
+  face: WinniebertFace;
+  /** The face he rests in once the Boop is over: the resting Mood */
+  after: WinniebertFace;
+}
+
+/**
+ * The Boop's rule (spec #518): a press on Winniebert's button Boops him in every Mood, shows Cheer for a moment and ends
+ * in the resting Mood. While his owner says a moment is playing (a Won's Cheer, the Complete celebration) a press does
+ * nothing, so a Boop never cuts one short.
+ * @param rest the Mood he rests in between Boops
+ * @param state what his owner says
+ * @param state.moment whether a moment is playing
+ * @returns what the press does
+ */
+export function boop(rest: WinniebertFace, state: { moment: boolean }): BoopOutcome {
+  const plays = !state.moment;
+  return {
+    plays,
+    face: plays
+      ? "cheer"
+      : rest,
+    after: rest,
+  };
+}
+
 /** Where the headband sits on the body. */
 export interface WinniebertBand {
   /** From the body's top, as a CSS length. */
