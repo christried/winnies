@@ -26,29 +26,13 @@ const NUDGE_EVERY_MS = 8000;
 
 const m = useWinniesMotion();
 const wordmark = useTemplateRef<HTMLElement>("wordmark");
+// Once per page load, then the wordmark's wave (#511), also at once when there was no drop to wait for.
+const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped");
 const nudge = useTemplateRef<HTMLElement>("nudge");
 const chips = useTemplateRef<{
   /** Glides the chips toward the pointer, given as -0.5 to 0.5 across and down the hero. */
   follow: (x: number, y: number) => void;
 }>("chips");
-
-// Once per page load: the state lives as long as the app, so coming back to `/` without a reload does not drop again.
-// It is only set in the browser, where `onMounted` runs.
-// Then the wordmark's wave (#511), also at once when there was no drop to wait for.
-const dropped = useState("landing:wordmark-dropped", () => false);
-const waving = ref(false);
-onMounted(() => {
-  if (dropped.value || !wordmark.value) {
-    waving.value = true;
-    return;
-  }
-  dropped.value = true;
-  void m.wordmarkDrop([
-    ...wordmark.value.querySelectorAll<HTMLElement>("[data-wordmark-letter]"),
-  ], wordmark.value).then(() => {
-    waving.value = true;
-  });
-});
 
 // The reference's `heroMove()`: one glide per animation frame, from the pointer's place in the hero.
 let frame = 0;

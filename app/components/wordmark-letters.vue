@@ -31,29 +31,15 @@ const WAVE_STAGGER_MS = 100;
 const letters = computed(() => wordmarkLetters(props.size));
 const dropScale = computed(() => props.size / HERO_SIZE);
 
-const m = useWinniesMotion();
 const vLoop = useLoopDirective();
 const root = useTemplateRef<HTMLElement>("root");
-const dropped = ref(false);
+// Once per page load for every nav of the page load, apart from the hero's own flag.
+const dropped = useWordmarkDrop(() => root.value, "wordmark:nav-dropped", () => ({
+  drop: props.drop,
+  scale: dropScale.value,
+  sparkles: false,
+}));
 const waving = computed(() => props.wave || dropped.value);
-
-// Once per page load for every nav of the page load, apart from the hero's own flag: the state lives as long as the
-// app, so another page without a reload does not drop again. It is only set in the browser, where `onMounted` runs.
-const navDropped = useState("wordmark:nav-dropped", () => false);
-onMounted(() => {
-  if (!props.drop)
-    return;
-  if (navDropped.value || !root.value) {
-    dropped.value = true;
-    return;
-  }
-  navDropped.value = true;
-  void m.wordmarkDrop([
-    ...root.value.querySelectorAll<HTMLElement>("[data-wordmark-letter]"),
-  ], root.value, { scale: dropScale.value, sparkles: false }).then(() => {
-    dropped.value = true;
-  });
-});
 </script>
 
 <template>
