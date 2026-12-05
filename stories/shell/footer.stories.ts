@@ -35,8 +35,11 @@ export const Default: Story = {
       "Changelog",
       "Report an issue",
     ]);
-    expect(link("Imprint")).toHaveAttribute("href", "https://christried.me/imprint.html");
-    expect(link("Privacy Policy")).toHaveAttribute("href", "https://christried.me/privacy-winnies.html");
+    // Winnies' own pages (#534), in the same tab.
+    expect(link("Imprint")).toHaveAttribute("href", "/imprint");
+    expect(link("Imprint")).not.toHaveAttribute("target");
+    expect(link("Privacy Policy")).toHaveAttribute("href", "/privacy");
+    expect(link("Privacy Policy")).not.toHaveAttribute("target");
     expect(link("Changelog")).toHaveAttribute("href", "/changelog");
     expect(link("Changelog")).not.toHaveAttribute("target");
     expect(link("Report an issue")).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
