@@ -250,6 +250,33 @@ export function layerEl(): HTMLElement {
 export const particleCount = (): number => layerEl().children.length;
 
 /**
+ * The mark a running theme reveal leaves on `<html>` (#506).
+ *
+ * @returns "spread" while the circle's View Transition runs, "fade" during the cross-fade, undefined at rest
+ */
+export const revealMark = (): string | undefined => document.documentElement.dataset.themeReveal;
+
+/**
+ * The centre of a running theme reveal's circle, read from the clip the engine animates on the new picture of the page.
+ *
+ * @returns the centre in viewport pixels, or null while no circle grows
+ */
+export function revealCentre(): { x: number; y: number } | null {
+  const clip = document.getAnimations().find(a =>
+    (a.effect as KeyframeEffect | null)?.pseudoElement === "::view-transition-new(root)");
+  const from = (clip?.effect as KeyframeEffect | undefined)?.getKeyframes()[0]?.clipPath;
+  const at = typeof from === "string"
+    ? /at (-?[\d.]+)px (-?[\d.]+)px/.exec(from)
+    : null;
+  return at
+    ? {
+        x: Number(at[1]),
+        y: Number(at[2]),
+      }
+    : null;
+}
+
+/**
  * Clicks a Replay button.
  *
  * @param canvasElement the story's canvas

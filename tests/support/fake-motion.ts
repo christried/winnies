@@ -118,8 +118,27 @@ export interface FakeDocument {
   log: AnimateCall[];
   defaultView: FakeWindow;
   createElement: (tag: string) => FakeElement;
+  /** `<html>`: the element the theme reveal marks and animates the new picture's clip on. */
+  documentElement: FakeElement;
+  /** Absent as in a browser without View Transitions, until `fakeViewTransitions` adds it. */
+  startViewTransition?: (update?: () => void | Promise<void>) => FakeViewTransition;
   /** Runs the callbacks queued with `requestAnimationFrame`. */
   flushFrames: () => void;
+}
+
+/**
+ * The part of a `ViewTransition` the theme reveal uses. Its update callback runs a microtask after the start, as the
+ * browser calls it a frame later; `ready` resolves once the callback's promise has; nothing ends it but `finish()`,
+ * or a newer transition, which skips it as the browser does: `ready` rejects, the callback still runs.
+ */
+export interface FakeViewTransition {
+  ready: Promise<void>;
+  finished: Promise<void>;
+  /** True once a newer transition, or `skipTransition()`, has skipped it. */
+  readonly skipped: boolean;
+  skipTransition: () => void;
+  /** Ends it: resolves `finished`. */
+  finish: () => void;
 }
 
 /** A fake element that is also the particle layer: it owns the document that makes particles. */
@@ -160,6 +179,7 @@ export function fakeRect(left: number, top: number, width: number, height: numbe
  */
 export function fakeDocument(log: AnimateCall[] = [], width = 1000, height = 800): FakeDocument {
   let frames: (() => void)[] = [];
+  let html: FakeElement | null = null;
   const doc: FakeDocument = {
     log,
     defaultView: {
@@ -171,6 +191,11 @@ export function fakeDocument(log: AnimateCall[] = [], width = 1000, height = 800
       },
     },
     createElement: () => buildElement({ doc }),
+    // Built on first use: an element needs its document, and this is the document's own.
+    get documentElement() {
+      html ??= buildElement({ doc });
+      return html;
+    },
     flushFrames: () => {
       const run = frames;
       frames = [];
@@ -178,6 +203,64 @@ export function fakeDocument(log: AnimateCall[] = [], width = 1000, height = 800
     },
   };
   return doc;
+}
+
+/**
+ * Gives a fake document View Transitions, as a browser that has them.
+ *
+ * @param doc the document, such as a harness root's `ownerDocument`
+ * @returns the transitions started so far, oldest first
+ */
+export function fakeViewTransitions(doc: Document | FakeDocument): FakeViewTransition[] {
+  const started: FakeViewTransition[] = [];
+  let active: FakeViewTransition | null = null;
+  (doc as FakeDocument).startViewTransition = (update) => {
+    active?.skipTransition();
+    let skipped = false;
+    let ended = false;
+    let resolveReady!: () => void;
+    let rejectReady!: (e: unknown) => void;
+    let resolveFinished!: () => void;
+    const ready = new Promise<void>((resolve, reject) => {
+      resolveReady = resolve;
+      rejectReady = reject;
+    });
+    ready.catch(() => {});
+    const finished = new Promise<void>((resolve) => {
+      resolveFinished = resolve;
+    });
+    const updated = Promise.resolve().then(() => update?.());
+    void updated.then(() => {
+      if (!skipped)
+        resolveReady();
+    });
+    const transition: FakeViewTransition = {
+      ready,
+      finished,
+      get skipped() {
+        return skipped;
+      },
+      skipTransition: () => {
+        if (skipped || ended)
+          return;
+        skipped = true;
+        rejectReady(new DOMException("Transition was skipped", "AbortError"));
+        void updated.then(transition.finish);
+      },
+      finish: () => {
+        if (ended)
+          return;
+        ended = true;
+        if (active === transition)
+          active = null;
+        resolveFinished();
+      },
+    };
+    active = transition;
+    started.push(transition);
+    return transition;
+  };
+  return started;
 }
 
 function buildElement(init: FakeElementInit): FakeElement {
