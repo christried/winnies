@@ -5,6 +5,7 @@ import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import { optimisticWrite } from "~/utils/optimistic-write";
 import { predictDelete, predictWin } from "~/utils/win-prediction";
+import { renameOutcome } from "~/utils/winnie-name";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -52,6 +53,18 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   // Whether the summary's rename is open: the name's click and the menu's Rename both open it.
   const renaming = ref(false);
+  /** The rename's message: a refused name or a failed save. */
+  const renameError = ref<string>();
+  /** The text a failed rename reopens with, so the Owner can fix it or try again (#523). */
+  const renameDraft = ref<string>();
+
+  // A rename that closes, by a save, Esc or a blur, forgets the last one's text and message.
+  watch(renaming, (open) => {
+    if (open)
+      return;
+    renameError.value = undefined;
+    renameDraft.value = undefined;
+  });
 
   const challenges = computed(() => sortChallenges(currentWinnie.value?.challenges ?? []));
 
@@ -192,6 +205,51 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** Closes the summary's rename. */
   function stopRename() {
     renaming.value = false;
+  }
+
+  /**
+   * Takes the rename's text (#523): an empty or unchanged name closes it silently, one past the limit is refused in
+   * place and never shown, and a new one shows at once in the Winnie, the picker and the tab title, with the rename
+   * closed. If the server refuses it or cannot be reached, the old name returns and the rename opens again with the
+   * typed text and the message; a Winnie the Owner has left meanwhile gets the toast instead.
+   * @param draft what the rename asked to save
+   */
+  async function rename(draft: string) {
+    const winnie = currentWinnie.value;
+    if (!winnie)
+      return;
+    const outcome = renameOutcome(draft, winnie.name);
+    if (outcome.action === "cancel") {
+      renaming.value = false;
+      return;
+    }
+    if (outcome.action === "refuse") {
+      renameError.value = outcome.message;
+      return;
+    }
+
+    const id = winnie.id;
+    renaming.value = false;
+    await optimistic({
+      apply: (shown) => {
+        shown.name = outcome.name;
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
+        method: "PATCH",
+        body: { name: outcome.name },
+      }),
+      commit: replaceWinnie,
+      failed: (error) => {
+        if (currentWinnie.value?.id !== id) {
+          toastApiError(error);
+          return;
+        }
+        renaming.value = true;
+        renameDraft.value = draft;
+        renameError.value = apiErrorMessage(error);
+      },
+    });
   }
 
   /**
@@ -638,6 +696,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     switching,
     loadState,
     renaming,
+    renameError,
+    renameDraft,
     init,
     addWinnie,
     addDuplicate,
@@ -646,6 +706,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     replaceWinnie,
     startRename,
     stopRename,
+    rename,
     refreshCurrentWinnie,
 
     // WINNIE Timer Exports
