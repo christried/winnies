@@ -99,7 +99,7 @@ defineExpose({
   <section
     data-stag
     data-hero
-    class="relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
+    class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
   >
     <div class="flex flex-none justify-center pt-3.5">
       <UiWinniebert
@@ -109,7 +109,12 @@ defineExpose({
       />
     </div>
 
-    <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
+    <!-- On a desktop (#525) the name's column and the controls' column sit on the line's bottom, and Start Winnie and
+         the menu on their row's, so the progress row, Start Winnie and the menu share a bottom edge, also when the name
+         is short or there are no Challenges. The handoff centres the columns. From 944px of the card's inner width the
+         three columns share one line even with a Total Timer of hours (180 + 28 + 320 + 28 + the controls' 385px);
+         narrower cards wrap and keep the handoff's centring. -->
+    <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 @min-[944px]:self-end">
       <div class="flex flex-col gap-1">
         <h3
           v-if="togglesOnly"
@@ -151,14 +156,14 @@ defineExpose({
       </div>
     </div>
 
-    <div class="ml-auto flex flex-none flex-col items-end gap-[18px]">
+    <div class="ml-auto flex flex-none flex-col items-end gap-[18px] @min-[944px]:self-end">
       <UiTotalTimer
         ref="timer"
         variant="workspace"
         :timer="total"
         :state="timerState"
       />
-      <div class="flex gap-3">
+      <div class="flex gap-3 @min-[944px]:items-end">
         <UiButton
           v-if="state !== 'complete'"
           variant="primary"
