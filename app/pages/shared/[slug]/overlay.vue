@@ -77,9 +77,6 @@ const stampGame = computed(() => challenges.value.find(c => c.id === stamp.value
 // snapshot: never an error page on stream.
 const waited = useDelayed(computed(() => !shared.value && !error.value));
 const loading = computed(() => waited.value || !!error.value);
-
-// The Overlay keeps the static default icon and gets no Winnie state (#444, spec #432).
-useFavicon({ state: "not-started", seconds: null });
 </script>
 
 <template>

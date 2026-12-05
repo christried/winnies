@@ -122,6 +122,25 @@ export const FinalCall: Story = {
   },
 };
 
+// For a signed-in Owner at `/home` (#533): "My Winnies", a link to the Workspace, where a visitor has Sign in.
+export const FinalCallOwner: Story = {
+  render: args => inMain(LandingFinalCall, {
+    signingIn: false,
+    owner: true,
+    onSignIn: signInSpy(args),
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "Your first Winnie is 30 seconds away" })).toBeVisible();
+    expect(canvas.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
+    expect(canvas.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    expect(canvasElement.textContent).not.toMatch(BANNED);
+
+    await finish(canvasElement);
+  },
+};
+
 export const FinalCallRedirecting: Story = {
   render: args => inMain(LandingFinalCall, {
     signingIn: true,

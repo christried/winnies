@@ -9,8 +9,8 @@ import { servedHtml } from "./support/served-html";
 // The pages a Share Link opens, the Imprint and the Privacy Policy (#534) are kept out of search; the Landing and the
 // Changelog are not. Each page is asked for with a query string, which `og:url` leaves off. The Landing, the Changelog
 // and Gone name the Landing's Preview Card (#470, #189), a Shared View its own (#471); the Overlay and the legal pages
-// name none. That an address answers with the picture is the
-// API test's (preview-card).
+// name none. The Owner's Landing at `/home` (#533) carries no tags and no picture and is kept out of search: `/` stays
+// the indexed Landing. That an address answers with the picture is the API test's (preview-card).
 
 /**
  * The tags an unfurler reads.
@@ -147,6 +147,22 @@ test("a Gone link carries Gone's tags and the Landing's picture from the server,
     image: new URL(LANDING_CARD_PATH, baseURL).href,
   });
   expect(pictureOf(html)).toEqual(CARD_PICTURE);
+});
+
+test("/home, the Owner's Landing, carries no tags and no picture, and noindex", async ({ ownerPage }) => {
+  const html = await servedHtml(ownerPage, "/home?from=chat");
+
+  expect(tagsOf(html)).toEqual({
+    title: undefined,
+    description: undefined,
+    siteName: undefined,
+    url: undefined,
+    robots: "noindex, nofollow",
+    image: undefined,
+  });
+  expect(servedMeta(html, "twitter:card")).toBeUndefined();
+  // It is the Landing all the same, under the app's name.
+  expect(html).toContain("Challenge runs, but make it a party.");
 });
 
 for (const legal of [

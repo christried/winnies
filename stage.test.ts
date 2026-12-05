@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { buildsStorybook, carriesDevSignIn, isStagingBuild } from "./stage";
+import { buildsStorybook, carriesDevSignIn, isStagingBuild, stageBranding } from "./stage";
 
 // Which builds carry the dev sign-in is decided here, from the environment of the build and nothing
 // else (ADR-0005). Environments are data: a new case is a new row.
@@ -156,5 +158,42 @@ describe("isStagingBuild", () => {
 
   it("says a build with no environment is not", () => {
     expect(isStagingBuild({})).toBe(false);
+  });
+});
+
+// One still favicon per build (#556): the wordmark's "w" with its lip, no disc, staging's a tinted copy.
+function publicFile(path: string): string {
+  return fileURLToPath(new URL(`./public${path}`, import.meta.url));
+}
+
+function pathsOf(svg: string): string[] {
+  return Array.from(svg.matchAll(/<path [^>]*>/g), ([path]) => path.replace(/ fill="[^"]*"/, ""));
+}
+
+describe("stageBranding", () => {
+  it.each([
+    [false, "Winnies", "/favicon.svg"],
+    [true, "Winnies Staging", "/staging/favicon.svg"],
+  ])("a staging build %s is named %s with the favicon %s", (staging, name, favicon) => {
+    expect(stageBranding(staging)).toEqual({ name, favicon });
+  });
+
+  it.each(["/", "/staging/"])("the favicon is the only icon in %s", (dir) => {
+    expect(readdirSync(publicFile(dir)).filter(file => file.startsWith("favicon"))).toEqual(["favicon.svg"]);
+  });
+
+  it("draws the letter on a transparent background, its lip in the wordmark's colours", () => {
+    const svg = readFileSync(publicFile("/favicon.svg"), "utf8");
+    expect(svg).not.toMatch(/<circle|<rect/);
+    expect(svg).toContain("fill=\"#B0175A\"");
+    expect(svg).toContain("fill=\"#FF6FAE\"");
+  });
+
+  it("tints staging's copy and draws the same letter", () => {
+    const production = readFileSync(publicFile("/favicon.svg"), "utf8");
+    const staging = readFileSync(publicFile("/staging/favicon.svg"), "utf8");
+    expect(staging).toContain("fill=\"#17b06d\"");
+    expect(staging).toContain("fill=\"#6fffc0\"");
+    expect(pathsOf(staging)).toEqual(pathsOf(production));
   });
 });

@@ -5,7 +5,7 @@ import AppFooter from "../../app/components/app-footer.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { VERSION } from "../support/shell-fixtures";
 
-// The footer (#394, 03-components.md `site-footer`, the prototype's footer): Imprint, Privacy Policy, Changelog and
+// The footer (#394, 03-components.md `site-footer`, the prototype's footer): Home (#533), Imprint, Privacy Policy, Changelog and
 // Report an issue (#497, in place of GitHub), and the version. The layouts hand it the version; the data is the shell's fixtures.
 
 const meta = {
@@ -30,11 +30,15 @@ export const Default: Story = {
 
     // Report an issue left the nav for the footer, and the GitHub link went (#497, docs/design-deviations.md).
     expect(within(footer).getAllByRole("link").map(a => a.textContent?.trim())).toEqual([
+      "Home",
       "Imprint",
       "Privacy Policy",
       "Changelog",
       "Report an issue",
     ]);
+    // Home is first and leads to the Landing (#533): `/` here, where nobody is signed in.
+    expect(link("Home")).toHaveAttribute("href", "/");
+    expect(link("Home")).not.toHaveAttribute("target");
     // Winnies' own pages (#534), in the same tab.
     expect(link("Imprint")).toHaveAttribute("href", "/imprint");
     expect(link("Imprint")).not.toHaveAttribute("target");

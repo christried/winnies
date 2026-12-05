@@ -558,6 +558,14 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the four links, their current state in the well, the 640px breakpoint below which they are hidden, and the section ids and scroll margin above. Then this entry goes.
 
+## 2026-12-05 · #555 · The wordmark's "s" stands closer to the "e"
+
+**What changed.** The wordmark's one drawing (`app/utils/wordmark.ts`, drawn by `app/components/wordmark-letters.vue` and, for the Preview Cards, `app/components/preview-card/preview-card-wordmark.vue`) pulls the last letter, the "s", toward the "e" by 4 % of the font size (`margin-left: -0.04em`, written in px: 5.44px at the hero's 136px, 1.6px at the Showcase nav's 40px, 1.2px at the Workspace nav's 30px, 5.12px on the Landing's Preview Card). The handoff's `letters(size)` lays the seven letters out with Mochiy's own spacing and its tilts (e +2deg, s -4deg). The tilts and every other letter are the handoff's. This is a component change, not a token block.
+
+**Why.** Mochiy Pop One's spacing of "e" and "s" together with their tilts left the "s" visibly further from the "e" than the other letters stand from each other: measured in a browser as the gap between the letters' ink, 0.107em at 136px (0.100em at 40px) against 0.063em (0.065em) for the other pairs on average. After the pull it is 0.063em at 136px and 0.075em at 40px.
+
+**What the handoff needs to take it in.** `letters(size)` in `LandingPage.dc.html` and `OGCard.dc.html` with a `margin-left` of `-0.04 * size` px on the "s". Then this entry goes.
+
 ## 2026-12-05 · #554 · The Latest release card has the plain surface of the others
 
 **What changed.** The Changelog's newest release card (`app/components/changelog/changelog-release.vue`, frame CL-a and `ChangelogPage.dc.html`) has the raised surface every release card has, in both themes. The handoff draws it with the grain and the dotted fingerprint (A05) over the surface; they are gone. The "Latest" chip stays beside the version as the card's only mark. This is a component change, not a token block. The tokens `--grain`, `--fingerprint` and `--texture-fingerprint-mask` stay in place: `--grain` still draws the Landing's video frame, and the other two have no reader now.
@@ -565,3 +573,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: the texture sat under the notes of the newest release and made them hard to read.
 
 **What the handoff needs to take it in.** Frame CL-a and `ChangelogPage.dc.html` with the newest card on the plain surface and the chip alone marking it. Then this entry goes.
+
+## 2026-12-05 · #556 · One still favicon: the wordmark's "w"
+
+**What changed.** The favicon (`public/favicon.svg`, its tinted copy `public/staging/favicon.svg`) is one still picture on every page: the wordmark's Bubblegum "w" in `#FF6FAE` with its lip in `#B0175A` below it, tilted −5° as in the wordmark, on a transparent background, scaled and centred to fill the 32 × 32 square edge to edge (31.99 wide, 29.5 high with the lip). The handoff's Surface disc is gone, and so are the state icons of `05-assets.md` § Favicons and T09 in `04-motion-and-sound.md`: the Running ring that fills with the seconds, the Paused and Complete icons and the Reduce motion dot, with the code that drew and picked them. `nuxt.config.ts` sets the icon once in the page head from `stage.ts`; no page sets its own. The lip keeps the old icon's proportion and still reads as a darker band at 16px, on light and dark tab strips. Staging's copy is the same letter in `#6fffc0` over `#17b06d`. The tab title still follows the Winnie as T09 says.
+
+**Why.** Ticket #556, spec #518: the small letter in its disc was hard to read at tab size, and a letter that fills the square, as a mail client's tab icon does, reads at a glance.
+
+**What the handoff needs to take it in.** `05-assets.md` § Favicons with the one still icon and no state icons, `assets/favicon/` with that file, T09 in `04-motion-and-sound.md` as the tab title alone, and `08-open-questions.md` Q10 and I6 closed. Then this entry goes.

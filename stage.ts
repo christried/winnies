@@ -47,10 +47,10 @@ export function buildsStorybook(env: Record<string, string | undefined> = proces
   return env.WINNIES_STAGE === "staging";
 }
 
-/** What a build calls itself: the page title's product name and the folder its favicons are served from */
+/** What a build calls itself: the page title's product name and its favicon */
 export interface StageBranding {
   name: string;
-  iconDir: string;
+  favicon: string;
 }
 
 /**
@@ -58,15 +58,16 @@ export interface StageBranding {
  * caller passes isStagingBuild(): nuxt.config.ts hands the result to the page as appConfig.brand, never
  * as runtimeConfig, whose NUXT_PUBLIC_* variables could flip production's title at run time (ADR-0005).
  *
- * The staging icons in public/staging/ are tinted copies of the ones in public/ (#237).
+ * Staging's favicon in public/staging/ is a tinted copy of the one in public/ (#237). It is one still icon on
+ * every page, whatever the Winnie's state (#556).
  *
  * @param staging whether this is the staging build
- * @returns the product name and icon folder of the build
+ * @returns the product name and favicon of the build
  */
 export function stageBranding(staging: boolean): StageBranding {
   return staging
-    ? { name: "Winnies Staging", iconDir: "/staging/" }
-    : { name: "Winnies", iconDir: "/" };
+    ? { name: "Winnies Staging", favicon: "/staging/favicon.svg" }
+    : { name: "Winnies", favicon: "/favicon.svg" };
 }
 
 /**
