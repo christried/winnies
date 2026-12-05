@@ -4,7 +4,9 @@ import { elapsedSeconds } from "./timer";
 
 // What a Won and an un-win do to a Challenge and its timers, as the server's queries write them (`winChallengeIn`,
 // `unwinChallenge` and `stopEverything` in `server/db/queries/completion.ts`). The Workspace applies them to show a
-// change before the server answered (spec #517); the server's answer then replaces what they predicted.
+// change before the server answered (spec #517); the server's answer then replaces what they predicted. The two sides
+// are held together by one table of cases, which these functions' unit tests and the server's API tests both run
+// (`tests/support/rule-cases.ts`).
 
 /** What a Won and an un-win read of a Challenge. */
 export interface WinnableChallenge extends TimerStatus {

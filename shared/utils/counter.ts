@@ -80,7 +80,8 @@ export function countedChallenge(challenge: CountedChallenge, count: number): { 
  * The Target, count and status a Challenge has once its Target is set, by the rule the server applies to a new Target
  * (`targetChange` in `server/db/queries/challenge.ts`): the count never exceeds it, a count that reaches it is Won, and a
  * Won Challenge whose count is below it is Open again, active while its timer runs, else not started. Target 0 takes the
- * Counter away and keeps the count; a Won Challenge is then Open again too.
+ * Counter away and keeps the count; a Won Challenge is then Open again too. One table of cases holds this function and
+ * the server's SQL together (`tests/support/rule-cases.ts`).
  * @param challenge the Challenge before the new Target
  * @param target the new Target, 0 for none
  * @returns the Target, count and status to show until the server answers

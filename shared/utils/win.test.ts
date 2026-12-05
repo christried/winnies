@@ -1,4 +1,12 @@
 import { describe, expect, it } from "vitest";
+import {
+  challengeAt,
+  RULE_NOW,
+  RULE_RUNNING_SECONDS,
+  STOP_CASES,
+  UNWIN_CASES,
+  WIN_CASES,
+} from "../../tests/support/rule-cases";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "./win";
 
 // What a Won and an un-win do to a Challenge (spec #517): the rules the server's queries apply (`winChallengeIn`,
@@ -91,6 +99,41 @@ describe("stoppedTimer", () => {
   it("leaves a stopped timer as it is", () => {
     expect(stoppedTimer({ accumulatedSeconds: 100, runningSince: null }, NOW)).toEqual({
       accumulatedSeconds: 100,
+      runningSince: null,
+    });
+  });
+});
+
+// The cases the server's SQL runs too (`tests/support/rule-cases.ts`): a rule that drifts on one side fails a test.
+describe("the rules the server applies", () => {
+  it.each(WIN_CASES)("wonChallenge: $name", ({ before, after, banks }) => {
+    const challenge = challengeAt(before);
+
+    expect(wonChallenge(challenge, RULE_NOW)).toEqual({
+      ...after,
+      accumulatedSeconds: challenge.accumulatedSeconds + (banks
+        ? RULE_RUNNING_SECONDS
+        : 0),
+    });
+  });
+
+  it.each(UNWIN_CASES)("unwonChallenge: $name", ({ before, after }) => {
+    expect(unwonChallenge(challengeAt(before))).toEqual(after);
+  });
+
+  it.each(STOP_CASES)("stoppedTimer: $name", ({ running, banks }) => {
+    const timer = challengeAt({
+      status: "active",
+      target: 0,
+      count: 0,
+      running,
+      ran: true,
+    });
+
+    expect(stoppedTimer(timer, RULE_NOW)).toEqual({
+      accumulatedSeconds: timer.accumulatedSeconds + (banks
+        ? RULE_RUNNING_SECONDS
+        : 0),
       runningSince: null,
     });
   });

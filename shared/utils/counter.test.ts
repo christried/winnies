@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { challengeAt, RETARGET_CASES } from "../../tests/support/rule-cases";
 import { countedChallenge, isWonByCounter, nextCount, retargetedChallenge } from "./counter";
 
 describe("isWonByCounter", () => {
@@ -157,5 +158,12 @@ describe("retargetedChallenge", () => {
 
   it("un-wins a Won Challenge whose Target is raised past its count", () => {
     expect(retargetedChallenge(won, 5)).toEqual({ target: 5, count: 3, status: "todo" });
+  });
+});
+
+// The cases the server's SQL runs too (`tests/support/rule-cases.ts`): a rule that drifts on one side fails a test.
+describe("the rule the server applies to a new Target", () => {
+  it.each(RETARGET_CASES)("retargetedChallenge: $name", ({ before, target, after }) => {
+    expect(retargetedChallenge(challengeAt(before), target)).toEqual(after);
   });
 });
