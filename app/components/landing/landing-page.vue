@@ -9,9 +9,8 @@ const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motio
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
 
-// A static tab title and the default favicon (spec #456): the Landing has no Winnie to show.
+// A static tab title (spec #456): the Landing has no Winnie to show.
 useHead({ title: brand.name });
-useFavicon({ state: "not-started", seconds: null });
 
 // One sign-in for every Sign in with Discord on the page: once one is pressed, each reads "Redirecting to Discord…".
 const { signingIn, signIn } = useSignIn();

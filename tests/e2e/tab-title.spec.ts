@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { saveToAccount } from "./support/preference";
 
-// The Workspace's tab title and favicon read the selected Winnie's state (#176, #426). The state is changed through
-// the API and picked up by the refresh on return (a window focus), so this spec pins the tab, not the controls.
+// The Workspace's tab title reads the selected Winnie's state (#176, #426); the favicon stays one still icon (#556).
+// The state is changed through the API and picked up by the refresh on return (a window focus), so this spec pins the
+// tab, not the controls.
 // The Shared View's (#444) reads the same state off the poll's snapshot: a signed-out Viewer's `page` watches while the
 // Owner acts through the API, and the poll brings each change within its cadence.
 
@@ -19,8 +19,11 @@ async function comeBack(page: Page) {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 }
 
-function favicon(page: Page) {
-  return page.locator("link[rel=icon]").getAttribute("href");
+// One still favicon on every page, whatever the state (#556).
+const ICON = "/favicon.svg";
+
+async function favicons(page: Page) {
+  return page.locator("link[rel=icon]").evaluateAll(links => links.map(link => link.getAttribute("href")));
 }
 
 test("the tab title reads each Winnie state of the selected Winnie", async ({ ownerPage }) => {
@@ -61,7 +64,7 @@ test("the tab title reads each Winnie state of the selected Winnie", async ({ ow
   await expect.poll(() => ownerPage.title()).toBe(`${SECOND} · Winnies`);
 });
 
-test("the Running favicon draws a ticking ring, and a static dot with Reduce motion on", async ({ ownerPage }) => {
+test("the favicon stays the one still icon whatever the Winnie's state", async ({ ownerPage }) => {
   const winnie = await seedWinnie(ownerPage.request, {
     name: FIRST,
     challenges: [
@@ -69,18 +72,23 @@ test("the Running favicon draws a ticking ring, and a static dot with Reduce mot
     ],
   });
   await visit(ownerPage, "/");
-  await expect.poll(() => favicon(ownerPage)).toBe("/favicon.svg");
+  await expect.poll(() => favicons(ownerPage)).toEqual([ICON]);
 
   await winnieTimer(ownerPage, winnie.id, "start");
   await comeBack(ownerPage);
-  await expect.poll(() => favicon(ownerPage)).toMatch(/^data:image\/svg\+xml,/);
-  const ring = await favicon(ownerPage);
-  await expect.poll(() => favicon(ownerPage), { timeout: 10_000 }).not.toBe(ring);
+  await expect.poll(() => ownerPage.title()).toMatch(/^▶ /);
+  await ownerPage.waitForTimeout(2500);
+  expect(await favicons(ownerPage)).toEqual([ICON]);
 
-  await saveToAccount(ownerPage, { reduceMotion: true });
-  await visit(ownerPage, "/");
-  await expect.poll(() => favicon(ownerPage)).toBe("/favicon-reduced-running.svg");
-  await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
+  await winnieTimer(ownerPage, winnie.id, "stop");
+  await comeBack(ownerPage);
+  await expect.poll(() => ownerPage.title()).toMatch(/^❚❚ /);
+  expect(await favicons(ownerPage)).toEqual([ICON]);
+
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
+  await comeBack(ownerPage);
+  await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
+  expect(await favicons(ownerPage)).toEqual([ICON]);
 });
 
 // A change made through the API reaches the Shared View with the next poll (5 s, 5 s more for the requests).
@@ -114,36 +122,11 @@ test("the Shared View's tab title reads each Winnie state, a rename and Gone", a
 
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
   await expect.poll(() => page.title(), POLL_WAIT).toBe("Winnies");
-  await expect.poll(() => favicon(page)).toBe("/favicon.svg");
+  await expect.poll(() => favicons(page)).toEqual([ICON]);
 });
 
-test("the Shared View's favicon shows each state, with a ticking ring while Running", async ({ page, ownerPage }) => {
-  test.setTimeout(90_000);
-  const winnie = await seedWinnie(ownerPage.request, {
-    name: FIRST,
-    challenges: [
-      { game: "Speedrun" },
-    ],
-  });
-  await visit(page, `/shared/${winnie.shareSlug}`);
-  await expect.poll(() => favicon(page)).toBe("/favicon.svg");
-
-  await winnieTimer(ownerPage, winnie.id, "start");
-  await expect.poll(() => favicon(page), POLL_WAIT).toMatch(/^data:image\/svg\+xml,/);
-  const ring = await favicon(page);
-  await expect.poll(() => favicon(page), { timeout: 5_000 }).not.toBe(ring);
-
-  await ownerPage.waitForTimeout(1500);
-  await winnieTimer(ownerPage, winnie.id, "stop");
-  await expect.poll(() => favicon(page), POLL_WAIT).toBe("/favicon-paused.svg");
-
-  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
-  await expect.poll(() => favicon(page), POLL_WAIT).toBe("/favicon-complete.svg");
-});
-
-test("the Shared View's Running favicon is a still dot when the device asks for reduced motion", async ({ page, ownerPage }) => {
+test("the Shared View's favicon stays the one still icon while the Winnie runs", async ({ page, ownerPage }) => {
   test.setTimeout(60_000);
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const winnie = await seedWinnie(ownerPage.request, {
     name: FIRST,
     challenges: [
@@ -153,11 +136,12 @@ test("the Shared View's Running favicon is a still dot when the device asks for 
   await winnieTimer(ownerPage, winnie.id, "start");
   await visit(page, `/shared/${winnie.shareSlug}`);
 
-  await expect.poll(() => favicon(page)).toBe("/favicon-reduced-running.svg");
   await expect.poll(() => page.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
+  await page.waitForTimeout(2500);
+  expect(await favicons(page)).toEqual([ICON]);
 });
 
-test("the Overlay sets no favicon state and no tab title", async ({ page, ownerPage }) => {
+test("the Overlay shows the one favicon and no tab title", async ({ page, ownerPage }) => {
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, {
     name: FIRST,
@@ -168,8 +152,8 @@ test("the Overlay sets no favicon state and no tab title", async ({ page, ownerP
   await winnieTimer(ownerPage, winnie.id, "start");
   await visit(page, `/shared/${winnie.shareSlug}/overlay`);
 
-  await expect.poll(() => favicon(page)).toBe("/favicon.svg");
+  await expect.poll(() => favicons(page)).toEqual([ICON]);
   await page.waitForTimeout(2500);
-  expect(await favicon(page)).toBe("/favicon.svg");
+  expect(await favicons(page)).toEqual([ICON]);
   expect(await page.title()).not.toContain("▶");
 });
