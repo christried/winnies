@@ -25,7 +25,7 @@ function pillOf(page: Page) {
   return page.locator("[data-hero]").getByText(/^(Running|Paused|Complete)/);
 }
 
-// The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target, and Add Challenge.
+// The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target to its left, and Add Challenge.
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
   const game = addRow.getByRole("textbox", { name: "Game" });

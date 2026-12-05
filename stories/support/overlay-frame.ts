@@ -47,6 +47,12 @@ export const PAGES_WINNIE: OverlayFixtureWinnie = {
   challenges: [...SAMPLE_CHALLENGES],
 };
 
+/** Frame 18c's Winnie without Tetris Effect: seven Challenges, which deal unevenly as 4 and 3 (#504). */
+export const UNEVEN_PAGES_WINNIE: OverlayFixtureWinnie = {
+  ...PAGES_WINNIE,
+  challenges: SAMPLE_CHALLENGES.filter(c => c.game !== "Tetris Effect"),
+};
+
 /** Frame 18i's long games (OverlayFrame.dc.html `LONG`), in place of the sample's first, second, third and fifth. */
 const LONG_GAMES: Record<number, string> = {
   0: "The Legend of Zelda: Tears of the Kingdom, Master Mode Randomizer Edition",
@@ -145,7 +151,7 @@ const FIRST_PAGE: OverlayFramePaging = {
 };
 
 /**
- * The Overlay over a stand-in, cut into pages of 5 as the page cuts them (#174), with the WON! stamp over the card while
+ * The Overlay over a stand-in, dealt into pages of at most 5 as the page deals them (#174, #504), with the WON! stamp over the card while
  * the paging shows one (#449).
  *
  * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)

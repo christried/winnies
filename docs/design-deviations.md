@@ -365,3 +365,26 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
 
 **What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.
+## 2026-12-05 · #502 · The Target field sits left of the Counter switch and hugs its digits
+
+**What changed.** In the add row (`app/components/challenge/challenge-add-row.vue`) the Target field comes before the Counter switch, where frame 03 puts it after: its place is held, invisible and inert, while the Counter is off, so switching it on moves nothing. Its well is two digits wide, with one digit's room more for the caret, and grows with a longer number up to the four digits of the largest Target (`UiTextInput`'s `digits`), where the hand-off's is 180px; its padding is 8px a side. Its placeholder reads "Target" in the body font at 11px, where the hand-off's reads "Target (optional)" in the well's display font. Its message may run past the narrow well, up to 16rem, under the switch and Add Challenge. The edit card's Target (`app/components/challenge/challenge-edit-card.vue`) is labelled "Target", without "(optional)", has no placeholder ("No counter" would not fit; the hint under it still says what an empty Target means), and its well is sized the same way inside its 190px column. The add row stands 12px further from the Winnie card, so the card's lip no longer lies over it. This is a component change, not a token block.
+
+**Why.** Spec #494: the switch moved sideways when switched on, and a 180px field for a one or two digit number with a placeholder that did not fit read as rough in the review of 1.1.0.
+
+**What the handoff needs to take it in.** Frame 03's add row with Target left of the switch, its narrow well and placeholder, the edit card's label "Target" without a placeholder, and the larger gap under the Winnie card. Then this entry goes.
+
+## 2026-12-05 · #504 · The Overlay deals its pages evenly, and its card keeps one height
+
+**What changed.** The Overlay's pages (`app/utils/overlay-paging.ts`) hold at most 5 Challenges, as before, but deal them evenly: the page count is the count divided by 5, rounded up, every page holds the count divided by the pages, rounded down, and the first pages take one more until none are left over. Frame 18c's eight Challenges page as 4 + 4, where the frame draws 5 + 3; seven page as 4 + 3 and eleven as 4 + 4 + 3. With more than one page the card (`app/components/overlay/overlay-card.vue`) is as tall as its fullest page on every page: the rows sit at the top, and a page with one row fewer keeps the free room below them, above the page dots. A card of one page hugs its rows as before. This is a component change, not a token block.
+
+**Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
+
+**What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.
+
+## 2026-12-05 · #503 · Steam and the Fuming vibrate are smooth, and the gloss leaves the timer
+
+**What changed.** Steam on a Fuming Face (loop `steam`, `app/utils/motion/loops.ts`) and the Fuming vibrate of a Face and of Winniebert (fatigue beat 5, `app/utils/motion/engine.ts`) keep their keyframes and durations but ease smoothly, steam with `--ease-in-out` and the vibrate linearly like stage 4's, where the handoff gives both `--ease-stepped` (`steps(6, end)` and `steps(4, end)`, "on twos"). The token `--ease-stepped` is gone, since nothing else reads it. The gloss sweep (A05, loop `shimmer`) ends at 650 % of its band's width, not 350 %, so that it leaves the Total Timer on the right and rests out of sight between sweeps on every surface that draws it (bands 26 %, 24 % and 18 % wide), where the handoff's end stops the band at about 91 % of the timer's width. This is a recipe and a token change, not a component change.
+
+**Why.** Spec #494: the review of 1.1.0 read the stepped easing as a low frame rate, and the gloss stayed visible in the timer's bottom right corner until the next sweep.
+
+**What the handoff needs to take it in.** Steam and the vibrate with a smooth easing in `04-motion-and-sound.md` and the token file, without `--ease-stepped`, and the gloss sweep's end keyframe past the timer's right edge for every band width. Then this entry goes.

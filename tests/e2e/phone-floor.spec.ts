@@ -328,7 +328,7 @@ test("the edit card: it fits, and its fields and actions are reached", async ({ 
   await expectNoSidewaysScroll(phone);
   await expectReachable(card.getByRole("textbox", { name: "Game" }));
   await expectReachable(card.getByRole("textbox", { name: "Win Condition (optional)" }));
-  await expectReachable(card.getByRole("spinbutton", { name: "Target (optional)" }));
+  await expectReachable(card.getByRole("spinbutton", { name: "Target" }));
   await expectReachable(card.getByRole("button", { name: "Cancel" }));
   const game = card.getByRole("textbox", { name: "Game" });
   await game.fill("Celeste B-Sides");

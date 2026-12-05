@@ -116,7 +116,7 @@ function fieldsOf(canvasElement: HTMLElement) {
     card,
     game: scope.getByRole("textbox", { name: "Game" }),
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
-    target: scope.getByRole("spinbutton", { name: "Target (optional)" }),
+    target: scope.getByRole("spinbutton", { name: "Target" }),
     save: scope.getByRole("button", { name: "Save" }),
     cancel: scope.getByRole("button", { name: "Cancel" }),
   };
@@ -197,7 +197,7 @@ export const AddCounter: Story = {
     const f = fieldsOf(canvasElement);
     await waitFor(() => expect(f.target).toHaveFocus());
     expect(f.target).toHaveValue(null);
-    expect(f.target).toHaveAttribute("placeholder", "No counter");
+    expect(f.target).not.toHaveAttribute("placeholder");
     expect(f.target).toHaveAccessibleDescription("Add a number to count progress");
     expect(spied(args).onSave).not.toHaveBeenCalled();
 
