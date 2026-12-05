@@ -71,7 +71,8 @@ test("the body shows the backdrop, the body font at its weight and the ink", asy
   const body = await bodyStyle(page);
   expect(body.backgroundColor).toBe(RGB_PAGE);
   expect(body.backgroundImage).toContain("radial-gradient");
-  expect(body.fontFamily.replace(/"/g, "")).toMatch(/^M PLUS Rounded 1c/);
+  // The stack's first family draws only the ellipsis (#525, docs/design-deviations.md); M PLUS Rounded 1c draws the rest.
+  expect(body.fontFamily.replace(/"/g, "")).toMatch(/^Winnies Ellipsis, M PLUS Rounded 1c/);
   expect(body.fontWeight).toBe("500");
   expect(body.color).toBe(RGB_INK);
 });

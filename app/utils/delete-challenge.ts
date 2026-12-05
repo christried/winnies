@@ -1,8 +1,5 @@
 import type { ChallengeStatus } from "../../shared/constants";
 
-/** What the Delete Challenge modal says when the delete failed (#187). Nothing was removed, so the button offers Try again. */
-export const DELETE_CHALLENGE_ERROR = "Couldn’t delete this Challenge. Nothing was removed. Check your connection and try again.";
-
 /** A Challenge as the Delete Challenge modal's rules read it. */
 export interface DeletableChallenge {
   /** The Challenge's id */

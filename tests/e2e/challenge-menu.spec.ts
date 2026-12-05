@@ -1,6 +1,6 @@
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { expectAnswered } from "./support/rows";
+import { answered, expectAnswered } from "./support/rows";
 
 // The Challenge's overflow menu in the built app (#418): Reset timer, Remove counter and Duplicate, each against the
 // server. The menu's words, its focus and the look are pinned in its stories; the Challenge Quota's toast in the unit test
@@ -29,24 +29,30 @@ test("the Challenge menu resets a running Challenge Timer, removes a Counter and
   const timer = ownerPage.getByRole("timer", { name: "Challenge Timer, Cuphead" });
 
   // Reset timer stops the Challenge Timer and sets it to zero: the row reads as never started, and stays so on reload.
+  // It shows before the server answered (#522), so the reload waits for the answer.
   await trigger.click();
+  const reset = answered(ownerPage, "resetTimer");
   await ownerPage.getByRole("menuitem", { name: "Reset timer" }).click();
   await expect(ownerPage.getByRole("menu")).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(timer).toHaveText(NEVER_STARTED);
   await expect(ownerPage.getByRole("button", { name: "Start, Cuphead" })).toBeEnabled();
+  await reset;
   await visit(ownerPage, "/");
   await expect(timer).toHaveText(NEVER_STARTED);
   await expect(ownerPage.getByRole("button", { name: "Start, Cuphead" })).toBeEnabled();
 
-  // Remove counter acts at once.
+  // Remove counter acts at once, before the server answered (#522). Duplicate copies what the server holds, so it waits
+  // for the answer.
   await expect(ownerPage.getByRole("button", { name: "Increase Cuphead" })).toBeVisible();
   await trigger.click();
+  const removed = answered(ownerPage, "removeCounter");
   await ownerPage.getByRole("menuitem", { name: "Remove counter" }).click();
   await expect(ownerPage.getByRole("button", { name: "Increase Cuphead" })).toHaveCount(0);
   await trigger.click();
   await expect(ownerPage.getByRole("menuitem", { name: "Add counter" })).toBeVisible();
   await ownerPage.keyboard.press("Escape");
+  expect((await removed).ok()).toBe(true);
 
   // Duplicate puts a fresh copy directly below the original, here and after a reload.
   await trigger.click();

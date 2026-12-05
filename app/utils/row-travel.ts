@@ -21,6 +21,8 @@ export interface TravelRow {
   game: string;
   pinned: boolean;
   status: ChallengeStatus;
+  /** The Group the list draws the row in, where that is not its own: a Won row stays put while its moment plays (#521) */
+  group?: Group;
 }
 
 /** A row whose Group changed. */
@@ -32,8 +34,17 @@ export interface GroupMove {
 }
 
 /**
- * The rows that changed Group between two versions of a list. A row in only one of them (added, deleted, or another
- * Winnie's) has not moved.
+ * The Group a list draws a row in: the one it is held in, else its own.
+ * @param row a Challenge's row, with the Group it is held in if it is
+ * @returns the Group whose rows it is drawn among
+ */
+export function shownGroup(row: Pick<TravelRow, "pinned" | "status" | "group">): Group {
+  return row.group ?? groupOf(row);
+}
+
+/**
+ * The rows that changed Group between two versions of a list, by the Group each is drawn in. A row in only one of them
+ * (added, deleted, or another Winnie's) has not moved.
  * @param before the list before the change
  * @param after the list after it
  * @returns each row in both whose Group differs, in the order of `after`
@@ -41,12 +52,12 @@ export interface GroupMove {
 export function groupMoves(before: readonly TravelRow[], after: readonly TravelRow[]): GroupMove[] {
   const was = new Map(before.map(row => [
     row.id,
-    groupOf(row),
+    shownGroup(row),
   ]));
   const moves: GroupMove[] = [];
   for (const row of after) {
     const from = was.get(row.id);
-    const to = groupOf(row);
+    const to = shownGroup(row);
     if (from && from !== to)
       moves.push({ id: row.id, game: row.game, from, to });
   }

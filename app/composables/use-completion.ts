@@ -22,9 +22,10 @@ export function useCompletion(parts: CompletionParts) {
       if (winnieId !== previousId)
         return;
 
-      // Completing stops every timer on the server
+      // Completing stops every timer on the server. For a Winnie that only reads Complete, in a change the server has
+      // not answered yet (#521), the store makes this reload once the answer is there: it could show the Winnie as it was.
       if (complete && previousComplete === false)
-        winnieStore.refreshCurrentWinnie();
+        void winnieStore.refreshCurrentWinnie();
     },
   );
 

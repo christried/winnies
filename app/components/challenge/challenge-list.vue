@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { DeletedChallenge } from "~/composables/use-delete-challenge";
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
@@ -13,7 +12,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, isComplete } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, isComplete, takenBack } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -45,11 +44,13 @@ async function saveOrder(ids: string[]) {
 
 const { announce } = useLiveRegion();
 
-// A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420).
-useRowTravel({
+// A Won, an un-win, a pin and an unpin move a row to its place in its new Group (#420). The list draws the travel's
+// order: a Won row stays where it is while its moment plays (#521).
+const { shown } = useRowTravel({
   list: () => challenges.value,
   rows: rowEls,
   announce,
+  takenBack: () => takenBack.value,
 });
 
 // DUPLICATE (#418)
@@ -104,24 +105,47 @@ const deleteModal = useTemplateRef("deleteModal");
 provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
 
 /**
- * Takes out the row the server has deleted, once the modal has closed: the row leaves (R14), the others close the gap, and
- * the focus goes to the next row's menu button, else the previous row's, else the add row.
- * @param deleted what the delete answered
+ * Deletes the confirmed Challenge without waiting for the server (#524). The store sends the delete at the confirm, for
+ * the Winnie it was confirmed on. Once the modal has closed the row leaves (R14), the others close the gap, and the
+ * focus goes to the next row's menu button, else the previous row's, else the add row. A refused delete puts the row
+ * back at its place, where it enters again, and the store's toast says so. On another Winnie, which the Owner switched
+ * to meanwhile, nothing plays.
+ * @param id the Challenge to delete
+ * @param closed the modal has played its leave and given the focus back
  */
-async function showRemoved(deleted: DeletedChallenge) {
-  const next = focusAfterDelete(deleted.id, challenges.value.map(challenge => challenge.id));
-  await m.exitRow(rowEls().find(([id]) => id === deleted.id)?.[1] ?? null);
-  const prev = m.capture(rowEls());
-  winnieStore.removeChallenge(deleted);
+async function deleteConfirmed(id: string, closed: Promise<void>) {
+  const winnieId = currentWinnie.value?.id;
+  const onIts = () => currentWinnie.value?.id === winnieId;
+  let next: string | null = null;
+  let prev = new Map<string, DOMRect>();
+  const leave = async () => {
+    await closed;
+    if (!onIts())
+      return;
+    next = focusAfterDelete(id, shown.value.map(challenge => challenge.id));
+    await m.exitRow(rowEls().find(([rowId]) => rowId === id)?.[1] ?? null);
+    prev = m.capture(rowEls());
+  };
+  const left = leave();
+  const deleted = winnieStore.deleteChallenge(id, () => left);
+  await left;
+  if (!onIts())
+    return;
+  // The store has taken the row out by now, or does before the render.
   await nextTick();
   m.flip(prev, rowEls());
   const menu = next === null
     ? null
-    : rowEls().find(([id]) => id === next)?.[1].querySelector<HTMLElement>("[aria-haspopup=\"menu\"]");
+    : rowEls().find(([rowId]) => rowId === next)?.[1].querySelector<HTMLElement>("[aria-haspopup=\"menu\"]");
   if (menu)
     menu.focus();
   else
     addRow.value?.focus();
+
+  if (await deleted || !onIts())
+    return;
+  await nextTick();
+  m.enterRow(rowEls().find(([rowId]) => rowId === id)?.[1] ?? null);
 }
 </script>
 
@@ -152,7 +176,7 @@ async function showRemoved(deleted: DeletedChallenge) {
     v-show="totalCount > 0"
     ref="rows"
     v-slot="{ challenge, dragging, grab, pickedUp, gripDescription }"
-    :challenges
+    :challenges="shown"
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"
@@ -168,5 +192,5 @@ async function showRemoved(deleted: DeletedChallenge) {
     />
   </ChallengeRows>
 
-  <WorkspaceDeleteChallengeModal ref="deleteModal" @deleted="showRemoved" />
+  <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
 </template>

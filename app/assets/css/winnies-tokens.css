@@ -75,8 +75,11 @@
   --p-confetti-1: #FF6FAE; --p-confetti-2: #FFC23D; --p-confetti-3: #9BE3B4; --p-confetti-4: #CDB8FF; --p-confetti-5: #A8DEFF;
 
   /* type families */
-  --p-font-display: 'Mochiy Pop One', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
-  --p-font-body: 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
+  /* winnies:deviation #525 start · see docs/design-deviations.md */
+  /* The ellipsis (U+2026) only comes from the first family of each stack (fonts.css): the handoff's own families follow. */
+  --p-font-display: 'Winnies Ellipsis Display', 'Mochiy Pop One', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
+  --p-font-body: 'Winnies Ellipsis', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
+  /* winnies:deviation #525 end */
   --p-font-icon: 'Material Symbols Rounded';
 
   /* raw sizes */

@@ -3,7 +3,7 @@ import type { PropType } from "vue";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import UiInlineEdit from "../../app/components/ui/inline-edit.vue";
-import { expectQuietAfter, finish, freezeSpinners, parkPointer, repaint, settled } from "../support/component-checks";
+import { expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { chip } from "../support/html";
 import { animations, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -32,13 +32,11 @@ const BLANK_ERROR = "Give your Winnie a name.";
 const HINT = "Enter saves · Esc cancels";
 const LABEL = "Winnie name";
 
-/** What the caller does with a `save`: close at once (a blank one is an error), hold `saving` until told, or nothing. */
-type Answer = "validate" | "saving" | "stay";
+/** What the caller does with a `save`: close at once (a blank one is an error), or nothing. */
+type Answer = "validate" | "stay";
 
 interface Ctl {
-  /** The request came back well: the saved text is the label and the edit is closed. */
-  succeed: () => void;
-  /** The request came back with a message: `saving` ends and the input stays open. */
+  /** The caller refuses the save with a message: the input stays open. */
   fail: (message: string) => void;
   /** The caller closes the edit with this text, whatever it was waiting for. */
   close: (text: string) => void;
@@ -48,14 +46,12 @@ interface Ctl {
 let ctl: Ctl | null = null;
 
 // The component holds no state of its own about what was saved: the parent does. This is the smallest parent that does
-// what R3's screen will: on `save` it sets `saving`, later it sets the value and closes, or it sets an error and leaves
-// the input open. `onSave` sees every `save` the component emits.
+// what the Workspace does: on `save` it sets the value and closes, or it sets an error and leaves the input open. `onSave` sees every `save` the component emits.
 const Stateful = defineComponent({
   name: "StatefulInlineEdit",
   props: {
     initial: { type: String, default: NAME },
     startEditing: Boolean,
-    startSaving: Boolean,
     startError: { type: String, default: "" },
     answer: { type: String as PropType<Answer>, default: "validate" },
     onSave: { type: Function as PropType<(value: string) => void>, default: undefined },
@@ -63,15 +59,12 @@ const Stateful = defineComponent({
   setup(props, { expose }) {
     const value = ref(props.initial);
     const editing = ref(props.startEditing);
-    const saving = ref(props.startSaving);
     const error = ref(props.startError);
     const inner = ref<{ edit: () => void } | null>(null);
-    let pending = "";
 
     function close(text: string) {
       value.value = text;
       error.value = "";
-      saving.value = false;
       editing.value = false;
     }
 
@@ -83,19 +76,12 @@ const Stateful = defineComponent({
         error.value = BLANK_ERROR;
         return;
       }
-      if (props.answer === "saving") {
-        pending = text;
-        saving.value = true;
-        return;
-      }
       close(text);
     }
 
     expose({
-      succeed: () => close(pending),
       fail: (message: string) => {
         error.value = message;
-        saving.value = false;
       },
       close,
     } satisfies Ctl);
@@ -106,7 +92,6 @@ const Stateful = defineComponent({
       "value": value.value,
       "label": LABEL,
       "editing": editing.value,
-      "saving": saving.value,
       "error": error.value || undefined,
       "onUpdate:editing": (next: boolean) => {
         editing.value = next;
@@ -167,12 +152,6 @@ async function openByClick(canvasElement: HTMLElement, name = NAME) {
 
 /** A click on the page, outside the input: what blurs it. */
 const clickElsewhere = (canvasElement: HTMLElement) => userEvent.click(canvasElement.querySelector("section")!);
-
-/** The spinner of a saving input: the icon beside the well. */
-function spinnerOf(canvasElement: HTMLElement) {
-  const input = canvasElement.querySelector("input")!;
-  return input.parentElement!.parentElement!.querySelector<SVGElement>(":scope > span svg");
-}
 
 export const Resting: Story = {
   render: () => () => page(
@@ -298,8 +277,6 @@ export const Editing: Story = {
     // The hint and the counter are what a screen reader hears with the name.
     expect(el).toHaveAccessibleDescription(new RegExp(`^${HINT} 19 / 30`));
     expect(el).not.toHaveAttribute("aria-invalid");
-    expect(el).not.toHaveAttribute("readonly");
-    expect(canvasElement.querySelector("[aria-busy]")).toBeNull();
 
     // R11 runs when the edit starts, not when a story starts in it, and focus is never animated.
     await frames(3);
@@ -307,63 +284,6 @@ export const Editing: Story = {
     await parkPointer();
     await settled();
     await repaint(canvasElement);
-  },
-};
-
-export const Saving: Story = {
-  render: args => () => page(
-    "Inline edit saving",
-    card(
-      "saving: read-only, a spinner beside the well",
-      480,
-      h(Stateful, {
-        startEditing: true,
-        startSaving: true,
-        maxlength: 30,
-        answer: "stay",
-        onSave: spied(args),
-      }),
-    ),
-  ),
-  async play({ canvasElement, args }) {
-    const spy = spied(args);
-    spy.mockClear();
-    const el = await findBox(canvasElement);
-
-    // Reduced first: the spinner is there and nothing turns.
-    await expectQuietAfter(async () => {
-      expect(spinnerOf(canvasElement)).not.toBeNull();
-    });
-
-    expect(el).toHaveAttribute("readonly");
-    expect(el).toHaveValue(NAME);
-    const busy = canvasElement.querySelector("[aria-busy='true']");
-    expect(busy).not.toBeNull();
-    expect(busy).toContainElement(el);
-    // The spinner sits beside the well, centred on its 50px.
-    const spinner = spinnerOf(canvasElement)!;
-    expect(spinner).not.toBeNull();
-    const well = el.getBoundingClientRect();
-    const icon = spinner.getBoundingClientRect();
-    expect(icon.left).toBeGreaterThanOrEqual(well.right);
-    expect(icon.top + icon.height / 2).toBeCloseTo(well.top + well.height / 2, 0);
-
-    await withMotion("full", async () => {
-      await waitFor(() => expect(spinner.getAnimations().filter(a => a.playState === "running")).toHaveLength(1));
-      freezeSpinners(canvasElement);
-    });
-
-    // While it saves, Enter and a blur ask for nothing.
-    el.focus();
-    await userEvent.keyboard("{Enter}");
-    el.blur();
-    await frames(2);
-    expect(spy).not.toHaveBeenCalled();
-    // The text was selected when the edit began: the picture shows the still input, not a highlight.
-    el.setSelectionRange(0, 0);
-    window.getSelection()?.removeAllRanges();
-    await parkPointer();
-    await finish(canvasElement);
   },
 };
 
@@ -473,11 +393,7 @@ export const Flow: Story = {
         as: "h2",
         class: "text-3xl",
         maxlength: 30,
-        answer: "saving",
         onSave: spied(args),
-        ref: (instance: unknown) => {
-          ctl = instance as Ctl | null;
-        },
       }),
     ),
   ),
@@ -490,10 +406,8 @@ export const Flow: Story = {
     // Reduced first: a finished full-motion animation would stay in the document and fail the quiet check.
     await step("reduced: the whole cycle makes no animation", async () => {
       await expectQuietAfter(async () => {
-        const input = await openByClick(canvasElement);
+        await openByClick(canvasElement);
         await userEvent.keyboard("  Pixel  {Enter}");
-        await waitFor(() => expect(input).toHaveAttribute("readonly"));
-        ctl!.succeed();
         await waitFor(() => expect(heading()).toHaveTextContent("Pixel"));
       });
       expect(spy).toHaveBeenCalledTimes(1);
@@ -521,7 +435,6 @@ export const Flow: Story = {
       await userEvent.keyboard("Mochi{Enter}");
       await waitFor(() => expect(spy).toHaveBeenCalledWith("Mochi"));
       expect(spy).toHaveBeenCalledTimes(1);
-      ctl!.succeed();
 
       // R12: one animation, on the resting text; the amount scales with the gain, so only its direction is pinned.
       await waitFor(() => {
@@ -734,14 +647,14 @@ export const BlankEnterEmits: Story = {
   },
 };
 
-export const SavingBlocks: Story = {
+export const RefusedSaveRetries: Story = {
   render: args => () => page(
-    "Inline edit saving blocks",
+    "Inline edit refused save",
     card(
-      "Enter, then Enter and a blur while it saves",
+      "Enter, a refusal, then Enter again",
       560,
       h(Stateful, {
-        answer: "saving",
+        answer: "stay",
         onSave: spied(args),
         ref: (instance: unknown) => {
           ctl = instance as Ctl | null;
@@ -754,30 +667,18 @@ export const SavingBlocks: Story = {
     spy.mockClear();
     const input = await openByClick(canvasElement);
     await userEvent.keyboard("Pixel{Enter}");
-    await waitFor(() => expect(input).toHaveAttribute("readonly"));
     expect(spy).toHaveBeenCalledTimes(1);
 
-    // While the request is out: another Enter, a blur and an Esc do nothing.
-    await userEvent.keyboard("{Enter}");
-    input.blur();
-    await frames(2);
-    expect(spy).toHaveBeenCalledTimes(1);
-    input.focus();
-    await userEvent.keyboard("{Escape}");
-    expect(canvasElement.querySelector("input")).toBe(input);
-
-    // It failed: the message shows, the input is writable again, and the same attempt can be made again.
+    // The caller refuses it: the message shows, and the same attempt can be made again.
     ctl!.fail("Could not save, try again.");
     await waitFor(() => expect(within(canvasElement).getByRole("alert")).toHaveTextContent("Could not save, try again."));
-    expect(input).not.toHaveAttribute("readonly");
     expect(input).toHaveAttribute("aria-invalid", "true");
     input.focus();
     await userEvent.keyboard("{Enter}");
     expect(spy).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenLastCalledWith("Pixel");
-    await waitFor(() => expect(input).toHaveAttribute("readonly"));
 
-    ctl!.succeed();
+    ctl!.close("Pixel");
     await waitFor(() => expect(within(canvasElement).queryByRole("textbox")).toBeNull());
     expect(spy).toHaveBeenCalledTimes(2);
     await parkPointer();

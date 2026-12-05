@@ -3,17 +3,12 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { confirmDuplicate, copyNameField, duplicateDialogOf } from "./support/duplicate-winnie";
 import { countRain } from "./support/particles";
+import { answered } from "./support/rows";
 
 // The Workspace celebrates a Winnie's first Complete only (#182): the response to the Owner's own action says
 // whether it set the Winnie's first completed at. A Complete Winnie shows the Complete area (#424), with "Share the win"
 // and "Run it again", in the add row's place. The celebration is the engine's Complete burst (C02, #425), whose rain
 // tells it apart from a Won's own fountain.
-
-// Resolves once the server has answered the win or un-win of a Challenge.
-function statusSaved(page: Page) {
-  return page.waitForResponse(response => response.request().method() === "PATCH"
-    && /\/api\/challenges\/[^/]+$/.test(new URL(response.url()).pathname));
-}
 
 test("completing a Winnie for the first time celebrates, a reload and completing it again after an un-win do not", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
@@ -27,9 +22,12 @@ test("completing a Winnie for the first time celebrates, a reload and completing
   const area = ownerPage.getByRole("region", { name: "Winnie Complete" });
   const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
 
+  // The Won shows at once (#521): the reload waits until the server has taken it.
+  const won = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await expect(area).toBeVisible();
   await expect.poll(rain).toBeGreaterThan(0);
+  await won;
 
   // A load of the Complete Winnie is not its first Complete.
   await ownerPage.reload();
@@ -39,10 +37,13 @@ test("completing a Winnie for the first time celebrates, a reload and completing
   expect(await rainAfterReload()).toBe(0);
 
   const rainAgain = await countRain(ownerPage);
+  // The un-win shows at once (#521), and a press on the toggle while it is in flight does nothing: wait for its answer.
+  const unwon = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
+  await unwon;
 
-  const wonAgain = statusSaved(ownerPage);
+  const wonAgain = answered(ownerPage, "win");
   await row.getByRole("switch", { name: "Mark Won, Speedrun" }).click();
   await wonAgain;
   await expect(area).toBeVisible();
