@@ -35,7 +35,7 @@ export const OfflineChip: Story = {
     return overlayFrame(SINGLE_PAGE_WINNIE, "busy", undefined, {
       chip: () => reconnecting.value
         ? [
-            h(OverlayOfflineChip),
+            h(OverlayOfflineChip, { language: "en" }),
           ]
         : [],
     })();
@@ -89,7 +89,7 @@ export const OfflineChipOnLoading: Story = {
   // A first load that failed, with the poll Reconnecting for the first snapshot (spec #432 "The poll"; no frame).
   render: overlayFrame(null, "busy", undefined, {
     chip: () => [
-      h(OverlayOfflineChip),
+      h(OverlayOfflineChip, { language: "en" }),
     ],
   }),
   async play({ canvasElement }) {

@@ -118,25 +118,25 @@ const address = exampleShareAddress();
   >
     <LandingSectionHeading
       id="landing-example-heading"
-      title="Example run"
+      :title="$t('nav.sections.exampleRun')"
     >
-      A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.
+      {{ $t("landing.exampleRun.lead") }}
     </LandingSectionHeading>
 
-    <div class="flex flex-wrap items-center gap-4 px-3 max-sm:px-0">
+    <div class="flex flex-wrap items-center justify-center gap-4 px-3 max-sm:px-0">
       <label class="flex h-[52px] cursor-pointer items-center gap-3 rounded-[26px] bg-surface pr-5 pl-3 text-base/none font-extrabold whitespace-nowrap [box-shadow:0_6px_0_-1px_var(--color-control-lip)]">
         <UiSwitch
           :model-value="autoplay"
-          label="Autoplay"
+          :label="$t('landing.exampleRun.autoplay')"
           @update:model-value="setAutoplay"
         />
-        <span aria-hidden="true">Autoplay</span>
+        <span aria-hidden="true">{{ $t("landing.exampleRun.autoplay") }}</span>
       </label>
       <UiButton
         icon="restart_alt"
         @click="replay()"
       >
-        Replay demo
+        {{ $t("landing.exampleRun.replay") }}
       </UiButton>
     </div>
 
@@ -160,14 +160,14 @@ const address = exampleShareAddress();
         :aria-pressed="String(shown === 'overlay')"
         @click="press('overlay')"
       >
-        Stream Overlay
+        {{ $t("landing.exampleRun.overlay") }}
       </UiButton>
       <UiButton
         icon="view_carousel"
         :aria-pressed="String(shown === 'shared')"
         @click="press('shared')"
       >
-        Shared View
+        {{ $t("landing.exampleRun.shared") }}
       </UiButton>
     </div>
 
@@ -206,7 +206,7 @@ const address = exampleShareAddress();
             </DialectPart>
           </div>
           <span class="absolute top-[18px] left-5 flex h-10 items-center gap-2 rounded-[20px] bg-accent pr-4 pl-3 text-base/none font-extrabold text-on-accent [box-shadow:0_0_0_4px_var(--color-keyline)]">
-            <span v-loop="'glow'" class="size-3 rounded-round bg-on-accent" />Live
+            <span v-loop="'glow'" class="size-3 rounded-round bg-on-accent" />{{ $t("landing.exampleRun.live") }}
           </span>
         </div>
 
@@ -214,7 +214,7 @@ const address = exampleShareAddress();
           data-obs-line
           class="m-0 px-3 text-center text-[17px]/[1.45] font-bold text-text"
         >
-          Add it to OBS as a Browser Source at 1920 × 1080. The background is already transparent.
+          {{ $t("landing.exampleRun.obs") }}
         </p>
       </template>
 

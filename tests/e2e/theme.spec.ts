@@ -3,7 +3,7 @@ import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
-import { openThemePopover, pickTheme, themeButton } from "./support/theme-popover";
+import { checkedTheme, openSettingsPopover, pickTheme, settingsButton } from "./support/settings-popover";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
 // rendered by the server for Light and Dark, an inline <head> script resolves Match system before the first
@@ -234,14 +234,13 @@ test.describe("after hydration the attribute is never removed", () => {
     await expect(html).toHaveAttribute("data-theme", "light");
 
     // system -> light -> dark -> system (which resolves to the OS: light), the popover open throughout.
-    await expect(themeButton(page)).toHaveAccessibleName("Theme: Match system");
     await pickTheme(page, "Light");
     await expect(html).toHaveAttribute("data-theme", "light");
     await pickTheme(page, "Dark");
     await expect(html).toHaveAttribute("data-theme", "dark");
     await pickTheme(page, "Match system");
     await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(themeButton(page)).toHaveAccessibleName("Theme: Match system");
+    await expect(checkedTheme(page)).toHaveText("Match system");
 
     const removals = await page.evaluate(() => (window as unknown as { __themeRemovals: string[] }).__themeRemovals);
     expect(removals).toEqual([]);
@@ -257,7 +256,7 @@ test.describe("the theme popover in the Workspace", () => {
     const html = ownerPage.locator("html");
     await expect(html).toHaveAttribute("data-theme", "light");
 
-    const popover = await openThemePopover(ownerPage);
+    const popover = await openSettingsPopover(ownerPage);
     const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/theme") && response.ok());
     await popover.getByRole("radio", { name: "Dark" }).click();
     // The reveal marks the page while its circle grows, and draws nothing over it (#506).
@@ -267,7 +266,7 @@ test.describe("the theme popover in the Workspace", () => {
     await saved;
     await expect(html).not.toHaveAttribute("data-theme-reveal");
     await expect(popover).toBeVisible();
-    await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
+    await expect(checkedTheme(ownerPage)).toHaveText("Dark");
 
     // Saved to the account: a fresh page load renders it.
     await visit(ownerPage, "/");
@@ -285,7 +284,7 @@ test.describe("the theme popover in the Workspace", () => {
     // The device asking for reduced motion mid-reveal quiets the surface, which cancels the reveal's circle.
     await ownerPage.emulateMedia({ reducedMotion: "reduce" });
     await expect(html).toHaveAttribute("data-theme", "dark");
-    await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
+    await expect(checkedTheme(ownerPage)).toHaveText("Dark");
     await expect(html).not.toHaveAttribute("data-theme-reveal");
   });
 
@@ -295,7 +294,7 @@ test.describe("the theme popover in the Workspace", () => {
     const html = ownerPage.locator("html");
     await expect(html).not.toHaveAttribute("data-motion");
 
-    const popover = await openThemePopover(ownerPage);
+    const popover = await openSettingsPopover(ownerPage);
     const motion = popover.getByRole("switch", { name: "Reduce motion" });
     await expect(motion).toHaveAttribute("aria-checked", "false");
     const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/motion") && response.ok());
@@ -313,7 +312,7 @@ test.describe("the theme popover in the Workspace", () => {
     await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
     await visit(ownerPage, "/");
 
-    const popover = await openThemePopover(ownerPage);
+    const popover = await openSettingsPopover(ownerPage);
     const motion = popover.getByRole("switch", { name: "Reduce motion" });
     await expect(motion).toHaveAttribute("aria-checked", "true");
     await expect(motion).toBeDisabled();
@@ -323,9 +322,9 @@ test.describe("the theme popover in the Workspace", () => {
   test("Esc closes the popover with the focus back on the button", async ({ page }) => {
     await visit(page, "/");
     // A signed-out visitor gets the same button.
-    await openThemePopover(page);
+    await openSettingsPopover(page);
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("group", { name: "Theme" })).toBeHidden();
-    await expect(themeButton(page)).toBeFocused();
+    await expect(page.getByRole("group", { name: "Settings" })).toBeHidden();
+    await expect(settingsButton(page)).toBeFocused();
   });
 });

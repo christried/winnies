@@ -29,6 +29,7 @@ const SharedCompleteStory = defineComponent({
         systemTheme: "light",
         reduceMotion: false,
         deviceReducesMotion: false,
+        language: "en",
       }),
     ]);
   },

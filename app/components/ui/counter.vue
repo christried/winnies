@@ -33,18 +33,25 @@ const count = useTemplateRef<HTMLElement>("count");
 // `value >= target`, as `isWonByCounter`: a count above the Target reads full too.
 const full = computed(() => props.target > 0 && props.value >= props.target);
 
+const { t } = useI18n();
 const decreaseLabel = computed(() => props.subject
-  ? `Decrease ${props.subject}`
-  : "Decrease");
+  ? t("ui.counter.decreaseFor", { subject: props.subject })
+  : t("ui.counter.decrease"));
 const increaseLabel = computed(() => props.subject
-  ? `Increase ${props.subject}`
-  : "Increase");
+  ? t("ui.counter.increaseFor", { subject: props.subject })
+  : t("ui.counter.increase"));
 // The buttons' tooltips (#510). They say what "Decrease" and "Increase" already say, so they describe nothing.
-const TAKE_ONE = { text: "Take one off", describes: false };
-const ADD_ONE = { text: "Add one", describes: false };
+const takeOne = computed(() => ({
+  text: t("ui.counter.takeOne"),
+  describes: false,
+}));
+const addOne = computed(() => ({
+  text: t("ui.counter.addOne"),
+  describes: false,
+}));
 const countLabel = computed(() => props.subject
-  ? `${props.subject} count`
-  : "Counter");
+  ? t("ui.counter.countFor", { subject: props.subject })
+  : t("ui.counter.count"));
 
 // What the field shows, and whether the user has typed since it last showed `value`. `dirty` is not shown, so it is not
 // reactive: it decides whether a change of `value` may overwrite the draft and whether a blur has anything to save.
@@ -148,7 +155,7 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="remove"
       :label="decreaseLabel"
-      :tooltip="TAKE_ONE"
+      :tooltip="takeOne"
       :disabled="disabled"
       @click="press(-1)"
     />
@@ -191,7 +198,7 @@ watch(() => props.value, (now, before) => {
       size="sm"
       icon="add"
       :label="increaseLabel"
-      :tooltip="ADD_ONE"
+      :tooltip="addOne"
       :disabled="disabled"
       style="background:var(--color-complete);--lip:var(--color-complete-lip);color:var(--color-on-accent)"
       @click="press(1)"

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { MadeCopy } from "../../app/utils/play-myself-prompt";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
@@ -84,8 +85,7 @@ function failing(thrown: unknown) {
 
 /** The Winnie Quota's refusal: the oldest of today's ten Winnies turns 24 hours old in 3 h 12 min. */
 const WINNIE_QUOTA = answered(429, {
-  message: "You can create 10 Winnies per day.",
-  reason: "winnie-quota",
+  code: "winnie-quota",
   limit: 10,
   left: 0,
   retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
@@ -93,8 +93,7 @@ const WINNIE_QUOTA = answered(429, {
 
 /** The Challenge Quota's refusal: two of today's 200 left, for eight. */
 const CHALLENGE_QUOTA = answered(429, {
-  message: "You can add 200 Challenges per day.",
-  reason: "challenge-quota",
+  code: "challenge-quota",
   limit: 200,
   left: 2,
   asked: 8,
@@ -129,13 +128,13 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
     setup() {
       let modal: PromptApi | null = null;
       const prompt = playMyselfPrompt({
+        t: i18n.global.t,
         copy,
         // The story clock's noon, against the refusals' `retryAt`
         now: () => NOW,
         account: {
           signedIn: () => !!viewer.name,
           signIn: viewer.signIn ?? hanging,
-          signInFailedMessage: "Couldn’t sign you in with Discord.",
         },
       });
       return () => sharedPage(() => [
@@ -144,6 +143,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
           systemTheme: "light",
           reduceMotion: false,
           deviceReducesMotion: false,
+          language: i18n.global.locale.value,
           shareUrl: SHARE_URL,
           playable: true,
           onPlay: () => {
@@ -391,7 +391,7 @@ export const Gone: Story = {
 
 export const Emptied: Story = {
   name: "Play this myself!, the Winnie has no Challenges left",
-  render: frame(failing(answered(409, { reason: "no-challenges" }))),
+  render: frame(failing(answered(409, { code: "no-challenges" }))),
   async play({ canvasElement }) {
     await makeCopy(canvasElement);
     const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });
@@ -412,6 +412,87 @@ export const Failed: Story = {
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("Something went wrong on our side, so nothing was copied. Please try again."));
     expect(fieldOf(dialog)).toHaveValue("My rematch");
     expect(within(dialog).getByRole("button", { name: "Try again, hold to confirm" })).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Copy dialog in its Viewer's language (#544): the signed-out, ready, refused and failed states for a Viewer who
+// chose Deutsch. The Winnie's name stays as its Owner typed it.
+const PLAY_DE = "Selbst spielen!";
+const CONFIRM_DE = /^Meine Kopie machen/;
+
+/**
+ * Opens the German prompt with the header's button.
+ * @param canvasElement the story's canvas
+ * @returns the dialog
+ */
+async function openGerman(canvasElement: HTMLElement) {
+  const trigger = within(canvasElement).getAllByRole("button", { name: PLAY_DE }).find(b => b.checkVisibility())!;
+  return openNameDialog(canvasElement, trigger, PLAY_DE, "Benenne deine Kopie");
+}
+
+export const SignedOutGerman: Story = {
+  name: "04c Play this myself!, signed out, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame(copied, {}),
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getAllByRole("button", { name: PLAY_DE }).find(b => b.checkVisibility())!);
+    const dialog = await within(canvasElement).findByRole("dialog", { name: PLAY_DE });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Mit Discord anmelden" })).toHaveFocus());
+    await settled();
+    expect(dialog).toHaveTextContent(`„${NAME}“ kopieren`);
+    expect(within(within(dialog).getByRole("list", { name: "Was als Nächstes passiert" })).getAllByRole("listitem").map(item => item.textContent))
+      .toEqual(["1Mit Discord anmelden", "2Hier wieder landen", "3Kopie benennen"]);
+    expect(within(dialog).getByText("Nur zuschauen? Dafür brauchst du nie ein Konto.")).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ReadyGerman: Story = {
+  name: "04h Play this myself!, copy ready, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame(copied),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    expect(within(dialog).getByRole("region", { name: "Kommt mit" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 Zähler-Ziele/);
+    expect(within(dialog).getByRole("region", { name: "Fängt neu an" })).toHaveTextContent(/Jeder Timer.*Zählerstände.*Siege/);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
+    const ready = await within(canvasElement).findByRole("dialog", { name: "Gehört dir. Los, gewinn!" });
+    expect(ready).toHaveTextContent(`Kopiert von „${NAME}“`);
+    expect(ready).toHaveTextContent("Er liegt in Meine Winnies, mit 8 Challenges in derselben Reihenfolge.");
+    await waitFor(() => expect(within(ready).getByRole("link", { name: "Meinen Winnie öffnen" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const WinnieQuotaGerman: Story = {
+  name: "04i Play this myself!, the Winnie Quota, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame(failing(WINNIE_QUOTA)),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
+    const refused = await within(canvasElement).findByRole("dialog", { name: "Das sind 10 für heute" });
+    expect(refused).toHaveTextContent("Versuch es in 3 Std. 12 Min. nochmal.");
+    expect(within(refused).getByRole("link", { name: "Zu Meine Winnies" })).toHaveAttribute("target", "_blank");
+    await waitFor(() => expect(within(refused).getByRole("button", { name: "Weiter zuschauen" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const FailedGerman: Story = {
+  name: "Play this myself!, a failed request, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame(failing(answered(500))),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."));
+    expect(within(dialog).getByRole("button", { name: /^Nochmal versuchen/ })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   },

@@ -4,7 +4,7 @@ import { resetChallengeTimer, startChallengeAndWinnieTimers, stopChallengeTimer 
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: challengeId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: challengeId } = routeParams(event, idParamSchema);
 
   const requestBody = await readValidatedBody(event, timerActionSchema.safeParse);
   if (!requestBody.success)
@@ -12,7 +12,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
   if (!ownsChallenge)
-    throw createError({ statusCode: 403, statusMessage: "Not your Challenge." });
+    throw apiError("not-your-challenge");
 
   if (requestBody.data.action === "reset") {
     const resetChallenge = await resetChallengeTimer(challengeId);
@@ -26,7 +26,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const winnieId = await findChallengeWinnieId(challengeId);
 
   if (!winnieId)
-    throw createError({ statusCode: 404, statusMessage: "Challenge not found." });
+    throw apiError("challenge-not-found");
 
   const [timerTouched] = requestBody.data.action === "start"
     ? await startChallengeAndWinnieTimers(challengeId)

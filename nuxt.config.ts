@@ -2,8 +2,12 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
+import de from "./i18n/locales/de.json";
+import en from "./i18n/locales/en.json";
 import pkg from "./package.json";
 import env from "./server/utils/env";
+import { DEFAULT_LANGUAGE } from "./shared/constants";
+import { describeMessageGaps, messageGaps } from "./shared/utils/message-gaps";
 import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
 import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
@@ -26,6 +30,21 @@ export default defineNuxtConfig({
     // and reads their fonts from @nuxt/fonts only.
     "@nuxt/fonts",
     "nuxt-og-image",
+    "@nuxtjs/i18n",
+    // The completeness check (spec #483): a build stops when a message key, a named value or a plural form is in one
+    // message file and not the other. `shared/utils/message-gaps.test.ts` says the same without a build.
+    defineNuxtModule({
+      meta: { name: "message-gaps" },
+      setup(_options, nuxt) {
+        if (nuxt.options.dev || nuxt.options._prepare) {
+          return;
+        }
+        const gaps = messageGaps({ en, de });
+        if (gaps.length > 0) {
+          throw new Error(`The message files disagree:\n${describeMessageGaps(gaps)}`);
+        }
+      },
+    }),
     // The dev sign-in (server/dev/sign-in.ts) is registered only in the builds stage.ts names: the dev
     // server and the staging build. tests/build/dev-sign-in.test.ts checks no production build carries it.
     defineNuxtModule({
@@ -97,6 +116,18 @@ export default defineNuxtConfig({
       // file conventions), so the two configs do not overlap.
       standalone: false,
     },
+  },
+  // English and German (spec #483, ADR 0008). No address carries a language, and the module's own detection and cookie
+  // are off: the Preference decides and tells the module (`app/plugins/preference.ts`). One message file per language
+  // in `i18n/locales/`; English is the fallback (`i18n/i18n.config.ts`).
+  i18n: {
+    strategy: "no_prefix",
+    defaultLocale: DEFAULT_LANGUAGE,
+    detectBrowserLanguage: false,
+    locales: [
+      { code: "en", language: "en", file: "en.json" },
+      { code: "de", language: "de", file: "de.json" },
+    ],
   },
   icon: {
     mode: "svg", // inline SVG required for currentColor
@@ -185,7 +216,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      htmlAttrs: { lang: "en" },
+      // <html lang> is the Preference's: `app/plugins/preference.ts` writes it with the theme.
       // One still favicon on every page, staging's a tinted copy (#556): no page sets its own.
       link: [
         { rel: "icon", type: "image/svg+xml", href: brand.favicon },

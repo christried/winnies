@@ -4,7 +4,7 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, createWinnie, expectValidationError, readChallenges } from "./helpers";
 
-const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+const TARGET_CODE = "target-out-of-range";
 
 function counter(owner: SignedInOwner | undefined, challengeId: string, body: unknown): Promise<Response> {
   return api(`/api/challenges/${challengeId}/counter`, { as: owner, method: "PATCH", json: body });
@@ -204,8 +204,8 @@ describe("an invalid Counter request", () => {
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
 
-    await expectValidationError(await counter(owner, challenge.id, { op: "set", count: -1 }), "count", "Count cannot be negative");
-    await expectValidationError(await counter(owner, challenge.id, { op: "set", count: 1.5 }), "count", "Invalid input: expected int, received number");
+    await expectValidationError(await counter(owner, challenge.id, { op: "set", count: -1 }), "count", "count-negative");
+    await expectValidationError(await counter(owner, challenge.id, { op: "set", count: 1.5 }), "count", "invalid");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
   });
@@ -216,7 +216,7 @@ describe("an invalid Counter request", () => {
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
 
     for (const target of [0, -1, 1.5, 10000, "5"])
-      await expectValidationError(await counter(owner, challenge.id, { op: "target", target }), "target", TARGET_MESSAGE);
+      await expectValidationError(await counter(owner, challenge.id, { op: "target", target }), "target", TARGET_CODE);
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ target: 5 });
   });
@@ -226,9 +226,9 @@ describe("an invalid Counter request", () => {
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
 
-    await expectValidationError(await counter(owner, challenge.id, { op: "step", delta: 2 }), "delta", "Invalid option: expected one of 1|-1");
-    await expectValidationError(await counter(owner, challenge.id, { op: "reset" }), "op", "Invalid discriminator value. Expected 'step' | 'target' | 'set'");
-    await expectValidationError(await counter(owner, challenge.id, { delta: 1 }), "op", "Invalid discriminator value. Expected 'step' | 'target' | 'set'");
+    await expectValidationError(await counter(owner, challenge.id, { op: "step", delta: 2 }), "delta", "invalid");
+    await expectValidationError(await counter(owner, challenge.id, { op: "reset" }), "op", "invalid");
+    await expectValidationError(await counter(owner, challenge.id, { delta: 1 }), "op", "invalid");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
   });
@@ -238,7 +238,7 @@ describe("an invalid Counter request", () => {
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight" });
 
-    await expectValidationError(await patchStatus(owner, challenge.id, "done"), "status", "Invalid option: expected one of \"todo\"|\"active\"|\"won\"");
+    await expectValidationError(await patchStatus(owner, challenge.id, "done"), "status", "invalid");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ status: "todo" });
   });
@@ -252,12 +252,12 @@ describe("the Counter without being allowed", () => {
 
     const valid = await counter(undefined, challenge.id, { op: "step", delta: 1 });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("You're not signed in.");
+    expect(await valid.text()).toContain("not-signed-in");
 
     // 401 comes before the validation
     const invalid = await counter(undefined, challenge.id, { op: "set", count: -1 });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("You're not signed in.");
+    expect(await invalid.text()).toContain("not-signed-in");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
   });
@@ -269,13 +269,13 @@ describe("the Counter without being allowed", () => {
 
     const won = await patchStatus(undefined, challenge.id, "won");
     expect(won.status).toBe(401);
-    expect(await won.text()).toContain("You're not signed in.");
+    expect(await won.text()).toContain("not-signed-in");
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 0, status: "todo" });
 
     await patchStatus(owner, challenge.id, "won");
     const unwon = await patchStatus(undefined, challenge.id, "todo");
     expect(unwon.status).toBe(401);
-    expect(await unwon.text()).toContain("You're not signed in.");
+    expect(await unwon.text()).toContain("not-signed-in");
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ count: 3, status: "won" });
   });
 
@@ -289,23 +289,23 @@ describe("the Counter without being allowed", () => {
     // Another Owner's request is checked after its body, so these are valid ones.
     const won = await patchStatus(other, challenge.id, "won");
     expect(won.status).toBe(403);
-    expect(await won.text()).toContain("Not your challenge");
+    expect(await won.text()).toContain("not-your-challenge");
 
     const unwon = await patchStatus(other, challenge.id, "todo");
     expect(unwon.status).toBe(403);
-    expect(await unwon.text()).toContain("Not your challenge");
+    expect(await unwon.text()).toContain("not-your-challenge");
 
     const stepped = await counter(other, challenge.id, { op: "step", delta: 1 });
     expect(stepped.status).toBe(403);
-    expect(await stepped.text()).toContain("Not your Challenge.");
+    expect(await stepped.text()).toContain("not-your-challenge");
 
     const set = await counter(other, challenge.id, { op: "set", count: 3 });
     expect(set.status).toBe(403);
-    expect(await set.text()).toContain("Not your Challenge.");
+    expect(await set.text()).toContain("not-your-challenge");
 
     const retargeted = await counter(other, challenge.id, { op: "target", target: 9 });
     expect(retargeted.status).toBe(403);
-    expect(await retargeted.text()).toContain("Not your Challenge.");
+    expect(await retargeted.text()).toContain("not-your-challenge");
 
     expect((await readChallenges(me, winnieId))[0]).toMatchObject({ count: 1, status: "todo", target: 3 });
   });

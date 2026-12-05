@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { MadeCopy } from "../../app/utils/play-myself-prompt";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
 import UiButton from "../../app/components/ui/button.vue";
 import { duplicateDialog } from "../../app/utils/duplicate-winnie";
@@ -45,8 +46,7 @@ const WINNIE_QUOTA = Object.assign(new Error("429"), {
   data: {
     statusCode: 429,
     data: {
-      message: "You can create 10 Winnies per day.",
-      reason: "winnie-quota",
+      code: "winnie-quota",
       limit: 10,
       left: 0,
       retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
@@ -68,6 +68,7 @@ const Harness = defineComponent({
     const modal = ref<{ open: () => void; close: () => void } | null>(null);
     const made = ref<string[]>([]);
     const dialog = duplicateDialog({
+      t: i18n.global.t,
       copy: name => props.copy(name),
       now: () => NOW,
       made: (copy) => {

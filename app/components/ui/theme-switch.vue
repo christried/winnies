@@ -78,7 +78,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
   <!-- No transition and no animation on any state (R32): the checked fill and the focus ring change instantly. -->
   <div
     role="radiogroup"
-    aria-label="Theme"
+    :aria-label="$t('settings.theme.label')"
     class="inline-flex gap-1 rounded-pill bg-surface-sunken p-1 shadow-well"
   >
     <button
@@ -101,7 +101,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
         size="sm"
         fill
       />
-      {{ option.label }}
+      {{ $t(option.label) }}
     </button>
   </div>
 </template>

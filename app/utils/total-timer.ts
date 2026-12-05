@@ -1,7 +1,7 @@
 import type { TickBeat, TickKind } from "./motion/types";
+import type { MessageKey, Translate } from "./translate";
 import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
 import { GLOSS_BAND_WIDTH } from "./motion/loops";
-import { plural } from "./plural";
 // The pure side of `UiTotalTimer` (#320): what the digits say, which slots changed, which beat that is, and what a
 // screen reader hears. The component only renders it and calls `m.tick`. Nothing here reads a clock or the DOM.
 
@@ -115,30 +115,42 @@ export function timerTickKind(variant: TimerVariant, inOverlay: boolean): TickKi
   return "total";
 }
 
+/** Each state's word in the spoken value; a `complete` row is said as `won`. */
+const SPOKEN_STATE: Record<TimerState | "won", MessageKey> = {
+  notStarted: "ui.timer.state.notStarted",
+  paused: "ui.timer.state.paused",
+  running: "ui.timer.state.running",
+  complete: "ui.timer.state.complete",
+  won: "ui.timer.state.won",
+};
+
 /**
  * What a screen reader hears: hours and minutes, never seconds, then the state. It is the same string for the whole
  * minute, so the visually hidden text changes once a minute and on a state change, not every second. Own build: the
- * handoff names the behaviour, not the words (07-accessibility.md; `06-copy.md` has none), so R3 confirms the copy.
+ * handoff names the behaviour, not the words (07-accessibility.md; `06-copy.md` has none), so R3 confirms the copy. One
+ * message per count of hours (none, one, more), each in the minutes' number (spec #483).
  *
+ * @param t the reader's translate function
  * @param seconds elapsed seconds; negative or non-finite is 0
  * @param state what the timer shows
  * @param variant where it sits: a `complete` row is said as `won`
  * @returns `14 hours 32 minutes, running`, `0 minutes, not started`, `52 minutes, won`
  */
-export function timerSpokenValue(seconds: number, state: TimerState, variant: TimerVariant): string {
+export function timerSpokenValue(t: Translate, seconds: number, state: TimerState, variant: TimerVariant): string {
   const s = whole(seconds);
   const hours = Math.floor(s / 3600);
   const minutes = Math.floor(s / 60) % 60;
-  const time = hours > 0
-    ? `${plural(hours, "hour")} ${plural(minutes, "minute")}`
-    : plural(minutes, "minute");
-  const word: Record<TimerState, string> = {
-    notStarted: "not started",
-    paused: "paused",
-    running: "running",
-    complete: variant === "row"
+  const named = {
+    hours,
+    minutes,
+    state: t(SPOKEN_STATE[state === "complete" && variant === "row"
       ? "won"
-      : "complete",
+      : state]),
   };
-  return `${time}, ${word[state]}`;
+  const key: MessageKey = hours === 0
+    ? "ui.timer.spoken.minutes"
+    : hours === 1
+      ? "ui.timer.spoken.hourMinutes"
+      : "ui.timer.spoken.hoursMinutes";
+  return t(key, named, minutes);
 }

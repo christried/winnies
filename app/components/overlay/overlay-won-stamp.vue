@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
+
 // The WON! stamp over the Overlay's corner card (#449; the handoff's `won-stamp`, frame 18d, drawn on
 // OverlayFrame.dc.html's corner): "WON!" in the 72px display face on Matcha, turned 8° to the left, with "WON · {game}"
 // under it on one line, cut with an ellipsis. It sits in the middle of the box it is put in, the card's `#over` slot.
@@ -10,6 +12,8 @@
 // `transform`, the recipes' last frame, so the recipes' own transforms replace it and do not add to it.
 
 const props = withDefaults(defineProps<{
+  /** The language its words are in: the card's (#545) */
+  language: Language;
   /** The Won Challenge's game */
   game: string;
   /** The stamp's time is over: it leaves */
@@ -19,6 +23,7 @@ const props = withDefaults(defineProps<{
 });
 
 const m = useWinniesMotion();
+const t = useTranslateIn(() => props.language);
 const stamp = useTemplateRef<HTMLElement>("stamp");
 
 onMounted(() => {
@@ -42,8 +47,8 @@ watch(() => props.leaving, (leaving) => {
         name="check_circle"
         fill
         style="font-size: 76px"
-      />WON!
+      />{{ t("overlay.stamp.title") }}
     </span>
-    <span class="max-w-full truncate font-display text-[28px]/[1.4] [font-weight:var(--font-weight-display)]">WON · {{ game }}</span>
+    <span class="max-w-full truncate font-display text-[28px]/[1.4] [font-weight:var(--font-weight-display)]">{{ t("overlay.stamp.game", { game }) }}</span>
   </div>
 </template>

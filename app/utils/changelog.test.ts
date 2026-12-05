@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { changelogReleases, currentSection, railEntries, releaseDate } from "./changelog";
+import { translatorFor } from "../../tests/support/translator";
+import { changelogReleases, currentSection, railAnchors, railEntries, releaseDate, releaseDateLabel } from "./changelog";
 
 describe("changelogReleases", () => {
   it("orders the releases by version, newest first", () => {
@@ -49,7 +50,7 @@ describe("changelogReleases", () => {
     expect(release).toMatchObject({
       version: "0.9.0",
       name: null,
-      date: { iso: "2026-09-11", label: "11.09.26" },
+      date: { iso: "2026-09-11" },
     });
   });
 
@@ -81,17 +82,33 @@ describe("changelogReleases", () => {
 });
 
 describe("releaseDate", () => {
-  it("reads the front matter's date as dd.mm.yy", () => {
-    expect(releaseDate("2026-09-11")).toEqual({ iso: "2026-09-11", label: "11.09.26" });
+  it("reads the front matter's date as a calendar day", () => {
+    expect(releaseDate("2026-09-11")).toEqual({ iso: "2026-09-11" });
   });
 
   it("takes the calendar day of a date the content store keeps with a time, whatever the runner's time zone", () => {
-    expect(releaseDate("2026-09-11T00:00:00.000Z")).toEqual({ iso: "2026-09-11", label: "11.09.26" });
-    expect(releaseDate("2027-01-01T00:00:00.000Z")).toEqual({ iso: "2027-01-01", label: "01.01.27" });
+    expect(releaseDate("2026-09-11T00:00:00.000Z")).toEqual({ iso: "2026-09-11" });
+    expect(releaseDate("2027-01-01T00:00:00.000Z")).toEqual({ iso: "2027-01-01" });
   });
 
   it("throws on a date that is not a calendar day, naming it", () => {
     expect(() => releaseDate("soon")).toThrow(/soon/);
+  });
+});
+
+describe("releaseDateLabel", () => {
+  it("writes day.month.year with two digits each in German", () => {
+    expect(releaseDateLabel(releaseDate("2026-09-11"), "de")).toBe("11.09.26");
+    expect(releaseDateLabel(releaseDate("2027-01-01"), "de")).toBe("01.01.27");
+  });
+
+  it("writes day/month/year with two digits each in English, in British order", () => {
+    expect(releaseDateLabel(releaseDate("2026-09-11"), "en")).toBe("11/09/26");
+    expect(releaseDateLabel(releaseDate("2027-01-31"), "en")).toBe("31/01/27");
+  });
+
+  it("shows the calendar day whatever the runner's time zone", () => {
+    expect(releaseDateLabel(releaseDate("2026-09-11T00:00:00.000Z"), "de")).toBe("11.09.26");
   });
 });
 
@@ -102,11 +119,37 @@ describe("railEntries", () => {
   ]);
 
   it("lists What's next? first, then each release, each linking to its anchor", () => {
-    expect(railEntries(releases, true)).toEqual([
+    expect(railEntries(releases, true, translatorFor("en"), "en")).toEqual([
       {
         anchor: "whats-next",
         label: "What’s next?",
         sub: "Coming up",
+        icon: "explore",
+        kind: "next",
+      },
+      {
+        anchor: "1.0.0",
+        label: "1.0.0",
+        sub: "Winniebert · 24/12/26",
+        icon: "new_releases",
+        kind: "latest",
+      },
+      {
+        anchor: "0.9.0",
+        label: "0.9.0",
+        sub: "11/09/26",
+        icon: "sell",
+        kind: "release",
+      },
+    ]);
+  });
+
+  it("speaks German in German: the labels and the dates' form, the release's name as it is", () => {
+    expect(railEntries(releases, true, translatorFor("de"), "de")).toEqual([
+      {
+        anchor: "whats-next",
+        label: "Was kommt als Nächstes?",
+        sub: "Demnächst",
         icon: "explore",
         kind: "next",
       },
@@ -128,7 +171,19 @@ describe("railEntries", () => {
   });
 
   it("has no What's next? entry when the page has no such card", () => {
-    expect(railEntries(releases, false).map(entry => entry.anchor)).toEqual(["1.0.0", "0.9.0"]);
+    expect(railEntries(releases, false, translatorFor("en"), "en").map(entry => entry.anchor)).toEqual(["1.0.0", "0.9.0"]);
+  });
+});
+
+describe("railAnchors", () => {
+  const releases = changelogReleases([
+    { version: "0.9.0", date: "2026-09-11" },
+    { version: "1.0.0", date: "2026-12-24" },
+  ]);
+
+  it("lists What's next? first when the page has it, then the releases", () => {
+    expect(railAnchors(releases, true)).toEqual(["whats-next", "1.0.0", "0.9.0"]);
+    expect(railAnchors(releases, false)).toEqual(["1.0.0", "0.9.0"]);
   });
 });
 

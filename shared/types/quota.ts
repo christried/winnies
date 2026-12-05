@@ -2,9 +2,8 @@
  * What a 429 carries in `data` when a Quota refuses a creation.
  */
 export interface QuotaRefusal {
-  message: string;
   /** Which Quota refused. */
-  reason: "winnie-quota" | "challenge-quota";
+  code: "winnie-quota" | "challenge-quota";
   /** How many creations that Quota allows in any rolling 24 hours. */
   limit: number;
   /** How many of them the Owner has left; fewer than the request asked for. */
@@ -19,8 +18,7 @@ export interface QuotaRefusal {
  * What a 429 carries in `data` when a Winnie has no room for another Challenge.
  */
 export interface FullWinnieRefusal {
-  message: string;
-  reason: "winnie-full";
+  code: "winnie-full";
   /** How many Challenges one Winnie holds. */
   limit: number;
 }

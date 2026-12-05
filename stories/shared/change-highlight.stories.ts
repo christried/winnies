@@ -46,6 +46,7 @@ function sharedView() {
         systemTheme: "light",
         reduceMotion: false,
         deviceReducesMotion: false,
+        language: "en",
       }),
     ]));
   };

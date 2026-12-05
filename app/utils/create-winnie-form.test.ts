@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
+import { translatorFor } from "../../tests/support/translator";
 import { createWinnieForm } from "./create-winnie-form";
 
 // The Create Winnie form behind the modal (#398) and the welcome (#399): what an Owner sees after a submit. The request
@@ -22,13 +23,14 @@ function fetchError(status: number, body: unknown) {
   });
 }
 
-function form(create: (name: string) => Promise<Row>) {
+function form(create: (name: string) => Promise<Row>, language: "en" | "de" = "en") {
   const onCreated = vi.fn();
   const f = createWinnieForm<Row>({
     create,
     onCreated,
     now: () => NOW,
     failureMessage: thrown => (thrown as { data?: { message?: string } }).data?.message ?? "Something went wrong.",
+    t: translatorFor(language),
   });
   return { f, onCreated };
 }
@@ -92,16 +94,11 @@ describe("createWinnieForm", () => {
   it("replaces the form with the Quota, its wait worded once from retryAt", async () => {
     const retryAt = new Date(NOW + (3 * 60 + 11) * 60_000 + 20_000).toISOString();
     const { f, onCreated } = form(async () => {
-      throw fetchError(429, {
-        statusCode: 429,
-        message: "You can create 10 Winnies per day.",
-        data: {
-          message: "You can create 10 Winnies per day.",
-          reason: "winnie-quota",
-          limit: 10,
-          left: 0,
-          retryAt,
-        },
+      throw apiError("winnie-quota", {
+        limit: 10,
+        left: 0,
+        asked: 1,
+        retryAt,
       });
     });
 
@@ -114,16 +111,31 @@ describe("createWinnieForm", () => {
     expect(onCreated).not.toHaveBeenCalled();
   });
 
-  it("puts the server's field message on the field", async () => {
+  it("words the Quota and its wait in German for a German reader", async () => {
+    const retryAt = new Date(NOW + (3 * 60 + 12) * 60_000).toISOString();
     const { f } = form(async () => {
-      throw fetchError(422, {
-        statusCode: 422,
-        message: "x",
-        data: {
-          message: "x",
-          fieldErrors: {
-            name: ["Name is required"],
-          },
+      throw apiError("winnie-quota", {
+        limit: 10,
+        left: 0,
+        asked: 1,
+        retryAt,
+      });
+    }, "de");
+
+    f.name.value = "Kitty";
+    await f.submit();
+
+    expect(f.quota.value).toEqual({
+      message: "Du kannst 10 Winnies pro Tag erstellen.",
+      retry: "Versuch es in 3 Std. 12 Min. nochmal.",
+    });
+  });
+
+  it("words the code the server refused the name with on the field", async () => {
+    const { f } = form(async () => {
+      throw apiError("invalid", {
+        fieldErrors: {
+          name: ["name-required"],
         },
       });
     });
@@ -131,7 +143,7 @@ describe("createWinnieForm", () => {
     f.name.value = "Kitty";
     await f.submit();
 
-    expect(f.error.value).toBe("Name is required");
+    expect(f.error.value).toBe("Name is required.");
     expect(f.refusals.value).toBe(1);
   });
 

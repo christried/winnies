@@ -8,10 +8,6 @@ import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, exp
 
 const DAY_MS = 24 * 3_600_000;
 
-const WINNIE_QUOTA_MESSAGE = "You can create 10 Winnies per day.";
-const CHALLENGE_QUOTA_MESSAGE = "You can add 200 Challenges per day.";
-const FULL_WINNIE_MESSAGE = "A Winnie can hold 50 Challenges.";
-
 /** The moment a creation turns 24 hours old, as the refusal carries it. */
 function dayAfter(createdAt: string): string {
   return new Date(Date.parse(createdAt) + DAY_MS).toISOString();
@@ -49,10 +45,9 @@ describe("the Winnie Quota", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
       statusCode: 429,
-      statusMessage: WINNIE_QUOTA_MESSAGE,
+      statusMessage: "winnie-quota",
       data: {
-        message: WINNIE_QUOTA_MESSAGE,
-        reason: "winnie-quota",
+        code: "winnie-quota",
         limit: 10,
         left: 0,
         retryAt: dayAfter(winnies[0]!.createdAt),
@@ -85,7 +80,7 @@ describe("the Winnie Quota", () => {
 
     const refused = await postWinnie(owner, { name: "" });
 
-    await expectValidationError(refused, "name", "Name is required");
+    await expectValidationError(refused, "name", "name-required");
   });
 
   it("is per Owner, and no Challenge counts into it", async () => {
@@ -134,10 +129,9 @@ describe("the Challenge Quota", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
       statusCode: 429,
-      statusMessage: CHALLENGE_QUOTA_MESSAGE,
+      statusMessage: "challenge-quota",
       data: {
-        message: CHALLENGE_QUOTA_MESSAGE,
-        reason: "challenge-quota",
+        code: "challenge-quota",
         limit: 200,
         left: 0,
         retryAt: dayAfter(challenges[0]!.createdAt),
@@ -147,7 +141,7 @@ describe("the Challenge Quota", () => {
     // A duplicate is a creation too
     const refusedDuplicate = await duplicateChallenge(owner, challenges[150]!.id);
     expect(refusedDuplicate.status).toBe(429);
-    expect((await refusedDuplicate.json()).data.reason).toBe("challenge-quota");
+    expect((await refusedDuplicate.json()).data.code).toBe("challenge-quota");
     expect(await readChallenges(owner, last)).toHaveLength(48);
 
     // The first Winnie is full, and that is what its refusal says, Quota used up or not
@@ -155,13 +149,13 @@ describe("the Challenge Quota", () => {
     expect(full.status).toBe(429);
     const fullBody = await full.json();
     expect(fullBody).toMatchObject({
-      statusMessage: FULL_WINNIE_MESSAGE,
-      data: { message: FULL_WINNIE_MESSAGE, reason: "winnie-full", limit: 50 },
+      statusMessage: "winnie-full",
+      data: { code: "winnie-full", limit: 50 },
     });
     expect(fullBody.data.retryAt).toBeUndefined();
     const fullDuplicate = await duplicateChallenge(owner, challenges[0]!.id);
     expect(fullDuplicate.status).toBe(429);
-    expect((await fullDuplicate.json()).data.reason).toBe("winnie-full");
+    expect((await fullDuplicate.json()).data.code).toBe("winnie-full");
 
     // Deleting a whole Winnie gives nothing back either
     expect((await deleteWinnie(owner, winnieIds[1]!)).status).toBe(200);
@@ -190,7 +184,7 @@ describe("the Challenge Quota", () => {
     const refused = await postChallenge(owner, last, { game: "One too many" });
     expect(refused.status).toBe(429);
     expect((await refused.json()).data).toMatchObject({
-      reason: "challenge-quota",
+      code: "challenge-quota",
       retryAt: dayAfter(challenges[0]!.createdAt),
     });
 

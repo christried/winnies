@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { useI18n } from "vue-i18n";
 import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
@@ -34,6 +35,7 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
         onCreated: () => modal?.close(),
         now: () => NOW,
         failureMessage: () => FAILURE,
+        t: useI18n().t,
       });
       expose({
         open: () => {
@@ -56,9 +58,10 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
  * A full-screen frame: the page with the nav's Create Winnie button that opens the modal.
  * @param title the page's heading
  * @param create the server's answer
+ * @param trigger the nav button's words, in the story's language
  * @returns the render function
  */
-function frame(title: string, create: (name: string) => Promise<CreatedRow>) {
+function frame(title: string, create: (name: string) => Promise<CreatedRow>, trigger = "Create Winnie") {
   const Harness = harness(create);
   return () => () => pageWithoutCaret(
     title,
@@ -66,7 +69,7 @@ function frame(title: string, create: (name: string) => Promise<CreatedRow>) {
       variant: "pinned",
       icon: "add",
       onClick: () => current?.open(),
-    }, () => "Create Winnie"),
+    }, () => trigger),
     h(Harness, {
       ref: (instance: unknown) => {
         current = instance as ModalApi | null;
@@ -274,6 +277,85 @@ export const Busy: Story = {
     await new Promise(resolve => setTimeout(resolve, 300));
     expect(dialog).toBeVisible();
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Create Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch. What the Owner typed stays as typed.
+const DE_TITLE = "Winnie erstellen";
+const DE_FIELD = "Name des Winnies";
+
+/**
+ * Opens the German modal with the page's button and waits for the focus in the field.
+ * @param canvasElement the story's canvas
+ * @returns the dialog
+ */
+function openGerman(canvasElement: HTMLElement) {
+  return openNameDialog(canvasElement, within(canvasElement).getByRole("button", { name: DE_TITLE }), DE_TITLE, DE_FIELD);
+}
+
+export const DefaultGerman: Story = {
+  name: "13a Create Winnie, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await settled();
+    expect(within(dialog).getByText("Benenn ihn nach der Challenge, die du angehst. Du kannst ihn jederzeit umbenennen.")).toBeVisible();
+    expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "z. B. Kitty vs. the world");
+    const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Abbrechen",
+      "Winnie erstellen",
+      "Schließen",
+    ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const NameRefusedGerman: Story = {
+  name: "13b/c Create Winnie, name refused, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Name abgelehnt", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    const field = within(dialog).getByRole("textbox", { name: DE_FIELD });
+    await userEvent.keyboard("{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Gib deinem Winnie einen Namen.");
+    await userEvent.type(field, `${LONG_NAME}{Enter}`);
+    await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("Maximal 30 Zeichen. Dieser hat 39."));
+    expect(within(dialog).getByText("über dem Limit")).toHaveClass("sr-only");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const QuotaGerman: Story = {
+  name: "13d Create Winnie, Quota reached, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Quota erreicht", atQuota, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await userEvent.type(within(dialog).getByRole("textbox", { name: DE_FIELD }), `${NAME}{Enter}`);
+    const status = await within(dialog).findByRole("status");
+    expect(status).toHaveTextContent("Du kannst 10 Winnies pro Tag erstellen. Versuch es in 3 Std. 12 Min. nochmal.");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Alles klar" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const BusyGerman: Story = {
+  name: "13e Create Winnie, busy, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, beschäftigt", hanging, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await userEvent.type(within(dialog).getByRole("textbox", { name: DE_FIELD }), `${NAME}{Enter}`);
+    expect(await within(dialog).findByRole("button", { name: "Wird erstellt…" })).toHaveAttribute("aria-busy", "true");
+    expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeDisabled();
     await parkPointer();
     await finish(canvasElement);
   },

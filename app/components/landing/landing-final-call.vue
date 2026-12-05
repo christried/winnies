@@ -64,10 +64,10 @@ const lineup = [
         id="landing-final-heading"
         class="relative m-0 font-display text-[64px]/[1.25] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[40px]/[1.25]"
       >
-        Your first Winnie is 30 seconds away
+        {{ $t("landing.finalCall.title") }}
       </h2>
       <p class="relative m-0 max-w-[640px] rounded-[28px] bg-surface-sunken px-7 py-4 text-[21px]/[1.6] font-bold text-pretty text-text shadow-well max-sm:rounded-[24px] max-sm:px-5 max-sm:py-3.5 max-sm:text-lg/[1.55]">
-        Sign in, name it, add a game, press start.
+        {{ $t("landing.finalCall.lead") }}
       </p>
       <div class="relative mt-2 flex flex-wrap items-center justify-center gap-3.5">
         <MyWinniesButton v-if="owner" size="lg" />

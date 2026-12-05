@@ -76,7 +76,7 @@ function toggle() {
 
 <template>
   <section
-    aria-label="Winnies in action, video"
+    :aria-label="$t('landing.video.label')"
     class="flex justify-center pt-2 pr-6 pb-6 pl-6 max-sm:px-0"
   >
     <!-- The bezel: the card's clay, 20px of it around the well, with the clay's grain over it. -->
@@ -131,7 +131,7 @@ function toggle() {
           <UiIconButton
             variant="primary"
             :icon="playing ? 'pause' : 'play_arrow'"
-            :label="playing ? 'Pause video' : 'Play video'"
+            :label="playing ? $t('landing.video.pause') : $t('landing.video.play')"
             @click="toggle"
           />
         </span>

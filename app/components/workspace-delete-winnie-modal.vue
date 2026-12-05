@@ -9,6 +9,7 @@ const emit = defineEmits<{
 const winnieStore = useWinnieStore();
 const { currentWinnie, totalCount } = storeToRefs(winnieStore);
 
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
 const deleting = ref(false);
 const failed = ref(false);
@@ -43,7 +44,7 @@ async function confirmDelete() {
     deleting.value = false;
   }
   emit("deleted");
-  useToast().success(`Deleted ${name}.`);
+  useToast().success(t("workspace.deleteWinnie.deleted", { name }));
 }
 
 // Read once on open: after the delete the store moves on to another Winnie while the modal still plays its leave.

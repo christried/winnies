@@ -20,6 +20,7 @@ if (user.value)
 // A layout cannot inject the clock it provides, so it reads its own.
 const { now } = clock;
 const { brand } = useAppConfig();
+const { t } = useI18n();
 const { appVersion } = useRuntimeConfig().public;
 // The selected Winnie as the tab title shows it (#426): once per second off the clock, hidden or not.
 const tab = computed<TabTitleWinnie | null>(() => {
@@ -34,7 +35,7 @@ const tab = computed<TabTitleWinnie | null>(() => {
   };
 });
 useHead({
-  title: computed(() => tabTitle(tab.value, brand.name)),
+  title: computed(() => tabTitle(t, tab.value, brand.name)),
 });
 </script>
 

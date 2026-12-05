@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { deleteChallengeBody, deleteCompletes, focusAfterDelete } from "./delete-challenge";
+
+const en = translatorFor("en");
+const de = translatorFor("de");
 
 const open = (id: string, status: "todo" | "active" = "todo") => ({ id, status });
 const won = (id: string) => ({ id, status: "won" as const });
@@ -54,22 +58,31 @@ describe("deleteCompletes", () => {
 // Winnie becomes Complete.
 describe("deleteChallengeBody", () => {
   it("names the timer and the Counter of a Challenge with a Counter", () => {
-    expect(deleteChallengeBody(true)).toBe("Its timer and Counter go with it. This cannot be undone.");
+    expect(deleteChallengeBody(en, true)).toBe("Its timer and Counter go with it. This cannot be undone.");
   });
 
   it("leaves the Counter out of a Challenge without one", () => {
-    expect(deleteChallengeBody(false)).toBe("Its timer goes with it. This cannot be undone.");
+    expect(deleteChallengeBody(en, false)).toBe("Its timer goes with it. This cannot be undone.");
   });
 
   it("says that the Winnie becomes Complete and the Total Timer stops in the variant", () => {
-    expect(deleteChallengeBody(true, "Kitty vs. the world")).toBe(
+    expect(deleteChallengeBody(en, true, "Kitty vs. the world")).toBe(
       "It’s the last Challenge left to win, so Kitty vs. the world becomes Complete and the Total Timer stops. "
       + "Its timer and Counter go with it. This cannot be undone.",
     );
   });
 
+  it("says each in German", () => {
+    expect(deleteChallengeBody(de, false)).toBe("Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.");
+    expect(deleteChallengeBody(de, true)).toBe("Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.");
+    expect(deleteChallengeBody(de, true, "Kitty vs. the world")).toBe(
+      "Das ist die letzte offene Challenge, also wird Kitty vs. the world komplett und der Gesamt-Timer stoppt. "
+      + "Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.",
+    );
+  });
+
   it("leaves the Counter out of the variant without one", () => {
-    expect(deleteChallengeBody(false, "Kitty vs. the world")).toBe(
+    expect(deleteChallengeBody(en, false, "Kitty vs. the world")).toBe(
       "It’s the last Challenge left to win, so Kitty vs. the world becomes Complete and the Total Timer stops. "
       + "Its timer goes with it. This cannot be undone.",
     );

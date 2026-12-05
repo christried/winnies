@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type SharedComplete from "~/components/shared/shared-complete.vue";
 import type SharedSummary from "~/components/shared/shared-summary.vue";
 import type { SharedWinnie } from "~/utils/shared-view";
@@ -33,6 +33,8 @@ const props = defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked */
   deviceReducesMotion: boolean;
+  /** The language the page speaks */
+  language: Language;
   /** The content is desaturated while Reconnecting (B02, #441) */
   muted?: boolean;
   /** The page offers Play this myself! (#489): the header shows its button while the Winnie has Challenges */
@@ -44,6 +46,8 @@ const emit = defineEmits<{
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
+  /** A language was chosen */
+  language: [language: Language];
   /** Copy link: the clipboard refused */
   copyRefused: [];
   /** "Play this myself!" was pressed */
@@ -64,13 +68,14 @@ defineSlots<{
   footer?: () => unknown;
 }>();
 
-const summary = computed(() => sharedSummary(props.winnie));
+const { t } = useI18n();
+const summary = computed(() => sharedSummary(t, props.winnie));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, faded } = useSharedChanges({
+const { highlights, chipOf, faded } = useSharedChanges({
   winnie: () => props.winnie,
   root: () => root.value,
 });
@@ -120,9 +125,11 @@ defineExpose({
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :language="language"
       :playable="playable && winnie.challenges.length > 0"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
+      @language="emit('language', $event)"
       @copy-refused="emit('copyRefused')"
       @play="emit('play')"
     />
@@ -148,7 +155,7 @@ defineExpose({
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
       <div class="relative z-2 flex items-baseline justify-between px-4 pt-1">
         <h2 class="m-0 font-display text-[23px]/[1.45]">
-          Challenges
+          {{ $t("shared.list.heading") }}
         </h2>
         <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
       </div>
@@ -159,7 +166,7 @@ defineExpose({
 
       <ul
         v-else
-        aria-label="Challenges"
+        :aria-label="$t('shared.list.heading')"
         class="relative z-1 m-0 flex list-none flex-col gap-[26px] p-0"
       >
         <li
@@ -176,7 +183,7 @@ defineExpose({
                 <SharedHighlight
                   v-if="highlights[challenge.id]"
                   :key="highlights[challenge.id]!.key"
-                  :chip="highlights[challenge.id]!.chip"
+                  :chip="chipOf(challenge.id)"
                   @done="faded(challenge.id, highlights[challenge.id]!.key)"
                 />
               </slot>

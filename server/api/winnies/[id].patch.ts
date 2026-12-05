@@ -3,7 +3,7 @@ import { renameWinnie } from "~~/server/db/queries/winnie";
 import { insertWinnieSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: winnieId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: winnieId } = routeParams(event, idParamSchema);
 
   const requestBody = await readValidatedBody(event, insertWinnieSchema.safeParse);
 
@@ -13,7 +13,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
 
   if (!ownsWinnie)
-    throw createError({ statusCode: 403, statusMessage: "Not your Winnie." });
+    throw apiError("not-your-winnie");
 
   return renameWinnie(winnieId, requestBody.data.name);
 });

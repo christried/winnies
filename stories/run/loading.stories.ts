@@ -10,6 +10,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // Frame 01, loading (#428, `01-loading-*.jpg`): the Workspace while a Winnie switch has taken longer than 200 ms. The
 // skeleton of the summary, the add row, "Loading…" and five rows stands where `app/pages/index.vue` puts the content,
@@ -60,9 +61,11 @@ export const Frame01Loading: Story = {
     const main = canvas.getByRole("main");
 
     // Screen readers hear one busy region, "Loading your Winnie"; the blocks say nothing.
-    const busy = within(main).getByRole("region", { name: "Loading your Winnie" });
+    const busy = within(main).getByRole("region", {
+      name: t("workspace.skeleton.label"),
+    });
     expect(busy).toHaveAttribute("aria-busy", "true");
-    expect(within(main).getByText("Loading…")).toBeVisible();
+    expect(within(main).getByText(t("workspace.skeleton.loading"))).toBeVisible();
 
     await step("the blocks shimmer", () => withMotion("full", async () => {
       await waitFor(async () => expect((await runningLoops(main)).length).toBeGreaterThan(0));

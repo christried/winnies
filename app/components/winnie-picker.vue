@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { DATE_FORMAT, DATE_LOCALE } from "~~/shared/constants";
+import type { Language } from "~~/shared/constants";
+import { createdMeta } from "~/utils/winnie-picker";
 
 // The Winnie picker (#395, frame 08a, 03-components.md `winnie-picker`): the nav's trigger with the current Winnie's name
 // and a caret, and a menu headed "Your Winnies" with every Winnie of the Owner, the current one checked, and Create
@@ -20,6 +21,8 @@ const emit = defineEmits<{
   "create": [];
 }>();
 
+const { t, locale } = useI18n();
+
 /**
  * Reports a pick of another Winnie. The menu has closed by itself; the current one switches nothing.
  * @param winnie The entry that was chosen.
@@ -32,10 +35,10 @@ function selectWinnie(winnie: WinnieRow): void {
 /**
  * The item's meta.
  * @param value The `createdAt` off a Winnie as an ISO string.
- * @returns "created dd.mm.yy" in the user's local time.
+ * @returns "created dd/mm/yy" ("erstellt dd.mm.yy") in the user's local time.
  */
 function created(value: string) {
-  return `created ${new Date(value).toLocaleDateString(DATE_LOCALE, DATE_FORMAT)}`;
+  return createdMeta(t, locale.value as Language, value);
 }
 </script>
 
@@ -43,7 +46,7 @@ function created(value: string) {
   <UiMenu
     wide
     align="start"
-    heading="Your Winnies"
+    :heading="t('workspace.picker.heading')"
   >
     <template #trigger="{ trigger }">
       <!-- A name and a caret. The name is in the accessible name after the control's own, so the label is in the name. On a
@@ -52,10 +55,10 @@ function created(value: string) {
         v-bind="trigger"
         variant="secondary"
         trailing-icon="expand_more"
-        :aria-label="`Switch Winnie, ${currentWinnie.name}`"
-        class="max-sm:px-2"
+        :aria-label="t('workspace.picker.trigger', { name: currentWinnie.name })"
+        class="max-w-full max-sm:px-2"
       >
-        <span class="max-w-56 truncate max-sm:hidden">{{ currentWinnie.name }}</span>
+        <span class="max-w-56 min-w-0 truncate max-sm:hidden">{{ currentWinnie.name }}</span>
       </UiButton>
     </template>
 
@@ -70,7 +73,7 @@ function created(value: string) {
     />
     <UiMenuItem separator />
     <UiMenuItem icon="add" @click="emit('create')">
-      Create Winnie
+      {{ t("nav.createWinnie") }}
     </UiMenuItem>
   </UiMenu>
 </template>

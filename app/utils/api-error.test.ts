@@ -1,0 +1,189 @@
+import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
+import { describe, expect, it } from "vitest";
+import { API_ERROR_STATUS, FIELD_ERROR_CODES } from "../../shared/utils/api-error";
+import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
+import { translatorFor } from "../../tests/support/translator";
+import { apiErrorCode, apiErrorMessage, fieldErrorMessage, serverFieldError } from "./api-error";
+
+const en = translatorFor("en");
+const de = translatorFor("de");
+
+// What the API sends with each code, as the routes send it.
+const VALUES: Partial<Record<ApiErrorCode, object>> = {
+  "winnie-quota": {
+    limit: 10,
+    left: 0,
+    asked: 1,
+    retryAt: "2026-12-06T10:00:00.000Z",
+  },
+  "challenge-quota": {
+    limit: 200,
+    left: 0,
+    asked: 1,
+    retryAt: null,
+  },
+  "winnie-full": { limit: 50 },
+};
+
+const GENERAL = {
+  en: "Something went wrong. Please try again.",
+  de: "Da ist etwas schiefgelaufen. Versuch es bitte nochmal.",
+};
+
+// Each code's sentence in both languages. A code the reader gets no sentence of its own for says the general one.
+const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
+  "not-signed-in": { en: "You’re not signed in.", de: "Du bist nicht angemeldet." },
+  "not-your-winnie": { en: "Not your Winnie.", de: "Das ist nicht dein Winnie." },
+  "not-your-challenge": { en: "Not your Challenge.", de: "Das ist nicht deine Challenge." },
+  "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diesen Winnie gibt es nicht mehr." },
+  "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
+  "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
+  "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Dieser Winnie hat keine Challenges zum Kopieren." },
+  "invalid": GENERAL,
+  "order-mismatch": {
+    en: "Order must list every Challenge exactly once.",
+    de: "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
+  },
+  "winnie-quota": { en: "You can create 10 Winnies per day.", de: "Du kannst 10 Winnies pro Tag erstellen." },
+  "challenge-quota": { en: "You can add 200 Challenges per day.", de: "Du kannst 200 Challenges pro Tag hinzufügen." },
+  "winnie-full": { en: "A Winnie can hold 50 Challenges.", de: "In einen Winnie passen 50 Challenges." },
+  "winnie-not-created": { en: "The Winnie could not be created.", de: "Der Winnie konnte nicht erstellt werden." },
+  "winnie-not-copied": { en: "The Winnie could not be copied.", de: "Der Winnie konnte nicht kopiert werden." },
+  "challenge-not-created": { en: "The Challenge could not be created.", de: "Die Challenge konnte nicht erstellt werden." },
+  "challenge-not-updated": { en: "The Challenge could not be updated.", de: "Die Challenge konnte nicht geändert werden." },
+  "challenge-not-duplicated": {
+    en: "The Challenge could not be duplicated.",
+    de: "Die Challenge konnte nicht dupliziert werden.",
+  },
+  "server-time-unreadable": GENERAL,
+};
+
+describe("apiErrorMessage", () => {
+  it.each(Object.keys(API_ERROR_STATUS) as ApiErrorCode[])("words %s in English and in German", (code) => {
+    const error = apiError(code, VALUES[code]);
+
+    expect(apiErrorMessage(error, en)).toBe(SENTENCES[code].en);
+    expect(apiErrorMessage(error, de)).toBe(SENTENCES[code].de);
+  });
+
+  it("says the general sentence, in the reader's language, for a code it does not know", () => {
+    const error = fakeFetchError({
+      response: { status: 418 },
+      data: {
+        statusCode: 418,
+        statusMessage: "teapot",
+        data: { code: "teapot" },
+      },
+    });
+
+    expect(apiErrorMessage(error, en)).toBe(GENERAL.en);
+    expect(apiErrorMessage(error, de)).toBe(GENERAL.de);
+  });
+
+  it("never shows a sentence the answer brought along", () => {
+    const error = fakeFetchError({
+      response: { status: 500 },
+      data: { statusCode: 500, statusMessage: "Server Error", message: "Server Error" },
+    });
+
+    expect(apiErrorMessage(error, de)).toBe(GENERAL.de);
+  });
+
+  it("says the caller's own sentence where the code has none", () => {
+    expect(apiErrorMessage(fakeFetchError({
+      response: { status: 500 },
+    }), en, "Couldn’t save theme.")).toBe("Couldn’t save theme.");
+    expect(apiErrorMessage(apiError("invalid"), en, "Couldn’t save theme.")).toBe("Couldn’t save theme.");
+  });
+
+  it("words a known code even when the caller has a sentence of its own", () => {
+    expect(apiErrorMessage(apiError("not-signed-in"), de, "Couldn’t save theme.")).toBe("Du bist nicht angemeldet.");
+  });
+
+  it("says the change was not saved when the request got no answer for lack of network", () => {
+    const error = fakeFetchError({
+      cause: new TypeError("Failed to fetch"),
+    });
+
+    expect(apiErrorMessage(error, en)).toBe("You appear to be offline, that change was not saved.");
+    expect(apiErrorMessage(error, de)).toBe("Du bist anscheinend offline, die Änderung wurde nicht gespeichert.");
+  });
+});
+
+describe("apiErrorCode", () => {
+  it("reads the code of an answer", () => {
+    expect(apiErrorCode(apiError("winnie-full", { limit: 50 }))).toBe("winnie-full");
+  });
+
+  it("has none for an unknown code, an answer without one, or anything else thrown", () => {
+    expect(apiErrorCode(fakeFetchError({
+      data: {
+        data: { code: "teapot" },
+      },
+    }))).toBeNull();
+    expect(apiErrorCode(fakeFetchError({
+      response: { status: 500 },
+    }))).toBeNull();
+    expect(apiErrorCode(new Error("boom"))).toBeNull();
+    expect(apiErrorCode(null)).toBeNull();
+  });
+});
+
+const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() => {
+  const invalid = {
+    en: "That doesn’t work here. Check it and try again.",
+    de: "Das passt hier nicht. Schau nochmal drüber und versuch es erneut.",
+  };
+  return {
+    "invalid": invalid,
+    "name-required": { en: "Name is required.", de: "Der Name fehlt." },
+    "name-too-long": { en: "Name is too long.", de: "Der Name ist zu lang." },
+    "game-required": { en: "Game is required.", de: "Das Spiel fehlt." },
+    "game-too-long": { en: "Game is too long.", de: "Das Spiel ist zu lang." },
+    "spec-too-long": { en: "Win Condition is too long.", de: "Die Siegbedingung ist zu lang." },
+    "target-out-of-range": {
+      en: "Use a whole number from 1 to 9999.",
+      de: "Nimm eine ganze Zahl von 1 bis 9999.",
+    },
+    "count-negative": invalid,
+    "invalid-id": invalid,
+    "invalid-share-link": invalid,
+    "nothing-to-update": invalid,
+    "nothing-to-reorder": invalid,
+    "listed-twice": invalid,
+  };
+})();
+
+describe("fieldErrorMessage", () => {
+  it.each(FIELD_ERROR_CODES)("words %s in English and in German", (code) => {
+    expect(fieldErrorMessage(code, en)).toBe(FIELD_SENTENCES[code].en);
+    expect(fieldErrorMessage(code, de)).toBe(FIELD_SENTENCES[code].de);
+  });
+
+  it("words anything that is not a code as an invalid field, never as it came", () => {
+    expect(fieldErrorMessage("Invalid input: expected string, received undefined", de)).toBe(FIELD_SENTENCES.invalid.de);
+  });
+});
+
+describe("serverFieldError", () => {
+  it("words the first code the answer has for the field", () => {
+    const error = apiError("invalid", {
+      fieldErrors: {
+        name: ["name-too-long", "invalid"],
+      },
+    });
+
+    expect(serverFieldError(error, "name", en)).toBe("Name is too long.");
+    expect(serverFieldError(error, "name", de)).toBe("Der Name ist zu lang.");
+  });
+
+  it("has nothing for a field the answer does not name", () => {
+    expect(serverFieldError(apiError("invalid", {
+      fieldErrors: {
+        game: ["game-required"],
+      },
+    }), "name", en)).toBeNull();
+    expect(serverFieldError(apiError("winnie-full", { limit: 50 }), "name", en)).toBeNull();
+    expect(serverFieldError(null, "name", en)).toBeNull();
+  });
+});

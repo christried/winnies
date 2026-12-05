@@ -5,6 +5,7 @@ import AppNav from "../../app/components/app-nav.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Workspace's nav (#394, 03-components.md `site-nav`, the prototype's header): one component in three forms, fed by
 // props from its container (`app-header.vue`), so a story renders it without the store, the session or the router.
@@ -31,7 +32,11 @@ type Spy = ReturnType<typeof fn>;
 interface Spied { onSelect: Spy; onCreate: Spy; onTheme: Spy; onSignIn: Spy; onSignOut: Spy }
 const spied = (args: unknown) => args as Spied;
 
-const navOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("navigation", { name: "Main" });
+function navOf(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("navigation", {
+    name: t("nav.main"),
+  });
+}
 
 /**
  * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
@@ -133,7 +138,7 @@ export const SignedOut: Story = {
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
     // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
 
@@ -161,7 +166,7 @@ export const Owner: Story = {
     // The picker, the Share menu's trigger and the theme control.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toBeVisible();
     expect(within(nav).getByRole("button", { name: "Share" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
 
     // Wide, the picker shows the name, and Create Winnie and Share their words.
     expect(within(nav).getByRole("button", { name: `Switch Winnie, ${CURRENT_WINNIE.name}` })).toHaveTextContent(CURRENT_WINNIE.name);
@@ -186,7 +191,7 @@ export const NoWinnies: Story = {
     // Only the wordmark, the theme control and the avatar (#326, #497).
     expectNoBadgeNoReport(nav);
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Theme: Match system" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toBeVisible();
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
@@ -252,7 +257,7 @@ export const OwnerPhone: Story = {
     const picker = within(nav).getByRole("button", { name: `Switch Winnie, ${LONG_NAME_WINNIE.name}` });
     const create = within(nav).getByRole("button", { name: "Create Winnie" });
     const share = within(nav).getByRole("button", { name: "Share" });
-    const theme = within(nav).getByRole("button", { name: "Theme: Match system" });
+    const theme = within(nav).getByRole("button", { name: "Settings" });
     const avatar = within(nav).getByRole("button", { name: `Account, ${OWNER.name}` });
     await expectOneRow(nav, [
       wordmark,
@@ -294,6 +299,132 @@ export const OwnerPhone: Story = {
   },
 };
 
+/**
+ * A screen of a width: the story's viewport, 844 px high.
+ * @param name the viewport's name in the toolbar
+ * @param width its width, in pixels
+ * @returns the story's parameters
+ */
+function screen(name: string, width: number) {
+  const key = name.toLowerCase();
+  return {
+    viewport: {
+      options: {
+        [key]: {
+          name,
+          styles: { width: `${width}px`, height: "844px" },
+        },
+      },
+      defaultViewport: key,
+    },
+  };
+}
+
+/**
+ * The Owner's nav at a width, in German, whose words are the longest, with the longest name a Winnie can have, in the
+ * Workspace's 16 px padding (`layouts/default.vue`).
+ * @param args the story's args
+ * @returns the render function
+ */
+function germanOwner(args: unknown) {
+  return () => shell("Nav, an Owner, auf Deutsch", {
+    ...(args as Record<string, unknown>),
+    form: "owner",
+    user: OWNER,
+    winnies: WINNIES,
+    currentWinnie: LONG_NAME_WINNIE,
+    shareUrl: SHARE_URL,
+  }, "16px");
+}
+
+/**
+ * The Owner's nav's controls, left to right, by their German names.
+ * @param nav the nav
+ * @returns the controls
+ */
+function germanControls(nav: HTMLElement) {
+  const by = (name: string) => within(nav).getByRole("button", { name });
+  return {
+    wordmark: within(nav).getByRole("link", { name: "winnies, zur Startseite" }),
+    picker: by(`Winnie wechseln, ${LONG_NAME_WINNIE.name}`),
+    create: by("Winnie erstellen"),
+    share: by("Teilen"),
+    settings: by("Einstellungen"),
+    avatar: by(`Konto, ${OWNER.name}`),
+  };
+}
+
+/**
+ * Checks that a nav of a width, whose controls keep their words, fits its page: nothing scrolls sideways, nothing is cut
+ * off, every control is drawn inside the nav and no two overlap. The nav may break onto a second row.
+ * @param nav the nav
+ * @param controls the controls
+ */
+async function expectFits(nav: HTMLElement, controls: HTMLElement[]) {
+  // The widths are the display face's: a fallback's are not.
+  await document.fonts.ready;
+  await settled();
+  const root = document.documentElement;
+  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+  expect(nav.scrollWidth, "the nav's content is cut").toBeLessThanOrEqual(nav.clientWidth);
+  const box = nav.getBoundingClientRect();
+  const boxes = controls.map(c => c.getBoundingClientRect());
+  for (const [i, b] of boxes.entries()) {
+    expect(b.width, `control ${i} is drawn`).toBeGreaterThan(0);
+    expect(b.left, `control ${i} starts inside the nav`).toBeGreaterThanOrEqual(box.left);
+    expect(b.right, `control ${i} ends inside the nav`).toBeLessThanOrEqual(box.right);
+    expect(b.top, `control ${i} starts inside the nav`).toBeGreaterThanOrEqual(box.top);
+    expect(b.bottom, `control ${i} ends inside the nav`).toBeLessThanOrEqual(box.bottom);
+    for (const [j, other] of boxes.entries()) {
+      if (j < i) {
+        const apart = b.left >= other.right || b.right <= other.left || b.top >= other.bottom || b.bottom <= other.top;
+        expect(apart, `control ${i} overlaps control ${j}`).toBe(true);
+      }
+    }
+  }
+}
+
+// At 640 px the words of German's Create Winnie and Share do not fit beside the wordmark and the picker (nor English's):
+// the controls drop to a second row at the right, with their words (#549), and the page does not scroll sideways.
+export const OwnerTabletGerman: Story = {
+  name: "Owner, tablet, auf Deutsch",
+  globals: { locale: "de" },
+  parameters: screen("Tablet", 640),
+  render: args => germanOwner(args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(640);
+    const nav = navOf(canvasElement);
+    const controls = germanControls(nav);
+    await expectFits(nav, Object.values(controls));
+    expect(controls.create).toHaveTextContent("Winnie erstellen");
+    expect(controls.share).toHaveTextContent("Teilen");
+    expect(controls.create.getBoundingClientRect().top, "the controls are on a second row")
+      .toBeGreaterThanOrEqual(controls.picker.getBoundingClientRect().bottom);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// From 1024 px the nav keeps one row with every word, German's too, and the picker shows as much of the name as there is
+// room for.
+export const OwnerLaptopGerman: Story = {
+  name: "Owner, laptop, auf Deutsch",
+  globals: { locale: "de" },
+  parameters: screen("Laptop", 1024),
+  render: args => germanOwner(args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(1024);
+    const nav = navOf(canvasElement);
+    const controls = germanControls(nav);
+    await expectOneRow(nav, Object.values(controls));
+    expect(controls.create).toHaveTextContent("Winnie erstellen");
+    expect(controls.share).toHaveTextContent("Teilen");
+    expect(within(controls.picker).getByText(LONG_NAME_WINNIE.name)).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const NoWinniesPhone: Story = {
   parameters: PHONE,
   render: args => () => shell("Nav, an Owner with no Winnies, on a phone", { ...args, form: "no-winnies", user: OWNER }, "16px"),
@@ -302,7 +433,7 @@ export const NoWinniesPhone: Story = {
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
-      within(nav).getByRole("button", { name: "Theme: Match system" }),
+      within(nav).getByRole("button", { name: "Settings" }),
       within(nav).getByRole("button", { name: `Account, ${OWNER.name}` }),
     ]);
 
@@ -319,7 +450,7 @@ export const SignedOutPhone: Story = {
     expectNoBadgeNoReport(nav);
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
-      within(nav).getByRole("button", { name: "Theme: Match system" }),
+      within(nav).getByRole("button", { name: "Settings" }),
       within(nav).getByRole("button", { name: "Sign in with Discord" }),
     ]);
 

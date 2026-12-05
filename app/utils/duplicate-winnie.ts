@@ -1,12 +1,12 @@
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { CopyRefusal, MadeCopy, PlayMyselfPrompt } from "./play-myself-prompt";
+import type { MessageKey, Translate } from "./translate";
 import { winnieCopyName } from "../../shared/utils/winnie-copy-name";
 import { playMyselfPrompt } from "./play-myself-prompt";
-import { plural } from "./plural";
-import { retryIn } from "./retry-in";
+import { retryMessage } from "./retry-in";
 
 /** The success toast of Duplicate Winnie (#187). No action. */
-export const DUPLICATED_MESSAGE = "Duplicated. Fresh timers, same Challenges.";
+export const DUPLICATED_MESSAGE: MessageKey = "workspace.duplicate.done";
 
 /** The Winnie a Duplicate Winnie was asked for, as the dialog and the refusal name it. */
 export interface DuplicateOriginal {
@@ -29,26 +29,31 @@ interface FailedFetch {
  * @param thrown what `$fetch` threw
  * @param original the Winnie that was to be copied
  * @param now the surface clock's reading, for the wait
+ * @param t the reader's translate function, for the Quota's sentence and its wait
  * @returns the refusal, or null when no Quota refused
  */
-export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number): CopyRefusal | null {
+export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number, t: Translate): CopyRefusal | null {
   const refusal = (thrown as FailedFetch | null)?.data?.data;
-  // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures
-  const opening = `Couldn’t duplicate ${original.name}, so nothing was copied.`;
-  if (refusal?.reason === "winnie-quota") {
+  // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures; the titles and the
+  // Challenge Quota's detail are the prompt's own
+  if (refusal?.code === "winnie-quota") {
     return {
-      title: `That’s ${refusal.limit} for today`,
-      message: `${opening} You can create ${refusal.limit} Winnies per day.`,
+      title: t("shared.copyDialog.refused.winnieQuotaTitle", { limit: refusal.limit }),
+      message: t("workspace.duplicate.winnieQuota", { name: original.name, limit: refusal.limit }),
       detail: refusal.retryAt
-        ? `Try again ${retryIn(refusal.retryAt, now)}.`
+        ? retryMessage(refusal.retryAt, now, t)
         : null,
     };
   }
-  if (refusal?.reason === "challenge-quota") {
+  if (refusal?.code === "challenge-quota") {
     return {
-      title: "Not enough Challenges left today",
-      message: opening,
-      detail: `It has ${plural(original.challengeCount, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
+      title: t("shared.copyDialog.refused.challengeQuotaTitle"),
+      message: t("workspace.duplicate.notCopied", { name: original.name }),
+      detail: t("shared.copyDialog.refused.leftAsked", {
+        asked: original.challengeCount,
+        left: refusal.left,
+        limit: refusal.limit,
+      }, original.challengeCount),
     };
   }
   return null;
@@ -56,6 +61,8 @@ export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, n
 
 /** What the Duplicate dialog is built from. The product's are in `WorkspaceDuplicateModal`. */
 export interface DuplicateDialogDeps {
+  /** The Owner's translate function, for the dialog's own words (`playMyselfPrompt`) and what the API refused. */
+  t: Translate;
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
   /** The surface clock's reading, for the Winnie Quota's wait. */
@@ -85,9 +92,10 @@ export type DuplicateDialog = Omit<PlayMyselfPrompt, "start"> & {
 export function duplicateDialog(deps: DuplicateDialogDeps): DuplicateDialog {
   let original: DuplicateOriginal = { name: "", challengeCount: 0 };
   const prompt = playMyselfPrompt({
+    t: deps.t,
     copy: deps.copy,
     now: deps.now,
-    refusal: (thrown, now) => duplicateRefusal(thrown, original, now),
+    refusal: (thrown, now) => duplicateRefusal(thrown, original, now, deps.t),
     failureMessage: deps.failureMessage,
     made: deps.made,
   });

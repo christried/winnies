@@ -1,6 +1,7 @@
 import type { Group } from "../../shared/utils/sort-challenge";
 import type { ReorderRow } from "./reorder";
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import {
   cancelledSentence,
   dragSlot,
@@ -165,9 +166,9 @@ const GROUPS = SAMPLE.map(row => row.group!);
 
 describe("groupPlace", () => {
   it("is the row's position and its Group's size, counted inside the Group", () => {
-    expect(groupPlace(GROUPS, 2)).toEqual({ position: 2, count: 4, group: "Open" });
-    expect(groupPlace(GROUPS, 0)).toEqual({ position: 1, count: 1, group: "Pinned" });
-    expect(groupPlace(GROUPS, 7)).toEqual({ position: 3, count: 3, group: "Won" });
+    expect(groupPlace(GROUPS, 2)).toEqual({ position: 2, count: 4, group: "open" });
+    expect(groupPlace(GROUPS, 0)).toEqual({ position: 1, count: 1, group: "pinned" });
+    expect(groupPlace(GROUPS, 7)).toEqual({ position: 3, count: 3, group: "won" });
   });
 });
 
@@ -187,28 +188,41 @@ describe("keyStep", () => {
 });
 
 describe("the announced sentences", () => {
-  const place = { position: 2, count: 4, group: "Open" } as const;
+  const en = translatorFor("en");
+  const de = translatorFor("de");
+  const place = { position: 2, count: 4, group: "open" } as const;
 
   it("says the row is picked up, where it is and which keys move it", () => {
-    expect(pickedSentence("Super Mario 64", place)).toBe(
+    expect(pickedSentence(en, "Super Mario 64", place)).toBe(
       "Super Mario 64 picked up. Position 2 of 4 in Open. Arrow keys move it, Space drops it, Escape cancels.",
     );
   });
 
   it("says where a step took the row", () => {
-    expect(movedSentence("Super Mario 64", { ...place, position: 3 })).toBe("Super Mario 64, position 3 of 4.");
+    expect(movedSentence(en, "Super Mario 64", { ...place, position: 3 })).toBe("Super Mario 64, position 3 of 4.");
   });
 
   it("says where the row was dropped", () => {
-    expect(droppedSentence("Super Mario 64", place)).toBe("Super Mario 64 dropped at position 2 of 4.");
+    expect(droppedSentence(en, "Super Mario 64", place)).toBe("Super Mario 64 dropped at position 2 of 4.");
   });
 
   it("says the row is back where it started", () => {
-    expect(cancelledSentence("Super Mario 64", place)).toBe("Reorder cancelled. Super Mario 64 is back at position 2.");
+    expect(cancelledSentence(en, "Super Mario 64", place)).toBe("Reorder cancelled. Super Mario 64 is back at position 2.");
   });
 
   it("says which edge of its Group stopped the row", () => {
-    expect(edgeSentence(-1, "Pinned")).toBe("Top of Pinned. It can’t go higher.");
-    expect(edgeSentence(1, "Won")).toBe("Bottom of Won. It can’t go lower.");
+    expect(edgeSentence(en, -1, "pinned")).toBe("Top of Pinned. It can’t go higher.");
+    expect(edgeSentence(en, 1, "won")).toBe("Bottom of Won. It can’t go lower.");
+  });
+
+  it("says every step in German, the Group by its German name", () => {
+    expect(pickedSentence(de, "Super Mario 64", place)).toBe(
+      "Super Mario 64 aufgehoben. Position 2 von 4 in der Gruppe Offen. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+    );
+    expect(movedSentence(de, "Super Mario 64", { ...place, position: 3 })).toBe("Super Mario 64, Position 3 von 4.");
+    expect(droppedSentence(de, "Super Mario 64", place)).toBe("Super Mario 64 abgelegt auf Position 2 von 4.");
+    expect(cancelledSentence(de, "Super Mario 64", place)).toBe("Sortieren abgebrochen. Super Mario 64 ist wieder auf Position 2.");
+    expect(edgeSentence(de, -1, "pinned")).toBe("Ganz oben in der Gruppe Angepinnt. Höher geht’s nicht.");
+    expect(edgeSentence(de, 1, "won")).toBe("Ganz unten in der Gruppe Gewonnen. Tiefer geht’s nicht.");
   });
 });

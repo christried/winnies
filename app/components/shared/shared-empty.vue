@@ -28,10 +28,10 @@ onBeforeUnmount(() => clearTimeout(entrance));
       <UiFace mood="ready" :size="80" />
     </span>
     <h3 class="m-0 mt-1.5 [font-family:var(--font-display)] text-[30px] leading-[1.3] [font-weight:var(--font-weight-display)]">
-      Nothing to watch yet
+      {{ $t("shared.empty.title") }}
     </h3>
     <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
-      No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own.
+      {{ $t("shared.empty.body") }}
     </p>
   </div>
 </template>

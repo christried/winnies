@@ -98,7 +98,7 @@ watch(() => props.toasts.map(t => t.id), (ids) => {
     ref="root"
     data-toast-stack
     role="region"
-    aria-label="Notifications"
+    :aria-label="$t('common.notifications')"
     aria-live="polite"
     class="pointer-events-none fixed end-4 bottom-4 z-(--z-toast) flex w-[min(var(--toast-w),calc(100vw-2rem))] flex-col items-end gap-2.5"
   >

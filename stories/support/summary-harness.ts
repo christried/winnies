@@ -6,6 +6,7 @@
 
 import type { FixtureRunWinnie } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu.vue";
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
@@ -49,7 +50,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
       const failedDraft = ref<string>();
 
       async function rename(draft: string) {
-        const outcome = renameOutcome(draft, name.value);
+        const outcome = renameOutcome(i18n.global.t, draft, name.value);
         if (outcome.action === "cancel") {
           renaming.value = false;
           return;

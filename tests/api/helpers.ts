@@ -1,6 +1,8 @@
+import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
 import { expect } from "vitest";
+import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
 import { api } from "./api";
 
 // A timestamp as JSON carries it: a Date turned into an ISO-8601 string.
@@ -15,7 +17,7 @@ export const SERVER_NOW = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?[+-]\
 // never from the server.
 export const MIN_RUN_MS = 2500;
 
-export const NOT_SIGNED_IN = "You're not signed in.";
+export const NOT_SIGNED_IN = "not-signed-in";
 
 // Fixtures: these call endpoints owned by other tickets to set state up. The helpers that read back
 // assert the status of each request they make, so a broken setup fails where it happens.
@@ -146,21 +148,29 @@ export function expectSettledSeconds(accumulated: number, startedSince: string, 
   expect(accumulated).toBeLessThanOrEqual(Math.ceil((Date.parse(stopServerNow) - Date.parse(startedSince)) / 1000) + 1);
 }
 
-// A 422 from validation: the status, the message text and the field errors, all in the body. The
-// Nitro error body carries `data` intact, so a field's message can be asserted by name, and
-// `statusMessage` carries the whole prettified summary, so it holds every field's message.
-export async function expectValidationError(response: Response, field: string, message: string): Promise<void> {
-  expect(response.status).toBe(422);
-  const body = await response.json();
-  expect(body.statusMessage).toContain(message);
-  expect(body.data.fieldErrors[field]).toContain(message);
+// What the API answers a refusal or an error with (spec #483): a code and its values, never a sentence. The code is
+// the status message and `data.code`; Nitro repeats the status message as `message`, so nothing in the body is prose.
+function expectCode(body: { statusMessage?: unknown; message?: unknown; data?: { code?: unknown } }, code: ApiErrorCode): void {
+  expect(body.statusMessage).toBe(code);
+  expect(body.message).toBe(code);
+  expect(body.data?.code).toBe(code);
 }
 
-// An error answer: the status and the message. Returns the body for a caller that checks more of it.
-export async function expectError(response: Response, status: number, message: string) {
+// A 422 from validation: the status, the code `invalid` and the field's code, all in the body. The Nitro error body
+// carries `data` intact, so a field's code can be asserted by name; every entry of every field is a code.
+export async function expectValidationError(response: Response, field: string, code: FieldErrorCode): Promise<void> {
+  expect(response.status).toBe(422);
+  const body = await response.json();
+  expectCode(body, "invalid");
+  expect(body.data.fieldErrors[field]).toContain(code);
+  expect(FIELD_ERROR_CODES).toEqual(expect.arrayContaining(Object.values(body.data.fieldErrors).flat()));
+}
+
+// An error answer: the status and the code. Returns the body for a caller that checks more of it.
+export async function expectError(response: Response, status: number, code: ApiErrorCode) {
   expect(response.status).toBe(status);
   const body = await response.json();
-  expect(body.statusMessage).toBe(message);
+  expectCode(body, code);
   return body as { statusMessage: string; data?: unknown };
 }
 

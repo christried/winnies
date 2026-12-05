@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { freshnessLoading } from "~/utils/freshness-line";
 
@@ -25,6 +25,8 @@ defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked */
   deviceReducesMotion: boolean;
+  /** The language the page speaks */
+  language: Language;
 }>();
 
 const emit = defineEmits<{
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped */
   motion: [reduceMotion: boolean];
+  /** A language was chosen */
+  language: [language: Language];
   /** Copy link: the clipboard refused */
   copyRefused: [];
 }>();
@@ -41,6 +45,7 @@ defineSlots<{
   banner?: () => unknown;
 }>();
 
+const { t } = useI18n();
 const vLoop = useLoopDirective();
 
 // The prototype's title widths of the six rows.
@@ -64,15 +69,17 @@ const ROW_WIDTHS = [
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :language="language"
       @theme="emit('theme', $event)"
       @motion="emit('motion', $event)"
+      @language="emit('language', $event)"
       @copy-refused="emit('copyRefused')"
     />
 
     <main data-loading class="relative flex flex-col gap-6 pb-3">
       <section
         aria-busy="true"
-        aria-label="Loading this Winnie"
+        :aria-label="$t('shared.loading.label')"
         class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[30px] pr-[30px] pl-[34px] shadow-raised"
       >
         <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-[18px]">
@@ -89,7 +96,7 @@ const ROW_WIDTHS = [
           name="progress_activity"
           size="md"
         />
-        Loading…
+        {{ $t("shared.loading.text") }}
       </div>
 
       <div class="relative z-1 flex flex-col gap-[26px]">
@@ -111,6 +118,6 @@ const ROW_WIDTHS = [
       </div>
     </main>
 
-    <SharedFreshnessLine :look="freshnessLoading(reconnecting ? 'reconnecting' : 'live')" />
+    <SharedFreshnessLine :look="freshnessLoading(t, reconnecting ? 'reconnecting' : 'live')" />
   </div>
 </template>

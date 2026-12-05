@@ -30,19 +30,19 @@ const initial = computed(() => props.user
     @click="$emit('signIn')"
   >
     <!-- On a phone it reads "Sign in", as the Landing's nav does (#464), so the nav keeps one row (#497). -->
-    <span class="max-sm:sr-only">Sign in with Discord</span>
-    <span aria-hidden="true" class="sm:hidden">Sign in</span>
+    <span class="max-sm:sr-only">{{ $t("account.signInWithDiscord") }}</span>
+    <span aria-hidden="true" class="sm:hidden">{{ $t("account.signIn") }}</span>
   </UiButton>
 
   <UiMenu
     v-else
-    :heading="`Signed in as ${user.name}`"
+    :heading="$t('account.signedInAs', { name: user.name })"
   >
     <template #trigger="{ trigger }">
       <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac. -->
       <UiIconButton
         v-bind="trigger"
-        :label="`Account, ${user.name}`"
+        :label="$t('account.label', { name: user.name })"
         variant="ghost"
       >
         <span
@@ -59,7 +59,7 @@ const initial = computed(() => props.user
       </UiIconButton>
     </template>
     <UiMenuItem icon="logout" @click="$emit('signOut')">
-      Sign out
+      {{ $t("account.signOut") }}
     </UiMenuItem>
   </UiMenu>
 </template>

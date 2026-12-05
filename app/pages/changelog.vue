@@ -6,6 +6,8 @@ import { changelogReleases } from "~/utils/changelog";
 // shares the Landing's Showcase layout (#458), which leaves the footer to the page.
 definePageMeta({ layout: "showcase" });
 
+const { t } = useI18n();
+
 const { data: changelog, status, refresh } = await useAsyncData("changelog", async () => {
   const [files, whatsNext] = await Promise.all([
     queryCollection("releases").all(),
@@ -35,15 +37,16 @@ async function retry() {
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
 
-// Text tags (#469, #189): its own title and line, and indexable. The search result's line is the link preview's.
+// Text tags (#469, #189): its own title, in the page's language, and line, and indexable. The search result's line is
+// the link preview's, English whatever the language (spec #483).
 const tags = textTags({ page: "changelog" });
 useSeoMeta({
-  title: `Changelog · ${brand.name}`,
+  title: () => t("changelog.title", { brand: brand.name }),
   description: tags.description,
 });
 /** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
-  useToast().error(clipboardBlockedMessage());
+  useToast().error(clipboardBlockedMessage(t));
 }
 
 useTextTags(() => tags);

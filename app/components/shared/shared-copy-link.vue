@@ -41,10 +41,10 @@ async function copyLink(event: MouseEvent) {
     <UiButton
       :variant="isCopied ? 'won' : 'primary'"
       :icon="isCopied ? 'check' : 'content_copy'"
-      class="min-w-[170px] flex-none max-sm:min-w-0"
+      class="min-w-[170px] flex-none max-lg:min-w-0"
       @click="copyLink"
     >
-      <span class="max-sm:sr-only">{{ isCopied ? "Copied!" : "Copy link" }}</span>
+      <span class="max-lg:sr-only">{{ isCopied ? $t("shared.copyLink.copied") : $t("shared.copyLink.copy") }}</span>
     </UiButton>
   </div>
 </template>

@@ -17,7 +17,7 @@ const duplicateWinnie = useTemplateRef("duplicateWinnie");
     @delete="deleteWinnie?.open()"
   />
 
-  <WorkspaceDuplicateModal ref="duplicateWinnie" @duplicated="useToast().success(DUPLICATED_MESSAGE)" />
+  <WorkspaceDuplicateModal ref="duplicateWinnie" @duplicated="useToast().success($t(DUPLICATED_MESSAGE))" />
 
   <WorkspaceDeleteWinnieModal ref="deleteWinnie" @deleted="deleteWinnie?.close()" />
 </template>

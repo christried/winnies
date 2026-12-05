@@ -1,7 +1,7 @@
 // The fixtures of the Create Winnie form's stories (#398, and the welcome's, #399): what the server answers, invented. The form under the stories is the
 // product's (`createWinnieForm`); only its request and its clock are the stories' own.
 
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError } from "../../tests/support/fetch-error";
 import { CURRENT_WINNIE } from "./shell-fixtures";
 
 /** The clock the Quota's wait is worded by. */
@@ -40,19 +40,11 @@ export function hanging(): Promise<CreatedRow> {
  */
 export async function atQuota(): Promise<CreatedRow> {
   const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
-  throw fakeFetchError({
-    response: { status: 429 },
-    data: {
-      statusCode: 429,
-      message: "You can create 10 Winnies per day.",
-      data: {
-        message: "You can create 10 Winnies per day.",
-        reason: "winnie-quota",
-        limit: 10,
-        left: 0,
-        retryAt,
-      },
-    },
+  throw apiError("winnie-quota", {
+    limit: 10,
+    left: 0,
+    asked: 1,
+    retryAt,
   });
 }
 

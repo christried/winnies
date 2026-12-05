@@ -2,7 +2,7 @@ import type { Dialect } from "../../.storybook/story-variants";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contextOptions, DIALECTS, excludedTags, runsIn, VARIANTS } from "../../.storybook/story-variants";
+import { contextOptions, DIALECTS, excludedTags, includedTags, runsIn, VARIANTS } from "../../.storybook/story-variants";
 
 // The story run renders each story in the variants it runs in, plays it and runs axe on it, and takes no picture
 // (ADR-0006). Unlike the other build tests it reads no build: it reads the variants file, the stories, CI's workflow and
@@ -10,36 +10,81 @@ import { contextOptions, DIALECTS, excludedTags, runsIn, VARIANTS } from "../../
 const ROOT = resolve(import.meta.dirname, "../..");
 
 describe("the story run's variants", () => {
-  it("are light and dark in each of the three Dialects, and the run with the browser's reduced motion", () => {
+  it("are light and dark in each of the three Dialects, the run with the browser's reduced motion, and the German run of the frames", () => {
     expect(VARIANTS).toEqual([
       {
         name: "workspace-light",
-        globals: { theme: "light", dialect: "workspace", motion: "full" },
+        globals: {
+          theme: "light",
+          dialect: "workspace",
+          motion: "full",
+          locale: "en",
+        },
       },
       {
         name: "workspace-dark",
-        globals: { theme: "dark", dialect: "workspace", motion: "full" },
+        globals: {
+          theme: "dark",
+          dialect: "workspace",
+          motion: "full",
+          locale: "en",
+        },
       },
       {
         name: "browser-prefers-reduced",
-        globals: { theme: "light", dialect: "workspace", motion: "full" },
+        globals: {
+          theme: "light",
+          dialect: "workspace",
+          motion: "full",
+          locale: "en",
+        },
         emulateReducedMotion: true,
       },
       {
         name: "showcase-light",
-        globals: { theme: "light", dialect: "showcase", motion: "full" },
+        globals: {
+          theme: "light",
+          dialect: "showcase",
+          motion: "full",
+          locale: "en",
+        },
       },
       {
         name: "showcase-dark",
-        globals: { theme: "dark", dialect: "showcase", motion: "full" },
+        globals: {
+          theme: "dark",
+          dialect: "showcase",
+          motion: "full",
+          locale: "en",
+        },
       },
       {
         name: "broadcast-light",
-        globals: { theme: "light", dialect: "broadcast", motion: "full" },
+        globals: {
+          theme: "light",
+          dialect: "broadcast",
+          motion: "full",
+          locale: "en",
+        },
       },
       {
         name: "broadcast-dark",
-        globals: { theme: "dark", dialect: "broadcast", motion: "full" },
+        globals: {
+          theme: "dark",
+          dialect: "broadcast",
+          motion: "full",
+          locale: "en",
+        },
+      },
+      {
+        name: "german",
+        globals: {
+          theme: "light",
+          dialect: "workspace",
+          motion: "full",
+          locale: "de",
+        },
+        framesOnly: true,
       },
     ]);
   });
@@ -54,7 +99,7 @@ describe("which story runs in which variant", () => {
   const variantsOf = (frame?: "workspace" | "broadcast" | "showcase") =>
     VARIANTS.filter(variant => runsIn(variant, frame)).map(({ name }) => name);
 
-  it("runs a component story in all seven", () => {
+  it("runs a component story in all seven English variants, not in the German run", () => {
     expect(variantsOf()).toEqual([
       "workspace-light",
       "workspace-dark",
@@ -66,16 +111,31 @@ describe("which story runs in which variant", () => {
     ]);
   });
 
-  it("runs a Workspace frame story in the two Workspace variants and the reduced-motion run", () => {
-    expect(variantsOf("workspace")).toEqual(["workspace-light", "workspace-dark", "browser-prefers-reduced"]);
+  it("runs a Workspace frame story in the two Workspace variants, the reduced-motion run and the German run", () => {
+    expect(variantsOf("workspace")).toEqual([
+      "workspace-light",
+      "workspace-dark",
+      "browser-prefers-reduced",
+      "german",
+    ]);
   });
 
-  it("runs a Broadcast frame story in the two Broadcast variants and the reduced-motion run", () => {
-    expect(variantsOf("broadcast")).toEqual(["browser-prefers-reduced", "broadcast-light", "broadcast-dark"]);
+  it("runs a Broadcast frame story in the two Broadcast variants, the reduced-motion run and the German run", () => {
+    expect(variantsOf("broadcast")).toEqual([
+      "browser-prefers-reduced",
+      "broadcast-light",
+      "broadcast-dark",
+      "german",
+    ]);
   });
 
-  it("runs a Showcase frame story in the two Showcase variants and the reduced-motion run", () => {
-    expect(variantsOf("showcase")).toEqual(["browser-prefers-reduced", "showcase-light", "showcase-dark"]);
+  it("runs a Showcase frame story in the two Showcase variants, the reduced-motion run and the German run", () => {
+    expect(variantsOf("showcase")).toEqual([
+      "browser-prefers-reduced",
+      "showcase-light",
+      "showcase-dark",
+      "german",
+    ]);
   });
 
   it("leaves out of a variant's project the tags of the frame stories that do not run there", () => {
@@ -90,6 +150,23 @@ describe("which story runs in which variant", () => {
       "showcase-dark": ["frame:workspace", "frame:broadcast"],
       "broadcast-light": ["frame:workspace", "frame:showcase"],
       "broadcast-dark": ["frame:workspace", "frame:showcase"],
+      "german": [],
+    });
+  });
+
+  it("keeps the German run to the frame stories, of every surface", () => {
+    expect(Object.fromEntries(VARIANTS.map(variant => [
+      variant.name,
+      includedTags(variant),
+    ]))).toEqual({
+      "workspace-light": ["test"],
+      "workspace-dark": ["test"],
+      "browser-prefers-reduced": ["test"],
+      "showcase-light": ["test"],
+      "showcase-dark": ["test"],
+      "broadcast-light": ["test"],
+      "broadcast-dark": ["test"],
+      "german": ["frame:workspace", "frame:broadcast", "frame:showcase"],
     });
   });
 

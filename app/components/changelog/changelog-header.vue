@@ -2,10 +2,10 @@
 // The Changelog's header's container (#465): reads the session and the Preference, hands them to `ChangelogNav`, and
 // signs in when the nav asks. Kept apart from `app-header.vue`, the Workspace's, whose forms have an account menu.
 const user = useCurrentUser();
-const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
+const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
 const { signingIn, signIn } = useSignIn();
 
-// The theme popover stays open after a pick, but not across a page change (#397).
+// The settings popover stays open after a pick, but not across a page change (#397).
 const nav = useTemplateRef("nav");
 const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
@@ -20,9 +20,11 @@ watch(() => route.fullPath, () => nav.value?.closePopovers());
       :system-theme
       :reduce-motion
       :device-reduces-motion
+      :language
       :signing-in
       @theme="setTheme"
       @motion="setReduceMotion"
+      @language="setLanguage"
       @sign-in="signIn()"
     />
   </header>

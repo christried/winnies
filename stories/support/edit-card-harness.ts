@@ -8,6 +8,7 @@ import type { FaceMood } from "../../shared/utils/mood";
 import type { FixtureChallenge } from "./run-fixtures";
 import { expect, waitFor } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { useI18n } from "vue-i18n";
 import ChallengeEditCard from "../../app/components/challenge/challenge-edit-card.vue";
 import { editChallengeForm } from "../../app/utils/edit-challenge-form";
 import { browserPrefersReduced } from "./motion-play";
@@ -50,6 +51,7 @@ export function editCardHarness(challenge: FixtureChallenge, options: EditCardOp
         })),
         onSaved: saved => options.onSaved?.(saved),
         failed: thrown => options.onFailed?.(thrown),
+        t: useI18n().t,
       });
       return () => h(ChallengeEditCard, {
         form,

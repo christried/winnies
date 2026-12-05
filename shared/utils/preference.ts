@@ -1,26 +1,33 @@
-import type { ThemePreference } from "../constants";
+import type { Language, ThemePreference } from "../constants";
 import { THEME_PREFERENCE } from "../constants";
+import { parseLanguageCookie } from "./language";
 import { parseMotionCookie } from "./motion";
 
-/** A person's Preference (GLOSSARY): their theme and whether they asked for reduced motion. */
+/**
+ * A person's Preference (GLOSSARY): their theme, whether they asked for reduced motion, and their language, null
+ * while they never chose one (`resolveLanguage` then reads the request).
+ */
 export interface Preference {
   theme: ThemePreference;
   reduceMotion: boolean;
+  language: Language | null;
 }
 
 /**
- * The Preference as the account holds it. The session types both fields as optional; an account without one has
- * the default.
+ * The Preference as the account holds it. The session types every field as optional; an account without one has
+ * the default, and no language is "not chosen".
  */
 export interface AccountPreference {
   theme?: ThemePreference | null;
   reduceMotion?: boolean | null;
+  language?: Language | null;
 }
 
-/** The two Preference cookies as the browser sent them: anything at all, read by {@link decidePreference}. */
+/** The three Preference cookies as the browser sent them: anything at all, read by {@link decidePreference}. */
 export interface PreferenceCookies {
   theme: unknown;
   reduceMotion: unknown;
+  language: unknown;
 }
 
 function parseThemeCookie(raw: unknown): ThemePreference | undefined {
@@ -39,12 +46,14 @@ export function decidePreference(account: AccountPreference | null, cookies: Pre
     return {
       theme: account.theme ?? "system",
       reduceMotion: account.reduceMotion ?? false,
+      language: account.language ?? null,
     };
   }
 
   return {
     theme: parseThemeCookie(cookies.theme) ?? "system",
     reduceMotion: parseMotionCookie(cookies.reduceMotion) ?? false,
+    language: parseLanguageCookie(cookies.language) ?? null,
   };
 }
 

@@ -3,13 +3,14 @@ import process from "node:process";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
-import { contextOptions, excludedTags, VARIANTS } from "./.storybook/story-variants.ts";
+import { contextOptions, excludedTags, includedTags, VARIANTS } from "./.storybook/story-variants.ts";
 
 // Own config, like vitest.build.config.ts: `pnpm test` reads vitest.config.ts and never sees the stories.
 // The story run renders each story, runs its play function and runs axe on it, and takes no picture (ADR-0006).
 
 // One project per variant: Storybook's plugin pins a toolbar global per project (`initialGlobals`), and leaves out the
-// frame stories whose page does not exist in the variant (`excludedTags`).
+// frame stories whose page does not exist in the variant (`excludedTags`). The German run takes the frame stories only
+// (`includedTags`).
 export default defineConfig({
   test: {
     projects: VARIANTS.map(({ name, globals, ...options }) => ({
@@ -31,6 +32,7 @@ export default defineConfig({
           configDir: ".storybook",
           initialGlobals: globals,
           tags: {
+            include: includedTags(options),
             exclude: excludedTags({ globals, ...options }),
           },
         }),

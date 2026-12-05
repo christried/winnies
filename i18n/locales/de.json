@@ -1,0 +1,594 @@
+{
+  "common": {
+    "close": "Schließen",
+    "dismiss": "Ausblenden",
+    "notifications": "Benachrichtigungen",
+    "boopWinniebert": "Winniebert anstupsen",
+    "myWinnies": "Meine Winnies",
+    "tryAgain": "Nochmal versuchen",
+    "tabTitleComplete": "✿ Komplett · {name}"
+  },
+  "clipboard": {
+    "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
+    "refused": "Der Link ließ sich nicht kopieren. Versuch’s nochmal."
+  },
+  "nav": {
+    "main": "Hauptnavigation",
+    "wordmarkHome": "winnies, zur Startseite",
+    "createWinnie": "Winnie erstellen",
+    "sections": {
+      "home": "Start",
+      "howItWorks": "So funktioniert’s",
+      "exampleRun": "Beispiel-Run",
+      "getStarted": "Loslegen"
+    }
+  },
+  "account": {
+    "signInWithDiscord": "Mit Discord anmelden",
+    "signIn": "Anmelden",
+    "redirecting": "Weiter zu Discord…",
+    "signedInAs": "Angemeldet als {name}",
+    "label": "Konto, {name}",
+    "signOut": "Abmelden",
+    "signInFailed": "Die Anmeldung mit Discord hat nicht geklappt."
+  },
+  "settings": {
+    "name": "Einstellungen",
+    "theme": {
+      "label": "Design",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "Wie das System"
+    },
+    "reduceMotion": {
+      "label": "Weniger Bewegung",
+      "deviceHint": "Dein Gerät bittet um weniger Bewegung."
+    },
+    "language": {
+      "label": "Sprache"
+    },
+    "saveFailed": {
+      "theme": "Das Design ließ sich nicht speichern.",
+      "reduceMotion": "„Weniger Bewegung“ ließ sich nicht speichern.",
+      "language": "Die Sprache ließ sich nicht speichern."
+    }
+  },
+  "footer": {
+    "label": "Fußzeile",
+    "home": "Startseite",
+    "imprint": "Impressum",
+    "privacy": "Datenschutzerklärung",
+    "changelog": "Changelog",
+    "reportIssue": "Problem melden",
+    "version": "winnies v{version}"
+  },
+  "changelog": {
+    "title": "Changelog · {brand}",
+    "hero": {
+      "title": "Changelog",
+      "line": "Alles Neue in Winnies, das Neueste zuerst."
+    },
+    "rail": {
+      "title": "Auf dieser Seite",
+      "releases": "Versionen",
+      "nameAndDate": "{name} · {date}",
+      "comingUp": "Demnächst",
+      "reportBug": "Fehler gefunden? Sag’s GitHub"
+    },
+    "whatsNext": {
+      "title": "Was kommt als Nächstes?"
+    },
+    "latest": "Neueste",
+    "copyLink": {
+      "label": "Link zu {version} kopieren",
+      "copied": "Kopiert!"
+    },
+    "failure": {
+      "title": "Changelog nicht gefunden",
+      "line": "Wir konnten die Release Notes nicht laden. Versuch’s gleich nochmal.",
+      "tryAgain": "Nochmal versuchen",
+      "looking": "Ich schau nochmal…",
+      "stillNothing": "Immer noch nichts…",
+      "back": "Zurück zu winnies"
+    }
+  },
+  "errorPage": {
+    "notFound": {
+      "title": "Diese Seite hat sich verlaufen.",
+      "line": "Unter dieser Adresse gibt es nichts. Vielleicht steckt ein Tippfehler im Link.",
+      "goToMyWinnies": "Zu Meine Winnies",
+      "winniesHome": "winnies-Startseite"
+    },
+    "server": {
+      "title": "Bei uns ist etwas kaputtgegangen.",
+      "line": "Deine Winnies und Timer sind sicher. Versuch’s nochmal, und wenn es nicht aufhört, sag uns Bescheid.",
+      "label": "Fehler 500 · Ref {ref}",
+      "labelWithoutRef": "Fehler 500",
+      "tryAgain": "Nochmal versuchen",
+      "tryingAgain": "Neuer Versuch…"
+    },
+    "reportIssue": "Problem melden"
+  },
+  "legal": {
+    "tabTitle": {
+      "imprint": "Impressum · {brand}",
+      "privacy": "Datenschutzerklärung · {brand}"
+    }
+  },
+  "errors": {
+    "general": "Da ist etwas schiefgelaufen. Versuch es bitte nochmal.",
+    "offline": "Du bist anscheinend offline, die Änderung wurde nicht gespeichert.",
+    "notSignedIn": "Du bist nicht angemeldet.",
+    "notYourWinnie": "Das ist nicht dein Winnie.",
+    "notYourChallenge": "Das ist nicht deine Challenge.",
+    "winnieNotFound": "Diesen Winnie gibt es nicht mehr.",
+    "challengeNotFound": "Challenge nicht gefunden.",
+    "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "noChallenges": "Dieser Winnie hat keine Challenges zum Kopieren.",
+    "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
+    "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
+    "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
+    "winnieFull": "In einen Winnie passen {limit} Challenges.",
+    "winnieNotCreated": "Der Winnie konnte nicht erstellt werden.",
+    "winnieNotCopied": "Der Winnie konnte nicht kopiert werden.",
+    "challengeNotCreated": "Die Challenge konnte nicht erstellt werden.",
+    "challengeNotUpdated": "Die Challenge konnte nicht geändert werden.",
+    "challengeNotDuplicated": "Die Challenge konnte nicht dupliziert werden.",
+    "retry": {
+      "minutes": "Versuch es in {minutes} Min. nochmal.",
+      "hours": "Versuch es in {hours} Std. nochmal.",
+      "hoursMinutes": "Versuch es in {hours} Std. {minutes} Min. nochmal."
+    },
+    "fields": {
+      "invalid": "Das passt hier nicht. Schau nochmal drüber und versuch es erneut.",
+      "nameRequired": "Der Name fehlt.",
+      "nameTooLong": "Der Name ist zu lang.",
+      "gameRequired": "Das Spiel fehlt.",
+      "gameTooLong": "Das Spiel ist zu lang.",
+      "specTooLong": "Die Siegbedingung ist zu lang.",
+      "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}."
+    }
+  },
+  "workspace": {
+    "summary": {
+      "progressLine": "{won} / {total} gewonnen · {percent} %",
+      "noChallenges": "Noch keine Challenges",
+      "nameLabel": "Name des Winnies",
+      "progress": "Fortschritt",
+      "start": "Winnie starten",
+      "pause": "Winnie pausieren"
+    },
+    "complete": {
+      "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
+      "label": "Winnie komplett",
+      "title": "Jede Challenge gewonnen!",
+      "share": "Sieg teilen",
+      "runAgain": "Nochmal spielen",
+      "shareCopied": "Link zur Zuschauer-Ansicht kopiert.",
+      "runAgainToast": "Frische Timer, gleiche Challenges. OBS zeigt noch den kompletten Winnie, also kopier den neuen Overlay-Link hinein.",
+      "copyOverlay": "Overlay-Link kopieren",
+      "overlayCopied": "Kopiert. Füg ihn in deine OBS-Browserquelle ein."
+    },
+    "picker": {
+      "created": "erstellt {date}",
+      "heading": "Deine Winnies",
+      "trigger": "Winnie wechseln, {name}",
+      "running": "Läuft"
+    },
+    "winnieMenu": {
+      "trigger": "Weitere Winnie-Optionen",
+      "rename": "Umbenennen",
+      "duplicate": "Winnie duplizieren",
+      "delete": "Winnie löschen"
+    },
+    "share": {
+      "button": "Teilen",
+      "title": "Diesen Winnie teilen",
+      "lead": "Beide Links aktualisieren sich live, während du spielst.",
+      "viewTitle": "Zuschauer-Ansicht",
+      "viewDescription": "Eine Nur-lesen-Seite, die jeder mit dem Link öffnen kann.",
+      "overlayTitle": "Overlay",
+      "overlayDescription": "Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu.",
+      "copy": "Kopieren",
+      "copied": "Kopiert!",
+      "openInNewTab": "In neuem Tab öffnen"
+    },
+    "fields": {
+      "game": "Spiel",
+      "winCondition": "Siegbedingung",
+      "winConditionOptional": "Siegbedingung (optional)",
+      "winConditionExample": "z. B. Ohne Tode",
+      "target": "Ziel",
+      "counter": "Zähler",
+      "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
+      "counterLike": "Zeigt einen Zähler wie 0 / {target}",
+      "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
+    },
+    "add": {
+      "label": "Challenge hinzufügen",
+      "full": "Dieser Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
+      "fullLink": "starte einen neuen Winnie",
+      "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
+      "quota": "Du kannst {limit} Challenges pro Tag erstellen."
+    },
+    "heading": "Challenges",
+    "empty": {
+      "title": "Erstell deine erste Challenge",
+      "lead": "Tipp oben ein Spiel ein. Füg eine Siegbedingung hinzu, wenn du magst, etwa „Alle Sterne“ oder „Ohne Tode“. Jede Challenge bekommt ihren eigenen Timer.",
+      "add": "Erste Challenge hinzufügen"
+    },
+    "row": {
+      "pinned": "Angepinnt",
+      "drag": "Ziehen zum Sortieren",
+      "sortable": "sortierbar",
+      "pickedUp": "Aufgehoben",
+      "pickedUpKeys": "↑ ↓ verschieben · Leertaste ablegen · Esc abbrechen",
+      "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab."
+    },
+    "challengeMenu": {
+      "trigger": "Weitere Optionen für {game}",
+      "edit": "Bearbeiten",
+      "addCounter": "Zähler hinzufügen",
+      "removeCounter": "Zähler entfernen",
+      "pin": "Anpinnen",
+      "unpin": "Lösen",
+      "resetTimer": "Timer zurücksetzen",
+      "duplicate": "Duplizieren",
+      "delete": "Löschen",
+      "timerReset": "Timer zurückgesetzt"
+    },
+    "edit": {
+      "label": "Challenge bearbeiten",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "emptyGame": "Gib ein Spiel ein, um die Challenge zu speichern."
+    },
+    "winnieName": {
+      "label": "Name des Winnies",
+      "placeholder": "z. B. Kitty vs. the world",
+      "empty": "Gib deinem Winnie einen Namen.",
+      "emptyCopy": "Gib deiner Kopie einen Namen.",
+      "tooLong": "Maximal {max} Zeichen. Dieser hat {count}."
+    },
+    "welcome": {
+      "title": "Willkommen, {name}!",
+      "lead": "Ein Winnie ist deine Liste von Gaming-Challenges, mit einem Gesamt-Timer, der läuft, während du spielst. Benenn deinen ersten.",
+      "placeholder": "Benenn deinen Winnie, z. B. Kitty vs. the world",
+      "creating": "Wird erstellt…",
+      "steps": {
+        "name": "Benenn deinen Winnie",
+        "add": "Füg deine Challenges hinzu",
+        "share": "Teil deinen Winnie"
+      }
+    },
+    "skeleton": {
+      "label": "Dein Winnie lädt",
+      "loading": "Lädt…"
+    },
+    "createModal": {
+      "title": "Winnie erstellen",
+      "lead": "Benenn ihn nach der Challenge, die du angehst. Du kannst ihn jederzeit umbenennen.",
+      "busy": "Wird erstellt…",
+      "gotIt": "Alles klar",
+      "created": "{name} ist bereit. Füg deine erste Challenge hinzu."
+    },
+    "deleteWinnie": {
+      "title": "{name} löschen?",
+      "action": "Winnie löschen",
+      "busy": "Wird gelöscht…",
+      "body": "Das lässt sich nicht rückgängig machen. | Damit wird auch seine {count} Challenge gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch seine {count} Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
+      "error": "Der Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "deleted": "{name} gelöscht."
+    },
+    "deleteChallenge": {
+      "title": "{game} löschen?",
+      "action": "Challenge löschen",
+      "actionCompletes": "Löschen und abschließen",
+      "busy": "Wird gelöscht…",
+      "body": "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+      "bodyCounter": "Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.",
+      "completes": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+      "completesCounter": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen."
+    },
+    "duplicate": {
+      "done": "Dupliziert. Frische Timer, gleiche Challenges.",
+      "notCopied": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert.",
+      "winnieQuota": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst {limit} Winnies pro Tag erstellen."
+    },
+    "reorder": {
+      "failed": "Die neue Reihenfolge ließ sich nicht speichern. Alles steht wieder, wo es war.",
+      "groups": {
+        "pinned": "Angepinnt",
+        "open": "Offen",
+        "won": "Gewonnen"
+      },
+      "picked": "{game} aufgehoben. Position {position} von {count} in der Gruppe {group}. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+      "moved": "{game}, Position {position} von {count}.",
+      "dropped": "{game} abgelegt auf Position {position} von {count}.",
+      "cancelled": "Sortieren abgebrochen. {game} ist wieder auf Position {position}.",
+      "top": "Ganz oben in der Gruppe {group}. Höher geht’s nicht.",
+      "bottom": "Ganz unten in der Gruppe {group}. Tiefer geht’s nicht."
+    },
+    "live": {
+      "started": "Winnie gestartet.",
+      "paused": "Winnie pausiert.",
+      "complete": "Komplett. Jede Challenge gewonnen!",
+      "won": "{game} gewonnen. {won} / {total} gewonnen."
+    },
+    "offline": {
+      "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
+      "lastSaved": "Zuletzt gespeichert vor {time}"
+    }
+  },
+  "ui": {
+    "playToggle": {
+      "start": "Starten",
+      "pause": "Pausieren",
+      "won": "Gewonnen",
+      "startTip": "Timer starten",
+      "pauseTip": "Timer pausieren",
+      "wonTip": "Gewonnen. Mach den Sieg rückgängig, dann läuft er wieder"
+    },
+    "winToggle": {
+      "markWon": "Als gewonnen markieren",
+      "wonUndo": "Gewonnen · rückgängig",
+      "unwin": "Rückgängig: zurück zu Offen",
+      "unwinCounter": "Rückgängig: Der Zähler geht eins unter sein Ziel"
+    },
+    "keys": {
+      "saveCancel": "Enter speichert · Esc bricht ab"
+    },
+    "textInput": {
+      "overLimit": "über dem Limit"
+    },
+    "timer": {
+      "total": "Gesamt-Timer",
+      "challenge": "Challenge-Timer",
+      "spoken": {
+        "minutes": "{minutes} Minute, {state} | {minutes} Minuten, {state}",
+        "hourMinutes": "{hours} Stunde {minutes} Minute, {state} | {hours} Stunde {minutes} Minuten, {state}",
+        "hoursMinutes": "{hours} Stunden {minutes} Minute, {state} | {hours} Stunden {minutes} Minuten, {state}"
+      },
+      "state": {
+        "notStarted": "nicht gestartet",
+        "paused": "pausiert",
+        "running": "läuft",
+        "complete": "komplett",
+        "won": "gewonnen"
+      }
+    },
+    "counter": {
+      "decrease": "Weniger",
+      "decreaseFor": "Weniger für {subject}",
+      "increase": "Mehr",
+      "increaseFor": "Mehr für {subject}",
+      "takeOne": "Eins weniger",
+      "addOne": "Eins mehr",
+      "count": "Zähler",
+      "countFor": "Zählerstand für {subject}"
+    },
+    "modal": {
+      "cancel": "Abbrechen"
+    },
+    "hold": {
+      "hint": "Zum Bestätigen halten",
+      "label": "{label}, zum Bestätigen halten"
+    },
+    "controlName": "{label}, {game}"
+  },
+  "overlay": {
+    "loading": "Lädt…",
+    "noChallenges": "Noch keine Challenges",
+    "challenges": "Challenges",
+    "totalTimer": "Gesamt-Timer",
+    "challengeTimer": "Challenge-Timer, {game}",
+    "wonCount": "{won} / {total} gewonnen",
+    "row": {
+      "running": ", läuft",
+      "won": ", gewonnen"
+    },
+    "offline": "Offline",
+    "complete": {
+      "title": "Komplett!",
+      "line": "Jede Challenge gewonnen · {won} / {total}"
+    },
+    "stamp": {
+      "title": "GEWONNEN!",
+      "game": "GEWONNEN · {game}"
+    }
+  },
+  "shared": {
+    "header": {
+      "viewOnly": "Nur zuschauen"
+    },
+    "copyLink": {
+      "copy": "Link kopieren",
+      "copied": "Kopiert!"
+    },
+    "summary": {
+      "label": "Winnie-Übersicht",
+      "progress": "Fortschritt",
+      "totalTimer": "Gesamt-Timer"
+    },
+    "list": {
+      "heading": "Challenges",
+      "count": "{count} Challenge | {count} Challenges",
+      "challengeTimer": "Challenge-Timer",
+      "pinned": "Angepinnt"
+    },
+    "empty": {
+      "title": "Noch nichts zu sehen",
+      "body": "Dieser Winnie hat noch keine Challenges. Lass den Tab offen, dann tauchen sie hier von selbst auf."
+    },
+    "complete": {
+      "label": "Winnie komplett",
+      "title": "Jede Challenge gewonnen!",
+      "line": "{count} Challenge gewonnen. Der Gesamt-Timer blieb bei {time} stehen. | {count} Challenges gewonnen. Der Gesamt-Timer blieb bei {time} stehen."
+    },
+    "loading": {
+      "label": "Winnie wird geladen",
+      "text": "Lädt…"
+    },
+    "connection": {
+      "reconnecting": "Verbinde neu…",
+      "backLive": "Wieder live",
+      "backLiveSentence": "Wieder live.",
+      "lastUpdate": "Letztes Update vor {time}",
+      "retry": "Jetzt neu versuchen"
+    },
+    "freshness": {
+      "justNow": "Gerade aktualisiert",
+      "seconds": "Vor {seconds} s aktualisiert",
+      "minutes": "Vor {minutes} Min. aktualisiert",
+      "liveDetail": "Die Seite aktualisiert sich selbst. Kein Neuladen nötig.",
+      "staleDetail": "Warte aufs nächste Update. Die Timer zählen weiter.",
+      "catchUpDetail": "Hier kommt, was du verpasst hast.",
+      "loadingDetail": "Holt den neuesten Stand.",
+      "reconnectingDetail": "Letztes Update vor {time}. Die Timer zählen von da aus weiter."
+    },
+    "highlight": {
+      "won": "Gewonnen",
+      "open": "Offen",
+      "reset": "Zurückgesetzt",
+      "started": "Gestartet",
+      "paused": "Pausiert",
+      "new": "Neu"
+    },
+    "live": {
+      "won": "{game} gewonnen.",
+      "progress": "{won} von {total}.",
+      "complete": "Komplett. Jede Challenge gewonnen!"
+    },
+    "gone": {
+      "title": "Diesen Winnie gibt’s nicht (mehr).",
+      "body": "Vielleicht hat ihn sein Owner gelöscht.",
+      "makeYourOwn": "Mach deinen eigenen Winnie"
+    },
+    "copyDialog": {
+      "play": {
+        "title": "Selbst spielen!",
+        "action": "Meine Kopie machen",
+        "dismiss": "Weiter zuschauen"
+      },
+      "duplicate": {
+        "title": "Winnie duplizieren",
+        "action": "Duplizieren",
+        "dismiss": "Alles klar"
+      },
+      "subtitle": "„{name}“ kopieren",
+      "readyTitle": "Gehört dir. Los, gewinn!",
+      "readySubtitle": "Kopiert von „{name}“",
+      "ready": "Er liegt in Meine Winnies, mit {count} Challenge in derselben Reihenfolge. Jeder Timer steht auf 0:00. | Er liegt in Meine Winnies, mit {count} Challenges in derselben Reihenfolge. Jeder Timer steht auf 0:00.",
+      "busy": "Kopiere…",
+      "tryAgain": "Nochmal versuchen",
+      "nameLabel": "Benenne deine Kopie",
+      "signIn": {
+        "body": "Kopien wohnen in deinem eigenen Konto, also melde dich zuerst an. Das dauert ein paar Sekunden, und du landest direkt wieder hier.",
+        "stepsLabel": "Was als Nächstes passiert",
+        "landBack": "Hier wieder landen",
+        "nameCopy": "Kopie benennen",
+        "justWatching": "Nur zuschauen? Dafür brauchst du nie ein Konto."
+      },
+      "back": "Angemeldet als {name}. Weiter, wo du aufgehört hast.",
+      "keeps": {
+        "heading": "Kommt mit",
+        "challenges": "{count} Challenge | {count} Challenges",
+        "challengesSub": "Spiele und Siegbedingungen",
+        "order": "Ihre Reihenfolge",
+        "orderSub": "Genau wie hier",
+        "pins": "{count} Pin | {count} Pins",
+        "pinsSub": "Bleiben oben",
+        "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
+        "targetsSub": "Wie 0 / {target}"
+      },
+      "fresh": {
+        "heading": "Fängt neu an",
+        "timers": "Jeder Timer",
+        "timersSub": "Gesamt und Challenges auf 0:00",
+        "counts": "Zählerstände",
+        "countsSub": "Zurück auf 0, Ziele bleiben",
+        "wons": "Siege",
+        "wonsSub": "Noch nichts gewonnen"
+      },
+      "openWinnie": "Meinen Winnie öffnen",
+      "goToMyWinnies": "Zu Meine Winnies",
+      "opening": "Meine Winnies öffnet sich in einem neuen Tab.",
+      "refused": {
+        "winnieQuotaTitle": "Das sind {limit} für heute",
+        "challengeQuotaTitle": "Heute nicht mehr genug Challenges übrig",
+        "left": "Du hast heute noch {left} von {limit} übrig.",
+        "leftAsked": "Er hat {asked} Challenge, und du hast heute noch {left} von {limit} übrig. | Er hat {asked} Challenges, und du hast heute noch {left} von {limit} übrig."
+      },
+      "failed": {
+        "gone": "Diesen Winnie gibt’s nicht mehr, also wurde nichts kopiert.",
+        "emptied": "Dieser Winnie hat keine Challenges mehr zum Kopieren, also wurde nichts kopiert.",
+        "offline": "winnies war nicht erreichbar, also wurde nichts kopiert. Prüf deine Verbindung und versuch’s nochmal.",
+        "request": "Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."
+      }
+    }
+  },
+  "landing": {
+    "hero": {
+      "headline": "Challenge-Runs, aber als Party.",
+      "live": "Live",
+      "won": "{won} / {total} gewonnen"
+    },
+    "video": {
+      "label": "Winnies in Aktion, Video",
+      "play": "Video abspielen",
+      "pause": "Video pausieren"
+    },
+    "howItWorks": {
+      "lead": "Ein Winnie ist der Run. Eine Challenge ist ein Spiel darin. Der Rest sind Timer.",
+      "challenge": {
+        "title": "Eine Challenge",
+        "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 87 / 120 Sterne. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
+        "winCondition": "Alle Sterne",
+        "partsLabel": "Teile einer Challenge",
+        "parts": {
+          "game": "Spiel",
+          "gameWhat": "Pflicht. Jedes Spiel, jede Länge.",
+          "winCondition": "Siegbedingung",
+          "winConditionWhat": "Optional. Was „geschafft“ heißt.",
+          "counter": "Zähler",
+          "counterWhat": "Optional. Stand / Ziel, zum Eintippen.",
+          "timer": "Challenge-Timer",
+          "timerWhat": "Ihre eigene Stoppuhr.",
+          "wonToggle": "Gewonnen-Schalter",
+          "wonToggleWhat": "Umlegen, wenn du’s geschafft hast."
+        }
+      },
+      "winnie": {
+        "title": "Ein Winnie",
+        "body": "Dein ganzer Run. Eine Liste von Challenges mit Namen und einem Gesamt-Timer, der über allem tickt. Startest du eine Challenge, startet der Gesamt-Timer mit.",
+        "partsLabel": "Teile eines Winnies",
+        "parts": {
+          "name": "Name",
+          "nameWhat": "1 bis 30 Zeichen.",
+          "totalTimer": "Gesamt-Timer",
+          "totalTimerWhat": "Läuft, solange eine Challenge läuft.",
+          "progress": "Fortschritt",
+          "progressWhat": "Gewonnen / gesamt, in Prozent.",
+          "challenges": "Challenges",
+          "challengesWhat": "Angepinnte oben, gewonnene sinken nach unten."
+        },
+        "running": "Läuft",
+        "won": "Gewonnen",
+        "more": "+ {count} weitere Challenge | + {count} weitere Challenges"
+      }
+    },
+    "exampleRun": {
+      "lead": "Ein Winnie, der sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.",
+      "autoplay": "Autoplay",
+      "replay": "Demo neu starten",
+      "overlay": "Stream-Overlay",
+      "shared": "Zuschauer-Ansicht",
+      "live": "Live",
+      "obs": "Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent."
+    },
+    "finalCall": {
+      "title": "Dein erster Winnie ist nur 30 Sekunden entfernt",
+      "lead": "Anmelden, benennen, ein Spiel eintragen, Start drücken."
+    }
+  }
+}

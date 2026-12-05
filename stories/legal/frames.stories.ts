@@ -13,6 +13,7 @@ import LegalView from "../../app/components/legal/legal-view.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { VERSION } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The legal pages' frame (#534, spec #518): the Imprint and the Privacy Policy as `layouts/showcase.vue` and
 // `components/legal/legal-page.vue` lay them out, the Changelog's header, the German text in one card, then the footer.
@@ -69,7 +70,7 @@ function legalFrame({ owner = false } = {}) {
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
       })),
-      h(LegalView, null, legalText),
+      h(LegalView, { lang: "de" }, legalText),
     ]),
     h(AppFooter, { version: VERSION }),
   ]);
@@ -82,9 +83,13 @@ export const SignedOut: Story = {
     const canvas = within(canvasElement);
 
     await step("the Changelog's header: the wordmark to /, the theme control and Sign in with Discord", () => {
-      const nav = within(canvas.getByRole("navigation", { name: "Main" }));
+      const nav = within(canvas.getByRole("navigation", {
+        name: t("nav.main"),
+      }));
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
-      expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+      expect(nav.getByRole("button", {
+        name: t("account.signInWithDiscord"),
+      })).toBeVisible();
     });
 
     await step("the text: one article in the main landmark, marked German, with its own h1 and sections", () => {
@@ -101,8 +106,12 @@ export const SignedOut: Story = {
 
     await step("the footer: the Imprint and the Privacy Policy are Winnies' own pages", () => {
       const footer = within(canvas.getByRole("contentinfo"));
-      expect(footer.getByRole("link", { name: "Imprint" })).toHaveAttribute("href", "/imprint");
-      expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+      expect(footer.getByRole("link", {
+        name: t("footer.imprint"),
+      })).toHaveAttribute("href", "/imprint");
+      expect(footer.getByRole("link", {
+        name: t("footer.privacy"),
+      })).toHaveAttribute("href", "/privacy");
     });
 
     await parkPointer();
@@ -115,8 +124,12 @@ export const SignedIn: Story = {
   render: legalFrame({ owner: true }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
-    const nav = within(canvas.getByRole("navigation", { name: "Main" }));
-    expect(nav.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    const nav = within(canvas.getByRole("navigation", {
+      name: t("nav.main"),
+    }));
+    expect(nav.queryByRole("button", {
+      name: t("account.signInWithDiscord"),
+    })).toBeNull();
     expect(within(canvas.getByRole("main")).getByRole("article")).toHaveAttribute("lang", "de");
 
     await parkPointer();

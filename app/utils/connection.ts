@@ -2,6 +2,7 @@
 // the node tests drive it. Offline is: the browser reports it, or a request fails for lack of network. Online again
 // is: the browser reports it, or a request gets an answer. "Last saved" is the last successful write in this tab.
 // Nothing is queued: a write that fails is rolled back where it was made.
+import type { MessageKey } from "./translate";
 
 /** Where this tab's connection stands. */
 export interface ConnectionState {
@@ -105,4 +106,4 @@ export function apiCallOf(input: RequestInfo | URL, init: RequestInit | undefine
 }
 
 /** The banner's sentence (#401), also what the Workspace's live region says when the banner comes. */
-export const OFFLINE_BANNER_TEXT = "Offline. Changes won’t save until you’re back.";
+export const OFFLINE_BANNER_TEXT: MessageKey = "workspace.offline.banner";

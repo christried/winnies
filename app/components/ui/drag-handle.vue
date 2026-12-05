@@ -32,8 +32,8 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 
-/** The tooltip's words: the start of the name, so they do not describe the grip. */
-const TOOLTIP = "Drag to reorder";
+// The tooltip's words: the start of the name, so they do not describe the grip.
+const { t } = useI18n();
 
 /**
  * Hands the pointer to the list. The default is prevented, so the drag selects no text; a secondary button is not a
@@ -51,7 +51,7 @@ function onPointerDown(event: PointerEvent) {
 <template>
   <UiTooltip
     v-slot="{ trigger }"
-    :text="TOOLTIP"
+    :text="t('workspace.row.drag')"
     :describes="false"
     :enabled="!held && !picked"
   >
@@ -62,7 +62,7 @@ function onPointerDown(event: PointerEvent) {
       type="button"
       data-grip
       :aria-label="label"
-      aria-roledescription="sortable"
+      :aria-roledescription="t('workspace.row.sortable')"
       :aria-describedby="describedby"
       :aria-pressed="picked"
       :data-held="held || undefined"

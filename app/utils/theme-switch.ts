@@ -1,5 +1,6 @@
 import type { ThemePreference } from "../../shared/constants";
 import type { MaterialIconName } from "./material-icons";
+import type { MessageKey } from "./translate";
 
 /** A theme the page can be in: what `data-theme` holds. A preference adds "system" on top. */
 export type ResolvedTheme = "light" | "dark";
@@ -8,15 +9,15 @@ export type ResolvedTheme = "light" | "dark";
 export interface ThemeSwitchOption {
   value: ThemePreference;
   icon: MaterialIconName;
-  /** The radio's visible word and its accessible name (06-copy.md, A3). */
-  label: string;
+  /** The message key of the radio's visible word, which is its accessible name (06-copy.md, A3). */
+  label: MessageKey;
 }
 
 /** The radios in the handoff's order: the explicit choices first, "Match system" last. Not `THEME_PREFERENCE`'s order. */
 export const THEME_OPTIONS: readonly ThemeSwitchOption[] = [
-  { value: "light", icon: "light_mode", label: "Light" },
-  { value: "dark", icon: "dark_mode", label: "Dark" },
-  { value: "system", icon: "contrast", label: "Match system" },
+  { value: "light", icon: "light_mode", label: "settings.theme.light" },
+  { value: "dark", icon: "dark_mode", label: "settings.theme.dark" },
+  { value: "system", icon: "contrast", label: "settings.theme.system" },
 ];
 
 /**

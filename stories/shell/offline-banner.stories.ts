@@ -69,3 +69,16 @@ export const LastSaved: Story = {
     await finish(canvasElement);
   },
 };
+
+// The banner in German (#543, spec #483).
+export const LastSavedGerman: Story = {
+  name: "Last saved, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => column("0:42"),
+  async play({ canvasElement }) {
+    const banner = bannerOf(canvasElement);
+    expect(within(banner).getByText("Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.")).toBeVisible();
+    expect(within(banner).getByText("Zuletzt gespeichert vor 0:42")).toBeVisible();
+    await finish(canvasElement);
+  },
+};

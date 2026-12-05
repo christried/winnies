@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { FieldErrorCode } from "../../../shared/utils/api-error";
 import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -6,6 +7,10 @@ import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH } from "../../../shared/c
 import { targetSchema } from "../../../shared/schemas/challenge";
 
 import { winnie } from "./winnie";
+
+const GAME_REQUIRED: FieldErrorCode = "game-required";
+const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
+const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
 
 export const challengeStatus = pgEnum("challenge_status", CHALLENGE_STATUSES);
 
@@ -49,9 +54,9 @@ export const challengeRelations = relations(challenge, ({ one }) => ({
 export const insertChallengeSchema = createInsertSchema(challenge,
   // this is just refinement of not-omitted columns
   {
-    game: string => string.min(1, "Game is required")
-      .max(MAX_CHALLENGE_TEXT_LENGTH, "Game is too long"),
-    spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, "Spec is too long").optional(),
+    game: string => string.min(1, GAME_REQUIRED)
+      .max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
+    spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, SPEC_TOO_LONG).optional(),
     // Left out means no Counter (stored as 0)
     target: () => targetSchema.optional(),
   })

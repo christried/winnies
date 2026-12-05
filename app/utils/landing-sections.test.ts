@@ -1,13 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { LANDING_SECTIONS, LANDING_TOP, sectionAddress, sectionHref } from "./landing-sections";
 
 describe("the nav's section links", () => {
   it("are Home, How it works, Example run and Get started, in the page's order", () => {
-    expect(LANDING_SECTIONS.map(section => [section.label, section.anchor])).toEqual([
+    const t = translatorFor("en");
+    expect(LANDING_SECTIONS.map(section => [
+      t(section.label),
+      section.anchor,
+    ])).toEqual([
       ["Home", LANDING_TOP],
       ["How it works", "how-it-works"],
       ["Example run", "example-run"],
       ["Get started", "get-started"],
+    ]);
+  });
+
+  it("read German in German", () => {
+    const t = translatorFor("de");
+    expect(LANDING_SECTIONS.map(section => t(section.label))).toEqual([
+      "Start",
+      "So funktioniert’s",
+      "Beispiel-Run",
+      "Loslegen",
     ]);
   });
 });

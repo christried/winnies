@@ -2,18 +2,20 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import { clipboardBlockedMessage } from "~/utils/clipboard-copy";
 
-// The Share menu (#396, frame 08b, #186; copy from #187 as #189 amends it): the nav's Share button opens a popover dialog
-// with the current Winnie's Shared View and Overlay addresses, each with Copy and Open in a new tab. Copy reads "Copied!"
-// in place for 2 seconds and shows no toast (R31). A blocked clipboard selects the address and shows a sticky error toast
-// that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
-// screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
-// On a phone (#497) the nav draws it `compact`: its trigger is an icon button with "Share" as its name and tooltip.
 const props = defineProps<{
   /** The current Winnie's Shared View address; its Overlay is this plus `/overlay`. */
   shareUrl: string;
   /** The trigger as an icon button, for the nav on a phone. */
   compact?: boolean;
 }>();
+
+// The Share menu (#396, frame 08b, #186; copy from #187 as #189 amends it): the nav's Share button opens a popover dialog
+// with the current Winnie's Shared View and Overlay addresses, each with Copy and Open in a new tab. Copy reads "Copied!"
+// in place for 2 seconds and shows no toast (R31). A blocked clipboard selects the address and shows a sticky error toast
+// that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
+// screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
+// On a phone (#497) the nav draws it `compact`: its trigger is an icon button with "Share" as its name and tooltip.
+const { t } = useI18n();
 
 /** One of the two addresses. */
 interface ShareLink {
@@ -35,16 +37,16 @@ const links = computed<ShareLink[]>(() => [
   {
     key: "view",
     icon: "visibility",
-    title: "Shared View",
-    description: "A read-only page anyone with the link can open.",
+    title: t("workspace.share.viewTitle"),
+    description: t("workspace.share.viewDescription"),
     url: props.shareUrl,
     disc: "bg-ready [--lip:var(--color-ready-lip)]",
   },
   {
     key: "overlay",
     icon: "cast",
-    title: "Overlay",
-    description: "Add it to OBS as a Browser Source at 1920 × 1080.",
+    title: t("workspace.share.overlayTitle"),
+    description: t("workspace.share.overlayDescription"),
     url: `${props.shareUrl}/overlay`,
     disc: "bg-complete [--lip:var(--color-complete-lip)]",
   },
@@ -90,13 +92,13 @@ async function copy(link: ShareLink, event: MouseEvent) {
   catch {
     selectAddress(link.key);
     // The sticky toast is an alert, which a screen reader reads out: the live region does not say it a second time.
-    useToast().error(clipboardBlockedMessage());
+    useToast().error(clipboardBlockedMessage(t));
     return;
   }
   copied.value = link.key;
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => (copied.value = null), COPIED_MS);
-  announce("Copied!");
+  announce(t("workspace.share.copied"));
   await nextTick();
   // The icon is an `<svg>`; the recipe only animates it, which an SVG element does as an HTML one does.
   m.morph(button?.querySelector("svg") as unknown as HTMLElement | null);
@@ -122,7 +124,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
         v-bind="trigger"
         variant="primary"
         icon="share"
-        label="Share"
+        :label="t('workspace.share.button')"
         size="sm"
       />
       <UiButton
@@ -132,7 +134,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
         icon="share"
         :trailing-icon="open ? 'expand_less' : 'expand_more'"
       >
-        Share
+        {{ t("workspace.share.button") }}
       </UiButton>
     </template>
 
@@ -140,10 +142,10 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
       <div class="flex w-[452px] max-w-full flex-col gap-3 p-4.5">
         <div class="flex flex-col gap-0.5 px-1.5 py-0.5">
           <h2 :id="titleId" class="m-0 font-display text-lg font-normal">
-            Share this Winnie
+            {{ t("workspace.share.title") }}
           </h2>
           <p class="m-0 text-sm font-semibold text-text-muted">
-            Both links update live while you play.
+            {{ t("workspace.share.lead") }}
           </p>
         </div>
 
@@ -181,11 +183,11 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
               :icon="copied === link.key ? 'check' : 'content_copy'"
               @click="event => copy(link, event)"
             >
-              {{ copied === link.key ? "Copied!" : "Copy" }}
+              {{ copied === link.key ? t("workspace.share.copied") : t("workspace.share.copy") }}
             </UiButton>
             <UiIconButton
               icon="open_in_new"
-              label="Open in a new tab"
+              :label="t('workspace.share.openInNewTab')"
               variant="ghost"
               size="sm"
               :href="link.url"

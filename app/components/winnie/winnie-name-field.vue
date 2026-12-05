@@ -15,9 +15,9 @@ const props = withDefaults(defineProps<{
   readonly?: boolean;
   /** The welcome's inline field has no label row: the label is the input's name. */
   hideLabel?: boolean;
-  /** The modal's is "e.g. Kitty vs. the world". */
+  /** The modal's is "e.g. Kitty vs. the world", the default. */
   placeholder?: string;
-  /** Play this myself!'s is "Name your copy" (#489). */
+  /** Play this myself!'s is "Name your copy" (#489); "Winnie name" by default. */
   label?: string;
   /** Play this myself! shows the counter `n / 30` at any length, as its prototype does (#489). */
   alwaysCount?: boolean;
@@ -26,10 +26,12 @@ const props = withDefaults(defineProps<{
   refusals: 0,
   readonly: false,
   hideLabel: false,
-  placeholder: "e.g. Kitty vs. the world",
-  label: "Winnie name",
+  placeholder: undefined,
+  label: undefined,
   alwaysCount: false,
 });
+
+const { t } = useI18n();
 
 const name = defineModel<string>({ required: true });
 
@@ -52,9 +54,9 @@ const counter = computed(() => props.alwaysCount || softCounter(name.value, MAX_
   <UiTextInput
     ref="field"
     v-model="name"
-    :label="label"
+    :label="label ?? t('workspace.winnieName.label')"
     :hide-label="hideLabel"
-    :placeholder="placeholder"
+    :placeholder="placeholder ?? t('workspace.winnieName.placeholder')"
     :counter="counter"
     :readonly="readonly"
     :error="error"

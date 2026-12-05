@@ -2,7 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { expectValidationError, postWinnie } from "./helpers";
+import { expectError, expectValidationError, postWinnie } from "./helpers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -45,8 +45,7 @@ describe("creating a Winnie", () => {
       json: { name: "First Winnie" },
     });
 
-    expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    await expectError(rejected, 401, "not-signed-in");
 
     const listed = await (await api("/api/winnies", { as: owner })).json();
     expect(listed).toEqual([]);
@@ -65,7 +64,7 @@ describe("creating a Winnie", () => {
   it("an empty name is a validation error and creates nothing", async () => {
     const owner = await signInAsOwner();
 
-    await expectValidationError(await postWinnie(owner, { name: "" }), "name", "Name is required");
+    await expectValidationError(await postWinnie(owner, { name: "" }), "name", "name-required");
 
     expect(await listedIds(owner)).toEqual([]);
   });
@@ -73,7 +72,7 @@ describe("creating a Winnie", () => {
   it("a name of only spaces is treated as empty", async () => {
     const owner = await signInAsOwner();
 
-    await expectValidationError(await postWinnie(owner, { name: "   " }), "name", "Name is required");
+    await expectValidationError(await postWinnie(owner, { name: "   " }), "name", "name-required");
 
     expect(await listedIds(owner)).toEqual([]);
   });
@@ -94,7 +93,7 @@ describe("creating a Winnie", () => {
 
     await expectValidationError(await postWinnie(owner, {
       name: "x".repeat(31),
-    }), "name", "Name is too long");
+    }), "name", "name-too-long");
 
     expect(await listedIds(owner)).toEqual([]);
   });

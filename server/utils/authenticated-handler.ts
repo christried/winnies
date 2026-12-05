@@ -18,7 +18,7 @@ export function defineAuthenticatedEventHandler<T extends EventHandlerRequest, D
 ): EventHandler<T, D> {
   return defineEventHandler<T>(async (event) => {
     if (!event.context.user)
-      throw createError ({ statusCode: 401, statusMessage: "You're not signed in." });
+      throw apiError("not-signed-in");
 
     return handler(event as AuthenticatedEvent);
   });

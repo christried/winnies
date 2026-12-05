@@ -291,7 +291,7 @@ defineExpose({ open, close, focusAction });
                 :disabled="pending"
                 @click="requestClose"
               >
-                Cancel
+                {{ $t("ui.modal.cancel") }}
               </UiButton>
               <UiHoldButton
                 v-if="hold"
@@ -313,7 +313,7 @@ defineExpose({ open, close, focusAction });
           <UiIconButton
             class="col-start-2 row-start-1 self-start"
             icon="close"
-            label="Close"
+            :label="$t('common.close')"
             variant="ghost"
             size="sm"
             :disabled="pending"

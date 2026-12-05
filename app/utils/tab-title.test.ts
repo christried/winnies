@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { sharedTabWinnie, tabTitle } from "./tab-title";
 
 const NAME = "Kitty vs. the world";
+const en = translatorFor("en");
+const de = translatorFor("de");
 
 describe("tabTitle", () => {
   it.each([
@@ -31,16 +34,21 @@ describe("tabTitle", () => {
       "Kitty vs. the world · Winnies",
     ],
   ] as const)("%s reads %s", (_case, winnie, title) => {
-    expect(tabTitle(winnie, "Winnies")).toBe(title);
+    expect(tabTitle(en, winnie, "Winnies")).toBe(title);
+  });
+
+  it("says Complete in German, the rest as in English", () => {
+    expect(tabTitle(de, { name: NAME, state: "complete", totalSeconds: 3725 }, "Winnies")).toBe("✿ Komplett · Kitty vs. the world");
+    expect(tabTitle(de, { name: NAME, state: "running", totalSeconds: 125 }, "Winnies")).toBe("▶ 02:05 · Kitty vs. the world");
   });
 
   it("is the product name with no Winnie", () => {
-    expect(tabTitle(null, "Winnies")).toBe("Winnies");
+    expect(tabTitle(en, null, "Winnies")).toBe("Winnies");
   });
 
   it("names the build's product name, so staging is told apart", () => {
-    expect(tabTitle({ name: NAME, state: "not-started", totalSeconds: 0 }, "Winnies Staging")).toBe("Kitty vs. the world · Winnies Staging");
-    expect(tabTitle(null, "Winnies Staging")).toBe("Winnies Staging");
+    expect(tabTitle(en, { name: NAME, state: "not-started", totalSeconds: 0 }, "Winnies Staging")).toBe("Kitty vs. the world · Winnies Staging");
+    expect(tabTitle(en, null, "Winnies Staging")).toBe("Winnies Staging");
   });
 });
 

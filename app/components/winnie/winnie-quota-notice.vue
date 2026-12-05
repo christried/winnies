@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Winnie Quota's notice (frame 13d, #172): a Butter box with a clock disc, the server's sentence in bold and when to
+// The Winnie Quota's notice (frame 13d, #172): a Butter box with a clock disc, the Quota's sentence in bold and when to
 // try again. It replaces the Create Winnie form, in the modal and in the welcome (#399). A status: it is announced
 // when it appears in place of the form.
 defineProps<{

@@ -18,7 +18,7 @@ export function reorderChallenges(winnieId: string, ids: string[]) {
       && existindIds.every(row => ids.includes(row.id));
 
     if (!isSameSetOfIds)
-      throw createError({ statusCode: 422, statusMessage: "Order must list every challenge exactly once" });
+      throw apiError("order-mismatch");
 
     for (const [index, id] of ids.entries()) {
       await tx.update(challenge)

@@ -1,13 +1,14 @@
 <script lang="ts" setup>
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
-import { THEME_OPTIONS } from "~/utils/theme-switch";
 
-// The theme popover (#397; #171's closed-up form, #186 item 7, #326 decision 2): an icon button that shows the current
-// theme's icon and is named after it ("Theme: Dark") opens R2's three-way theme switch in a popover, with the Reduce motion
-// switch below it. The popover stays open after a pick; it closes on a press outside, on Esc (the focus back on the
-// button), when the focus leaves it, and on a page change through `close()`, which the container calls. It only draws
-// and reports: its caller holds `usePreference()`, so a story renders it without the Nuxt app.
+// The settings controller (spec #483; the theme popover of #397, #171, #186 item 7 and #326 decision 2 before it): a cog
+// named "Settings" opens a popover with the Preference's three groups: R2's three-way theme switch, the Reduce motion
+// switch and the language, each language named in itself. The popover stays open after a pick, also while the page
+// changes language around it; it closes on a press outside, on Esc (the focus back on the button), when the focus
+// leaves it, and on a page change through `close()`, which the container calls. It only draws and reports: its caller
+// holds `usePreference()`, so a story renders it without the Nuxt app. The hand-off has Language in the account menu
+// (frame 08c): the cog is a deliberate difference (`docs/design-deviations.md`), so that signed-out people have it too.
 const props = defineProps<{
   /** The theme preference in force. */
   preference: ThemePreference;
@@ -17,6 +18,8 @@ const props = defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion: the switch then shows on and locked. */
   deviceReducesMotion: boolean;
+  /** The language the page speaks. */
+  language: Language;
 }>();
 
 const emit = defineEmits<{
@@ -24,21 +27,21 @@ const emit = defineEmits<{
   change: [preference: ThemePreference];
   /** Reduce motion was flipped. */
   motion: [reduceMotion: boolean];
+  /** A language was chosen. */
+  language: [language: Language];
 }>();
 
 const popover = useTemplateRef("popover");
 const hintId = useId();
 
-// The radio picked last, until the preference takes it: the reveal swaps the page a frame later, but the radio and
-// the button show the choice at once.
+// The radio picked last, until the preference takes it: the reveal swaps the page a frame later, but the radio shows
+// the choice at once.
 const picked = ref<ThemePreference | null>(null);
 const shown = computed(() => picked.value ?? props.preference);
 watch(() => props.preference, (value) => {
   if (value === picked.value)
     picked.value = null;
 });
-
-const option = computed(() => THEME_OPTIONS.find(o => o.value === shown.value)!);
 
 /**
  * The reveal's swap (or a swap at once): the page takes the radio picked last. A function prop of the switch, so it still
@@ -64,7 +67,7 @@ defineExpose({
   <UiPopover
     ref="popover"
     role="group"
-    label="Theme"
+    :label="$t('settings.name')"
     close-on-focus-out
     initial-focus="[role=radio][aria-checked=true]"
   >
@@ -72,8 +75,8 @@ defineExpose({
       <UiIconButton
         v-bind="trigger"
         variant="ghost"
-        :icon="option.icon"
-        :label="`Theme: ${option.label}`"
+        icon="settings"
+        :label="$t('settings.name')"
       />
     </template>
 
@@ -87,10 +90,10 @@ defineExpose({
 
       <div class="flex flex-col gap-1.5 px-1.5">
         <div class="flex items-center justify-between gap-4">
-          <span aria-hidden="true" class="text-sm [font-weight:var(--font-weight-heavy)]">Reduce motion</span>
+          <span aria-hidden="true" class="text-sm [font-weight:var(--font-weight-heavy)]">{{ $t("settings.reduceMotion.label") }}</span>
           <UiSwitch
             :model-value="reduceMotion || deviceReducesMotion"
-            label="Reduce motion"
+            :label="$t('settings.reduceMotion.label')"
             :disabled="deviceReducesMotion"
             :aria-describedby="deviceReducesMotion ? hintId : undefined"
             @update:model-value="value => emit('motion', value)"
@@ -101,8 +104,17 @@ defineExpose({
           :id="hintId"
           class="m-0 max-w-64 text-[13px] font-semibold text-pretty text-text-muted"
         >
-          Your device asks for reduced motion.
+          {{ $t("settings.reduceMotion.deviceHint") }}
         </p>
+      </div>
+
+      <div class="flex items-center justify-between gap-4 ps-1.5">
+        <span aria-hidden="true" class="text-sm [font-weight:var(--font-weight-heavy)]">{{ $t("settings.language.label") }}</span>
+        <UiLanguageSwitch
+          :model-value="language"
+          :label="$t('settings.language.label')"
+          @update:model-value="value => emit('language', value)"
+        />
       </div>
     </div>
   </UiPopover>

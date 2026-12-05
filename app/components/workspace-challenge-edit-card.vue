@@ -23,6 +23,7 @@ const emit = defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
+const { t } = useI18n();
 
 // The card mounts on opening, so each opening starts from the Challenge as stored.
 const form = editChallengeForm<ChallengeRow>(props.challenge, {
@@ -32,6 +33,7 @@ const form = editChallengeForm<ChallengeRow>(props.challenge, {
   },
   onSaved: saved => winnieStore.replaceChallenge(saved),
   failed: thrown => toastApiError(thrown),
+  t,
 });
 
 /** Closes the card after a save. */

@@ -31,10 +31,11 @@ const seconds = computed(() => elapsedSeconds(props.timer, clock.now.value));
 const text = computed(() => formatTimerText(seconds.value, props.variant, props.state === "notStarted"));
 const slots = computed(() => timerSlots(text.value));
 // The same string for the whole minute: it never reads the seconds.
-const spoken = computed(() => timerSpokenValue(seconds.value, props.state, props.variant));
-const name = computed(() => props.label ?? (props.variant === "row"
-  ? "Challenge Timer"
-  : "Total Timer"));
+const { t } = useI18n();
+const spoken = computed(() => timerSpokenValue(t, seconds.value, props.state, props.variant));
+const name = computed(() => props.label ?? t(props.variant === "row"
+  ? "ui.timer.challenge"
+  : "ui.timer.total"));
 
 // The text the DOM shows. It follows `text` after Vue has patched, so a beat handler that runs in the same tick that
 // moved the clock still compares against what is on screen; a mount starts from the first text, so it never ticks.
