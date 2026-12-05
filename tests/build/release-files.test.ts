@@ -104,6 +104,13 @@ describe("the release files in content/releases", () => {
     expect(body).toMatch(/^### Removed$/m);
   });
 
+  it.each(files)("%s has no empty section on the public Changelog", (name) => {
+    const body = readFileSync(join(dir, name), "utf8").replaceAll("\r\n", "\n");
+
+    // A heading followed by nothing but blank lines before the next heading or the end
+    expect(body).not.toMatch(/^###? .+\n\s*(?=^###? |(?![\s\S]))/m);
+  });
+
   it.each(files)("%s carries its own version and a date the Changelog can show", (name) => {
     const [, frontMatter] = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(join(dir, name), "utf8").replaceAll("\r\n", "\n")) ?? [];
     const field = (key: string) => new RegExp(`^${key}: *(.+)$`, "m").exec(frontMatter ?? "")?.[1]?.trim();
