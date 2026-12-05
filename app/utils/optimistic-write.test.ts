@@ -30,7 +30,7 @@ function run(): Run {
   };
 }
 
-describe("optimisticWrite", () => {
+describe("an optimistic write", () => {
   it("shows the change before the request resolves, then hands the server's answer to commit", async () => {
     const winnie = run();
     const request = deferred<Row>();
