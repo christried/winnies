@@ -40,8 +40,8 @@ test("signed in, / serves the Workspace and not the Landing", async ({ ownerPage
 
   expect(html).not.toContain(HEADLINE);
   expect(html).toContain("winnies, go to your Workspace");
-  // The Workspace's Winniebert is no button (#468).
-  expect(html).not.toContain("Boop Winniebert");
+  // The Workspace's Winniebert is the button "Boop Winniebert" (#536).
+  expect(html).toContain("Boop Winniebert");
 });
 
 test("the Landing shows its nav, its hero and its footer, and no Workspace controls", async ({ page }) => {

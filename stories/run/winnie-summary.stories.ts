@@ -1,11 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FixtureRunWinnie } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
-import { finish, parkPointer } from "../support/component-checks";
+import { h, provide } from "vue";
+import { cheerClockKey } from "../../app/utils/winniebert";
+import { finish, parkPointer, settled } from "../support/component-checks";
+import { createFakeClock } from "../support/fake-clock";
+import { frames, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { EMPTY_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { renameFails, summaryHarness } from "../support/summary-harness";
+import { expectTooltip } from "../support/tooltip";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
@@ -229,6 +233,79 @@ export const RenameFails: Story = {
     await userEvent.type(input, "Cozy Sunday{Enter}");
     await waitFor(() => expect(canvas.getByText("You appear to be offline, that change was not saved.")).toBeVisible());
     expect(canvas.getByRole("textbox", { name: "Winnie name" })).toHaveValue("Cozy Sunday");
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** The handoff's `--dur-cheer`: how long a Boop holds the Cheer face, also under reduced motion. */
+const CHEER_MS = 1800;
+
+/** The Boop story's clock for the Cheer face: the render makes it, the play moves it. */
+let cheerClock = createFakeClock();
+
+// Boop Winniebert (#536, spec #518): the summary's Winniebert is the button, resting in the Winnie's Mood. A press shows
+// Cheer for `--dur-cheer` and then that Mood again, in every Mood: Ready, a Fatigue stage, Snooze and Party.
+export const Boop: Story = {
+  render: () => {
+    cheerClock = createFakeClock();
+    provide(cheerClockKey, cheerClock);
+    return summaryPage(
+      "Winnie summary boop",
+      ...[
+        NOT_STARTED,
+        SAMPLE_WINNIE,
+        PAUSED_WINNIE,
+        COMPLETE,
+      ].map(winnie => summaryHarness(winnie)),
+    );
+  },
+  async play({ canvasElement, step }) {
+    const buttons = await waitFor(() => {
+      const all = within(canvasElement).getAllByRole("button", { name: "Boop Winniebert" });
+      expect(all).toHaveLength(4);
+      return all;
+    });
+    const face = (button: HTMLElement) => button.querySelector<HTMLElement>("[data-winniebert]")!;
+    const shows = (button: HTMLElement, mood: string) =>
+      waitFor(() => expect(face(button)).toHaveAttribute("data-mood", mood));
+    const boopsBackTo = async (button: HTMLElement, mood: string) => {
+      await shows(button, "cheer");
+      cheerClock.advance(CHEER_MS - 1);
+      await frames(2);
+      expect(face(button)).toHaveAttribute("data-mood", "cheer");
+      cheerClock.advance(1);
+      await shows(button, mood);
+    };
+
+    await step("its tooltip says Boop Winniebert, and the keyboard reaches it", async () => {
+      await expectTooltip(buttons[0]!, "Boop Winniebert", false);
+      buttons[0]!.blur();
+      await userEvent.tab();
+      expect(buttons[0]).toHaveFocus();
+    });
+
+    await step("a press in every Mood shows Cheer, then that Mood again", async () => {
+      const moods = ["ready", "grumpy", "snooze", "party"];
+      for (const [i, button] of buttons.entries()) {
+        await shows(button, moods[i]!);
+        await userEvent.click(button);
+        await boopsBackTo(button, moods[i]!);
+      }
+      buttons[1]!.focus();
+      await userEvent.keyboard("{Enter}");
+      await boopsBackTo(buttons[1]!, "grumpy");
+    });
+
+    await step("full: he hops and throws the smaller burst of confetti", () => withMotion("full", async () => {
+      await settled();
+      await userEvent.click(buttons[0]!);
+      await waitFor(() => expect(particleCount()).toBe(14));
+      await boopsBackTo(buttons[0]!, "ready");
+      await settled();
+    }));
 
     await parkPointer();
     holdStill(canvasElement);
