@@ -246,7 +246,14 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   }
   expect(stops).toBeGreaterThan(10);
 
+  // The disclosure's two buttons under the card (#530): the box under them is closed, so nothing of it is a stop.
+  await expect(page.getByRole("main").getByRole("button", { name: "Stream Overlay", exact: true })).toBeFocused();
+  await tabThrough([
+    page.getByRole("main").getByRole("button", { name: "Shared View", exact: true }),
+  ]);
+
   // The final call's, and the footer's.
+  await page.keyboard.press("Tab");
   await expect(finalCall).toBeFocused();
   await tabThrough([
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),

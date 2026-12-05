@@ -573,3 +573,22 @@ const EXAMPLE_SHARE_SLUG = "4b1d7e52-9c3a-4f6e-8a21-d05c7b9e3f14";
 export function exampleShareAddress(): string {
   return `${SITE_HOST}/shared/${EXAMPLE_SHARE_SLUG.slice(0, 13)}…`;
 }
+
+/** The two parts the disclosure under the Workspace card can show (#530). */
+export type ExamplePart = "overlay" | "shared";
+
+/** What the disclosure under the Workspace card shows: nothing, or one of the two parts. */
+export type ExampleDisclosure = "closed" | ExamplePart;
+
+/**
+ * The disclosure's rule (#530): a press opens its part, swaps the other one for it, or closes it when it is on show.
+ *
+ * @param shown what the disclosure shows now
+ * @param pressed the part whose button was pressed
+ * @returns what it shows after the press
+ */
+export function exampleDisclosureAfter(shown: ExampleDisclosure, pressed: ExamplePart): ExampleDisclosure {
+  return shown === pressed
+    ? "closed"
+    : pressed;
+}
