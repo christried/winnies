@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
+import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { TimerState } from "~/utils/total-timer";
@@ -7,11 +8,18 @@ import { progressLine } from "~/utils/progress-bar";
 
 // The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): the Winnie's name, the
 // progress bar and line, and the Total Timer. No state pill and no "created" (#499): the Total Timer's spoken state says
-// where the Winnie stands. No Owner name (#184) and no
-// Winniebert (GLOSSARY.md): the Workspace's summary (`WinnieSummary`) without its edit, its buttons and its mascot.
-// The name wraps, never cut (spec #432). Presentational: props in, nothing out. `celebrate()` plays the summary's part of
-// the first Complete (C05, #440): the gold ring around the card, the Total Timer's digits waving, the progress flashing.
-const props = defineProps<{
+// where the Winnie stands. No Owner name (#184): the Workspace's summary (`WinnieSummary`) without its edit and its
+// buttons. The name wraps, never cut (spec #432). Presentational: props in, nothing out. `celebrate()` plays the
+// summary's part of the first Complete (C05, #440): the gold ring around the card, the Total Timer's digits waving, the
+// progress flashing.
+//
+// Winniebert (#537, spec #518) sits where the Workspace's Winnie card has him, before the name, at 120px for this
+// summary's smaller name, in the Mood the caller derives from the snapshot. He is the "Boop Winniebert" button: a Boop is
+// the Viewer's own, nothing is sent or stored. No moment of the Shared View plays on him (C05 is the ring and the
+// Total Timer's), so a Boop is never refused here. He and the name's column share one row at every width; the Total
+// Timer wraps under them as before. With `boopable` false (the Landing's example run, a hidden and inert copy) he is
+// no button.
+const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
   /** The Winnie state, from `winnieState` */
@@ -22,7 +30,14 @@ const props = defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
-}>();
+  /** Winniebert's Mood, from `winniebertMood` on the snapshot */
+  mood: WinniebertMood;
+  /** False to draw Winniebert as no button */
+  boopable?: boolean;
+}>(), { boopable: true });
+
+/** Winniebert's width in px: the Workspace card's 180, scaled to this summary's name and progress rows. */
+const WINNIEBERT_SIZE = 120;
 
 const m = useWinniesMotion();
 const ring = useTemplateRef<HTMLElement>("ring");
@@ -71,28 +86,41 @@ defineExpose({
       class="pointer-events-none absolute -inset-3.5 rounded-[72px] opacity-0 [box-shadow:0_0_0_5px_var(--color-highlight-gold),0_0_32px_8px_var(--color-highlight-gold)]"
     />
 
-    <div class="relative flex min-w-0 flex-[1_1_320px] flex-col gap-3">
-      <h1
-        data-title
-        class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[34px]/[1.25]"
-      >
-        {{ name }}
-      </h1>
-      <div class="flex flex-wrap items-center gap-3.5">
-        <UiProgressBar
-          ref="progress"
-          class="max-w-[360px] min-w-40 flex-1"
-          :won="won"
-          :total="challengeCount"
-          label="Progress"
-          :running="state === 'running'"
-        />
-        <span
-          v-if="challengeCount > 0"
-          data-progress-line
-          class="font-display text-[20px] leading-[1.45] whitespace-nowrap"
-        >{{ line }}</span>
-        <span v-else class="font-body text-lg font-bold text-text-muted">{{ line }}</span>
+    <div class="relative flex min-w-0 flex-[1_1_472px] items-center gap-x-8 max-sm:gap-x-4">
+      <UiWinniebertButton
+        v-if="boopable"
+        :mood="mood"
+        :size="WINNIEBERT_SIZE"
+      />
+      <UiWinniebert
+        v-else
+        :mood="mood"
+        :size="WINNIEBERT_SIZE"
+      />
+
+      <div class="flex min-w-0 flex-1 flex-col gap-3">
+        <h1
+          data-title
+          class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[34px]/[1.25]"
+        >
+          {{ name }}
+        </h1>
+        <div class="flex flex-wrap items-center gap-3.5">
+          <UiProgressBar
+            ref="progress"
+            class="max-w-[360px] min-w-40 flex-1"
+            :won="won"
+            :total="challengeCount"
+            label="Progress"
+            :running="state === 'running'"
+          />
+          <span
+            v-if="challengeCount > 0"
+            data-progress-line
+            class="font-display text-[20px] leading-[1.45] whitespace-nowrap"
+          >{{ line }}</span>
+          <span v-else class="font-body text-lg font-bold text-text-muted">{{ line }}</span>
+        </div>
       </div>
     </div>
 
