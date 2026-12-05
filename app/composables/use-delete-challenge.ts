@@ -1,8 +1,5 @@
 import type { InjectionKey } from "vue";
-import type { ChallengeRow, CompletionAnswer } from "~/stores/winnies";
-
-/** What a Challenge's delete answered: its id, and what the delete did to the Winnie's first completed at. */
-export type DeletedChallenge = { id: string } & CompletionAnswer;
+import type { ChallengeRow } from "~/stores/winnies";
 
 /** Opens the Delete Challenge modal for a Challenge. */
 export type AskDeleteChallenge = (challenge: ChallengeRow) => void;
