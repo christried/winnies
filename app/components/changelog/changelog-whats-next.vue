@@ -19,7 +19,7 @@
           />
         </span>
         <h2 id="whats-next-title" class="m-0 [font-family:var(--font-display)] text-[40px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance">
-          What’s next?
+          {{ $t("changelog.whatsNext.title") }}
         </h2>
       </div>
       <ChangelogNotes class="mt-[22px]">
