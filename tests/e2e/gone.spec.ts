@@ -19,7 +19,7 @@ const POLL_WAIT_MS = 5_000 + 5_000;
  * @param page the Viewer's page
  */
 async function expectGone(page: Page) {
-  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expect(gone).toBeVisible({ timeout: POLL_WAIT_MS });
   await expect(gone.getByText("The link may have been deleted by its Owner.")).toBeVisible();
   await expect(gone.getByRole("link", { name: "Make your own Winnie" })).toHaveAttribute("href", "/");

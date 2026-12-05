@@ -92,8 +92,7 @@ watch(() => props.failedRetries, (failed, before) => {
         Changelog not found
       </h1>
       <p class="m-0 max-w-[620px] text-[19px] leading-[1.6] [font-weight:var(--font-weight-body)] [text-wrap:pretty] text-text-muted">
-        We went to fetch the release notes and came back empty-handed. The file moved, the server sneezed, or it’s hiding
-        in a Dark Souls III boss room and refuses to come out.
+        We couldn’t load the release notes. Try again in a moment.
       </p>
 
       <div class="mt-3 flex flex-wrap justify-center gap-3.5">

@@ -142,7 +142,7 @@ test("a blocked clipboard on Share the win says it could not copy, and claims no
   await ownerPage.getByRole("button", { name: "Share the win" }).click();
 
   // The area has no address field to select, unlike the Share menu.
-  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again, or don’t, whatever." })).toBeVisible();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again." })).toBeVisible();
   await expect(ownerPage.getByRole("alert").filter({ hasText: "selected" })).toHaveCount(0);
   await expect(ownerPage.getByRole("status").filter({ hasText: "Shared View link copied." })).toHaveCount(0);
 });
@@ -158,7 +158,7 @@ test("a blocked clipboard on Copy Overlay link keeps the sticky toast's text and
   await expect(toast).toBeVisible();
 
   await toast.getByRole("button", { name: "Copy Overlay link" }).click();
-  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again, or don’t, whatever." })).toBeVisible();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "Couldn’t copy the link. Try again." })).toBeVisible();
   await expect(ownerPage.getByText("Copied. Paste it into your OBS Browser Source.")).toHaveCount(0);
   // The Owner can try again from the same toast.
   await expect(toast.getByRole("button", { name: "Copy Overlay link" })).toBeVisible();

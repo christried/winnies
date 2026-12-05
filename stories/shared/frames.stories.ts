@@ -77,7 +77,7 @@ function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: Fre
         onCopyRefused: () => toasts.value.push({
           id: crypto.randomUUID(),
           kind: "error",
-          message: clipboardBlockedMessage("Win32"),
+          message: clipboardBlockedMessage(),
         }),
       }, {
         footer: () => h(SharedFreshnessLine, { look: freshness }),
@@ -206,7 +206,7 @@ export const Frame17hNoChallenges: Story = {
     await step("the empty state stands where the rows go, with no Owner, no list and no Complete card", () => {
       const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
       expect(empty.getByRole("heading", { level: 3, name: "Nothing to watch yet" })).toBeVisible();
-      expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own. Snacks are optional but recommended.")).toBeVisible();
+      expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own.")).toBeVisible();
       expect(canvas.queryByRole("list", { name: "Challenges" })).toBeNull();
       expect(canvas.queryByRole("region", { name: "Winnie Complete" })).toBeNull();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
@@ -297,7 +297,7 @@ export const ThemePopover: Story = {
 };
 
 const COPY_LINK = { name: "Copy link" };
-const CLIPBOARD_BLOCKED = "Couldn’t copy, the link is selected, press Ctrl+C yourself or don’t, whatever.";
+const CLIPBOARD_BLOCKED = "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.";
 
 /**
  * The Copy link button of the story's page.

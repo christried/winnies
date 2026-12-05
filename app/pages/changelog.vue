@@ -43,7 +43,7 @@ useSeoMeta({
 });
 /** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
-  useToast().error(clipboardBlockedMessage(browserPlatform()));
+  useToast().error(clipboardBlockedMessage());
 }
 
 useTextTags(() => tags);

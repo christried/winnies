@@ -222,7 +222,7 @@ test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", asy
   // Not the Shared View, and not the gone state.
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." })).toHaveCount(0);
-  await expect(page.getByText("This Winnie doesn't exist. Does it? Did it?")).toHaveCount(0);
+  await expect(page.getByText("This Winnie doesn't exist (anymore).")).toHaveCount(0);
   // The Overlay stays without Winniebert (#537).
   await expect(page.locator("[data-winniebert]")).toHaveCount(0);
 });

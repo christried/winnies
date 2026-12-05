@@ -136,7 +136,7 @@ test("a first load that fails with a 500 shows Loading, then Reconnecting, and t
   }));
   const banner = page.locator("[data-reconnect-banner]");
   const freshness = page.locator("[data-freshness]");
-  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist. Does it? Did it?" });
+  const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
 
   await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
 

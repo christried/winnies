@@ -49,7 +49,7 @@ test.describe("the 404", () => {
     expect(response?.status()).toBe(404);
 
     await expect(ownerPage.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
-    await expect(ownerPage.getByRole("link", { name: "Go to your Workspace", exact: true })).toHaveAttribute("href", "/");
+    await expect(ownerPage.getByRole("link", { name: "Go to My Winnies", exact: true })).toHaveAttribute("href", "/");
 
     // The no-winnies form: no current Winnie on an error page.
     const nav = ownerPage.getByRole("navigation", { name: "Main" });

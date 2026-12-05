@@ -3,7 +3,7 @@ import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Changelog's header (#465, frame CL-a, #190): the Showcase's raised pill with the 40px wordmark, which leads to
-// `/`, the theme popover with Reduce motion, and Sign in with Discord for a visitor or one "Open Workspace" for an
+// `/`, the theme popover with Reduce motion, and Sign in with Discord for a visitor or one "My Winnies" for an
 // Owner, with no account menu. It shares the Landing's wordmark and sign-in button (#458). Only a drawing:
 // `changelog-header.vue` reads the session and the Preference and acts on what it emits. The prototype's Changelog
 // and GitHub links and its "Beta" badge are not here (`docs/design-deviations.md`).
@@ -82,7 +82,7 @@ defineExpose({
       variant="primary"
       href="/"
     >
-      Open Workspace
+      My Winnies
     </UiButton>
     <SignInButton
       v-else

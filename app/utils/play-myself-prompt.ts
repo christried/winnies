@@ -429,7 +429,7 @@ export function copyContents(source: CopySourceFacts): { keeps: CopyLine[]; fres
  * @returns the sentence
  */
 export function readyLine(challengeCount: number): string {
-  return `It’s in your Workspace with ${plural(challengeCount, "Challenge")} in the same order. Every timer is at 0:00, so it’s your run now.`;
+  return `It’s in My Winnies with ${plural(challengeCount, "Challenge")} in the same order. Every timer is at 0:00.`;
 }
 
 /**

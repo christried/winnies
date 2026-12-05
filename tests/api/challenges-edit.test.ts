@@ -564,12 +564,12 @@ describe("editing, duplicating and deleting without being allowed", () => {
 
     const valid = await patchChallenge(undefined, challenge.id, { game: "Celeste" });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("not signed in!");
+    expect(await valid.text()).toContain("You're not signed in.");
 
     // 401 comes before the validation
     const invalid = await patchChallenge(undefined, challenge.id, { game: "" });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("not signed in!");
+    expect(await invalid.text()).toContain("You're not signed in.");
 
     expect((await readChallenges(owner, winnieId))[0]?.game).toBe("Hollow Knight");
   });
@@ -582,7 +582,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await deleteChallenge(undefined, challenge.id);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 
@@ -594,7 +594,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await duplicateChallenge(undefined, challenge.id);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 

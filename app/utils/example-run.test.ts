@@ -4,6 +4,7 @@ import { elapsedSeconds } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import {
   EXAMPLE_SCRIPT,
+  exampleDisclosureAfter,
   exampleOverlayCard,
   exampleRunAfter,
   exampleRunAt,
@@ -383,5 +384,22 @@ describe("the three parts read one state", () => {
 describe("the address in the Shared View part", () => {
   it("is the site's address, /shared/ and a made-up UUID cut short with an ellipsis", () => {
     expect(exampleShareAddress()).toBe("winnies.christried.me/shared/4b1d7e52-9c3a…");
+  });
+});
+
+describe("the disclosure under the Workspace card", () => {
+  it("opens the part whose button is pressed while nothing shows", () => {
+    expect(exampleDisclosureAfter("closed", "overlay")).toBe("overlay");
+    expect(exampleDisclosureAfter("closed", "shared")).toBe("shared");
+  });
+
+  it("swaps to the other part when its button is pressed", () => {
+    expect(exampleDisclosureAfter("overlay", "shared")).toBe("shared");
+    expect(exampleDisclosureAfter("shared", "overlay")).toBe("overlay");
+  });
+
+  it("closes when the button of the part on show is pressed", () => {
+    expect(exampleDisclosureAfter("overlay", "overlay")).toBe("closed");
+    expect(exampleDisclosureAfter("shared", "shared")).toBe("closed");
   });
 });

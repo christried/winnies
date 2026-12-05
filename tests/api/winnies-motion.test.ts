@@ -68,7 +68,7 @@ describe("the reduce motion preference", () => {
     const rejected = await saveMotion(false);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("not signed in!");
+    expect(await rejected.text()).toContain("You're not signed in.");
     expect(await readMotion(owner)).toBe(true);
   });
 
