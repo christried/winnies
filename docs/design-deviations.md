@@ -365,3 +365,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
 
 **What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.
+
+## 2026-12-05 · #503 · Steam and the Fuming vibrate are smooth, and the gloss leaves the timer
+
+**What changed.** Steam on a Fuming Face (loop `steam`, `app/utils/motion/loops.ts`) and the Fuming vibrate of a Face and of Winniebert (fatigue beat 5, `app/utils/motion/engine.ts`) keep their keyframes and durations but ease smoothly, steam with `--ease-in-out` and the vibrate linearly like stage 4's, where the handoff gives both `--ease-stepped` (`steps(6, end)` and `steps(4, end)`, "on twos"). The token `--ease-stepped` is gone, since nothing else reads it. The gloss sweep (A05, loop `shimmer`) ends at 650 % of its band's width, not 350 %, so that it leaves the Total Timer on the right and rests out of sight between sweeps on every surface that draws it (bands 26 %, 24 % and 18 % wide), where the handoff's end stops the band at about 91 % of the timer's width. This is a recipe and a token change, not a component change.
+
+**Why.** Spec #494: the review of 1.1.0 read the stepped easing as a low frame rate, and the gloss stayed visible in the timer's bottom right corner until the next sweep.
+
+**What the handoff needs to take it in.** Steam and the vibrate with a smooth easing in `04-motion-and-sound.md` and the token file, without `--ease-stepped`, and the gloss sweep's end keyframe past the timer's right edge for every band width. Then this entry goes.
