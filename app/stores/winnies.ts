@@ -2,6 +2,10 @@ import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { EditFocus } from "~/utils/edit-challenge-form";
+import type { OptimisticWrite } from "~/utils/optimistic-write";
+import { optimisticWrites } from "~/utils/optimistic-write";
+import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { renameOutcome } from "~/utils/winnie-name";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -16,6 +20,20 @@ export type WinniesLoadState = "unloaded" | "loaded" | "failed";
 
 export interface WinnieWithChallenges extends WinnieRow {
   challenges: ChallengeRow[];
+}
+
+/**
+ * One optimistic write on the Winnie that is shown (spec #517), as the store's `optimistic` takes it: `apply` makes the
+ * change in place, `request` sends it, `commit` takes the server's answer. `failed` replaces the API error toast for a
+ * caller that says it its own way.
+ */
+interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges, Answer>, "failed"> {
+  failed?: (error: unknown) => void;
+  /**
+   * What plays before the change shows (a deleted row's leave). The request does not wait for it: it goes out at once,
+   * for the Winnie that is shown now.
+   */
+  moment?: () => Promise<unknown>;
 }
 
 export const useWinnieStore = defineStore("winnies", () => {
@@ -41,6 +59,18 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   // Whether the summary's rename is open: the name's click and the menu's Rename both open it.
   const renaming = ref(false);
+  /** The rename's message: a refused name or a failed save. */
+  const renameError = ref<string>();
+  /** The text a failed rename reopens with, so the Owner can fix it or try again (#523). */
+  const renameDraft = ref<string>();
+
+  // A rename that closes, by a save, Esc or a blur, forgets the last one's text and message.
+  watch(renaming, (open) => {
+    if (open)
+      return;
+    renameError.value = undefined;
+    renameDraft.value = undefined;
+  });
 
   const challenges = computed(() => sortChallenges(currentWinnie.value?.challenges ?? []));
 
@@ -58,7 +88,20 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** How often a response to this Owner's own action set a Winnie's first completed at: each one is celebrated. */
   const firstCompletions = ref(0);
 
+  /**
+   * How often a change the server did not take was put back on the shown Winnie (spec #517). What returns with it is no
+   * news: a row that is Won again is neither cheered nor announced, the toast says what happened.
+   */
+  const takenBack = ref(0);
+
   const request = useRequestFetch();
+
+  /** The optimistic writes that wait for their answer: what the Winnie shows is a prediction until then. */
+  let writesInFlight = 0;
+  /** Every optimistic write made so far: a load that was on its way when one began may not hold it. */
+  let writesBegun = 0;
+  /** The shown Winnie is to be reloaded once no write is in flight. */
+  let reloadDue = false;
 
   // WINNIE LEVEL ACTIONS
 
@@ -75,7 +118,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const pick = [wanted, currentWinnieId.value].find(id => id && loaded.some(w => w.id === id)) ?? loaded[0]?.id;
 
       if (pick)
-        currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${pick}`);
+        show(await request<WinnieWithChallenges>(`/api/winnies/${pick}`));
       else
         currentWinnie.value = null;
 
@@ -134,7 +177,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         pending.value = true;
       }
 
-      currentWinnie.value = await loading;
+      show(await loading);
       currentWinnieId.value = id;
     }
     finally {
@@ -184,6 +227,51 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Takes the rename's text (#523): an empty or unchanged name closes it silently, one past the limit is refused in
+   * place and never shown, and a new one shows at once in the Winnie, the picker and the tab title, with the rename
+   * closed. If the server refuses it or cannot be reached, the old name returns and the rename opens again with the
+   * typed text and the message; a Winnie the Owner has left meanwhile gets the toast instead.
+   * @param draft what the rename asked to save
+   */
+  async function rename(draft: string) {
+    const winnie = currentWinnie.value;
+    if (!winnie)
+      return;
+    const outcome = renameOutcome(draft, winnie.name);
+    if (outcome.action === "cancel") {
+      renaming.value = false;
+      return;
+    }
+    if (outcome.action === "refuse") {
+      renameError.value = outcome.message;
+      return;
+    }
+
+    const id = winnie.id;
+    renaming.value = false;
+    await optimistic({
+      apply: (shown) => {
+        shown.name = outcome.name;
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
+        method: "PATCH",
+        body: { name: outcome.name },
+      }),
+      commit: replaceWinnie,
+      failed: (error) => {
+        if (currentWinnie.value?.id !== id) {
+          toastApiError(error);
+          return;
+        }
+        renaming.value = true;
+        renameDraft.value = draft;
+        renameError.value = apiErrorMessage(error);
+      },
+    });
+  }
+
+  /**
    * Opens a Challenge's edit card, closing any other one without saving it.
    * @param challengeId the Challenge to edit
    * @param focus the field that takes the focus: Game, or Target for Add counter
@@ -201,16 +289,47 @@ export const useWinnieStore = defineStore("winnies", () => {
   // WINNIE TIMER ACTIONS
 
   let currentRefreshCall: Promise<void> | null = null;
-  /** Reloads the active Winnie, integrating successive calls into one request. */
+  /**
+   * Reloads the active Winnie, integrating successive calls into one request. No reload lands over an optimistic write
+   * (spec #517): one asked for while a write is in flight is made once the last write was answered, and so is one that
+   * was on its way when a write began, since the server may have read the Winnie before it took the write.
+   * @returns the reload; resolved at once when it has to wait for a write
+   */
   function refreshCurrentWinnie() {
     if (!currentWinnieId.value)
       return Promise.resolve();
+    if (writesInFlight > 0) {
+      reloadDue = true;
+      return Promise.resolve();
+    }
 
     // Nullish Coalescing Assignment (cool)
-    currentRefreshCall ??= selectWinnie(currentWinnieId.value, { silent: true })
+    currentRefreshCall ??= reloadCurrentWinnie()
       .finally(() => (currentRefreshCall = null));
 
     return currentRefreshCall;
+  }
+
+  /** Loads the active Winnie again, as often as a write began while the load was on its way. */
+  async function reloadCurrentWinnie() {
+    for (;;) {
+      const id = currentWinnieId.value;
+      const begun = writesBegun;
+      if (!id)
+        return;
+      const loaded = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      // The Owner has switched Winnie meanwhile: the switch loaded what is shown.
+      if (currentWinnieId.value !== id)
+        return;
+      if (writesBegun === begun) {
+        show(loaded);
+        return;
+      }
+      if (writesInFlight > 0) {
+        reloadDue = true;
+        return;
+      }
+    }
   }
 
   const timerInFlight = ref(false);
@@ -281,7 +400,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   function resyncWinnie(updated: WinnieWithChallenges) {
     const { challenges, ...row } = updated;
 
-    currentWinnie.value = updated;
+    show(updated);
     replaceWinnie(row);
   }
 
@@ -331,30 +450,6 @@ export const useWinnieStore = defineStore("winnies", () => {
       applyCompletion({ firstCompletedAt, firstCompletedNow });
   }
 
-  /**
-   * Removes a challenge the server has deleted.
-   * @param deleted What the delete answered: the Challenge's id, and what the delete did to the Winnie.
-   */
-  function removeChallenge(deleted: { id: string } & CompletionAnswer) {
-    const winnie = currentWinnie.value;
-
-    if (!winnie)
-      return;
-
-    winnie.challenges = winnie.challenges.filter(challenge => challenge.id !== deleted.id);
-    applyCompletion(deleted);
-  }
-
-  /** Resets a Challenge timer to 0 in the store after the server reset it. */
-  function resetChallengeTimer(challengeId: string) {
-    const target = currentWinnie.value?.challenges.find(challenge => challenge.id === challengeId);
-
-    if (target) {
-      target.accumulatedSeconds = 0;
-      target.runningSince = null;
-    }
-  }
-
   /** Inserts a server-duplicated challenge */
   function insertDuplicateChallenge(created: ChallengeRow) {
     const challengeList = currentWinnie.value?.challenges;
@@ -388,46 +483,248 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
-  /** Ids of Challenges whose Won or un-win request is in flight: a second press waits for the first to land. */
+  // OPTIMISTIC WRITES (spec #517)
+
+  const writes = optimisticWrites(() => currentWinnie.value);
+
+  /**
+   * Shows a Winnie as the server sent it. The writes in flight are made on it anew: the load may be from before the server
+   * took them, and a Won must not go back and forth.
+   * @param loaded the Winnie with its Challenges, as a load or a timer route returned it
+   */
+  function show(loaded: WinnieWithChallenges) {
+    currentWinnie.value = loaded;
+    writes.relay();
+  }
+
+  /**
+   * A Challenge of the Winnie that is shown. A write names its Challenge by id: one that is not in the shown Winnie (the
+   * Owner has switched) is not written.
+   * @param challengeId the Challenge
+   * @returns the Challenge, or undefined
+   */
+  function shownChallenge(challengeId: string) {
+    return currentWinnie.value?.challenges.find(c => c.id === challengeId);
+  }
+
+  /**
+   * The one way to write optimistically (spec #517). The change shows at once: `apply` makes it on the current Winnie, in
+   * place, and a change of the Winnie's own fields (its name, its Total Timer) shows in the list of Winnies too. Then the
+   * request goes out. The server's answer goes to `commit`. If the server refuses or cannot be reached, exactly what
+   * `apply` touched goes back to what it showed (changed fields, and a removed Challenge at its place) and the API error
+   * toast shows, or `failed` runs in its place. Nothing is queued and nothing is retried.
+   *
+   * The write is bound to the Winnie that is shown when it is made: on another one it applies, commits and restores
+   * nothing. Writes in flight together stay apart (`optimisticWrites`), and once the last of them was answered the Winnie
+   * is reloaded, so the page ends on what the server holds whatever order the answers came in.
+   *
+   * A write that makes the Winnie Complete predicts the stopped timers; once the server took it, the Winnie is reloaded
+   * for the server's own. The first completion is never predicted: it comes from the answer (`applyCompletion`).
+   * @param write the change, its request, and what follows the answer
+   * @returns whether the server took the change
+   */
+  async function optimistic<Answer>(write: WinnieWrite<Answer>): Promise<boolean> {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return false;
+    const listed = winnies.value.find(w => w.id === id);
+    const wasComplete = isComplete.value;
+    const isShown = () => currentWinnie.value?.id === id;
+
+    /** The current Winnie's own fields are the list's entry too: the two are two objects. */
+    const showInList = () => {
+      const winnie = currentWinnie.value;
+      if (!listed || !winnie || !isShown())
+        return;
+      const { challenges: _challenges, ...row } = winnie;
+      Object.assign(listed, row);
+    };
+    // The list's entry around the change, for a failure after the Owner has left the Winnie.
+    let listedBefore: WinnieRow | undefined;
+    let listedAfter: WinnieRow | undefined;
+
+    if (writesInFlight > 0)
+      reloadDue = true;
+    writesInFlight += 1;
+    writesBegun += 1;
+    let taken = false;
+    try {
+      let request = write.request;
+      if (write.moment) {
+        const sent = write.request();
+        // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
+        sent.catch(() => {});
+        await write.moment().catch(() => {});
+        // A request that has already failed takes the change back only after it was drawn, so a row that left is a new
+        // row when it returns.
+        request = () => nextTick().then(() => sent);
+      }
+
+      taken = await writes.write(id, {
+        apply: (winnie) => {
+          listedBefore = listed && { ...listed };
+          write.apply(winnie);
+          showInList();
+          listedAfter = listed && { ...listed };
+        },
+        request,
+        commit: write.commit,
+        failed: (error) => {
+          if (isShown()) {
+            showInList();
+            takenBack.value += 1;
+          }
+          // A Winnie the Owner has left meanwhile is not restored; what this write still shows in the list is.
+          else if (listed && listedBefore && listedAfter) {
+            for (const key of Object.keys(listedBefore) as (keyof WinnieRow)[]) {
+              if (listedBefore[key] !== listedAfter[key] && listed[key] === listedAfter[key])
+                Object.assign(listed, { [key]: listedBefore[key] });
+            }
+          }
+          (write.failed ?? toastApiError)(error);
+        },
+      });
+    }
+    finally {
+      writesInFlight -= 1;
+    }
+
+    // Completing stops every timer on the server: its times replace the predicted ones.
+    if (taken && !wasComplete && isComplete.value && isShown())
+      reloadDue = true;
+    if (reloadDue && writesInFlight === 0) {
+      reloadDue = false;
+      void refreshCurrentWinnie().catch(() => {});
+    }
+
+    return taken;
+  }
+
+  /** Ids of Challenges whose Won or un-win request is in flight: a second press does nothing until the first landed. */
   const winRequestsInFlight = new Set<string>();
 
   /**
-   * Wins or Un-Wins a Challenge. The list shows the change once the server took it, and then moves the row (#420).
+   * Wins or un-wins a Challenge. The row changes at once (#521, which reverses #420's wait for the server): a Won stops
+   * its timer, a Won that makes the Winnie Complete stops every timer, and an un-win puts a Counter at its Target one
+   * below. The server's answer replaces the row, and only it says that the Winnie was completed for the first time.
    * @param challengeId The Challenge to win or un-win.
-   * @param moment What plays before the row may move (C01's jelly on a Won): the change waits for it and for the server.
+   * @param moment What a press that counts starts before the row changes (C01 on a Won, and the row's hold in its Group).
    */
-  async function toggleWin(challengeId: string, moment?: () => Promise<void>) {
-    const challenge = currentWinnie.value?.challenges.find(c => c.id === challengeId);
+  async function toggleWin(challengeId: string, moment?: () => void) {
+    const challenge = shownChallenge(challengeId);
 
     if (!challenge || winRequestsInFlight.has(challengeId))
       return;
 
+    const won = challenge.status !== "won";
     winRequestsInFlight.add(challengeId);
 
     try {
-      const answer = $fetch(`/api/challenges/${challengeId}`, {
-        method: "PATCH",
-        // DB Query decides if Challenge is Active/Todo if it's un-winning and sets Counter away from maximum if needed
-        // Means Frontend can just go win or un-win here :)
-        body: {
-          status: challenge.status === "won"
-            ? "active"
-            : "won",
-        },
+      moment?.();
+      await optimistic({
+        apply: winnie => predictWin(winnie, challengeId, won, useServerClock().now()),
+        // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+        request: () => $fetch<ChallengeRow & Partial<CompletionAnswer>>(`/api/challenges/${challengeId}`, {
+          method: "PATCH",
+          // The server decides whether an un-won Challenge is active or not started, as `predictWin` did
+          body: {
+            status: won
+              ? "won"
+              : "active",
+          },
+        }),
+        commit: replaceChallenge,
       });
-      const [updatedChallenge] = await Promise.all([
-        answer,
-        moment?.(),
-      ]);
-
-      replaceChallenge(updatedChallenge);
-    }
-    catch (error) {
-      toastApiError(error);
     }
     finally {
       winRequestsInFlight.delete(challengeId);
     }
+  }
+
+  /**
+   * Pins or unpins a Challenge (#522): the row moves to its new Group at once, and the server's answer replaces it.
+   * @param challengeId The Challenge to pin or unpin.
+   * @param pinned Whether it is to be Pinned.
+   * @returns whether the server took the change
+   */
+  async function pinChallenge(challengeId: string, pinned: boolean) {
+    if (!shownChallenge(challengeId))
+      return false;
+    return optimistic({
+      apply: winnie => predictPin(winnie, challengeId, pinned),
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}`, {
+        method: "PATCH",
+        body: { pinned },
+      }),
+      commit: replaceChallenge,
+    });
+  }
+
+  /**
+   * Takes a Challenge's Counter away (#522), at once and as the server does: a Won Challenge is Open again. The server's
+   * answer replaces the row.
+   * @param challengeId The Challenge whose Counter goes.
+   * @returns whether the server took the change
+   */
+  async function removeCounter(challengeId: string) {
+    if (!shownChallenge(challengeId))
+      return false;
+    return optimistic({
+      apply: winnie => predictCounterRemoved(winnie, challengeId),
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/counter`, {
+        method: "PATCH",
+        body: { op: "target", target: null },
+      }),
+      commit: replaceChallenge,
+    });
+  }
+
+  /**
+   * Stops a Challenge Timer and sets it to zero (#522): the row shows 0:00 and reads as never started at once, with the
+   * "Timer reset" toast. A failure brings the time and the running state back, and the error toast takes that toast's
+   * place.
+   * @param challengeId The Challenge whose timer is reset.
+   * @returns whether the server took the change
+   */
+  async function resetChallengeTimer(challengeId: string) {
+    if (!shownChallenge(challengeId))
+      return false;
+    const toast = useToast();
+    const shownToast = toast.success("Timer reset");
+
+    return optimistic({
+      apply: winnie => predictTimerReset(winnie, challengeId),
+      request: () => $fetch<{ changed: boolean; serverNow: string }>(`/api/challenges/${challengeId}/timer`, {
+        method: "POST",
+        body: { action: "reset" },
+      }),
+      commit: answer => useServerClock().sync(new Date(answer.serverNow).getTime()),
+      failed: (error) => {
+        toast.dismiss(shownToast);
+        toastApiError(error);
+      },
+    });
+  }
+
+  /**
+   * Deletes a Challenge (#524). The DELETE goes out at once, for the Winnie that is shown at the confirm; the row is gone
+   * once its `moment` is over, and a delete that leaves every other Challenge Won stops every timer, as the server does.
+   * A refused delete puts the Challenge back at its place, as it was, with the toast. Only the server's answer says that
+   * the delete completed the Winnie for the first time.
+   * @param challengeId The Challenge to delete.
+   * @param moment What plays before the row is gone: the dialog's close and the row's leave.
+   * @returns whether the server deleted it
+   */
+  async function deleteChallenge(challengeId: string, moment?: () => Promise<unknown>): Promise<boolean> {
+    if (!shownChallenge(challengeId))
+      return false;
+    return optimistic({
+      moment,
+      apply: winnie => predictDelete(winnie, challengeId, useServerClock().now()),
+      // Spelled out, as for a Won: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<{ id: string } & CompletionAnswer>(`/api/challenges/${challengeId}`, { method: "DELETE" }),
+      commit: applyCompletion,
+    });
   }
 
   // CHALLENGE TIMER ACTIONS
@@ -499,6 +796,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     switching,
     loadState,
     renaming,
+    renameError,
+    renameDraft,
     init,
     addWinnie,
     addDuplicate,
@@ -507,6 +806,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     replaceWinnie,
     startRename,
     stopRename,
+    rename,
     refreshCurrentWinnie,
 
     // WINNIE Timer Exports
@@ -526,11 +826,14 @@ export const useWinnieStore = defineStore("winnies", () => {
     stopEdit,
     addChallenge,
     replaceChallenge,
-    removeChallenge,
+    deleteChallenge,
     insertDuplicateChallenge,
-    resetChallengeTimer,
     applyChallengeOrder,
+    takenBack,
     toggleWin,
+    pinChallenge,
+    resetChallengeTimer,
+    removeCounter,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

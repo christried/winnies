@@ -89,6 +89,32 @@ describe("groupMoves", () => {
     ])).toEqual([]);
   });
 
+  // #521: a Won row stays in its Group while its moment plays, and travels when the moment is over.
+  it("goes by the Group a row is drawn in: a Won row held in its Group has not moved until it is let go", () => {
+    const before = [
+      row("a"),
+      row("b"),
+    ];
+    const held = [
+      row("a", { status: "won", group: "open" }),
+      row("b"),
+    ];
+    const released = [
+      row("b"),
+      row("a", { status: "won" }),
+    ];
+
+    expect(groupMoves(before, held)).toEqual([]);
+    expect(groupMoves(held, released)).toEqual([
+      {
+        id: "a",
+        game: "Game a",
+        from: "open",
+        to: "won",
+      },
+    ]);
+  });
+
   it("is empty for changes that keep every Group: a started timer, a new order, an added or a deleted row", () => {
     expect(groupMoves([
       row("a"),

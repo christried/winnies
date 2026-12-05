@@ -14,51 +14,8 @@ const winnieStore = useWinnieStore();
 const clock = useSurfaceClock();
 const showDuplicate = useShowDuplicate();
 
-/** Takes the Counter away, at once. */
-async function removeCounter() {
-  try {
-    const updated = await $fetch(`/api/challenges/${props.challenge.id}/counter`, {
-      method: "PATCH",
-      body: { op: "target", target: null },
-    });
-    winnieStore.replaceChallenge(updated);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/**
- * Pins or unpins the Challenge.
- * @param pinned the new pin
- */
-async function pin(pinned: boolean) {
-  try {
-    const updated = await $fetch(`/api/challenges/${props.challenge.id}`, {
-      method: "PATCH",
-      body: { pinned },
-    });
-    winnieStore.replaceChallenge(updated);
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
-
-/** Stops the Challenge Timer and sets it to zero: the row reads as never started. */
-async function resetTimer() {
-  try {
-    await $fetch(`/api/challenges/${props.challenge.id}/timer`, {
-      method: "POST",
-      body: { action: "reset" },
-    });
-    winnieStore.resetChallengeTimer(props.challenge.id);
-    useToast().success("Timer reset");
-  }
-  catch (error) {
-    toastApiError(error);
-  }
-}
+// Remove counter, Pin, Unpin and Reset timer show at once through the store's optimistic write (#522), and a failure
+// goes back with the toast.
 
 /**
  * Puts a fresh copy directly below the Challenge, sliding in from on top of it (the list's R15); a Challenge Quota's
@@ -86,9 +43,9 @@ const askDelete = useDeleteChallenge();
     :challenge="challenge"
     @edit="winnieStore.startEdit(challenge.id)"
     @add-counter="winnieStore.startEdit(challenge.id, 'target')"
-    @remove-counter="removeCounter"
-    @pin="pin"
-    @reset-timer="resetTimer"
+    @remove-counter="winnieStore.removeCounter(challenge.id)"
+    @pin="(pinned: boolean) => winnieStore.pinChallenge(challenge.id, pinned)"
+    @reset-timer="winnieStore.resetChallengeTimer(challenge.id)"
     @duplicate="duplicate"
     @delete="askDelete(challenge)"
   />

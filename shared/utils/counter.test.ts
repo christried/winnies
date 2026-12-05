@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { countedChallenge, isWonByCounter, nextCount } from "./counter";
+import { challengeAt, RETARGET_CASES } from "../../tests/support/rule-cases";
+import { countedChallenge, isWonByCounter, nextCount, retargetedChallenge } from "./counter";
 
 describe("isWonByCounter", () => {
   it("never wins a challenge that has no counter", () => {
@@ -120,5 +121,49 @@ describe("countedChallenge", () => {
       runningSince: null,
     };
     expect(countedChallenge(none, 5)).toEqual({ count: 0, status: "todo" });
+  });
+});
+
+describe("retargetedChallenge", () => {
+  const won = {
+    count: 3,
+    target: 3,
+    status: "won" as const,
+    runningSince: null,
+  };
+
+  it("takes the Counter away and keeps the count and the status of an Open Challenge", () => {
+    const open = { ...won, count: 2, status: "active" as const };
+    expect(retargetedChallenge(open, 0)).toEqual({ target: 0, count: 2, status: "active" });
+  });
+
+  it("un-wins a Won Challenge whose Counter is taken away: not started while its timer stands", () => {
+    expect(retargetedChallenge(won, 0)).toEqual({ target: 0, count: 3, status: "todo" });
+  });
+
+  it("un-wins a Won Challenge whose timer runs to active", () => {
+    expect(retargetedChallenge({ ...won, runningSince: "2026-12-03T10:00:00.000Z" }, 0))
+      .toEqual({ target: 0, count: 3, status: "active" });
+  });
+
+  it("clamps the count to a lower Target, which wins", () => {
+    const open = {
+      ...won,
+      count: 4,
+      target: 6,
+      status: "active" as const,
+    };
+    expect(retargetedChallenge(open, 2)).toEqual({ target: 2, count: 2, status: "won" });
+  });
+
+  it("un-wins a Won Challenge whose Target is raised past its count", () => {
+    expect(retargetedChallenge(won, 5)).toEqual({ target: 5, count: 3, status: "todo" });
+  });
+});
+
+// The cases the server's SQL runs too (`tests/support/rule-cases.ts`): a rule that drifts on one side fails a test.
+describe("the rule the server applies to a new Target", () => {
+  it.each(RETARGET_CASES)("retargetedChallenge: $name", ({ before, target, after }) => {
+    expect(retargetedChallenge(challengeAt(before), target)).toEqual(after);
   });
 });

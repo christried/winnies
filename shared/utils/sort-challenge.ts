@@ -37,14 +37,15 @@ export function groupOf(challenge: Pick<SortableChallenge, "pinned" | "status">)
  * Puts challenges into the correct order: Pinned > open > Won. A Won Pinned Challenge belongs to the Won Group and
  * stays pinned. Inside a group the order is the stored position, so pinning, winning and un-winning never rewrite it.
  * @param challenges The challenges to order.
+ * @param group Places a challenge into its Group. A list that holds a row in the Group it is leaving passes its own (#521).
  * @returns A new array holding the same challenges with the correct order.
  */
-export function sortChallenges<T extends SortableChallenge>(challenges: T[]): T[] {
+export function sortChallenges<T extends SortableChallenge>(challenges: T[], group: (challenge: T) => Group = groupOf): T[] {
   const challengesCopy = [...challenges];
 
   return challengesCopy.sort((firstChallenge, secondChallenge) => {
     // Compares by Group, top to bottom
-    const groupDifference = CHALLENGE_GROUPS.indexOf(groupOf(firstChallenge)) - CHALLENGE_GROUPS.indexOf(groupOf(secondChallenge));
+    const groupDifference = CHALLENGE_GROUPS.indexOf(group(firstChallenge)) - CHALLENGE_GROUPS.indexOf(group(secondChallenge));
 
     if (groupDifference !== 0)
       return groupDifference;
