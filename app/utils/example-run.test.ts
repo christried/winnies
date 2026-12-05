@@ -10,6 +10,7 @@ import {
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
+  exampleScreenshotsAt,
   exampleShareAddress,
   exampleSharedView,
   exampleWorkspaceCard,
@@ -401,5 +402,33 @@ describe("the disclosure under the Workspace card", () => {
   it("closes when the button of the part on show is pressed", () => {
     expect(exampleDisclosureAfter("overlay", "overlay")).toBe("closed");
     expect(exampleDisclosureAfter("shared", "shared")).toBe("closed");
+  });
+});
+
+describe("the screenshots behind the Overlay (#531)", () => {
+  it("shows the first and preloads the second for the first 10 seconds", () => {
+    expect(exampleScreenshotsAt(0, 7, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleScreenshotsAt(9_999, 7, false)).toEqual({ shown: 0, next: 1 });
+  });
+
+  it("moves on every 10 seconds, the preloaded one becoming the shown one", () => {
+    expect(exampleScreenshotsAt(10_000, 7, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleScreenshotsAt(25_000, 7, false)).toEqual({ shown: 2, next: 3 });
+    expect(exampleScreenshotsAt(59_999, 7, false)).toEqual({ shown: 5, next: 6 });
+  });
+
+  it("loops: the last one preloads the first, which comes back after it", () => {
+    expect(exampleScreenshotsAt(60_000, 7, false)).toEqual({ shown: 6, next: 0 });
+    expect(exampleScreenshotsAt(70_000, 7, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleScreenshotsAt(145_000, 7, false)).toEqual({ shown: 0, next: 1 });
+  });
+
+  it("holds the first under reduced motion, with nothing preloaded, however long it runs", () => {
+    expect(exampleScreenshotsAt(0, 7, true)).toEqual({ shown: 0, next: null });
+    expect(exampleScreenshotsAt(35_000, 7, true)).toEqual({ shown: 0, next: null });
+  });
+
+  it("preloads nothing when there is only one", () => {
+    expect(exampleScreenshotsAt(20_000, 1, false)).toEqual({ shown: 0, next: null });
   });
 });
