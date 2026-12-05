@@ -525,6 +525,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: a review of 1.1.0 found the Landing too long, and the three parts under each other were most of the Example run's length. The handoff has no disclosure and no moment for a box that opens, so the nearest opening recipe stands in.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the two toggle buttons and the box under the Workspace card, the OBS line with the Overlay, no line beside Autoplay, the copy in `06-copy.md`, and a moment for the box in `04-motion-and-sound.md`. Then this entry goes.
+
 ## 2026-12-05 · #532 · The Landing's nav links to its sections
 
 **What changed.** The Landing's nav (`app/components/landing/landing-nav.vue`) has four section links between the wordmark and the theme control: Home, How it works, Example run and Get started, where the handoff's frame 19a and `LandingPage.dc.html`'s `navLinks` have How it works, Example run, For streamers and Changelog. The links take the prototype's look (48px high, 15px beside the words, 24px radius, 16px at weight 800, `bg-surface-sunken` on hover); from 640px to 1023px they are 10px beside 15px words, and the nav may take a second row there. The link of the section in view carries `aria-current="location"` and is drawn in a well, `bg-surface-sunken` with `shadow-well`, which the prototype has no state for; the Changelog's rail decides which one, with its reading line. Below 640px the links are hidden and the nav keeps one row. The sections carry the ids `how-it-works`, `example-run` and `get-started` with a scroll margin of 110px (94px on a phone) for the sticky nav, where the prototype scrolled to its own `#lp-*` sections 110px short; Home leads to `main`, the top. A press scrolls smoothly, or jumps under reduced motion, as the prototype's `goTo`, and also moves the focus to the section and puts its hash in the address (Home clears it). It amends the #458 entry, whose nav has none of the prototype's section links. This is a component change, not a token block.
@@ -532,3 +533,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: the Landing had no way to move through it, and its sections had no addresses to share. For streamers is gone with "Made for going live" (#528), and the Changelog has its link in the footer.
 
 **What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the four links, their current state in the well, the 640px breakpoint below which they are hidden, and the section ids and scroll margin above. Then this entry goes.
+
+## 2026-12-05 · #554 · The Latest release card has the plain surface of the others
+
+**What changed.** The Changelog's newest release card (`app/components/changelog/changelog-release.vue`, frame CL-a and `ChangelogPage.dc.html`) has the raised surface every release card has, in both themes. The handoff draws it with the grain and the dotted fingerprint (A05) over the surface; they are gone. The "Latest" chip stays beside the version as the card's only mark. This is a component change, not a token block. The tokens `--grain`, `--fingerprint` and `--texture-fingerprint-mask` stay in place: `--grain` still draws the Landing's video frame, and the other two have no reader now.
+
+**Why.** Spec #518: the texture sat under the notes of the newest release and made them hard to read.
+
+**What the handoff needs to take it in.** Frame CL-a and `ChangelogPage.dc.html` with the newest card on the plain surface and the chip alone marking it. Then this entry goes.
