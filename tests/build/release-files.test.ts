@@ -61,13 +61,15 @@ describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
 
-  it("include 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
+  it("include 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
     expect(files).toEqual(expect.arrayContaining([
       "0.9.0.md",
       "1.0.0.md",
       "1.1.0.md",
       "1.1.1.md",
+      "1.1.2.md",
     ]));
+    expect(readFileSync(join(dir, "1.1.2.md"), "utf8")).toMatch(/^name: Hold on$/m);
     expect(readFileSync(join(dir, "1.1.1.md"), "utf8")).toMatch(/^name: Tidy up$/m);
     expect(readFileSync(join(dir, "1.0.0.md"), "utf8")).toMatch(/^name: Winniebert$/m);
     expect(readFileSync(join(dir, "1.1.0.md"), "utf8")).toMatch(/^name: Play this myself!$/m);
@@ -90,6 +92,23 @@ describe("the release files in content/releases", () => {
     expect(body).toMatch(/^### Changed$/m);
     expect(body).toMatch(/^### Removed$/m);
     expect(body).toMatch(/^### Fixed$/m);
+  });
+
+  it("have 1.1.2 open with an intro, then sections the later tickets' lines go into", () => {
+    const text = readFileSync(join(dir, "1.1.2.md"), "utf8").replaceAll("\r\n", "\n");
+    const body = text.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+
+    expect(body).toMatch(/^[^#\s]/);
+    expect(body).toMatch(/^### Added$/m);
+    expect(body).toMatch(/^### Changed$/m);
+    expect(body).toMatch(/^### Removed$/m);
+  });
+
+  it.each(files)("%s has no empty section on the public Changelog", (name) => {
+    const body = readFileSync(join(dir, name), "utf8").replaceAll("\r\n", "\n");
+
+    // A heading followed by nothing but blank lines before the next heading or the end
+    expect(body).not.toMatch(/^###? .+\n\s*(?=^###? |(?![\s\S]))/m);
   });
 
   it.each(files)("%s carries its own version and a date the Changelog can show", (name) => {

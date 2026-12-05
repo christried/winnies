@@ -22,6 +22,11 @@ export const copyBodySchema = z.object({
   name: winnieNameSchema,
 });
 
+// Duplicate Winnie (#508): the dialog sends the name the Owner chose; without one the copy is named "{name} (copy)".
+export const duplicateBodySchema = z.object({
+  name: winnieNameSchema.optional(),
+});
+
 export const timerActionSchema = z.object({
   action: z.enum(["start", "stop", "reset"]),
 });

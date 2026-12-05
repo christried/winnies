@@ -79,8 +79,11 @@ export const HowItWorks: Story = {
     await userEvent.click(win);
     const undo = challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" });
     expect(undo).toHaveAttribute("aria-checked", "true");
+    // As in the Workspace: winning fills the Counter, and un-winning sets it one below its Target, as the tooltip says
+    expect(count).toHaveValue("120");
     await userEvent.click(undo);
     expect(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" })).toHaveAttribute("aria-checked", "false");
+    expect(count).toHaveValue("119");
 
     // A Winnie: the glossary's words, no cap on the list.
     const winnie = within(canvas.getByRole("article", { name: "A Winnie" }));

@@ -4,6 +4,7 @@ import { h } from "vue";
 import UiDragHandle from "../../app/components/ui/drag-handle.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectNoTooltip, expectTooltip } from "../support/tooltip";
 import { labelled, page } from "../support/ui-kit";
 
 // The app's own UiDragHandle (#421, #422): the handoff's `drag-handle` (03-components.md), the `drag_indicator` grip in its
@@ -83,6 +84,28 @@ export const Default: Story = {
     expect(grip).toHaveAttribute("aria-pressed", "false");
     expect(canvas.getByRole("button", { name: "Drag to reorder, Hollow Knight" })).toHaveAttribute("aria-pressed", "true");
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The tooltip (#510): "Drag to reorder" repeats the name, so the keyboard hint stays the grip's only description. A grip
+// whose row is dragged or picked up shows none.
+export const Tooltip: Story = {
+  render: () => () => page(
+    "Drag handle tooltip",
+    h("p", { id: "grip-hint" }, "Space picks the row up, the arrows move it."),
+    labelled("at rest", h(UiDragHandle, { label: NAME, describedby: "grip-hint" })),
+    labelled("held true", h(UiDragHandle, { label: "Drag to reorder, Hades", held: true })),
+    labelled("picked true", h(UiDragHandle, { label: "Drag to reorder, Hollow Knight", picked: true })),
+  ),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const grip = await canvas.findByRole("button", { name: NAME });
+    await expectTooltip(grip, "Drag to reorder", false);
+    expect(grip).toHaveAccessibleDescription("Space picks the row up, the arrows move it.");
+    await expectNoTooltip(canvas.getByRole("button", { name: "Drag to reorder, Hades" }));
+    await expectNoTooltip(canvas.getByRole("button", { name: "Drag to reorder, Hollow Knight" }));
     await parkPointer();
     await finish(canvasElement);
   },

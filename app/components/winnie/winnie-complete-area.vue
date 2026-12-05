@@ -6,16 +6,14 @@ import { completeLine } from "~/utils/complete-area";
 // the Total Timer's time, "Share the win" and "Run it again". No "Complete" pill (#499): the section's name, "Winnie
 // Complete", and its heading say it. The prototype's block reserved for
 // statistics is not built, and the card keeps no room for it (`docs/design-deviations.md`). It only draws: the container
-// `WorkspaceCompleteArea` copies the Share Link and runs Duplicate Winnie.
+// `WorkspaceCompleteArea` copies the Share Link and opens the Duplicate dialog.
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   /** The Won Challenges: all of the Winnie's */
   won: number;
   /** The Total Timer's seconds, which stand still once the Winnie is Complete */
   totalSeconds: number;
-  /** "Run it again"'s copy is being made: its button spins and takes no press */
-  duplicating?: boolean;
-}>(), { duplicating: false });
+}>();
 
 const emit = defineEmits<{
   /** "Share the win" was pressed */
@@ -66,7 +64,6 @@ defineExpose({
       </UiButton>
       <UiButton
         icon="control_point_duplicate"
-        :busy="duplicating"
         @click="emit('runAgain')"
       >
         Run it again

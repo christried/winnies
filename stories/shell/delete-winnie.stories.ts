@@ -5,6 +5,7 @@ import { defineComponent, h, ref } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import DeleteWinnieModal from "../../app/components/winnie/delete-winnie-modal.vue";
 import { finish, parkPointer } from "../support/component-checks";
+import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -104,6 +105,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const TITLE = `Delete ${SEVERAL_CHALLENGES.name}?`;
+// The confirm is held, not clicked (#507), and its name says so.
+const CONFIRM = "Delete Winnie, hold to confirm";
+const RETRY = "Try again, hold to confirm";
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 
 /** Opens the modal with the trigger and waits for its content. */
@@ -123,10 +127,18 @@ export const Frame14aConfirm: Story = {
     // The safe action takes the first focus (07-accessibility.md, Delete Winnie).
     const cancel = within(dialog).getByRole("button", { name: "Cancel" });
     await waitFor(() => expect(cancel).toHaveFocus());
-    expect(within(dialog).getByRole("button", { name: "Delete Winnie" })).toBeEnabled();
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    expect(confirm).toBeEnabled();
+    // A click deletes nothing: it shows the hint.
+    await userEvent.click(confirm);
+    expect(await within(dialog).findByText("Hold to confirm")).toBeInTheDocument();
+    expect(current?.attempts()).toBe(0);
     expect(within(dialog).queryByRole("alert")).toBeNull();
 
-    // Esc is Cancel: the modal closes and the focus is back on what opened it.
+    // Esc takes the hint first, as with any tooltip; the next Esc is Cancel: the modal closes and the focus is back on
+    // what opened it.
+    await userEvent.keyboard("{Escape}");
+    expect(dialogOf(canvasElement).open).toBe(true);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
     expect(within(canvasElement).getByRole("button", { name: TRIGGER })).toHaveFocus();
@@ -144,7 +156,7 @@ export const Frame14bBusy: Story = {
   render: () => () => frame(SEVERAL_CHALLENGES, "hold"),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete Winnie" }));
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 
     const busy = await within(dialog).findByRole("button", { name: "Deleting…" });
     expect(busy).toHaveAttribute("aria-busy", "true");
@@ -172,23 +184,24 @@ export const Frame14cError: Story = {
   render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete Winnie" }));
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 
     // The failure is announced, and the action becomes Try again, with the focus on it.
     const alert = await within(dialog).findByRole("alert");
     expect(alert).toHaveTextContent(ERROR);
-    const retry = within(dialog).getByRole("button", { name: "Try again" });
+    const retry = within(dialog).getByRole("button", { name: RETRY });
     expect(retry).toHaveFocus();
-    expect(within(dialog).queryByRole("button", { name: "Delete Winnie" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /Delete Winnie/ })).toBeNull();
     expect(dialogOf(canvasElement).open).toBe(true);
     // The body still says what would go.
     expect(dialog).toHaveTextContent("This also deletes its 8 Challenges. This cannot be undone.");
 
-    // Try again asks again; this harness fails again, and the modal says so again.
+    // Try again is held too, and asks again; this harness fails again, and the modal says so again.
     await userEvent.click(retry);
+    expect(current?.attempts()).toBe(1);
+    await holdButton(retry);
     expect(current?.attempts()).toBe(2);
-    await within(dialog).findByRole("button", { name: "Deleting…" });
-    expect(await within(dialog).findByRole("button", { name: "Try again" })).toHaveFocus();
+    expect(await within(dialog).findByRole("button", { name: RETRY })).toHaveFocus();
     expect(within(dialog).getByRole("alert")).toHaveTextContent(ERROR);
 
     await parkPointer();

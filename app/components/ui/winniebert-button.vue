@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { WinniebertFace } from "~/utils/winniebert";
 import { defaultTokens } from "~/utils/motion/tokens";
-import { realToastClock } from "~/utils/toast-timer";
+import { realTimerClock } from "~/utils/timer-clock";
+import { triggerAttrs } from "~/utils/tooltip";
 import { cheerClockKey } from "~/utils/winniebert";
 
 // Boop Winniebert (#468, spec #456, S02): Winniebert's interactive form, a button on the Landing and the Changelog. The
@@ -11,6 +12,11 @@ import { cheerClockKey } from "~/utils/winniebert";
 // for `--dur-cheer`, then the resting Mood again. A boop during a boop starts it again. Under reduced motion the engine
 // plays nothing and the token is 0ms, so the face holds Cheer for the handoff's own `--dur-cheer` instead: the face
 // change is the answer there (S02's reduced column).
+//
+// Its name shows in the app's own tooltip (#510), not the browser's `title`. The bubble repeats the name, so it describes
+// nothing. The tooltip wraps the button in a fragment, so the caller's attributes are bound onto the button by hand.
+defineOptions({ inheritAttrs: false });
+
 const props = withDefaults(defineProps<{
   /** The Mood Winniebert rests in between boops */
   mood: WinniebertFace;
@@ -18,9 +24,14 @@ const props = withDefaults(defineProps<{
   size?: number;
 }>(), { size: 320 });
 
+const attrs = useAttrs();
+
+/** The name, and what the bubble says. */
+const NAME = "Boop Winniebert";
+
 const m = useWinniesMotion();
 // The timer the Cheer face is held with: the browser's, unless a story provides one it moves by hand.
-const clock = inject(cheerClockKey, realToastClock);
+const clock = inject(cheerClockKey, realTimerClock);
 const winniebert = useTemplateRef<{
   /** The wrapper that hops. */
   el: HTMLElement | null;
@@ -56,17 +67,23 @@ function boop() {
 </script>
 
 <template>
-  <button
-    type="button"
-    aria-label="Boop Winniebert"
-    title="Boop Winniebert"
-    class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
-    @click="boop()"
+  <UiTooltip
+    v-slot="{ trigger }"
+    :text="NAME"
+    :describes="false"
   >
-    <UiWinniebert
-      ref="winniebert"
-      :mood="face"
-      :size="size"
-    />
-  </button>
+    <button
+      v-bind="triggerAttrs(trigger, attrs)"
+      type="button"
+      :aria-label="NAME"
+      class="relative cursor-pointer appearance-none rounded-[50%] border-0 bg-transparent p-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+      @click="boop()"
+    >
+      <UiWinniebert
+        ref="winniebert"
+        :mood="face"
+        :size="size"
+      />
+    </button>
+  </UiTooltip>
 </template>

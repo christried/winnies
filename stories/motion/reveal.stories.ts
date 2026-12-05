@@ -4,45 +4,44 @@ import { defineComponent, ref } from "vue";
 import { resolved } from "../support/html";
 import { expectQuietWhenReduced } from "../support/motion-checks";
 import { page, readout, section, stage } from "../support/motion-kit";
-import { clickReplay, frames, particleCount, withMotion } from "../support/motion-play";
+import { animations, clickReplay, frames, particleCount, revealCentre, revealMark, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 
-// The theme wipe (R28, #305): a circle in the next page colour grows from the button that was pressed, the page swaps
-// under it, and the circle fades. The wipe never touches `data-theme`; the stage here stands in for the page, so the
-// toolbar's theme stays what the toolbar says.
+// The theme reveal (#506, in place of R28's wipe): the page swaps inside a View Transition, and its new picture spreads
+// as a circle from the button that was pressed. Nothing is drawn over the page. The recipe never touches `data-theme`;
+// the stage here stands in for the page, so the toolbar's theme stays what the toolbar says.
 
 const SURFACE = "var(--color-surface-raised)";
 const ACCENT = "var(--color-accent)";
 
-const Wipe = defineComponent({
-  name: "WipeStory",
+const Reveal = defineComponent({
+  name: "RevealStory",
   setup() {
-    const { m, layer } = useMotionStory();
+    const { m } = useMotionStory();
     const swapped = ref(false);
 
     // The circle starts at the centre of the button that asked for it: the section's own, or the group's.
-    function wipe(buttonId: string) {
+    function reveal(buttonId: string) {
       const button = document.querySelector<HTMLElement>(`button[data-replay="${buttonId}"]`);
       const r = button?.getBoundingClientRect();
       const next = !swapped.value;
-      // The circle is the colour the stage is about to take, as the app's wipe is the next page colour.
-      m.themeWipe(layer.value, r
+      m.themeReveal(r
         ? r.left + r.width / 2
         : 0, r
         ? r.top + r.height / 2
-        : 0, next ? ACCENT : SURFACE, () => {
+        : 0, () => {
         swapped.value = next;
       });
     }
 
-    return () => page("Wipe", {
-      replay: () => wipe("all"),
+    return () => page("Reveal", {
+      replay: () => reveal("all"),
     }, [
       section({
-        id: "wipe",
-        title: "Wipe",
+        id: "reveal",
+        title: "Reveal",
         moment: "R28",
-        replay: () => wipe("wipe"),
+        replay: () => reveal("reveal"),
       }, [
         stage({
           w: 320,
@@ -61,10 +60,10 @@ const Wipe = defineComponent({
 });
 
 const meta = {
-  title: "Motion/Wipe",
+  title: "Motion/Reveal",
   decorators: [withMotionSurface],
   parameters: { motion: {} },
-  render: () => Wipe,
+  render: () => Reveal,
 } satisfies Meta;
 
 export default meta;
@@ -75,21 +74,31 @@ export const Default: StoryObj<typeof meta> = {
     await within(canvasElement).findByRole("button", { name: "Replay" });
     const swapped = () => canvasElement.querySelector<HTMLElement>("[data-swapped]")?.dataset.swapped;
 
-    await step("the wipe grows one circle, swaps the page under it and leaves the layer empty", () => withMotion("full", async () => {
+    await step("the reveal swaps the stage, grows the new picture from the button and draws nothing over the page", () => withMotion("full", async () => {
       const before = swapped();
       const theme = document.documentElement.dataset.theme;
-      await clickReplay(canvasElement, "wipe");
-      await waitFor(() => expect(particleCount()).toBe(1));
-      await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
-      expect(swapped()).not.toBe(before);
+      const button = canvasElement.querySelector<HTMLElement>("button[data-replay=\"reveal\"]")!.getBoundingClientRect();
+      await clickReplay(canvasElement, "reveal");
+      expect(revealMark()).toBe("spread");
+      await waitFor(() => expect(swapped()).not.toBe(before));
+      await waitFor(() => {
+        const centre = revealCentre();
+        expect(centre).not.toBeNull();
+        expect(Math.abs(centre!.x - (button.left + button.width / 2))).toBeLessThan(1);
+        expect(Math.abs(centre!.y - (button.top + button.height / 2))).toBeLessThan(1);
+      });
+      expect(particleCount()).toBe(0);
+      await waitFor(() => expect(revealMark()).toBeUndefined(), { timeout: 4000 });
       expect(document.documentElement.dataset.theme).toBe(theme);
     }));
 
-    await step("when reduced the swap happens at once and no circle is drawn", () => withMotion("reduce", async () => {
+    await step("when reduced the swap happens at once and nothing plays", () => withMotion("reduce", async () => {
       const before = swapped();
-      await clickReplay(canvasElement, "wipe");
-      await frames(3);
+      await clickReplay(canvasElement, "reveal");
       expect(swapped()).not.toBe(before);
+      expect(revealMark()).toBeUndefined();
+      await frames(3);
+      expect(animations()).toHaveLength(0);
       expect(particleCount()).toBe(0);
     }));
 

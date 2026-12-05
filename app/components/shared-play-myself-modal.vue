@@ -30,10 +30,12 @@ const prompt = playMyselfPrompt({
     return { id: copy.id, name: copy.name, challengeCount: copy.challenges.length };
   },
   now: () => clock.now.value,
-  signedIn: () => !!user.value,
-  // The page's own path and nothing else of its address; the sign-in's guard has the last word on it.
-  signIn: () => startDiscordSignIn(playReturnPath(route.path)),
-  signInFailedMessage: SIGN_IN_FAILED_MESSAGE,
+  account: {
+    signedIn: () => !!user.value,
+    // The page's own path and nothing else of its address; the sign-in's guard has the last word on it.
+    signIn: () => startDiscordSignIn(playReturnPath(route.path)),
+    signInFailedMessage: SIGN_IN_FAILED_MESSAGE,
+  },
 });
 
 /**

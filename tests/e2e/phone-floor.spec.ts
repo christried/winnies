@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { expectAnswered } from "./support/rows";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
@@ -104,6 +105,15 @@ async function expectReachable(control: Locator) {
 async function tap(control: Locator) {
   await expectReachable(control);
   await control.tap();
+}
+
+/**
+ * Holds a hold button (#507) by a finger once it is reachable: a tap on it only hints.
+ * @param control the hold button
+ */
+async function holdByFinger(control: Locator) {
+  await expectReachable(control);
+  await hold(control, "touch");
 }
 
 /**
@@ -542,8 +552,12 @@ test("Delete Winnie: the modal fits and its actions are reached", async ({ phone
   await expectInsideWidth(dialog);
   await expectNoSidewaysScroll(phone);
   await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
-  await tap(dialog.getByRole("button", { name: "Delete Winnie" }));
+  // A tap only hints: the confirm is held (#507), by a finger, with no text selected and no menu of the browser's.
+  const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
+  await expectReachable(confirm);
+  await hold(confirm, "touch");
   await expect(dialog).toBeHidden();
+  expect(await phone.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
 });
 
 test("the welcome and its no-winnies nav: every action, without hover", async ({ phone }) => {
@@ -761,8 +775,9 @@ test.describe("the Landing", () => {
     await expectNoSidewaysScroll(visitor);
 
     // With the script stopped, every control of the Workspace card is reached without a hover, and a row's toggle
-    // works by a tap.
-    const controls = await card.locator("button:enabled, input:enabled").all();
+    // works by a tap. A Won row's play toggle is locked with `aria-disabled` and stays focusable for its tooltip (#510):
+    // it is not a control a tap works, so it is left out with the natively disabled ones.
+    const controls = await card.locator("button:enabled:not([aria-disabled=\"true\"]), input:enabled").all();
     expect(controls.length).toBeGreaterThan(10);
     for (const control of controls)
       await expectReachable(control);
@@ -1082,13 +1097,14 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
   await expectNoSidewaysScroll(phone);
   const field = dialog.getByRole("textbox", { name: "Name your copy" });
   await field.fill("Kitty vs. the world: the rematch edition");
+  // The name is checked as the finger goes down (#509): no hold starts, and the field says why.
   await tap(dialog.getByRole("button", { name: "Make my copy" }));
   await expect(dialog.getByText("Keep it to 30 characters. This one has 40.")).toBeVisible();
   await expectInsideWidth(dialog.locator("[data-card]"));
   await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
 
   await field.fill("My rematch");
-  await tap(dialog.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(dialog.getByRole("button", { name: "Make my copy" }));
   const ready = phone.getByRole("dialog", { name: "It’s yours. Go win." });
   await expectInsideWidth(ready.locator("[data-card]"));
   await expectReachable(ready.getByRole("link", { name: "Open my Winnie" }));
@@ -1136,7 +1152,7 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
 
   await tap(play);
   const prompt = phone.getByRole("dialog", { name: "Play this myself!" });
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   const refused = phone.getByRole("dialog", { name: "That’s 10 for today" });
   await expectInsideWidth(refused.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
@@ -1145,18 +1161,18 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
   await expect(refused).toHaveCount(0);
 
   await tap(play);
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   await expect(prompt.getByRole("status")).toHaveText("That Winnie no longer exists, so nothing was copied.");
   await expectInsideWidth(prompt.locator("[data-card]"));
   await tap(prompt.getByRole("button", { name: "Keep watching" }));
   await expect(prompt).toHaveCount(0);
 
   await tap(play);
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   await expect(prompt.getByRole("status")).toHaveText("Something went wrong on our side, so nothing was copied. Please try again.");
   await expectInsideWidth(prompt.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
-  await tap(prompt.getByRole("button", { name: "Try again" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Try again" }));
   await expectReachable(phone.getByRole("dialog", { name: "It’s yours. Go win." }).getByRole("link", { name: "Open my Winnie" }));
 });
 

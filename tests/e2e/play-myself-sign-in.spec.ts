@@ -3,8 +3,9 @@ import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { navigateInBrowser } from "./support/navigate";
-import { nameField, playButton, promptOf, test } from "./support/play-myself";
+import { makeMyCopy, nameField, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed out (#492, frames 04c, 04d, 04e): the prompt offers the Discord sign-in, which comes back to
 // the same Shared View with a marker, and a signed-in browser arriving there finds the prompt open again with the chip
@@ -116,6 +117,8 @@ test("signed in, the address with the marker opens the prompt back from sign-in,
 
   // The Copy is made from here like from the button's prompt
   await nameField(dialog).press("Enter");
+  await expect(makeMyCopy(dialog)).toBeFocused();
+  await hold(makeMyCopy(dialog), "Enter");
   await expect(page.getByRole("dialog", { name: "It’s yours. Go win." })).toBeVisible();
   const list = await ownerRequest<{ name: string }[]>(page.request, "GET", "/api/winnies");
   expect(list.map(w => w.name)).toEqual([NAME]);

@@ -251,7 +251,7 @@ test.describe("after hydration the attribute is never removed", () => {
 test.describe("the theme popover in the Workspace", () => {
   test.use({ colorScheme: "light" });
 
-  test("a pick plays the wipe, swaps the page, keeps the popover open and is saved as the Preference", async ({ ownerPage }) => {
+  test("a pick plays the reveal, swaps the page, keeps the popover open and is saved as the Preference", async ({ ownerPage }) => {
     await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
     await visit(ownerPage, "/");
     const html = ownerPage.locator("html");
@@ -260,10 +260,12 @@ test.describe("the theme popover in the Workspace", () => {
     const popover = await openThemePopover(ownerPage);
     const saved = ownerPage.waitForResponse(response => response.url().endsWith("/api/user/theme") && response.ok());
     await popover.getByRole("radio", { name: "Dark" }).click();
-    // The wipe's disc is in the particle layer until the page has swapped.
-    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(1);
+    // The reveal marks the page while its circle grows, and draws nothing over it (#506).
+    await expect(html).toHaveAttribute("data-theme-reveal", "spread");
+    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(0);
     await expect(html).toHaveAttribute("data-theme", "dark");
     await saved;
+    await expect(html).not.toHaveAttribute("data-theme-reveal");
     await expect(popover).toBeVisible();
     await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
 
@@ -272,19 +274,19 @@ test.describe("the theme popover in the Workspace", () => {
     await expect(html).toHaveAttribute("data-theme", "dark");
   });
 
-  test("a wipe cancelled mid-way leaves the page in the chosen theme", async ({ ownerPage }) => {
+  test("a reveal cancelled mid-way leaves the page in the chosen theme", async ({ ownerPage }) => {
     await seedWinnie(ownerPage.request, { name: "Theme popover Winnie" });
     await visit(ownerPage, "/");
     const html = ownerPage.locator("html");
     await expect(html).toHaveAttribute("data-theme", "light");
 
     await pickTheme(ownerPage, "Dark");
-    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(1);
-    // The device asking for reduced motion mid-wipe quiets the surface, which cancels the wipe.
+    await expect(html).toHaveAttribute("data-theme-reveal", "spread");
+    // The device asking for reduced motion mid-reveal quiets the surface, which cancels the reveal's circle.
     await ownerPage.emulateMedia({ reducedMotion: "reduce" });
     await expect(html).toHaveAttribute("data-theme", "dark");
     await expect(themeButton(ownerPage)).toHaveAccessibleName("Theme: Dark");
-    await expect(ownerPage.locator("[data-particle-layer] > div")).toHaveCount(0);
+    await expect(html).not.toHaveAttribute("data-theme-reveal");
   });
 
   test("Reduce motion is saved as the Preference and takes effect at once", async ({ ownerPage }) => {

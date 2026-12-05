@@ -206,6 +206,16 @@ const ROWS: [LoopName, Keyframe[], KeyframeAnimationOptions][] = [
     ],
     { duration: 2400, easing: IO },
   ],
+  [
+    "wordmark",
+    [
+      { transform: "translateY(0)" },
+      { transform: "translateY(-3px)", offset: 0.035 },
+      { transform: "translateY(0)", offset: 0.07 },
+      { transform: "translateY(0)" },
+    ],
+    { duration: 6000, easing: IO },
+  ],
 ];
 
 describe("the gloss sweep (spec #494)", () => {
@@ -259,9 +269,9 @@ describe("the key of a loop (#335)", () => {
 });
 
 describe("lOOPS", () => {
-  it("has the 22 loops of the reference", () => {
+  it("has the 22 loops of the reference and the wordmark's wave", () => {
     expect(Object.keys(LOOPS).sort()).toEqual(ROWS.map(r => r[0]).sort());
-    expect(ROWS).toHaveLength(22);
+    expect(ROWS).toHaveLength(23);
   });
 
   it.each(ROWS)("%s plays its keyframes and options at gain 1", (name, keyframes, options) => {
@@ -307,7 +317,7 @@ describe("lOOPS", () => {
 });
 
 describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
-  it("calm turns off exactly these 12 loops", () => {
+  it("calm turns off exactly these 13 loops", () => {
     expect([...CALM_OFF].sort()).toEqual([
       "bob",
       "drift",
@@ -320,6 +330,7 @@ describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
       "twinkle",
       "vein",
       "wobble",
+      "wordmark",
       "zzz",
     ]);
   });
@@ -335,6 +346,34 @@ describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
       : "amb",
   ] as const))("%s is tier %s", (name, tier) => {
     expect(loopTier(name)).toBe(tier);
+  });
+});
+
+describe("the wordmark's wave (#511)", () => {
+  it("is an Ambient loop", () => {
+    expect(loopTier("wordmark")).toBe("amb");
+  });
+
+  it("does not start under reduced motion", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    expect(h.m.loop(h.el(), "wordmark")).toBeNull();
+    expect(h.log).toHaveLength(0);
+  });
+
+  it("does not start inside a calm preset", () => {
+    const h = motionHarness({
+      cfg: { calm: true },
+    });
+    expect(h.m.loop(h.el({ calmPreset: true }), "wordmark")).toBeNull();
+  });
+
+  it("lifts a letter for under half a second of its six-second period, and rests the rest", () => {
+    const [keyframes, options] = LOOPS.wordmark(ctx());
+    expect(options.duration).toBe(6000);
+    const lastMove = Math.max(...keyframes.slice(0, -1).map(k => k.offset ?? 0));
+    expect(lastMove * 6000).toBeLessThan(500);
   });
 });
 

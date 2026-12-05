@@ -1,5 +1,6 @@
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
 
 // The modal's two rules a person would notice (#314, #186 decision 5): while its request is in flight it cannot be
 // closed, and when it is idle every way of closing it hands the focus back to the button that opened it.
@@ -41,7 +42,7 @@ test("a Winnie being deleted ignores Esc, a scrim click and Cancel, then closes 
 
   const dialog = ownerPage.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();
-  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
 
   const busy = dialog.getByRole("button", { name: "Deleting…" });
   await expect(busy).toBeVisible();

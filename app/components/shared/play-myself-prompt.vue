@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MaterialIconName } from "~/utils/material-icons";
 import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
 import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_IN_STEPS } from "~/utils/play-myself-prompt";
 
@@ -10,17 +11,24 @@ import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_
 // Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and Sign in with
 // Discord, which stays busy while the browser leaves. Back from that sign-in (04e) the form leads with a chip that
 // names the Viewer's own display name; the Shared View's header gets no avatar.
+// It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
+// `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
+// sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
+// Its confirm, "Make my copy", "Duplicate" or "Try again", is held for one second (#509): the name is checked before a
+// hold starts, and Enter in the field moves the focus to the confirm instead of submitting.
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
-  prompt: PlayMyselfPrompt;
+  prompt: Omit<PlayMyselfPrompt, "start">;
+  /** Play this myself! on the Shared View, or Duplicate in the Workspace (#508). */
+  kind?: "play" | "duplicate";
   /** The original Winnie's name, as the Shared View shows it. */
   winnieName: string;
   /** The snapshot the Shared View shows, for the counts of "Comes with you". */
   source: CopySourceFacts;
   /** The signed-in Viewer's own display name, for 04e's chip. Never the source Owner's. */
   viewerName?: string;
-}>();
+}>(), { kind: "play" });
 
 const emit = defineEmits<{
   /** "Open my Winnie" was pressed: the link opens the Workspace in a new tab, and the Shared View stays. */
@@ -50,12 +58,44 @@ const steps = computed(() => SIGN_IN_STEPS.map((label, index) => ({
   active: index === 0 || (index === 1 && redirecting.value),
 })));
 
+/** What the two Copy dialogs say and offer where they differ (#508). */
+interface KindWords {
+  /** The title on the form and the sign-in. */
+  title: string;
+  /** The title's icon there. */
+  icon: MaterialIconName;
+  /** The confirm's label on the form. */
+  action: string;
+  /** A refusal offers the Workspace in a new tab: not from the Workspace itself. */
+  workspaceLink: boolean;
+  /** The button that closes a refusal or a failure no retry mends. */
+  dismiss: string;
+}
+
+const KINDS: Record<"play" | "duplicate", KindWords> = {
+  play: {
+    title: "Play this myself!",
+    icon: "stadia_controller",
+    action: "Make my copy",
+    workspaceLink: true,
+    dismiss: "Keep watching",
+  },
+  duplicate: {
+    title: "Duplicate Winnie",
+    icon: "control_point_duplicate",
+    action: "Duplicate",
+    workspaceLink: false,
+    dismiss: "Got it",
+  },
+};
+const words = computed(() => KINDS[props.kind]);
+
 const title = computed(() => {
   if (state.value.step === "ready")
     return "It’s yours. Go win.";
   if (state.value.step === "refused")
     return state.value.refusal.title;
-  return "Play this myself!";
+  return words.value.title;
 });
 const subtitle = computed(() => state.value.step === "ready"
   ? `Copied from “${props.winnieName}”`
@@ -65,8 +105,12 @@ const icon = computed(() => {
     return "celebration";
   if (state.value.step === "refused")
     return "schedule";
-  return "stadia_controller";
+  return words.value.icon;
 });
+
+const actionLabel = computed(() => state.value.step === "failed"
+  ? "Try again"
+  : words.value.action);
 
 // The form is shown while a name can still be sent: on the form, while copying, and after a failed request (Try again).
 const formShown = computed(() => canSubmit(state.value) || state.value.step === "copying");
@@ -103,10 +147,12 @@ defineExpose({
     :title="title"
     :subtitle="subtitle"
     :icon="icon"
-    :action-label="state.step === 'failed' ? 'Try again' : 'Make my copy'"
+    :action-label="actionLabel"
     busy-label="Copying…"
     :pending="locked"
     wide
+    hold
+    :may-hold="prompt.check"
     @action="prompt.submit()"
   >
     <p
@@ -180,11 +226,12 @@ defineExpose({
       </ol>
     </div>
 
+    <!-- Enter in the name field sends nothing: the confirm is held (#509), so it moves the focus there. -->
     <form
       v-if="formShown"
       class="flex flex-col gap-4.5"
       novalidate
-      @submit.prevent="prompt.submit()"
+      @submit.prevent="modal?.focusAction()"
     >
       <!-- 04e: the prototype's chip, Won with the Viewer's initial on a Ready disc. A long name wraps on a phone. -->
       <p
@@ -268,10 +315,6 @@ defineExpose({
           </ul>
         </section>
       </div>
-
-      <p class="m-0 px-2.5 text-sm leading-normal font-semibold text-text-muted">
-        The original never changes.
-      </p>
     </form>
 
     <!-- The error box of the kit's modals (Delete Winnie's): after a failed request under the form, whose action is then
@@ -307,9 +350,10 @@ defineExpose({
           </UiButton>
         </template>
         <template v-else>
-          <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. -->
+          <!-- 04i: the Workspace in a new tab, where a Winnie made today can be deleted to free a spot. The Duplicate
+               dialog is in the Workspace already: "Got it" only closes it, as Create Winnie's Quota does. -->
           <UiButton
-            v-if="state.step === 'refused'"
+            v-if="state.step === 'refused' && words.workspaceLink"
             variant="ghost"
             icon="open_in_new"
             href="/"
@@ -319,7 +363,7 @@ defineExpose({
             Go to my Workspace
           </UiButton>
           <UiButton data-keep-watching @click="modal?.close()">
-            Keep watching
+            {{ words.dismiss }}
           </UiButton>
         </template>
       </div>

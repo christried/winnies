@@ -24,6 +24,11 @@ const props = withDefaults(defineProps<{
   type?: "button" | "submit" | "reset";
   /** A round button that draws one icon and no label; use `UiIconButton`, which makes the label required. */
   iconOnly?: boolean;
+  /**
+   * A disabled button that keeps its focus and its pointer events: `aria-disabled` instead of `disabled`, and the click
+   * guard swallows a press. For a control whose tooltip says why it does not react (#510).
+   */
+  focusableWhenDisabled?: boolean;
 }>(), {
   variant: "secondary",
   size: "md",
@@ -35,6 +40,7 @@ const props = withDefaults(defineProps<{
   href: undefined,
   type: "button",
   iconOnly: false,
+  focusableWhenDisabled: false,
 });
 
 const emit = defineEmits<{
@@ -103,6 +109,8 @@ const hasLeading = computed(() => !props.iconOnly && (props.busy || !!props.icon
 
 // A busy or disabled link is not clickable, and a busy button is not `disabled`, so it keeps its focus.
 const inert = computed(() => props.busy || props.disabled);
+// A link, and a disabled button that keeps its focus, say it with `aria-disabled`; the click guard does the rest.
+const ariaDisabled = computed(() => !!props.href || (props.disabled && props.focusableWhenDisabled));
 const cursor = computed(() => clayCursor(props.disabled, props.busy));
 const clay = computed(() => props.variant !== "ghost");
 // What hover and press do, for a button that is neither busy nor disabled.
@@ -134,8 +142,8 @@ function onClick(event: MouseEvent) {
     ref="root"
     :href="href"
     :type="href ? undefined : type"
-    :disabled="href ? undefined : disabled"
-    :aria-disabled="href && inert ? 'true' : undefined"
+    :disabled="ariaDisabled ? undefined : disabled"
+    :aria-disabled="ariaDisabled && inert ? 'true' : undefined"
     :aria-busy="busy ? 'true' : undefined"
     class="relative inline-flex flex-none appearance-none items-center justify-center gap-2 rounded-pill border-0 [font-family:var(--btn-font)] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap no-underline [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
     :class="[

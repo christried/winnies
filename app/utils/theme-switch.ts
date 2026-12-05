@@ -46,3 +46,37 @@ export function stepIndex(index: number, key: string, count: number): number | n
     return (index - 1 + count) % count;
   return null;
 }
+
+/** How long `themeShown` waits for the page at most: a reveal holds the page still meanwhile. */
+export const THEME_SHOWN_TIMEOUT_MS = 200;
+
+/**
+ * Resolves once `<html data-theme>` shows a theme. The theme reveal takes its new picture of the page when the swap
+ * is done, and the app writes the attribute a moment after the Preference changes (the head's writes are batched), so
+ * the swap is only done when the attribute is there. Where nothing ever writes it (a story's stage) the wait gives up.
+ * @param html the document's root element
+ * @param theme the theme the page is about to show
+ * @param timeout how long to wait at most, in ms
+ * @returns a promise that never rejects
+ */
+export function themeShown(html: HTMLElement, theme: ResolvedTheme, timeout = THEME_SHOWN_TIMEOUT_MS): Promise<void> {
+  if (html.dataset.theme === theme || typeof MutationObserver === "undefined")
+    return Promise.resolve();
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new MutationObserver(() => {
+      if (html.dataset.theme === theme)
+        done();
+    });
+    function done() {
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve();
+    }
+    observer.observe(html, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    timer = setTimeout(done, timeout);
+  });
+}

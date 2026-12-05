@@ -4,7 +4,7 @@ import type { CSSProperties } from "vue";
 import type { TooltipTrigger } from "~/utils/tooltip";
 import { anchorPositioningSupported, fallbackPlacement } from "~/utils/anchored-popover";
 import { bodyDialect } from "~/utils/motion/surface";
-import { TOOLTIP_DELAY_MS, TOOLTIP_GAP } from "~/utils/tooltip";
+import { TOOLTIP_DELAY_MS, TOOLTIP_GAP, TOOLTIPS_OFF } from "~/utils/tooltip";
 
 // The handoff's tooltip (#311, 03-components.md `tooltip`, R10): a cocoa bubble over its trigger that a resting mouse or
 // the keyboard's focus brings up. It has no wrapper: the default slot hands the caller a `trigger` to `v-bind` onto the
@@ -46,6 +46,9 @@ interface Corner {
 
 const m = useWinniesMotion();
 const id = useId();
+// An ancestor that switches its tooltips off for a while (a list while a row is dragged, #495): no bubble shows then,
+// and the description stays.
+const off = inject(TOOLTIPS_OFF, null);
 const anchorName = `--tip-${id}`;
 
 const popover = useTemplateRef<HTMLElement>("popover");
@@ -89,7 +92,7 @@ function place() {
  */
 function show(trigger: HTMLElement) {
   const el = popover.value;
-  if (!el || !bubble.value || isOpen() || (bodyDialect() === "broadcast" && !props.inBroadcast))
+  if (!el || !bubble.value || isOpen() || off?.value || (bodyDialect() === "broadcast" && !props.inBroadcast))
     return;
   triggerEl = trigger;
   placement.value = anchorPositioningSupported()
@@ -177,13 +180,17 @@ watch(() => props.text, async () => {
     place();
 });
 
-// A tooltip that stops existing while its bubble is up takes its listeners with it.
-watch(() => props.enabled, (on) => {
+// A tooltip that stops existing, or is switched off, while its bubble is up takes its listeners with it.
+watch(() => props.enabled && !off?.value, (on) => {
   if (!on)
     hide();
 });
 
 onBeforeUnmount(hide);
+
+// For a caller that shows the bubble itself, not on hover or focus: the hold button's "Hold to confirm" after a press too
+// short (#507). Nothing else calls them, so every other tooltip behaves as before.
+defineExpose({ show, hide });
 
 /**
  * The popover's own style. P is B's exact size (no padding, B is its only child): `position-area` places it above the

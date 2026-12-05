@@ -249,6 +249,7 @@ defineExpose({
         <UiWinToggle
           :won="look.state === 'won'"
           :subject="game"
+          :counter="challenge.target > 0"
           class="justify-self-center"
           @toggle="emit('win', $event)"
         />
