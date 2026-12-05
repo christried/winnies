@@ -160,8 +160,10 @@ export function spokenStates(row: HTMLElement): string {
   expect(row.querySelector("[data-words]")).toBeNull();
   expect(row.querySelectorAll("[data-mid] [data-state]:not([role=timer])")).toHaveLength(0);
   const pinned = row.querySelector<HTMLElement>("[data-pinned]");
+  // Its layout width, not its drawn box: the row's hover pose (lift and tilt, held while its menu is open, #501) turns
+  // the 1px box, and a turned box is a hair wider than the room it takes.
   if (pinned)
-    expect(pinned.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(pinned.offsetWidth).toBeLessThanOrEqual(1);
   const timer = /, (running|won)$/.exec(row.querySelector("[role=timer]")?.textContent.trim() ?? "")?.[1];
   return [
     pinned?.textContent.trim(),

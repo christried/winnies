@@ -1,11 +1,21 @@
 import type { TickBeat, TickKind } from "./motion/types";
 import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
+import { GLOSS_BAND_WIDTH } from "./motion/loops";
 import { plural } from "./plural";
 // The pure side of `UiTotalTimer` (#320): what the digits say, which slots changed, which beat that is, and what a
 // screen reader hears. The component only renders it and calls `m.tick`. Nothing here reads a clock or the DOM.
 
 /** Where a timer sits: the Winnie's Total Timer, the Overlay's, or a Challenge Timer in a row. */
 export type TimerVariant = "workspace" | "overlay" | "row";
+
+/**
+ * The band each Total Timer variant draws, as a width in `GLOSS_BAND_WIDTH`. A row's Challenge Timer has no gloss. Keyed
+ * by the variant type, so a new variant does not compile until it names its band.
+ */
+export const TIMER_GLOSS_BAND_WIDTH: Record<Exclude<TimerVariant, "row">, number> = {
+  workspace: GLOSS_BAND_WIDTH.workspace,
+  overlay: GLOSS_BAND_WIDTH.overlay,
+};
 
 /** What a timer shows: `complete` is a Winnie's (a Won Challenge's row timer is `complete` too). */
 export type TimerState = "notStarted" | "paused" | "running" | "complete";

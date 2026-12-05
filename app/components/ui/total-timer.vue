@@ -2,8 +2,7 @@
 import type { TimerStatus } from "~~/shared/utils/timer";
 import type { TimerState, TimerVariant } from "~/utils/total-timer";
 import { elapsedSeconds } from "~~/shared/utils/timer";
-import { TIMER_GLOSS_BAND_WIDTH } from "~/utils/motion/loops";
-import { changedTimerSlots, formatTimerText, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "~/utils/total-timer";
+import { changedTimerSlots, formatTimerText, TIMER_GLOSS_BAND_WIDTH, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "~/utils/total-timer";
 
 // The one timer of every surface (#320): a time in fixed character slots, in a pill well (Workspace, Overlay) or bare
 // (a Challenge Timer's row). Every running second only the slots whose digit changed hop, and the engine's `m.tick`

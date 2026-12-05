@@ -1,4 +1,3 @@
-import type { TimerVariant } from "../total-timer";
 import type { LoopName, LoopRecipe, Tier } from "./types";
 
 /**
@@ -6,15 +5,6 @@ import type { LoopName, LoopRecipe, Tier } from "./types";
  * and the Shared View's timer, the Overlay's timer and the Overlay's Complete card.
  */
 export const GLOSS_BAND_WIDTH = { workspace: 26, overlay: 24, complete: 18 } as const;
-
-/**
- * The band each Total Timer variant draws, as a width in `GLOSS_BAND_WIDTH`. A row's Challenge Timer has no gloss. Keyed
- * by the variant type, so a new variant does not compile until it names its band.
- */
-export const TIMER_GLOSS_BAND_WIDTH: Record<Exclude<TimerVariant, "row">, number> = {
-  workspace: GLOSS_BAND_WIDTH.workspace,
-  overlay: GLOSS_BAND_WIDTH.overlay,
-};
 
 /**
  * Where the gloss sweep ends, in percent of the band's own width. The narrowest band (18 %) is then past the timer's
