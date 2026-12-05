@@ -3,6 +3,16 @@
 import type { Ref } from "vue";
 import { ref } from "vue";
 
+/**
+ * Nuxt's `useRequestEvent`: the request the server renders for. A story has none, so `useCurrentUser` finds nobody
+ * signed in, and the wordmarks and the footer's Home link lead to `/` (#533).
+ *
+ * @returns undefined, as in the browser
+ */
+export function useRequestEvent(): undefined {
+  return undefined;
+}
+
 const state = new Map<string, Ref<unknown>>();
 
 /**

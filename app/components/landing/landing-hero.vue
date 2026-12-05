@@ -11,10 +11,16 @@
 //   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
 // - S05 Sign in wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
-const props = defineProps<{
+//
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was. It doesn't wiggle.
+const props = withDefaults(defineProps<{
   /** A sign-in is under way. */
   signingIn: boolean;
-}>();
+  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  owner?: boolean;
+}>(), {
+  owner: false,
+});
 
 defineEmits<{
   /** Sign in with Discord was pressed. */
@@ -86,7 +92,16 @@ useBeat((_, now) => {
         Challenge runs, but make it a party.
       </p>
       <div class="mt-1.5 flex flex-wrap items-center gap-3.5">
+        <UiButton
+          v-if="owner"
+          variant="primary"
+          size="lg"
+          :href="WORKSPACE_PATH"
+        >
+          My Winnies
+        </UiButton>
         <span
+          v-else
           ref="nudge"
           data-nudge
           class="inline-flex"

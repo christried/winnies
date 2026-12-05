@@ -8,7 +8,11 @@ import { LANDING_SECTIONS, sectionHref } from "~/utils/landing-sections";
 // popover with Reduce motion, and Sign in with Discord. No Beta chip. It only draws and reports: the Landing's container
 // holds the Preference, the sign-in, the section in view and the scroll a link's press asks for. On a phone (#464) the
 // nav keeps one line: no section links, a smaller wordmark and Sign in without "with Discord" in sight.
-defineProps<{
+//
+// For a signed-in Owner on `/home` (#533) it takes the Owner: "My Winnies", a link to the Workspace, stands where Sign
+// in was, and the avatar with Sign out comes last. No Winnie picker, Create Winnie or Share: those are the Workspace's.
+// On a phone the nav's "My Winnies" is left out so the row holds; the hero's is right under it.
+withDefaults(defineProps<{
   /** The page's path, which Home links to: the Landing is at `/` and at `/home`. */
   path: string;
   /** The id of the place in view, whose link is marked. */
@@ -23,7 +27,11 @@ defineProps<{
   deviceReducesMotion: boolean;
   /** A sign-in is under way. */
   signingIn: boolean;
-}>();
+  /** The signed-in Owner, for whom the nav shows "My Winnies" and the avatar; `null` for a visitor. */
+  user?: NavUser | null;
+}>(), {
+  user: null,
+});
 
 const emit = defineEmits<{
   /** The theme control chose a preference. */
@@ -34,6 +42,8 @@ const emit = defineEmits<{
   signIn: [];
   /** A section link was pressed, with the id of the place it leads to. */
   section: [anchor: string];
+  /** Sign out was chosen in the Owner's account menu. */
+  signOut: [];
 }>();
 
 /**
@@ -57,8 +67,8 @@ function press(event: MouseEvent, anchor: string) {
       class="flex min-h-[84px] flex-wrap items-center gap-3.5 rounded-[42px] bg-surface py-2 pr-3.5 pl-[30px] shadow-raised max-sm:min-h-[68px] max-sm:gap-2 max-sm:pr-2.5 max-sm:pl-5"
     >
       <NuxtLink
-        to="/"
-        aria-label="winnies home"
+        :to="path"
+        aria-label="winnies, home"
         class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
       >
         <WordmarkLetters
@@ -90,7 +100,18 @@ function press(event: MouseEvent, anchor: string) {
         @motion="value => $emit('motion', value)"
       />
 
+      <template v-if="user">
+        <UiButton
+          variant="primary"
+          :href="WORKSPACE_PATH"
+          class="max-sm:hidden"
+        >
+          My Winnies
+        </UiButton>
+        <AccountControl :user @sign-out="$emit('signOut')" />
+      </template>
       <SignInButton
+        v-else
         :busy="signingIn"
         compact
         @sign-in="$emit('signIn')"

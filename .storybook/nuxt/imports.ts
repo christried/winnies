@@ -42,14 +42,12 @@ export function importsOptions(root: string): Partial<UnimportPluginOptions> {
     dirs: IMPORT_DIRS.map(dir => path.join(root, dir)),
     dirsScanOptions: { fileFilter: isScanned },
     presets: ["vue"],
-    imports: [
-      {
-        name: "useState",
-        // With forward slashes: unimport writes `from` into the import statement as it is, and a Windows path's
-        // backslashes are escapes there (`\n` of `\nuxt`), so no story that reaches `useState` would load.
-        from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
-      },
-    ],
+    // With forward slashes: unimport writes `from` into the import statement as it is, and a Windows path's
+    // backslashes are escapes there (`\n` of `\nuxt`), so no story that reaches a stub would load.
+    imports: ["useState", "useRequestEvent"].map(name => ({
+      name,
+      from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
+    })),
     parser: "oxc",
     injectAtEnd: true,
     addons: { vueTemplate: true, vueDirectives: true },
