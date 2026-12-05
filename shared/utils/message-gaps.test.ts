@@ -6,7 +6,7 @@ import { describeMessageGaps, messageGaps } from "./message-gaps";
 /**
  * A message file as it lies on disk. Not an import: the i18n module's Vite plugin compiles an imported file into
  * vue-i18n's message AST, whose shape differs with the wording, so two right translations would differ.
- * @param language the file's language
+ * @param language "en" or "de"
  * @returns its messages, as strings
  */
 function messageFile(language: "en" | "de"): MessageTree {
@@ -101,6 +101,9 @@ describe("messageGaps", () => {
 
 describe("the message files", () => {
   it("english and German hold the same keys, named values and plural forms", () => {
-    expect(describeMessageGaps(messageGaps({ en: messageFile("en"), de: messageFile("de") }))).toBe("");
+    expect(describeMessageGaps(messageGaps({
+      en: messageFile("en"),
+      de: messageFile("de"),
+    }))).toBe("");
   });
 });

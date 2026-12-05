@@ -15,7 +15,9 @@ import { seedSpeedrunWinnie } from "./support/winnies";
  * @param language the language to keep
  */
 async function ownerSpeaks(ownerPage: Page, language: "en" | "de") {
-  const response = await ownerPage.request.put("/api/user/language", { data: { language } });
+  const response = await ownerPage.request.put("/api/user/language", {
+    data: { language },
+  });
   expect(response.ok()).toBe(true);
 }
 
