@@ -112,6 +112,15 @@ export const ClAReleases: Story = {
       expect(within(canvas.getByRole("region", { name: "0.9.2" })).getByText("Latest", { exact: true })).toBeVisible();
     });
 
+    await step("the Latest card has the plain surface of the others: no texture, the chip its only mark", () => {
+      const textured = (region: HTMLElement) => [
+        ...region.querySelectorAll<HTMLElement>("*"),
+      ]
+        .filter(el => getComputedStyle(el).backgroundImage !== "none" || getComputedStyle(el).maskImage !== "none");
+      expect(textured(canvas.getByRole("region", { name: "0.9.2" }))).toEqual([]);
+      expect(textured(canvas.getByRole("region", { name: "0.9.0" }))).toEqual([]);
+    });
+
     await step("each card: its name if it has one and its date as dd.mm.yy in a time element", () => {
       const named = within(canvas.getByRole("region", { name: "0.9.2" }));
       expect(named.getByText("Lights out")).toBeVisible();

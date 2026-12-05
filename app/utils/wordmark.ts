@@ -7,8 +7,8 @@
 export interface WordmarkLetter {
   /** The character. */
   ch: string;
-  /** Its fill, tilt and lip. */
-  style: { color: string; rotate: string; textShadow: string };
+  /** Its fill, tilt and lip, and for the "s" how far it is pulled toward the letter before it. */
+  style: { color: string; rotate: string; textShadow: string; marginLeft?: string };
 }
 
 // The letters, the middle of their two tokens' names (`--p-wm-{key}` and `--p-wm-{key}-lip`) and their tilts.
@@ -21,6 +21,13 @@ const LETTERS = [
   ["e", "e", 2],
   ["s", "s", -4],
 ] as const;
+
+/**
+ * How far the "s" is pulled toward the "e" before it, as a share of the font size (#555). Mochiy's own spacing leaves
+ * 0.107em of ink between "e" and "s" at 136px where the other pairs have 0.044 to 0.092em, 0.063em on average (measured in
+ * a browser, tilts included); 0.04em brings the pair to about 0.063em. At 40px: 0.100em before, 0.075em after.
+ */
+const S_PULL = 0.04;
 
 /**
  * The `--p-wm-*` tokens' values (winnies-tokens.css), for a picture whose renderer reads no custom property: a
@@ -48,7 +55,7 @@ export const WORDMARK_COLOURS: Readonly<Record<string, string>> = {
  * @param size the font size in px
  * @param colours `tokens` for the page, which reads the `--p-wm-*` custom properties; `literal` for a Preview Card,
  * with their values written out
- * @returns each letter with its fill, its tilt and its lip and shadow scaled to the size
+ * @returns each letter with its fill, its tilt and its lip and shadow scaled to the size, and the "s" with its pull
  */
 export function wordmarkLetters(size: number, colours: "tokens" | "literal" = "tokens"): WordmarkLetter[] {
   const colour = (token: string) => colours === "literal"
@@ -67,6 +74,7 @@ export function wordmarkLetters(size: number, colours: "tokens" | "literal" = "t
         color: colour(`--p-wm-${key}`),
         rotate: `${tilt}deg`,
         textShadow: `0 ${a}px 0 ${lip}, 0 ${b}px 0 ${lip}, 0 ${c}px 0 ${lip}, 0 ${drop}px ${blur}px rgb(0 0 0 / .2)`,
+        ...(ch === "s" && { marginLeft: `-${+(size * S_PULL).toFixed(2)}px` }),
       },
     };
   });

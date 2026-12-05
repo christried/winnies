@@ -3,8 +3,8 @@ import type { ChangelogRelease } from "~/utils/changelog";
 
 // One release card (#465, frame CL-a, #190): the version as its anchor and heading, the Latest chip on the newest, the
 // name if it has one, the date as `dd.mm.yy` in a `<time>`, then the notes, passed in as the slot. The Latest card
-// carries the grain and the fingerprint (A05). The `actions` slot, at the card's top right, holds the link to the
-// release (#466); its items may wrap to a line of their own under the heading.
+// has the plain surface of the others: the chip is its only mark (#554). The `actions` slot, at the card's top right,
+// holds the link to the release (#466); its items may wrap to a line of their own under the heading.
 // The version waves per character on hover (`m.wave`, at most once in 900 ms as the prototype has it); the engine
 // plays nothing under reduced motion. The characters are hidden from assistive technology: the heading is named by
 // the version as a whole.
@@ -39,15 +39,6 @@ function wave() {
     class="relative scroll-mt-7"
   >
     <div class="relative rounded-(--card-radius) bg-surface px-14 pt-11 pb-[54px] shadow-raised-lg max-sm:px-6">
-      <span
-        v-if="release.latest"
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-      >
-        <span class="absolute inset-0 [background:var(--grain)]" />
-        <span class="absolute inset-0 [mask-image:var(--texture-fingerprint-mask)] [background:var(--fingerprint)]" />
-      </span>
-
       <div class="relative flex flex-wrap items-start gap-5">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-[18px]">
