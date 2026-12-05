@@ -42,6 +42,32 @@ test("creates a Winnie and sees it", async ({ ownerPage }) => {
   await expect(winnie).toBeVisible();
 });
 
+// Boop Winniebert in the Winnie card (#536): he shows Cheer for a moment, then the Winnie's Mood again, and the Boop is
+// the Owner's own, with no request.
+test("Boop Winniebert in the Winnie card: Cheer for a moment, then Ready again, with no request", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, { name: NAME });
+  await visit(ownerPage, "/");
+  const boop = ownerPage.getByRole("button", { name: "Boop Winniebert" });
+  const face = boop.locator("[data-winniebert]");
+  await expect(face).toHaveAttribute("data-mood", "ready");
+
+  const requests: string[] = [];
+  // The app's own requests; Nuxt's check for a new build (`/_nuxt/builds/meta/`) comes on its own schedule.
+  ownerPage.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/"))
+      requests.push(request.url());
+  });
+  await boop.click();
+  await expect(face).toHaveAttribute("data-mood", "cheer");
+  await expect(face).toHaveAttribute("data-mood", "ready", { timeout: 4000 });
+  // By keyboard too.
+  await boop.focus();
+  await ownerPage.keyboard.press("Enter");
+  await expect(face).toHaveAttribute("data-mood", "cheer");
+  await expect(face).toHaveAttribute("data-mood", "ready", { timeout: 4000 });
+  expect(requests).toEqual([]);
+});
+
 test("Create Winnie takes a long name, counts it near the limit and refuses it past the limit", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, { name: OTHER });
   await visit(ownerPage, "/");
