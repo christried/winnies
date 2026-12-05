@@ -1,17 +1,11 @@
-import type { MessageTree } from "./message-gaps";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { describeMessageGaps, messageGaps } from "./message-gaps";
 
-/**
- * A message file as written. Not imported: the test run's i18n plugin compiles an imported file into vue-i18n's message
- * ASTs, whose shape follows the word order, so a German sentence that puts its named value first would read as a gap.
- * @param language its language code, "en" or "de"
- * @returns its messages
- */
-function messageFile(language: string): MessageTree {
-  return JSON.parse(readFileSync(new URL(`../../i18n/locales/${language}.json`, import.meta.url), "utf8")) as MessageTree;
-}
+// The files as text, not as imports: the i18n module's plugin turns an imported message file into compiled messages
+// under Vitest, whose shape follows each sentence's word order, so a German sentence that puts a named value in
+// another place than the English one would show up as a gap that is none.
+const messages = (language: string) => JSON.parse(readFileSync(new URL(`../../i18n/locales/${language}.json`, import.meta.url), "utf8"));
 
 describe("messageGaps", () => {
   it("finds nothing in files with the same keys, named values and plural forms", () => {
@@ -102,8 +96,8 @@ describe("messageGaps", () => {
 describe("the message files", () => {
   it("english and German hold the same keys, named values and plural forms", () => {
     expect(describeMessageGaps(messageGaps({
-      en: messageFile("en"),
-      de: messageFile("de"),
+      en: messages("en"),
+      de: messages("de"),
     }))).toBe("");
   });
 });

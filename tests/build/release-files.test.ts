@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterAll, describe, expect, it } from "vitest";
-import { releaseDate } from "../../app/utils/changelog";
+import { releaseDate, releaseDateLabel } from "../../app/utils/changelog";
 
 // A build with no release file fails (spec #456, #190): the Changelog cannot go out empty. Nuxt Content loads
 // `content.config.ts` when its module sets up, at the start of every `nuxt build` and `nuxt prepare`, and the config
@@ -123,9 +123,10 @@ describe("the release files in content/releases", () => {
 
     expect(field("version")).toBe(name.replace(/\.md$/, ""));
     expect(field("date")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    const { iso, label } = releaseDate(field("date")!);
-    expect(iso).toBe(field("date"));
-    expect(label).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
+    const date = releaseDate(field("date")!);
+    expect(date.iso).toBe(field("date"));
+    expect(releaseDateLabel(date, "en")).toMatch(/^\d{2}\/\d{2}\/\d{2}$/);
+    expect(releaseDateLabel(date, "de")).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
   });
 });
 

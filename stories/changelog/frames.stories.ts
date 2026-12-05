@@ -122,13 +122,13 @@ export const ClAReleases: Story = {
       expect(textured(canvas.getByRole("region", { name: "0.9.0" }))).toEqual([]);
     });
 
-    await step("each card: its name if it has one and its date as dd.mm.yy in a time element", () => {
+    await step("each card: its name if it has one and its date in the language's form in a time element", () => {
       const named = within(canvas.getByRole("region", { name: "0.9.2" }));
       expect(named.getByText("Lights out")).toBeVisible();
-      expect(named.getByText("12.10.26").closest("time")).toHaveAttribute("datetime", "2026-10-12");
+      expect(named.getByText("10/12/26").closest("time")).toHaveAttribute("datetime", "2026-10-12");
 
       const unnamed = canvas.getByRole("region", { name: "0.9.0" });
-      expect(unnamed.querySelector("time")).toHaveTextContent("28.09.26");
+      expect(unnamed.querySelector("time")).toHaveTextContent("09/28/26");
       expect(unnamed.querySelector("time")!.previousElementSibling).toBeNull();
     });
 
@@ -158,9 +158,9 @@ export const ClAReleases: Story = {
       ]);
       expect(links.map(link => link.textContent)).toEqual([
         "What’s next?Coming up",
-        "0.9.2Lights out · 12.10.26",
-        "0.9.028.09.26",
-        "0.4.0The spreadsheet era · 14.06.26",
+        "0.9.2Lights out · 10/12/26",
+        "0.9.009/28/26",
+        "0.4.0The spreadsheet era · 06/14/26",
       ]);
       expect(links[0]).toHaveAttribute("aria-current", "location");
       expect(canvasElement.querySelectorAll("[aria-current]")).toHaveLength(1);
@@ -180,6 +180,69 @@ export const ClAReleases: Story = {
 
     await step("no beta anywhere", () => {
       expect(canvasElement.textContent).not.toMatch(/beta/i);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Deutsch (spec #483, #547): the frame speaks the reader's language, the release notes and What's next? stay English,
+// the dates take German's form. The toolbar's language is German for this story alone.
+export const ClAReleasesDeutsch: Story = {
+  name: "CL-a Releases, Deutsch",
+  globals: { locale: "de" },
+  render: changelogFrame(),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+
+    await step("the hero: its h1 and its line, in German", () => {
+      expect(canvas.getByRole("heading", { level: 1, name: "Changelog" })).toBeVisible();
+      expect(canvas.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
+      expect(canvas.queryByText(/Everything new/)).toBeNull();
+    });
+
+    await step("What's next? and Latest in German, the versions as they are", () => {
+      expect(canvas.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent?.trim())).toEqual([
+        "Was kommt als Nächstes?",
+        "0.9.2",
+        "0.9.0",
+        "0.4.0",
+      ]);
+      expect(canvas.getAllByText("Neueste", { exact: true })).toHaveLength(1);
+      expect(within(canvas.getByRole("region", { name: "0.9.2" })).getByText("Neueste", { exact: true })).toBeVisible();
+      expect(canvas.queryByText("Latest")).toBeNull();
+    });
+
+    await step("the dates in German's form, the datetime as it is", () => {
+      const named = within(canvas.getByRole("region", { name: "0.9.2" }));
+      expect(named.getByText("12.10.26").closest("time")).toHaveAttribute("datetime", "2026-10-12");
+      expect(within(canvas.getByRole("region", { name: "0.9.0" })).getByText("28.09.26").closest("time")).toHaveAttribute("datetime", "2026-09-28");
+    });
+
+    await step("the rail: German labels, the names and the notes' words untouched", () => {
+      const rail = within(canvas.getByRole("navigation", { name: "Versionen" }));
+      expect(rail.getAllByRole("link").map(link => link.textContent)).toEqual([
+        "Was kommt als Nächstes?Demnächst",
+        "0.9.2Lights out · 12.10.26",
+        "0.9.028.09.26",
+        "0.4.0The spreadsheet era · 14.06.26",
+      ]);
+      expect(canvas.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
+      const link = canvas.getByRole("link", { name: "Fehler gefunden? Sag’s GitHub" });
+      expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
+    });
+
+    await step("each release card's copy link is named in German", () => {
+      for (const version of versionsIn(canvasElement))
+        expect(within(canvas.getByRole("region", { name: version })).getByRole("button", { name: `Link zu ${version} kopieren` })).toBeVisible();
+    });
+
+    await step("the release notes stay English, and say so to a screen reader", () => {
+      const notes = within(canvas.getByRole("region", { name: "0.9.0" }));
+      expect(notes.getByText("The first public release. Sign in with Discord and go.")).toBeVisible();
+      expect(notes.getByText("The first public release. Sign in with Discord and go.").closest("[data-changelog-notes]")).toHaveAttribute("lang", "en");
     });
 
     await parkPointer();
@@ -452,6 +515,42 @@ export const ClBNotFound: Story = {
         expect(status).toHaveTextContent("Still nothing…");
         expect(card.getAnimations()).toHaveLength(0);
       });
+    });
+
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+export const ClBNotFoundDeutsch: Story = {
+  name: "CL-b Not found, Deutsch",
+  globals: { locale: "de" },
+  render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
+    h("div", { class: "flex flex-col" }, [
+      h("header", null, h(ChangelogNav, {
+        owner: false,
+        themePreference: "system",
+        systemTheme: "light",
+        language: "de",
+        onSignIn: (args as { onSignIn: () => void }).onSignIn,
+      })),
+      h(FailingChangelog),
+    ]),
+    h(AppFooter, { version: VERSION }),
+  ])),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const card = canvas.getByRole("region", { name: "Changelog nicht gefunden" });
+    const status = within(card).getByRole("status");
+
+    expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Changelog nicht gefunden");
+    expect(within(card).getByText("Wir konnten die Release Notes nicht laden. Versuch’s gleich nochmal.")).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Zurück zu winnies" })).toHaveAttribute("href", "/");
+    expect(status).toHaveTextContent("");
+
+    await withMotion("reduce", async () => {
+      await userEvent.click(within(card).getByRole("button", { name: "Nochmal versuchen" }));
+      await waitFor(() => expect(status).toHaveTextContent("Immer noch nichts…"));
     });
 
     await parkPointer();

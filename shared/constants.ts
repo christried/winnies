@@ -1,5 +1,3 @@
-export const DATE_LOCALE = "de-DE";
-
 export const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: "2-digit",
   month: "2-digit",
