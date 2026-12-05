@@ -7,7 +7,7 @@ import { exampleDisclosureAfter, exampleShareAddress } from "~/utils/example-run
 
 // The Landing's example run (#462, spec #456; frame 19a's `#lp-demo` section and the Shared View frame of its
 // `#lp-streamers` one): a script, not a Winnie. `useExampleRun` plays it on the surface clock into one state, and three
-// parts show that state: the Workspace card, the Overlay over the handoff's gameplay stand-in, and the Shared View.
+// parts show that state: the Workspace card, the Overlay over screenshots of real games (#531), and the Shared View.
 // Each is drawn by the real components under its own Dialect (`<DialectPart>`). Nothing is fetched or stored.
 //
 // The Overlay and the Shared View are behind a disclosure under the Workspace card (#530, spec #518): two toggle buttons,
@@ -176,16 +176,18 @@ const address = exampleShareAddress();
       data-example-box
       class="mx-auto flex w-full max-w-[1080px] flex-col items-center gap-6"
     >
-      <!-- The Overlay over the gameplay stand-in: a 1920 × 1080 source, light and Broadcast, scaled as one picture, with
-           the line that says how a Streamer adds it. -->
+      <!-- The Overlay over screenshots of real games (#531): a 1920 × 1080 source, light and Broadcast, scaled as one
+           picture, with the line that says how a Streamer adds it. The stage's sunken surface is the plain backdrop
+           until a screenshot has loaded; the screenshots take the page's motion, not the Overlay's. -->
       <template v-if="shown === 'overlay'">
         <div
           ref="stage"
           data-example-part="overlay"
           aria-hidden="true"
           inert
-          class="relative aspect-[16/9] w-full max-w-[1044px] overflow-hidden rounded-[36px] [box-shadow:0_0_0_5px_var(--color-keyline),0_14px_0_0_var(--color-lip),0_34px_50px_-20px_var(--color-drop-strong)]"
+          class="relative aspect-[16/9] w-full max-w-[1044px] overflow-hidden rounded-[36px] bg-surface-sunken [box-shadow:0_0_0_5px_var(--color-keyline),0_14px_0_0_var(--color-lip),0_34px_50px_-20px_var(--color-drop-strong)]"
         >
+          <LandingExampleScreenshots />
           <div
             class="absolute top-0 left-0 h-[1080px] w-[1920px] origin-top-left"
             :style="{ transform: `scale(${scale})` }"

@@ -592,3 +592,29 @@ export function exampleDisclosureAfter(shown: ExampleDisclosure, pressed: Exampl
     ? "closed"
     : pressed;
 }
+
+/** How long each screenshot behind the example's Overlay shows before the next one fades in (#531). */
+export const EXAMPLE_SCREENSHOT_MS = 10_000;
+
+/** Which screenshot behind the example's Overlay is on show, and which one is loaded ahead of it, by their place. */
+export interface ExampleScreenshots {
+  shown: number;
+  /** The one that comes next, loaded while the shown one shows; null when nothing comes next. */
+  next: number | null;
+}
+
+/**
+ * The slideshow's rule (#531): one screenshot every 10 seconds, in order and round again, with the next one loaded
+ * ahead. Held, as under reduced motion, the first one stays and nothing else is loaded.
+ *
+ * @param elapsed milliseconds since the slideshow started
+ * @param count how many screenshots there are, at least 1
+ * @param held true when the slideshow must not move
+ * @returns the shown screenshot and the next one
+ */
+export function exampleScreenshotsAt(elapsed: number, count: number, held: boolean): ExampleScreenshots {
+  if (held || count < 2)
+    return { shown: 0, next: null };
+  const shown = Math.floor(Math.max(elapsed, 0) / EXAMPLE_SCREENSHOT_MS) % count;
+  return { shown, next: (shown + 1) % count };
+}
