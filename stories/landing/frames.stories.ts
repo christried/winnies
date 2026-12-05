@@ -76,6 +76,26 @@ export const Landing: Story = {
     expect(banner.getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
     expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
     expect(main.getByText("Challenge runs, but make it a party.")).toBeVisible();
+    // The hero says only the wordmark, the headline and Sign in (#529): no paragraph under the headline.
+    const hero = canvasElement.querySelector("main section")!;
+    expect([
+      ...hero.querySelectorAll("p"),
+    ].map(p => p.textContent!.trim())).toEqual(["Challenge runs, but make it a party."]);
+    // The five chips around Winniebert, each something the page shows again below, and all of them hidden from
+    // assistive technology.
+    const chips = [
+      ...hero.querySelectorAll<HTMLElement>("[data-hero-chip]"),
+    ];
+    expect(chips.map(chip => chip.textContent!.replace(/\s+/g, " ").trim())).toEqual([
+      "3:12:44",
+      "87 / 120",
+      "Live",
+      "5 / 8 won",
+      "1:04:19",
+    ]);
+    for (const chip of chips)
+      expect(chip).toHaveAttribute("aria-hidden", "true");
+    expect(chips[4]!.querySelector("[data-face]")).not.toBeNull();
     for (const name of [
       "Imprint",
       "Privacy Policy",
