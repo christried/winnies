@@ -274,25 +274,17 @@ test("the content sections show between the hero and the footer, in the frame's 
 
   const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
   expect(headings.map(heading => heading.trim())).toEqual([
-    "Two words. That’s the whole manual.",
-    "Kitty vs. the world, live-ish",
-    "Made for going live",
+    "How it works",
+    "Example run",
     "Your first Winnie is 30 seconds away",
   ]);
-  const going = page.getByRole("region", { name: "Made for going live" });
-  await expect(going.getByRole("heading", { level: 3, name: "Shared View for chat" })).toBeVisible();
-  await expect(going.getByRole("heading", { level: 3, name: "Overlay for OBS" })).toBeVisible();
-  await expect(going.getByRole("listitem").filter({ hasText: "Add a Browser Source" })).toBeVisible();
-});
-
-test("Made for going live has nothing to copy and nothing to press", async ({ page }) => {
-  await visit(page, "/");
-
-  const going = page.getByRole("region", { name: "Made for going live" });
-  await expect(going.getByRole("button")).toHaveCount(0);
-  await expect(going.getByRole("textbox")).toHaveCount(0);
-  await expect(going.getByRole("link")).toHaveCount(0);
-  expect(await going.textContent()).not.toMatch(/\bcopy\b(?! your Overlay link)|copied/i);
+  const lead = "A Winnie is the run. A Challenge is one game in it. Everything else is timers.";
+  await expect(page.getByRole("region", { name: "How it works" }).getByText(lead, { exact: true })).toBeVisible();
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+  await expect(finalCall.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
+  // Gone since #528: the section for streamers and the closing card under How it works.
+  await expect(page.getByText("Made for going live")).toHaveCount(0);
+  await expect(page.getByText("Challenges get Won", { exact: true })).toHaveCount(0);
 });
 
 test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {

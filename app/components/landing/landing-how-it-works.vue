@@ -3,8 +3,8 @@ import { nextCount } from "#shared/utils/counter";
 import { fatigueStage } from "#shared/utils/mood";
 
 // How it works (frame 19a, the prototype's `#lp-what`; spec #456, #461): the two words of the glossary, a Challenge and
-// a Winnie, each as a card with a picture of the real part and a numbered legend, and the one sentence that keeps them
-// apart. Copy follows #187, #189 and #191: no cap on a Winnie's Challenges, no "Idle".
+// a Winnie, each as a card with a picture of the real part and a numbered legend. Copy follows #187, #189 and #191: no
+// cap on a Winnie's Challenges, no "Idle". #528 took out the closing card that kept the two words apart.
 //
 // The Challenge's picture is the kit's own parts with a local state, so "Try the Counter" is true: a Counter and a Won
 // toggle that work, and nothing is stored or fetched. The Winnie's picture is a still: hidden from assistive technology,
@@ -54,7 +54,7 @@ const challengeLegend = [
 ] as const;
 
 const winnieLegend = [
-  ["Name", "1 to 30 characters of pure intent."],
+  ["Name", "1 to 30 characters."],
   ["Total Timer", "Runs while any Challenge runs."],
   ["Progress", "Won / total, as a percentage."],
   ["Challenges", "Pinned on top, Won sink down."],
@@ -79,11 +79,9 @@ const winnieRows = [
   >
     <LandingSectionHeading
       id="landing-what-heading"
-      icon="menu_book"
-      kicker="How it works"
-      title="Two words. That’s the whole manual."
+      title="How it works"
     >
-      A Winnie is the run. A Challenge is one game in it. Everything else is timers, confetti and you yelling.
+      A Winnie is the run. A Challenge is one game in it. Everything else is timers.
     </LandingSectionHeading>
 
     <div class="grid grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] items-stretch gap-8 max-lg:grid-cols-1">
@@ -304,24 +302,6 @@ const winnieRows = [
           </li>
         </ol>
       </article>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-center gap-[18px] self-center rounded-[44px] bg-surface py-[18px] pr-[30px] pl-[18px] shadow-raised max-sm:rounded-[36px] max-sm:px-[18px] max-sm:text-center">
-      <span class="flex h-[50px] items-center gap-2 rounded-[25px] bg-won pr-5 pl-3 font-display text-[19px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent shadow-[0_5px_0_-1px_var(--color-won-lip)]">
-        <UiIcon
-          name="check_circle"
-          size="lg"
-          fill
-        />Challenges get Won
-      </span>
-      <span class="flex h-[50px] items-center gap-2 rounded-[25px] bg-complete pr-5 pl-3 font-display text-[19px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap text-on-accent shadow-[0_5px_0_-1px_var(--color-complete-lip)]">
-        <UiIcon
-          name="emoji_events"
-          size="lg"
-          fill
-        />Winnies get Complete
-      </span>
-      <span class="font-body text-[17px]/[1.45] font-[800] text-text-muted">Never the other way round. We will die on this hill.</span>
     </div>
   </section>
 </template>

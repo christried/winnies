@@ -666,9 +666,8 @@ test.describe("the Landing", () => {
     for (const section of [
       main.getByRole("region", { name: "winnies", exact: true }),
       main.getByRole("region", { name: "Winnies in action, video" }),
-      main.getByRole("region", { name: "Two words. That’s the whole manual." }),
-      main.getByRole("region", { name: "Kitty vs. the world, live-ish" }),
-      main.getByRole("region", { name: "Made for going live" }),
+      main.getByRole("region", { name: "How it works" }),
+      main.getByRole("region", { name: "Example run" }),
       main.getByRole("region", { name: "Your first Winnie is 30 seconds away" }),
       visitor.getByRole("contentinfo"),
     ]) {
@@ -762,7 +761,7 @@ test.describe("the Landing", () => {
     // Some thirty controls in the card, each scrolled to and checked.
     test.setTimeout(90_000);
     await visit(visitor, "/");
-    const example = visitor.getByRole("main").getByRole("region", { name: "Kitty vs. the world, live-ish" });
+    const example = visitor.getByRole("main").getByRole("region", { name: "Example run" });
     const autoplay = example.getByRole("switch", { name: "Autoplay" });
     await expectReachable(autoplay);
     await expectReachable(example.getByRole("button", { name: "Replay demo" }));
