@@ -3,7 +3,7 @@ import type { WinnieRow } from "../support/rows";
 import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
-import { hold, holdHint, pressPastHold } from "./support/hold";
+import { countRequests, hold, holdHint, pressPastHold } from "./support/hold";
 import { makeMyCopy, nameField, PLAY, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed in (#489, frames 04a, 04b, 04f, 04g, 04h): the Shared View's header offers the button on a
@@ -183,11 +183,7 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
 test("a click on Make my copy makes no Copy and says to hold it, Enter in the field only moves the focus, and Space held copies", async ({ viewerPage, ownerPage }) => {
   const winnie = await seedSource(ownerPage);
   await visit(viewerPage, `/shared/${winnie.shareSlug}`);
-  let sent = 0;
-  await viewerPage.route(`**/api/share/${winnie.shareSlug}/copy`, async (route) => {
-    sent++;
-    await route.fallback();
-  });
+  const sent = await countRequests(viewerPage, `**/api/share/${winnie.shareSlug}/copy`);
   const dialog = await openPrompt(viewerPage);
   const confirm = makeMyCopy(dialog);
 
@@ -197,7 +193,7 @@ test("a click on Make my copy makes no Copy and says to hold it, Enter in the fi
   await expect(confirm).toBeFocused();
   // A negative cannot be awaited: past the hold, a press that was going to copy has copied.
   await viewerPage.waitForTimeout(1500);
-  expect(sent).toBe(0);
+  expect(sent()).toBe(0);
   await expect(dialog).toBeVisible();
   expect(await ownerRequest<{ id: string }[]>(viewerPage.request, "GET", "/api/winnies")).toEqual([]);
 
@@ -205,7 +201,7 @@ test("a click on Make my copy makes no Copy and says to hold it, Enter in the fi
   await hold(confirm, "Space");
   const ready = viewerPage.getByRole("dialog", { name: "It’s yours. Go win." });
   await expect(ready).toContainText("Held rematch");
-  expect(sent).toBe(1);
+  expect(sent()).toBe(1);
 });
 
 // "Open my Winnie" (#490): the Copy opens selected in a new tab of the Viewer's Workspace, the Shared View stays and

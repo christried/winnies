@@ -1,6 +1,6 @@
 // Helpers for the play functions of the component stories (#307). Like the motion helpers, they take control of the
 // motion preference themselves, so a play function runs the same in every variant.
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { animations, frames, withMotion } from "./motion-play";
 import { realPointer } from "./real-pointer";
 
@@ -111,4 +111,20 @@ export async function withClipboard(clipboard: unknown, run: () => Promise<void>
   finally {
     delete (navigator as { clipboard?: unknown }).clipboard;
   }
+}
+
+/**
+ * Opens a dialog that asks for a name (Create Winnie, Play this myself!, Duplicate) with its trigger, and waits for the
+ * focus in its name field.
+ * @param canvasElement the story's canvas
+ * @param trigger the button that opens it
+ * @param title the dialog's name
+ * @param field the name field's label
+ * @returns the dialog
+ */
+export async function openNameDialog(canvasElement: HTMLElement, trigger: HTMLElement, title: string, field: string) {
+  await userEvent.click(trigger);
+  const dialog = await within(canvasElement).findByRole("dialog", { name: title });
+  await waitFor(() => expect(within(dialog).getByRole("textbox", { name: field })).toHaveFocus());
+  return dialog;
 }

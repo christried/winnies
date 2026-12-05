@@ -3,7 +3,7 @@ import type { QuotaRefusal } from "../../shared/types/quota";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { confirmDuplicate, copyNameField, duplicateConfirm, duplicateDialogOf } from "./support/duplicate-winnie";
-import { hold, holdHint, pressPastHold } from "./support/hold";
+import { countRequests, hold, holdHint, pressPastHold } from "./support/hold";
 
 // Duplicate Winnie from the Winnie's overflow menu (#413): the copy is selected, Not started, with the same Challenges,
 // and a toast says so. Since #508 the menu opens the Duplicate dialog first, with the name prefilled; nothing is copied
@@ -89,20 +89,6 @@ test("the menu's Duplicate opens the dialog and makes no Copy, and Cancel and Es
 
 // Hold-to-confirm (#509): the confirm is held for a second; a click, Enter in the field or a refused name makes nothing.
 
-/**
- * Counts the requests that would make a Copy, from now on.
- * @param page the Owner's page
- * @returns reads the count so far
- */
-async function countDuplicates(page: Page) {
-  let sent = 0;
-  await page.route("**/api/winnies/*/duplicate", async (route) => {
-    sent++;
-    await route.fallback();
-  });
-  return () => sent;
-}
-
 test("a click on Duplicate makes no Copy and says to hold it, and Enter in the field only moves the focus to it", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: NAME,
@@ -111,7 +97,7 @@ test("a click on Duplicate makes no Copy and says to hold it, and Enter in the f
     ],
   });
   await visit(ownerPage, "/");
-  const sent = await countDuplicates(ownerPage);
+  const sent = await countRequests(ownerPage, "**/api/winnies/*/duplicate");
 
   await duplicateFromMenu(ownerPage);
   const dialog = duplicateDialogOf(ownerPage);
@@ -139,7 +125,7 @@ test("with an empty or too long name a hold doesn't start and the field's error 
     ],
   });
   await visit(ownerPage, "/");
-  const sent = await countDuplicates(ownerPage);
+  const sent = await countRequests(ownerPage, "**/api/winnies/*/duplicate");
 
   await duplicateFromMenu(ownerPage);
   const dialog = duplicateDialogOf(ownerPage);

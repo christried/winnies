@@ -5,7 +5,7 @@ import { defineComponent, h, ref } from "vue";
 import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
 import UiButton from "../../app/components/ui/button.vue";
 import { duplicateDialog } from "../../app/utils/duplicate-winnie";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish, openNameDialog, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
@@ -138,11 +138,8 @@ const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { n
  * @param canvasElement the story's canvas
  * @returns the dialog
  */
-async function open(canvasElement: HTMLElement) {
-  await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
-  const dialog = await within(canvasElement).findByRole("dialog", { name: TITLE });
-  await waitFor(() => expect(fieldOf(dialog)).toHaveFocus());
-  return dialog;
+function open(canvasElement: HTMLElement) {
+  return openNameDialog(canvasElement, within(canvasElement).getByRole("button", { name: TRIGGER }), TITLE, "Name your copy");
 }
 
 export const Dialog: Story = {

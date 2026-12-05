@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { HOLD_HINT, HOLD_MS } from "../../../app/utils/hold-to-confirm";
 
 // Hold-to-confirm (#507): a confirming button that is held for one second instead of clicked (`UiHoldButton`; in a
@@ -89,6 +89,24 @@ export async function pressPastHold(button: Locator) {
   await page.mouse.down();
   await page.waitForTimeout(HOLD_MS + 300);
   await page.mouse.up();
+}
+
+/**
+ * Counts the requests a confirm would send, from now on: a click or a hold let go early must send none.
+ *
+ * @param page the page that would send them
+ * @param url the requests' glob, as `page.route` takes it
+ * @param method only requests of this method, when given
+ * @returns reads the count so far
+ */
+export async function countRequests(page: Page, url: string, method?: string) {
+  let sent = 0;
+  await page.route(url, async (route) => {
+    if (!method || route.request().method() === method)
+      sent++;
+    await route.fallback();
+  });
+  return () => sent;
 }
 
 /**

@@ -5,7 +5,7 @@ import { defineComponent, h } from "vue";
 import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
 import { sharedPage } from "../support/shared-frame";
@@ -181,11 +181,9 @@ const fieldOf = (dialog: HTMLElement) => within(dialog).getByRole("textbox", { n
  * @param canvasElement the story's canvas
  * @returns the dialog
  */
-async function open(canvasElement: HTMLElement) {
-  await userEvent.click(within(canvasElement).getAllByRole("button", { name: PLAY }).find(b => b.checkVisibility())!);
-  const dialog = await within(canvasElement).findByRole("dialog", { name: PLAY });
-  await waitFor(() => expect(fieldOf(dialog)).toHaveFocus());
-  return dialog;
+function open(canvasElement: HTMLElement) {
+  const trigger = within(canvasElement).getAllByRole("button", { name: PLAY }).find(b => b.checkVisibility())!;
+  return openNameDialog(canvasElement, trigger, PLAY, "Name your copy");
 }
 
 export const Prompt: Story = {

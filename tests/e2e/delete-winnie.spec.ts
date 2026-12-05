@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { hold, holdHint } from "./support/hold";
+import { countRequests, hold, holdHint } from "./support/hold";
 
 // The Delete Winnie modal (#400): its body names the Challenges that go with the Winnie, and a failed delete removes
 // nothing and offers Try again. Deleting one for real is in owner-journey.spec.ts. Its confirm is held, not clicked (#507).
@@ -105,12 +105,7 @@ test("the modal closes after the delete also when the Winnie it falls back to fa
 });
 
 test("a click on the confirm deletes nothing and says to hold it", async ({ ownerPage }) => {
-  let deletes = 0;
-  await ownerPage.route("**/api/winnies/*", async (route) => {
-    if (route.request().method() === "DELETE")
-      deletes++;
-    await route.fallback();
-  });
+  const deletes = await countRequests(ownerPage, "**/api/winnies/*", "DELETE");
   const dialog = await openDelete(ownerPage, []);
   const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
   await expect(confirm).toHaveAccessibleName("Delete Winnie, hold to confirm");
@@ -119,18 +114,13 @@ test("a click on the confirm deletes nothing and says to hold it", async ({ owne
   await expect(holdHint(dialog)).toBeVisible();
   // A negative cannot be awaited: past the hold, a click that was going to delete has deleted.
   await ownerPage.waitForTimeout(1500);
-  expect(deletes).toBe(0);
+  expect(deletes()).toBe(0);
   await expect(dialog).toBeVisible();
   await expect(confirm).not.toHaveAttribute("aria-busy", "true");
 });
 
 test("letting go of the confirm early deletes nothing", async ({ ownerPage }) => {
-  let deletes = 0;
-  await ownerPage.route("**/api/winnies/*", async (route) => {
-    if (route.request().method() === "DELETE")
-      deletes++;
-    await route.fallback();
-  });
+  const deletes = await countRequests(ownerPage, "**/api/winnies/*", "DELETE");
   const dialog = await openDelete(ownerPage, []);
   const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
   await confirm.hover();
@@ -139,7 +129,7 @@ test("letting go of the confirm early deletes nothing", async ({ ownerPage }) =>
   await ownerPage.mouse.up();
   await expect(holdHint(dialog)).toBeVisible();
   await ownerPage.waitForTimeout(1500);
-  expect(deletes).toBe(0);
+  expect(deletes()).toBe(0);
   await expect(dialog).toBeVisible();
 });
 
