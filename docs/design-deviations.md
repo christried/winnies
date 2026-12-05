@@ -493,6 +493,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** The spec's copy pass (#518, story 76) asks for the one line; the two rhetorical questions are the "voice" that read as filler.
 
 **What the handoff needs to take it in.** Frame 17j and `03-components.md` `gone-state` carry the one heading, and `06-copy.md` A6 reads “This Winnie doesn’t exist (anymore).” without the two hopping lines. Then this entry goes.
+
 ## 2026-12-05 · #534 · The Imprint and the Privacy Policy are pages of the app, in the Changelog's look
 
 **What changed.** The footer's Imprint and Privacy Policy (`app/components/app-footer.vue`) lead to `/imprint` and `/privacy` in the same tab, where the handoff's footer (`03-components.md` `site-footer`, `07-accessibility.md`) gives no target and the app had opened the maintainer's site in a new tab. The pages (`app/components/legal/`) have no frame in the handoff. They are built from the Changelog's parts on the Showcase layout: its header, one card with a release card's raised surface and padding at most 880px wide, the notes' prose (`markdown-prose`) inside it, and the footer. The text is German content with its own h1, marked `lang="de"`; that h1 is a release card's heading size, 64px, not the prose h1's 92px, and on a phone the h1 is 40px and the h2s 28px, with hyphenation and long words allowed to break, so that German compounds such as "Datenschutzerklärung" never make the page scroll sideways. This is a component change, not a token block.
