@@ -129,14 +129,67 @@ export function pageCount(count: number): number {
 }
 
 /**
- * The rows of one page.
+ * How many rows each page holds (#504): the rows are dealt evenly, every page the count divided by the pages, rounded
+ * down, and the first pages one more until none are left over. 7 page as 4 + 3, 11 as 4 + 4 + 3.
+ *
+ * @param count how many Challenges
+ * @returns the rows of each page, in page order; `[0]` for none
+ */
+export function pageSizes(count: number): number[] {
+  const pages = pageCount(count);
+  const base = Math.floor(count / pages);
+  const extra = count % pages;
+  return Array.from({ length: pages }, (_, page) => base + (page < extra
+    ? 1
+    : 0));
+}
+
+/**
+ * How many rows the card is as tall as, on every page: those of its fullest page, the first (#504).
+ *
+ * @param count how many Challenges
+ * @returns the rows of the fullest page
+ */
+export function pageRowCount(count: number): number {
+  return pageSizes(count)[0]!;
+}
+
+/**
+ * Where a page's rows begin among all of them.
+ *
+ * @param count how many Challenges
+ * @param page the page, from 0
+ * @returns the index of its first row
+ */
+function pageStart(count: number, page: number): number {
+  return pageSizes(count).slice(0, page).reduce((sum, size) => sum + size, 0);
+}
+
+/**
+ * The rows of one page, dealt evenly (`pageSizes`).
  *
  * @param rows every row, in the Workspace's order (running Challenges are not lifted, #174 § 2)
  * @param page the page, from 0
  * @returns its rows, up to `PAGE_SIZE`
  */
 export function pageOf<T>(rows: readonly T[], page: number): T[] {
-  return rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const start = pageStart(rows.length, page);
+  return rows.slice(start, start + (pageSizes(rows.length)[page] ?? 0));
+}
+
+/**
+ * The page a row is on.
+ *
+ * @param count how many Challenges
+ * @param index the row's place among them, from 0
+ * @returns its page, from 0
+ */
+function pageAt(count: number, index: number): number {
+  let end = 0;
+  return pageSizes(count).findIndex((size) => {
+    end += size;
+    return index < end;
+  });
 }
 
 /**
@@ -337,7 +390,7 @@ function nextStamp(state: PagingState, rows: readonly PagingRow[], at: number, s
     queue,
     stamp: { id, phase: "flip" as const, until: at + STAMP_FLIP_MS },
   };
-  const page = Math.floor(shownRows(rows, held).findIndex(row => row.id === id) / PAGE_SIZE);
+  const page = pageAt(rows.length, shownRows(rows, held).findIndex(row => row.id === id));
   if (page !== state.page) {
     // The flip raises `turn`; the new page's dot waits empty.
     return {

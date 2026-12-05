@@ -365,3 +365,10 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494: the switch moved sideways when switched on, and a 180px field for a one or two digit number with a placeholder that did not fit read as rough in the review of 1.1.0.
 
 **What the handoff needs to take it in.** Frame 03's add row with Target left of the switch, its narrow well and placeholder, the edit card's label "Target" without a placeholder, and the larger gap under the Winnie card. Then this entry goes.
+## 2026-12-05 · #504 · The Overlay deals its pages evenly, and its card keeps one height
+
+**What changed.** The Overlay's pages (`app/utils/overlay-paging.ts`) hold at most 5 Challenges, as before, but deal them evenly: the page count is the count divided by 5, rounded up, every page holds the count divided by the pages, rounded down, and the first pages take one more until none are left over. Frame 18c's eight Challenges page as 4 + 4, where the frame draws 5 + 3; seven page as 4 + 3 and eleven as 4 + 4 + 3. With more than one page the card (`app/components/overlay/overlay-card.vue`) is as tall as its fullest page on every page: the rows sit at the top, and a page with one row fewer keeps the free room below them, above the page dots. A card of one page hugs its rows as before. This is a component change, not a token block.
+
+**Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
+
+**What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.

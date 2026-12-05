@@ -3,6 +3,7 @@ import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-car
 import type { PageFill } from "~/utils/overlay-paging";
 import { winnieState } from "#shared/utils/winnie-state";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
+import { pageRowCount } from "~/utils/overlay-paging";
 import { travelRows } from "~/utils/row-travel";
 
 // The Overlay's corner card (#447, #184; the handoff's `overlay-card`, frames 18a, 18b and 18i, drawn on
@@ -110,6 +111,16 @@ const totalTimer = computed(() => ({
 }));
 const won = computed(() => props.winnie?.challenges.filter(c => c.status === "won").length ?? 0);
 const total = computed(() => props.winnie?.challenges.length ?? 0);
+/**
+ * One height on every page (#504): with more than one page the list is as tall as the fullest page's rows, and a page
+ * with fewer keeps the free room below its rows, above the dots. One page hugs its rows.
+ */
+const listHeight = computed(() => {
+  if (props.pages <= 1)
+    return undefined;
+  const rows = pageRowCount(total.value);
+  return `calc(${rows} * var(--overlay-row-h) + ${rows - 1} * var(--spacing) * 2.5)`;
+});
 
 onMounted(() => {
   m.cardEnter(card.value);
@@ -334,7 +345,9 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           v-if="shown.rows.length"
           role="list"
           aria-label="Challenges"
+          data-rows
           class="flex flex-col gap-2.5 [perspective:900px]"
+          :style="{ minHeight: listHeight }"
         >
           <OverlayRow
             v-for="row in shown.rows"

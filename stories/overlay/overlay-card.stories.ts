@@ -6,7 +6,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
@@ -116,7 +116,8 @@ export const Frame18iLongGameNames: Story = {
     await restingCard(canvasElement);
     expect(canvas.getByText("3 / 8 won")).toBeVisible();
     const rows = canvas.getAllByRole("listitem");
-    expect(rows).toHaveLength(5);
+    // Eight Challenges deal evenly as 4 and 4 (#504).
+    expect(rows).toHaveLength(4);
 
     // A long game takes two lines and is cut; the timer and the Counter keep their width.
     const game = rows[0]!.querySelector<HTMLElement>("[data-game]")!;
@@ -173,12 +174,18 @@ function dots(canvasElement: HTMLElement) {
   };
 }
 
+// Eight Challenges deal evenly as 4 and 4 (#504).
 const PAGE_1 = [
   "Elden Ring",
   "Super Mario 64",
   "Cuphead",
   "Celeste",
+];
+const PAGE_2 = [
   "Dark Souls III",
+  "Hollow Knight",
+  "Hades",
+  "Tetris Effect",
 ];
 
 export const Frame18cPage1Of2: Story = {
@@ -193,7 +200,7 @@ export const Frame18cPage1Of2: Story = {
     const canvas = within(canvasElement);
     await restingCard(canvasElement);
     expect(canvas.getByText("3 / 8 won")).toBeVisible();
-    // Five rows in the Workspace's order: Pinned, open, then Won; Elden Ring runs, and is first because it is Pinned.
+    // Four rows in the Workspace's order: Pinned, open, then Won; Elden Ring runs, and is first because it is Pinned.
     expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
     expect(dots(canvasElement)).toEqual({ count: 2, active: 0 });
     const fill = canvasElement.querySelector<HTMLElement>("[data-dot-fill]")!;
@@ -225,7 +232,7 @@ export const PageFlip: Story = {
       expect(filling?.effect?.getComputedTiming().duration).toBe(10_000);
     });
 
-    await step("the card flips to page 2: the rows on show leave, the next five arrive, the second dot is active", async () => {
+    await step("the card flips to page 2: the rows on show leave, the next four arrive, the second dot is active", async () => {
       const leaving = canvasElement.querySelector<HTMLElement>("[data-row]")!;
       flipPaging.value = {
         page: 1,
@@ -235,7 +242,7 @@ export const PageFlip: Story = {
       // The rows on show stay while they flip out (or fade, under reduced motion), then make way.
       await waitFor(() => expect(leaving.getAnimations().length).toBeGreaterThan(0));
       expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
-      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Hollow Knight", "Hades", "Tetris Effect"]));
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(PAGE_2));
       const arriving = canvasElement.querySelector<HTMLElement>("[data-row]")!;
       expect(arriving.getAnimations().length).toBeGreaterThan(0);
       expect(dots(canvasElement)).toEqual({ count: 2, active: 1 });
@@ -253,7 +260,50 @@ export const PageFlip: Story = {
         turn: 1,
         fill: { from: 0, ms: 0 },
       };
-      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Hollow Knight", "Hades", "Tetris Effect"]));
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(PAGE_2));
+    });
+    await picture(canvasElement);
+  },
+};
+
+/** The uneven story's pages, which its play turns. */
+const unevenPaging = ref<OverlayFramePaging>({ page: 0, turn: 0, fill: null });
+
+export const UnevenPages: Story = {
+  name: "Uneven pages",
+  // Seven Challenges deal as 4 and 3 (#504); the card is as tall as its fullest page on both.
+  render: () => {
+    unevenPaging.value = {
+      page: 0,
+      turn: 0,
+      fill: { from: 0, ms: 0 },
+    };
+    return overlayFrame(UNEVEN_PAGES_WINNIE, "busy", () => unevenPaging.value)();
+  },
+  async play({ canvasElement, step }) {
+    await restingCard(canvasElement);
+    const frame = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!;
+    const list = canvasElement.querySelector<HTMLElement>("[data-rows]")!;
+    expect(gamesOnShow(canvasElement)).toEqual(PAGE_1);
+    expect(dots(canvasElement)).toEqual({ count: 2, active: 0 });
+    const height = frame.getBoundingClientRect().height;
+
+    await step("page 2 holds three rows at the top, and the card keeps its height", async () => {
+      unevenPaging.value = {
+        page: 1,
+        turn: 1,
+        fill: { from: 0, ms: 0 },
+      };
+      await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(["Dark Souls III", "Hollow Knight", "Hades"]));
+      await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));
+      expect(frame.getBoundingClientRect().height).toBeCloseTo(height, 0);
+      const rows = [
+        ...list.querySelectorAll<HTMLElement>("[data-row]"),
+      ];
+      const listBox = list.getBoundingClientRect();
+      // The rows sit at the top; the free room of the fourth row is below them, above the dots.
+      expect(rows[0]!.getBoundingClientRect().top).toBeCloseTo(listBox.top, 0);
+      expect(listBox.bottom - rows[2]!.getBoundingClientRect().bottom).toBeGreaterThan(60);
     });
     await picture(canvasElement);
   },
@@ -530,7 +580,7 @@ export const Frame18fCompleteSustained: Story = {
   async play({ canvasElement, step }) {
     await restingCard(canvasElement);
     restingComplete(canvasElement);
-    expect(gamesOnShow(canvasElement)).toHaveLength(5);
+    expect(gamesOnShow(canvasElement)).toHaveLength(4);
     expect(dots(canvasElement).count).toBe(2);
     const banner = bannerOf(canvasElement)!;
     const sparkles = [
