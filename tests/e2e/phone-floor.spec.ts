@@ -108,6 +108,15 @@ async function tap(control: Locator) {
 }
 
 /**
+ * Holds a hold button (#507) by a finger once it is reachable: a tap on it only hints.
+ * @param control the hold button
+ */
+async function holdByFinger(control: Locator) {
+  await expectReachable(control);
+  await hold(control, "touch");
+}
+
+/**
  * Checks that the page never scrolls sideways while what `act` starts moves: a press's jelly scales a control for a
  * moment, and a check after it would race it. The page's animations stand still from here on (Chromium's DevTools
  * protocol), and each one started is walked through its timeline in tenths, checked at each.
@@ -1087,13 +1096,14 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
   await expectNoSidewaysScroll(phone);
   const field = dialog.getByRole("textbox", { name: "Name your copy" });
   await field.fill("Kitty vs. the world: the rematch edition");
+  // The name is checked as the finger goes down (#509): no hold starts, and the field says why.
   await tap(dialog.getByRole("button", { name: "Make my copy" }));
   await expect(dialog.getByText("Keep it to 30 characters. This one has 40.")).toBeVisible();
   await expectInsideWidth(dialog.locator("[data-card]"));
   await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
 
   await field.fill("My rematch");
-  await tap(dialog.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(dialog.getByRole("button", { name: "Make my copy" }));
   const ready = phone.getByRole("dialog", { name: "It’s yours. Go win." });
   await expectInsideWidth(ready.locator("[data-card]"));
   await expectReachable(ready.getByRole("link", { name: "Open my Winnie" }));
@@ -1141,7 +1151,7 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
 
   await tap(play);
   const prompt = phone.getByRole("dialog", { name: "Play this myself!" });
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   const refused = phone.getByRole("dialog", { name: "That’s 10 for today" });
   await expectInsideWidth(refused.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
@@ -1150,18 +1160,18 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
   await expect(refused).toHaveCount(0);
 
   await tap(play);
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   await expect(prompt.getByRole("status")).toHaveText("That Winnie no longer exists, so nothing was copied.");
   await expectInsideWidth(prompt.locator("[data-card]"));
   await tap(prompt.getByRole("button", { name: "Keep watching" }));
   await expect(prompt).toHaveCount(0);
 
   await tap(play);
-  await tap(prompt.getByRole("button", { name: "Make my copy" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Make my copy" }));
   await expect(prompt.getByRole("status")).toHaveText("Something went wrong on our side, so nothing was copied. Please try again.");
   await expectInsideWidth(prompt.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
-  await tap(prompt.getByRole("button", { name: "Try again" }));
+  await holdByFinger(prompt.getByRole("button", { name: "Try again" }));
   await expectReachable(phone.getByRole("dialog", { name: "It’s yours. Go win." }).getByRole("link", { name: "Open my Winnie" }));
 });
 

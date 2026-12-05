@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
-import { confirmDuplicate, copyNameField, duplicateDialogOf } from "./support/duplicate-winnie";
+import { confirmDuplicate, copyNameField, duplicateConfirm, duplicateDialogOf } from "./support/duplicate-winnie";
+import { hold, holdHint, pressPastHold } from "./support/hold";
 
 // Duplicate Winnie from the Winnie's overflow menu (#413): the copy is selected, Not started, with the same Challenges,
 // and a toast says so. Since #508 the menu opens the Duplicate dialog first, with the name prefilled; nothing is copied
@@ -86,6 +87,100 @@ test("the menu's Duplicate opens the dialog and makes no Copy, and Cancel and Es
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
 });
 
+// Hold-to-confirm (#509): the confirm is held for a second; a click, Enter in the field or a refused name makes nothing.
+
+/**
+ * Counts the requests that would make a Copy, from now on.
+ * @param page the Owner's page
+ * @returns reads the count so far
+ */
+async function countDuplicates(page: Page) {
+  let sent = 0;
+  await page.route("**/api/winnies/*/duplicate", async (route) => {
+    sent++;
+    await route.fallback();
+  });
+  return () => sent;
+}
+
+test("a click on Duplicate makes no Copy and says to hold it, and Enter in the field only moves the focus to it", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await visit(ownerPage, "/");
+  const sent = await countDuplicates(ownerPage);
+
+  await duplicateFromMenu(ownerPage);
+  const dialog = duplicateDialogOf(ownerPage);
+  const confirm = duplicateConfirm(dialog);
+  await expect(copyNameField(dialog)).toBeFocused();
+
+  await copyNameField(dialog).press("Enter");
+  await expect(confirm).toBeFocused();
+
+  await confirm.click();
+  await expect(holdHint(dialog)).toBeVisible();
+  // A negative cannot be awaited: past the hold, a click that was going to copy has copied.
+  await ownerPage.waitForTimeout(1500);
+  expect(sent()).toBe(0);
+  await expect(dialog).toBeVisible();
+  const winnies = await ownerRequest<{ name: string }[]>(ownerPage.request, "GET", "/api/winnies");
+  expect(winnies.map(w => w.name)).toEqual([NAME]);
+});
+
+test("with an empty or too long name a hold doesn't start and the field's error shows", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await visit(ownerPage, "/");
+  const sent = await countDuplicates(ownerPage);
+
+  await duplicateFromMenu(ownerPage);
+  const dialog = duplicateDialogOf(ownerPage);
+  await copyNameField(dialog).fill("   ");
+  await pressPastHold(duplicateConfirm(dialog));
+  await expect(dialog.getByText("Give your copy a name.")).toBeVisible();
+  // No hold started, so letting go gives no hint.
+  await expect(holdHint(dialog)).toBeHidden();
+
+  await copyNameField(dialog).fill("Kitty vs. the world: the rematch edition");
+  await pressPastHold(duplicateConfirm(dialog));
+  await expect(dialog.getByText("Keep it to 30 characters. This one has 40.")).toBeVisible();
+  expect(sent()).toBe(0);
+  await expect(dialog).toBeVisible();
+});
+
+test("holding Duplicate with Enter or Space makes the Copy", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await visit(ownerPage, "/");
+
+  await duplicateFromMenu(ownerPage);
+  const dialog = duplicateDialogOf(ownerPage);
+  await copyNameField(dialog).fill("Keyboard rematch");
+  // Enter in the field takes the focus to the confirm, and the same key held there confirms.
+  await copyNameField(dialog).press("Enter");
+  await hold(duplicateConfirm(dialog), "Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Keyboard rematch", exact: true })).toBeVisible();
+
+  await duplicateFromMenu(ownerPage);
+  await copyNameField(dialog).fill("Space rematch");
+  await hold(duplicateConfirm(dialog), "Space");
+  await expect(dialog).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Space rematch", exact: true })).toBeVisible();
+});
+
 test("a typed name makes the Copy under that name, selected", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: NAME,
@@ -123,7 +218,8 @@ test("a failed request offers Try again with the typed name kept", async ({ owne
   const dialog = duplicateDialogOf(ownerPage);
   await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(copyNameField(dialog)).toHaveValue("Rematch night");
-  await dialog.getByRole("button", { name: "Try again" }).click();
+  // Try again makes the Copy, so it is held too.
+  await hold(dialog.getByRole("button", { name: "Try again, hold to confirm" }));
 
   await expect(dialog).toHaveCount(0);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Rematch night", exact: true })).toBeVisible();

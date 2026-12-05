@@ -112,6 +112,11 @@ export interface PlayMyselfPrompt {
   cameBack: () => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
+  /**
+   * Whether a hold of the confirm may start (#509): on the form or as Try again, with a name that can be sent. A name
+   * that can't shows the field's error, so the field shakes, and nothing is sent.
+   */
+  check: () => boolean;
   /** Checks the name and makes the Copy, from the form or as Try again. Resolves true once it is made. */
   submit: () => Promise<boolean>;
 }
@@ -267,7 +272,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       state.value = { step: "signed-out" };
   }
 
-  async function submit() {
+  function check() {
     if (!canSubmit(state.value))
       return false;
     const problem = winnieNameProblem(name.value, "copy");
@@ -275,6 +280,12 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       refuse(problem);
       return false;
     }
+    return true;
+  }
+
+  async function submit() {
+    if (!check())
+      return false;
     error.value = undefined;
     state.value = { step: "copying" };
     try {
@@ -312,6 +323,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     signIn,
     cameBack,
     input,
+    check,
     submit,
   };
 }

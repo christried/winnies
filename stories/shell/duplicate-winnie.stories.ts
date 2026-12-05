@@ -6,6 +6,7 @@ import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prom
 import UiButton from "../../app/components/ui/button.vue";
 import { duplicateDialog } from "../../app/utils/duplicate-winnie";
 import { finish, parkPointer } from "../support/component-checks";
+import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
@@ -17,6 +18,8 @@ import { CURRENT_WINNIE } from "../support/shell-fixtures";
 const NAME = CURRENT_WINNIE.name;
 const TRIGGER = "Duplicate Winnie";
 const TITLE = "Duplicate Winnie";
+/** The confirm's name: it is held for one second (#509). */
+const CONFIRM = "Duplicate, hold to confirm";
 
 /** The Winnie's Challenges as the dialog reads them: eight, one Pinned, two with a Counter. */
 const SOURCE = {
@@ -151,7 +154,7 @@ export const Dialog: Story = {
     expect(fieldOf(dialog)).toHaveValue(`${NAME} (copy)`);
     expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*2 counter targets/);
     expect(within(dialog).queryByText("The original never changes.")).toBeNull();
-    expect(within(dialog).getByRole("button", { name: "Duplicate" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: CONFIRM })).toBeEnabled();
 
     // Esc closes it with nothing made, and the focus is back on what opened it.
     await userEvent.keyboard("{Escape}");
@@ -161,9 +164,24 @@ export const Dialog: Story = {
 
     // A typed name makes the Copy, and the dialog closes.
     dialog = await open(canvasElement);
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+
+    // Enter in the field only moves the focus to the confirm (#509), and a click on it makes nothing but the hint.
+    await userEvent.keyboard("{Enter}");
+    expect(confirm).toHaveFocus();
+    await userEvent.click(confirm);
+    expect(await within(dialog).findByText("Hold to confirm")).toBeInTheDocument();
+    expect(current?.made()).toEqual([]);
+
+    // A hold doesn't start on an empty name, and the field says why.
     await userEvent.clear(fieldOf(dialog));
+    await userEvent.click(confirm);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Give your copy a name.");
+    expect(current?.made()).toEqual([]);
+
+    // A typed name held makes the Copy, and the dialog closes.
     await userEvent.type(fieldOf(dialog), "Rematch");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+    await holdButton(confirm);
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
     expect(current?.made()).toEqual(["Rematch"]);
 
@@ -181,7 +199,7 @@ export const WinnieQuota: Story = {
   }),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
       `That’s 10 for today. Couldn’t duplicate ${NAME}. You can create 10 Winnies per day. Try again in 3 h 12 min.`,
     ));

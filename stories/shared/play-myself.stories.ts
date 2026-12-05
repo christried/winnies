@@ -6,6 +6,7 @@ import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prom
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
@@ -19,6 +20,8 @@ import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
 const NAME = CURRENT_WINNIE.name;
 const LONG_NAME = `${NAME}: the rematch edition`;
 const PLAY = "Play this myself!";
+/** The confirm's name: it is held for one second (#509). */
+const CONFIRM = "Make my copy, hold to confirm";
 
 /** The snapshot's Challenges as the prompt reads them: eight, one Pinned, three with a Counter. */
 const SOURCE = {
@@ -283,12 +286,17 @@ export const NameTooLong: Story = {
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
     await userEvent.clear(fieldOf(dialog));
+    // Enter in the field moves the focus to the confirm (#509); Enter there starts no hold on a refused name, and the
+    // field says why.
+    await userEvent.keyboard("{Enter}");
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    expect(confirm).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Give your copy a name.");
 
     await userEvent.type(fieldOf(dialog), LONG_NAME);
     expect(within(dialog).getByText(`${LONG_NAME.length} / 30`)).toBeVisible();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Make my copy" }));
+    await userEvent.click(confirm);
     await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent(`Keep it to 30 characters. This one has ${LONG_NAME.length}.`));
     await parkPointer();
     await finish(canvasElement);
@@ -301,6 +309,7 @@ export const Copying: Story = {
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
     await userEvent.keyboard("{Enter}");
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     const busy = await within(dialog).findByRole("button", { name: "Copying…" });
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
@@ -318,7 +327,7 @@ export const Ready: Story = {
   render: frame(copied),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    await userEvent.keyboard("{Enter}");
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     const ready = await within(canvasElement).findByRole("dialog", { name: "It’s yours. Go win." });
     expect(ready).toHaveTextContent(`Copied from “${NAME}”`);
     expect(ready).toHaveTextContent("It’s in your Workspace with 8 Challenges in the same order.");
@@ -330,12 +339,12 @@ export const Ready: Story = {
 };
 
 /**
- * Opens the prompt and presses Make my copy.
+ * Opens the prompt and holds Make my copy.
  * @param canvasElement the story's canvas
  */
 async function makeCopy(canvasElement: HTMLElement) {
   const dialog = await open(canvasElement);
-  await userEvent.click(within(dialog).getByRole("button", { name: "Make my copy" }));
+  await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 }
 
 export const WinnieQuota: Story = {
@@ -399,10 +408,10 @@ export const Failed: Story = {
     const dialog = await open(canvasElement);
     await userEvent.clear(fieldOf(dialog));
     await userEvent.type(fieldOf(dialog), "My rematch");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Make my copy" }));
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent("Something went wrong on our side, so nothing was copied. Please try again."));
     expect(fieldOf(dialog)).toHaveValue("My rematch");
-    expect(within(dialog).getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Try again, hold to confirm" })).toBeVisible();
     await parkPointer();
     await finish(canvasElement);
   },

@@ -31,6 +31,11 @@ const props = defineProps<{
    * take back. Closing the modal ends a running hold.
    */
   hold?: boolean;
+  /**
+   * With `hold`: asked before a hold starts, false starts none (`UiHoldButton`'s `mayStart`). The Copy dialog checks its
+   * name here (#509).
+   */
+  mayHold?: () => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -189,7 +194,12 @@ function onNativeClose() {
 
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
-defineExpose({ open, close });
+/** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
+function focusAction() {
+  card.value?.querySelector<HTMLElement>("[data-modal-action]")?.focus();
+}
+
+defineExpose({ open, close, focusAction });
 </script>
 
 <template>
@@ -275,15 +285,18 @@ defineExpose({ open, close });
               <UiHoldButton
                 v-if="hold"
                 ref="holdButton"
+                data-modal-action
                 :variant="destructive ? 'danger' : 'primary'"
                 :icon="icon"
                 :busy="pending"
                 :busy-label="busyLabel"
                 :label="actionLabel"
+                :may-start="mayHold"
                 @confirm="emit('action')"
               />
               <UiButton
                 v-else
+                data-modal-action
                 :variant="destructive ? 'danger' : 'primary'"
                 :icon="icon"
                 :busy="pending"

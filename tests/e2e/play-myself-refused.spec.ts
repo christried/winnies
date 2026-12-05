@@ -2,7 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
-import { nameField, playButton, promptOf, test } from "./support/play-myself";
+import { hold } from "./support/hold";
+import { makeMyCopy, nameField, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! when no Copy is made (#491, frame 04i): a Quota's refusal in the prompt with its relative wait or the
 // Challenges left, a Winnie deleted or emptied while the prompt was open, and a failed request with Try again. Each
@@ -52,7 +53,7 @@ test("the Winnie Quota refuses in 04i with its wait, and Keep watching closes it
     await seedWinnie(viewerPage.request, { name: `Mine ${i}` });
   const { dialog: prompt } = await openPrompt(viewerPage, ownerPage);
 
-  await prompt.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(prompt));
 
   const refused = viewerPage.getByRole("dialog", { name: "That’s 10 for today" });
   await expect(refused).toContainText(`Copy “${NAME}”`);
@@ -94,7 +95,9 @@ test("the Challenge Quota refuses in its own 04i, and Go to my Workspace opens t
   }));
   const { dialog: prompt } = await openPrompt(viewerPage, ownerPage);
 
+  // Enter in the field only moves the focus to the confirm, and the same key held there confirms (#509).
   await nameField(prompt).press("Enter");
+  await hold(makeMyCopy(prompt), "Enter");
 
   const refused = viewerPage.getByRole("dialog", { name: "Not enough Challenges left today" });
   await expect(refused).toContainText("You can add 200 Challenges per day.");
@@ -115,7 +118,7 @@ test("a Winnie deleted while the prompt was open copies nothing, and the page sh
   const { winnie, dialog: prompt } = await openPrompt(viewerPage, ownerPage);
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
 
-  await prompt.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(prompt));
 
   const message = "That Winnie no longer exists, so nothing was copied.";
   await expect(shown(prompt, message)).toBeVisible();
@@ -136,7 +139,7 @@ test("a Winnie emptied of its Challenges while the prompt was open copies nothin
   for (const id of winnie.challengeIds)
     await ownerRequest(ownerPage.request, "DELETE", `/api/challenges/${id}`);
 
-  await prompt.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(prompt));
 
   const message = "That Winnie has no Challenges left to copy, so nothing was copied.";
   await expect(shown(prompt, message)).toBeVisible();
@@ -165,24 +168,25 @@ test("a failed request says so and Try again copies with the typed name", async 
   });
   const { dialog: prompt } = await openPrompt(viewerPage, ownerPage);
   await nameField(prompt).fill("My rematch");
-  await prompt.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(prompt));
 
   const offline = "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.";
   await expect(shown(prompt, offline)).toBeVisible();
   await expect(announcer(prompt)).toHaveText(offline);
   await expect(nameField(prompt)).toHaveValue("My rematch");
-  const retry = prompt.getByRole("button", { name: "Try again" });
+  // Try again makes the Copy, so it is held too (#509).
+  const retry = prompt.getByRole("button", { name: "Try again, hold to confirm" });
   await expect(retry).toBeVisible();
   await expect(prompt.getByRole("button", { name: "Make my copy" })).toHaveCount(0);
 
-  await retry.click();
+  await hold(retry);
   const failed = "Something went wrong on our side, so nothing was copied. Please try again.";
   await expect(shown(prompt, failed)).toBeVisible();
   await expect(announcer(prompt)).toHaveText(failed);
   await expect(nameField(prompt)).toHaveValue("My rematch");
   expect(await viewerWinnies(viewerPage)).toEqual([]);
 
-  await retry.click();
+  await hold(retry);
   const ready = viewerPage.getByRole("dialog", { name: "It’s yours. Go win." });
   await expect(ready).toContainText("My rematch");
   await expect(announcer(ready)).toContainText("It’s yours. Go win.");

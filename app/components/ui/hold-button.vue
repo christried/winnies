@@ -30,6 +30,11 @@ const props = withDefaults(defineProps<{
   busyLabel?: string;
   /** No hold starts and the button takes no focus. */
   disabled?: boolean;
+  /**
+   * Asked when a press could start a hold; false starts none, with no fill and no hint. The Copy dialog checks its name
+   * here and shows the field's error (#509).
+   */
+  mayStart?: () => boolean;
 }>(), {
   variant: "primary",
   size: "md",
@@ -37,6 +42,7 @@ const props = withDefaults(defineProps<{
   busy: false,
   busyLabel: undefined,
   disabled: false,
+  mayStart: undefined,
 });
 
 const emit = defineEmits<{
@@ -97,7 +103,7 @@ function onPointerdown(event: PointerEvent) {
   const el = event.currentTarget as HTMLElement;
   if (el.hasPointerCapture?.(event.pointerId))
     el.releasePointerCapture(event.pointerId);
-  hold.press("pointer", { inert: inert.value });
+  hold.press("pointer", { inert: inert.value, mayStart: props.mayStart });
 }
 
 /**
@@ -108,7 +114,7 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key !== " " && event.key !== "Enter")
     return;
   event.preventDefault();
-  hold.press("key", { repeat: event.repeat, inert: inert.value });
+  hold.press("key", { repeat: event.repeat, inert: inert.value, mayStart: props.mayStart });
 }
 
 /**
@@ -159,7 +165,9 @@ defineExpose({
     in-broadcast
   >
     <!-- `isolate` makes the button its own stacking context, so the fill (z -1) paints over its colour and under the
-         icon and the words. No selection, callout, menu or panning while a finger holds it. -->
+         icon and the words. No selection, callout, menu or panning while a finger holds it. A finger's press makes no
+         mouse events and no click (`touchstart` prevented): when it lifts, what is under it may be another control
+         already (the Copy dialog's next step, or the card moved by a name's error, #509), and the click would land there. -->
     <UiButton
       v-bind="bound(trigger.style['anchor-name'])"
       ref="button"
@@ -180,6 +188,7 @@ defineExpose({
       @keyup="onKeyup"
       @blur="hold.cancel()"
       @contextmenu.prevent
+      @touchstart.prevent
     >
       <span
         aria-hidden="true"

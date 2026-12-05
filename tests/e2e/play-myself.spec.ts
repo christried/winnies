@@ -3,7 +3,8 @@ import type { WinnieRow } from "../support/rows";
 import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
-import { nameField, PLAY, playButton, promptOf, test } from "./support/play-myself";
+import { hold, holdHint, pressPastHold } from "./support/hold";
+import { makeMyCopy, nameField, PLAY, playButton, promptOf, test } from "./support/play-myself";
 
 // Play this myself! signed in (#489, frames 04a, 04b, 04f, 04g, 04h): the Shared View's header offers the button on a
 // Winnie with Challenges, its prompt names no Owner, refuses a name as Create Winnie does, locks while copying and ends
@@ -95,11 +96,15 @@ test("the prompt says what comes along, refuses a bad name as Create Winnie does
   const long = "Kitty vs. the world: the rematch edition";
   await nameField(dialog).fill(long);
   await expect(dialog.getByText("40 / 30")).toBeVisible();
-  await dialog.getByRole("button", { name: "Make my copy" }).click();
+  // A hold doesn't start on it (#509): the field says why, and letting go gives no hint.
+  await pressPastHold(makeMyCopy(dialog));
   await expect(dialog.getByText("Keep it to 30 characters. This one has 40.")).toBeVisible();
+  await expect(holdHint(dialog)).toBeHidden();
   // Empty
   await nameField(dialog).fill("   ");
   await nameField(dialog).press("Enter");
+  await expect(makeMyCopy(dialog)).toBeFocused();
+  await pressPastHold(makeMyCopy(dialog));
   await expect(dialog.getByText("Give your copy a name.")).toBeVisible();
 
   // The focus stays inside: Cancel, Make my copy and Close follow the field, and Tab comes round to it again
@@ -131,7 +136,7 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
   });
 
   await nameField(dialog).fill("My rematch");
-  await dialog.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(dialog));
 
   // 04g
   await expect(dialog.getByRole("button", { name: "Copying…" })).toBeVisible();
@@ -173,6 +178,36 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
   await expect(nameField(again)).toHaveValue(NAME);
 });
 
+// Hold-to-confirm (#509): Make my copy is held for a second; a click or Enter in the name field makes nothing.
+
+test("a click on Make my copy makes no Copy and says to hold it, Enter in the field only moves the focus, and Space held copies", async ({ viewerPage, ownerPage }) => {
+  const winnie = await seedSource(ownerPage);
+  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  let sent = 0;
+  await viewerPage.route(`**/api/share/${winnie.shareSlug}/copy`, async (route) => {
+    sent++;
+    await route.fallback();
+  });
+  const dialog = await openPrompt(viewerPage);
+  const confirm = makeMyCopy(dialog);
+
+  await confirm.click();
+  await expect(holdHint(dialog)).toBeVisible();
+  await nameField(dialog).press("Enter");
+  await expect(confirm).toBeFocused();
+  // A negative cannot be awaited: past the hold, a press that was going to copy has copied.
+  await viewerPage.waitForTimeout(1500);
+  expect(sent).toBe(0);
+  await expect(dialog).toBeVisible();
+  expect(await ownerRequest<{ id: string }[]>(viewerPage.request, "GET", "/api/winnies")).toEqual([]);
+
+  await nameField(dialog).fill("Held rematch");
+  await hold(confirm, "Space");
+  const ready = viewerPage.getByRole("dialog", { name: "It’s yours. Go win." });
+  await expect(ready).toContainText("Held rematch");
+  expect(sent).toBe(1);
+});
+
 // "Open my Winnie" (#490): the Copy opens selected in a new tab of the Viewer's Workspace, the Shared View stays and
 // says so in a toast, and 04h plays the card's jelly with C01's fountain from the button.
 
@@ -202,7 +237,7 @@ async function countParticles(page: Page): Promise<() => Promise<number>> {
 async function makeCopy(page: Page, name: string) {
   const dialog = await openPrompt(page);
   await nameField(dialog).fill(name);
-  await dialog.getByRole("button", { name: "Make my copy" }).click();
+  await hold(makeMyCopy(dialog));
   const ready = page.getByRole("dialog", { name: "It’s yours. Go win." });
   await expect(ready).toBeVisible();
   return ready;

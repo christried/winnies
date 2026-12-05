@@ -44,3 +44,12 @@ export function promptOf(page: Page): Locator {
 export function nameField(dialog: Locator): Locator {
   return dialog.getByRole("textbox", { name: "Name your copy" });
 }
+
+/**
+ * The prompt's confirm, "Make my copy", held for one second (#509).
+ * @param dialog the prompt
+ * @returns the button
+ */
+export function makeMyCopy(dialog: Locator): Locator {
+  return dialog.getByRole("button", { name: "Make my copy, hold to confirm", exact: true });
+}

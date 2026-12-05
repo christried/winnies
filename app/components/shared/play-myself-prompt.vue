@@ -13,6 +13,8 @@ import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_
 // It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
 // `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
 // sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
+// Its confirm, "Make my copy", "Duplicate" or "Try again", is held for one second (#509): the name is checked before a
+// hold starts, and Enter in the field moves the focus to the confirm instead of submitting.
 
 const props = withDefaults(defineProps<{
   /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
@@ -125,6 +127,8 @@ defineExpose({
     busy-label="Copying…"
     :pending="locked"
     wide
+    hold
+    :may-hold="prompt.check"
     @action="prompt.submit()"
   >
     <p
@@ -198,11 +202,12 @@ defineExpose({
       </ol>
     </div>
 
+    <!-- Enter in the name field sends nothing: the confirm is held (#509), so it moves the focus there. -->
     <form
       v-if="formShown"
       class="flex flex-col gap-4.5"
       novalidate
-      @submit.prevent="prompt.submit()"
+      @submit.prevent="modal?.focusAction()"
     >
       <!-- 04e: the prototype's chip, Won with the Viewer's initial on a Ready disc. A long name wraps on a phone. -->
       <p

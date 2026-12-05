@@ -33,11 +33,16 @@ export interface HoldPress {
   repeat?: boolean;
   /** The button is disabled or busy: never starts a hold. */
   inert?: boolean;
+  /**
+   * Asked before a hold starts, once per press that could start one; false vetoes it, with no fill and no hint after.
+   * The Copy dialog checks its name here and shows the field's error (#509).
+   */
+  mayStart?: () => boolean;
 }
 
 /** The calls the button makes. */
 export interface Hold {
-  /** Pointer down, or Space or Enter down. Starts a hold unless one runs, it repeats, or the button is inert. */
+  /** Pointer down, or Space or Enter down. Starts a hold unless one runs, it repeats, the button is inert or the caller vetoes it. */
   press: (source: HoldSource, press?: HoldPress) => void;
   /** Pointer up or key up of the source that holds: before the duration it cancels and shows the hint. */
   release: (source: HoldSource) => void;
@@ -82,8 +87,8 @@ export function createHold(on: HoldEvents, clock: ToastClock = realToastClock, m
   }
 
   return {
-    press(source, { repeat = false, inert = false } = {}) {
-      if (holder || repeat || inert)
+    press(source, { repeat = false, inert = false, mayStart } = {}) {
+      if (holder || repeat || inert || (mayStart && !mayStart()))
         return;
       hideHint();
       holder = source;

@@ -136,6 +136,37 @@ describe("hold to confirm", () => {
     expect(on.hint).not.toHaveBeenCalled();
   });
 
+  it("a press its caller refuses starts no hold, and its release no hint (#509)", () => {
+    const { on, rule } = hold();
+    const mayStart = vi.fn(() => false);
+    rule.press("pointer", { mayStart });
+    vi.advanceTimersByTime(HOLD_MS);
+    rule.release("pointer");
+    expect(mayStart).toHaveBeenCalledTimes(1);
+    expect(on.started).not.toHaveBeenCalled();
+    expect(on.confirmed).not.toHaveBeenCalled();
+    expect(on.hint).not.toHaveBeenCalled();
+  });
+
+  it("a press its caller allows holds as any other (#509)", () => {
+    const { on, rule } = hold();
+    rule.press("key", {
+      mayStart: () => true,
+    });
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(on.confirmed).toHaveBeenCalledTimes(1);
+  });
+
+  it("the caller is not asked for a repeat, an inert button or while a hold runs (#509)", () => {
+    const { rule } = hold();
+    const mayStart = vi.fn(() => true);
+    rule.press("key", { mayStart, inert: true });
+    rule.press("key", { mayStart });
+    rule.press("key", { mayStart, repeat: true });
+    rule.press("pointer", { mayStart });
+    expect(mayStart).toHaveBeenCalledTimes(1);
+  });
+
   it("a new press takes the hint away", () => {
     const { on, rule } = hold();
     rule.press("pointer");

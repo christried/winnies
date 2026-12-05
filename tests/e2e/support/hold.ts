@@ -20,8 +20,20 @@ export async function hold(button: Locator, how: HoldWith = "mouse") {
   const page = button.page();
   await button.scrollIntoViewIfNeeded();
   const handle = await button.elementHandle();
+  // A request that fails fast is busy for less than a frame (the Copy dialog's Try again, #509): the flag keeps it.
+  await handle?.evaluate((el) => {
+    const flagged = el as Element & { holdConfirmed?: boolean };
+    flagged.holdConfirmed = false;
+    new MutationObserver(() => {
+      if (el.getAttribute("aria-busy") === "true")
+        flagged.holdConfirmed = true;
+    }).observe(el, {
+      attributes: true,
+      attributeFilter: ["aria-busy"],
+    });
+  });
   const confirmed = () => page.waitForFunction(
-    el => !el?.isConnected || el.getAttribute("aria-busy") === "true",
+    el => !el?.isConnected || (el as Element & { holdConfirmed?: boolean }).holdConfirmed || el.getAttribute("aria-busy") === "true",
     handle,
     { timeout: HOLD_MS + 5000 },
   );
@@ -63,6 +75,20 @@ export async function hold(button: Locator, how: HoldWith = "mouse") {
   finally {
     await cdp.detach();
   }
+}
+
+/**
+ * Keeps the mouse's main button down on `button` past the hold, then lets go, without waiting for a confirm: for a hold
+ * that must not start, as the Copy dialog's with a name it refuses (#509).
+ *
+ * @param button the hold button
+ */
+export async function pressPastHold(button: Locator) {
+  const page = button.page();
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(HOLD_MS + 300);
+  await page.mouse.up();
 }
 
 /**
