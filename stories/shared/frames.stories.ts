@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, ref, shallowRef } from "vue";
+import { h, provide, ref, shallowRef } from "vue";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
@@ -10,19 +10,23 @@ import UiToastStack from "../../app/components/ui/toast-stack.vue";
 import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
 import { freshnessLine } from "../../app/utils/freshness-line";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
+import { cheerClockKey } from "../../app/utils/winniebert";
 import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from "../support/component-checks";
+import { createFakeClock } from "../support/fake-clock";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
+import { expectTooltip } from "../support/tooltip";
 import { holdStill } from "../support/winniebert-picture";
 
 // The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
 // `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
 // header holds Copy link (#442) and the layout's toast stack stands over the page. The clock stands still at the
-// fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44.
+// fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44. Winniebert sits in the
+// summary in the Winnie's Mood (#537): Grumpy on the sample, whose running Challenge has 3:12:44 on its timer.
 
 const meta = {
   title: "Shared/Frames",
@@ -86,6 +90,13 @@ function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: Fre
   };
 }
 
+/**
+ * Winniebert in the summary of the story's page.
+ * @param canvasElement the story's canvas
+ * @returns his outer wrapper
+ */
+const winniebertOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-hero] [data-winniebert]");
+
 export const Frame17bMidRun: Story = {
   name: "17b Mid-run",
   render: sharedFrame(SHARED_SAMPLE),
@@ -95,8 +106,8 @@ export const Frame17bMidRun: Story = {
     await step("the header says View only, with the theme control and no Workspace control", () => {
       expect(canvas.getByText("View only")).toBeVisible();
       expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
-      // Copy link and the theme button are the page's only buttons.
-      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Theme: Match system"]);
+      // Copy link, the theme button and Boop Winniebert (#537) are the page's only buttons.
+      expect(canvas.getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"))).toEqual(["Copy link", "Theme: Match system", "Boop Winniebert"]);
       expect(canvas.queryAllByRole("switch")).toHaveLength(0);
     });
 
@@ -109,7 +120,11 @@ export const Frame17bMidRun: Story = {
       expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
       expect(canvas.getByText("8 Challenges")).toBeVisible();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
-      expect(canvasElement.querySelector("[data-winniebert]")).toBeNull();
+    });
+
+    await step("Winniebert sits in the summary in the Winnie's Mood, as the Owner sees him", () => {
+      expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "grumpy");
+      expect(canvasElement.querySelectorAll("[data-winniebert]")).toHaveLength(1);
     });
 
     await step("the freshness line reads Updated just now", () => {
@@ -146,6 +161,7 @@ export const Frame17iComplete: Story = {
       expect(hero.getByText("8 / 8 won · 100%")).toBeVisible();
       expect(hero.getByRole("timer", { name: /^Total Timer/ })).toHaveTextContent(/, complete$/);
       expect(getComputedStyle(canvasElement.querySelector("[data-complete-ring]")!).opacity).toBe("0");
+      expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "party");
     });
 
     await step("the Complete card under the summary, naming no Owner", () => {
@@ -184,6 +200,7 @@ export const Frame17hNoChallenges: Story = {
       expect(hero.getByText("No Challenges yet")).toBeVisible();
       expect(canvasElement.querySelectorAll("[data-hero] [data-state]:not([role=timer])")).toHaveLength(0);
       expect(canvas.getByText("0 Challenges")).toBeVisible();
+      expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "ready");
     });
 
     await step("the empty state stands where the rows go, with no Owner, no list and no Complete card", () => {
@@ -409,6 +426,65 @@ export const CopyLink: Story = {
       }));
     });
     await waitFor(() => expect(copyLinkButton(canvasElement)).toHaveTextContent("Copy link"), { timeout: 3000 });
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** The handoff's `--dur-cheer`: how long a Boop holds the Cheer face, also under reduced motion. */
+const CHEER_MS = 1800;
+
+/** The Boop story's clock for the Cheer face: the render makes it, the play moves it. */
+let cheerClock = createFakeClock();
+
+// Boop Winniebert on the Shared View (#537, spec #518): a Viewer presses him and he shows Cheer for `--dur-cheer`, then
+// the Winnie's Mood again; with full motion he hops and throws the smaller burst from the page's particle layer. The
+// Boop is the Viewer's own: the page asks for nothing, and the summary and the rows read as before. It ends on 17b.
+export const Boop: Story = {
+  render: (args) => {
+    cheerClock = createFakeClock();
+    provide(cheerClockKey, cheerClock);
+    return sharedFrame(SHARED_SAMPLE)(args);
+  },
+  async play({ canvasElement, args, step }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_SAMPLE.challenges.length));
+    const boop = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!).getByRole("button", { name: "Boop Winniebert" });
+    const face = () => winniebertOf(canvasElement)!;
+    const before = canvasElement.querySelector("main")!.textContent;
+    const boopsBack = async () => {
+      await waitFor(() => expect(face()).toHaveAttribute("data-mood", "cheer"));
+      cheerClock.advance(CHEER_MS);
+      await waitFor(() => expect(face()).toHaveAttribute("data-mood", "grumpy"));
+    };
+
+    await step("his tooltip says Boop Winniebert", () => expectTooltip(boop, "Boop Winniebert", false));
+
+    await step("a press, and Enter, show Cheer and then Grumpy again", async () => {
+      await userEvent.click(boop);
+      await boopsBack();
+      boop.focus();
+      await userEvent.keyboard("{Enter}");
+      await boopsBack();
+    });
+
+    await step("full: he hops and throws the smaller burst of confetti", () => withMotion("full", async () => {
+      await settled();
+      await userEvent.click(boop);
+      await waitFor(() => expect(particleCount()).toBe(14));
+      await boopsBack();
+      await settled();
+    }));
+
+    await step("the page's data is unchanged and nothing was asked of the page", () => {
+      expect(canvasElement.querySelector("main")!.textContent).toBe(before);
+      expect(spied(args).onTheme).not.toHaveBeenCalled();
+      expect(spied(args).onMotion).not.toHaveBeenCalled();
+      expect(spied(args).onRetry).not.toHaveBeenCalled();
+    });
+
+    boop.blur();
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
