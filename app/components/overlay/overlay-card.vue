@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
 import type { PageFill } from "~/utils/overlay-paging";
 import { winnieState } from "#shared/utils/winnie-state";
@@ -48,6 +49,11 @@ import { travelRows } from "~/utils/row-travel";
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
   winnie: OverlayCardWinnie | null;
+  /**
+   * The language its words are in (#545): its Owner's on the Overlay, whose OBS has no Preference, and the visitor's in
+   * the Landing's Example run. Its rows take it from the card; the page hands it to what it puts in the slots.
+   */
+  language: Language;
   /** The rows of the page on show, in Workspace order */
   rows?: OverlayRowChallenge[];
   /** How many pages the rows run to */
@@ -93,6 +99,7 @@ defineSlots<{
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
+const t = useTranslateIn(() => props.language);
 
 /** The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left, top and loop delay. */
 const SPARKLES = [
@@ -291,7 +298,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             v-loop="'spin'"
             name="progress_activity"
             style="font-size: 44px"
-          />Loading…
+          />{{ t("overlay.loading") }}
         </div>
         <div
           aria-hidden="true"
@@ -333,7 +340,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             /><span
               ref="wonPill"
               class="inline-block"
-            >{{ wonCountText(won, total) }}</span>
+            >{{ wonCountText(t, won, total) }}</span>
           </span>
         </div>
 
@@ -341,12 +348,13 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           variant="overlay"
           :timer="totalTimer"
           :state="overlayTimerState(state)"
+          :label="t('overlay.totalTimer')"
         />
 
         <div
           v-if="shown.rows.length"
           role="list"
-          aria-label="Challenges"
+          :aria-label="t('overlay.challenges')"
           data-rows
           class="flex flex-col gap-2.5 [perspective:900px]"
           :style="{ minHeight: listHeight }"
@@ -356,6 +364,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :key="row.id"
             :challenge="row"
             :winnie-state="state"
+            :language="language"
           />
         </div>
         <p
@@ -363,7 +372,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           data-empty
           class="flex h-(--overlay-row-h) items-center justify-center font-display text-[22px] [font-weight:var(--font-weight-display)] text-text-muted"
         >
-          No Challenges yet
+          {{ t("overlay.noChallenges") }}
         </p>
 
         <OverlayPageDots

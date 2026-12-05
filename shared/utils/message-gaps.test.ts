@@ -1,7 +1,15 @@
+import type { MessageTree } from "./message-gaps";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import de from "../../i18n/locales/de.json";
-import en from "../../i18n/locales/en.json";
 import { describeMessageGaps, messageGaps } from "./message-gaps";
+
+// The files as the build reads them, as text: an import of them here gets the i18n plugin's compiled messages, whose
+// shape follows each sentence's pieces, so two good translations of different word order would differ (#545).
+function messageFile(language: string): MessageTree {
+  return JSON.parse(readFileSync(new URL(`../../i18n/locales/${language}.json`, import.meta.url), "utf8")) as MessageTree;
+}
+const en = messageFile("en");
+const de = messageFile("de");
 
 describe("messageGaps", () => {
   it("finds nothing in files with the same keys, named values and plural forms", () => {

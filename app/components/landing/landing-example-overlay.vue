@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
+import type { Language } from "#shared/constants";
 import type { ExampleRunState } from "~/utils/example-run";
 import { isWinnieComplete } from "#shared/utils/winnie-completion";
 import { exampleOverlayCard } from "~/utils/example-run";
@@ -18,6 +19,10 @@ const props = defineProps<{
   /** How much the 1920 × 1080 box is scaled on the page */
   scale: number;
 }>();
+
+// The Overlay's card speaks the visitor's language here, the page's, where on the Overlay it speaks its Owner's (#545).
+const { locale } = useI18n();
+const language = computed(() => locale.value as Language);
 
 const winnie = computed(() => exampleOverlayCard(props.state));
 const challenges = computed(() => winnie.value.challenges);
@@ -50,6 +55,7 @@ defineExpose({
   <OverlayCard
     ref="card"
     :winnie="cardWinnie"
+    :language="language"
     :rows="rows"
     :pages="pages"
     :page="page"
@@ -63,6 +69,7 @@ defineExpose({
     <template #above>
       <OverlayCompleteBanner
         v-if="complete"
+        :language="language"
         :won="wonCount"
         :total="shown.length"
       />
@@ -71,6 +78,7 @@ defineExpose({
       <OverlayWonStamp
         v-if="stamp"
         :key="stamp.id"
+        :language="language"
         :game="stampGame"
         :leaving="stamp.leaving"
       />

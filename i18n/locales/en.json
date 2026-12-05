@@ -57,5 +57,26 @@
     "privacy": "Privacy Policy",
     "changelog": "Changelog",
     "reportIssue": "Report an issue"
+  },
+  "overlay": {
+    "loading": "Loading…",
+    "noChallenges": "No Challenges yet",
+    "challenges": "Challenges",
+    "totalTimer": "Total Timer",
+    "challengeTimer": "Challenge Timer, {game}",
+    "wonCount": "{won} / {total} won",
+    "row": {
+      "running": ", Running",
+      "won": ", Won"
+    },
+    "offline": "Offline",
+    "complete": {
+      "title": "Complete!",
+      "line": "Every Challenge Won · {won} / {total} won"
+    },
+    "stamp": {
+      "title": "WON!",
+      "game": "WON · {game}"
+    }
   }
 }
