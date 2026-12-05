@@ -485,3 +485,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #517 (tickets #523 and #524): a rename and a Delete Challenge show the moment they are made and go back if the server refuses them, so no screen passes these states any more. The review of the spec's work removed them as dead code.
 
 **What the handoff needs to take it in.** A Delete Challenge modal of its own in `03-components.md` and the screen index with the confirm frame only, closing on the confirm, and the refusal as a toast; and the inline edit's states without `saving`, with the reopened edit as the answer to a refused save. Then this entry goes.
+
+## 2026-12-05 · #534 · The Imprint and the Privacy Policy are pages of the app, in the Changelog's look
+
+**What changed.** The footer's Imprint and Privacy Policy (`app/components/app-footer.vue`) lead to `/imprint` and `/privacy` in the same tab, where the handoff's footer (`03-components.md` `site-footer`, `07-accessibility.md`) gives no target and the app had opened the maintainer's site in a new tab. The pages (`app/components/legal/`) have no frame in the handoff. They are built from the Changelog's parts on the Showcase layout: its header, one card with a release card's raised surface and padding at most 880px wide, the notes' prose (`markdown-prose`) inside it, and the footer. The text is German content with its own h1, marked `lang="de"`; that h1 is a release card's heading size, 64px, not the prose h1's 92px, and on a phone the h1 is 40px and the h2s 28px, with hyphenation and long words allowed to break, so that German compounds such as "Datenschutzerklärung" never make the page scroll sideways. This is a component change, not a token block.
+
+**Why.** Ticket #534, spec #518: the Imprint and the Privacy Policy move onto Winnies, readable signed in or out, and the spec builds everything from the existing kit, with no design from Claude Design.
+
+**What the handoff needs to take it in.** A legal page frame in the screen index and `03-components.md`: the header, a card of German prose and the footer, with the h1's size and the phone sizes above, and the footer's two links naming `/imprint` and `/privacy`. Then this entry goes.
