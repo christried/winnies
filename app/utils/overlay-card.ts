@@ -1,6 +1,7 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
 import type { TimerState } from "./total-timer";
+import type { Translate } from "./translate";
 // The pure side of the Overlay's corner card (#447, #184): what its pill says, how its Total Timer reads, and a row's
 // Counter, and the shapes of the payload the card and its rows read. Nothing here reads a clock or the DOM.
 
@@ -32,12 +33,24 @@ export interface OverlayCardWinnie extends StateWinnie {
 
 /**
  * The won-count pill under the card's Total Timer (#184 § 3).
+ * @param t translates in the card's language: its Owner's on the Overlay, the visitor's in the Example run (#545)
  * @param won how many Challenges are Won
  * @param total how many Challenges the Winnie has
  * @returns "{won} / {n} won"
  */
-export function wonCountText(won: number, total: number): string {
-  return `${won} / ${total} won`;
+export function wonCountText(t: Translate, won: number, total: number): string {
+  return t("overlay.wonCount", { won, total });
+}
+
+/**
+ * The line under the Complete banner's heading (#450): every Challenge is Won, and how many.
+ * @param t translates in the card's language
+ * @param won how many Challenges are Won: all of them
+ * @param total how many Challenges the Winnie has
+ * @returns "Every Challenge Won · {won} / {n} won"
+ */
+export function overlayCompleteLine(t: Translate, won: number, total: number): string {
+  return t("overlay.complete.line", { won, total });
 }
 
 /**

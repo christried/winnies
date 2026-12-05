@@ -1,5 +1,6 @@
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { PollConnection } from "./shared-poll";
+import type { Translate } from "./translate";
 
 // What the Workspace's one polite live region says about the Winnie (spec #406 § Announcements). The wording is the
 // maintainer's (#412): the Winnie's name is not in it.
@@ -45,16 +46,17 @@ export function wonSentence(game: string, won: number, total: number): string | 
 /**
  * The sentence for a change of the Shared View's connection (#441, #173): its one polite live region says when the
  * data stopped and when it resumed, never the seconds since the last update.
+ * @param t the Viewer's translate function
  * @param from the poll's connection before
  * @param to the poll's connection after
  * @returns "Reconnecting…" when a live page loses its connection, "Back live." when a Reconnecting one answers again,
  * else null: Gone has a page of its own
  */
-export function connectionSentence(from: PollConnection, to: PollConnection): string | null {
+export function connectionSentence(t: Translate, from: PollConnection, to: PollConnection): string | null {
   if (from === "live" && to === "reconnecting")
-    return "Reconnecting…";
+    return t("shared.connection.reconnecting");
   if (from === "reconnecting" && to === "live")
-    return "Back live.";
+    return t("shared.connection.backLiveSentence");
   return null;
 }
 
@@ -75,18 +77,26 @@ export interface SharedNews {
 /**
  * What the Shared View's one polite live region says about a new snapshot (spec #432, stories 67 and 68; #439, #440):
  * a Won with the progress and Complete, nothing else. A snapshot speaks once, so several Wons share the progress, and
- * the Won that completes the Winnie is said before `COMPLETE_SENTENCE` in place of the progress: a Viewer did not make
+ * the Won that completes the Winnie is said before Complete's sentence in place of the progress: a Viewer did not make
  * the Won and hears which game it was. Counts, Started, Paused and an un-win say nothing; a later Complete after an
  * un-win is said like the first.
+ * @param t the Viewer's translate function
  * @param news the Wons and the Winnie state the snapshot brings
  * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
  * Won!" when it completes the Winnie, `COMPLETE_SENTENCE` alone when it becomes Complete with no Won; else null
  */
-export function sharedSentence(news: SharedNews): string | null {
-  const wons = news.wonGames.map(game => `${game} won.`);
-  if (news.to === "complete" && news.from !== "complete")
-    return [...wons, COMPLETE_SENTENCE].join(" ");
+export function sharedSentence(t: Translate, news: SharedNews): string | null {
+  const wons = news.wonGames.map(game => t("shared.live.won", { game }));
+  if (news.to === "complete" && news.from !== "complete") {
+    return [
+      ...wons,
+      t("shared.live.complete"),
+    ].join(" ");
+  }
   if (!wons.length)
     return null;
-  return [...wons, `${news.won} of ${news.total}.`].join(" ");
+  return [
+    ...wons,
+    t("shared.live.progress", { won: news.won, total: news.total }),
+  ].join(" ");
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { MATERIAL_ICON_NAMES } from "./material-icons";
 import * as statePill from "./state-pill";
 import { STATE_PILL_VARIANTS, STATE_PILLS } from "./state-pill";
@@ -11,8 +12,10 @@ describe("state pill table", () => {
     expect([...STATE_PILL_VARIANTS]).toEqual(["offline"]);
   });
 
-  it("offline has the icon cloud_off and the word Offline", () => {
-    expect(STATE_PILLS.offline).toEqual({ icon: "cloud_off", word: "Offline" });
+  it("offline has the icon cloud_off and the word Offline, in English and in German (#545)", () => {
+    expect(STATE_PILLS.offline.icon).toBe("cloud_off");
+    expect(translatorFor("en")(STATE_PILLS.offline.word)).toBe("Offline");
+    expect(translatorFor("de")(STATE_PILLS.offline.word)).toBe("Offline");
   });
 
   it("only uses icons that ship", () => {

@@ -194,10 +194,11 @@ export async function deleteWinnie(winnieId: string) {
 /**
  * Reads a Winnie by share slug (Public Route)
  * @param shareSlug The slug taken from the share link.
- * @returns Only data that is supposed to be publicly accessible
+ * @returns Only data that is supposed to be publicly accessible: the Winnie, and of its Owner only the language they
+ *   chose, null when they never chose (#545)
  */
-export function findWinnieBySlug(shareSlug: string) {
-  return db.query.winnie.findFirst({
+export async function findWinnieBySlug(shareSlug: string) {
+  const found = await db.query.winnie.findFirst({
     where: eq(winnie.shareSlug, shareSlug),
     // Allow list for columns
     columns: {
@@ -223,6 +224,14 @@ export function findWinnieBySlug(shareSlug: string) {
           runningSince: true,
         },
       },
+      owner: {
+        columns: { language: true },
+      },
     },
   });
+  if (!found)
+    return undefined;
+
+  const { owner, ...shared } = found;
+  return { winnie: shared, ownerLanguage: owner.language };
 }

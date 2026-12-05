@@ -1,21 +1,8 @@
 <script setup lang="ts">
 import type { MaterialIconName } from "~/utils/material-icons";
 import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
+import type { MessageKey } from "~/utils/translate";
 import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_IN_STEPS } from "~/utils/play-myself-prompt";
-
-// Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; 04i and the failures, #491; SharedViewP6.dc.html's `play-myself-prompt`), built
-// from the kit's modal, field and buttons as Create Winnie's is. It only draws: the prompt comes in as one prop, a
-// `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
-// Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
-// the source Owner (#184): the subtitle names the Winnie alone.
-// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and Sign in with
-// Discord, which stays busy while the browser leaves. Back from that sign-in (04e) the form leads with a chip that
-// names the Viewer's own display name; the Shared View's header gets no avatar.
-// It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
-// `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
-// sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
-// Its confirm, "Make my copy", "Duplicate" or "Try again", is held for one second (#509): the name is checked before a
-// hold starts, and Enter in the field moves the focus to the confirm instead of submitting.
 
 const props = withDefaults(defineProps<{
   /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
@@ -35,6 +22,22 @@ const emit = defineEmits<{
   openWinnie: [];
 }>();
 
+// Play this myself!'s prompt (#489, frames 04b, 04f, 04g and 04h; 04i and the failures, #491; SharedViewP6.dc.html's `play-myself-prompt`), built
+// from the kit's modal, field and buttons as Create Winnie's is. It only draws: the prompt comes in as one prop, a
+// `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
+// Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
+// the source Owner (#184): the subtitle names the Winnie alone.
+// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and Sign in with
+// Discord, which stays busy while the browser leaves. Back from that sign-in (04e) the form leads with a chip that
+// names the Viewer's own display name; the Shared View's header gets no avatar.
+// It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
+// `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
+// sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
+// Its confirm, "Make my copy", "Duplicate" or "Try again", is held for one second (#509): the name is checked before a
+// hold starts, and Enter in the field moves the focus to the confirm instead of submitting.
+
+const { t } = useI18n();
+
 // One prompt per modal for its whole life, so its refs are read once.
 const { state, name, error, refusals, signInError, locked } = props.prompt;
 
@@ -44,15 +47,15 @@ const ownActions = useTemplateRef<HTMLElement>("ownActions");
 const keepsId = useId();
 const freshId = useId();
 
-const contents = computed(() => copyContents(props.source));
+const contents = computed(() => copyContents(t, props.source));
 
 // 04c and 04d are one body: the second is the first with its button busy and "Land back here" lit.
 const signingIn = computed(() => state.value.step === "signed-out" || state.value.step === "redirecting");
 const redirecting = computed(() => state.value.step === "redirecting");
 // The prototype's discs: Accent, Ready and Pinned, in the steps' order.
 const STEP_DISCS = ["bg-accent", "bg-ready", "bg-pinned"] as const;
-const steps = computed(() => SIGN_IN_STEPS.map((label, index) => ({
-  label,
+const steps = computed(() => SIGN_IN_STEPS.map((key, index) => ({
+  label: t(key),
   disc: STEP_DISCS[index],
   // The step at hand stands out: the sign-in, and the way back once the browser is leaving.
   active: index === 0 || (index === 1 && redirecting.value),
@@ -61,45 +64,45 @@ const steps = computed(() => SIGN_IN_STEPS.map((label, index) => ({
 /** What the two Copy dialogs say and offer where they differ (#508). */
 interface KindWords {
   /** The title on the form and the sign-in. */
-  title: string;
+  title: MessageKey;
   /** The title's icon there. */
   icon: MaterialIconName;
   /** The confirm's label on the form. */
-  action: string;
+  action: MessageKey;
   /** A refusal offers the Workspace in a new tab: not from the Workspace itself. */
   workspaceLink: boolean;
   /** The button that closes a refusal or a failure no retry mends. */
-  dismiss: string;
+  dismiss: MessageKey;
 }
 
 const KINDS: Record<"play" | "duplicate", KindWords> = {
   play: {
-    title: "Play this myself!",
+    title: "shared.copyDialog.play.title",
     icon: "stadia_controller",
-    action: "Make my copy",
+    action: "shared.copyDialog.play.action",
     workspaceLink: true,
-    dismiss: "Keep watching",
+    dismiss: "shared.copyDialog.play.dismiss",
   },
   duplicate: {
-    title: "Duplicate Winnie",
+    title: "shared.copyDialog.duplicate.title",
     icon: "control_point_duplicate",
-    action: "Duplicate",
+    action: "shared.copyDialog.duplicate.action",
     workspaceLink: false,
-    dismiss: "Got it",
+    dismiss: "shared.copyDialog.duplicate.dismiss",
   },
 };
 const words = computed(() => KINDS[props.kind]);
 
 const title = computed(() => {
   if (state.value.step === "ready")
-    return "It’s yours. Go win.";
+    return t("shared.copyDialog.readyTitle");
   if (state.value.step === "refused")
     return state.value.refusal.title;
-  return words.value.title;
+  return t(words.value.title);
 });
 const subtitle = computed(() => state.value.step === "ready"
-  ? `Copied from “${props.winnieName}”`
-  : `Copy “${props.winnieName}”`);
+  ? t("shared.copyDialog.readySubtitle", { name: props.winnieName })
+  : t("shared.copyDialog.subtitle", { name: props.winnieName }));
 const icon = computed(() => {
   if (state.value.step === "ready")
     return "celebration";
@@ -109,14 +112,14 @@ const icon = computed(() => {
 });
 
 const actionLabel = computed(() => state.value.step === "failed"
-  ? "Try again"
-  : words.value.action);
+  ? t("shared.copyDialog.tryAgain")
+  : t(words.value.action));
 
 // The form is shown while a name can still be sent: on the form, while copying, and after a failed request (Try again).
 const formShown = computed(() => canSubmit(state.value) || state.value.step === "copying");
 // What the prompt's live region says (story 50). It is in the card from the open, so a change is announced: the page's
 // own region is outside the modal dialog, where a screen reader does not listen while it is open.
-const announcement = computed(() => promptAnnouncement(state.value));
+const announcement = computed(() => promptAnnouncement(t, state.value));
 
 // The form goes from under the focus when a state with its own buttons replaces it: the focus moves to its way forward,
 // "Open my Winnie" in 04h and "Keep watching" in 04i and after a Gone or emptied Winnie. 04h celebrates (#490): the card
@@ -148,7 +151,7 @@ defineExpose({
     :subtitle="subtitle"
     :icon="icon"
     :action-label="actionLabel"
-    busy-label="Copying…"
+    :busy-label="$t('shared.copyDialog.busy')"
     :pending="locked"
     wide
     hold
@@ -172,7 +175,7 @@ defineExpose({
         {{ state.copy.name }}
       </p>
       <p class="m-0 text-[17px] leading-normal font-semibold text-text">
-        {{ readyLine(state.copy.challengeCount) }}
+        {{ readyLine(t, state.copy.challengeCount) }}
       </p>
     </div>
 
@@ -204,10 +207,10 @@ defineExpose({
       class="flex min-w-0 flex-col gap-4.5"
     >
       <p class="m-0 text-lg leading-[1.55] font-medium text-text">
-        Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.
+        {{ $t("shared.copyDialog.signIn.body") }}
       </p>
       <!-- The prototype's three steps side by side; one under the other on a phone. -->
-      <ol aria-label="What happens next" class="m-0 grid list-none grid-cols-3 gap-2.5 p-0 max-sm:grid-cols-1">
+      <ol :aria-label="$t('shared.copyDialog.signIn.stepsLabel')" class="m-0 grid list-none grid-cols-3 gap-2.5 p-0 max-sm:grid-cols-1">
         <li
           v-for="(step, index) in steps"
           :key="step.label"
@@ -241,12 +244,12 @@ defineExpose({
         class="m-0 flex min-h-10 max-w-full items-center gap-2 self-start rounded-[20px] bg-won py-1.5 pr-4 pl-1.5 text-[15px] leading-[1.3] font-extrabold [overflow-wrap:anywhere] text-on-accent shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_1px_var(--color-keyline)]"
       >
         <span aria-hidden="true" class="flex size-[30px] flex-none items-center justify-center rounded-full bg-ready [font-family:var(--font-display)] text-[13px] leading-none font-normal uppercase">{{ [...viewerName.trim()][0] }}</span>
-        {{ backLine(viewerName) }}
+        {{ backLine(t, viewerName) }}
       </p>
       <div class="flex flex-col">
         <WinnieNameField
           :model-value="name"
-          label="Name your copy"
+          :label="$t('shared.copyDialog.nameLabel')"
           placeholder=""
           always-count
           autofocus
@@ -269,7 +272,7 @@ defineExpose({
               name="content_copy"
               size="md"
               fill
-            />Comes with you
+            />{{ $t("shared.copyDialog.keeps.heading") }}
           </h3>
           <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
             <li
@@ -296,7 +299,7 @@ defineExpose({
           class="flex flex-col gap-2.5 rounded-[30px] bg-surface-sunken px-4 pt-4 pb-4.5 text-text shadow-[var(--shadow-well),inset_0_0_0_3px_var(--color-border)]"
         >
           <h3 :id="freshId" class="m-0 flex items-center gap-[7px] [font-family:var(--font-display)] text-lg leading-[1.4] font-normal">
-            <UiIcon name="restart_alt" size="md" />Starts fresh
+            <UiIcon name="restart_alt" size="md" />{{ $t("shared.copyDialog.fresh.heading") }}
           </h3>
           <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
             <li
@@ -334,7 +337,7 @@ defineExpose({
       <div ref="ownActions" class="contents">
         <template v-if="state.step === 'ready'">
           <UiButton variant="ghost" @click="modal?.close()">
-            Keep watching
+            {{ $t("shared.copyDialog.play.dismiss") }}
           </UiButton>
           <!-- The Viewer's Workspace in a new tab, with the Copy selected (#490). -->
           <UiButton
@@ -346,7 +349,7 @@ defineExpose({
             rel="noopener"
             @click="emit('openWinnie')"
           >
-            Open my Winnie
+            {{ $t("shared.copyDialog.openWinnie") }}
           </UiButton>
         </template>
         <template v-else>
@@ -360,10 +363,10 @@ defineExpose({
             target="_blank"
             rel="noopener"
           >
-            Go to My Winnies
+            {{ $t("shared.copyDialog.goToMyWinnies") }}
           </UiButton>
           <UiButton data-keep-watching @click="modal?.close()">
-            {{ words.dismiss }}
+            {{ $t(words.dismiss) }}
           </UiButton>
         </template>
       </div>
@@ -387,7 +390,7 @@ defineExpose({
             size="md"
             class="flex-none"
           />
-          Just watching? You never need an account for that.
+          {{ $t("shared.copyDialog.signIn.justWatching") }}
         </p>
       </div>
     </template>

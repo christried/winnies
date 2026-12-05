@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedGone from "../../app/components/shared/shared-gone.vue";
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { expectQuietAfter, parkPointer, settled } from "../support/component-checks";
@@ -37,7 +38,7 @@ function gonePage() {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
-      language: "en",
+      language: i18n.global.locale.value,
       viewOnly: false,
     }),
     h(SharedGone, { key: showing.value, url: SHARE_URL }),
@@ -83,6 +84,23 @@ export const Frame17jGone: Story = {
       });
     });
 
+    await parkPointer();
+    await stillForThePicture(canvasElement);
+  },
+};
+
+// Gone in its Viewer's language (#544).
+export const Frame17jGoneGerman: Story = {
+  name: "17j Gone, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => gonePage(),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const card = canvas.getByRole("region", { name: "Diesen Winnie gibt’s nicht (mehr)." });
+    expect(within(card).getByText("Vielleicht hat ihn sein Owner gelöscht.")).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Mach deinen eigenen Winnie" })).toHaveAttribute("href", "/");
+    expect(canvas.getByRole("button", { name: "Einstellungen" })).toBeVisible();
+    await entranceDone();
     await parkPointer();
     await stillForThePicture(canvasElement);
   },

@@ -27,7 +27,8 @@
     "redirecting": "Redirecting to Discord…",
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signInFailed": "Couldn’t sign you in with Discord."
   },
   "settings": {
     "name": "Settings",
@@ -250,6 +251,158 @@
       "addOne": "Add one",
       "count": "Counter",
       "countFor": "{subject} count"
+    }
+  },
+  "overlay": {
+    "loading": "Loading…",
+    "noChallenges": "No Challenges yet",
+    "challenges": "Challenges",
+    "totalTimer": "Total Timer",
+    "challengeTimer": "Challenge Timer, {game}",
+    "wonCount": "{won} / {total} won",
+    "row": {
+      "running": ", Running",
+      "won": ", Won"
+    },
+    "offline": "Offline",
+    "complete": {
+      "title": "Complete!",
+      "line": "Every Challenge Won · {won} / {total} won"
+    },
+    "stamp": {
+      "title": "WON!",
+      "game": "WON · {game}"
+    }
+  },
+  "shared": {
+    "header": {
+      "viewOnly": "View only"
+    },
+    "copyLink": {
+      "copy": "Copy link",
+      "copied": "Copied!"
+    },
+    "summary": {
+      "label": "Winnie summary",
+      "progress": "Progress",
+      "totalTimer": "Total Timer"
+    },
+    "list": {
+      "heading": "Challenges",
+      "count": "{count} Challenge | {count} Challenges",
+      "challengeTimer": "Challenge Timer",
+      "pinned": "Pinned"
+    },
+    "empty": {
+      "title": "Nothing to watch yet",
+      "body": "No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own."
+    },
+    "complete": {
+      "label": "Winnie Complete",
+      "title": "Every Challenge Won!",
+      "line": "{count} Challenge Won. The Total Timer stopped at {time}. | {count} Challenges Won. The Total Timer stopped at {time}."
+    },
+    "loading": {
+      "label": "Loading this Winnie",
+      "text": "Loading…"
+    },
+    "connection": {
+      "reconnecting": "Reconnecting…",
+      "backLive": "Back live",
+      "backLiveSentence": "Back live.",
+      "lastUpdate": "Last update {time} ago",
+      "retry": "Retry now"
+    },
+    "freshness": {
+      "justNow": "Updated just now",
+      "seconds": "Updated {seconds}s ago",
+      "minutes": "Updated {minutes}m ago",
+      "liveDetail": "This page refreshes itself. No need to reload.",
+      "staleDetail": "Waiting for the next update. Timers keep counting.",
+      "catchUpDetail": "Catching you up on what you missed.",
+      "loadingDetail": "Fetching the latest.",
+      "reconnectingDetail": "Last update {time} ago. Timers keep counting from there."
+    },
+    "highlight": {
+      "won": "Won",
+      "open": "Open",
+      "reset": "Reset",
+      "started": "Started",
+      "paused": "Paused",
+      "new": "New"
+    },
+    "live": {
+      "won": "{game} won.",
+      "progress": "{won} of {total}.",
+      "complete": "Complete. Every Challenge Won!"
+    },
+    "gone": {
+      "title": "This Winnie doesn’t exist (anymore).",
+      "body": "The link may have been deleted by its Owner.",
+      "makeYourOwn": "Make your own Winnie"
+    },
+    "copyDialog": {
+      "play": {
+        "title": "Play this myself!",
+        "action": "Make my copy",
+        "dismiss": "Keep watching"
+      },
+      "duplicate": {
+        "title": "Duplicate Winnie",
+        "action": "Duplicate",
+        "dismiss": "Got it"
+      },
+      "subtitle": "Copy “{name}”",
+      "readyTitle": "It’s yours. Go win.",
+      "readySubtitle": "Copied from “{name}”",
+      "ready": "It’s in My Winnies with {count} Challenge in the same order. Every timer is at 0:00. | It’s in My Winnies with {count} Challenges in the same order. Every timer is at 0:00.",
+      "busy": "Copying…",
+      "tryAgain": "Try again",
+      "nameLabel": "Name your copy",
+      "signIn": {
+        "body": "Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.",
+        "stepsLabel": "What happens next",
+        "landBack": "Land back here",
+        "nameCopy": "Name your copy",
+        "justWatching": "Just watching? You never need an account for that."
+      },
+      "back": "Signed in as {name}. Picking up where you left off.",
+      "keeps": {
+        "heading": "Comes with you",
+        "challenges": "{count} Challenge | {count} Challenges",
+        "challengesSub": "Games and Win Conditions",
+        "order": "Their order",
+        "orderSub": "Exactly as they are here",
+        "pins": "{count} Pin | {count} Pins",
+        "pinsSub": "Still on top",
+        "targets": "{count} counter target | {count} counter targets",
+        "targetsSub": "Like 0 / {target}"
+      },
+      "fresh": {
+        "heading": "Starts fresh",
+        "timers": "Every timer",
+        "timersSub": "Total and Challenges at 0:00",
+        "counts": "Counter counts",
+        "countsSub": "Back to 0, targets kept",
+        "wons": "Won states",
+        "wonsSub": "Nothing is Won yet"
+      },
+      "openWinnie": "Open my Winnie",
+      "goToMyWinnies": "Go to My Winnies",
+      "opening": "Opening My Winnies in a new tab.",
+      "refused": {
+        "winnieQuotaTitle": "That’s {limit} for today",
+        "tryAgainIn": "Try again {wait}.",
+        "challengeQuotaTitle": "Not enough Challenges left today",
+        "left": "You have {left} of today’s {limit} left.",
+        "leftAsked": "It has {asked} Challenge, and you have {left} of today’s {limit} left. | It has {asked} Challenges, and you have {left} of today’s {limit} left."
+      },
+      "failed": {
+        "gone": "That Winnie no longer exists, so nothing was copied.",
+        "emptied": "That Winnie has no Challenges left to copy, so nothing was copied.",
+        "offline": "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.",
+        "request": "Something went wrong on our side, so nothing was copied. Please try again."
+      }
     }
   }
 }

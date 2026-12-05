@@ -1,4 +1,5 @@
 import type { MaterialIconName } from "./material-icons";
+import type { Translate } from "./translate";
 import { lastSavedAgo } from "./connection";
 
 // The Shared View's banner over its header (#441, spec #432, #173; B02 and B03, frame 17e, 03-components.md
@@ -26,18 +27,19 @@ export interface ReconnectBannerLook {
 /**
  * The banner of a phase.
  *
+ * @param t the Viewer's translate function
  * @param phase Reconnecting or Back live
  * @param lastGoodAt when the last good answer came, in the server clock's milliseconds; null while the page has no
  *   snapshot yet, so there is no last update to name
  * @param now the surface clock's time
  * @returns the banner's look
  */
-export function reconnectBanner(phase: ReconnectPhase, lastGoodAt: number | null, now: number): ReconnectBannerLook {
+export function reconnectBanner(t: Translate, phase: ReconnectPhase, lastGoodAt: number | null, now: number): ReconnectBannerLook {
   if (phase === "back-live") {
     return {
       tone: phase,
       icon: "check_circle",
-      text: "Back live",
+      text: t("shared.connection.backLive"),
       detail: null,
       retry: false,
     };
@@ -46,10 +48,12 @@ export function reconnectBanner(phase: ReconnectPhase, lastGoodAt: number | null
   return {
     tone: phase,
     icon: "progress_activity",
-    text: "Reconnecting…",
+    text: t("shared.connection.reconnecting"),
     detail: lastGoodAt === null
       ? null
-      : `Last update ${lastSavedAgo(lastGoodAt, now)} ago`,
+      : t("shared.connection.lastUpdate", {
+          time: lastSavedAgo(lastGoodAt, now),
+        }),
     retry: true,
   };
 }
