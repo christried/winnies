@@ -37,9 +37,9 @@ const props = withDefaults(defineProps<{
   counter?: number;
   /**
    * The number variant hugs its digits instead of its 110px: room for `min` digits, growing with a longer number up to
-   * `max` digits, and one digit more for the caret. Its placeholder is set small, in the body font, to fit that room. The
-   * root is as wide as the well unless the caller makes it wider; a message under it may run past it as far as the
-   * root's `--message-w`.
+   * `max` digits, and one digit more for the caret. Its placeholder is set small, in the body font, to fit that room, and
+   * is gone while the field has the focus. The root is as wide as the well unless the caller makes it wider; a message
+   * under it adds nothing to that width and may run past it as far as the root's `--message-w`.
    */
   digits?: Digits;
 }>(), {
@@ -134,7 +134,10 @@ const bareWidth = computed(() => isBare.value
   ? `${Math.max(shown.value.length || (props.placeholder?.length ?? 0), 1)}ch`
   : undefined);
 
-// `digits`: `ch` is a digit's width in the well's own font; one more for the caret, plus the well's padding on both sides.
+// `digits`: `ch` is a digit's width in the well's own font; one more for the caret, plus 8px a side. The 8px is room, not
+// padding: the well has none, so the small placeholder, wider than the digits' room, still fits and sits centred (an
+// input draws text it cannot fit from its start). The width is the input's alone: a `ch` on the root would be the body
+// font's, and the well would run past its root into the next control.
 const digitsWidth = computed(() => {
   if (!isNumber.value || !props.digits)
     return undefined;
@@ -149,10 +152,7 @@ const digitsWidth = computed(() => {
 function rootBindings() {
   return {
     class: attrs.class as HTMLAttributes["class"],
-    style: [
-      { width: digitsWidth.value },
-      attrs.style as StyleValue,
-    ] as StyleValue,
+    style: attrs.style as StyleValue,
   };
 }
 
@@ -247,31 +247,37 @@ defineExpose({
         'h-(--input-h) px-(--input-pad-x) text-base leading-none [font-weight:var(--font-weight-strong)]': variant === 'default',
         'h-(--input-h) [appearance:textfield] text-center [font-family:var(--font-display)] text-base leading-none [font-weight:var(--font-weight-display)] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none': variant === 'number',
         'px-4': variant === 'number' && !digits,
-        'px-2 placeholder:[font-family:var(--font-body)] placeholder:text-2xs placeholder:[font-weight:var(--font-weight-heavy)]': variant === 'number' && digits,
+        'px-0 placeholder:[font-family:var(--font-body)] placeholder:text-2xs placeholder:[font-weight:var(--font-weight-heavy)] focus:placeholder:text-transparent': variant === 'number' && digits,
         'h-(--btn-h) px-[18px] text-md leading-none [font-weight:var(--font-weight-strong)]': variant === 'inline',
       }"
       v-bind="inputBindings()"
     >
 
+    <!-- With `digits` the message adds nothing to the root's width: the outer box is none wide by itself and as wide as
+      the root once laid out, and the message runs past it up to `--message-w`. -->
     <div
       v-if="message || (hideLabel && count)"
-      class="flex items-start justify-between gap-3"
-      :class="digits && 'w-max max-w-[var(--message-w,100%)] min-w-full'"
+      :class="digits && 'w-0 min-w-full'"
     >
-      <UiFieldMessage
-        v-if="message"
-        :id="messageId"
-        :variant="message.variant"
-        class="min-w-0 flex-1"
+      <div
+        class="flex items-start justify-between gap-3"
+        :class="digits && 'w-max max-w-[var(--message-w,100%)] min-w-full'"
       >
-        {{ message.text }}
-      </UiFieldMessage>
-      <span
-        v-if="hideLabel && count"
-        :id="counterId"
-        class="mt-1.5 ml-auto pr-2 [font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
-        :class="count.over ? 'text-danger-text' : 'text-text-muted'"
-      >{{ count.text }}<span v-if="count.over" class="sr-only"> over the limit</span></span>
+        <UiFieldMessage
+          v-if="message"
+          :id="messageId"
+          :variant="message.variant"
+          class="min-w-0 flex-1"
+        >
+          {{ message.text }}
+        </UiFieldMessage>
+        <span
+          v-if="hideLabel && count"
+          :id="counterId"
+          class="mt-1.5 ml-auto pr-2 [font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
+          :class="count.over ? 'text-danger-text' : 'text-text-muted'"
+        >{{ count.text }}<span v-if="count.over" class="sr-only"> over the limit</span></span>
+      </div>
     </div>
   </div>
 </template>

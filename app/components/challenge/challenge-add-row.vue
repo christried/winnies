@@ -17,7 +17,8 @@ import { softCounter } from "~/utils/winnie-name";
 // stays.
 //
 // Target (#502): its place is held while the Counter is off (invisible and inert), so switching it on moves nothing. Its
-// well is two digits wide and grows with the number. The gap above the row clears the Winnie card's lip (12px).
+// well is two digits wide and grows with the number, taking the room from Game and Win Condition: its gaps on both sides
+// stay the row's, and the switch stays put. The gap above the row clears the Winnie card's lip (12px).
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
