@@ -85,7 +85,7 @@ _Avoid_: setting (the 6a Settings tab), option
 ### Surfaces
 
 **Workspace**:
-The Owner's signed-in view at `/`, where Winnies are created, run and edited.
+The Owner's signed-in view at `/`, where Winnies are created, run and edited. The name is for specs and code: the app itself says "My Winnies".
 _Avoid_: dashboard, app page
 
 **Share Link**:
@@ -103,10 +103,10 @@ What a Share Link's Shared View and Overlay show once its Winnie is deleted, or 
 _Avoid_: not found, deleted page, 404
 
 **Landing**:
-What a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner never sees it: `/` is their Workspace.
+The page that presents Winnies: what a signed-out visitor sees at `/`, and the only place to sign in. A signed-in Owner's `/` is their Workspace; they reach the Landing at `/home`, through the wordmark or a footer's Home link.
 
 **Example run**:
-The Landing's demonstration: a script that plays the handoff's sample Winnie by itself and shows it three times at once, as a Workspace card, as the Overlay over gameplay and as the Shared View. A visitor can take over with the Workspace card's toggles, which switches its Autoplay off, and Replay demo starts it again from the sample. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
+The Landing's demonstration: a script that plays the handoff's sample Winnie by itself as a Workspace card. On request it shows the same Winnie a second time, as the Overlay over gameplay or as the Shared View, one of the two at a time. A visitor can take over with the Workspace card's toggles, which switches its Autoplay off, and Replay demo starts it again from the sample. It is not a Winnie: nothing is fetched or stored, and its Share Link is made up.
 _Avoid_: demo Winnie, live demo, sample run
 
 **Changelog**:
@@ -124,8 +124,12 @@ _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 ### Character
 
 **Winniebert**:
-The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Landing and the Changelog; never on the Shared View or the Overlay.
+The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog; never on the Overlay.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
+
+**Boop**:
+A press on Winniebert: he hops, throws confetti and shows Cheer for a moment, then his Mood again. It is the presser's own; nobody else sees it and nothing is stored.
+_Avoid_: poke, tap, click as a name
 
 **Face**:
 The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
