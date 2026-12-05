@@ -33,8 +33,10 @@ const lineup = [
 
 <template>
   <section
+    id="get-started"
+    tabindex="-1"
     aria-labelledby="landing-final-heading"
-    class="px-6 pt-24 pb-10 max-sm:px-0 max-sm:pt-16"
+    class="scroll-mt-(--landing-nav-clearance) px-6 pt-24 pb-10 outline-none max-sm:px-0 max-sm:pt-16"
   >
     <div class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg max-sm:px-5 max-sm:pt-10 max-sm:pb-10">
       <div
