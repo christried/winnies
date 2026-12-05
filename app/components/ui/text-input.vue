@@ -229,7 +229,7 @@ defineExpose({
         :id="counterId"
         class="[font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
         :class="count.over ? 'text-danger-text' : 'text-text-muted'"
-      >{{ count.text }}<span v-if="count.over" class="sr-only"> {{ t("ui.textInput.overLimit") }}</span></span>
+      >{{ count.text }}<span v-if="count.over" class="sr-only">{{ ` ${t("ui.textInput.overLimit")}` }}</span></span>
     </div>
 
     <input
@@ -277,7 +277,7 @@ defineExpose({
           :id="counterId"
           class="mt-1.5 ml-auto pr-2 [font-family:var(--font-display)] text-xs leading-[1.45] [font-weight:var(--font-weight-display)]"
           :class="count.over ? 'text-danger-text' : 'text-text-muted'"
-        >{{ count.text }}<span v-if="count.over" class="sr-only"> {{ t("ui.textInput.overLimit") }}</span></span>
+        >{{ count.text }}<span v-if="count.over" class="sr-only">{{ ` ${t("ui.textInput.overLimit")}` }}</span></span>
       </div>
     </div>
   </div>

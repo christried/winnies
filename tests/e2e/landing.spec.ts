@@ -327,8 +327,8 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
 
   const challenge = main.getByRole("article", { name: "Eine Challenge" });
   await expect(challenge.getByRole("list", { name: "Teile einer Challenge" })).toBeVisible();
-  await challenge.getByRole("button", { name: "Mehr für All stars" }).click();
-  await expect(challenge.getByRole("textbox", { name: "Zählerstand für All stars" })).toHaveValue("88");
+  await challenge.getByRole("button", { name: "Mehr für Alle Sterne" }).click();
+  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("88");
   const winnie = main.getByRole("article", { name: "Ein Winnie" });
   await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
   await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
