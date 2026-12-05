@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { challengeQuotaError, fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError, challengeQuotaError, fakeFetchError } from "../../tests/support/fetch-error";
+import { translatorFor } from "../../tests/support/translator";
 import { addChallengeForm } from "./add-challenge-form";
 
 // The add row's form (#414, frame 03): what an Owner sees after an add. The request is the test's own; the server's
@@ -18,6 +19,7 @@ function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", ga
     onAdded,
     failed,
     now: () => NOW,
+    t: translatorFor("en"),
   });
   return { f, onAdded, failed, add };
 }
@@ -156,19 +158,11 @@ describe("addChallengeForm", () => {
     expect(f.pending.value).toBe(false);
   });
 
-  it("puts the server's field messages on their fields and keeps the text", async () => {
+  it("words the codes the server refused the fields with on their fields and keeps the text", async () => {
     const { f } = form(async () => {
-      throw fakeFetchError({
-        response: { status: 422 },
-        data: {
-          statusCode: 422,
-          message: "x",
-          data: {
-            message: "x",
-            fieldErrors: {
-              game: ["Game is too long"],
-            },
-          },
+      throw apiError("invalid", {
+        fieldErrors: {
+          game: ["game-too-long"],
         },
       });
     });
@@ -176,7 +170,7 @@ describe("addChallengeForm", () => {
     f.input("game", "Hades");
     expect(await f.submit()).toBe(false);
 
-    expect(f.errors.value).toEqual({ game: "Game is too long" });
+    expect(f.errors.value).toEqual({ game: "Game is too long." });
     expect(f.refused.value).toEqual({ field: "game", count: 1 });
     expect(f.game.value).toBe("Hades");
   });

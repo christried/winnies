@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, watch } from "vue";
 import { deferred } from "../../tests/support/deferred";
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
 import { useToast } from "../composables/use-toast";
 import { useWinnieStore } from "./winnies";
 
@@ -30,6 +30,12 @@ vi.mock("#app/composables/cookie", async () => {
 vi.mock("#app/composables/ssr", () => ({
   useRequestFetch: () => reload,
 }));
+vi.mock("~/composables/use-translate", async () => {
+  const { translatorFor } = await import("../../tests/support/translator");
+  return {
+    useTranslate: () => translatorFor("en"),
+  };
+});
 vi.mock("~/composables/use-server-clock", () => ({
   useServerClock: () => ({
     now: () => NOW,
@@ -90,10 +96,7 @@ function storeShowing(shown: WinnieWithChallenges) {
 
 const toastMessages = () => useToast().toasts.value.map(toast => [toast.kind, toast.message]);
 function refused() {
-  return fakeFetchError({
-    response: { status: 500 },
-    data: { message: "The challenge could not be updated." },
-  });
+  return apiError("challenge-not-updated");
 }
 
 beforeEach(() => {
@@ -161,7 +164,7 @@ describe("a Won", () => {
     expect(store.currentWinnie).toEqual(before);
     expect(store.challenges.map(c => c.id)).toEqual(["a", "b"]);
     expect(toastMessages()).toEqual([
-      ["error", "The challenge could not be updated."],
+      ["error", "The Challenge could not be updated."],
     ]);
   });
 
@@ -340,7 +343,7 @@ describe("a pin", () => {
     expect(store.currentWinnie).toEqual(before);
     expect(store.challenges.map(c => c.id)).toEqual(["b", "a"]);
     expect(toastMessages()).toEqual([
-      ["error", "The challenge could not be updated."],
+      ["error", "The Challenge could not be updated."],
     ]);
   });
 });
@@ -388,7 +391,7 @@ describe("a Reset timer", () => {
     expect(await reset).toBe(false);
     expect(store.currentWinnie).toEqual(before);
     expect(toastMessages()).toEqual([
-      ["error", "The challenge could not be updated."],
+      ["error", "The Challenge could not be updated."],
     ]);
   });
 });
@@ -457,7 +460,7 @@ describe("a Remove counter", () => {
 
     expect(store.currentWinnie).toEqual(before);
     expect(toastMessages()).toEqual([
-      ["error", "The challenge could not be updated."],
+      ["error", "The Challenge could not be updated."],
     ]);
   });
 });
@@ -520,7 +523,7 @@ describe("a rename", () => {
     const saved = store.rename("Cozy Sunday");
     answer.reject(fakeFetchError({
       response: { status: 500 },
-      data: { message: "Something went wrong. Please try again." },
+      data: { statusCode: 500, message: "Server Error" },
     }));
     await saved;
 
@@ -536,6 +539,19 @@ describe("a rename", () => {
     await nextTick();
     expect(store.renameDraft).toBeUndefined();
     expect(store.renameError).toBeUndefined();
+  });
+
+  it("that the API refused reopens the rename with the refusal's code worded", async () => {
+    const store = storeShowing(winnie([]));
+    store.startRename();
+    api.mockRejectedValue(apiError("winnie-not-found"));
+
+    await store.rename("Cozy Sunday");
+
+    expect(store.renaming).toBe(true);
+    expect(store.renameDraft).toBe("Cozy Sunday");
+    expect(store.renameError).toBe("That Winnie no longer exists.");
+    expect(toastMessages()).toEqual([]);
   });
 
   it("that fails after the Owner switched Winnie restores the list's name and says so in the toast", async () => {
@@ -605,7 +621,7 @@ describe("a Delete Challenge", () => {
     expect(store.currentWinnie).toEqual(before);
     expect(store.challenges.map(c => c.id)).toEqual(["a", "b", "c"]);
     expect(toastMessages()).toEqual([
-      ["error", "The challenge could not be updated."],
+      ["error", "The Challenge could not be updated."],
     ]);
   });
 

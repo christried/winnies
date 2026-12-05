@@ -3,7 +3,7 @@ import { winnieBelongsTo } from "~~/server/db/queries/ownership";
 import { insertChallengeSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: winnieId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: winnieId } = routeParams(event, idParamSchema);
 
   const requestBody = await readValidatedBody(event, insertChallengeSchema.safeParse);
   if (!requestBody.success)
@@ -11,7 +11,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
   if (!ownsWinnie)
-    throw createError({ statusCode: 403, statusMessage: "Not your Winnie. You cannot create a Challenge here." });
+    throw apiError("not-your-winnie");
 
   return createChallenge(event.context.user.id, winnieId, requestBody.data);
 });

@@ -1,3 +1,6 @@
+import type { H3Event } from "h3";
+import type { ZodType } from "zod";
+import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
 import { CHALLENGE_STATUSES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
@@ -8,13 +11,28 @@ import { insertChallengeSchema } from "../db/schema";
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
 // These can be passed to Nitro's Methods and allow parsing e.g. route data or user input in endpoints
+// A schema's own messages are codes (`FieldErrorCode`), never sentences: the client words them (spec #483).
+
+/**
+ * A route's parameters, checked against a schema: a refused one answers a 400 with the code `invalid` and the fields'
+ * codes, as a refused body does. In place of h3's `getValidatedRouterParams`, whose own 400 says "Validation Error".
+ * @param event the request
+ * @param schema the parameters' schema
+ * @returns the parameters as the schema reads them
+ */
+export function routeParams<T extends ZodType>(event: H3Event, schema: T): z.output<T> {
+  const result = schema.safeParse(getRouterParams(event));
+  if (!result.success)
+    throwValidationError(result.error, 400);
+  return result.data;
+}
 
 export const idParamSchema = z.object({
-  id: z.uuid("Not a valid id"),
+  id: z.uuid("invalid-id" satisfies FieldErrorCode),
 });
 
 export const slugParamSchema = z.object({
-  slug: z.uuid("Not a valid share link"),
+  slug: z.uuid("invalid-share-link" satisfies FieldErrorCode),
 });
 
 // Play this myself! (#489): the Copy's name is the only thing a Viewer sends, under Create Winnie's rule.
@@ -40,12 +58,12 @@ export const updateChallengeSchema = insertChallengeSchema
   })
   .partial()
   // Without this an empty body validates, and the handler writes nothing
-  .refine(values => Object.keys(values).length > 0, "Nothing to update");
+  .refine(values => Object.keys(values).length > 0, "nothing-to-update" satisfies FieldErrorCode);
 
 export const reorderSchema = z.object({
-  ids: z.array(z.uuid("Not a valid id"))
-    .min(1, "Nothing to reorder")
-    .refine(ids => new Set(ids).size === ids.length, "The same challenge appears twice"),
+  ids: z.array(z.uuid("invalid-id" satisfies FieldErrorCode))
+    .min(1, "nothing-to-reorder" satisfies FieldErrorCode)
+    .refine(ids => new Set(ids).size === ids.length, "listed-twice" satisfies FieldErrorCode),
 });
 
 export const counterSchema = z.discriminatedUnion("op", [
@@ -63,7 +81,7 @@ export const counterSchema = z.discriminatedUnion("op", [
   z.object({
     // Absolute value instead of increments
     op: z.literal("set"),
-    count: z.number().int().min(0, "Count cannot be negative"),
+    count: z.number().int().min(0, "count-negative" satisfies FieldErrorCode),
   }),
 ]);
 

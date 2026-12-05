@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { MadeCopy } from "../../app/utils/play-myself-prompt";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { useI18n } from "vue-i18n";
 import SharedPlayMyselfPrompt from "../../app/components/shared/play-myself-prompt.vue";
 import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
@@ -84,8 +85,7 @@ function failing(thrown: unknown) {
 
 /** The Winnie Quota's refusal: the oldest of today's ten Winnies turns 24 hours old in 3 h 12 min. */
 const WINNIE_QUOTA = answered(429, {
-  message: "You can create 10 Winnies per day.",
-  reason: "winnie-quota",
+  code: "winnie-quota",
   limit: 10,
   left: 0,
   retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
@@ -93,8 +93,7 @@ const WINNIE_QUOTA = answered(429, {
 
 /** The Challenge Quota's refusal: two of today's 200 left, for eight. */
 const CHALLENGE_QUOTA = answered(429, {
-  message: "You can add 200 Challenges per day.",
-  reason: "challenge-quota",
+  code: "challenge-quota",
   limit: 200,
   left: 2,
   asked: 8,
@@ -137,6 +136,7 @@ function frame(copy: (name: string) => Promise<MadeCopy>, viewer: Viewer = { nam
           signIn: viewer.signIn ?? hanging,
           signInFailedMessage: "Couldn’t sign you in with Discord.",
         },
+        t: useI18n().t,
       });
       return () => sharedPage(() => [
         h(SharedHeader, {
@@ -392,7 +392,7 @@ export const Gone: Story = {
 
 export const Emptied: Story = {
   name: "Play this myself!, the Winnie has no Challenges left",
-  render: frame(failing(answered(409, { reason: "no-challenges" }))),
+  render: frame(failing(answered(409, { code: "no-challenges" }))),
   async play({ canvasElement }) {
     await makeCopy(canvasElement);
     const dialog = within(canvasElement).getByRole("dialog", { name: PLAY });

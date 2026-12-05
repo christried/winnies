@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
@@ -1171,21 +1172,16 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
   const answers = [
     {
       status: 429,
-      json: {
-        statusCode: 429,
-        message: "You can create 10 Winnies per day.",
-        data: {
-          message: "You can create 10 Winnies per day.",
-          reason: "winnie-quota",
-          limit: 10,
-          left: 0,
-          retryAt: new Date(Date.now() + 3 * 60 * 60_000).toISOString(),
-        },
-      },
+      json: apiErrorBody("winnie-quota", {
+        limit: 10,
+        left: 0,
+        asked: 1,
+        retryAt: new Date(Date.now() + 3 * 60 * 60_000).toISOString(),
+      }),
     },
     {
       status: 404,
-      json: { statusCode: 404, message: "That Winnie no longer exists." },
+      json: apiErrorBody("winnie-not-found"),
     },
     {
       status: 500,

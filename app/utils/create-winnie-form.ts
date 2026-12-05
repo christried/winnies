@@ -1,10 +1,11 @@
 import type { Ref } from "vue";
-import type { QuotaRefusal } from "../../shared/types/quota";
+import type { Translate } from "./translate";
 import { nextTick, ref, watch } from "vue";
-import { retryIn } from "./retry-in";
+import { apiErrorCode, apiErrorData, apiErrorMessage, serverFieldError } from "./api-error";
+import { retryMessage } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 
-/** What the Quota state shows in place of the form (#172): the server's sentence, then when to try again. */
+/** What the Quota state shows in place of the form (#172): the Quota's sentence, then when to try again. */
 export interface CreateWinnieQuota {
   /** "You can create 10 Winnies per day.", shown bold. */
   message: string;
@@ -22,6 +23,8 @@ export interface CreateWinnieFormDeps<T> {
   now: () => number;
   /** The sentence for any other failure; the product's is `apiErrorMessage`. */
   failureMessage: (thrown: unknown) => string;
+  /** The reader's translate function, for what the API refused: the Quota and a field's code. */
+  t: Translate;
 }
 
 /** The state and the actions of one Create Winnie form. */
@@ -44,19 +47,6 @@ export interface CreateWinnieForm {
   /** Empty again, as when the form opens. */
   reset: () => void;
 }
-
-/** What `/api/winnies` answers a refused creation with, in `data`: the Quota's refusal, or a validation error's fields. */
-type CreationRefusal = Partial<QuotaRefusal> & {
-  fieldErrors?: Record<string, string[] | undefined>;
-};
-
-interface FailedFetch {
-  data?: {
-    data?: CreationRefusal;
-  };
-}
-
-const WINNIE_QUOTA: QuotaRefusal["reason"] = "winnie-quota";
 
 /**
  * The Create Winnie form (#398), for the modal and the welcome (#399) alike: the name's soft limit and empty check
@@ -98,13 +88,13 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
       return true;
     }
     catch (thrown) {
-      const refusal = (thrown as FailedFetch).data?.data;
-      const fieldError = refusal?.fieldErrors?.name?.[0];
-      if (refusal?.reason === WINNIE_QUOTA) {
+      const fieldError = serverFieldError(thrown, "name", deps.t);
+      if (apiErrorCode(thrown) === "winnie-quota") {
+        const { retryAt } = apiErrorData(thrown) ?? {};
         quota.value = {
-          message: refusal.message ?? "",
-          retry: refusal.retryAt
-            ? `Try again ${retryIn(refusal.retryAt, deps.now())}.`
+          message: apiErrorMessage(thrown, deps.t),
+          retry: typeof retryAt === "string"
+            ? retryMessage(retryAt, deps.now(), deps.t)
             : null,
         };
       }

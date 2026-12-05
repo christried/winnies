@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { duplicateDialog, duplicateRefusal } from "./duplicate-winnie";
+
+const en = translatorFor("en");
 
 // A Duplicate Winnie a Quota refused (#413, #187): the Duplicate dialog (#508) names the Winnie and the Quota. What `$fetch`
 // throws on a 429 carries the server's `QuotaRefusal` in `data.data`.
@@ -17,12 +20,12 @@ function refused(data: Record<string, unknown>) {
 describe("duplicateRefusal", () => {
   it("words the Winnie Quota with the wait", () => {
     const thrown = refused({
-      reason: "winnie-quota",
+      code: "winnie-quota",
       limit: 10,
       left: 0,
       retryAt: new Date(NOW + (3 * 60 + 12) * MINUTE).toISOString(),
     });
-    expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
+    expect(duplicateRefusal(thrown, ORIGINAL, NOW, en)).toEqual({
       title: "That’s 10 for today",
       message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied. You can create 10 Winnies per day.",
       detail: "Try again in 3 h 12 min.",
@@ -31,12 +34,12 @@ describe("duplicateRefusal", () => {
 
   it("words the Winnie Quota without a wait when the server sent none", () => {
     const thrown = refused({
-      reason: "winnie-quota",
+      code: "winnie-quota",
       limit: 10,
       left: 0,
       retryAt: null,
     });
-    expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
+    expect(duplicateRefusal(thrown, ORIGINAL, NOW, en)).toEqual({
       title: "That’s 10 for today",
       message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied. You can create 10 Winnies per day.",
       detail: null,
@@ -45,12 +48,12 @@ describe("duplicateRefusal", () => {
 
   it("words the Challenge Quota with how many are left, and no wait", () => {
     const thrown = refused({
-      reason: "challenge-quota",
+      code: "challenge-quota",
       limit: 200,
       left: 5,
       retryAt: new Date(NOW + 40 * MINUTE).toISOString(),
     });
-    expect(duplicateRefusal(thrown, ORIGINAL, NOW)).toEqual({
+    expect(duplicateRefusal(thrown, ORIGINAL, NOW, en)).toEqual({
       title: "Not enough Challenges left today",
       message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied.",
       detail: "It has 8 Challenges, and you have 5 of today’s 200 left.",
@@ -59,12 +62,12 @@ describe("duplicateRefusal", () => {
 
   it("counts a single Challenge in the singular", () => {
     const thrown = refused({
-      reason: "challenge-quota",
+      code: "challenge-quota",
       limit: 200,
       left: 0,
       retryAt: null,
     });
-    expect(duplicateRefusal(thrown, { name: "Solo", challengeCount: 1 }, NOW)?.detail)
+    expect(duplicateRefusal(thrown, { name: "Solo", challengeCount: 1 }, NOW, en)?.detail)
       .toBe("It has 1 Challenge, and you have 0 of today’s 200 left.");
   });
 
@@ -72,8 +75,8 @@ describe("duplicateRefusal", () => {
     expect(duplicateRefusal({
       statusCode: 404,
       data: { message: "That Winnie no longer exists." },
-    }, ORIGINAL, NOW)).toBeNull();
-    expect(duplicateRefusal(new TypeError("fetch failed"), ORIGINAL, NOW)).toBeNull();
+    }, ORIGINAL, NOW, en)).toBeNull();
+    expect(duplicateRefusal(new TypeError("fetch failed"), ORIGINAL, NOW, en)).toBeNull();
   });
 });
 
@@ -89,6 +92,7 @@ describe("duplicateDialog", () => {
       now: () => NOW,
       made,
       failureMessage: () => "Something went wrong. Please try again.",
+      t: en,
     });
     return { d, made, sent };
   }
@@ -129,7 +133,7 @@ describe("duplicateDialog", () => {
   it("says a Quota's refusal in Duplicate's words", async () => {
     const { d, made } = dialog(async () => {
       throw refused({
-        reason: "winnie-quota",
+        code: "winnie-quota",
         limit: 10,
         left: 0,
         retryAt: new Date(NOW + 30 * MINUTE).toISOString(),

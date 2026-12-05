@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { apiErrorBody } from "../support/fetch-error";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { answered, holdWrite, order } from "./support/rows";
@@ -64,7 +65,7 @@ test("with the Won request failing, the row is Open again in its place and the t
 
   await route.fulfill({
     status: 500,
-    json: { statusCode: 500, message: "The challenge could not be updated." },
+    json: apiErrorBody("challenge-not-updated"),
   });
 
   await expect(ownerPage.getByRole("switch", { name: "Mark Won, Hades" })).toBeVisible();
@@ -72,7 +73,7 @@ test("with the Won request failing, the row is Open again in its place and the t
   await expect(ownerPage.getByText(/^0 \/ 3 won/)).toBeVisible();
   const toasts = ownerPage.getByRole("region", { name: "Notifications" }).getByRole("alert");
   await expect(toasts).toHaveCount(1);
-  await expect(toasts).toHaveText(/The challenge could not be updated\./);
+  await expect(toasts).toHaveText(/The Challenge could not be updated\./);
 
   // Nothing was saved.
   await release();

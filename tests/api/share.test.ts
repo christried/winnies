@@ -139,7 +139,7 @@ describe("a Share Link that does not lead to a Winnie", () => {
       { game: "One" },
     ], "By slug");
 
-    await expectError(await share(winnie.id), 404, "Winnie doesn't exist.");
+    await expectError(await share(winnie.id), 404, "winnie-not-found");
   });
 
   it("a Share Link to a deleted Winnie is not found", async () => {
@@ -152,14 +152,14 @@ describe("a Share Link that does not lead to a Winnie", () => {
     const deleted = await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" });
     expect(deleted.status).toBe(200);
 
-    await expectError(await share(winnie.shareSlug), 404, "Winnie doesn't exist.");
+    await expectError(await share(winnie.shareSlug), 404, "winnie-not-found");
   });
 
   it("an unknown Share Link is not found", async () => {
-    await expectError(await share(crypto.randomUUID()), 404, "Winnie doesn't exist.");
+    await expectError(await share(crypto.randomUUID()), 404, "winnie-not-found");
   });
 
   it("a Share Link that is not a uuid is a validation error", async () => {
-    await expectError(await share("not-a-uuid"), 400, "Validation Error");
+    await expectError(await share("not-a-uuid"), 400, "invalid");
   });
 });

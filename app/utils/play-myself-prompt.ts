@@ -1,10 +1,12 @@
 import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { MaterialIconName } from "./material-icons";
+import type { Translate } from "./translate";
 import { computed, ref } from "vue";
+import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
 import { plural } from "./plural";
-import { retryIn } from "./retry-in";
+import { retryMessage } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 
 /** The Copy as the prompt's ready state (04h) shows it, from what the server answered. */
@@ -20,7 +22,7 @@ export interface MadeCopy {
 export interface CopyRefusal {
   /** "That’s 10 for today", or the Challenge Quota's "Not enough Challenges left today". */
   title: string;
-  /** The server's sentence, shown bold: "You can create 10 Winnies per day." */
+  /** The Quota's sentence, shown bold: "You can create 10 Winnies per day." */
   message: string;
   /** "Try again in 3 h 12 min.", or "It has 3 Challenges, and you have 2 of today’s 200 left."; null without a time. */
   detail: string | null;
@@ -93,6 +95,8 @@ export interface PlayMyselfDeps {
    * caller closes it.
    */
   made?: (copy: MadeCopy) => void;
+  /** The reader's translate function, for what the API refused: a Quota's sentence and wait, and the name's code. */
+  t: Translate;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -132,14 +136,13 @@ export interface PlayMyselfPrompt {
 
 /**
  * What `$fetch` throws when the Copy's request fails, as far as the prompt reads it: the status, and in the answer's
- * `data` a validation error's fields, a Quota's refusal or a reason.
+ * `data` a Quota's refusal or another code.
  */
 interface FailedCopyRequest {
   statusCode?: number;
   data?: {
-    data?: Partial<Omit<QuotaRefusal, "reason">> & {
-      reason?: QuotaRefusal["reason"] | "no-challenges";
-      fieldErrors?: Record<string, string[] | undefined>;
+    data?: Partial<Omit<QuotaRefusal, "code">> & {
+      code?: QuotaRefusal["code"] | "no-challenges";
     };
   };
 }
@@ -158,33 +161,34 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
  * than the page last showed.
  * @param thrown what `$fetch` threw
  * @param now the surface clock's reading, for the wait
- * @param words the caller's own words for a refusal and a failed request, when it has them
+ * @param words the caller's own words for a refusal and a failed request, when it has them, and the reader's
+ * translate function
  * @returns the `refused` or `failed` step
  */
-function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage">): PlayMyselfStep {
+function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage" | "t">): PlayMyselfStep {
   const failed = thrown as FailedCopyRequest | null;
   const own = words.refusal?.(thrown, now);
   if (own)
     return { step: "refused", refusal: own };
   const refusal = failed?.data?.data;
-  if (refusal?.reason === "winnie-quota") {
+  if (refusal?.code === "winnie-quota") {
     return {
       step: "refused",
       refusal: {
         title: `That’s ${refusal.limit} for today`,
-        message: refusal.message ?? "",
+        message: words.t("errors.winnieQuota", { limit: refusal.limit }),
         detail: refusal.retryAt
-          ? `Try again ${retryIn(refusal.retryAt, now)}.`
+          ? retryMessage(refusal.retryAt, now, words.t)
           : null,
       },
     };
   }
-  if (refusal?.reason === "challenge-quota") {
+  if (refusal?.code === "challenge-quota") {
     return {
       step: "refused",
       refusal: {
         title: "Not enough Challenges left today",
-        message: refusal.message ?? "",
+        message: words.t("errors.challengeQuota", { limit: refusal.limit }),
         detail: refusal.asked === undefined
           ? `You have ${refusal.left} of today’s ${refusal.limit} left.`
           : `It has ${plural(refusal.asked, "Challenge")}, and you have ${refusal.left} of today’s ${refusal.limit} left.`,
@@ -197,7 +201,7 @@ function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMysel
       failure: { reason: "gone", message: COPY_GONE_MESSAGE },
     };
   }
-  if (refusal?.reason === "no-challenges") {
+  if (refusal?.code === "no-challenges") {
     return {
       step: "failed",
       failure: { reason: "emptied", message: COPY_EMPTIED_MESSAGE },
@@ -311,7 +315,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       return true;
     }
     catch (thrown) {
-      const fieldError = (thrown as FailedCopyRequest | null)?.data?.data?.fieldErrors?.name?.[0];
+      const fieldError = serverFieldError(thrown, "name", deps.t);
       if (fieldError) {
         state.value = { step: "form" };
         refuse(fieldError);
@@ -320,6 +324,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         state.value = stepAfterFailedCopy(thrown, deps.now(), {
           refusal: deps.refusal,
           failureMessage: deps.failureMessage,
+          t: deps.t,
         });
       }
       return false;

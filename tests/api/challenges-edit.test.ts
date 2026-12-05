@@ -5,7 +5,7 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, expectValidationError, findChallenge, ISO, patchChallenge, readChallenges, readWinnie, winnieWith } from "./helpers";
 
-const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+const TARGET_CODE = "target-out-of-range";
 
 // An accepted edit: the answer, checked against what the Owner then reads on the Winnie.
 async function editOk(owner: SignedInOwner, winnieId: string, challengeId: string, body: unknown): Promise<ChallengeRow & Partial<CompletionResult>> {
@@ -88,13 +88,13 @@ describe("editing a Challenge", () => {
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", spec: "no hits" });
 
-    await expectValidationError(await patchChallenge(owner, challenge.id, { game: "" }), "game", "Game is required");
+    await expectValidationError(await patchChallenge(owner, challenge.id, { game: "" }), "game", "game-required");
     await expectValidationError(await patchChallenge(owner, challenge.id, {
       game: "a".repeat(81),
-    }), "game", "Game is too long");
+    }), "game", "game-too-long");
     await expectValidationError(await patchChallenge(owner, challenge.id, {
       spec: "a".repeat(81),
-    }), "spec", "Spec is too long");
+    }), "spec", "spec-too-long");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ game: "Hollow Knight", spec: "no hits" });
   });
@@ -106,7 +106,7 @@ describe("editing a Challenge", () => {
 
     const empty = await patchChallenge(owner, challenge.id, {});
     expect(empty.status).toBe(422);
-    expect(await empty.text()).toContain("Nothing to update");
+    expect(await empty.text()).toContain("nothing-to-update");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({ target: 5 });
   });
@@ -203,8 +203,8 @@ describe("editing a Challenge in one write", () => {
       game: "a".repeat(81),
       spec: "all strawberries",
       target: 3,
-    }), "game", "Game is too long");
-    await expectValidationError(await patchChallenge(owner, challenge.id, { game: "", spec: "all strawberries", target: 3 }), "game", "Game is required");
+    }), "game", "game-too-long");
+    await expectValidationError(await patchChallenge(owner, challenge.id, { game: "", spec: "all strawberries", target: 3 }), "game", "game-required");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
       game: "Hollow Knight",
@@ -225,7 +225,7 @@ describe("editing a Challenge in one write", () => {
       game: "Celeste",
       spec: "a".repeat(81),
       target: 3,
-    }), "spec", "Spec is too long");
+    }), "spec", "spec-too-long");
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
       game: "Hollow Knight",
@@ -246,7 +246,7 @@ describe("editing a Challenge in one write", () => {
         game: "Celeste",
         spec: "all strawberries",
         target,
-      }), "target", TARGET_MESSAGE);
+      }), "target", TARGET_CODE);
     }
 
     expect((await readChallenges(owner, winnieId))[0]).toMatchObject({
@@ -487,7 +487,7 @@ describe("duplicating a Challenge", () => {
     const duplicated = await duplicateChallenge(owner, last!.id);
 
     expect(duplicated.status).toBe(429);
-    expect(await duplicated.text()).toContain("A Winnie can hold 50 Challenges.");
+    expect(await duplicated.text()).toContain("winnie-full");
     expect(await readChallenges(owner, winnieId)).toHaveLength(50);
   }, 60_000);
 
@@ -552,7 +552,7 @@ describe("deleting a Challenge", () => {
     const again = await deleteChallenge(owner, challenge.id);
 
     expect(again.status).toBe(403);
-    expect(await again.text()).toContain("Not your Challenge.");
+    expect(await again.text()).toContain("not-your-challenge");
   });
 });
 
@@ -564,12 +564,12 @@ describe("editing, duplicating and deleting without being allowed", () => {
 
     const valid = await patchChallenge(undefined, challenge.id, { game: "Celeste" });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("You're not signed in.");
+    expect(await valid.text()).toContain("not-signed-in");
 
     // 401 comes before the validation
     const invalid = await patchChallenge(undefined, challenge.id, { game: "" });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("You're not signed in.");
+    expect(await invalid.text()).toContain("not-signed-in");
 
     expect((await readChallenges(owner, winnieId))[0]?.game).toBe("Hollow Knight");
   });
@@ -582,7 +582,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await deleteChallenge(undefined, challenge.id);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    expect(await rejected.text()).toContain("not-signed-in");
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 
@@ -594,7 +594,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await duplicateChallenge(undefined, challenge.id);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    expect(await rejected.text()).toContain("not-signed-in");
     expect((await readChallenges(owner, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 
@@ -608,7 +608,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
 
     expect(rejected.status).toBe(403);
     // Lowercase and without a full stop, unlike the other Challenge routes.
-    expect(await rejected.text()).toContain("Not your challenge");
+    expect(await rejected.text()).toContain("not-your-challenge");
     expect((await readChallenges(me, winnieId))[0]?.game).toBe("Hollow Knight");
   });
 
@@ -621,7 +621,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await deleteChallenge(other, challenge.id);
 
     expect(rejected.status).toBe(403);
-    expect(await rejected.text()).toContain("Not your Challenge.");
+    expect(await rejected.text()).toContain("not-your-challenge");
     expect((await readChallenges(me, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 
@@ -634,7 +634,7 @@ describe("editing, duplicating and deleting without being allowed", () => {
     const rejected = await duplicateChallenge(other, challenge.id);
 
     expect(rejected.status).toBe(403);
-    expect(await rejected.text()).toContain("Not your Challenge.");
+    expect(await rejected.text()).toContain("not-your-challenge");
     expect((await readChallenges(me, winnieId)).map(c => c.id)).toEqual([challenge.id]);
   });
 });

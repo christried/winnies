@@ -162,7 +162,7 @@ describe("what a Copy by Share Link refuses", () => {
 
     const refused = await copyByShareLink(viewer, crypto.randomUUID(), { name: "Copy" });
 
-    await expectError(refused, 404, "That Winnie no longer exists.");
+    await expectError(refused, 404, "winnie-not-found");
     expect(await listWinnies(viewer)).toEqual([]);
   });
 
@@ -175,8 +175,8 @@ describe("what a Copy by Share Link refuses", () => {
 
     const refused = await copyByShareLink(viewer, empty.shareSlug, { name: "Copy" });
 
-    const body = await expectError(refused, 409, "That Winnie has no Challenges to copy.");
-    expect(body.data).toMatchObject({ reason: "no-challenges" });
+    const body = await expectError(refused, 409, "no-challenges");
+    expect(body.data).toMatchObject({ code: "no-challenges" });
     expect(await listWinnies(viewer)).toHaveLength(9);
     // The tenth of the day is still there
     await createWinnie(viewer, "Winnie 10");
@@ -216,7 +216,7 @@ describe("a Winnie that changes while its Copy waits for the Viewer's other crea
     expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).ok).toBe(true);
     await held.release();
 
-    await expectError(await pending, 404, "That Winnie no longer exists.");
+    await expectError(await pending, 404, "winnie-not-found");
     expect(await listWinnies(viewer)).toEqual([]);
   });
 
@@ -235,8 +235,8 @@ describe("a Winnie that changes while its Copy waits for the Viewer's other crea
     expect((await deleteChallenge(owner, only.id)).ok).toBe(true);
     await held.release();
 
-    const body = await expectError(await pending, 409, "That Winnie has no Challenges to copy.");
-    expect(body.data).toMatchObject({ reason: "no-challenges" });
+    const body = await expectError(await pending, 409, "no-challenges");
+    expect(body.data).toMatchObject({ code: "no-challenges" });
     expect(await listWinnies(viewer)).toHaveLength(9);
     // The tenth of the day is still there
     await createWinnie(viewer, "Winnie 10");
@@ -264,7 +264,7 @@ describe("a Copy by Share Link and the Quotas", () => {
     const refusedCopy = await copyByShareLink(viewer, winnie.shareSlug, { name: "Eleventh" });
     expect(refusedCopy.status).toBe(429);
     expect(await refusedCopy.json()).toMatchObject({
-      data: { reason: "winnie-quota", limit: 10, left: 0 },
+      data: { code: "winnie-quota", limit: 10, left: 0 },
     });
     expect(await listWinnies(viewer)).toHaveLength(10);
   });
@@ -284,7 +284,7 @@ describe("a Copy by Share Link and the Quotas", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
       data: {
-        reason: "challenge-quota",
+        code: "challenge-quota",
         limit: 200,
         left: 0,
         asked: 50,

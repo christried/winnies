@@ -5,6 +5,7 @@
 import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import ChallengeAddRow from "../../app/components/challenge/challenge-add-row.vue";
 import ChallengeEmpty from "../../app/components/challenge/challenge-empty.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
@@ -35,6 +36,7 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
         onAdded: created => rows.value.push(created),
         failed: () => {},
         now: () => QUOTA_NOW,
+        t: useI18n().t,
       });
       const addRow = ref<AddRowApi | null>(null);
       return () => [

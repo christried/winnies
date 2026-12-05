@@ -1,0 +1,78 @@
+// What the API says when it refuses or fails (spec #483): a stable code and the code's values, never a sentence. The
+// client words the code in the reader's language (`app/utils/api-error.ts`), so the same refusal reads English to one
+// reader and German to the next. A code never changes its meaning; a new refusal gets a new code and its messages.
+
+/** Every code the API answers with, and the HTTP status it travels under. */
+export const API_ERROR_STATUS = {
+  "not-signed-in": 401,
+  "not-your-winnie": 403,
+  "not-your-challenge": 403,
+  "winnie-not-found": 404,
+  "challenge-not-found": 404,
+  "account-not-found": 404,
+  /** A Copy of a Winnie that has no Challenges. */
+  "no-challenges": 409,
+  /** A body or a parameter the schema refused: `data.fieldErrors` names each field's `FieldErrorCode`. */
+  "invalid": 422,
+  /** A reorder that does not list every Challenge of the Winnie exactly once. */
+  "order-mismatch": 422,
+  /** A Quota is used up: `data` is a `QuotaRefusal`. */
+  "winnie-quota": 429,
+  "challenge-quota": 429,
+  /** The Winnie holds as many Challenges as one may: `data` is a `FullWinnieRefusal`. */
+  "winnie-full": 429,
+  "winnie-not-created": 500,
+  "winnie-not-copied": 500,
+  "challenge-not-created": 500,
+  "challenge-not-updated": 500,
+  "challenge-not-duplicated": 500,
+  "server-time-unreadable": 500,
+} as const;
+
+/** A code the API answers a refusal or an error with. */
+export type ApiErrorCode = keyof typeof API_ERROR_STATUS;
+
+/**
+ * What a validation schema refuses a field with, as the zod message: the schemas shared by client and server report
+ * these, and `data.fieldErrors` of an `invalid` answer carries them per field. `invalid` stands for every refusal that
+ * has no code of its own, zod's own wording included.
+ */
+export const FIELD_ERROR_CODES = [
+  "invalid",
+  "name-required",
+  "name-too-long",
+  "game-required",
+  "game-too-long",
+  "spec-too-long",
+  "target-out-of-range",
+  "count-negative",
+  "invalid-id",
+  "invalid-share-link",
+  "nothing-to-update",
+  "nothing-to-reorder",
+  "listed-twice",
+] as const;
+
+/** A code a field is refused with. */
+export type FieldErrorCode = typeof FIELD_ERROR_CODES[number];
+
+/**
+ * Whether a value is one of the API's codes.
+ * @param value what an answer carried as its code
+ * @returns true for a known code
+ */
+export function isApiErrorCode(value: unknown): value is ApiErrorCode {
+  return typeof value === "string" && Object.hasOwn(API_ERROR_STATUS, value);
+}
+
+/**
+ * Reads a field's refusal as a code: whatever is not one of the known codes counts as `invalid`, so no sentence of
+ * the validation library's own leaves the API or reaches a reader.
+ * @param value the zod message, or what an answer carried for the field
+ * @returns the known code it is, or `invalid`
+ */
+export function fieldErrorCode(value: unknown): FieldErrorCode {
+  return (FIELD_ERROR_CODES as readonly unknown[]).includes(value)
+    ? value as FieldErrorCode
+    : "invalid";
+}

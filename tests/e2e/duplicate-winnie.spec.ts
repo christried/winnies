@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
+import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 import { confirmDuplicate, copyNameField, duplicateConfirm, duplicateDialogOf } from "./support/duplicate-winnie";
@@ -247,8 +248,7 @@ test("the Challenge Quota refuses with how many are left, and the selection stay
   // Reaching the Challenge Quota takes 200 creations; the server's refusal is pinned in the API tests, so the page gets it
   // as the server words it.
   const refusal: QuotaRefusal = {
-    message: "You can add 200 Challenges per day.",
-    reason: "challenge-quota",
+    code: "challenge-quota",
     limit: 200,
     left: 2,
     asked: 3,
@@ -256,12 +256,7 @@ test("the Challenge Quota refuses with how many are left, and the selection stay
   };
   await ownerPage.route("**/api/winnies/*/duplicate", route => route.fulfill({
     status: 429,
-    json: {
-      statusCode: 429,
-      statusMessage: refusal.message,
-      message: refusal.message,
-      data: refusal,
-    },
+    json: apiErrorBody(refusal.code, refusal),
   }));
   await visit(ownerPage, "/");
 

@@ -339,7 +339,7 @@ test("a rename that fails to save opens again with the typed text and its error"
   await ownerPage.route("**/api/winnies/*", route => route.request().method() === "PATCH"
     ? route.fulfill({
         status: 500,
-        json: { statusMessage: "Something went wrong. Please try again." },
+        json: { statusCode: 500, statusMessage: "Server Error" },
       })
     : route.fallback());
 

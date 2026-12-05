@@ -11,13 +11,11 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const QUOTAS = {
   winnie: {
     limit: MAX_WINNIES_PER_DAY,
-    reason: "winnie-quota",
-    message: `You can create ${MAX_WINNIES_PER_DAY} Winnies per day.`,
+    code: "winnie-quota",
   },
   challenge: {
     limit: MAX_CHALLENGES_PER_DAY,
-    reason: "challenge-quota",
-    message: `You can add ${MAX_CHALLENGES_PER_DAY} Challenges per day.`,
+    code: "challenge-quota",
   },
 } as const;
 
@@ -101,17 +99,16 @@ export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?:
     if (quota.left >= amount)
       continue;
 
-    const { reason, message } = QUOTAS[kind];
+    const { code } = QUOTAS[kind];
     const data: QuotaRefusal = {
-      message,
-      reason,
+      code,
       limit: quota.limit,
       left: quota.left,
       asked: amount,
       retryAt: quota.retryAt?.toISOString() ?? null,
     };
 
-    throw createError({ statusCode: 429, statusMessage: message, data });
+    throw apiError(code, data);
   }
 
   const records = asked.flatMap(([kind, amount]) => Array.from({ length: amount }, () => ({ ownerId, kind })));
@@ -140,10 +137,9 @@ export async function claimChallengeOn(tx: Tx, ownerId: string, winnieId: string
     .where(eq(challenge.winnieId, winnieId));
 
   if ((counted?.count ?? 0) >= MAX_CHALLENGES_PER_WINNIE) {
-    const message = `A Winnie can hold ${MAX_CHALLENGES_PER_WINNIE} Challenges.`;
-    const data: FullWinnieRefusal = { message, reason: "winnie-full", limit: MAX_CHALLENGES_PER_WINNIE };
+    const data: FullWinnieRefusal = { code: "winnie-full", limit: MAX_CHALLENGES_PER_WINNIE };
 
-    throw createError({ statusCode: 429, statusMessage: message, data });
+    throw apiError(data.code, data);
   }
 
   await claimQuota(tx, ownerId, { challenges: 1 });

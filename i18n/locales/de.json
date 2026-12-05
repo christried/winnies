@@ -57,5 +57,39 @@
     "privacy": "Datenschutzerklärung",
     "changelog": "Changelog",
     "reportIssue": "Problem melden"
+  },
+  "errors": {
+    "general": "Da ist etwas schiefgelaufen. Versuch es bitte nochmal.",
+    "offline": "Du bist anscheinend offline, die Änderung wurde nicht gespeichert.",
+    "notSignedIn": "Du bist nicht angemeldet.",
+    "notYourWinnie": "Das ist nicht dein Winnie.",
+    "notYourChallenge": "Das ist nicht deine Challenge.",
+    "winnieNotFound": "Diesen Winnie gibt es nicht mehr.",
+    "challengeNotFound": "Challenge nicht gefunden.",
+    "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "noChallenges": "Dieser Winnie hat keine Challenges zum Kopieren.",
+    "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
+    "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
+    "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
+    "winnieFull": "In einen Winnie passen {limit} Challenges.",
+    "winnieNotCreated": "Der Winnie konnte nicht erstellt werden.",
+    "winnieNotCopied": "Der Winnie konnte nicht kopiert werden.",
+    "challengeNotCreated": "Die Challenge konnte nicht erstellt werden.",
+    "challengeNotUpdated": "Die Challenge konnte nicht geändert werden.",
+    "challengeNotDuplicated": "Die Challenge konnte nicht dupliziert werden.",
+    "retry": {
+      "minutes": "Versuch es in {minutes} Min. nochmal.",
+      "hours": "Versuch es in {hours} Std. nochmal.",
+      "hoursMinutes": "Versuch es in {hours} Std. {minutes} Min. nochmal."
+    },
+    "fields": {
+      "invalid": "Das passt hier nicht. Schau nochmal drüber und versuch es erneut.",
+      "nameRequired": "Der Name fehlt.",
+      "nameTooLong": "Der Name ist zu lang.",
+      "gameRequired": "Das Spiel fehlt.",
+      "gameTooLong": "Das Spiel ist zu lang.",
+      "specTooLong": "Die Siegbedingung ist zu lang.",
+      "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}."
+    }
   }
 }

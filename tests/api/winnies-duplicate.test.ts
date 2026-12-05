@@ -203,8 +203,8 @@ describe("who can duplicate", () => {
 
     const refused = await duplicate(other, winnie.id);
 
-    const body = await expectError(refused, 403, "Not your Winnie.");
-    expect(body.data).toBeUndefined();
+    const body = await expectError(refused, 403, "not-your-winnie");
+    expect(body.data).toEqual({ code: body.statusMessage });
     expect(await listWinnies(other)).toEqual([]);
     expect(await listWinnies(owner)).toHaveLength(1);
   });
@@ -234,7 +234,7 @@ describe("a Winnie deleted while its Duplicate waits for the Owner's other creat
     expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).ok).toBe(true);
     await held.release();
 
-    await expectError(await pending, 404, "That Winnie no longer exists.");
+    await expectError(await pending, 404, "winnie-not-found");
     expect(await listWinnies(owner)).toEqual([]);
   });
 });
@@ -253,7 +253,7 @@ describe("the Quotas", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
       data: {
-        reason: "winnie-quota",
+        code: "winnie-quota",
         limit: 10,
         left: 0,
         retryAt: new Date(Date.parse((await readWinnie(owner, winnie.id)).createdAt) + DAY_MS).toISOString(),
@@ -274,7 +274,7 @@ describe("the Quotas", () => {
 
     const refused = await duplicate(owner, full);
     expect(refused.status).toBe(429);
-    expect((await refused.json()).data.reason).toBe("winnie-quota");
+    expect((await refused.json()).data.code).toBe("winnie-quota");
 
     // A day later for the Winnies only: the two copies that fit are the 100 Challenges still left
     await ageCreations(owner, "winnie", 24);
@@ -283,7 +283,7 @@ describe("the Quotas", () => {
     const third = await duplicate(owner, full);
     expect(third.status).toBe(429);
     expect(await third.json()).toMatchObject({
-      data: { reason: "challenge-quota", limit: 200, left: 0 },
+      data: { code: "challenge-quota", limit: 200, left: 0 },
     });
     expect(await listWinnies(owner)).toHaveLength(12);
   }, 180_000);
@@ -314,7 +314,7 @@ describe("the Quotas", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({
       data: {
-        reason: "challenge-quota",
+        code: "challenge-quota",
         limit: 200,
         left: 2,
         asked: 3,

@@ -3,7 +3,7 @@ import { winChallenge } from "~~/server/db/queries/completion";
 import { challengeBelongsTo } from "~~/server/db/queries/ownership";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: challengeId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: challengeId } = routeParams(event, idParamSchema);
 
   const requestBody = await readValidatedBody(event, counterSchema.safeParse);
   if (!requestBody.success)
@@ -11,7 +11,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
   if (!ownsChallenge)
-    throw createError({ statusCode: 403, statusMessage: "Not your Challenge." });
+    throw apiError("not-your-challenge");
 
   let updatedChallenge = requestBody.data.op === "step"
     ? await adjustChallengeCount(challengeId, requestBody.data.delta)
@@ -20,7 +20,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
       : await setChallengeTarget(challengeId, requestBody.data.target ?? 0);
 
   if (!updatedChallenge)
-    throw createError({ statusCode: 500, statusMessage: "The challenge could not be updated." });
+    throw apiError("challenge-not-updated");
 
   // Reaching the target wins the challenge (and maybe the Winnie).
   if (updatedChallenge.status === "won")

@@ -16,6 +16,7 @@ const emit = defineEmits<{
 const winnieStore = useWinnieStore();
 const { currentWinnie, challenges } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
 
 // Read once on open: the Winnie the dialog copies, its name and the counts of "Comes with you".
@@ -41,7 +42,8 @@ const dialog = duplicateDialog({
     modal.value?.close();
     emit("duplicated", made);
   },
-  failureMessage: thrown => apiErrorMessage(thrown),
+  failureMessage: thrown => apiErrorMessage(thrown, t),
+  t,
 });
 
 defineExpose({

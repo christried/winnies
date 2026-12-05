@@ -239,7 +239,7 @@ describe("refused Challenge timer requests", () => {
     const rejected = await timer(undefined, c1.id, action);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    expect(await rejected.text()).toContain("not-signed-in");
     const seen = await readWinnie(owner, winnie.id);
     expect(findChallenge(seen, c1.id)).toMatchObject({ status: "todo", accumulatedSeconds: 0, runningSince: null });
     expect(seen.totalRunningSince).toBeNull();
@@ -259,7 +259,7 @@ describe("refused Challenge timer requests", () => {
     ]);
     const started = await challengeTimerOk(owner, c1.id, "start");
 
-    await expectError(await timer(other, c1.id, action), 403, "Not your Challenge.");
+    await expectError(await timer(other, c1.id, action), 403, "not-your-challenge");
 
     // A reset or a pause would have stopped it.
     const seen = await readWinnie(owner, winnie.id);
@@ -275,19 +275,19 @@ describe("refused Challenge timer requests", () => {
     const deleted = await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" });
     expect(deleted.status).toBe(200);
 
-    await expectError(await timer(owner, c1.id, "start"), 403, "Not your Challenge.");
+    await expectError(await timer(owner, c1.id, "start"), 403, "not-your-challenge");
   });
 
   it("a timer request for an unknown Challenge id is refused", async () => {
     const owner = await signInAsOwner();
 
-    await expectError(await timer(owner, crypto.randomUUID(), "start"), 403, "Not your Challenge.");
+    await expectError(await timer(owner, crypto.randomUUID(), "start"), 403, "not-your-challenge");
   });
 
   it("an id that is not a uuid is a validation error", async () => {
     const owner = await signInAsOwner();
 
-    await expectError(await timer(owner, "not-a-uuid", "start"), 400, "Validation Error");
+    await expectError(await timer(owner, "not-a-uuid", "start"), 400, "invalid");
   });
 
   it("an unknown action or a missing body is a validation error", async () => {

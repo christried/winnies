@@ -266,7 +266,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         }
         renaming.value = true;
         renameDraft.value = draft;
-        renameError.value = apiErrorMessage(error);
+        renameError.value = apiErrorMessage(error, useTranslate());
       },
     });
   }

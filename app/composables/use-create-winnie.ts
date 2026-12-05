@@ -13,6 +13,7 @@ import { createWinnieForm } from "~/utils/create-winnie-form";
 export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => {}): CreateWinnieForm {
   const winnieStore = useWinnieStore();
   const clock = useSurfaceClock();
+  const { t } = useI18n();
   return createWinnieForm<WinnieRow>({
     create: async (name) => {
       const created = await $fetch("/api/winnies", {
@@ -27,6 +28,7 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
       onCreated(created);
     },
     now: () => clock.now.value,
-    failureMessage: thrown => apiErrorMessage(thrown),
+    failureMessage: thrown => apiErrorMessage(thrown, t),
+    t,
   });
 }

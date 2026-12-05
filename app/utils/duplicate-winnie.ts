@@ -1,9 +1,10 @@
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { CopyRefusal, MadeCopy, PlayMyselfPrompt } from "./play-myself-prompt";
+import type { Translate } from "./translate";
 import { winnieCopyName } from "../../shared/utils/winnie-copy-name";
 import { playMyselfPrompt } from "./play-myself-prompt";
 import { plural } from "./plural";
-import { retryIn } from "./retry-in";
+import { retryMessage } from "./retry-in";
 
 /** The success toast of Duplicate Winnie (#187). No action. */
 export const DUPLICATED_MESSAGE = "Duplicated. Fresh timers, same Challenges.";
@@ -29,22 +30,23 @@ interface FailedFetch {
  * @param thrown what `$fetch` threw
  * @param original the Winnie that was to be copied
  * @param now the surface clock's reading, for the wait
+ * @param t the reader's translate function, for the Quota's sentence and its wait
  * @returns the refusal, or null when no Quota refused
  */
-export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number): CopyRefusal | null {
+export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, now: number, t: Translate): CopyRefusal | null {
   const refusal = (thrown as FailedFetch | null)?.data?.data;
   // Story 32: both Quotas say that nothing was copied, in the words of the prompt's failures
   const opening = `Couldn’t duplicate ${original.name}, so nothing was copied.`;
-  if (refusal?.reason === "winnie-quota") {
+  if (refusal?.code === "winnie-quota") {
     return {
       title: `That’s ${refusal.limit} for today`,
-      message: `${opening} You can create ${refusal.limit} Winnies per day.`,
+      message: `${opening} ${t("errors.winnieQuota", { limit: refusal.limit })}`,
       detail: refusal.retryAt
-        ? `Try again ${retryIn(refusal.retryAt, now)}.`
+        ? retryMessage(refusal.retryAt, now, t)
         : null,
     };
   }
-  if (refusal?.reason === "challenge-quota") {
+  if (refusal?.code === "challenge-quota") {
     return {
       title: "Not enough Challenges left today",
       message: opening,
@@ -64,6 +66,8 @@ export interface DuplicateDialogDeps {
   made: (copy: MadeCopy) => void;
   /** The sentence of a failed request, as Duplicate's error toast said it. */
   failureMessage: (thrown: unknown) => string;
+  /** The reader's translate function, for what the API refused. */
+  t: Translate;
 }
 
 /** The Duplicate dialog: Play this myself!'s prompt, started from the Winnie to copy. */
@@ -87,9 +91,10 @@ export function duplicateDialog(deps: DuplicateDialogDeps): DuplicateDialog {
   const prompt = playMyselfPrompt({
     copy: deps.copy,
     now: deps.now,
-    refusal: (thrown, now) => duplicateRefusal(thrown, original, now),
+    refusal: (thrown, now) => duplicateRefusal(thrown, original, now, deps.t),
     failureMessage: deps.failureMessage,
     made: deps.made,
+    t: deps.t,
   });
   return {
     ...prompt,

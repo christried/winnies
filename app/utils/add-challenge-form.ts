@@ -1,9 +1,10 @@
 import type { Ref } from "vue";
 import type { ChallengeField, ChallengeFieldErrors, ChallengeRefusal } from "./challenge-fields";
+import type { Translate } from "./translate";
 import { ref } from "vue";
 import { MAX_CHALLENGES_PER_DAY } from "../../shared/constants";
 import { challengeFields, challengeRefusalOf } from "./challenge-fields";
-import { retryIn } from "./retry-in";
+import { retryMessage } from "./retry-in";
 
 /** What `/api/winnies/:id/challenges` is sent: trimmed text, and a Target only for a Counter. */
 export interface AddChallengeBody {
@@ -22,6 +23,8 @@ export interface AddChallengeFormDeps<T> {
   failed: (thrown: unknown) => void;
   /** The surface clock's reading, for the Quota's wait. */
   now: () => number;
+  /** The reader's translate function, for what the API refused: the Quota's wait and a field's code. */
+  t: Translate;
 }
 
 /** The state and the actions of the add row. */
@@ -51,16 +54,17 @@ export interface AddChallengeForm {
 }
 
 /**
- * The Challenge Quota's sentence on the add row (#415, #326), built here: the server's own says "add". The wait is
- * worded as the Winnie Quota's in Create Winnie.
+ * The Challenge Quota's sentence on the add row (#415, #326), built here: the code's own sentence
+ * (`errors.challengeQuota`) says "add". The wait is worded as the Winnie Quota's in Create Winnie.
  * @param retryAt the refusal's `retryAt`; null when nothing is counted, and then the sentence has no wait
  * @param now the surface clock's reading
+ * @param t the reader's translate function, for the wait
  * @returns "You can create 200 Challenges per day.", then the wait when there is one
  */
-export function challengeQuotaMessage(retryAt: string | null, now: number): string {
+export function challengeQuotaMessage(retryAt: string | null, now: number, t: Translate): string {
   const quota = `You can create ${MAX_CHALLENGES_PER_DAY} Challenges per day.`;
   return retryAt
-    ? `${quota} Try again ${retryIn(retryAt, now)}.`
+    ? `${quota} ${retryMessage(retryAt, now, t)}`
     : quota;
 }
 
@@ -79,6 +83,7 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
   const fields = challengeFields({
     emptyGame: EMPTY_GAME_MESSAGE,
     checksTarget: () => counter.value,
+    t: deps.t,
   });
   const { game, spec, target, errors, refused, pending } = fields;
   const quota = ref<string | null>(null);
@@ -137,8 +142,8 @@ export function addChallengeForm<T>(deps: AddChallengeFormDeps<T>): AddChallenge
     }
     catch (thrown) {
       const refusal = challengeRefusalOf(thrown);
-      if (refusal?.reason === "challenge-quota") {
-        quota.value = challengeQuotaMessage(refusal.retryAt ?? null, deps.now());
+      if (refusal?.code === "challenge-quota") {
+        quota.value = challengeQuotaMessage(refusal.retryAt ?? null, deps.now(), deps.t);
         return false;
       }
       if (!fields.refuseFromServer(thrown))

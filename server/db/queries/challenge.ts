@@ -24,7 +24,7 @@ export function createChallenge(ownerId: string, winnieId: string, inputValues: 
       .returning();
 
     if (!createdChallenge)
-      throw createError({ statusCode: 500, statusMessage: "The Challenge could not be created." });
+      throw apiError("challenge-not-created");
 
     return createdChallenge;
   });
@@ -138,7 +138,7 @@ export function duplicateChallenge(ownerId: string, challengeId: string) {
     });
 
     if (!originalChallenge)
-      throw createError({ statusCode: 500, statusMessage: "The Challenge could not be duplicated." });
+      throw apiError("challenge-not-duplicated");
 
     // The copy joins the original's Winnie, so that Winnie's limit applies, as it does to adding
     await claimChallengeOn(tx, ownerId, originalChallenge.winnieId);
@@ -163,7 +163,7 @@ export function duplicateChallenge(ownerId: string, challengeId: string) {
       .returning();
 
     if (!duplicatedChallenge)
-      throw createError({ statusCode: 500, statusMessage: "The Challenge could not be duplicated." });
+      throw apiError("challenge-not-duplicated");
 
     return duplicatedChallenge;
   });

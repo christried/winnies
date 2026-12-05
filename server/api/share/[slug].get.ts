@@ -3,13 +3,11 @@
 import { findWinnieBySlug } from "~~/server/db/queries/winnie";
 
 export default defineEventHandler(async (event) => {
-  const { slug } = await getValidatedRouterParams(event, slugParamSchema.parse);
+  const { slug } = routeParams(event, slugParamSchema);
   const winnie = await findWinnieBySlug(slug);
 
   if (!winnie) {
-    throw createError(
-      { statusCode: 404, statusMessage: "Winnie doesn't exist." },
-    );
+    throw apiError("winnie-not-found");
   }
 
   const serverNow = await serverTimestamp();

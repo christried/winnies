@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { useI18n } from "vue-i18n";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import WelcomeCard from "../../app/components/welcome-card.vue";
@@ -30,6 +31,7 @@ function frame(create: (name: string) => Promise<CreatedRow>) {
         onCreated: () => {},
         now: () => NOW,
         failureMessage: () => FAILURE,
+        t: useI18n().t,
       });
       return () => h(WelcomeCard, {
         ownerName: OWNER.name,

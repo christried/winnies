@@ -348,7 +348,7 @@ describe("refused Winnie timer requests", () => {
     const rejected = await winnieTimer(undefined, winnie.id, action);
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    expect(await rejected.text()).toContain("not-signed-in");
     const seen = await readWinnie(owner, winnie.id);
     expect(seen.totalRunningSince).toBeNull();
     expect(findChallenge(seen, c1.id)).toMatchObject({ runningSince: null, status: "todo" });
@@ -368,7 +368,7 @@ describe("refused Winnie timer requests", () => {
     ]);
     const started = await challengeTimerOk(owner, c1.id, "start");
 
-    await expectError(await winnieTimer(other, winnie.id, action), 403, "Not your Winnie.");
+    await expectError(await winnieTimer(other, winnie.id, action), 403, "not-your-winnie");
 
     // A pause would have stopped both timers.
     const seen = await readWinnie(owner, winnie.id);
@@ -384,19 +384,19 @@ describe("refused Winnie timer requests", () => {
     const deleted = await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" });
     expect(deleted.status).toBe(200);
 
-    await expectError(await winnieTimer(owner, winnie.id, "start"), 403, "Not your Winnie.");
+    await expectError(await winnieTimer(owner, winnie.id, "start"), 403, "not-your-winnie");
   });
 
   it("a timer request for an unknown Winnie id is refused", async () => {
     const owner = await signInAsOwner();
 
-    await expectError(await winnieTimer(owner, crypto.randomUUID(), "start"), 403, "Not your Winnie.");
+    await expectError(await winnieTimer(owner, crypto.randomUUID(), "start"), 403, "not-your-winnie");
   });
 
   it("an id that is not a uuid is a validation error", async () => {
     const owner = await signInAsOwner();
 
-    await expectError(await winnieTimer(owner, "not-a-uuid", "start"), 400, "Validation Error");
+    await expectError(await winnieTimer(owner, "not-a-uuid", "start"), 400, "invalid");
   });
 
   it("an unknown action or a missing body is a validation error", async () => {

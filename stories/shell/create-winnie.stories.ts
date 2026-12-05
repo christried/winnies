@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
+import { useI18n } from "vue-i18n";
 import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
@@ -34,6 +35,7 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
         onCreated: () => modal?.close(),
         now: () => NOW,
         failureMessage: () => FAILURE,
+        t: useI18n().t,
       });
       expose({
         open: () => {

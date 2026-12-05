@@ -18,6 +18,7 @@ const props = defineProps<{
 
 const modal = useTemplateRef("modal");
 const clock = useSurfaceClock();
+const { t } = useI18n();
 const route = useRoute();
 const user = useCurrentUser();
 
@@ -30,6 +31,7 @@ const prompt = playMyselfPrompt({
     return { id: copy.id, name: copy.name, challengeCount: copy.challenges.length };
   },
   now: () => clock.now.value,
+  t,
   account: {
     signedIn: () => !!user.value,
     // The page's own path and nothing else of its address; the sign-in's guard has the last word on it.

@@ -3,7 +3,7 @@ import { startWinnieTimer, stopWinnieTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: winnieId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: winnieId } = routeParams(event, idParamSchema);
 
   const requestBody = await readValidatedBody(event, timerActionSchema.safeParse);
   if (!requestBody.success)
@@ -12,7 +12,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
 
   if (!ownsWinnie)
-    throw createError({ statusCode: 403, statusMessage: "Not your Winnie." });
+    throw apiError("not-your-winnie");
 
   const [touched] = requestBody.data.action === "start"
     ? await startWinnieTimer(winnieId)

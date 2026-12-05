@@ -6,7 +6,7 @@
 import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { ChallengeStatus } from "../../shared/constants";
 import type { FixtureWinnie } from "./shell-fixtures";
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { challengeQuotaError } from "../../tests/support/fetch-error";
 import { CURRENT_WINNIE, WINNIES } from "./shell-fixtures";
 
 /**
@@ -265,17 +265,7 @@ export const QUOTA_NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
  */
 export async function atChallengeQuota(): Promise<FixtureChallenge> {
   const retryAt = new Date(QUOTA_NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
-  const refusal = {
-    message: "You can add 200 Challenges per day.",
-    reason: "challenge-quota",
-    limit: 200,
-    left: 0,
-    retryAt,
-  };
-  throw fakeFetchError({
-    response: { status: 429 },
-    data: { statusCode: 429, message: refusal.message, data: refusal },
-  });
+  throw challengeQuotaError(retryAt);
 }
 
 /**
