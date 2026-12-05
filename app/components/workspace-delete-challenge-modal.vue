@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { DeletedChallenge } from "~/composables/use-delete-challenge";
 import type { ChallengeRow } from "~/stores/winnies";
 import { deleteCompletes } from "~/utils/delete-challenge";
 
 // The container of the Delete Challenge modal (#423): one per list, opened by a row's menu. It reads the Winnie from the
-// store when it opens, deletes, and tells the presentational `ChallengeDeleteChallengeModal` whether the delete is in flight
-// or has failed. The list takes the row out once the modal has closed (`deleted`), so the focus can move to a row.
+// store when it opens and tells the presentational `ChallengeDeleteChallengeModal` what to ask. A confirm closes it at once
+// (#524): the list deletes once the modal has closed (`confirmed`), so the row leaves and the focus can move to a row.
 const emit = defineEmits<{
-  /** The server deleted the Challenge and the modal has closed: what the delete answered. */
-  deleted: [answer: DeletedChallenge];
+  /** The Owner confirmed the delete and the modal has closed: the Challenge to delete. */
+  confirmed: [id: string];
 }>();
 
 /** The Challenge the modal asks about, read when it opens. */
@@ -27,43 +26,26 @@ const winnieStore = useWinnieStore();
 const { challenges, currentWinnie } = storeToRefs(winnieStore);
 
 const modal = useTemplateRef("modal");
-const deleting = ref(false);
-const failed = ref(false);
 
 // Read once on open: the modal shows the Challenge as it was asked about, also while it plays its leave.
 const shown = ref<Asked | null>(null);
-// The answer of a delete that succeeded, handed to the list once the modal has closed.
-let answer: DeletedChallenge | null = null;
+// The Challenge whose delete was confirmed, handed to the list once the modal has closed.
+let confirmed: string | null = null;
 
-/** Deletes the Challenge, then closes. A failure removes nothing and offers Try again. */
-async function confirmDelete() {
-  if (!shown.value || deleting.value)
+/** Closes at once, without waiting for the server: the list deletes. */
+function confirmDelete() {
+  if (!shown.value)
     return;
-
-  deleting.value = true;
-  failed.value = false;
-
-  const { id } = shown.value;
-  try {
-    const deleted = await $fetch(`/api/challenges/${id}`, { method: "DELETE" });
-    answer = deleted ?? null;
-  }
-  catch {
-    failed.value = true;
-    return;
-  }
-  finally {
-    deleting.value = false;
-  }
+  confirmed = shown.value.id;
   modal.value?.close();
 }
 
-/** The leave has played: the list takes the deleted row out. */
+/** The leave has played: the list takes the confirmed row out. */
 function onClosed() {
-  const deleted = answer;
-  answer = null;
-  if (deleted)
-    emit("deleted", deleted);
+  const id = confirmed;
+  confirmed = null;
+  if (id)
+    emit("confirmed", id);
 }
 
 defineExpose({
@@ -72,8 +54,7 @@ defineExpose({
    * @param challenge the Challenge to delete
    */
   open: (challenge: ChallengeRow) => {
-    failed.value = false;
-    answer = null;
+    confirmed = null;
     shown.value = {
       id: challenge.id,
       game: challenge.game,
@@ -93,8 +74,6 @@ defineExpose({
     :game="shown?.game ?? ''"
     :counter="shown?.counter ?? false"
     :completes="shown?.completes"
-    :pending="deleting"
-    :failed="failed"
     @confirm="confirmDelete"
     @closed="onClosed"
   />

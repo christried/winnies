@@ -4,7 +4,7 @@ import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import { optimisticWrite } from "~/utils/optimistic-write";
-import { predictWin } from "~/utils/win-prediction";
+import { predictDelete, predictWin } from "~/utils/win-prediction";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -342,20 +342,6 @@ export const useWinnieStore = defineStore("winnies", () => {
       applyCompletion({ firstCompletedAt, firstCompletedNow });
   }
 
-  /**
-   * Removes a challenge the server has deleted.
-   * @param deleted What the delete answered: the Challenge's id, and what the delete did to the Winnie.
-   */
-  function removeChallenge(deleted: { id: string } & CompletionAnswer) {
-    const winnie = currentWinnie.value;
-
-    if (!winnie)
-      return;
-
-    winnie.challenges = winnie.challenges.filter(challenge => challenge.id !== deleted.id);
-    applyCompletion(deleted);
-  }
-
   /** Resets a Challenge timer to 0 in the store after the server reset it. */
   function resetChallengeTimer(challengeId: string) {
     const target = currentWinnie.value?.challenges.find(challenge => challenge.id === challengeId);
@@ -502,6 +488,22 @@ export const useWinnieStore = defineStore("winnies", () => {
     }
   }
 
+  /**
+   * Deletes a Challenge (#524). The row is gone at once, and a delete that leaves every other Challenge Won stops every
+   * timer, as the server does. A refused delete puts the Challenge back at its place, as it was, with the toast. Only the
+   * server's answer says that the delete completed the Winnie for the first time.
+   * @param challengeId The Challenge to delete.
+   * @returns whether the server deleted it
+   */
+  function deleteChallenge(challengeId: string): Promise<boolean> {
+    return optimistic({
+      apply: winnie => predictDelete(winnie, challengeId, useServerClock().now()),
+      // Spelled out, as for a Won: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<{ id: string } & CompletionAnswer>(`/api/challenges/${challengeId}`, { method: "DELETE" }),
+      commit: applyCompletion,
+    });
+  }
+
   // CHALLENGE TIMER ACTIONS
 
   /** Ids of Challenges whose timer start or stop request is in flight, so it cannot be sent twice by accident */
@@ -598,7 +600,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     stopEdit,
     addChallenge,
     replaceChallenge,
-    removeChallenge,
+    deleteChallenge,
     insertDuplicateChallenge,
     resetChallengeTimer,
     applyChallengeOrder,

@@ -346,3 +346,104 @@ describe("optimistic", () => {
     expect(store.challenges[0]?.pinned).toBe(true);
   });
 });
+
+describe("a Delete Challenge", () => {
+  it("takes the row out before the request resolves, and the server's answer is taken without a toast", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+      challenge("c", { position: 2 }),
+    ]));
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+
+    const deleting = store.deleteChallenge("b");
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/b", { method: "DELETE" });
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "c"]);
+    expect(store.writing).toBe(true);
+
+    answer.resolve({ id: "b", firstCompletedAt: null, firstCompletedNow: false });
+
+    expect(await deleting).toBe(true);
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "c"]);
+    expect(store.firstCompletions).toBe(0);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("puts the row back at its place with its timer, Counter and state when the delete fails, with one toast", async () => {
+    const before = winnie([
+      challenge("a"),
+      challenge("b", {
+        status: "active",
+        position: 1,
+        target: 5,
+        count: 2,
+        accumulatedSeconds: 30,
+        runningSince: TEN_SECONDS_AGO,
+        resumeOnStart: true,
+      }),
+      challenge("c", { position: 2 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    const store = storeShowing(structuredClone(before));
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+
+    const deleting = store.deleteChallenge("b");
+    answer.reject(refused());
+
+    expect(await deleting).toBe(false);
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.challenges.map(c => c.id)).toEqual(["a", "b", "c"]);
+    expect(toastMessages()).toEqual([
+      ["error", "The challenge could not be updated."],
+    ]);
+  });
+
+  it("that completes the Winnie stops every timer at once, and is celebrated only on the server's answer", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won", accumulatedSeconds: 40 }),
+      challenge("b", { status: "active", runningSince: TEN_SECONDS_AGO, position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+    const confirmed = winnie([
+      challenge("a", { status: "won", accumulatedSeconds: 40 }),
+    ], { totalAccumulatedSeconds: 111, firstCompletedAt: MADE });
+    reload.mockResolvedValue(confirmed);
+
+    const deleting = store.deleteChallenge("b");
+
+    expect(store.challenges.map(c => c.id)).toEqual(["a"]);
+    expect(store.isComplete).toBe(true);
+    expect(store.currentWinnie).toMatchObject({ totalAccumulatedSeconds: 110, totalRunningSince: null, firstCompletedAt: null });
+    expect(store.firstCompletions).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+
+    answer.resolve({ id: "b", firstCompletedAt: MADE, firstCompletedNow: true });
+    await deleting;
+
+    expect(store.firstCompletions).toBe(1);
+    expect(store.winnies[0]?.firstCompletedAt).toBe(MADE);
+    // The server's timers replace the predicted ones.
+    expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
+    await vi.waitFor(() => expect(store.currentWinnie).toEqual(confirmed));
+  });
+
+  it("that would have completed the Winnie restores the row and the timers and celebrates nothing when it fails", async () => {
+    const before = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { status: "active", runningSince: TEN_SECONDS_AGO, position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(refused());
+
+    await store.deleteChallenge("b");
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.isComplete).toBe(false);
+    expect(store.firstCompletions).toBe(0);
+    expect(reload).not.toHaveBeenCalled();
+    expect(toastMessages()).toHaveLength(1);
+  });
+});
