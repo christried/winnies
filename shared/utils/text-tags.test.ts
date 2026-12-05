@@ -90,6 +90,20 @@ describe("textTags", () => {
     });
   });
 
+  it("gives the Imprint its English title and no description, kept out of search", () => {
+    expect(textTags({ page: "imprint" })).toEqual({
+      title: "Imprint · Winnies",
+      noindex: true,
+    });
+  });
+
+  it("gives the Privacy Policy its English title and no description, kept out of search", () => {
+    expect(textTags({ page: "privacy" })).toEqual({
+      title: "Privacy Policy · Winnies",
+      noindex: true,
+    });
+  });
+
   it("gives the Overlay a title and no description, kept out of search", () => {
     expect(textTags({ page: "overlay" })).toEqual({
       title: "Overlay · Winnies",
