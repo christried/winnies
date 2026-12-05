@@ -28,7 +28,7 @@ describe("reading a Share Link", () => {
     expect(response.status).toBe(200);
     const text = await response.text();
     const body = JSON.parse(text);
-    expect(Object.keys(body).sort()).toEqual(["serverNow", "winnie"]);
+    expect(Object.keys(body).sort()).toEqual(["language", "serverNow", "winnie"]);
     expect(Object.keys(body.winnie).sort()).toEqual([
       "challenges",
       "createdAt",
@@ -129,6 +129,68 @@ describe("reading a Share Link", () => {
     const reopened = await (await share(winnie.shareSlug)).json();
     expect(reopened.winnie.challenges[0].status).toBe("todo");
     expect(reopened.winnie.firstCompletedAt).toBe(won.firstCompletedAt);
+  });
+});
+
+describe("the Owner's language on a Share Link (#545)", () => {
+  function saveLanguage(language: string, owner: SignedInOwner) {
+    return api("/api/user/language", {
+      as: owner,
+      method: "PUT",
+      json: { language },
+    });
+  }
+
+  it("an Owner who never chose a language yields English", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+
+    const body = await (await share(winnie.shareSlug)).json();
+
+    expect(body.language).toBe("en");
+  });
+
+  it("the snapshot carries the language the Owner chose, and the next one follows a change", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+
+    expect((await saveLanguage("de", owner)).status).toBe(200);
+    expect((await (await share(winnie.shareSlug)).json()).language).toBe("de");
+
+    expect((await saveLanguage("en", owner)).status).toBe(200);
+    expect((await (await share(winnie.shareSlug)).json()).language).toBe("en");
+  });
+
+  it("a Viewer's own language changes nothing: the snapshot speaks the Owner's", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner("A Viewer");
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+    await saveLanguage("de", owner);
+    await saveLanguage("en", viewer);
+
+    const asViewer = await share(winnie.shareSlug, viewer);
+
+    expect((await asViewer.json()).language).toBe("de");
+  });
+
+  it("the snapshot names no Owner: the language is the only thing read of the account", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "Game One" },
+    ]);
+    await saveLanguage("de", owner);
+
+    const text = await (await share(winnie.shareSlug)).text();
+
+    expect(text).not.toContain(owner.user.id);
+    expect(text).not.toContain(owner.user.email);
+    expect(Object.keys(JSON.parse(text).winnie)).not.toContain("owner");
   });
 });
 

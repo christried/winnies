@@ -10,10 +10,10 @@
   <section aria-labelledby="changelog-title" class="relative mx-auto box-border grid w-full max-w-[1220px] grid-cols-[minmax(0,1fr)_auto] items-end gap-10 px-6 pt-16 pb-10 max-md:grid-cols-1">
     <div class="flex min-w-0 flex-col gap-[18px]">
       <h1 id="changelog-title" class="m-0 [font-family:var(--font-display)] text-[92px] leading-[1.15] [font-weight:var(--font-weight-display)] tracking-[-0.01em] max-sm:text-[56px]">
-        Changelog
+        {{ $t("changelog.hero.title") }}
       </h1>
       <p class="m-0 max-w-[620px] text-[21px] leading-[1.55] [font-weight:var(--font-weight-body)] text-pretty text-text-muted">
-        Everything new in Winnies, newest first.
+        {{ $t("changelog.hero.line") }}
       </p>
     </div>
     <div data-changelog-winniebert class="me-6 flex-none max-md:me-0 max-md:justify-self-center">

@@ -45,7 +45,12 @@ function rows(challenges: () => OverlayRowChallenge[]) {
     "class": "box-border flex w-(--overlay-card-w) flex-col gap-2.5 bg-(--overlay-card) p-(--overlay-pad)",
     "role": "list",
     "aria-label": "Challenges",
-  }, challenges().map(challenge => h(OverlayRow, { key: challenge.id, challenge, winnieState: "running" }))));
+  }, challenges().map(challenge => h(OverlayRow, {
+    key: challenge.id,
+    challenge,
+    winnieState: "running",
+    language: "en",
+  }))));
 }
 
 export const States: Story = {

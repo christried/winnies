@@ -621,3 +621,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #483 and ADR 0008: the language is a Preference like the theme, and a signed-out person has no account menu, so the choice sits beside the theme where everyone has it. The page changing under the open popover already says what happened, so a toast would say it twice.
 
 **What the handoff needs to take it in.** A settings popover in `03-components.md` with the cog, the three groups and a two-way language choice, in every frame's nav and header; frame 08c and the German frames 6a 11 without Language in the account menu; `06-copy.md`'s `account.items` without Language; and the prototype and `copy/strings-by-surface.md` without the language-changed toast. Then this entry goes.
+
+## 2026-12-05 · #547 · The Changelog's release dates follow the language's form
+
+**What changed.** A release's date, on its card and in the rail's line under the version, is written in the page's language's form: `11.09.26` in German, `09/11/26` in English (`releaseDateLabel` in `app/utils/changelog.ts`, from `Intl` with the language's code). The handoff writes `dd.mm.yy` in every language (`03-components.md`, `release-card`; frame CL-a). The `<time>`'s `datetime` stays the calendar day. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 25 and "Dates and numbers"): the fixed date locale goes, and formatting follows the language.
+
+**What the handoff needs to take it in.** `release-card` and the rail's line in `03-components.md`, and frame CL-a with the date in each language's form. Then this entry goes.

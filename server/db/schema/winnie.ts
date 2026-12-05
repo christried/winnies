@@ -36,8 +36,13 @@ tableColumns => [
   uniqueIndex().on(tableColumns.shareSlug),
 ]);
 
-export const winnieRelations = relations(winnie, ({ many }) => ({
+export const winnieRelations = relations(winnie, ({ many, one }) => ({
   challenges: many(challenge),
+  // The Owner, for what a public read may know of them: their language, which the Overlay speaks (#545).
+  owner: one(user, {
+    fields: [winnie.ownerId],
+    references: [user.id],
+  }),
 }));
 
 export const insertWinnieSchema = createInsertSchema(winnie,
