@@ -1,13 +1,15 @@
 <script lang="ts" setup>
-// The footer (#394, 03-components.md `site-footer`, the prototype's footer): the four links and the version, with no
+// The footer (#394, 03-components.md `site-footer`, the prototype's footer): Home, the four links and the version, with no
 // "beta" (spec #384). Report an issue moved here from the nav and the GitHub link went (#497): a plain link like the
 // others, to the new-issue page in a new tab. The Imprint and the Privacy Policy are Winnies' own pages (#534), opened in
-// the same tab. Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
+// the same tab. Home comes first (#533) and leads to the Landing for the person on the page. Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
 // story renders it without the Nuxt app.
 defineProps<{
   /** The app's version. */
   version: string;
 }>();
+
+const home = useLandingPath();
 
 const LINK = "text-text no-underline hover:text-text-accent hover:underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid rounded-xs";
 </script>
@@ -20,6 +22,9 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
     >
       <!-- Before the links: the Landing's 32px wordmark (frame 19a). -->
       <slot />
+      <NuxtLink :to="home" :class="LINK">
+        Home
+      </NuxtLink>
       <NuxtLink to="/imprint" :class="LINK">
         Imprint
       </NuxtLink>

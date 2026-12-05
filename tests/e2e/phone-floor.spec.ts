@@ -453,7 +453,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   // One row (#497): the wordmark, the picker, Create Winnie, Share, the theme control and the avatar, side by side,
   // nothing cut off, the avatar at the far right; no Report an issue.
   await expectOneRow(nav, [
-    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("link", { name: "winnies, home" }),
     nav.getByRole("button", { name: /^Switch Winnie, / }),
     nav.getByRole("button", { name: "Create Winnie" }),
     nav.getByRole("button", { name: "Share", exact: true }),
@@ -568,7 +568,7 @@ test("the welcome and its no-winnies nav: every action, without hover", async ({
 
   const nav = navOf(phone);
   await expectOneRow(nav, [
-    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("link", { name: "winnies, home" }),
     nav.getByRole("button", { name: /^Theme: / }),
     nav.getByRole("button", { name: "Account, Test Owner" }),
   ]);
@@ -605,7 +605,7 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in with Discord.
   const nav = navOf(visitor);
   await expectOneRow(nav, [
-    nav.getByRole("link", { name: "winnies, go to your Workspace" }),
+    nav.getByRole("link", { name: "winnies, home" }),
     nav.getByRole("button", { name: /^Theme: / }),
     nav.getByRole("button", { name: "Sign in with Discord" }),
   ]);
@@ -691,10 +691,26 @@ test.describe("the Landing", () => {
     }
   });
 
+  test("at /home the Owner's nav keeps one row: the wordmark, the theme control and the avatar; My Winnies is in the hero", async ({ phone }) => {
+    await visit(phone, "/home");
+    await expectNoSidewaysScroll(phone);
+    const banner = phone.getByRole("banner");
+    // One row (#464, #533): the nav leaves its own My Winnies out on a phone, and the hero's is right under it.
+    await expectOneRow(banner.getByRole("navigation", { name: "Main" }), [
+      banner.getByRole("link", { name: "winnies, home" }),
+      banner.getByRole("button", { name: /^Theme: / }),
+      banner.getByRole("button", { name: /^Account, / }),
+    ]);
+    await expect(banner.getByRole("link", { name: "My Winnies" })).toBeHidden();
+    const main = phone.getByRole("main");
+    await expectReachable(main.getByRole("region", { name: "winnies", exact: true }).getByRole("link", { name: "My Winnies" }));
+    await expectReachable(main.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("link", { name: "My Winnies" }));
+  });
+
   test("the nav keeps the wordmark, the theme popover and Sign in, each by a tap", async ({ visitor }) => {
     await visit(visitor, "/");
     const banner = visitor.getByRole("banner");
-    await expectReachable(banner.getByRole("link", { name: "winnies home" }));
+    await expectReachable(banner.getByRole("link", { name: "winnies, home" }));
     await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
 
     await tap(banner.getByRole("button", { name: /^Theme: / }));
@@ -734,6 +750,7 @@ test.describe("the Landing", () => {
     await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
     const footer = visitor.getByRole("contentinfo");
     for (const name of [
+      "Home",
       "Imprint",
       "Privacy Policy",
       "Changelog",

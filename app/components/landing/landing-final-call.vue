@@ -5,10 +5,15 @@ import type { FaceMood } from "#shared/utils/mood";
 // Complete, the headline, a line in a sunken well (#528), and Sign in with Discord with its redirecting state. It only draws and reports: the
 // Landing's container starts the sign-in. Dropped from the prototype (#187, #189, spec #456): Sign in with Twitch "Soon"
 // and the "Free during beta. Up to 10 new Winnies a day…" line, which no copy of the Landing says any more.
-defineProps<{
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was.
+withDefaults(defineProps<{
   /** A sign-in is under way. */
   signingIn: boolean;
-}>();
+  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  owner?: boolean;
+}>(), {
+  owner: false,
+});
 
 defineEmits<{
   /** Sign in with Discord was pressed. */
@@ -65,7 +70,16 @@ const lineup = [
         Sign in, name it, add a game, press start.
       </p>
       <div class="relative mt-2 flex flex-wrap items-center justify-center gap-3.5">
+        <UiButton
+          v-if="owner"
+          variant="primary"
+          size="lg"
+          :href="WORKSPACE_PATH"
+        >
+          My Winnies
+        </UiButton>
         <SignInButton
+          v-else
           size="lg"
           :busy="signingIn"
           @sign-in="$emit('signIn')"

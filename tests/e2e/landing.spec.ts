@@ -30,23 +30,26 @@ test("signed out, / serves the Landing in the first HTML", async ({ page }) => {
   const html = await servedHtml(page, "/");
 
   expect(html).toContain(HEADLINE);
-  expect(html).toContain("aria-label=\"winnies home\"");
+  // Every wordmark is named "winnies, home" (#533); a visitor's leads to `/`.
+  expect(html).toContain("aria-label=\"winnies, home\"");
+  expect(html).toContain("Sign in with Discord");
   // The Workspace's nav is not in it.
-  expect(html).not.toContain("winnies, go to your Workspace");
+  expect(html).not.toContain("Account, ");
 });
 
 test("signed in, / serves the Workspace and not the Landing", async ({ ownerPage }) => {
   const html = await servedHtml(ownerPage, "/");
 
   expect(html).not.toContain(HEADLINE);
-  expect(html).toContain("winnies, go to your Workspace");
+  expect(html).toContain("aria-label=\"winnies, home\"");
+  expect(html).toContain("Account, ");
 });
 
 test("the Landing shows its nav, its hero and its footer, and no Workspace controls", async ({ page }) => {
   await visit(page, "/");
 
   const banner = page.getByRole("banner");
-  await expect(banner.getByRole("link", { name: "winnies home" })).toHaveAttribute("href", "/");
+  await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
   await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
@@ -58,6 +61,7 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
 
   const footer = page.getByRole("contentinfo");
   for (const name of [
+    "Home",
     "Imprint",
     "Privacy Policy",
     "Changelog",
@@ -203,7 +207,14 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   }
 
   await tabThrough([
-    page.getByRole("banner").getByRole("link", { name: "winnies home" }),
+    page.getByRole("banner").getByRole("link", { name: "winnies, home" }),
+    // The nav's section links (#532).
+    ...[
+      "Home",
+      "How it works",
+      "Example run",
+      "Get started",
+    ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
     page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
@@ -254,6 +265,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   await page.keyboard.press("Tab");
   await expect(finalCall).toBeFocused();
   await tabThrough([
+    page.getByRole("contentinfo").getByRole("link", { name: "Home" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
   ]);
 });

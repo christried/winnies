@@ -573,3 +573,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518: the texture sat under the notes of the newest release and made them hard to read.
 
 **What the handoff needs to take it in.** Frame CL-a and `ChangelogPage.dc.html` with the newest card on the plain surface and the chip alone marking it. Then this entry goes.
+
+## 2026-12-05 · #556 · One still favicon: the wordmark's "w"
+
+**What changed.** The favicon (`public/favicon.svg`, its tinted copy `public/staging/favicon.svg`) is one still picture on every page: the wordmark's Bubblegum "w" in `#FF6FAE` with its lip in `#B0175A` below it, tilted −5° as in the wordmark, on a transparent background, scaled and centred to fill the 32 × 32 square edge to edge (31.99 wide, 29.5 high with the lip). The handoff's Surface disc is gone, and so are the state icons of `05-assets.md` § Favicons and T09 in `04-motion-and-sound.md`: the Running ring that fills with the seconds, the Paused and Complete icons and the Reduce motion dot, with the code that drew and picked them. `nuxt.config.ts` sets the icon once in the page head from `stage.ts`; no page sets its own. The lip keeps the old icon's proportion and still reads as a darker band at 16px, on light and dark tab strips. Staging's copy is the same letter in `#6fffc0` over `#17b06d`. The tab title still follows the Winnie as T09 says.
+
+**Why.** Ticket #556, spec #518: the small letter in its disc was hard to read at tab size, and a letter that fills the square, as a mail client's tab icon does, reads at a glance.
+
+**What the handoff needs to take it in.** `05-assets.md` § Favicons with the one still icon and no state icons, `assets/favicon/` with that file, T09 in `04-motion-and-sound.md` as the tab title alone, and `08-open-questions.md` Q10 and I6 closed. Then this entry goes.
