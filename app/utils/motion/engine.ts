@@ -480,7 +480,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         { transform: "translateX(3px) scale(1.04)" },
         { transform: "none" },
       ],
-      { duration: 460, easing: tk().E.stepped },
+      { duration: 460, easing: "linear" },
     ],
   };
   m.beat = (el, stage, minuteOnly) => {

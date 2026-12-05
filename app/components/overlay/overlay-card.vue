@@ -2,6 +2,7 @@
 import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
 import type { PageFill } from "~/utils/overlay-paging";
 import { winnieState } from "#shared/utils/winnie-state";
+import { GLOSS_BAND_WIDTH } from "~/utils/motion/loops";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 import { pageRowCount } from "~/utils/overlay-paging";
 import { travelRows } from "~/utils/row-travel";
@@ -270,7 +271,8 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         >
           <span
             v-loop="{ name: 'shimmer', delay: 3000 }"
-            class="absolute -top-[10%] -bottom-[10%] left-0 w-[18%]"
+            class="absolute -top-[10%] -bottom-[10%] left-0"
+            :style="{ width: `${GLOSS_BAND_WIDTH.complete}%` }"
             style="background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: translateX(-150%) skewX(-18deg)"
           />
         </span>
