@@ -249,6 +249,10 @@ export interface WinniesMotion {
   progress: (fill: MaybeEl, fromX: number, toX: number) => Animation | null;
   /** The switch knob's slide, as a share of the knob's own width. No moment ID in the handoff (#316). */
   switchSlide: (knob: MaybeEl, fromX: number, toX: number) => Animation | null;
+  /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
+  holdFill: (el: MaybeEl, ms: number) => Animation | null;
+  /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
+  holdEmpty: (el: MaybeEl, from: number) => Animation | null;
   pop: (el: MaybeEl, s?: number) => Animation | null;
   /**
    * The theme reveal (#506, in place of R28's wipe): the page swaps inside a View Transition, and the new picture

@@ -866,6 +866,28 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: `translateX(${fromX}%)` },
     { transform: `translateX(${toX}%)` },
   ], { duration: tk().D.fast, easing: tk().E.spring });
+  // Hold-to-confirm (#507): the fill of a held button, a moment the handoff does not have. It is progress, not
+  // decoration, so it plays past the gate, under reduced motion too, as a progress bar's value would change; the
+  // duration is the hold's, never a token, so the reduce block's zeros do not touch it.
+  m.holdFill = (el, ms) => {
+    if (!el)
+      return null;
+    el.getAnimations().forEach(a => a.cancel());
+    return el.animate([
+      { transform: "scaleX(0)" },
+      { transform: "scaleX(1)" },
+    ], { duration: ms, easing: "linear", fill: "forwards" });
+  };
+  // A cancelled hold empties quickly from where it got to; under reduced motion it is empty at once.
+  m.holdEmpty = (el, from) => {
+    if (!el)
+      return null;
+    el.getAnimations().forEach(a => a.cancel());
+    return m.play("resp", el, [
+      { transform: `scaleX(${from})` },
+      { transform: "scaleX(0)" },
+    ], { duration: tk().D.fast, easing: tk().E.standard });
+  };
   m.pop = (el, s = 1.3) => m.play("resp", el, [
     { transform: `scale(${1 + (s - 1) * g()})` },
     { transform: "none" },
