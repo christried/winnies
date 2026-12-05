@@ -1,12 +1,18 @@
 <script lang="ts" setup>
 import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
+import { LANDING_SECTIONS, sectionHref } from "~/utils/landing-sections";
 
-// The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home, the theme
-// popover with Reduce motion, and Sign in with Discord. None of the prototype's section links and no Beta chip: the
-// spec's nav is those three. It only draws and reports: the Landing's container holds the Preference and the sign-in.
-// On a phone (#464) the three keep one line: a smaller wordmark and Sign in without "with Discord" in sight.
+// The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home, the section
+// links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the theme
+// popover with Reduce motion, and Sign in with Discord. No Beta chip. It only draws and reports: the Landing's container
+// holds the Preference, the sign-in, the section in view and the scroll a link's press asks for. On a phone (#464) the
+// nav keeps one line: no section links, a smaller wordmark and Sign in without "with Discord" in sight.
 defineProps<{
+  /** The page's path, which Home links to: the Landing is at `/` and at `/home`. */
+  path: string;
+  /** The id of the place in view, whose link is marked. */
+  current: string | null;
   /** The theme preference in force. */
   themePreference: ThemePreference;
   /** What the system prefers, the theme "Match system" resolves to. */
@@ -19,14 +25,29 @@ defineProps<{
   signingIn: boolean;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   /** The theme control chose a preference. */
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped. */
   motion: [reduceMotion: boolean];
   /** Sign in with Discord was pressed. */
   signIn: [];
+  /** A section link was pressed, with the id of the place it leads to. */
+  section: [anchor: string];
 }>();
+
+/**
+ * A press of a section link: a plain press goes to the section in the page; a press that opens a new tab or window
+ * keeps the browser's own.
+ * @param event the click
+ * @param anchor the id the link leads to
+ */
+function press(event: MouseEvent, anchor: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return;
+  event.preventDefault();
+  emit("section", anchor);
+}
 </script>
 
 <template>
@@ -48,6 +69,17 @@ defineEmits<{
       </NuxtLink>
 
       <div class="min-w-2 flex-1 max-sm:min-w-0" />
+
+      <ul class="m-0 flex list-none items-center gap-0.5 p-0 max-sm:hidden">
+        <li v-for="section in LANDING_SECTIONS" :key="section.anchor">
+          <a
+            :href="sectionHref(section.anchor, path)"
+            :aria-current="section.anchor === current ? 'location' : undefined"
+            class="flex h-12 items-center rounded-3xl px-[15px] text-base leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text no-underline transition-colors duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid aria-[current]:bg-surface-sunken aria-[current]:shadow-well max-lg:px-2.5 max-lg:text-[15px] hovering:bg-surface-sunken"
+            @click="press($event, section.anchor)"
+          >{{ section.label }}</a>
+        </li>
+      </ul>
 
       <ThemeController
         :preference="themePreference"

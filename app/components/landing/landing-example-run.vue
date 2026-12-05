@@ -112,8 +112,9 @@ const address = exampleShareAddress();
        than the phone. -->
   <section
     id="example-run"
+    tabindex="-1"
     aria-labelledby="landing-example-heading"
-    class="relative flex flex-col gap-[30px] overflow-x-clip px-6 pt-24 pb-8 max-sm:-mx-3 max-sm:px-3 max-sm:pt-16 max-sm:[--timer-total-h:76px] max-sm:[--timer-total-pad-x:22px] max-sm:[--timer-total-size:46px]"
+    class="relative flex scroll-mt-(--landing-nav-clearance) flex-col gap-[30px] overflow-x-clip px-6 pt-24 pb-8 outline-none max-sm:-mx-3 max-sm:px-3 max-sm:pt-16 max-sm:[--timer-total-h:76px] max-sm:[--timer-total-pad-x:22px] max-sm:[--timer-total-size:46px]"
   >
     <LandingSectionHeading
       id="landing-example-heading"
