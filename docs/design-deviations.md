@@ -565,6 +565,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Mochiy Pop One's spacing of "e" and "s" together with their tilts left the "s" visibly further from the "e" than the other letters stand from each other: measured in a browser as the gap between the letters' ink, 0.107em at 136px (0.100em at 40px) against 0.063em (0.065em) for the other pairs on average. After the pull it is 0.063em at 136px and 0.075em at 40px.
 
 **What the handoff needs to take it in.** `letters(size)` in `LandingPage.dc.html` and `OGCard.dc.html` with a `margin-left` of `-0.04 * size` px on the "s". Then this entry goes.
+
 ## 2026-12-05 · #554 · The Latest release card has the plain surface of the others
 
 **What changed.** The Changelog's newest release card (`app/components/changelog/changelog-release.vue`, frame CL-a and `ChangelogPage.dc.html`) has the raised surface every release card has, in both themes. The handoff draws it with the grain and the dotted fingerprint (A05) over the surface; they are gone. The "Latest" chip stays beside the version as the card's only mark. This is a component change, not a token block. The tokens `--grain`, `--fingerprint` and `--texture-fingerprint-mask` stay in place: `--grain` still draws the Landing's video frame, and the other two have no reader now.
