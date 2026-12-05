@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import type { ChallengeInput } from "../support/owner-api";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { countRequests, hold, holdHint } from "./support/hold";
 
 // The Delete Winnie modal (#400): its body names the Challenges that go with the Winnie, and a failed delete removes
-// nothing and offers Try again. Deleting one for real is in owner-journey.spec.ts.
+// nothing and offers Try again. Deleting one for real is in owner-journey.spec.ts. Its confirm is held, not clicked (#507).
 
 const NAME = "Kitty vs. the world";
 const ERROR = "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.";
@@ -58,7 +59,7 @@ test("a failed delete keeps the Winnie and the modal, and Try again deletes it",
   const dialog = await openDelete(ownerPage, [
     { game: "Elden Ring" },
   ]);
-  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
 
   await expect(dialog.getByRole("alert")).toHaveText(ERROR);
   const retry = dialog.getByRole("button", { name: "Try again" });
@@ -72,7 +73,9 @@ test("a failed delete keeps the Winnie and the modal, and Try again deletes it",
     includeHidden: true,
   })).toHaveCount(1);
 
-  await retry.click();
+  // Try again repeats the delete, so it is held too.
+  await expect(retry).toHaveAccessibleName("Try again, hold to confirm");
+  await hold(retry);
   await expect(dialog).toBeHidden();
   expect(deletes).toBe(2);
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
@@ -94,9 +97,53 @@ test("the modal closes after the delete also when the Winnie it falls back to fa
       })
     : route.fallback());
 
-  await dialog.getByRole("button", { name: "Delete Winnie" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
 
   await expect(dialog).toBeHidden();
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
   await expect(ownerPage.getByRole("alert").filter({ hasText: "down" })).toBeVisible();
 });
+
+test("a click on the confirm deletes nothing and says to hold it", async ({ ownerPage }) => {
+  const deletes = await countRequests(ownerPage, "**/api/winnies/*", "DELETE");
+  const dialog = await openDelete(ownerPage, []);
+  const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
+  await expect(confirm).toHaveAccessibleName("Delete Winnie, hold to confirm");
+
+  await confirm.click();
+  await expect(holdHint(dialog)).toBeVisible();
+  // A negative cannot be awaited: past the hold, a click that was going to delete has deleted.
+  await ownerPage.waitForTimeout(1500);
+  expect(deletes()).toBe(0);
+  await expect(dialog).toBeVisible();
+  await expect(confirm).not.toHaveAttribute("aria-busy", "true");
+});
+
+test("letting go of the confirm early deletes nothing", async ({ ownerPage }) => {
+  const deletes = await countRequests(ownerPage, "**/api/winnies/*", "DELETE");
+  const dialog = await openDelete(ownerPage, []);
+  const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
+  await confirm.hover();
+  await ownerPage.mouse.down();
+  await ownerPage.waitForTimeout(400);
+  await ownerPage.mouse.up();
+  await expect(holdHint(dialog)).toBeVisible();
+  await ownerPage.waitForTimeout(1500);
+  expect(deletes()).toBe(0);
+  await expect(dialog).toBeVisible();
+});
+
+for (const how of ["mouse", "Space", "Enter"] as const) {
+  test(`holding the confirm (${how}) for a second deletes the Winnie, busy first, with the toast`, async ({ ownerPage }) => {
+    const dialog = await openDelete(ownerPage, [
+      { game: "Elden Ring" },
+    ]);
+    await hold(dialog.getByRole("button", { name: "Delete Winnie" }), how);
+
+    await expect(dialog).toBeHidden();
+    await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
+    await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
+    await visit(ownerPage, "/");
+    await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toHaveCount(0);
+  });
+}

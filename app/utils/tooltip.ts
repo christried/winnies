@@ -1,8 +1,14 @@
 // What a tooltip decides without the DOM (#311): the delay and the gap the handoff gives, and the join of two
 // `anchor-name` lists on one trigger. The support check for anchor positioning and where a bubble goes in a browser that
 // cannot anchor it are `anchored-popover`'s, shared with the menu (#393). Explicit imports only, so a node test runs it.
-import type { StyleValue } from "vue";
-import { normalizeStyle } from "vue";
+import type { InjectionKey, Ref, StyleValue } from "vue";
+import { mergeProps, normalizeStyle } from "vue";
+
+/**
+ * Switches off every tooltip below the component that provides it while it is true: a list while one of its rows is
+ * dragged or picked up, so no bubble sits under the pointer in the way of the reorder (#495, story 48).
+ */
+export const TOOLTIPS_OFF: InjectionKey<Readonly<Ref<boolean>>> = Symbol("tooltips-off");
 
 /** R10: the pause of a resting mouse before the bubble shows. */
 export const TOOLTIP_DELAY_MS = 450;
@@ -36,6 +42,34 @@ export function joinAnchorNames(style: StyleValue | undefined, own: string): Rec
       ...new Set(names),
     ].join(", "),
   };
+}
+
+/**
+ * Everything a tooltip's trigger gets: the tooltip's binding and the component's own attributes, `on*` handlers and
+ * `class` joined. Both can anchor a popover to the trigger (a menu's trigger sets `anchor-name`, and so does the
+ * tooltip), and `anchor-name` is a list, so the style is joined by name and not merged by property. A trigger that shows
+ * its bubble itself (the hold button's hint) passes the tooltip's `style` alone.
+ *
+ * @param trigger the tooltip's binding, or its `style` alone
+ * @param attrs the component's fallthrough attributes (`useAttrs()`)
+ * @returns the attributes for the trigger
+ */
+export function triggerAttrs(trigger: Pick<TooltipTrigger, "style"> & Partial<TooltipTrigger>, attrs: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...mergeProps(trigger as Record<string, unknown>, attrs),
+    style: joinAnchorNames(attrs.style as StyleValue | undefined, trigger.style["anchor-name"]),
+  };
+}
+
+/**
+ * A control's tooltip (#510): what the bubble says, and whether it describes the control. A bubble that only repeats the
+ * control's name does not (a screen reader would hear the name twice); one that adds something does.
+ */
+export interface TooltipWords {
+  /** The bubble's text. */
+  text: string;
+  /** `UiTooltip`'s `describes`: the control's `aria-describedby` points at the bubble. */
+  describes: boolean;
 }
 
 /** What `UiTooltip` hands its slot: bound onto the one element that triggers the bubble. */

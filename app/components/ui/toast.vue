@@ -3,8 +3,9 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import type { ToastAction } from "~/utils/toast-action";
 import type { ToastKind, ToastTimer } from "~/utils/toast-timer";
+import { realTimerClock } from "~/utils/timer-clock";
 import { actionTook } from "~/utils/toast-action";
-import { createToastTimer, realToastClock, TOAST_TTL, toastClockKey } from "~/utils/toast-timer";
+import { createToastTimer, TOAST_TTL, toastClockKey } from "~/utils/toast-timer";
 
 // The handoff's toast card (#315; 03-components.md, `toast`, and the prototype's card where the reference CSS differs). It is a
 // plain card that animates nothing: `UiToastStack` plays R08 and R09, because only the stack knows when a toast arrives or
@@ -41,7 +42,7 @@ const disc = computed(() => DISCS[props.kind]);
 const RING = "box-shadow: var(--shadow-popover), 0 0 0 var(--border-ring) var(--color-danger)";
 
 // The countdown's time and timers: the browser's, unless a story provides its own to move by hand (#453).
-const clock = inject(toastClockKey, realToastClock);
+const clock = inject(toastClockKey, realTimerClock);
 
 const root = useTemplateRef<HTMLElement>("root");
 

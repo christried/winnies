@@ -59,7 +59,10 @@ defineExpose({
       aria-label="winnies home"
       class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
     >
-      <WordmarkLetters :size="40" />
+      <WordmarkLetters
+        :size="40"
+        drop
+      />
     </NuxtLink>
 
     <div class="min-w-2 flex-1" />

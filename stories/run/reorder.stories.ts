@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, fn, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
+import { TOOLTIP_DELAY_MS } from "../../app/utils/tooltip";
 import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -219,6 +220,58 @@ export const Reorders: Story = {
     });
 
     stillLoops(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Rests a mouse on a control longer than the tooltip's delay.
+ * @param trigger the control
+ * @returns whether a tooltip is up then
+ */
+async function tipAfterRest(trigger: HTMLElement): Promise<boolean> {
+  await userEvent.hover(trigger);
+  await new Promise(resolve => setTimeout(resolve, TOOLTIP_DELAY_MS + 150));
+  const shown = !!document.querySelector("[role=tooltip]:popover-open");
+  await userEvent.unhover(trigger);
+  return shown;
+}
+
+export const NoTooltipWhileHeld: Story = {
+  name: "No tooltip while a row is held",
+  render: args => rowsPage("Reorder, no tooltip in the way", args),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SAMPLE.length));
+    // Story 48: no row's tooltip shows under the pointer while a row is dragged or picked up. Under Broadcast none ever
+    // shows, so there only the first half is seen.
+    const tips = document.body.getAttribute("data-dialect") !== "broadcast";
+    const others = () => [
+      gripOf(canvasElement, "Celeste"),
+      canvas.getByRole("button", { name: "Start, Celeste" }),
+    ];
+
+    await step("a row carried by the pointer", async () => {
+      const held = await carry(canvasElement, "Cuphead", pitchOf(canvasElement) * 0.3);
+      for (const trigger of others())
+        expect(await tipAfterRest(trigger)).toBe(false);
+      held.drop();
+      await settled();
+      expect(await tipAfterRest(gripOf(canvasElement, "Celeste"))).toBe(tips);
+    });
+
+    await step("a row picked up with the keyboard", async () => {
+      gripOf(canvasElement, "Cuphead").focus();
+      await userEvent.keyboard(" ");
+      await waitFor(() => expect(gripOf(canvasElement, "Cuphead")).toHaveAttribute("aria-pressed", "true"));
+      for (const trigger of others())
+        expect(await tipAfterRest(trigger)).toBe(false);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(gripOf(canvasElement, "Cuphead")).toHaveAttribute("aria-pressed", "false"));
+      (document.activeElement as HTMLElement).blur();
+      expect(await tipAfterRest(canvas.getByRole("button", { name: "Start, Celeste" }))).toBe(tips);
+    });
+
     await finish(canvasElement);
   },
 };

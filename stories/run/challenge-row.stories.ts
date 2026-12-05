@@ -171,8 +171,9 @@ export const States: Story = {
         expect(!!row.querySelector("[data-sticker]"), e.game).toBe(e.win === "Won · undo");
 
         const play = inRow.getByRole("button", { name: `${e.play}, ${e.game}` });
-        // A Won Challenge cannot start.
-        expect((play as HTMLButtonElement).disabled, e.game).toBe(e.play === "Won");
+        // A Won Challenge cannot start. It keeps its focus, so its tooltip can say why (#510): `aria-disabled`, not `disabled`.
+        expect(play.getAttribute("aria-disabled") === "true", e.game).toBe(e.play === "Won");
+        expect((play as HTMLButtonElement).disabled, e.game).toBe(false);
         const win = inRow.getByRole("switch", { name: `${e.win}, ${e.game}` });
         expect(win).toHaveAttribute("aria-checked", String(e.win === "Won · undo"));
         expect(inRow.getByRole("button", { name: `More options for ${e.game}` })).toBeVisible();
@@ -241,7 +242,7 @@ export const Complete: Story = {
       const row = rowOf(canvasElement, c.game);
       expect(moodOf(row), c.game).toBe("party");
       expect(within(row).getByRole("switch", { name: `Won · undo, ${c.game}` })).toHaveAttribute("aria-checked", "true");
-      expect(within(row).getByRole("button", { name: `Won, ${c.game}` })).toBeDisabled();
+      expect(within(row).getByRole("button", { name: `Won, ${c.game}` })).toHaveAttribute("aria-disabled", "true");
     }
     stillLoops(canvasElement);
     await pointerOnHeading(canvasElement);

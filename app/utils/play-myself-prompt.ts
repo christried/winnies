@@ -56,12 +56,8 @@ export type PlayMyselfStep
     | { step: "refused"; refusal: CopyRefusal }
     | { step: "failed"; failure: CopyFailure };
 
-/** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
-export interface PlayMyselfDeps {
-  /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
-  copy: (name: string) => Promise<MadeCopy>;
-  /** The surface clock's reading, for the Winnie Quota's wait. */
-  now: () => number;
+/** The Viewer's account, for a prompt whose Viewer may be signed out: the Shared View's (#492). */
+export interface PlayMyselfAccount {
   /** Whether the Viewer is signed in, asked each time the prompt starts. */
   signedIn: () => boolean;
   /**
@@ -72,6 +68,31 @@ export interface PlayMyselfDeps {
   signIn: () => Promise<boolean>;
   /** The sentence for a sign-in that could not start, said under the prompt's sign-in. */
   signInFailedMessage: string;
+}
+
+/** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
+export interface PlayMyselfDeps {
+  /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
+  copy: (name: string) => Promise<MadeCopy>;
+  /** The surface clock's reading, for the Winnie Quota's wait. */
+  now: () => number;
+  /**
+   * The Viewer's account and its sign-in. Without it the prompt is for someone who is signed in, the Duplicate dialog's
+   * Owner (#508): it never shows the sign-in.
+   */
+  account?: PlayMyselfAccount;
+  /**
+   * Words a Quota's refusal in the caller's own words (the Duplicate dialog's, #508). Without it, or when it returns
+   * null, the prompt's own words speak.
+   */
+  refusal?: (thrown: unknown, now: number) => CopyRefusal | null;
+  /** The sentence of a failed request that Try again may mend, in the caller's own words (#508). */
+  failureMessage?: (thrown: unknown) => string;
+  /**
+   * Takes the made Copy instead of the ready step (the Duplicate dialog, #508): the prompt goes back to its form, and the
+   * caller closes it.
+   */
+  made?: (copy: MadeCopy) => void;
 }
 
 /** The state and the actions of one Play this myself! prompt. */
@@ -100,6 +121,11 @@ export interface PlayMyselfPrompt {
   cameBack: () => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
+  /**
+   * Whether a hold of the confirm may start (#509): on the form or as Try again, with a name that can be sent. A name
+   * that can't shows the field's error, so the field shakes, and nothing is sent.
+   */
+  check: () => boolean;
   /** Checks the name and makes the Copy, from the form or as Try again. Resolves true once it is made. */
   submit: () => Promise<boolean>;
 }
@@ -132,10 +158,14 @@ export const COPY_FAILED_MESSAGE = "Something went wrong on our side, so nothing
  * than the page last showed.
  * @param thrown what `$fetch` threw
  * @param now the surface clock's reading, for the wait
+ * @param words the caller's own words for a refusal and a failed request, when it has them
  * @returns the `refused` or `failed` step
  */
-function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
+function stepAfterFailedCopy(thrown: unknown, now: number, words: Pick<PlayMyselfDeps, "refusal" | "failureMessage">): PlayMyselfStep {
   const failed = thrown as FailedCopyRequest | null;
+  const own = words.refusal?.(thrown, now);
+  if (own)
+    return { step: "refused", refusal: own };
   const refusal = failed?.data?.data;
   if (refusal?.reason === "winnie-quota") {
     return {
@@ -177,9 +207,10 @@ function stepAfterFailedCopy(thrown: unknown, now: number): PlayMyselfStep {
     step: "failed",
     failure: {
       reason: "request",
-      message: isNetworkFailure(thrown)
-        ? COPY_OFFLINE_MESSAGE
-        : COPY_FAILED_MESSAGE,
+      message: words.failureMessage?.(thrown)
+        ?? (isNetworkFailure(thrown)
+          ? COPY_OFFLINE_MESSAGE
+          : COPY_FAILED_MESSAGE),
     },
   };
 }
@@ -202,7 +233,9 @@ export function canSubmit(state: PlayMyselfStep): boolean {
  * @returns the prompt's state and actions
  */
 export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
-  const state = ref<PlayMyselfStep>(deps.signedIn()
+  const { account } = deps;
+  const signedIn = () => account?.signedIn() ?? true;
+  const state = ref<PlayMyselfStep>(signedIn()
     ? { step: "form" }
     : { step: "signed-out" });
   const name = ref("");
@@ -217,7 +250,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   }
 
   function start(originalName: string, back = false) {
-    if (!deps.signedIn())
+    if (!signedIn())
       state.value = { step: "signed-out" };
     else if (back)
       state.value = { step: "form", back: true };
@@ -234,14 +267,14 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
   }
 
   async function signIn() {
-    if (state.value.step !== "signed-out")
+    if (state.value.step !== "signed-out" || !account)
       return false;
     signInError.value = undefined;
     state.value = { step: "redirecting" };
-    if (await deps.signIn())
+    if (await account.signIn())
       return true;
     state.value = { step: "signed-out" };
-    signInError.value = deps.signInFailedMessage;
+    signInError.value = account.signInFailedMessage;
     return false;
   }
 
@@ -250,7 +283,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       state.value = { step: "signed-out" };
   }
 
-  async function submit() {
+  function check() {
     if (!canSubmit(state.value))
       return false;
     const problem = winnieNameProblem(name.value, "copy");
@@ -258,10 +291,23 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
       refuse(problem);
       return false;
     }
+    return true;
+  }
+
+  async function submit() {
+    if (!check())
+      return false;
     error.value = undefined;
     state.value = { step: "copying" };
     try {
-      state.value = { step: "ready", copy: await deps.copy(name.value.trim()) };
+      const copy = await deps.copy(name.value.trim());
+      if (deps.made) {
+        state.value = { step: "form" };
+        deps.made(copy);
+      }
+      else {
+        state.value = { step: "ready", copy };
+      }
       return true;
     }
     catch (thrown) {
@@ -271,7 +317,10 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
         refuse(fieldError);
       }
       else {
-        state.value = stepAfterFailedCopy(thrown, deps.now());
+        state.value = stepAfterFailedCopy(thrown, deps.now(), {
+          refusal: deps.refusal,
+          failureMessage: deps.failureMessage,
+        });
       }
       return false;
     }
@@ -288,6 +337,7 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     signIn,
     cameBack,
     input,
+    check,
     submit,
   };
 }

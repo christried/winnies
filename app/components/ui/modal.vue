@@ -26,6 +26,16 @@ const props = defineProps<{
   subtitle?: string;
   /** The prototype's 660px card of a prompt with two columns (Play this myself!, #489) instead of 520px. */
   wide?: boolean;
+  /**
+   * The action button is held for one second instead of clicked (`UiHoldButton`, #507), for an action that is hard to
+   * take back. Closing the modal ends a running hold.
+   */
+  hold?: boolean;
+  /**
+   * With `hold`: asked before a hold starts, false starts none (`UiHoldButton`'s `mayStart`). The Copy dialog checks its
+   * name here (#509).
+   */
+  mayHold?: () => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -51,6 +61,12 @@ defineSlots<{
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const card = useTemplateRef<HTMLElement>("card");
 const titleId = useId();
+/** What `UiHoldButton` exposes. */
+interface HoldButtonRef {
+  /** Ends a running hold without confirming. */
+  cancel: () => void;
+}
+const holdButton = useTemplateRef<HoldButtonRef>("holdButton");
 
 // The content is mounted only while `shown`. The <dialog> itself stays open until R07 has played: a native `close()`
 // takes it out of the top layer at once, and the leave would play on nothing. So `close()` flips the flag, the
@@ -88,6 +104,17 @@ function tabbables(): HTMLElement[] {
   ]
     .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
 }
+
+/** What the action button is, held or clicked: its look, its icon and its busy state. */
+const action = computed(() => ({
+  "data-modal-action": "",
+  "variant": props.destructive
+    ? "danger" as const
+    : "primary" as const,
+  "icon": props.icon,
+  "busy": props.pending,
+  "busyLabel": props.busyLabel,
+}));
 
 /** Where the focus lands when the modal opens: the field that asks for it, else the safe action, else the first stop. */
 function focusInitial() {
@@ -137,6 +164,8 @@ function requestClose() {
 function close() {
   if (!shown.value)
     return;
+  // The leave keeps the button in the page for a moment: a hold must not confirm in it.
+  holdButton.value?.cancel();
   shown.value = false;
 }
 
@@ -176,7 +205,12 @@ function onNativeClose() {
 
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
-defineExpose({ open, close });
+/** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
+function focusAction() {
+  card.value?.querySelector<HTMLElement>("[data-modal-action]")?.focus();
+}
+
+defineExpose({ open, close, focusAction });
 </script>
 
 <template>
@@ -259,11 +293,17 @@ defineExpose({ open, close });
               >
                 Cancel
               </UiButton>
+              <UiHoldButton
+                v-if="hold"
+                ref="holdButton"
+                v-bind="action"
+                :label="actionLabel"
+                :may-start="mayHold"
+                @confirm="emit('action')"
+              />
               <UiButton
-                :variant="destructive ? 'danger' : 'primary'"
-                :icon="icon"
-                :busy="pending"
-                :busy-label="busyLabel"
+                v-else
+                v-bind="action"
                 @click="emit('action')"
               >
                 {{ actionLabel }}

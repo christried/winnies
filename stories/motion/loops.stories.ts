@@ -17,6 +17,7 @@ import { withMotionSurface } from "../support/motion-surface";
 
 const STAGGER = 110; // --stagger-wordmark, the handoff's wordmark and row stagger
 const PROBE_DELAY = 700;
+const WAVE_STAGGER = 100; // the wordmark's wave (#511), as `wordmark-letters.vue` staggers it
 
 const Loops = defineComponent({
   name: "LoopsStory",
@@ -216,6 +217,9 @@ const Loops = defineComponent({
         ]),
         cell("zzz", "A04", [
           loopBlock("zzz", { w: 20, h: 20, tone: "muted" }),
+        ]),
+        cell("wordmark", "#511", [
+          row(Array.from({ length: 7 }, (_, i) => loopBlock("wordmark", { w: 20, h: 28 }, i * WAVE_STAGGER))),
         ]),
       ]),
       section({ id: "responsive", title: "Responsive", replay: restart }, [

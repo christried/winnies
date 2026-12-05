@@ -221,8 +221,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     // The example run's.
     page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
   ]);
-  // Autoplay off holds the run still for the walk through the card: a step the script plays moves rows, and a Won
-  // disables the row's play toggle, which drops the focus when it is on it.
+  // Autoplay off holds the run still for the walk through the card: a step the script plays moves rows.
   await page.keyboard.press("Space");
   await expect(page.getByRole("main").getByRole("switch", { name: "Autoplay" })).not.toBeChecked();
   await tabThrough([
@@ -230,8 +229,9 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   ]);
 
   // The example's Workspace card: its toggles and Counters, and nothing else, each with a name. The script may have
-  // played a step before Autoplay went off, so what is checked is what each stop is, not its place.
-  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
+  // played a step before Autoplay went off, so what is checked is what each stop is, not its place. A Won row's play
+  // toggle is locked but still a stop, "Won, <game>", so the keyboard reaches its tooltip (#510).
+  const toggle = /^(?:Start Winnie|Pause Winnie|(?:Start|Pause|Won|Mark Won|Won · undo), .+|(?:Increase|Decrease) .+|.+ count)$/;
   let stops = 0;
   for (;;) {
     await page.keyboard.press("Tab");

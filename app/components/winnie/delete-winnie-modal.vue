@@ -13,7 +13,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** Delete Winnie or Try again was pressed. */
+  /** Delete Winnie or Try again was held for the whole hold (#507): a click only hints. */
   confirm: [];
 }>();
 
@@ -35,6 +35,7 @@ defineExpose({
     :action-label="failed ? 'Try again' : 'Delete Winnie'"
     busy-label="Deleting…"
     destructive
+    hold
     :pending="pending"
     @action="emit('confirm')"
   >

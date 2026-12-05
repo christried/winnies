@@ -257,7 +257,7 @@ export const Frame17dStale: Story = {
   },
 };
 
-// The theme popover in the header is R3a's (#397): a pick is reported at the end of the wipe, the Reduce motion switch
+// The theme popover in the header is R3a's (#397): a pick is reported inside the theme reveal, the Reduce motion switch
 // at once. It ends closed, on frame 17b.
 export const ThemePopover: Story = {
   render: sharedFrame(SHARED_SAMPLE),

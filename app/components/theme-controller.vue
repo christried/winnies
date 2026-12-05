@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** A theme was chosen; sent when the page should swap to it, at the end of the wipe. */
+  /** A theme was chosen; sent when the page should swap to it, inside the reveal. */
   change: [preference: ThemePreference];
   /** Reduce motion was flipped. */
   motion: [reduceMotion: boolean];
@@ -29,8 +29,8 @@ const emit = defineEmits<{
 const popover = useTemplateRef("popover");
 const hintId = useId();
 
-// The radio picked last, until the preference takes it: the wipe plays first and the page swaps at its end, but the
-// radio and the button show the choice at once.
+// The radio picked last, until the preference takes it: the reveal swaps the page a frame later, but the radio and
+// the button show the choice at once.
 const picked = ref<ThemePreference | null>(null);
 const shown = computed(() => picked.value ?? props.preference);
 watch(() => props.preference, (value) => {
@@ -41,7 +41,7 @@ watch(() => props.preference, (value) => {
 const option = computed(() => THEME_OPTIONS.find(o => o.value === shown.value)!);
 
 /**
- * The wipe's end (or a swap at once): the page takes the radio picked last. A function prop of the switch, so it still
+ * The reveal's swap (or a swap at once): the page takes the radio picked last. A function prop of the switch, so it still
  * reaches this component when the popover has closed meanwhile.
  */
 function swap() {

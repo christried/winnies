@@ -175,6 +175,31 @@
   }
 }
 
+/* The theme reveal (#506, `m.themeReveal` sets `data-theme-reveal` on <html> while it runs; docs/design-deviations.md).
+   `spread`: the new theme grows as a circle over the old picture of the page. The engine animates the new picture's
+   clip, so the browser's own cross-fade of the two pictures is off and the new one lies over the old with normal
+   blending; the pictures let the pointer through, so another theme can be picked while the circle grows.
+   `fade`: a browser without View Transitions cross-fades the colours over --dur-fast instead. A stylesheet
+   transition, the one place outside hover and press (CODING_STANDARDS.md § Motion): a recipe cannot animate every
+   element's colours. For that moment it replaces each element's own `transition-property`. Reduced motion never sets
+   either: the theme swaps at once. */
+html[data-theme-reveal="spread"]::view-transition {
+  pointer-events: none;
+}
+html[data-theme-reveal="spread"]::view-transition-old(root),
+html[data-theme-reveal="spread"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-reveal="fade"],
+html[data-theme-reveal="fade"] *,
+html[data-theme-reveal="fade"] *::before,
+html[data-theme-reveal="fade"] *::after {
+  transition-property: background-color, color, border-color, outline-color, fill, stroke, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
 /* On-load poses (#169, ADR-0003). The server renders a moment's end state; a moment that plays on load starts from a
    pose instead, which holds only until the surface's engine marks the surface ready (`data-surface-ready` on the
    layout's root, `createSurfaceMotion().start`), and a safety timeout drops it if no script ever runs: the pose is an
@@ -200,15 +225,16 @@
     animation-name: winnies-pose-card-enter;
   }
 }
-/* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459): each letter waits up out of sight where motion
-   is allowed, as the drop's first keyframe has it. Under reduced motion there is no pose and no drop. The wordmark is
+/* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459) and a nav's (#511): each letter waits up out of
+   sight where motion is allowed, as the drop's first keyframe has it. A nav's wordmark sets `--wordmark-drop-scale`, its
+   size over the hero's, as it passes to `m.wordmarkDrop`. Under reduced motion there is no pose and no drop. The wordmark is
    the page's heading, so the pose holds only in a document whose scripts run (`<html data-scripts>`, set by an inline
    script in <head> before the first paint): with scripts off the heading is there at rest at once. With the app's
    scripts slow or blocked, the safety timeout shows it. */
 @keyframes winnies-pose-wordmark-drop {
   from,
   to {
-    transform: translateY(-200px) scale(0.8, 1.25);
+    transform: translateY(calc(-200px * var(--wordmark-drop-scale, 1))) scale(0.8, 1.25);
     opacity: 0;
   }
 }

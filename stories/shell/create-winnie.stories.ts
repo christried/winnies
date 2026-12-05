@@ -5,7 +5,7 @@ import { defineComponent, h } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -95,11 +95,8 @@ const scrimOf = () => document.querySelector<HTMLElement>("[data-scrim]")!;
  * @param canvasElement the story's canvas
  * @returns the dialog
  */
-async function open(canvasElement: HTMLElement) {
-  await userEvent.click(triggerOf(canvasElement));
-  const dialog = await within(canvasElement).findByRole("dialog", { name: TITLE });
-  await waitFor(() => expect(fieldOf(dialog)).toHaveFocus());
-  return dialog;
+function open(canvasElement: HTMLElement) {
+  return openNameDialog(canvasElement, triggerOf(canvasElement), TITLE, "Winnie name");
 }
 
 /**

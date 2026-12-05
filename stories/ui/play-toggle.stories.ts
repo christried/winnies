@@ -7,6 +7,7 @@ import { expectQuietAfter, finish, freezeSpinners, parkPointer, repaint, settled
 import { resolved, resolvedMs } from "../support/html";
 import { animations, frames, isLoop, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectTooltip } from "../support/tooltip";
 import { colourOf, cutMarkup, findButton, page, panel } from "../support/ui-kit";
 
 // The app's own UiPlayToggle (#318): the handoff's play / pause toggle (03-components.md, `play-toggle`; R25 and A06 in
@@ -174,22 +175,45 @@ export const Won: Story = {
 
     for (const el of all) {
       expect(el).toHaveAccessibleName(WON);
-      expect(el).toBeDisabled();
+      // Locked, not `disabled`: it keeps its focus, so its tooltip can say why it does not react (#510).
+      expect(el).toHaveAttribute("aria-disabled", "true");
+      expect(el).not.toBeDisabled();
       expect(getComputedStyle(el).opacity).toBe("0.45");
+      expect(getComputedStyle(el).cursor).toBe("not-allowed");
       expect(el.querySelectorAll("svg")).toHaveLength(1);
       expect(el.querySelector("svg")!.innerHTML).toBe(cutMarkup("play_arrow", "w500-fill"));
       expect(ringOf(el)).toBeNull();
       await userEvent.click(el);
     }
-    await userEvent.keyboard("{Enter}");
-    await userEvent.keyboard(" ");
-    // No Tab stop at all: the focus never lands on one of them.
-    for (let i = 0; i < all.length + 1; i++) {
-      await userEvent.tab();
-      expect(all.includes(document.activeElement as HTMLElement)).toBe(false);
+    // A Tab stop that swallows Enter and Space.
+    for (const el of all) {
+      el.focus();
+      expect(el).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard(" ");
     }
     expect(spy).not.toHaveBeenCalled();
+    (document.activeElement as HTMLElement).blur();
+    await expectTooltip(all[0]!, "Won. Un-win to run it again", true);
+    expect(spy).not.toHaveBeenCalled();
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The tooltips (#510): "Start timer" and "Pause timer" say what the name says, so they describe nothing. The Won one is in
+// the Won story.
+export const Tooltips: Story = {
+  render: args => () => page(
+    "Play toggle tooltips",
+    labelled("running false", h(UiPlayToggle, { onToggle: spied(args).onToggle })),
+    labelled("running true", h(UiPlayToggle, { running: true, onToggle: spied(args).onToggle })),
+  ),
+  async play({ canvasElement }) {
+    await expectTooltip(await findButton(canvasElement, START), "Start timer", false);
+    await expectTooltip(await findButton(canvasElement, PAUSE), "Pause timer", false);
+    freezeRing(canvasElement);
     await parkPointer();
     await finish(canvasElement);
   },

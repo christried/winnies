@@ -77,6 +77,8 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
   const m = {} as WinniesMotion;
   const loops = new Set<Animation>();
+  // The theme reveal that started last, while it runs.
+  let latestReveal: object | null = null;
   const subscribers = new Set<(s: MotionState) => void>();
 
   // Reduced motion is read live on every call: the config, the media query and <html data-motion>. So gating holds
@@ -206,7 +208,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     const er = el.getBoundingClientRect();
     return { L, x: (er.left + er.width * ox - lr.left) / sc, y: (er.top + er.height * oy - lr.top) / sc };
   }
-  // A one-shot that leaves something behind (a particle, the wipe's disc, a half-swapped theme) settles whether it
+  // A one-shot that leaves something behind (a particle) settles whether it
   // finishes or is cancelled (review of R1): the engine's own `quiet` and a caller's `getAnimations().cancel()` cancel it,
   // and a cancelled animation never fires `onfinish`.
   /**
@@ -864,59 +866,92 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: `translateX(${fromX}%)` },
     { transform: `translateX(${toX}%)` },
   ], { duration: tk().D.fast, easing: tk().E.spring });
+  // Hold-to-confirm (#507): the fill of a held button, a moment the handoff does not have. It is progress, not
+  // decoration, so it plays past the gate, under reduced motion too, as a progress bar's value would change; the
+  // duration is the hold's, never a token, so the reduce block's zeros do not touch it.
+  m.holdFill = (el, ms) => {
+    if (!el)
+      return null;
+    el.getAnimations().forEach(a => a.cancel());
+    return el.animate([
+      { transform: "scaleX(0)" },
+      { transform: "scaleX(1)" },
+    ], { duration: ms, easing: "linear", fill: "forwards" });
+  };
+  // A cancelled hold empties quickly from where it got to; under reduced motion it is empty at once.
+  m.holdEmpty = (el, from) => {
+    if (!el)
+      return null;
+    el.getAnimations().forEach(a => a.cancel());
+    return m.play("resp", el, [
+      { transform: `scaleX(${from})` },
+      { transform: "scaleX(0)" },
+    ], { duration: tk().D.fast, easing: tk().E.standard });
+  };
   m.pop = (el, s = 1.3) => m.play("resp", el, [
     { transform: `scale(${1 + (s - 1) * g()})` },
     { transform: "none" },
   ], { duration: tk().D.flick, easing: tk().E.spring });
-  // theme wipe: circle in the next page colour grows from (x,y), swap at the end, fade out
-  m.themeWipe = (layer, x, y, color, swap) => {
-    const view = layer?.ownerDocument.defaultView;
-    if (!m.on("resp") || !layer || !view) {
-      swap();
+  // The theme reveal (#506, in place of R28's wipe; docs/design-deviations.md). The browser takes a picture of the page,
+  // `swap` changes the theme, and the new picture is laid over the old one, clipped by a circle that grows from (x, y)
+  // to the farthest corner: inside it the page is already the new theme, outside still the old. The stylesheet
+  // (`main.css`, `html[data-theme-reveal]`) switches the two pictures' own cross-fade off for it. The one recipe that
+  // animates `clip-path`, and on a pseudo-element: a picture of the page is all there is to clip.
+  // The View Transition owns the swap, not the circle: it calls `swap` also when it is skipped (a newer reveal, a
+  // hidden tab), and a cancelled circle (`quiet`) leaves the new picture whole. So the page always takes the chosen
+  // theme, once per choice, and of two reveals the later one's swap runs last.
+  m.themeReveal = (x, y, swap) => {
+    const doc = o.root()?.ownerDocument;
+    const html = doc?.documentElement;
+    const view = doc?.defaultView;
+    if (!m.on("resp") || !doc || !html || !view) {
+      void swap();
       return;
     }
-    const W = view.innerWidth;
-    const H = view.innerHeight;
-    const r = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
-    const c = layer.ownerDocument.createElement("div");
-    // 90 sits above the particle layer (--z-confetti: 80).
-    Object.assign(c.style, {
-      position: "fixed",
-      left: `${x - r}px`,
-      top: `${y - r}px`,
-      width: `${2 * r}px`,
-      height: `${2 * r}px`,
-      borderRadius: "50%",
-      background: color,
-      pointerEvents: "none",
-      zIndex: 90,
-      transform: "scale(0)",
-    });
-    layer.appendChild(c);
-    const grow = c.animate([
-      { transform: "scale(0)" },
-      { transform: "scale(1)" },
-    ], { duration: tk().D.theme, easing: tk().E["in-out"], fill: "forwards" });
-    // Finished, the disc covers the page: swap, then fade it out. Cancelled (reduce, another wipe's `quiet`), the page
-    // still takes the chosen theme and the disc goes at once, so no half-applied theme is left.
     let swapped = false;
-    grow.onfinish = () => {
+    const once = async () => {
+      if (swapped)
+        return;
       swapped = true;
-      swap();
-      view.requestAnimationFrame(() => {
-        settle(c.animate([
-          { opacity: 1 },
-          { opacity: 0 },
-        ], { duration: tk().D.base, easing: tk().E.out, fill: "forwards" }), () => c.remove());
-      });
+      await swap();
     };
-    // A grow cancelled after it finished (it holds its end with `fill: forwards`) has swapped already.
-    grow.oncancel = () => {
-      if (!swapped)
-        swap();
-      swapped = true;
-      c.remove();
+    // Only the latest reveal takes the mark off <html>: an older one ending must not end a newer one's.
+    const reveal = {};
+    latestReveal = reveal;
+    const end = () => {
+      if (latestReveal !== reveal)
+        return;
+      latestReveal = null;
+      delete html.dataset.themeReveal;
     };
+    // No View Transitions: the colours cross-fade for --dur-fast, a stylesheet transition that holds while the mark
+    // is there (CODING_STANDARDS.md § Motion). The style is read once so the transition is in place before the swap.
+    if (typeof doc.startViewTransition !== "function") {
+      html.dataset.themeReveal = "fade";
+      void env.computedStyle(html).getPropertyValue("background-color");
+      void once().catch(() => {}).then(() => m.wait(tk().D.fast)).then(end);
+      return;
+    }
+    const r = Math.hypot(Math.max(x, view.innerWidth - x), Math.max(y, view.innerHeight - y));
+    html.dataset.themeReveal = "spread";
+    let transition: ViewTransition;
+    try {
+      transition = doc.startViewTransition(once);
+    }
+    catch {
+      void once().catch(() => {}).then(end);
+      return;
+    }
+    // `ready` rejects for a skipped transition: there is no new picture to clip then.
+    transition.ready.then(() => {
+      html.animate({
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${r}px at ${x}px ${y}px)`,
+        ],
+      }, { duration: tk().D.theme, easing: tk().E["in-out"], pseudoElement: "::view-transition-new(root)" });
+    }, () => {});
+    transition.finished.then(end, end);
   };
 
   // ---------- broadcast ----------
@@ -1048,21 +1083,26 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // S03, the reference's `intro()`: 150ms after the page mounts, each letter falls with an 80ms stagger, and 26 sparkles
   // burst from the wordmark as the last one squashes. The 150ms is in the delays, so the backwards fill holds every
   // letter out of sight from the first frame.
-  m.wordmarkDrop = (letters, wordmark) => {
+  // A nav's wordmark (#511, docs/design-deviations.md) drops the same way from a height scaled to its size, without the
+  // sparkles and the cue, which belong to the hero.
+  m.wordmarkDrop = (letters, wordmark, { scale = 1, sparkles = true } = {}) => {
     if (!m.on("resp"))
-      return;
+      return Promise.resolve();
     const start = 150 + 260;
-    letters.forEach((el, i) => m.play("resp", el, [
-      { transform: "translateY(-200px) scale(.8,1.25)", opacity: 0 },
+    const drops = letters.map((el, i) => m.done(m.play("resp", el, [
+      { transform: `translateY(${-200 * scale}px) scale(.8,1.25)`, opacity: 0 },
       { transform: "translateY(0) scale(1.25,.75)", opacity: 1, offset: 0.55 },
-      { transform: "translateY(-20px) scale(.95,1.06)", offset: 0.76 },
+      { transform: `translateY(${-20 * scale}px) scale(.95,1.06)`, offset: 0.76 },
       { transform: "none", opacity: 1 },
     ], {
       duration: tk().D.stamp,
       delay: start + i * 80,
       easing: tk().E.out,
       fill: "backwards",
-    }));
+    })));
+    const settled = Promise.all(drops).then(() => {});
+    if (!sparkles)
+      return settled;
     const landed = start + Math.max(letters.length - 1, 0) * 80 + tk().D.stamp * 0.55;
     setTimeout(() => m.burst("cel", wordmark, {
       n: 26,
@@ -1072,6 +1112,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       gravity: 40,
     }), landed);
     m.cue("hero.drop", "S03", landed);
+    return settled;
   };
   // S04, the reference's `heroMove()`: there a stylesheet transition over --dur-land eased it, here a recipe of the same
   // timing (CODING_STANDARDS § Motion). Each move starts where the chip is, mid-glide included, and replaces the one

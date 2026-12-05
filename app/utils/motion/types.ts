@@ -147,7 +147,7 @@ export type FatigueStage = 0 | 1 | 2 | 3 | 4 | 5;
 /** The ambient and responsive loops, under the names `data-amb` and `data-loop` use. */
 export type LoopName
   = | "drift" | "blob1" | "blob2" | "breathe" | "snooze" | "shimmer" | "ring" | "sheen" | "stripes" | "float" | "hop"
-    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz";
+    | "bob" | "stick" | "wobble" | "glow" | "twinkle" | "spin" | "skel" | "drip" | "vein" | "steam" | "zzz" | "wordmark";
 
 /** What a loop recipe needs: the reference closes over these, this module passes them in. */
 export interface LoopContext {
@@ -249,8 +249,17 @@ export interface WinniesMotion {
   progress: (fill: MaybeEl, fromX: number, toX: number) => Animation | null;
   /** The switch knob's slide, as a share of the knob's own width. No moment ID in the handoff (#316). */
   switchSlide: (knob: MaybeEl, fromX: number, toX: number) => Animation | null;
+  /** Hold-to-confirm's fill, empty to full over `ms`; it plays under reduced motion too (#507). */
+  holdFill: (el: MaybeEl, ms: number) => Animation | null;
+  /** A cancelled hold's fill empties from `from` (0 to 1); at once under reduced motion (#507). */
+  holdEmpty: (el: MaybeEl, from: number) => Animation | null;
   pop: (el: MaybeEl, s?: number) => Animation | null;
-  themeWipe: (layer: MaybeEl, x: number, y: number, color: string, swap: () => void) => void;
+  /**
+   * The theme reveal (#506, in place of R28's wipe): the page swaps inside a View Transition, and the new picture
+   * spreads as a circle from (x, y) to the farthest corner. `swap` is called exactly once, also when the reveal is
+   * skipped or cancelled; a promise it returns is waited for, so the new picture is taken with the theme showing.
+   */
+  themeReveal: (x: number, y: number, swap: () => void | Promise<void>) => void;
 
   // broadcast
   highlight: (el: MaybeEl) => Animation | null;
@@ -269,9 +278,11 @@ export interface WinniesMotion {
   // showcase (the Landing's hero)
   /**
    * S03: the wordmark's letters drop in one after another, then sparkles burst from the wordmark. The letters hold the
-   * first keyframe until their turn (`fill: "backwards"`), so the drop takes over from the on-load pose.
+   * first keyframe until their turn (`fill: "backwards"`), so the drop takes over from the on-load pose. A nav's
+   * wordmark (#511) passes its size over the hero's 136px as `scale` and turns the sparkles and the cue off. Settles
+   * when every letter has landed or been cancelled, and at once when the drop does not play.
    */
-  wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl) => void;
+  wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl, opt?: { scale?: number; sparkles?: boolean }) => Promise<void>;
   /**
    * S04: a chip glides toward the pointer by its depth; `x` and `y` are the pointer's place in the hero, -0.5 to 0.5
    * from its middle. Where the Ambient tier is off it puts the chip back at rest and plays nothing.

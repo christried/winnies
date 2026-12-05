@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
+import type { WinnieWithChallenges } from "~/stores/winnies";
 import { COPY_REFUSED_MESSAGE } from "~/utils/clipboard-copy";
 import {
   COPY_OVERLAY_LABEL,
@@ -10,13 +11,13 @@ import {
 import { shareLinks } from "~/utils/share-links";
 
 // The container of the Complete area (#424): the store and the clock in, "Share the win"'s copy and "Run it again"'s
-// Duplicate Winnie out. `WinnieCompleteArea` draws. It shows while the shown Winnie is Complete, also after a reload.
+// Duplicate dialog out (#508). `WinnieCompleteArea` draws. It shows while the shown Winnie is Complete, also after a reload.
 
 const winnieStore = useWinnieStore();
 const { currentWinnie, isComplete, wonCount } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const origin = useRequestURL().origin;
-const { duplicating, duplicate } = useDuplicateWinnie();
+const duplicateWinnie = useTemplateRef("duplicateWinnie");
 const area = useTemplateRef<InstanceType<typeof WinnieCompleteArea>>("area");
 
 const totalSeconds = computed(() => currentWinnie.value
@@ -53,13 +54,11 @@ async function share() {
 }
 
 /**
- * "Run it again": Duplicate Winnie, the copy selected. The toast stays until it is closed or used: OBS still shows the
- * Complete Winnie, and its action copies the copy's Overlay address.
+ * "Run it again" opened the Duplicate dialog (#508), which made the copy and selected it. The toast stays until it is
+ * closed or used: OBS still shows the Complete Winnie, and its action copies the copy's Overlay address.
+ * @param copied the copy
  */
-async function runAgain() {
-  const copied = await duplicate();
-  if (!copied)
-    return;
+function ranAgain(copied: WinnieWithChallenges) {
   const overlay = shareLinks(origin, copied.shareSlug).overlay;
   useToast().success(RUN_IT_AGAIN_MESSAGE, {
     label: COPY_OVERLAY_LABEL,
@@ -88,8 +87,9 @@ defineExpose({
     ref="area"
     :won="wonCount"
     :total-seconds="totalSeconds"
-    :duplicating="duplicating"
     @share="share"
-    @run-again="runAgain"
+    @run-again="duplicateWinnie?.open()"
   />
+
+  <WorkspaceDuplicateModal ref="duplicateWinnie" @duplicated="ranAgain" />
 </template>

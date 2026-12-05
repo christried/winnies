@@ -1,6 +1,6 @@
 import type { FakeElement, MotionHarness } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EASE, fakeRect, jellyKf, motionHarness, NONE, SHOWCASE } from "../../../tests/support/fake-motion";
+import { EASE, fakeRect, fakeViewTransitions, jellyKf, motionHarness, NONE, SHOWCASE } from "../../../tests/support/fake-motion";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -1172,84 +1172,217 @@ describe("sticker", () => {
   });
 });
 
-describe("themeWipe", () => {
-  it("grows a disc from the click, swaps at the end, fades on the next frame, then removes itself", () => {
+describe("themeReveal", () => {
+  // 1000 x 800 window: the farthest corner from (300, 100) is (1000, 800).
+  const RADIUS = Math.hypot(1000 - 300, 800 - 100);
+
+  function revealHarness() {
     const h = motionHarness();
-    const layer = h.layer;
+    const html = h.root.ownerDocument.documentElement as FakeElement;
+    return {
+      h,
+      html,
+      transitions: fakeViewTransitions(h.root.ownerDocument),
+    };
+  }
+
+  it("swaps inside a View Transition, then grows the new picture's clip from the point to the farthest corner", async () => {
+    const { h, html, transitions } = revealHarness();
     const swap = vi.fn();
-    h.m.themeWipe(layer, 300, 100, "var(--color-page)", swap);
-    // 1000 x 800 window: the farthest corner from (300, 100) is (1000, 800).
-    const r = Math.hypot(Math.max(300, 1000 - 300), Math.max(100, 800 - 100));
-    const disc = layer.children[0] as FakeElement;
-    expect(disc.style).toMatchObject({
-      position: "fixed",
-      left: `${300 - r}px`,
-      top: `${100 - r}px`,
-      width: `${2 * r}px`,
-      height: `${2 * r}px`,
-      borderRadius: "50%",
-      background: "var(--color-page)",
-      pointerEvents: "none",
-      zIndex: 90,
-      transform: "scale(0)",
-    });
-    expect(h.log[0]).toMatchObject({
-      target: disc,
-      keyframes: [
-        { transform: "scale(0)" },
-        { transform: "scale(1)" },
-      ],
-      options: { duration: 560, easing: EASE["in-out"], fill: "forwards" },
-    });
+    h.m.themeReveal(300, 100, swap);
+    expect(transitions).toHaveLength(1);
+    expect(html.dataset.themeReveal).toBe("spread");
+    // The browser takes the old picture first: the swap is the transition's to call, not the recipe's.
     expect(swap).not.toHaveBeenCalled();
-    h.log[0]?.animation.finish();
+    expect(h.log).toEqual([]);
+    await vi.advanceTimersByTimeAsync(0);
     expect(swap).toHaveBeenCalledOnce();
     expect(h.log).toHaveLength(1);
-    expect(h.log).toHaveLength(1);
-    layer.flushFrames();
-    expect(h.log).toHaveLength(2);
-    expect(h.log[1]).toMatchObject({
-      target: disc,
-      keyframes: [
-        { opacity: 1 },
-        { opacity: 0 },
-      ],
-      options: { duration: 240, easing: EASE.out, fill: "forwards" },
+    expect(h.log[0]).toMatchObject({
+      target: html,
+      keyframes: {
+        clipPath: [
+          "circle(0px at 300px 100px)",
+          `circle(${RADIUS}px at 300px 100px)`,
+        ],
+      },
+      options: { duration: 560, easing: EASE["in-out"], pseudoElement: "::view-transition-new(root)" },
     });
-    h.log[1]?.animation.finish();
-    expect(layer.children).toHaveLength(0);
+    // Nothing is drawn over the page: no disc, in the layer or anywhere else.
+    expect(h.layer.children).toHaveLength(0);
+    transitions[0]?.finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(html.dataset.themeReveal).toBeUndefined();
+    expect(swap).toHaveBeenCalledOnce();
   });
 
-  it("a wipe cancelled mid-way still swaps once and takes its disc away", () => {
-    const h = motionHarness();
-    const layer = h.layer;
+  it("waits for a swap that takes time before it grows the circle", async () => {
+    const { h, transitions } = revealHarness();
+    let shown!: () => void;
+    h.m.themeReveal(300, 100, () => new Promise<void>((resolve) => {
+      shown = resolve;
+    }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.log).toEqual([]);
+    shown();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.log).toHaveLength(1);
+    transitions[0]?.finish();
+  });
+
+  it("a reveal whose circle is cancelled has swapped once and still ends", async () => {
+    const { h, html, transitions } = revealHarness();
     const swap = vi.fn();
-    h.m.themeWipe(layer, 300, 100, "red", swap);
+    h.m.themeReveal(300, 100, swap);
+    await vi.advanceTimersByTimeAsync(0);
+    // Reduce motion turning on mid-reveal quiets the surface, which cancels the circle.
     h.log[0]?.animation.cancel();
+    transitions[0]?.finish();
+    await vi.advanceTimersByTimeAsync(0);
     expect(swap).toHaveBeenCalledOnce();
-    expect(layer.children).toHaveLength(0);
-    layer.flushFrames();
+    expect(html.dataset.themeReveal).toBeUndefined();
+  });
+
+  it("a skipped transition still swaps once and draws no circle", async () => {
+    const { h, html, transitions } = revealHarness();
+    const swap = vi.fn();
+    h.m.themeReveal(300, 100, swap);
+    transitions[0]?.skipTransition();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(swap).toHaveBeenCalledOnce();
+    expect(h.log).toEqual([]);
+    expect(html.dataset.themeReveal).toBeUndefined();
+  });
+
+  it("a second reveal wins: each choice swaps once, in order, and only the second ends the reveal", async () => {
+    const { h, html, transitions } = revealHarness();
+    const order: string[] = [];
+    h.m.themeReveal(300, 100, () => void order.push("first"));
+    await vi.advanceTimersByTimeAsync(0);
+    h.m.themeReveal(500, 400, () => void order.push("second"));
+    expect(transitions[0]?.skipped).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual(["first", "second"]);
+    // The first has ended, skipped; the page is still marked for the second's circle.
+    expect(html.dataset.themeReveal).toBe("spread");
+    expect(h.log).toHaveLength(2);
+    expect(h.log[1]?.keyframes).toEqual({
+      clipPath: [
+        "circle(0px at 500px 400px)",
+        `circle(${Math.hypot(500, 400)}px at 500px 400px)`,
+      ],
+    });
+    transitions[1]?.finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(html.dataset.themeReveal).toBeUndefined();
+    expect(order).toEqual(["first", "second"]);
+  });
+
+  it("a second reveal started before the first has swapped still swaps both once, the last one last", async () => {
+    const { h, transitions } = revealHarness();
+    const order: string[] = [];
+    h.m.themeReveal(300, 100, () => void order.push("first"));
+    h.m.themeReveal(500, 400, () => void order.push("second"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual(["first", "second"]);
+    expect(h.log).toHaveLength(1);
+    transitions[1]?.finish();
+  });
+
+  it("without View Transitions the swap is at once, under a cross-fade mark that goes after --dur-fast", async () => {
+    const h = motionHarness();
+    const html = h.root.ownerDocument.documentElement as FakeElement;
+    const swap = vi.fn(() => {
+      // The mark is there before the colours change, so the stylesheet's transition catches them.
+      expect(html.dataset.themeReveal).toBe("fade");
+    });
+    h.m.themeReveal(300, 100, swap);
+    expect(swap).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(159);
+    expect(html.dataset.themeReveal).toBe("fade");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(html.dataset.themeReveal).toBeUndefined();
+    expect(h.log).toEqual([]);
+    expect(swap).toHaveBeenCalledOnce();
+  });
+
+  it("a transition the browser refuses to start still swaps once", async () => {
+    const h = motionHarness();
+    const html = h.root.ownerDocument.documentElement as FakeElement;
+    (h.root.ownerDocument as unknown as { startViewTransition: () => never }).startViewTransition = () => {
+      throw new Error("no transition now");
+    };
+    const swap = vi.fn();
+    h.m.themeReveal(300, 100, swap);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(swap).toHaveBeenCalledOnce();
+    expect(html.dataset.themeReveal).toBeUndefined();
+  });
+});
+
+describe("holdFill and holdEmpty (#507)", () => {
+  it("fills from empty to full, linearly, over the hold, and stays full", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual([
+      [
+        true,
+        [
+          { transform: "scaleX(0)" },
+          { transform: "scaleX(1)" },
+        ],
+        { duration: 1000, easing: "linear", fill: "forwards" },
+      ],
+    ]);
+  });
+
+  it("still fills under reduced motion and with Responsive off: the fill is progress, not decoration", () => {
+    for (const cfg of [
+      { reduced: true },
+      { resp: false },
+    ]) {
+      const h = motionHarness({
+        cfg,
+        tokens: { "--dur-fast": "0ms" },
+      });
+      h.m.holdFill(h.el(), 1000);
+      expect(h.log.map(c => c.options)).toEqual([
+        { duration: 1000, easing: "linear", fill: "forwards" },
+      ]);
+    }
+  });
+
+  it("empties quickly from where the hold got to, and cancels the fill", () => {
+    const h = motionHarness();
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    const fill = h.log[0]!.animation as unknown as { cancelled: boolean };
+    h.m.holdEmpty(e, 0.4);
+    expect(fill.cancelled).toBe(true);
+    expect(h.log[1]!.keyframes).toEqual([
+      { transform: "scaleX(0.4)" },
+      { transform: "scaleX(0)" },
+    ]);
+    expect(h.log[1]!.options).toEqual({ duration: 160, easing: EASE.standard });
+  });
+
+  it("empties at once under reduced motion: the fill is cancelled and nothing new plays", () => {
+    const h = motionHarness({
+      cfg: { reduced: true },
+    });
+    const e = h.el();
+    h.m.holdFill(e, 1000);
+    const fill = h.log[0]!.animation as unknown as { cancelled: boolean };
+    h.m.holdEmpty(e, 0.4);
+    expect(fill.cancelled).toBe(true);
     expect(h.log).toHaveLength(1);
   });
 
-  it("a fade cancelled after the swap takes the disc away and does not swap again", () => {
+  it("does nothing without an element", () => {
     const h = motionHarness();
-    const layer = h.layer;
-    const swap = vi.fn();
-    h.m.themeWipe(layer, 300, 100, "red", swap);
-    h.log[0]?.animation.finish();
-    layer.flushFrames();
-    h.log[1]?.animation.cancel();
-    expect(swap).toHaveBeenCalledOnce();
-    expect(layer.children).toHaveLength(0);
-  });
-
-  it("a finished grow that is cancelled later does not swap again", () => {
-    const h = motionHarness();
-    const swap = vi.fn();
-    h.m.themeWipe(h.layer, 300, 100, "red", swap);
-    h.log[0]?.animation.finish();
-    h.log[0]?.animation.cancel();
-    expect(swap).toHaveBeenCalledOnce();
+    expect(h.m.holdFill(null, 1000)).toBeNull();
+    expect(h.m.holdEmpty(undefined, 0.5)).toBeNull();
+    expect(h.log).toEqual([]);
   });
 });
