@@ -10,6 +10,7 @@ import {
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
+  exampleScreenshotOrder,
   exampleScreenshotsAt,
   exampleShareAddress,
   exampleSharedView,
@@ -430,5 +431,34 @@ describe("the screenshots behind the Overlay (#531)", () => {
 
   it("preloads nothing when there is only one", () => {
     expect(exampleScreenshotsAt(20_000, 1, false)).toEqual({ shown: 0, next: null });
+  });
+
+  it("shuffles the places of the pictures by the random function it is given", () => {
+    // A random function that always answers 0 takes each pick from the front of what is left: the Fisher-Yates walk
+    // from the end swaps every place with the first.
+    expect(exampleScreenshotOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
+    // One that always answers just under 1 keeps every place where it is.
+    expect(exampleScreenshotOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
+    // A fixed sequence pins one shuffled order.
+    const answers = [0.5, 0.1, 0.9, 0.3, 0.7, 0.2];
+    let call = 0;
+    expect(exampleScreenshotOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
+  });
+
+  it("puts every picture in the order once, whatever the random function says", () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16_807) % 2_147_483_647;
+      return seed / 2_147_483_647;
+    };
+    for (let round = 0; round < 50; round++) {
+      const order = exampleScreenshotOrder(7, random);
+      expect([...order].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    }
+  });
+
+  it("gives a count of 0 or 1 its only order", () => {
+    expect(exampleScreenshotOrder(0, () => 0.5)).toEqual([]);
+    expect(exampleScreenshotOrder(1, () => 0.5)).toEqual([0]);
   });
 });

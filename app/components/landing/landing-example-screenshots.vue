@@ -7,7 +7,7 @@ import fallingPlatforms from "~/assets/screenshots/falling-platforms.webp";
 import fortnite from "~/assets/screenshots/fortnite.webp";
 import leagueOfLegends from "~/assets/screenshots/league-of-legends.webp";
 import worldOfWarcraft from "~/assets/screenshots/world-of-warcraft.webp";
-import { exampleScreenshotsAt } from "~/utils/example-run";
+import { exampleScreenshotOrder, exampleScreenshotsAt } from "~/utils/example-run";
 
 // The screenshots of real games behind the example run's Overlay (#531, spec #518), where the handoff has its CSS
 // gameplay stand-in; the Overlay's own stories keep the stand-ins. They fill the box they are put in, behind the card,
@@ -30,13 +30,16 @@ const SCREENSHOTS = [
   worldOfWarcraft,
 ];
 
+/** The pictures' places in the order they show, for this page load. */
+const order = exampleScreenshotOrder(SCREENSHOTS.length, Math.random);
+
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
 const root = useTemplateRef<HTMLElement>("root");
 
 /** When the slideshow started, on the surface clock: its mount. */
 let start = 0;
-/** The shown and the next one: the first alone until the mount, and on the server. */
+/** The shown and the next one, by their place in the order: the first alone until the mount. */
 const at = ref<ExampleScreenshots>(exampleScreenshotsAt(0, SCREENSHOTS.length, true));
 /** The one a fade-in covers, while it plays. */
 const covered = ref<number | null>(null);
@@ -74,7 +77,7 @@ const pictures = computed(() => {
     ...new Set(list.filter(i => i !== null)),
   ].map(i => ({
     i,
-    src: SCREENSHOTS[i]!,
+    src: SCREENSHOTS[order[i]!]!,
     waiting: i === next && covered.value === null,
   }));
 });

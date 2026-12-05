@@ -604,8 +604,27 @@ export interface ExampleScreenshots {
 }
 
 /**
+ * The order the slideshow shows its pictures in (#531): every picture once, shuffled (Fisher-Yates), so no picture
+ * comes twice before all were shown. The slideshow keeps one order per page load and plays it round after round; the
+ * randomness comes in as an argument so a test can pin it.
+ *
+ * @param count how many screenshots there are
+ * @param random a function like `Math.random`: a number from 0 up to, not including, 1
+ * @returns the pictures' places, in the order they show
+ */
+export function exampleScreenshotOrder(count: number, random: () => number): number[] {
+  const order = Array.from({ length: count }, (_, i) => i);
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+
+/**
  * The slideshow's rule (#531): one screenshot every 10 seconds, in order and round again, with the next one loaded
- * ahead. Held, as under reduced motion, the first one stays and nothing else is loaded.
+ * ahead. Held, as under reduced motion, the first one stays and nothing else is loaded. The places are those of the
+ * show's order (`exampleScreenshotOrder`), not of the pictures themselves.
  *
  * @param elapsed milliseconds since the slideshow started
  * @param count how many screenshots there are, at least 1
