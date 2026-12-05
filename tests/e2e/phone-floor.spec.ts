@@ -1002,7 +1002,7 @@ test("the Changelog's failure state: the card fits, Try again and Back to winnie
   await expectNoSidewaysScroll(visitor);
 });
 
-test("Play this myself! on a phone: the button on the header's second line, and each state of the prompt by a tap", async ({ phone }) => {
+test("Play this myself! on a phone: the header in one row with the icon button, and each state of the prompt by a tap", async ({ phone }) => {
   // The Owner copies their own Winnie, which Play this myself! allows (#489)
   const winnie = await seedMidwayWinnie(phone, NAME);
   await visit(phone, `/shared/${winnie.shareSlug}`);
@@ -1010,14 +1010,28 @@ test("Play this myself! on a phone: the button on the header's second line, and 
   const header = sharedHeader(phone);
   const play = header.getByRole("button", { name: "Play this myself!" });
   await expectReachable(play);
-  // The second line, beside Copy link and the theme control
-  const wordmark = (await header.getByRole("link").first().boundingBox())!;
-  const playBox = (await play.boundingBox())!;
-  const copyBox = (await header.getByRole("button", { name: "Copy link" }).boundingBox())!;
-  const themeBox = (await header.getByRole("button", { name: /^Theme: / }).boundingBox())!;
-  expect(playBox.y, "under the wordmark").toBeGreaterThanOrEqual(wordmark.y + wordmark.height);
-  for (const box of [copyBox, themeBox])
-    expect(Math.abs(box.y + box.height / 2 - (playBox.y + playBox.height / 2)), "on the button's line").toBeLessThan(playBox.height / 2);
+  // One row (#498): the wordmark, View only, Play this myself! as an icon, Copy link and the theme control side by side,
+  // inside the header and the phone, none over the next
+  await expect(play).not.toContainText("Play this myself!");
+  const headerBox = (await header.boundingBox())!;
+  expect(headerBox.height, "the header's one row").toBe(76);
+  expect(headerBox.x + headerBox.width, "ends right of the screen").toBeLessThanOrEqual(WIDTH);
+  const boxes = await Promise.all([
+    header.getByRole("link").first(),
+    header.locator("[data-view-only]"),
+    play,
+    header.getByRole("button", { name: "Copy link" }),
+    header.getByRole("button", { name: /^Theme: / }),
+  ].map(async part => (await part.boundingBox())!));
+  const middle = headerBox.y + headerBox.height / 2;
+  for (const [index, box] of boxes.entries()) {
+    expect(Math.abs(box.y + box.height / 2 - middle), "on the header's one line").toBeLessThan(2);
+    expect(box.x, "inside the header").toBeGreaterThanOrEqual(headerBox.x);
+    expect(box.x + box.width, "inside the header").toBeLessThanOrEqual(headerBox.x + headerBox.width);
+    const next = boxes[index + 1];
+    if (next)
+      expect(box.x + box.width, "over the next control").toBeLessThanOrEqual(next.x);
+  }
 
   await tap(play);
   const dialog = phone.getByRole("dialog", { name: "Play this myself!" });

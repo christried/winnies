@@ -192,7 +192,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-03 · #446 · The Shared View under 640px
 
-**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) wraps like the Workspace's nav: Copy link and the theme control go to a second line under the wordmark and "View only". The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter, the state word and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
+**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) keeps one row, smaller on a phone (#498, below). The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter, the state word and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
 
 **Why.** At 390px the desktop layout scrolls sideways, the banner covers Copy link and the theme control, and the freshness line's sentence and a long name's words are cut (#326, #446). The sizes are the nearest the page already uses; nothing new was drawn.
 
@@ -373,3 +373,19 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
 
 **What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.
+
+## 2026-12-05 · #498 · The Shared View's header keeps one row on a phone
+
+**What changed.** Below the `sm` breakpoint the Shared View's header (`app/components/shared/shared-header.vue`) stays one row, where frame 04a's phone width wraps it into a second line: the wordmark is drawn at three quarters of its size, as the nav's is; "View only" shows its eye alone, its words kept for a screen reader; and Play this myself! is the kit's small icon button in Pinned with `stadia_controller`, its name as accessible name and tooltip. That tooltip shows although the Broadcast Dialect has none (`UiTooltip`'s `inBroadcast`): a Viewer points at the Shared View, the Overlay is the one with no pointer. This is a component change, not a token block.
+
+**Why.** Spec #494: the header grew a second line on a phone once Play this myself! was added, and every header now keeps one row at every width.
+
+**What the handoff needs to take it in.** Frame 04a at 390px in one row, "View only" as its eye, and a tooltip on the Shared View in `03-components.md` `tooltip`. Then this entry goes.
+
+## 2026-12-05 · #498 · The Shared View's header and summary cast a smaller shadow
+
+**What changed.** The Shared View's header and summary (`app/components/shared/shared-header.vue`, `app/components/shared/shared-summary.vue`) cast `--shadow-raised-shared` (`app/assets/css/winnies-tokens.css`): Broadcast's raised shadow with the same keyline and lip and a drop of `0 14px 16px -8px` where `--overlay-shadow`'s is `0 30px 50px`, in both themes. The drop now ends inside the 24px gap below, so the header's no longer reaches the summary and the summary's no longer lies over the "Challenges" heading; the gaps are unchanged. The Overlay keeps `--overlay-shadow`. The token is a `winnies:deviation #498` block in each theme.
+
+**Why.** Spec #494: on the Shared View the header's shadow touched the summary and the summary's cut into the "Challenges" heading.
+
+**What the handoff needs to take it in.** A smaller raised shadow for the Shared View's header and summary in `02-tokens.md`. Then this entry goes.

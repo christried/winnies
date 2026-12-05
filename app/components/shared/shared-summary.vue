@@ -68,7 +68,7 @@ defineExpose({
   <section
     data-hero
     aria-label="Winnie summary"
-    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-raised max-sm:px-5"
+    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:px-5"
   >
     <!-- Complete's gold ring (C05): hidden at rest, shown and faded by `celebrate()`. -->
     <span
