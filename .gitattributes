@@ -1,2 +1,5 @@
 # Text files are LF in the index and in every checkout, so lint on Windows reads what CI reads (#223).
 * text=auto eol=lf
+
+# Every ticket appends its entries to the end of the log, so parallel tickets merge by keeping both sides.
+docs/design-deviations.md merge=union

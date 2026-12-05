@@ -120,9 +120,10 @@ export const Won: Story = {
     expect(spy).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenLastCalledWith(false);
 
-    // Won and not Won differ by shape as well as colour: the filled cut of the check.
-    expect(innerOf(el.querySelector("svg")!)).toBe(cutMarkup("check", "w700-fill"));
-    expect(cutMarkup("check", "w700-fill")).not.toBe(cutMarkup("check", "w600"));
+    // Won and not Won differ by shape as well as colour: a Won toggle draws the filled undo arrow, since a press un-wins
+    // (#500), where an Open one draws the check.
+    expect(innerOf(el.querySelector("svg")!)).toBe(cutMarkup("undo", "w700-fill"));
+    expect(cutMarkup("undo", "w700-fill")).not.toBe(cutMarkup("check", "w600"));
     await parkPointer();
     await finish(canvasElement);
   },

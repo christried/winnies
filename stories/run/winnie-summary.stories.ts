@@ -10,7 +10,7 @@ import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 
 // The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
-// inline edit, "created dd.mm.yy", the progress line and the state pill, the Total Timer and Start or Pause Winnie. The
+// inline edit, the progress line, the Total Timer and Start or Pause Winnie; no state pill and no "created" (#499). The
 // summary is the product's `WinnieSummary`; the rename's rule is the product's `renameOutcome`, its request a fixture.
 // The Winnie's menu is the product's `WinnieOverflowMenu` (#413). The clock is frozen at FAKE_START, so every timer and
 // Mood holds.
@@ -99,20 +99,26 @@ export const States: Story = {
     spy.mockClear();
     const [notStarted, running, twoRunning, paused, complete, empty] = summaries(canvasElement).map(s => within(s));
 
-    // The pill says the Winnie state; Not started has none.
-    expect(notStarted!.queryByText(/^(Running|Paused|Complete)/)).toBeNull();
-    expect(running!.getByText("Running", { exact: true })).toBeVisible();
-    expect(twoRunning!.getByText("Running · 2")).toBeVisible();
-    expect(paused!.getByText("Paused", { exact: true })).toBeVisible();
-    expect(complete!.getByText("Complete", { exact: true })).toBeVisible();
-    expect(empty!.queryByText(/^(Running|Paused|Complete)/)).toBeNull();
+    // No pill (#499): the Total Timer's spoken state says the Winnie state, and no state shows as a word.
+    const said = [
+      [notStarted!, "not started"],
+      [running!, "running"],
+      [twoRunning!, "running"],
+      [paused!, "paused"],
+      [complete!, "complete"],
+      [empty!, "not started"],
+    ] as const;
+    for (const [summary, state] of said) {
+      expect(summary.getByRole("timer", { name: "Total Timer" })).toHaveTextContent(new RegExp(`, ${state}$`));
+      expect(summary.queryByText(/^(Running|Paused|Complete)/)).toBeNull();
+      expect(summary.queryByText(/^created /)).toBeNull();
+    }
 
-    // The progress line, and the date the Winnie was made.
+    // The progress line.
     expect(running!.getByText("3 / 8 won · 38%")).toBeVisible();
     expect(notStarted!.getByText("0 / 8 won · 0%")).toBeVisible();
     expect(complete!.getByText("8 / 8 won · 100%")).toBeVisible();
     expect(empty!.getByText("No Challenges yet")).toBeVisible();
-    expect(running!.getByText("created 03.10.26")).toBeVisible();
     expect(running!.getByRole("progressbar", { name: "Progress" })).toHaveAttribute("aria-valuenow", "3");
 
     // Start or Pause Winnie: disabled with no Challenges, absent while Complete.
@@ -176,7 +182,7 @@ export const Rename: Story = {
     input = await openRename(canvasElement, "Kitty vs. the world");
     await userEvent.clear(input);
     await userEvent.type(input, "Cozy Sunday");
-    await userEvent.click(canvas.getByText("created 03.10.26"));
+    await userEvent.click(canvas.getByText("3 / 8 won · 38%"));
     await waitFor(() => expect(canvas.getByRole("heading", { level: 1, name: "Cozy Sunday" })).toBeVisible());
 
     // Enter saves.

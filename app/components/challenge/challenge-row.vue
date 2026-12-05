@@ -16,9 +16,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
 //
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
-// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. The
-// words are the kit's state pills beside the game (Pinned with its pin, Running, Won), shown and read after it. Every
-// control carries the game in its accessible name (#326).
+// running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. No
+// state has a pill (#499): the Challenge Timer's spoken state says running and won, the play and Win toggles' names
+// say them too, and a visually hidden "Pinned" after the game says the pin, which the tape and the menu's "Unpin" only
+// show. Every control carries the game in its accessible name (#326).
 //
 // Long content (#427, frame 12): the game and the Win Condition each stay on one line and are cut with an ellipsis
 // (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
@@ -28,6 +29,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles included, and draws
 // the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
 // Edit.
+//
+// The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
+// moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
 //
 // Motion: the running ring's breathe (A06) and the sticker's wobble (A09) are loops (`v-loop`); the Face plays its own
 // change of Mood; the Fatigue beat (T07) is the row's, on the surface clock's beat. C01 is the container's (`playWon` on
@@ -159,25 +163,27 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="SURFACE_CLASSES[look.state]"
       >
-        <!-- A06: the running row's glow breathes. The inset, the 26px blur and the 6px spread are the prototype's
-             literals; at rest, in reduced motion and in the server's render it is the static ring at half opacity. -->
+        <!-- A06: the running row's glow breathes. The 26px blur and the 6px spread are the prototype's literals; the ring
+             sits 2px out, a third of the prototype's 6px (#500), and its corners follow the row's. At rest, in reduced
+             motion and in the server's render it is the static ring at half opacity. -->
         <span
           v-if="look.state === 'running'"
           v-loop="'ring'"
           data-ring
           aria-hidden="true"
-          class="pointer-events-none absolute -inset-1.5 rounded-[44px] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+          class="pointer-events-none absolute -inset-0.5 rounded-[calc(var(--row-radius)_+_2px)] opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
         />
-        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°). -->
+        <!-- The Pinned row's Lilac tape across the top-left corner (the prototype's 92 × 24, −10°), with the word
+             "Pinned" on it (#500). The word only shows: the visually hidden "Pinned" after the game says it. -->
         <span
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-2.5 -left-3 h-6 w-[92px] [transform:rotate(-10deg)] opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        />
+          class="pointer-events-none absolute -top-2.5 -left-3 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+        >Pinned</span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
@@ -204,18 +210,12 @@ defineExpose({
               :class="togglesOnly ? undefined : 'cursor-text'"
               @click="togglesOnly || emit('edit')"
             />
-            <!-- The state words, each the kit's state pill with its icon: Pinned, then Running or Won. -->
+            <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
             <span
-              v-if="look.pills.length"
-              data-words
-              class="flex flex-none items-center gap-1.5"
-            >
-              <UiStatePill
-                v-for="pill in look.pills"
-                :key="pill"
-                :variant="pill"
-              />
-            </span>
+              v-if="challenge.pinned"
+              data-pinned
+              class="sr-only"
+            >Pinned</span>
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"

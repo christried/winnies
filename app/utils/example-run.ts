@@ -488,7 +488,6 @@ export function exampleRunAt(step: number, start = 0): ExampleRunState {
 /** What the Workspace card's summary and rows read of the state. */
 export interface ExampleWorkspaceCard {
   name: string;
-  createdAt: string;
   /** The Winnie state */
   state: WinnieState;
   /** The Total Timer */
@@ -497,8 +496,6 @@ export interface ExampleWorkspaceCard {
   won: number;
   /** All Challenges */
   challengeCount: number;
-  /** Open Challenges whose timer runs */
-  runningCount: number;
   /** The Challenges in the Workspace's order: Pinned, open, Won */
   challenges: ExampleChallenge[];
 }
@@ -513,12 +510,10 @@ export function exampleWorkspaceCard(state: ExampleRunState): ExampleWorkspaceCa
   const { winnie } = state;
   return {
     name: winnie.name,
-    createdAt: winnie.createdAt,
     state: winnieState(winnie),
     total: { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
     won: winnie.challenges.filter(challenge => challenge.status === "won").length,
     challengeCount: winnie.challenges.length,
-    runningCount: winnie.challenges.filter(challenge => challenge.status !== "won" && isRunning(challenge)).length,
     challenges: sortChallenges(winnie.challenges),
   };
 }

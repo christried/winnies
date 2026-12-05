@@ -28,6 +28,10 @@ _Avoid_: won (reserved for Challenges), finished
 
 **Winnie state**:
 Where a Winnie stands, read off its Total Timer: **Not started** (the Total Timer has never run), **Running** (it runs), **Paused** (it has run and is stopped) or **Complete** (which beats the other three). Un-winning a Challenge of a Complete Winnie makes it Paused.
+
+**Copy**:
+A new Winnie made from another Winnie's Challenges, started fresh, with no tie to the original. An Owner makes one with Duplicate in the Workspace, and anyone signed in makes one with Play this myself! on a Shared View.
+_Avoid_: clone, fork, remix
 _Avoid_: idle (it blurs Not started and Paused)
 
 **Total Timer**:
@@ -141,3 +145,4 @@ _Avoid_: tiredness, mood (the whole expression, of which Fatigue is one part)
 - An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
+- A **Copy** belongs to whoever made it and counts against their **Quota**; the original **Winnie** never changes.

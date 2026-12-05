@@ -141,7 +141,9 @@
   --ease-in: cubic-bezier(.55, 0, .75, .2);  /* exits only */
   --ease-in-out: cubic-bezier(.45, 0, .55, 1);
   --ease-standard: cubic-bezier(.2, 0, 0, 1);
-  --ease-stepped: steps(6, end);           /* steam, vibrate: “on twos” */
+  /* winnies:deviation #503 start · see docs/design-deviations.md */
+  /* The handoff's "on twos" easing for steam and the vibrate (the token ease-stepped) is removed: both ease smoothly. */
+  /* winnies:deviation #503 end */
   /* springs as linear(): real overshoot + settle, no JS physics needed */
   --spring-snappy: linear(0, .2 4%, .6 10%, .88 16%, 1.02 22%, 1.06 28%, 1.04 36%, 1 46%, .995 60%, 1);
   --spring-bouncy: linear(0, .3 6%, .8 13%, 1.1 20%, 1.15 25%, 1.1 30%, .97 40%, .95 46%, 1 56%, 1.02 64%, 1 78%, 1);
@@ -188,6 +190,9 @@
   --player-7: var(--p-player-7); --player-7-ink: var(--p-player-7-ink); --player-8: var(--p-player-8); --player-8-ink: var(--p-player-8-ink);
   /* v1.2 */
   --color-tape: var(--p-lilac-300); --color-tape-stripe: var(--p-lilac-200);
+  /* winnies:deviation #500 start · see docs/design-deviations.md */
+  --color-tape-ink: var(--p-cocoa-900);          /* the tape's "Pinned": the tape is Lilac in both themes */
+  /* winnies:deviation #500 end */
   --confetti-1: var(--p-confetti-1); --confetti-2: var(--p-confetti-2); --confetti-3: var(--p-confetti-3);
   --confetti-4: var(--p-confetti-4); --confetti-5: var(--p-confetti-5);
   /* Game Mode identity (planned, Phase 6b). Discs are pastel in both modes, so they keep their own ink. */
@@ -334,6 +339,10 @@
   --overlay-stamp-size: 72px; --overlay-banner-size: 60px;
   --overlay-card: var(--color-surface);
   --overlay-shadow: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 30px 50px rgba(74, 43, 58, .5);
+  /* winnies:deviation #498 start · see docs/design-deviations.md */
+  /* The Shared View's header and summary: the Broadcast shadow with a smaller drop, which ends inside the 24px gap below. */
+  --shadow-raised-shared: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 14px 16px -8px rgba(74, 43, 58, .5);
+  /* winnies:deviation #498 end */
   --wordmark-size: 40px; --wordmark-min: 24px;
   --tooltip-bg: var(--p-cocoa-900); --tooltip-text: var(--p-pink-50);
   --toast-w: 420px;
@@ -346,6 +355,9 @@
 [data-theme="dark"] {
   --tooltip-bg: var(--p-pink-50); --tooltip-text: var(--p-cocoa-900);
   --overlay-shadow: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 30px 50px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
+  /* winnies:deviation #498 start · see docs/design-deviations.md */
+  --shadow-raised-shared: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 14px 16px -8px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
+  /* winnies:deviation #498 end */
 }
 
 /* ---------- 4 · DIALECTS ------------------------------------------------ */

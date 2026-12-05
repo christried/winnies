@@ -86,7 +86,7 @@ test("a Complete Winnie shows the area instead of the add row, and an un-win bri
   await row.getByRole("switch", { name: "Won · undo, Speedrun" }).click();
   await expect(area).toHaveCount(0);
   await expect(addRow).toBeVisible();
-  await expect(ownerPage.locator("[data-hero]").getByText(/^Paused/)).toBeVisible();
+  await expect(ownerPage.locator("[data-hero]").getByRole("timer", { name: "Total Timer" })).toHaveText(/, paused$/);
 });
 
 test("Share the win copies the Share Link and says so", async ({ ownerPage }) => {

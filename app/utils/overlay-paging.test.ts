@@ -1,6 +1,6 @@
 import type { PagingEvent, PagingRow, PagingStep } from "./overlay-paging";
 import { describe, expect, it } from "vitest";
-import { pageFill, pageOf, pagingAfter, pagingStart, shownRows } from "./overlay-paging";
+import { pageFill, pageOf, pageRowCount, pageSizes, pagingAfter, pagingStart, shownRows } from "./overlay-paging";
 
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
@@ -73,11 +73,126 @@ describe("one page", () => {
   });
 });
 
+describe("the even split", () => {
+  it.each([
+    [
+      1,
+      [1],
+    ],
+    [
+      5,
+      [5],
+    ],
+    [
+      6,
+      [3, 3],
+    ],
+    [
+      7,
+      [4, 3],
+    ],
+    [
+      8,
+      [4, 4],
+    ],
+    [
+      9,
+      [5, 4],
+    ],
+    [
+      10,
+      [5, 5],
+    ],
+    [
+      11,
+      [4, 4, 3],
+    ],
+    [
+      13,
+      [5, 4, 4],
+    ],
+    [
+      16,
+      [4, 4, 4, 4],
+    ],
+    [
+      21,
+      [5, 4, 4, 4, 4],
+    ],
+    [
+      50,
+      [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ],
+  ])("deals %i Challenges as %j", (count, sizes) => {
+    expect(pageSizes(count)).toEqual(sizes);
+  });
+
+  it.each(Array.from({ length: 50 }, (_, i) => i + 1))("deals %i Challenges evenly, the fuller pages first", (count) => {
+    const sizes = pageSizes(count);
+    expect(sizes).toHaveLength(Math.ceil(count / 5));
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(count);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(5);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    expect(sizes).toEqual(sizes.toSorted((a, b) => b - a));
+  });
+
+  it("has one empty page for no Challenges", () => {
+    expect(pageSizes(0)).toEqual([0]);
+  });
+
+  it("gives the card the rows of its fullest page", () => {
+    expect(pageRowCount(0)).toBe(0);
+    expect(pageRowCount(3)).toBe(3);
+    expect(pageRowCount(5)).toBe(5);
+    expect(pageRowCount(6)).toBe(3);
+    expect(pageRowCount(7)).toBe(4);
+    expect(pageRowCount(11)).toBe(4);
+    expect(pageRowCount(14)).toBe(5);
+  });
+});
+
 describe("several pages", () => {
-  it("cuts eight Challenges into pages of 5 and 3, in the order given", () => {
-    const rows = ["a", "b", "c", "d", "e", "f", "g", "h"];
-    expect(pageOf(rows, 0)).toEqual(["a", "b", "c", "d", "e"]);
-    expect(pageOf(rows, 1)).toEqual(["f", "g", "h"]);
+  it("cuts seven Challenges into pages of 4 and 3, in the order given", () => {
+    const rows = ["a", "b", "c", "d", "e", "f", "g"];
+    expect(pageOf(rows, 0)).toEqual(["a", "b", "c", "d"]);
+    expect(pageOf(rows, 1)).toEqual(["e", "f", "g"]);
+  });
+
+  it("cuts eleven Challenges into pages of 4, 4 and 3", () => {
+    const rows = [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j",
+      "k",
+    ];
+    expect(pageOf(rows, 0)).toEqual(["a", "b", "c", "d"]);
+    expect(pageOf(rows, 1)).toEqual(["e", "f", "g", "h"]);
+    expect(pageOf(rows, 2)).toEqual(["i", "j", "k"]);
+  });
+
+  it("deals the rows again when a Challenge is added or deleted", () => {
+    const ten = [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j",
+    ];
+    expect(pageOf(ten, 1)).toEqual(["f", "g", "h", "i", "j"]);
+    expect(pageOf(ten.slice(0, 9), 1)).toEqual(["f", "g", "h", "i"]);
+    expect(pageOf([...ten, "k"], 1)).toEqual(["e", "f", "g", "h"]);
   });
 
   it("starts on page 1 of 2 and waits 10 s", () => {
@@ -285,7 +400,7 @@ describe("a Won on another page", () => {
     });
     expect(step.action).toEqual(wait(1320));
     const shown = shownRows(eight, step.state);
-    expect(ids(pageOf(shown, 1))).toEqual(["c6", "c7", "c8"]);
+    expect(ids(pageOf(shown, 1))).toEqual(["c5", "c6", "c7", "c8"]);
     expect(shown[6]!.status).toBe("todo");
     // The new page's dot waits empty.
     expect(pageFill(step.state, AT + 5000)).toEqual({ from: 0, ms: 0 });
@@ -321,6 +436,16 @@ describe("a Won on another page", () => {
       page: 0,
       turn: 0,
       stamp: { phase: "show" },
+    });
+  });
+
+  it("finds the page by the even split: the fifth of eight is on page 2", () => {
+    const fifth = list(8, "c5");
+    const step = from(pagingStart(8, AT), wons(["c5"], fifth, AT + 1000));
+    expect(step.state).toMatchObject({
+      page: 1,
+      turn: 1,
+      stamp: { id: "c5", phase: "flip" },
     });
   });
 });

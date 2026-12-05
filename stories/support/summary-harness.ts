@@ -73,13 +73,11 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
 
       return () => h(WinnieSummary, {
         "name": name.value,
-        "createdAt": winnie.createdAt,
         "state": winnieState(winnie),
         "mood": winniebertMood(winnie, clock.now.value),
         "total": { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
         "won": winnie.challenges.filter(c => c.status === "won").length,
         "challengeCount": winnie.challenges.length,
-        "runningCount": winnie.challenges.filter(c => c.runningSince !== null).length,
         "renaming": renaming.value,
         "renameSaving": saving.value,
         "renameError": error.value,

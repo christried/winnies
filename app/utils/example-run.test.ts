@@ -361,10 +361,9 @@ describe("the three parts read one state", () => {
       state: "running",
       won: 3,
       challengeCount: 8,
-      runningCount: 1,
     });
-    expect(exampleWorkspaceCard(exampleRunAt(1))).toMatchObject({ state: "paused", won: 4, runningCount: 0 });
-    expect(exampleWorkspaceCard(exampleRunAt(15))).toMatchObject({ state: "complete", won: 8, runningCount: 0 });
+    expect(exampleWorkspaceCard(exampleRunAt(1))).toMatchObject({ state: "paused", won: 4 });
+    expect(exampleWorkspaceCard(exampleRunAt(15))).toMatchObject({ state: "complete", won: 8 });
   });
 
   it("the Workspace card lists the Challenges in the Workspace's order: Pinned, open, Won", () => {

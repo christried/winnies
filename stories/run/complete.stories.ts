@@ -57,7 +57,6 @@ function frame(args: unknown) {
       h("header", [
         h(AppNav, {
           form: "owner",
-          version: VERSION,
           themePreference: "system",
           user: OWNER,
           winnies: SAMPLE_WINNIES,
@@ -89,7 +88,8 @@ export const Frame10Complete: Story = {
     const canvas = within(canvasElement);
     const area = within(canvas.getByRole("region", { name: "Winnie Complete" }));
 
-    expect(area.getByText("Complete", { exact: true })).toBeVisible();
+    // No "Complete" pill (#499): the region's name and its heading say it.
+    expect(area.queryByText("Complete", { exact: true })).toBeNull();
     expect(area.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
     expect(area.getByText("8 Challenges Won in 14:31:57 on the Total Timer. Share it, or run it again.")).toBeVisible();
     // The summary agrees, and a Complete Winnie cannot start.

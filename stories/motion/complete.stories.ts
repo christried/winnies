@@ -40,13 +40,11 @@ const CompleteBurst = defineComponent({
           h(WinnieSummary, {
             ref: summary,
             name: COMPLETE_WINNIE.name,
-            createdAt: COMPLETE_WINNIE.createdAt,
             state: "complete",
             mood: "party",
             total: { accumulatedSeconds: COMPLETE_WINNIE.totalAccumulatedSeconds, runningSince: null },
             won: WON,
             challengeCount: WON,
-            runningCount: 0,
           }),
           h(WinnieCompleteArea, {
             ref: area,

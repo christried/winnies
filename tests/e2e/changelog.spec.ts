@@ -39,18 +39,33 @@ test("shows 0.9.0 with its date as dd.mm.yy in a time element, no name and its n
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.0.0 \"Winniebert\" as Latest above 0.9.0, with the line about the OBS source", async ({ page }) => {
+test("shows 1.1.1 \"Tidy up\" as Latest above 1.1.0 \"Play this myself!\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 2)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(0, 4)).toEqual(["1.1.1", "1.1.0", "1.0.0", "0.9.0"]);
+
+  const release = main.getByRole("region", { name: "1.1.1", exact: true });
+  await expect(release.getByText("Tidy up", { exact: true })).toBeVisible();
+  await expect(release.getByText("Latest", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.1.0", exact: true }).getByText("Play this myself!", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.1.0", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
+});
+
+test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source", async ({ page }) => {
+  await visit(page, "/changelog");
+
+  const main = page.getByRole("main");
+  const versions = await main.getByRole("region").filter({
+    hasNot: page.getByRole("heading", { name: "What’s next?" }),
+  }).evaluateAll(sections => sections.map(section => section.id));
+  expect(versions.slice(2, 4)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
-  await expect(release.getByText("Latest", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "0.9.0", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
   await expect(release.getByText("If the Overlay is already in your OBS, set its browser source to 1920 × 1080.")).toBeVisible();
   // The day is the release process's to set: whatever it is, the card shows a calendar day as dd.mm.yy.
@@ -58,12 +73,12 @@ test("shows 1.0.0 \"Winniebert\" as Latest above 0.9.0, with the line about the 
   await expect(release.locator("time")).toHaveText(/^\d{2}\.\d{2}\.\d{2}$/);
 });
 
-test("What's next? is a card with its three items", async ({ page }) => {
+test("What's next? is a card with its two items", async ({ page }) => {
   await visit(page, "/changelog");
 
   const card = page.getByRole("region", { name: "What’s next?" });
+  await expect(card.getByText("Two things are on the way.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
-    /^Play this myself!/,
     /^Overlay settings\./,
     /^"Still running\?"/,
   ]);

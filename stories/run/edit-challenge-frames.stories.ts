@@ -48,7 +48,7 @@ export const Frame06bEditChallenge: Story = {
     const card = within(cardOf(canvasElement));
     await waitFor(() => expect(card.getByRole("textbox", { name: "Game" })).toHaveFocus());
     expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Cuphead");
-    expect(card.getByRole("spinbutton", { name: "Target (optional)" })).toHaveValue(19);
+    expect(card.getByRole("spinbutton", { name: "Target" })).toHaveValue(19);
     expect(within(canvasElement).getAllByRole("listitem")).toHaveLength(SAMPLE_WINNIE.challenges.length);
     await pointerOnHeading(canvasElement);
     await cardAccentsStarted(canvasElement);

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 // The footer (#394, 03-components.md `site-footer`, the prototype's footer): the four links and the version, with no
-// "beta" (spec #384). Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
+// "beta" (spec #384). Report an issue moved here from the nav and the GitHub link went (#497): a plain link like the
+// others, to the new-issue page in a new tab. Every link goes to a page that exists, so none is left out. The layout hands it the version, so a
 // story renders it without the Nuxt app.
 defineProps<{
   /** The app's version. */
@@ -40,14 +41,13 @@ const LINK = "text-text no-underline hover:text-text-accent hover:underline focu
         Changelog
       </NuxtLink>
       <NuxtLink
-        :to="REPO_URL"
-        class="flex items-center gap-1"
+        :to="REPORT_ISSUE_URL"
         :class="LINK"
         external
         rel="noopener"
         target="_blank"
       >
-        GitHub<UiIcon name="open_in_new" size="sm" />
+        Report an issue
       </NuxtLink>
       <span class="ms-auto text-[13px] [font-weight:var(--font-weight-heavy)]">winnies v{{ version }}</span>
     </nav>

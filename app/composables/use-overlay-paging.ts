@@ -10,7 +10,7 @@ import { pageFill, pageOf, pagingAfter, pagingStart, shownRows } from "~/utils/o
 type PagingInput = { kind: "timer" } | { kind: "rows" } | { kind: "wons"; ids: readonly string[]; complete: boolean };
 
 /**
- * Pages a Winnie's Challenges five at a time, turns the page every 10 s and plays a new Won's stamp.
+ * Pages a Winnie's Challenges, at most five a page and dealt evenly (#504), turns the page every 10 s and plays a new Won's stamp.
  *
  * @param challenges the Winnie's Challenges, in any order
  * @returns `shown`, every Challenge as the card shows it, in the Workspace's order, a Won held open or in its slot

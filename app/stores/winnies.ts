@@ -64,17 +64,15 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   /**
    * Fills the store for the signed-in user.
-   * Also selects the last used (cookie) Winnie if available otherwise first in list
-   * otherwise null so the picker button does not render. A failed first load sets `loadState` to `failed` and changes
-   * nothing else; a failed reload after a load changes nothing at all.
+   * Selects the Winnie the address names if it is one of the Owner's (#490), else the last used (cookie) Winnie if
+   * available, otherwise the first in the list, otherwise null so the picker button does not render. A failed first load
+   * sets `loadState` to `failed` and changes nothing else; a failed reload after a load changes nothing at all.
+   * @param wanted the Winnie the Workspace's address names: an unknown or another Owner's id selects as without it
    */
-  async function init() {
+  async function init(wanted?: string) {
     try {
       const loaded = await request<WinnieRow[]>("/api/winnies");
-      const saved = currentWinnieId.value;
-      const pick = saved && loaded.some(w => w.id === saved)
-        ? saved
-        : loaded[0]?.id;
+      const pick = [wanted, currentWinnieId.value].find(id => id && loaded.some(w => w.id === id)) ?? loaded[0]?.id;
 
       if (pick)
         currentWinnie.value = await request<WinnieWithChallenges>(`/api/winnies/${pick}`);

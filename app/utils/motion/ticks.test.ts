@@ -685,7 +685,7 @@ describe("beat", () => {
         NONE,
       ],
       460,
-      EASE.stepped,
+      "linear",
     ],
   ];
 
@@ -698,6 +698,12 @@ describe("beat", () => {
         options: { duration, easing },
       },
     ]);
+  });
+
+  it("shakes at stage 5 with no stepped easing", () => {
+    const { h, digits } = setup();
+    h.m.beat(digits[0], 5);
+    expect(digits[0]?.calls[0]?.options.easing).not.toMatch(/steps?\(/);
   });
 
   it.each(STAGES(1.6).slice(0, 3))("stage %d follows the Showcase gain of 1.6", (stage, keyframes, duration, easing) => {

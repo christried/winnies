@@ -8,8 +8,9 @@ import { expect, test, visit } from "./fixtures";
 // Changed on purpose by #433 (#173): the poll runs every 5 s instead of 10 s, and it goes on while the Winnie is
 // Complete, so an un-win reaches the Viewer.
 // A deleted Winnie's Share Link is pinned in gone.spec.ts since #443, which split its copy into three lines.
-// Changed on purpose by #435 (spec #432, frame 17b): the page is rebuilt in the Broadcast Dialect. The summary has the
-// state pill and the heading the count of Challenges; every row has a Face with its Mood, and no row has a control.
+// Changed on purpose by #435 (spec #432, frame 17b): the page is rebuilt in the Broadcast Dialect. The heading has the
+// count of Challenges; every row has a Face with its Mood, and no row has a control.
+// Changed on purpose by #499 (spec #494): no state pill and no "created"; a row's Challenge Timer says running or Won.
 
 const NAME = "Viewer test Winnie";
 // One Challenge with a counter, one with a Win Condition and no counter, one with neither.
@@ -101,10 +102,11 @@ test("each row's Face shows its Mood: never started, paused, running and Won", a
     await expect(row.locator("[data-name]")).toHaveText(game);
     await expect(row.locator("[data-face]")).toHaveAttribute("data-mood", mood);
   }
-  // The running and the Won row say so in a word, not by colour alone.
-  await expect(rows.nth(2).locator("[data-words]")).toHaveText("Running");
-  await expect(rows.nth(3).locator("[data-words]")).toHaveText("Won");
-  await expect(rows.nth(1).locator("[data-words]")).toHaveText("");
+  // The running and the Won row say so in a word, not by colour alone: their Challenge Timer's spoken state (#499).
+  await expect(rows.nth(2).getByRole("timer")).toHaveText(/, running$/);
+  await expect(rows.nth(3).getByRole("timer")).toHaveText(/, won$/);
+  await expect(rows.nth(1).getByRole("timer")).toHaveText(/, paused$/);
+  await expect(page.locator("[data-words]")).toHaveCount(0);
 });
 
 test("the Shared View shows a change the Owner makes within the polling cadence, without a reload", async ({ page, ownerPage }) => {

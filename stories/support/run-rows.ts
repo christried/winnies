@@ -150,6 +150,28 @@ export function rowOf(canvasElement: HTMLElement, game: string): HTMLElement {
 export const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.getAttribute("data-mood");
 
 /**
+ * The states a row says to a screen reader now that it draws no pill (#499), on the Workspace and the Shared View: the
+ * visually hidden "Pinned" after the game, then "running" or "won" from the Challenge Timer's spoken state. It also
+ * checks that no state shows as text: the Pinned word takes no room, and the row holds no pill.
+ * @param row the row
+ * @returns the words, joined by a comma: e.g. "Pinned, running", "won" or ""
+ */
+export function spokenStates(row: HTMLElement): string {
+  expect(row.querySelector("[data-words]")).toBeNull();
+  expect(row.querySelectorAll("[data-mid] [data-state]:not([role=timer])")).toHaveLength(0);
+  const pinned = row.querySelector<HTMLElement>("[data-pinned]");
+  // Its layout width, not its drawn box: the row's hover pose (lift and tilt, held while its menu is open, #501) turns
+  // the 1px box, and a turned box is a hair wider than the room it takes.
+  if (pinned)
+    expect(pinned.offsetWidth).toBeLessThanOrEqual(1);
+  const timer = /, (running|won)$/.exec(row.querySelector("[role=timer]")?.textContent.trim() ?? "")?.[1];
+  return [
+    pinned?.textContent.trim(),
+    timer,
+  ].filter(Boolean).join(", ");
+}
+
+/**
  * Rests the runner's real mouse on the page's heading. `parkPointer` leaves it in the middle of the body, which here can
  * be the edge of a row: the row lifts away from it on hover (the Showcase lifts by 8px) and comes back under it, and the
  * story never settles.
@@ -158,4 +180,33 @@ export const moodOf = (row: HTMLElement) => row.querySelector("[data-face]")?.ge
 export async function pointerOnHeading(canvasElement: HTMLElement) {
   const pointer = await realPointer();
   await pointer?.hover(within(canvasElement).getByRole("heading", { level: 1 }));
+}
+
+/**
+ * Checks the tape of a row, if it has one (#500): it reads "Pinned" and is hidden from a screen reader, which hears the
+ * visually hidden word after the game instead (`spokenStates`), so the pin is said once.
+ * @param row the row
+ */
+export function expectTapeWord(row: HTMLElement) {
+  const tape = row.querySelector<HTMLElement>("[data-tape]");
+  if (!tape)
+    return;
+  expect(tape).toHaveTextContent(/^Pinned$/);
+  expect(tape).toHaveAttribute("aria-hidden", "true");
+}
+
+/**
+ * How far a running ring (`[data-ring]`) reaches past the box it surrounds, on each side: the layout's, so the row's
+ * hover lift and tilt do not change it.
+ * @param ring the ring
+ * @returns the gaps at the top, right, bottom and left, in px
+ */
+export function ringGaps(ring: HTMLElement): [number, number, number, number] {
+  const box = ring.offsetParent as HTMLElement;
+  return [
+    -ring.offsetTop,
+    ring.offsetLeft + ring.offsetWidth - box.offsetWidth,
+    ring.offsetTop + ring.offsetHeight - box.offsetHeight,
+    -ring.offsetLeft,
+  ];
 }

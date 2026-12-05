@@ -83,8 +83,9 @@ function onClick() {
         fill
       />
     </span>
-    <!-- A06: the ring breathes while the timer runs. The inset, the 26px blur and the 6px spread are the prototype's
-         literals (WinniesWorkspace.dc.html, the row's glow) with no token. At rest, in reduced motion and in the server's
+    <!-- A06: the ring breathes while the timer runs. The 26px blur and the 6px spread are the prototype's literals
+         (WinniesWorkspace.dc.html, the row's glow) with no token; the ring sits 2px out, a third of the prototype's 6px
+         (#500). At rest, in reduced motion and in the server's
          render, it is the static ring at half opacity. It sits inside the button, so it lifts and jellies with it, and its
          pictures are drawn outside its own box, so the disc is never covered. -->
     <span
@@ -93,7 +94,7 @@ function onClick() {
       v-loop="'ring'"
       data-ring
       aria-hidden="true"
-      class="pointer-events-none absolute -inset-1.5 rounded-round opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
+      class="pointer-events-none absolute -inset-0.5 rounded-round opacity-50 [box-shadow:0_0_0_var(--border-ring)_var(--color-running-ring),0_0_26px_6px_var(--color-accent)]"
     />
   </UiIconButton>
 </template>

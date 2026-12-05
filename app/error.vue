@@ -3,7 +3,7 @@ import type { NuxtError } from "#app";
 
 // The one error page (#402, frames 16a and 16b, #185, #326 decisions 15 and 16): the 404 for an unknown address and
 // the 500 for any other fatal page error, under the nav that fits the session. An error page has no current Winnie,
-// so an Owner gets the nav's no-winnies form (wordmark, Report an issue, theme, avatar). It is its own shell and its own
+// so an Owner gets the nav's no-winnies form (wordmark, theme, avatar). It is its own shell and its own
 // nav container, not the default layout and `AppHeader`: those read the Winnies' store, and an error page must render
 // when the store is what broke. It speaks no dialect (tests/e2e/dialect.spec.ts).
 
@@ -53,7 +53,6 @@ function retry() {
       <header>
         <AppNav
           :form="user ? 'no-winnies' : 'signed-out'"
-          :version="appVersion"
           :theme-preference="preference"
           :system-theme
           :reduce-motion

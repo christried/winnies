@@ -8,7 +8,7 @@ import process from "node:process";
  * The branch whose Vercel preview build is the staging build. This is where the build decides it;
  * vercel.json repeats the branch.
  */
-export const STAGING_BRANCH = "redesign";
+export const STAGING_BRANCH = "staging";
 
 /**
  * Whether this build is the staging build: a Vercel preview of the staging branch. Vercel sets

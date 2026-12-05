@@ -2,8 +2,9 @@
 import { completeLine } from "~/utils/complete-area";
 
 // The Complete area (#424, frame 10; `03-components.md` `completion-area`; WinniesWorkspace.dc.html's `data-completion`
-// section): the Butter card under the summary while the Winnie is Complete, with the "Complete" pill, "Every Challenge
-// Won!", the count and the Total Timer's time, "Share the win" and "Run it again". The prototype's block reserved for
+// section): the Butter card under the summary while the Winnie is Complete, with "Every Challenge Won!", the count and
+// the Total Timer's time, "Share the win" and "Run it again". No "Complete" pill (#499): the section's name, "Winnie
+// Complete", and its heading say it. The prototype's block reserved for
 // statistics is not built, and the card keeps no room for it (`docs/design-deviations.md`). It only draws: the container
 // `WorkspaceCompleteArea` copies the Share Link and runs Duplicate Winnie.
 
@@ -48,7 +49,6 @@ defineExpose({
     aria-label="Winnie Complete"
     class="relative z-2 flex origin-top flex-col items-start gap-3.5 rounded-(--card-radius) bg-complete-surface px-9 py-8 [box-shadow:0_8px_0_-2px_var(--color-complete-lip),0_18px_30px_-14px_var(--color-drop)]"
   >
-    <UiStatePill variant="complete" />
     <h2 class="m-0 [font-family:var(--font-display)] text-[38px] leading-[1.25] [font-weight:var(--font-weight-display)] text-balance">
       Every Challenge Won!
     </h2>

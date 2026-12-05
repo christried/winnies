@@ -6,7 +6,7 @@ import LiveRegion from "../../app/components/live-region.vue";
 import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { CURRENT_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
+import { CURRENT_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Share menu (#396, frame 08b; copy from #187 as #189 amends it): a popover dialog under the nav's Share button with
 // the Shared View's and the Overlay's address, each with Copy and Open in a new tab. Copy reads "Copied!" for 2 seconds
@@ -39,7 +39,6 @@ function workspaceTop() {
     h("h1", { class: "sr-only" }, "Share menu"),
     h(AppNav, {
       form: "owner",
-      version: VERSION,
       themePreference: "system",
       user: OWNER,
       winnies: WINNIES,

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { AddChallengeForm } from "~/utils/add-challenge-form";
 import type { ChallengeField } from "~/utils/challenge-fields";
-import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_CHALLENGES_PER_WINNIE, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
 // The add row of frame 03 (#414, 03-components.md `add-challenge-row`): always open, Game, Win Condition, the Counter
-// switch that reveals Target, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
+// switch with Target to its left, and Add Challenge. Enter submits; after an add the focus stays in the cleared Game. It only
 // draws: the form comes in as one prop, an `addChallengeForm` (the product's container is `ChallengeList`), so a story
 // renders every state from fixtures. Hiding it on Complete is #424's.
 //
@@ -15,6 +15,10 @@ import { softCounter } from "~/utils/winnie-name";
 // as WW's is: that state reaches every descendant, the link too. The Counter switch is not drawn, as frame 09 draws
 // none. The Challenge Quota never locks the row: its refusal is the row's message under the fields, and the typed text
 // stays.
+//
+// Target (#502): its place is held while the Counter is off (invisible and inert), so switching it on moves nothing. Its
+// well is two digits wide and grows with the number, taking the room from Game and Win Condition: its gaps on both sides
+// stay the row's, and the switch stays put. The gap above the row clears the Winnie card's lip (12px).
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
@@ -91,7 +95,7 @@ defineExpose({ focus });
     data-stag
     aria-label="Add Challenge"
     novalidate
-    class="relative z-2 flex flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised"
+    class="relative z-2 mt-3 flex flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised"
     :class="full && 'pb-3.5'"
     @submit.prevent="full || submit()"
   >
@@ -126,6 +130,24 @@ defineExpose({ focus });
         :error="errors.spec"
         @update:model-value="form.input('spec', String($event ?? ''))"
       />
+      <UiTextInput
+        v-if="!full"
+        ref="targetField"
+        :model-value="target"
+        class="flex-none [--message-w:16rem]"
+        :class="!counter && 'invisible'"
+        :inert="!counter"
+        variant="number"
+        :digits="TARGET_DIGITS"
+        label="Target"
+        hide-label
+        placeholder="Target"
+        :min="MIN_TARGET"
+        :max="MAX_TARGET"
+        :readonly="pending"
+        :error="errors.target"
+        @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
+      />
       <div v-if="!full" class="flex h-(--input-h) flex-none items-center gap-2 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted">
         <UiTooltip :text="counterHint">
           <template #default="{ trigger }">
@@ -140,21 +162,6 @@ defineExpose({ focus });
         </UiTooltip>
         <span aria-hidden="true">Counter</span>
       </div>
-      <UiTextInput
-        v-if="counter && !full"
-        ref="targetField"
-        :model-value="target"
-        class="w-45! flex-none"
-        variant="number"
-        label="Target"
-        hide-label
-        placeholder="Target (optional)"
-        :min="MIN_TARGET"
-        :max="MAX_TARGET"
-        :readonly="pending"
-        :error="errors.target"
-        @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
-      />
       <UiButton
         type="submit"
         :variant="full ? 'secondary' : 'pinned'"

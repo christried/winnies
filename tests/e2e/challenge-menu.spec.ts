@@ -65,3 +65,82 @@ test("the Challenge menu resets a running Challenge Timer, removes a Counter and
     "Hades",
   ]);
 });
+
+// The menu keeps the side it opened on until it closes (#501): the pointer that moves from the trigger into the menu
+// leaves the row's hover behind, and neither the row nor the menu may move under it. Near the window's bottom the menu
+// still opens above its row.
+test("the Challenge menu stays where it opened and its row holds its hover pose until it closes", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Menu place Winnie",
+    challenges: [
+      "Celeste",
+      "Cuphead",
+      "Hades",
+      "Hollow Knight",
+      "Ori",
+      "Tunic",
+    ].map(game => ({ game })),
+  });
+  await ownerPage.setViewportSize({ width: 1280, height: 900 });
+  await visit(ownerPage, "/");
+
+  const row = (game: string) => ownerPage.locator("li", {
+    has: ownerPage.locator("[data-name]", { hasText: game }),
+  })
+    .locator("[data-mid] > div");
+  const tilt = (game: string) => row(game).evaluate(el => getComputedStyle(el).rotate);
+  const menu = ownerPage.getByRole("menu");
+  // Where the menu is once R04 and the row's lift have played: its box, read until two reads 100ms apart agree.
+  const settledBox = async () => {
+    let before = await menu.boundingBox();
+    for (let read = 0; read < 50; read++) {
+      await ownerPage.waitForTimeout(100);
+      const now = await menu.boundingBox();
+      if (before && now && Math.abs(now.x - before.x) < 0.01 && Math.abs(now.y - before.y) < 0.01)
+        return now;
+      before = now;
+    }
+    throw new Error("the menu never came to rest");
+  };
+
+  // A row in the middle of the window: the menu opens below it.
+  const trigger = ownerPage.getByRole("button", { name: "More options for Hades" });
+  await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => tilt("Hades")).not.toBe("none");
+  const opened = await settledBox();
+  const anchor = (await trigger.boundingBox())!;
+  expect(opened.y).toBeGreaterThan(anchor.y + anchor.height);
+
+  // The pointer leaves the trigger and crosses the gap into the menu: the menu stays where it opened, and the row
+  // keeps its pose all the way.
+  const item = (await ownerPage.getByRole("menuitem", { name: "Duplicate" }).boundingBox())!;
+  await ownerPage.mouse.move(item.x + item.width / 2, item.y + item.height / 2, { steps: 12 });
+  const moved = await settledBox();
+  expect(moved.x).toBeCloseTo(opened.x, 0);
+  expect(moved.y).toBeCloseTo(opened.y, 0);
+  expect(await tilt("Hades")).not.toBe("none");
+
+  // The pointer goes away while the menu is open: the row still holds its pose. Closed, it comes back to rest.
+  await ownerPage.mouse.move(2, 2);
+  await ownerPage.waitForTimeout(400);
+  expect(await tilt("Hades")).not.toBe("none");
+  await expect(menu).toBeVisible();
+  await ownerPage.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => tilt("Hades")).toBe("none");
+
+  // No room below the last row: its menu opens above it.
+  const last = ownerPage.getByRole("button", { name: "More options for Tunic" });
+  await ownerPage.setViewportSize({ width: 1280, height: 600 });
+  await last.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    window.scrollBy(0, box.bottom - (window.innerHeight - 40));
+  });
+  await last.click();
+  await expect(menu).toBeVisible();
+  const above = await settledBox();
+  const lastBox = (await last.boundingBox())!;
+  expect(above.y + above.height).toBeLessThan(lastBox.y);
+});

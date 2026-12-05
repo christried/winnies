@@ -117,13 +117,19 @@ test("the account menu says who is signed in, and Sign out signs out", async ({ 
   await expect(avatar).toHaveCount(0);
 });
 
-test("neither the nav nor the footer says beta, and both show the version", async ({ ownerPage }) => {
+test("neither the nav nor the footer says beta, and only the footer shows the version", async ({ ownerPage }) => {
   await visit(ownerPage, "/");
   const nav = ownerPage.getByRole("navigation", { name: "Main" });
   const footer = ownerPage.getByRole("contentinfo");
 
-  await expect(nav).toContainText(/v\d+\.\d+\.\d+/);
+  // No version badge and no Report an issue in the nav (#497): the footer has both.
+  await expect(nav).not.toContainText(/v\d+\.\d+\.\d+/);
+  await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
   await expect(footer).toContainText(/winnies v\d+\.\d+\.\d+/);
+  const report = footer.getByRole("link", { name: "Report an issue" });
+  await expect(report).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
+  await expect(report).toHaveAttribute("target", "_blank");
+  await expect(footer.getByRole("link", { name: /GitHub/ })).toHaveCount(0);
   await expect(nav).not.toContainText(/beta/i);
   await expect(footer).not.toContainText(/beta/i);
 });

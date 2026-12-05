@@ -1,9 +1,9 @@
 import { serverErrorLabel } from "~~/shared/utils/error-ref";
 
-/** The app's public repository. The footer's GitHub link. */
-export const REPO_URL = "https://github.com/christried/winnies";
+/** The app's public repository, where its issues are reported. */
+const REPO_URL = "https://github.com/christried/winnies";
 
-/** Where Report an issue goes: the repository's choice of issue templates. */
+/** Where Report an issue goes (the footer, the Changelog's rail, the 404): the repository's choice of issue templates. */
 export const REPORT_ISSUE_URL = `${REPO_URL}/issues/new/choose`;
 
 /**

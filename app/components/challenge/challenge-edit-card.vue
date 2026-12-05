@@ -2,7 +2,7 @@
 import type { FaceMood } from "#shared/utils/mood";
 import type { ChallengeField } from "~/utils/challenge-fields";
 import type { EditChallengeForm, EditFocus } from "~/utils/edit-challenge-form";
-import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET } from "#shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
 // The edit card of frames 06b and 06c (#419; WinniesWorkspace.dc.html `data-editcard`, 03-components.md
@@ -143,8 +143,8 @@ function onKeydown(event: KeyboardEvent) {
         :model-value="target"
         class="w-full!"
         variant="number"
-        label="Target (optional)"
-        placeholder="No counter"
+        :digits="TARGET_DIGITS"
+        label="Target"
         :min="MIN_TARGET"
         :max="MAX_TARGET"
         :readonly="pending"

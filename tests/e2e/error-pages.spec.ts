@@ -74,7 +74,7 @@ test.describe("the 500", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Something broke on our side." })).toBeVisible();
     const ref = await shownRef(page);
 
-    const report = new URL((await page.getByRole("link", { name: "Report an issue" }).getAttribute("href"))!);
+    const report = new URL((await page.getByRole("main").getByRole("link", { name: "Report an issue" }).getAttribute("href"))!);
     expect(report.origin + report.pathname).toBe("https://github.com/christried/winnies/issues/new");
     expect(report.searchParams.get("title")).toContain(ref);
     expect(report.searchParams.get("body")).toContain(ref);

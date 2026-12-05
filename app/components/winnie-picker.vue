@@ -46,14 +46,16 @@ function created(value: string) {
     heading="Your Winnies"
   >
     <template #trigger="{ trigger }">
-      <!-- A name and a caret. The name is in the accessible name after the control's own, so the label is in the name. -->
+      <!-- A name and a caret. The name is in the accessible name after the control's own, so the label is in the name. On a
+           phone (#497) only the caret shows, so the nav keeps one row; the accessible name still holds the name. -->
       <UiButton
         v-bind="trigger"
         variant="secondary"
         trailing-icon="expand_more"
         :aria-label="`Switch Winnie, ${currentWinnie.name}`"
+        class="max-sm:px-2"
       >
-        <span class="max-w-56 truncate">{{ currentWinnie.name }}</span>
+        <span class="max-w-56 truncate max-sm:hidden">{{ currentWinnie.name }}</span>
       </UiButton>
     </template>
 

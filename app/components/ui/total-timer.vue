@@ -2,7 +2,7 @@
 import type { TimerStatus } from "~~/shared/utils/timer";
 import type { TimerState, TimerVariant } from "~/utils/total-timer";
 import { elapsedSeconds } from "~~/shared/utils/timer";
-import { changedTimerSlots, formatTimerText, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "~/utils/total-timer";
+import { changedTimerSlots, formatTimerText, TIMER_GLOSS_BAND_WIDTH, timerSlots, timerSpokenValue, timerTickBeat, timerTickKind } from "~/utils/total-timer";
 
 // The one timer of every surface (#320): a time in fixed character slots, in a pill well (Workspace, Overlay) or bare
 // (a Challenge Timer's row). Every running second only the slots whose digit changed hop, and the engine's `m.tick`
@@ -138,9 +138,7 @@ function slotWidth(sep: boolean) {
       <span
         v-loop="'shimmer'"
         class="absolute -top-[10%] -bottom-[10%] left-0"
-        :class="variant === 'overlay'
-          ? 'w-[24%]'
-          : 'w-[26%]'"
+        :style="{ width: `${TIMER_GLOSS_BAND_WIDTH[variant]}%` }"
         style="background: linear-gradient(100deg, transparent, var(--timer-gloss), transparent); transform: translateX(-150%) skewX(-18deg)"
       />
     </span>

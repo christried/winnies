@@ -13,9 +13,9 @@ export type DurationName
     | "land" | "jelly" | "minute" | "stamp" | "droop" | "burst" | "hour" | "cheer" | "breathe" | "celebrate" | "wave"
     | "highlight" | "float" | "shimmer" | "page" | "drift";
 
-/** The easings the engine reads: the seven `--ease-*` tokens and the three `--spring-*` curves. */
+/** The easings the engine reads: the six `--ease-*` tokens and the three `--spring-*` curves. */
 export type EaseName
-  = | "spring" | "hover" | "out" | "in" | "in-out" | "standard" | "stepped" | "snappy" | "bouncy" | "soft";
+  = | "spring" | "hover" | "out" | "in" | "in-out" | "standard" | "snappy" | "bouncy" | "soft";
 
 /** The numeric knobs the dialects, the Calm preset and reduced motion turn, plus the Ambient pause. */
 export interface Knobs {
@@ -289,6 +289,8 @@ export interface WinniesMotion {
 
   // celebratory
   won: (mid: MaybeEl, face: MaybeEl, ov?: boolean) => void;
+  /** Play this myself!'s copy ready (04h): the prompt's card jellies and C01's fountain bursts from the button. */
+  copyReady: (card: MaybeEl, button: MaybeEl) => void;
   winniebertJump: (el: MaybeEl, n?: number) => Animation | null;
   winniebertHop: (el: MaybeEl) => Animation | null;
   unfurl: (el: MaybeEl) => Animation | null;
