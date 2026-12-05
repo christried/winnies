@@ -4,16 +4,19 @@
 /** The Workspace's address, where "My Winnies" leads: `/`, which shows the Winnie that was selected. */
 export const WORKSPACE_PATH = "/";
 
+/** The Landing's address for a visitor: the front page, which is the Workspace for a signed-in Owner. */
+export const LANDING_FOR_VISITOR = "/";
+
 /** The Landing's address for a signed-in Owner. A visitor who opens it lands on `/`. */
 export const LANDING_FOR_OWNER = "/home";
 
 /**
  * The Landing's address for a person.
- * @param signedIn an Owner is signed in
+ * @param owner an Owner is signed in
  * @returns `/home` for an Owner, `/` for a visitor
  */
-export function landingPath(signedIn: boolean): string {
-  return signedIn
+export function landingPath(owner: boolean): string {
+  return owner
     ? LANDING_FOR_OWNER
-    : "/";
+    : LANDING_FOR_VISITOR;
 }

@@ -39,15 +39,15 @@ type Story = StoryObj<typeof meta>;
 /**
  * The Changelog's page.
  * @param options what the frame shows
- * @param options.signedIn an Owner is signed in
+ * @param options.owner an Owner is signed in
  * @param options.whatsNext the page has a What's next? file
  * @returns the render function
  */
-function changelogFrame({ signedIn = false, whatsNext = true } = {}) {
+function changelogFrame({ owner = false, whatsNext = true } = {}) {
   return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
-        signedIn,
+        owner,
         themePreference: "system",
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
@@ -189,7 +189,7 @@ export const ClAReleases: Story = {
 
 export const ClASignedIn: Story = {
   name: "CL-a Signed in",
-  render: changelogFrame({ signedIn: true }),
+  render: changelogFrame({ owner: true }),
   async play({ canvasElement }) {
     const nav = within(within(canvasElement).getByRole("navigation", { name: "Main" }));
     expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
@@ -392,7 +392,7 @@ export const ClBNotFound: Story = {
   render: (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
-        signedIn: false,
+        owner: false,
         themePreference: "system",
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,

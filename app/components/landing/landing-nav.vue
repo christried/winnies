@@ -101,13 +101,7 @@ function press(event: MouseEvent, anchor: string) {
       />
 
       <template v-if="user">
-        <UiButton
-          variant="primary"
-          :href="WORKSPACE_PATH"
-          class="max-sm:hidden"
-        >
-          My Winnies
-        </UiButton>
+        <MyWinniesButton class="max-sm:hidden" />
         <AccountControl :user @sign-out="$emit('signOut')" />
       </template>
       <SignInButton

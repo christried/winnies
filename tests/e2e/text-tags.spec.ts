@@ -139,7 +139,7 @@ test("a Gone link carries Gone's tags and the Landing's picture from the server,
   const tags = tagsOf(html);
 
   expect(tags).toEqual({
-    title: "This Winnie doesn’t exist.",
+    title: "This Winnie doesn’t exist (anymore).",
     description: "The link may have been deleted by its Owner.",
     siteName: "Winnies",
     url: new URL(`/shared/${slug}`, baseURL).href,

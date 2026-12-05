@@ -70,14 +70,7 @@ const lineup = [
         Sign in, name it, add a game, press start.
       </p>
       <div class="relative mt-2 flex flex-wrap items-center justify-center gap-3.5">
-        <UiButton
-          v-if="owner"
-          variant="primary"
-          size="lg"
-          :href="WORKSPACE_PATH"
-        >
-          My Winnies
-        </UiButton>
+        <MyWinniesButton v-if="owner" size="lg" />
         <SignInButton
           v-else
           size="lg"

@@ -17,6 +17,9 @@ export type TextTagsPage
     | { page: "imprint" }
     | { page: "privacy" };
 
+/** The Imprint's and the Privacy Policy's names (#534), in English as the footer gives them: their titles and tab titles. */
+export const LEGAL_PAGE_NAMES = { imprint: "Imprint", privacy: "Privacy Policy" } as const;
+
 /** A page's text tags (#189): what a link preview reads, and whether search engines are kept out. */
 export interface TextTags {
   title: string;
@@ -46,13 +49,12 @@ export function textTags(page: TextTagsPage): TextTags {
         noindex: true,
       };
     case "gone":
-      return { title: "This Winnie doesn’t exist.", description: "The link may have been deleted by its Owner.", noindex: true };
+      return { title: "This Winnie doesn’t exist (anymore).", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
       return { title: "Overlay · Winnies", noindex: true };
     case "imprint":
-      return { title: "Imprint · Winnies", noindex: true };
     case "privacy":
-      return { title: "Privacy Policy · Winnies", noindex: true };
+      return { title: `${LEGAL_PAGE_NAMES[page.page]} · Winnies`, noindex: true };
   }
 }
 

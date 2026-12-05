@@ -92,14 +92,7 @@ useBeat((_, now) => {
         Challenge runs, but make it a party.
       </p>
       <div class="mt-1.5 flex flex-wrap items-center gap-3.5">
-        <UiButton
-          v-if="owner"
-          variant="primary"
-          size="lg"
-          :href="WORKSPACE_PATH"
-        >
-          My Winnies
-        </UiButton>
+        <MyWinniesButton v-if="owner" size="lg" />
         <span
           v-else
           ref="nudge"

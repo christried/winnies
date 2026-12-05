@@ -57,14 +57,14 @@ function legalText() {
 /**
  * A legal page.
  * @param options what the frame shows
- * @param options.signedIn an Owner is signed in
+ * @param options.owner an Owner is signed in
  * @returns the render function
  */
-function legalFrame({ signedIn = false } = {}) {
+function legalFrame({ owner = false } = {}) {
   return (args: unknown) => () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
-        signedIn,
+        owner,
         themePreference: "system",
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
@@ -112,7 +112,7 @@ export const SignedOut: Story = {
 
 export const SignedIn: Story = {
   name: "Signed in",
-  render: legalFrame({ signedIn: true }),
+  render: legalFrame({ owner: true }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const nav = within(canvas.getByRole("navigation", { name: "Main" }));

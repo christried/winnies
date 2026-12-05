@@ -68,6 +68,25 @@ test("nothing shows under the two buttons until one is pressed; each shows its p
   await expect(part(page, "shared")).toHaveCount(0);
 });
 
+test("the screenshots behind the Overlay keep their order for the page load, however often it is closed and opened", async ({ page }) => {
+  await visit(page, "/");
+  const overlay = disclosure(page, "Stream Overlay");
+  // The shown picture and the one loaded after it: two places of the shuffled order, so a new shuffle shows.
+  const pictures = () => part(page, "overlay").locator("[data-example-screenshots] img").evaluateAll(imgs => imgs.map(img => img.getAttribute("src")));
+
+  await overlay.click();
+  await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
+  const first = await pictures();
+
+  for (let round = 0; round < 3; round++) {
+    await overlay.click();
+    await expect(part(page, "overlay")).toHaveCount(0);
+    await overlay.click();
+    await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
+    expect(await pictures()).toEqual(first);
+  }
+});
+
 test("the run advances by itself: timers tick, a Challenge becomes Won, the Overlay part stamps it", async ({ page }) => {
   const complaints: string[] = [];
   page.on("console", (message) => {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { textTags } from "#shared/utils/text-tags";
+import { LEGAL_PAGE_NAMES, textTags } from "#shared/utils/text-tags";
 
 // The Imprint and the Privacy Policy (#534, spec #518): public pages in the Changelog's frame, with its header and the
 // footer, signed in or out. The text is content, `content/legal/<page>.md`, in German as it is published; the tab title
@@ -8,9 +8,6 @@ const props = defineProps<{
   /** Which of the two pages. */
   page: "imprint" | "privacy";
 }>();
-
-/** Each page's name, as the footer and the tab title give it. */
-const NAMES = { imprint: "Imprint", privacy: "Privacy Policy" } as const;
 
 const { data: text, error } = await useAsyncData(`legal-${props.page}`, () => queryCollection("legal").path(`/legal/${props.page}`).first());
 if (error.value || !text.value) {
@@ -25,7 +22,7 @@ const { appVersion } = useRuntimeConfig().public;
 
 const tags = textTags({ page: props.page });
 useSeoMeta({
-  title: `${NAMES[props.page]} · ${brand.name}`,
+  title: `${LEGAL_PAGE_NAMES[props.page]} · ${brand.name}`,
 });
 useTextTags(() => tags);
 </script>

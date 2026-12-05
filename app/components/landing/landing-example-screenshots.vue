@@ -19,7 +19,8 @@ import { exampleScreenshotOrder, exampleScreenshotsAt } from "~/utils/example-ru
 // fades in, the one it covers stays until the fade is done, and the next one is asked for after. Where the Ambient tier
 // is off, under reduced motion or with the ambient motion paused, the first one stays.
 //
-// Bright and dark take turns, the brightest (Fall Guys) first.
+// The order they show in is shuffled once per page load (`exampleScreenshotOrder`), so the first one differs from visit
+// to visit; the list below is only where each picture sits.
 const SCREENSHOTS = [
   fallGuys,
   counterStrike2,
@@ -30,8 +31,12 @@ const SCREENSHOTS = [
   worldOfWarcraft,
 ];
 
-/** The pictures' places in the order they show, for this page load. */
-const order = exampleScreenshotOrder(SCREENSHOTS.length, Math.random);
+/**
+ * The pictures' places in the order they show, for this page load. The slideshow mounts each time the Overlay part
+ * opens, so the order is kept in the app's state, which lasts as long as the page: closing and opening the part again
+ * keeps it. It is drawn at the first opening, in the browser, as the part is never in the served HTML.
+ */
+const order = useState<number[]>("example-screenshot-order", () => exampleScreenshotOrder(SCREENSHOTS.length, Math.random));
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -77,7 +82,7 @@ const pictures = computed(() => {
     ...new Set(list.filter(i => i !== null)),
   ].map(i => ({
     i,
-    src: SCREENSHOTS[order[i]!]!,
+    src: SCREENSHOTS[order.value[i]!]!,
     waiting: i === next && covered.value === null,
   }));
 });

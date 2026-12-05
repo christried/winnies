@@ -84,7 +84,7 @@ describe("textTags", () => {
 
   it("gives Gone its heading and line, kept out of search", () => {
     expect(textTags({ page: "gone" })).toEqual({
-      title: "This Winnie doesn’t exist.",
+      title: "This Winnie doesn’t exist (anymore).",
       description: "The link may have been deleted by its Owner.",
       noindex: true,
     });

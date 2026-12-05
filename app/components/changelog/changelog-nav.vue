@@ -8,8 +8,8 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // `changelog-header.vue` reads the session and the Preference and acts on what it emits. The prototype's Changelog
 // and GitHub links and its "Beta" badge are not here (`docs/design-deviations.md`).
 withDefaults(defineProps<{
-  /** An Owner is signed in. */
-  signedIn: boolean;
+  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  owner: boolean;
   /** The theme preference in force. */
   themePreference: ThemePreference;
   /** What the system prefers, the theme "Match system" resolves to. */
@@ -78,13 +78,7 @@ defineExpose({
       @motion="value => $emit('motion', value)"
     />
 
-    <UiButton
-      v-if="signedIn"
-      variant="primary"
-      :href="WORKSPACE_PATH"
-    >
-      My Winnies
-    </UiButton>
+    <MyWinniesButton v-if="owner" />
     <SignInButton
       v-else
       :busy="signingIn"

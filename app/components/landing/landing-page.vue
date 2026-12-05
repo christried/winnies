@@ -10,6 +10,8 @@ const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, motio
 const { appVersion } = useRuntimeConfig().public;
 const { brand } = useAppConfig();
 const user = useCurrentUser();
+/** An Owner is signed in: the hero and the final call show "My Winnies". */
+const owner = computed(() => Boolean(user.value));
 
 // A static tab title (spec #456): the Landing has no Winnie to show.
 useHead({ title: brand.name });
@@ -50,7 +52,7 @@ const goToSection = useSectionLinks();
     >
       <LandingHero
         :signing-in
-        :owner="Boolean(user)"
+        :owner
         @sign-in="signIn()"
       />
 
@@ -68,7 +70,7 @@ const goToSection = useSectionLinks();
 
       <LandingFinalCall
         :signing-in
-        :owner="Boolean(user)"
+        :owner
         @sign-in="signIn()"
       />
     </main>

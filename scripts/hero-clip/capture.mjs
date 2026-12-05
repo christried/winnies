@@ -3,7 +3,7 @@
 // made-up sample data, the real components and the real motion engine. No account, no database.
 //
 // The story (#193): the Workspace card (a Winnie, its Challenges, a Start, a Counter ticking), the Shared View at its
-// Share Link, the Overlay over a screenshot of a real game (#531) with a WON! stamp, and the Wons that make the Winnie
+// Share Link, the Overlay over a screenshot of a real game (#531, always Fall Guys) with a WON! stamp, and the Wons that make the Winnie
 // Complete. The camera is a 16:9 window on the page, drawn at 1920 × 1080; between two shots the picture dips to the
 // page's colour. The Shared View and the Overlay are behind the example's disclosure (#530), which shows one of them at
 // a time: the script opens the Shared View before the first frame and swaps the Overlay in while the picture is dipped.
@@ -232,11 +232,18 @@ await pressUnseen(card.getByRole("button", { name: "Increase Super Mario 64" }))
 await play(seconds(1.8));
 
 // 3. The Overlay over a screenshot of a real game: a Challenge is Won, and the card stamps it. The disclosure swaps the
-// Overlay in while the picture is dipped; its slideshow starts on the first screenshot (Fall Guys), which is decoded
-// before the camera comes back, and the shot ends before the next one would fade in (10 s).
+// Overlay in while the picture is dipped. Its slideshow shuffles its order once per page load, at this first opening,
+// with the page's seeded randomness: seeded with 472 just before, the shuffle puts Fall Guys first, so every capture
+// films it. The script stops if it is another one. The picture is decoded before the camera comes back, and the shot
+// ends before the next one would fade in (10 s).
 await cut("overlay", 1120, 22, async () => {
+  await page.evaluate(() => window.__seedRandom(472));
   await example.getByRole("button", { name: "Stream Overlay" }).evaluate(el => el.click());
-  await part("overlay").locator("img[data-shown]").evaluate(img => img.decode());
+  const shown = part("overlay").locator("img[data-shown]");
+  const src = await shown.getAttribute("src");
+  if (!src.includes("fall-guys"))
+    throw new Error(`The Overlay's slideshow starts on ${src} where the clip's story expects Fall Guys.`);
+  await shown.evaluate(img => img.decode());
   await play(seconds(0.5));
 });
 await play(seconds(0.9));
