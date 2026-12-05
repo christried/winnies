@@ -29,7 +29,7 @@ test("a fresh Owner is welcomed and creates their first Winnie in it, landing on
   await visit(ownerPage, "/");
   const welcome = welcomeOf(ownerPage);
   await expect(welcome.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
-  await expect(welcome).toContainText("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one and let’s get winning.");
+  await expect(welcome).toContainText("A Winnie is your list of gaming Challenges, with one Total Timer that runs while you play. Name your first one.");
   await expect(welcome.getByRole("listitem")).toHaveText([
     "1Name your Winnie",
     "2Add your Challenges",

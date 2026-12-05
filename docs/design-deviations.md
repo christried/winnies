@@ -485,3 +485,11 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #517 (tickets #523 and #524): a rename and a Delete Challenge show the moment they are made and go back if the server refuses them, so no screen passes these states any more. The review of the spec's work removed them as dead code.
 
 **What the handoff needs to take it in.** A Delete Challenge modal of its own in `03-components.md` and the screen index with the confirm frame only, closing on the confirm, and the refusal as a toast; and the inline edit's states without `saving`, with the reopened edit as the answer to a refused save. Then this entry goes.
+
+## 2026-12-05 · #527 · The Shared View's Gone is one line
+
+**What changed.** Frame 17j (`app/components/shared/shared-gone.vue`) reads "This Winnie doesn’t exist (anymore)." as its one heading, the Overlay's Gone sentence, where the handoff splits it into "This Winnie doesn’t exist." / "Does it?" / "Did it?" with the last two hopping in turn. The disc still jellies. The copy toasts, the Welcome card, the Changelog and the other lines of the copy pass follow the spec too, but they only differ from `06-copy.md` in words, which the spec's list names. This is a component change, not a token block.
+
+**Why.** The spec's copy pass (#518, story 76) asks for the one line; the two rhetorical questions are the "voice" that read as filler.
+
+**What the handoff needs to take it in.** Frame 17j and `03-components.md` `gone-state` carry the one heading, and `06-copy.md` A6 reads “This Winnie doesn’t exist (anymore).” without the two hopping lines. Then this entry goes.

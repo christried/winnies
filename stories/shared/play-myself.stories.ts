@@ -330,7 +330,7 @@ export const Ready: Story = {
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
     const ready = await within(canvasElement).findByRole("dialog", { name: "It’s yours. Go win." });
     expect(ready).toHaveTextContent(`Copied from “${NAME}”`);
-    expect(ready).toHaveTextContent("It’s in your Workspace with 8 Challenges in the same order.");
+    expect(ready).toHaveTextContent("It’s in My Winnies with 8 Challenges in the same order.");
     await waitFor(() => expect(within(ready).getByRole("link", { name: "Open my Winnie" })).toHaveFocus());
     expect(dialog).toBe(ready);
     await parkPointer();
@@ -355,7 +355,7 @@ export const WinnieQuota: Story = {
     const refused = await within(canvasElement).findByRole("dialog", { name: "That’s 10 for today" });
     expect(refused).toHaveTextContent("You can create 10 Winnies per day.Try again in 3 h 12 min.");
     expect(within(refused).getByRole("status")).toHaveTextContent("That’s 10 for today. You can create 10 Winnies per day. Try again in 3 h 12 min.");
-    expect(within(refused).getByRole("link", { name: "Go to my Workspace" })).toHaveAttribute("target", "_blank");
+    expect(within(refused).getByRole("link", { name: "Go to My Winnies" })).toHaveAttribute("target", "_blank");
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);

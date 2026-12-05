@@ -89,7 +89,7 @@ export const ClAReleases: Story = {
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
       expect(nav.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
       expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
-      expect(nav.queryByRole("link", { name: "Open Workspace" })).toBeNull();
+      expect(nav.queryByRole("link", { name: "My Winnies" })).toBeNull();
     });
 
     await step("the hero: its h1, its pitch and Winniebert at 230px", () => {
@@ -183,7 +183,7 @@ export const ClASignedIn: Story = {
   render: changelogFrame({ signedIn: true }),
   async play({ canvasElement }) {
     const nav = within(within(canvasElement).getByRole("navigation", { name: "Main" }));
-    expect(nav.getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/");
+    expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
     expect(nav.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
     expect(nav.queryByRole("button", { name: /^Account/ })).toBeNull();
 
@@ -401,7 +401,7 @@ export const ClBNotFound: Story = {
       expect(canvas.getByRole("main")).toContainElement(card);
       expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Changelog not found");
-      expect(within(card).getByText(/^We went to fetch the release notes/)).toBeVisible();
+      expect(within(card).getByText("We couldn’t load the release notes. Try again in a moment.")).toBeVisible();
       expect(canvas.queryByRole("region", { name: "Changelog" })).toBeNull();
       expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
     });
