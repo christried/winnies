@@ -59,8 +59,7 @@ function landingFrame(args: unknown, signingInWith?: SignInProvider, owner: type
       reduceMotion: false,
       deviceReducesMotion: false,
       language,
-      // The nav has Sign in with Discord alone until #575.
-      signingIn: signingInWith === "discord",
+      signingInWith,
       path,
       current: "top",
       user: owner,
@@ -170,7 +169,7 @@ export const Landing: Story = {
         name: t("settings.name"),
       }),
       banner.getByRole("button", {
-        name: t("account.signInWithDiscord"),
+        name: t("account.signIn"),
       }),
       main.getByRole("button", {
         name: t("account.signInWithDiscord"),
@@ -197,12 +196,17 @@ export const Landing: Story = {
     await userEvent.click(main.getByRole("button", {
       name: t("account.signInWithDiscord"),
     }));
+    // The nav's Sign in opens a menu with both (#575).
     await userEvent.click(banner.getByRole("button", {
+      name: t("account.signIn"),
+    }));
+    await userEvent.click(await within(document.body).findByRole("menuitem", {
       name: t("account.signInWithDiscord"),
     }));
     expect(spied(args).onSignIn).toHaveBeenCalledTimes(2);
-    // The hero's two say which one was pressed (#574).
+    // The hero's two and the menu say which one was chosen (#574, #575).
     expect(spied(args).onSignIn).toHaveBeenNthCalledWith(1, "discord");
+    expect(spied(args).onSignIn).toHaveBeenNthCalledWith(2, "discord");
     await userEvent.click(main.getByRole("button", {
       name: t("account.signInWithTwitch"),
     }));
@@ -218,7 +222,7 @@ export const Landing: Story = {
   },
 };
 
-// The Landing as a signed-in Owner sees it at `/home` (#533): "My Winnies" where a visitor has Sign in with Discord, in
+// The Landing as a signed-in Owner sees it at `/home` (#533): "My Winnies" where a visitor has the sign-ins, in
 // the nav and the hero, and the avatar with Sign out. No Winnie picker, Create Winnie or Share.
 export const Owner: Story = {
   render: args => landingFrame(args, undefined, OWNER),
@@ -246,6 +250,7 @@ export const Owner: Story = {
         name: t("common.myWinnies"),
       })).toHaveAttribute("href", "/");
       for (const name of [
+        t("account.signIn"),
         t("account.signInWithDiscord"),
         t("account.signInWithTwitch"),
       ])
@@ -310,6 +315,7 @@ export const Owner: Story = {
   },
 };
 
+// The nav's Sign in is busy too, whichever button of the page was pressed (#575).
 export const Redirecting: Story = {
   render: args => landingFrame(args, "discord"),
   async play({ args, canvasElement }) {

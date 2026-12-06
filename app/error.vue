@@ -27,7 +27,7 @@ const user = useCurrentUser();
 const route = useRoute();
 const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
-const { signingIn, signIn } = useSignIn();
+const { signingInWith, signIn } = useSignIn();
 
 const { brand } = useAppConfig();
 
@@ -59,11 +59,11 @@ function retry() {
           :device-reduces-motion
           :language
           :user
-          :signing-in
+          :signing-in-with
           @theme="setTheme"
           @motion="setReduceMotion"
           @language="setLanguage"
-          @sign-in="signIn()"
+          @sign-in="signIn"
           @sign-out="signOutToLanding()"
         />
       </header>

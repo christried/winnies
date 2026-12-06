@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import SignInButton from "../../app/components/sign-in-button.vue";
+import SignInMenu from "../../app/components/sign-in-menu.vue";
 import SignInPair from "../../app/components/sign-in-pair.vue";
 import { SIGN_IN_WORDS } from "../../app/utils/sign-in-words";
 import { SIGN_IN_PROVIDERS } from "../../shared/utils/sign-in-provider";
-import { finish, freezeSpinners } from "../support/component-checks";
+import { finish, freezeSpinners, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { labelled, page, row } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -14,6 +15,7 @@ import { t } from "../support/words";
 // The sign-in buttons (#574, spec #565; 03-components.md `provider-button`, frames 15b and 15c): each provider's button
 // in its brand colour with its white mark, idle and busy, and the pair with one of them on its way, which dims the
 // other. axe checks the white label on both fills in every variant's theme; the German stories check its words there.
+// A nav's Sign in (#575): one button that opens a menu with both providers, and turns busy while any sign-in is on its way.
 
 const meta = {
   title: "Shell/Sign in",
@@ -202,6 +204,135 @@ export const PairOneBusyDeutsch: Story = {
     expect(canvas.getAllByRole("button", { name: "Weiter zu Discord…" })).toHaveLength(3);
     for (const other of canvas.getAllByRole("button", { name: "Mit Twitch anmelden" }))
       expect(other).toBeDisabled();
+
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * A nav's Sign in at the right of a nav-wide row, as the navs place it.
+ * @param args the story's spy
+ * @param signingInWith the provider the browser is leaving for
+ * @returns the render function
+ */
+function menu(args: unknown, signingInWith?: SignInProvider) {
+  return () => page(
+    "Sign in, a nav's menu",
+    h("div", { style: "display:flex;justify-content:flex-end" }, [
+      h(SignInMenu, {
+        signingInWith,
+        onSignIn: spy(args),
+      }),
+    ]),
+  );
+}
+
+/**
+ * Opens the menu with its trigger, as a person does, and waits for its entrance (R04) to end.
+ * @param trigger the Sign in button
+ * @returns the open menu, named after the trigger
+ */
+async function openMenu(trigger: HTMLElement) {
+  await userEvent.click(trigger);
+  const open = await within(document.body).findByRole("menu", {
+    name: t("account.signIn"),
+  });
+  await settled();
+  return open;
+}
+
+export const Menu: Story = {
+  render: args => menu(args)(),
+  async play({ args, canvasElement }) {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", {
+      name: t("account.signIn"),
+    });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    // A press opens it: both providers, Discord first, each named by its whole sentence.
+    let open = await openMenu(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.signInWithDiscord"),
+      t("account.signInWithTwitch"),
+    ]);
+    await waitFor(() => expect(within(open).getByRole("menuitem", {
+      name: t("account.signInWithDiscord"),
+    })).toHaveFocus());
+
+    // Esc closes it and gives the focus back.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+    expect(spy(args)).not.toHaveBeenCalled();
+
+    // By keyboard: ArrowDown opens it on Discord, ArrowDown again reaches Twitch, Enter chooses it.
+    await userEvent.keyboard("{ArrowDown}");
+    open = await within(document.body).findByRole("menu", {
+      name: t("account.signIn"),
+    });
+    await waitFor(() => expect(within(open).getByRole("menuitem", {
+      name: t("account.signInWithDiscord"),
+    })).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(within(open).getByRole("menuitem", {
+      name: t("account.signInWithTwitch"),
+    })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(spy(args)).toHaveBeenLastCalledWith("twitch");
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+
+    // By pointer: Discord.
+    open = await openMenu(trigger);
+    await userEvent.click(within(open).getByRole("menuitem", {
+      name: t("account.signInWithDiscord"),
+    }));
+    expect(spy(args)).toHaveBeenLastCalledWith("discord");
+    expect(spy(args)).toHaveBeenCalledTimes(2);
+
+    // The picture, and axe, of the open menu.
+    await openMenu(trigger);
+    await finish(canvasElement);
+  },
+};
+
+export const MenuBusy: Story = {
+  render: args => menu(args, "twitch")(),
+  async play({ args, canvasElement }) {
+    const canvas = within(canvasElement);
+    freezeSpinners(canvasElement);
+    const trigger = canvas.getByRole("button", {
+      name: t("account.redirectingToTwitch"),
+    });
+    expect(trigger).toHaveAttribute("aria-busy", "true");
+    // Still focusable while the page leaves, and neither a press nor ArrowDown opens the menu.
+    trigger.focus();
+    expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
+    await userEvent.keyboard("{ArrowDown}");
+    await settled();
+    expect(within(document.body).queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(spy(args)).not.toHaveBeenCalled();
+
+    await finish(canvasElement);
+  },
+};
+
+// Deutsch (spec #483): the menu's words in German, in every variant's theme.
+export const MenuDeutsch: Story = {
+  globals: { locale: "de" },
+  render: args => menu(args)(),
+  async play({ canvasElement }) {
+    const trigger = within(canvasElement).getByRole("button", { name: "Anmelden" });
+    const open = await openMenu(trigger);
+    expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      "Mit Discord anmelden",
+      "Mit Twitch anmelden",
+    ]);
 
     await finish(canvasElement);
   },

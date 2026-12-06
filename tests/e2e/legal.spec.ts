@@ -58,7 +58,7 @@ for (const legal of PAGES) {
     await link.click();
 
     await expectLegalPage(page, legal);
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
   test(`signed in, the footer's ${legal.link} opens ${legal.path} in the same tab`, async ({ ownerPage: page }) => {
@@ -67,7 +67,7 @@ for (const legal of PAGES) {
     await page.getByRole("contentinfo").getByRole("link", { name: legal.link, exact: true }).click();
 
     await expectLegalPage(page, legal);
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
   });
 
   test(`${legal.path} in English opens with the line that the German text is binding`, async ({ page }) => {

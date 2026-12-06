@@ -8,27 +8,20 @@ import { SIGN_IN_WORDS } from "~/utils/sign-in-words";
 // white (05-assets.md) and, once pressed, the spinner and "Redirecting to Discord…" or "Redirecting to Twitch…" until
 // the page leaves. The hand-off draws it on the accent with the Cocoa mark (`docs/design-deviations.md`). The two
 // purples are close: the mark and the word tell the buttons apart. It only draws and reports: its container starts
-// the sign-in. `SignInPair` draws both side by side.
+// the sign-in. `SignInPair` draws both side by side; a nav has `SignInMenu` instead.
 const props = withDefaults(defineProps<{
-  /** Whose sign-in it is. Discord where a nav has one button alone. */
-  provider?: SignInProvider;
+  /** Whose sign-in it is. */
+  provider: SignInProvider;
   /** This sign-in is under way: the spinner turns and presses are ignored, the button keeps its focus. */
   busy?: boolean;
   /** The other provider's sign-in is under way (15c): dimmed, and it takes no press and no focus. */
   disabled?: boolean;
   /** `md` in a nav and in a dialog, `lg` in the page. */
   size?: "md" | "lg";
-  /**
-   * On a phone it reads "Sign in" and keeps "with Discord" for assistive technology only, so a nav fits on one line
-   * (#464). Its name stays "Sign in with Discord".
-   */
-  compact?: boolean;
 }>(), {
-  provider: "discord",
   busy: false,
   disabled: false,
   size: "md",
-  compact: false,
 });
 
 defineEmits<{
@@ -60,12 +53,6 @@ const words = computed(() => SIGN_IN_WORDS[props.provider]);
     >
       <path :d="PROVIDER_MARKS[provider]" />
     </svg>
-    <template v-if="compact">
-      <span class="max-sm:sr-only">{{ $t(words.signIn) }}</span>
-      <span aria-hidden="true" class="sm:hidden">{{ $t("account.signIn") }}</span>
-    </template>
-    <template v-else>
-      {{ $t(words.signIn) }}
-    </template>
+    {{ $t(words.signIn) }}
   </UiButton>
 </template>

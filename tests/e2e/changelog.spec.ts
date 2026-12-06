@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
 import { expect, test, visit } from "./fixtures";
+import { holdProvider } from "./support/providers";
 import { pickLanguage } from "./support/settings-popover";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
-// next? above them, and a header with Sign in with Discord or "My Winnies". It reads the files this repository
-// ships: `content/releases/*.md` and `content/whats-next.md`.
+// next? above them, and a header with Sign in (a menu with Discord and Twitch) or "My Winnies". It reads the files
+// this repository ships: `content/releases/*.md` and `content/whats-next.md`.
 
 test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
   await visit(page, "/changelog");
@@ -156,11 +157,11 @@ test("never says beta or free", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText(/\bbeta\b|\bfree\b/i);
 });
 
-test("signed out, the header shows Sign in with Discord and the wordmark leads to /", async ({ page }) => {
+test("signed out, the header shows Sign in and the wordmark leads to /", async ({ page }) => {
   await visit(page, "/changelog");
 
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
 });
@@ -170,11 +171,34 @@ test("signed in, the header shows one My Winnies to / and no account menu", asyn
 
   const nav = ownerPage.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
-  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
 
   await nav.getByRole("link", { name: "My Winnies" }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
+});
+
+test("signed out, the header's Sign in opens a menu with both providers, and Twitch leaves for Twitch", async ({ page }) => {
+  const visits = await holdProvider(page, "twitch");
+  await visit(page, "/changelog");
+  const nav = page.getByRole("navigation", { name: "Main" });
+
+  // By keyboard, as the app's other menus (#575): ArrowDown opens it on Discord, ArrowDown again reaches Twitch.
+  await nav.getByRole("button", { name: "Sign in", exact: true }).focus();
+  await page.keyboard.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Sign in" });
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Sign in with Discord",
+    "Sign in with Twitch",
+  ]);
+  await expect(menu.getByRole("menuitem", { name: "Sign in with Discord" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+
+  await expect(nav.getByRole("button", { name: "Redirecting to Twitch…" })).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => visits().length).toBe(1);
+  const address = visits()[0]!;
+  expect(address.origin + address.pathname).toBe("https://id.twitch.tv/oauth2/authorize");
 });
 
 test("Found a bug? Tell me on GitHub opens a new issue in a new tab", async ({ page }) => {
@@ -188,7 +212,7 @@ test("Found a bug? Tell me on GitHub opens a new issue in a new tab", async ({ p
 test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, then Ready again", async ({ page }) => {
   await visit(page, "/changelog");
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in", exact: true }).focus();
   await page.keyboard.press("Tab");
   const boop = page.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await expect(boop).toBeFocused();

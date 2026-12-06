@@ -17,8 +17,8 @@ const owner = computed(() => Boolean(user.value));
 useHead({ title: brand.name });
 
 // One sign-in for every sign-in button on the page (#574): once one is pressed, each of its provider reads
-// "Redirecting to …" and each of the other is dimmed. The nav has Sign in with Discord alone until #575.
-const { signingInWith, signingIn, signIn } = useSignIn();
+// "Redirecting to …" and each of the other is dimmed, and the nav's Sign in is busy (#575).
+const { signingInWith, signIn } = useSignIn();
 
 // The nav's section links (#532): the one in view is marked as the Changelog's rail marks its own, and a press goes
 // there. Home's place is `main`, the top of the page. The page's own path, not `/`: the Landing is also at `/home`.
@@ -36,14 +36,14 @@ const goToSection = useSectionLinks();
       :reduce-motion
       :device-reduces-motion
       :language
-      :signing-in
+      :signing-in-with
       :path="route.path"
       :current
       :user
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
-      @sign-in="signIn()"
+      @sign-in="signIn"
       @section="goToSection"
       @sign-out="signOutToLanding()"
     />

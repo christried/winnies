@@ -603,12 +603,12 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await visitor.goto("/no-such-page/kitty-vs-the-world-soulsborne-edition");
   await expect(visitor.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
   await expectNoSidewaysScroll(visitor);
-  // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in with Discord.
+  // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in (#575).
   const nav = navOf(visitor);
   await expectOneRow(nav, [
     nav.getByRole("link", { name: "winnies, home" }),
     nav.getByRole("button", { name: "Settings" }),
-    nav.getByRole("button", { name: "Sign in with Discord" }),
+    nav.getByRole("button", { name: "Sign in", exact: true }),
   ]);
   await expectReachable(visitor.getByRole("link", { name: "winnies home" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
@@ -627,7 +627,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectNoSidewaysScroll(visitor);
   await expectReachable(visitor.getByRole("button", { name: "Try again" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in", exact: true }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
 
   const response = await phone.goto(BROKEN_RENDER_PATH);
@@ -640,7 +640,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
 });
 
 // The Landing's floor (#464, spec #456): a visitor on the phone. From the top of the page to its bottom nothing scrolls
-// sideways; the nav keeps the wordmark, the theme popover and Sign in with Discord; every Sign in, Boop Winniebert, How
+// sideways; the nav keeps the wordmark, the theme popover and Sign in with its menu; every Sign in, Boop Winniebert, How
 // it works' Counter and Won toggle, the example run's toggles, Autoplay and Replay demo are reached and work by a tap.
 // The video frame's one control is reached and plays and pauses the clip by a tap (#472).
 
@@ -755,7 +755,16 @@ test.describe("the Landing", () => {
     await visit(visitor, "/");
     const banner = visitor.getByRole("banner");
     await expectReachable(banner.getByRole("link", { name: "winnies, home" }));
-    await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
+    // Sign in opens its menu of both providers inside the screen (#575).
+    await tap(banner.getByRole("button", { name: "Sign in", exact: true }));
+    const signIn = visitor.getByRole("menu", { name: "Sign in" });
+    // Its entrance (R04) has played.
+    await expect(signIn).toHaveCSS("opacity", "1");
+    await expectInsideWidth(signIn);
+    await expectReachable(signIn.getByRole("menuitem", { name: "Sign in with Discord" }));
+    await expectReachable(signIn.getByRole("menuitem", { name: "Sign in with Twitch" }));
+    await visitor.keyboard.press("Escape");
+    await expect(signIn).toHaveCount(0);
 
     await tap(banner.getByRole("button", { name: "Settings" }));
     const theme = visitor.getByRole("group", { name: "Settings" });
@@ -1106,7 +1115,7 @@ test("the Changelog: the rail is a plain list above the releases, every action b
 
   await expectReachable(navOf(visitor).getByRole("link", { name: /^winnies/ }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in", exact: true }));
   const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await tap(boop);
   await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");

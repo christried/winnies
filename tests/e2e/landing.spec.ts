@@ -36,7 +36,14 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
   await expect(banner.getByRole("button", { name: "Settings" })).toBeVisible();
-  await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  // The nav's one Sign in opens a menu with both providers (#575), Discord first.
+  await banner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("menu", { name: "Sign in" }).getByRole("menuitem")).toHaveText([
+    "Sign in with Discord",
+    "Sign in with Twitch",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
 
   const main = page.getByRole("main");
   const hero = main.getByRole("region", { name: "winnies" });
@@ -159,22 +166,34 @@ test("none of the banned words", async ({ page }) => {
   expect(text ?? "").not.toMatch(/\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i);
 });
 
-for (const place of ["banner", "hero"] as const) {
-  test(`Sign in with Discord in the ${place === "banner"
-    ? "nav"
-    : "hero"} starts the sign-in and shows the redirecting state`, async ({ page }) => {
-    const visits = await holdProvider(page, "discord");
-    await visit(page, "/");
-    const where = place === "banner"
-      ? page.getByRole("banner")
-      : page.getByRole("main").getByRole("region", { name: "winnies" });
+test("Sign in with Discord in the hero starts the sign-in and shows the redirecting state", async ({ page }) => {
+  const visits = await holdProvider(page, "discord");
+  await visit(page, "/");
+  const hero = page.getByRole("main").getByRole("region", { name: "winnies" });
 
-    await where.getByRole("button", { name: "Sign in with Discord" }).click();
+  await hero.getByRole("button", { name: "Sign in with Discord" }).click();
 
-    await expect(where.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
-    await expect.poll(() => visits().length).toBe(1);
-  });
-}
+  await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect.poll(() => visits().length).toBe(1);
+});
+
+test("Sign in with Discord in the nav's menu starts the sign-in, and the nav's Sign in shows the redirecting state", async ({ page }) => {
+  const visits = await holdProvider(page, "discord");
+  await visit(page, "/");
+  const banner = page.getByRole("banner");
+
+  await banner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("menu", { name: "Sign in" }).getByRole("menuitem", { name: "Sign in with Discord" }).click();
+
+  const busy = banner.getByRole("button", { name: "Redirecting to Discord…" });
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  await expect(busy).toBeFocused();
+  await expect.poll(() => visits().length).toBe(1);
+  // The page's pairs read it too: Discord's is busy, Twitch's dimmed (15c).
+  await expect(page.getByRole("main").getByRole("button", { name: "Redirecting to Discord…" })).toHaveCount(2);
+  for (const other of await page.getByRole("main").getByRole("button", { name: "Sign in with Twitch" }).all())
+    await expect(other).toBeDisabled();
+});
 
 for (const place of ["hero", "final call"] as const) {
   test(`Sign in with Twitch in the ${place} leaves for Twitch's authorise address, and Discord beside it is dimmed`, async ({ page }) => {
@@ -200,6 +219,11 @@ for (const place of ["hero", "final call"] as const) {
       await other.click({ force: true });
     }
     await expect(page.getByRole("main").getByRole("button", { name: "Redirecting to Twitch…" })).toHaveCount(2);
+    // The nav's Sign in is busy too and opens no menu (#575).
+    const nav = page.getByRole("banner").getByRole("button", { name: "Redirecting to Twitch…" });
+    await expect(nav).toHaveAttribute("aria-busy", "true");
+    await nav.click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
     expect(visits()).toHaveLength(1);
     expect(discord()).toHaveLength(0);
   });
@@ -237,7 +261,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
       "Get started",
     ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
     page.getByRole("banner").getByRole("button", { name: "Settings" }),
-    page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Twitch" }),
     // The hero's art column: Winniebert (#468).

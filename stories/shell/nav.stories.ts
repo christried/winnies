@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, freezeSpinners, parkPointer, settled } from "../support/component-checks";
 import { withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -135,16 +135,26 @@ export const SignedOut: Story = {
     const nav = navOf(canvasElement);
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
     expectNoBadgeNoReport(nav);
-    expect(within(nav).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Sign in" })).toBeVisible();
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
-    // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
+    // The wordmark, the theme control and Sign in only (spec #384, user story 72), Sign in a menu of both (#575).
     expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
 
-    await userEvent.click(within(nav).getByRole("button", { name: "Sign in with Discord" }));
+    const signIn = within(nav).getByRole("button", { name: "Sign in" });
+    await userEvent.click(signIn);
+    const menu = await within(document.body).findByRole("menu", { name: "Sign in" });
+    await settled();
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      "Sign in with Discord",
+      "Sign in with Twitch",
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign in with Twitch" }));
     expect(spied(args).onSignIn).toHaveBeenCalledOnce();
+    expect(spied(args).onSignIn).toHaveBeenCalledWith("twitch");
+    expect(signIn).toHaveFocus();
 
     await parkPointer();
     await finish(canvasElement);
@@ -175,7 +185,7 @@ export const Owner: Story = {
     expect(within(nav).getByRole("button", { name: "Share" })).toHaveTextContent("Share");
 
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toHaveTextContent("K");
-    expect(within(nav).queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: "Sign in" })).toBeNull();
 
     await userEvent.click(within(nav).getByRole("button", { name: "Create Winnie" }));
     expect(spied(args).onCreate).toHaveBeenCalledOnce();
@@ -523,7 +533,26 @@ export const SignedOutPhone: Story = {
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
       within(nav).getByRole("button", { name: "Settings" }),
-      within(nav).getByRole("button", { name: "Sign in with Discord" }),
+      within(nav).getByRole("button", { name: "Sign in" }),
+    ]);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// While a sign-in leaves for its provider (#575), Sign in reads "Redirecting to Twitch…", the longer of the two, and the
+// row still holds.
+export const SignedOutPhoneRedirecting: Story = {
+  parameters: PHONE,
+  render: args => () => shell("Nav, signed out, redirecting, on a phone", { ...args, form: "signed-out", signingInWith: "twitch" }, "16px"),
+  async play({ canvasElement }) {
+    const nav = navOf(canvasElement);
+    freezeSpinners(canvasElement);
+    await expectOneRow(nav, [
+      within(nav).getByRole("link", { name: "winnies, home" }),
+      within(nav).getByRole("button", { name: "Settings" }),
+      within(nav).getByRole("button", { name: "Redirecting to Twitch…" }),
     ]);
 
     await parkPointer();

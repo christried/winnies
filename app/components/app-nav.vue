@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { Language, ThemePreference } from "~~/shared/constants";
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The nav (#394, 03-components.md `site-nav`, the prototype's header): a raised pill with the wordmark on the left and
@@ -10,7 +11,7 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 //
 // - `owner`: the wordmark, the picker, Create Winnie, Share, the settings cog and the avatar.
 // - `no-winnies`: the wordmark, the settings cog and the avatar (#326; the handoff's frame 02 differs).
-// - `signed-out`: the wordmark, the settings cog and Sign in with Discord (spec #384, user story 72).
+// - `signed-out`: the wordmark, the settings cog and Sign in, a menu with Discord and Twitch (spec #384, user story 72; #575).
 //
 // No version badge and no Report an issue (#497): the footer has both. The nav keeps one row on a phone, where
 // the picker shows only its caret and Create Winnie and Share are icon buttons with their names as tooltips (#497). From
@@ -39,8 +40,8 @@ const props = withDefaults(defineProps<{
   currentWinnie?: WinnieRow | null;
   /** The current Winnie's Shared View address. */
   shareUrl?: string;
-  /** A sign-in is under way. */
-  signingIn?: boolean;
+  /** The provider the browser is leaving for, while a sign-in is under way. */
+  signingInWith?: SignInProvider;
 }>(), {
   systemTheme: "light",
   reduceMotion: false,
@@ -50,7 +51,7 @@ const props = withDefaults(defineProps<{
   winnies: () => [],
   currentWinnie: null,
   shareUrl: "",
-  signingIn: false,
+  signingInWith: undefined,
 });
 
 defineEmits<{
@@ -64,8 +65,8 @@ defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** A provider was chosen in the Sign in menu. */
+  signIn: [provider: SignInProvider];
   /** Sign out was chosen. */
   signOut: [];
 }>();
@@ -154,8 +155,8 @@ defineExpose({
 
       <AccountControl
         :user="accountUser"
-        :signing-in="signingIn"
-        @sign-in="$emit('signIn')"
+        :signing-in-with
+        @sign-in="provider => $emit('signIn', provider)"
         @sign-out="$emit('signOut')"
       />
     </div>

@@ -50,7 +50,7 @@ test("the Landing's sign-in buttons are not covered by the layer", async ({ page
   await visit(page, "/");
 
   // A trial click does the hit test without clicking: it fails when something else would receive the click.
-  const buttons = page.getByRole("button", { name: "Sign in with Discord" });
+  const buttons = page.getByRole("button", { name: /^Sign in/ });
   await expect(buttons).not.toHaveCount(0);
   for (const button of await buttons.all())
     await button.click({ trial: true });
