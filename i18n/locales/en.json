@@ -170,6 +170,7 @@
     },
     "picker": {
       "created": "created {date}",
+      "played": "played {date}",
       "heading": "Your Winnies",
       "trigger": "Switch Winnie, {name}",
       "running": "Running"

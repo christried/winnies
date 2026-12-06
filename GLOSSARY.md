@@ -37,6 +37,10 @@ _Avoid_: idle (it blurs Not started and Paused)
 **Total Timer**:
 The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those.
 
+**Last played**:
+The last moment a Winnie's Total Timer started or stopped: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, or the Winnie becoming Complete while it runs. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run has none. While the Total Timer runs, the Winnie counts as played today.
+_Avoid_: last updated, last used, last opened
+
 **Challenge Timer**:
 A Challenge's own stopwatch, accumulating time across starts and pauses.
 

@@ -683,6 +683,14 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` with the rail's three lines and the cut name, the first release named "Go Live", and the link's new words in `copy/strings-by-surface.md`. Then this entry goes.
 
+## 2026-12-06 · #569 · The picker reads "played" once a Winnie's Total Timer has run
+
+**What changed.** A Winnie's line in the Workspace's picker (`app/components/winnie-picker.vue`, `app/utils/winnie-picker.ts`) reads "created dd/mm/yy" („erstellt dd.mm.yy“) only until its Total Timer has run. From then on it reads "played dd/mm/yy" („gespielt dd.mm.yy“) with the day it was Last played (`GLOSSARY.md`): today while the Total Timer runs, otherwise the last day it started or stopped. Before, every Winnie read "created dd.mm.yy" there (spec #384, in place of the handoff's Won progress). This is a component change, not a token block.
+
+**Why.** Spec #564 ("Created or played"): once a Winnie has been played, when it was made matters less than when it was last played. "played" and not "last updated", because a rename is not play.
+
+**What the handoff needs to take it in.** Frame 08a and `03-components.md`'s `winnie-picker` with both lines, and `copy/strings-by-surface.md` with "played {date}" and „gespielt {date}“. Then this entry goes.
+
 ## 2026-12-06 · #572 · The Shared View has no "Total Timer" label and no count beside "Challenges"
 
 **What changed.** The Shared View's summary (`app/components/shared/shared-summary.vue`) shows the Total Timer without the "Total Timer" ("Gesamt-Timer") label above it, and the list's heading (`app/components/shared/shared-view.vue`) stands without the count beside it ("8 Challenges", "1 Challenge", "0 Challenges"). Nothing replaces either. `SharedView.dc.html` draws the label above the timer (frame 17b) and `countLabel` beside the heading. The Total Timer keeps its accessible name, "Total Timer" / "Gesamt-Timer". The Landing's example run draws the same summary and the same heading, so it loses both too. This is a component change, not a token block.

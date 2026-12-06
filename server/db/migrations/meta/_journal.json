@@ -57,6 +57,13 @@
       "when": 1796497400771,
       "tag": "0007_aspiring_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796571720212,
+      "tag": "0008_powerful_johnny_storm",
+      "breakpoints": true
     }
   ]
 }

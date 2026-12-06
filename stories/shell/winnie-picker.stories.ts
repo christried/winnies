@@ -9,7 +9,8 @@ import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Winnie picker of #395, frame 08a: the nav's menu of the Owner's Winnies, headed "Your Winnies", each with its
-// creation date, a marker when it is Running and a check on the current one, and Create Winnie at the bottom. It only
+// creation date or, once its Total Timer has run, the day it was Last played (#569), a marker when it is Running and a
+// check on the current one, and Create Winnie at the bottom. It only
 // draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 
 const meta = {
@@ -66,8 +67,60 @@ async function openPicker(canvasElement: HTMLElement) {
   return { trigger, menu };
 }
 
-/** The date the picker shows for an ISO timestamp in English: dd/mm/yy, as the fixtures' dates are 18:00 UTC on the day. */
-const created = (iso: string) => `created ${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+/** dd/mm/yy of an ISO timestamp, as the fixtures' dates are 18:00 UTC on the day. */
+function day(iso: string) {
+  return [
+    iso.slice(8, 10),
+    iso.slice(5, 7),
+    iso.slice(2, 4),
+  ];
+}
+
+/** Today's dd/mm/yy where the story runs, which a Running Winnie shows. */
+function today() {
+  const now = new Date();
+  return [
+    now.getDate(),
+    now.getMonth() + 1,
+    now.getFullYear() % 100,
+  ].map(part => String(part).padStart(2, "0"));
+}
+
+/**
+ * The line the picker shows for a fixture Winnie (#569): "created" until its Total Timer has run, then "played" with
+ * today while it runs, or the day it was Last played.
+ *
+ * @param winnie the fixture Winnie
+ * @param words the two words in the story's language
+ * @param words.created the word before a creation date
+ * @param words.played the word before a Last played date
+ * @param separator what the language writes between day, month and year
+ * @returns the line
+ */
+function line(winnie: (typeof WINNIES)[number], words: { created: string; played: string }, separator: string) {
+  if (winnie.lastPlayedAt === null)
+    return `${words.created} ${day(winnie.createdAt).join(separator)}`;
+  return `${words.played} ${(winnie.totalRunningSince
+    ? today()
+    : day(winnie.lastPlayedAt)).join(separator)}`;
+}
+
+/**
+ * Checks every Winnie's line in the open picker, and that the fixtures show both lines.
+ *
+ * @param menu the open menu
+ * @param words the two words in the story's language
+ * @param words.created the word before a creation date
+ * @param words.played the word before a Last played date
+ * @param separator what the language writes between day, month and year
+ */
+function expectLines(menu: HTMLElement, words: { created: string; played: string }, separator: string) {
+  const items = within(menu).getAllByRole("menuitem");
+  const lines = WINNIES.map(winnie => line(winnie, words, separator));
+  lines.forEach((text, i) => expect(items[i]).toHaveTextContent(text));
+  expect(lines.some(text => text.startsWith(words.created))).toBe(true);
+  expect(lines.some(text => text.startsWith(words.played))).toBe(true);
+}
 
 export const Open: Story = {
   render: args => () => page("The Winnie picker", args),
@@ -83,7 +136,6 @@ export const Open: Story = {
     expect(items).toHaveLength(WINNIES.length + 1);
     WINNIES.forEach((winnie, i) => {
       expect(items[i]).toHaveTextContent(winnie.name);
-      expect(items[i]).toHaveTextContent(created(winnie.createdAt));
       // The Running marker, named for a screen reader, only on a Winnie whose Total runs.
       if (winnie.totalRunningSince)
         expect(within(items[i]!).getByText("Running")).toBeInTheDocument();
@@ -91,6 +143,12 @@ export const Open: Story = {
         expect(within(items[i]!).queryByText("Running")).toBeNull();
     });
     expect(items.at(-1)).toHaveTextContent("Create Winnie");
+
+    // "created" with the creation date until the Total Timer has run, then "played": today for a Running one, else the
+    // day it was Last played (#569).
+    expectLines(menu, { created: "created", played: "played" }, "/");
+    expect(items[1]).toHaveTextContent("played 20/12/25");
+    expect(items[2]).toHaveTextContent("created 30/11/25");
 
     // The current one is marked and takes the focus when the menu opens.
     expect(items[0]).toHaveAttribute("aria-current", "true");
@@ -100,6 +158,26 @@ export const Open: Story = {
     await parkPointer();
     await finish(canvasElement);
     expect(spied(args)["onUpdate:currentWinnie"]).not.toHaveBeenCalled();
+  },
+};
+
+/** Both lines in German (#569): "erstellt" and "gespielt", the date with dots. */
+export const German: Story = {
+  name: "German",
+  globals: { locale: "de" },
+  render: args => () => page("Der Winnie-Picker", args),
+  async play({ canvasElement }) {
+    const name = `Winnie wechseln, ${CURRENT_WINNIE.name}`;
+    await userEvent.click(within(canvasElement).getByRole("button", { name }));
+    const menu = await within(document.body).findByRole("menu", { name });
+    await settled();
+
+    expectLines(menu, { created: "erstellt", played: "gespielt" }, ".");
+    expect(within(menu).getAllByRole("menuitem")[1]).toHaveTextContent("gespielt 20.12.25");
+    expect(within(menu).getAllByRole("menuitem")[2]).toHaveTextContent("erstellt 30.11.25");
+
+    await parkPointer();
+    await finish(canvasElement);
   },
 };
 

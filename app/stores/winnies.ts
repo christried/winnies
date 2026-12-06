@@ -323,6 +323,11 @@ export const useWinnieStore = defineStore("winnies", () => {
         return;
       if (writesBegun === begun) {
         show(loaded);
+        // The list's entry follows: a write that completed the Winnie stopped its Total Timer on the server (#569)
+        const { challenges: _challenges, ...row } = loaded;
+        const listed = winnies.value.find(w => w.id === id);
+        if (listed)
+          Object.assign(listed, row);
         return;
       }
       if (writesInFlight > 0) {

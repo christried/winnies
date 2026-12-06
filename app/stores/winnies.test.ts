@@ -73,6 +73,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     totalAccumulatedSeconds: 100,
     totalRunningSince: null,
     firstCompletedAt: null,
+    lastPlayedAt: null,
     createdAt: MADE,
     updatedAt: MADE,
     challenges,
@@ -814,6 +815,20 @@ describe("a reload of the shown Winnie", () => {
 
     expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
     await vi.waitFor(() => expect(store.currentWinnie).toEqual(after));
+  });
+
+  it("brings the Winnie's own fields into the list of Winnies, as a Last played the server set (#569)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { totalRunningSince: MADE, lastPlayedAt: MADE }));
+    reload.mockResolvedValue(winnie([
+      challenge("a", { status: "won" }),
+    ], { lastPlayedAt: NOW_ISO }));
+
+    await store.refreshCurrentWinnie();
+
+    expect(store.winnies[0]).toMatchObject({ lastPlayedAt: NOW_ISO, totalRunningSince: null });
+    expect(store.winnies[0]).not.toHaveProperty("challenges");
   });
 
   it("begun before a Won never lands over it: it is asked again once the Won was answered", async () => {
