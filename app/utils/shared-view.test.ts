@@ -7,7 +7,7 @@ const en = translatorFor("en");
 const de = translatorFor("de");
 
 // The Shared View's summary, read off one snapshot of `/api/share/:slug` (#435, frame 17b): the Winnie state, the won
-// count, the running count for the pill and the count beside the list's heading. The payload carries no Owner (#184).
+// count and the Challenge count. No count beside the list's heading (#572). The payload carries no Owner (#184).
 
 const AT = "2026-10-03T18:00:00.000Z";
 
@@ -41,24 +41,15 @@ function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
 
 describe("the Shared View's summary", () => {
   it("reads an empty, never started Winnie as Not started with 0 Challenges", () => {
-    expect(sharedSummary(en, winnie())).toEqual({
+    expect(sharedSummary(winnie())).toEqual({
       state: "not-started",
       won: 0,
       count: 0,
-      countLabel: "0 Challenges",
     });
   });
 
-  it("says 1 Challenge in the singular", () => {
-    expect(sharedSummary(en, winnie({
-      challenges: [
-        challenge(),
-      ],
-    })).countLabel).toBe("1 Challenge");
-  });
-
   it("counts the Won Challenges of a running Winnie", () => {
-    const summary = sharedSummary(en, winnie({
+    const summary = sharedSummary(winnie({
       totalAccumulatedSeconds: 600,
       totalRunningSince: AT,
       challenges: [
@@ -72,13 +63,12 @@ describe("the Shared View's summary", () => {
       state: "running",
       won: 1,
       count: 4,
-      countLabel: "4 Challenges",
     });
   });
 
   // A Won Challenge whose timer still says it runs is Won, as the row reads it.
   it("counts a Won Challenge whose timer still runs as Won", () => {
-    const summary = sharedSummary(en, winnie({
+    const summary = sharedSummary(winnie({
       totalAccumulatedSeconds: 600,
       challenges: [
         challenge({ status: "won", runningSince: AT }),
@@ -89,21 +79,12 @@ describe("the Shared View's summary", () => {
   });
 
   it("reads a stopped Winnie that has run as Paused", () => {
-    expect(sharedSummary(en, winnie({
+    expect(sharedSummary(winnie({
       totalAccumulatedSeconds: 60,
       challenges: [
         challenge(),
       ],
     })).state).toBe("paused");
-  });
-
-  it("counts in German, whatever the Owner speaks", () => {
-    expect(sharedSummary(de, winnie()).countLabel).toBe("0 Challenges");
-    expect(sharedSummary(de, winnie({
-      challenges: [
-        challenge(),
-      ],
-    })).countLabel).toBe("1 Challenge");
   });
 });
 

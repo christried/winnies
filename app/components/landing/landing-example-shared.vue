@@ -17,8 +17,7 @@ const props = defineProps<{
 }>();
 
 const winnie = computed(() => exampleSharedView(props.state));
-const { t } = useI18n();
-const summary = computed(() => sharedSummary(t, winnie.value));
+const summary = computed(() => sharedSummary(winnie.value));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(winnie.value, clock.now.value));
 const total = computed(() => ({
