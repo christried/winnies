@@ -93,12 +93,12 @@ describe("the Copy dialog in German", () => {
   }
 
   it("says the ready line and its announcement in German", () => {
-    expect(readyLine(de, 1)).toBe("Er liegt in Meine Winnies, mit 1 Challenge in derselben Reihenfolge. Jeder Timer steht auf 0:00.");
+    expect(readyLine(de, 1)).toBe("Sie liegt in Meine Winnies, mit 1 Challenge in derselben Reihenfolge. Jeder Timer steht auf 0:00.");
     expect(promptAnnouncement(de, {
       step: "ready",
       copy: { id: "c1", name: "Mein Run", challengeCount: 3 },
     }))
-      .toBe("Gehört dir. Los, gewinn! Er liegt in Meine Winnies, mit 3 Challenges in derselben Reihenfolge. Jeder Timer steht auf 0:00.");
+      .toBe("Gehört dir. Los, gewinn! Sie liegt in Meine Winnies, mit 3 Challenges in derselben Reihenfolge. Jeder Timer steht auf 0:00.");
     expect(promptAnnouncement(de, { step: "copying" })).toBe("Kopiere…");
   });
 
@@ -143,7 +143,7 @@ describe("the Copy dialog in German", () => {
       step: "refused",
       refusal: {
         title: "Heute nicht mehr genug Challenges übrig",
-        detail: "Er hat 3 Challenges, und du hast heute noch 2 von 200 übrig.",
+        detail: "Sie hat 3 Challenges, und du hast heute noch 2 von 200 übrig.",
       },
     });
   });
@@ -152,7 +152,7 @@ describe("the Copy dialog in German", () => {
     expect((await failedWith({ statusCode: 404 })).state.value)
       .toMatchObject({
         step: "failed",
-        failure: { reason: "gone", message: "Diesen Winnie gibt’s nicht mehr, also wurde nichts kopiert." },
+        failure: { reason: "gone", message: "Diese Winnie gibt’s nicht mehr, also wurde nichts kopiert." },
       });
     expect((await failedWith(apiError("no-challenges"))).state.value)
       .toMatchObject({

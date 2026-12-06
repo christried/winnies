@@ -54,7 +54,7 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
   await expect(popover.getByRole("radio")).toHaveText([
     "Hell",
     "Dunkel",
-    "Wie das System",
+    "System",
     "English",
     "Deutsch",
   ]);

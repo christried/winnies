@@ -55,9 +55,9 @@ describe("tHEME_OPTIONS", () => {
     ]);
   });
 
-  it("reads Hell, Dunkel and Wie das System in German", () => {
+  it("reads Hell, Dunkel and System in German", () => {
     const t = translatorFor("de");
-    expect(THEME_OPTIONS.map(o => t(o.label))).toEqual(["Hell", "Dunkel", "Wie das System"]);
+    expect(THEME_OPTIONS.map(o => t(o.label))).toEqual(["Hell", "Dunkel", "System"]);
   });
 
   it("only uses icons the app ships", () => {

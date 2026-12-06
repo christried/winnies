@@ -212,7 +212,7 @@ export const Frame14cError: Story = {
 // Delete Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch, the count in number and case. The
 // trigger is the story's own fixture.
 const DE_TITLE = `${SEVERAL_CHALLENGES.name} löschen?`;
-const DE_BODY = "Damit werden auch seine 8 Challenges gelöscht. Das lässt sich nicht rückgängig machen.";
+const DE_BODY = "Damit werden auch ihre 8 Challenges gelöscht. Das lässt sich nicht rückgängig machen.";
 
 export const Frame14aConfirmGerman: Story = {
   name: "14a confirm, auf Deutsch",
@@ -254,7 +254,7 @@ export const Frame14cErrorGerman: Story = {
     const dialog = await within(canvasElement).findByRole("dialog", { name: DE_TITLE });
     await holdButton(within(dialog).getByRole("button", { name: "Winnie löschen, zum Bestätigen halten" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Der Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "Die Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
     );
     expect(within(dialog).getByRole("button", { name: "Nochmal versuchen, zum Bestätigen halten" })).toHaveFocus();
     expect(dialog).toHaveTextContent(DE_BODY);

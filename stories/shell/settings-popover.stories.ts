@@ -255,7 +255,7 @@ export const ChoosingLanguage: Story = {
       .toEqual([
         "Hell",
         "Dunkel",
-        "Wie das System",
+        "System",
         "English",
         "Deutsch",
       ]);
@@ -285,7 +285,7 @@ export const Deutsch: Story = {
   render: args => workspaceTop("Einstellungen, Deutsch von Anfang an", args, { language: "de", deviceReducesMotion: true }),
   async play({ canvasElement }) {
     const group = await openSettings(canvasElement);
-    expect(checkedOf(group)).toEqual(["Wie das System", "Deutsch"]);
+    expect(checkedOf(group)).toEqual(["System", "Deutsch"]);
     const motion = within(group).getByRole("switch", { name: "Weniger Bewegung" });
     expect(motion).toHaveAccessibleDescription("Dein Gerät bittet um weniger Bewegung.");
 

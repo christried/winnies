@@ -24,14 +24,14 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
 
   // The welcome, which creates the first Winnie.
   const welcome = ownerPage.getByRole("region", { name: "Willkommen, Test Owner!" });
-  await expect(welcome).toContainText("Ein Winnie ist deine Liste von Gaming-Challenges");
+  await expect(welcome).toContainText("Eine Winnie ist deine Liste von Gaming-Challenges");
   await expect(welcome.getByRole("listitem")).toHaveText([
-    "1Benenn deinen Winnie",
+    "1Benenn deine Winnie",
     "2Füg deine Challenges hinzu",
-    "3Teil deinen Winnie",
+    "3Teil deine Winnie",
   ]);
-  const field = welcome.getByRole("textbox", { name: "Name des Winnies" });
-  await expect(field).toHaveAttribute("placeholder", "Benenn deinen Winnie, z. B. Kitty vs. the world");
+  const field = welcome.getByRole("textbox", { name: "Name der Winnie" });
+  await expect(field).toHaveAttribute("placeholder", "Benenn deine Winnie, z. B. Kitty vs. the world");
   await field.fill(NAME);
   await welcome.getByRole("button", { name: "Winnie erstellen" }).click();
 
@@ -87,7 +87,7 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await ownerPage.keyboard.press("Escape");
 
   await ownerPage.getByRole("button", { name: "Teilen" }).click();
-  await expect(ownerPage.getByRole("heading", { name: "Diesen Winnie teilen" })).toBeVisible();
+  await expect(ownerPage.getByRole("heading", { name: "Diese Winnie teilen" })).toBeVisible();
   await expect(ownerPage.getByRole("heading", { name: "Zuschauer-Ansicht" })).toBeVisible();
   await expect(ownerPage.getByRole("button", { name: "Kopieren" })).toHaveCount(2);
 });
@@ -117,7 +117,7 @@ test("in German, the Winnie Quota refuses in German", async ({ ownerPage }) => {
 
   await ownerPage.getByRole("button", { name: "Winnie erstellen" }).click();
   const dialog = ownerPage.getByRole("dialog", { name: "Winnie erstellen" });
-  await dialog.getByRole("textbox", { name: "Name des Winnies" }).fill(NAME);
+  await dialog.getByRole("textbox", { name: "Name der Winnie" }).fill(NAME);
   await dialog.getByRole("button", { name: "Winnie erstellen" }).click();
 
   await expect(dialog.getByRole("status"))

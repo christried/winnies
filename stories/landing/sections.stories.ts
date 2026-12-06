@@ -215,7 +215,7 @@ export const HowItWorksDeutsch: Story = {
     const canvas = within(canvasElement);
 
     expect(canvas.getByRole("heading", { level: 2, name: "So funktioniert’s" })).toBeVisible();
-    expect(canvas.getByText("Ein Winnie ist der Run. Eine Challenge ist ein Spiel darin. Der Rest sind Timer.", { exact: true })).toBeVisible();
+    expect(canvas.getByText("Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.", { exact: true })).toBeVisible();
 
     const challenge = within(canvas.getByRole("article", { name: "Eine Challenge" }));
     expect(challenge.getByText(/Probier den Zähler aus\.$/)).toBeVisible();
@@ -232,14 +232,14 @@ export const HowItWorksDeutsch: Story = {
     expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("87");
     expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Super Mario 64" })).toBeVisible();
 
-    const winnie = within(canvas.getByRole("article", { name: "Ein Winnie" }));
+    const winnie = within(canvas.getByRole("article", { name: "Eine Winnie" }));
     expect(winnie.getByText(/^Dein ganzer Run\./)).toBeVisible();
     expect(winnie.getByText("Kitty vs. the world")).toBeVisible();
     expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
     expect(winnie.getByText("Läuft")).toBeVisible();
     expect(winnie.getByText("Gewonnen")).toBeVisible();
     expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
-    const parts = within(winnie.getByRole("list", { name: "Teile eines Winnies" }));
+    const parts = within(winnie.getByRole("list", { name: "Teile einer Winnie" }));
     expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 bis 30 Zeichen\.$/);
     expect(parts.getAllByRole("listitem")[3]).toHaveTextContent(/Challenges Angepinnte oben, gewonnene sinken nach unten\.$/);
 
@@ -258,7 +258,7 @@ export const FinalCallDeutsch: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
 
-    expect(canvas.getByRole("heading", { level: 2, name: "Dein erster Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
+    expect(canvas.getByRole("heading", { level: 2, name: "Deine erste Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
     expect(canvas.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.", { exact: true })).toBeVisible();
     expect(canvas.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
 
