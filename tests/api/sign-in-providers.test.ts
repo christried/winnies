@@ -128,7 +128,10 @@ describe("signing in with a provider", () => {
   it("a Twitch email that Twitch has not verified does not open the Discord Owner of that email", async () => {
     const onDiscord = person("discord", "Kitty");
     const owner = await ownerOf(await signInThrough("discord", onDiscord));
-    const stranger = { ...person("twitch", "NotKitty", onDiscord.email), emailVerified: false };
+    const stranger = {
+      ...person("twitch", "NotKitty", onDiscord.email),
+      emailVerified: false,
+    };
 
     const refused = await signInThrough("twitch", stranger);
 
