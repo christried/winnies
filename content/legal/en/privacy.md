@@ -27,7 +27,7 @@ Application data is stored in a PostgreSQL database at Neon Inc. (a US company).
 
 Signing in works exclusively through the OAuth service of a provider you choose: Discord (Discord Netherlands B.V. / Discord Inc., USA) or Twitch (Twitch Interactive, Inc., USA). With Discord the permissions “identify” and “email” are requested, with Twitch “openid” and “user:read:email”. From your profile at the provider you sign in with we store: your display name, your email address, the URL of your profile picture, your user ID at that provider and the OAuth tokens belonging to the sign-in. This data is required to provide your user account. The legal basis is Art. 6(1)(b) GDPR (establishing and carrying out the user relationship).
 
-If you sign in with both providers under the same email address, both sign-ins lead to the same user account. The display name and the profile picture then stay those of the provider you signed in with first; of the second provider we store your user ID there and its OAuth tokens.
+If you sign in with both providers under the same email address, and each provider has verified that address, both sign-ins lead to the same user account. The display name and the profile picture then stay those of the provider you signed in with first; of the second provider we store your user ID there and its OAuth tokens.
 
 ## 6. Loading the profile picture
 

@@ -124,4 +124,18 @@ describe("signing in with a provider", () => {
 
     expect(second!.id).not.toBe(first!.id);
   });
+
+  it("a Twitch email that Twitch has not verified does not open the Discord Owner of that email", async () => {
+    const onDiscord = person("discord", "Kitty");
+    const owner = await ownerOf(await signInThrough("discord", onDiscord));
+    const stranger = { ...person("twitch", "NotKitty", onDiscord.email), emailVerified: false };
+
+    const refused = await signInThrough("twitch", stranger);
+
+    // Back with an error, as any failed sign-in, and signed in as nobody
+    expect(new URL(refused.location, HARNESS_ENV.BETTER_AUTH_URL).searchParams.get("error")).toBe("account_not_linked");
+    expect(await ownerOf(refused)).toBeNull();
+    // The Owner is as before, and Discord still opens them
+    expect(await ownerOf(await signInThrough("discord", onDiscord))).toEqual(owner);
+  });
 });

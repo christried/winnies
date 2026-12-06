@@ -25,7 +25,7 @@ Anwendungsdaten werden in einer PostgreSQL-Datenbank bei der Neon Inc. (US-Unter
 
 Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst eines Anbieters, den Sie wählen: Discord (Discord Netherlands B.V. / Discord Inc., USA) oder Twitch (Twitch Interactive, Inc., USA). Bei Discord werden die Berechtigungen „identify“ und „email“ angefragt, bei Twitch „openid“ und „user:read:email“. Aus Ihrem Profil bei dem Anbieter, über den Sie sich anmelden, speichern wir: Anzeigename, E-Mail-Adresse, die URL Ihres Profilbilds, Ihre Benutzerkennung bei diesem Anbieter sowie die zur Anmeldung gehörenden OAuth-Token. Diese Daten sind erforderlich, um Ihr Nutzerkonto bereitzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Begründung und Durchführung des Nutzungsverhältnisses).
 
-Melden Sie sich über beide Anbieter mit derselben E-Mail-Adresse an, führen beide Anmeldungen zu demselben Nutzerkonto. Anzeigename und Profilbild bleiben dann die des Anbieters, über den Sie sich zuerst angemeldet haben; vom zweiten Anbieter speichern wir Ihre dortige Benutzerkennung und dessen OAuth-Token.
+Melden Sie sich über beide Anbieter mit derselben E-Mail-Adresse an und hat jeder Anbieter diese Adresse bestätigt, führen beide Anmeldungen zu demselben Nutzerkonto. Anzeigename und Profilbild bleiben dann die des Anbieters, über den Sie sich zuerst angemeldet haben; vom zweiten Anbieter speichern wir Ihre dortige Benutzerkennung und dessen OAuth-Token.
 
 ## 6. Einbindung des Profilbilds
 

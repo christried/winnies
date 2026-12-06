@@ -1,5 +1,4 @@
 import type { BetterAuthOptions } from "better-auth";
-import { SIGN_IN_PROVIDERS } from "../../shared/utils/sign-in-provider";
 
 /** The providers' credentials, as `env.ts` validates them. */
 export interface SignInCredentials {
@@ -11,8 +10,8 @@ export interface SignInCredentials {
 
 /**
  * The part of the Better Auth options that says who can sign in and who is the same Owner (#574, spec #565): Discord
- * and Twitch, and one Owner per email. A sign-in whose email matches an existing Owner links to that Owner, and both
- * providers are trusted for it. The first provider's name and picture stay: Better Auth overwrites them only with
+ * and Twitch, and one Owner per email. A sign-in whose email matches an existing Owner links to that Owner, when the
+ * provider says the email is verified. The first provider's name and picture stay: Better Auth overwrites them only with
  * `updateUserInfoOnLink` or a provider's `overrideUserInfoOnSignIn`, which stay off. Twitch gives the email, whether
  * it is verified, the display name and the picture as claims of its id token (the provider's default scopes and claims).
  *
@@ -34,9 +33,11 @@ export function signInOptions(credentials: SignInCredentials) {
       },
     },
     account: {
+      // No `trustedProviders`: a trusted provider skips the check of the provider's own `email_verified`, which would
+      // let an account with someone else's unverified email take over that person's Owner. Without it Better Auth
+      // links only when the provider says the email is verified.
       accountLinking: {
         enabled: true,
-        trustedProviders: [...SIGN_IN_PROVIDERS],
       },
     },
   } satisfies Pick<BetterAuthOptions, "socialProviders" | "account">;
