@@ -5,9 +5,11 @@ import { h } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiPopover from "../../app/components/ui/popover.vue";
-import { expectPopoverClosed, finish, parkPointer, settled } from "../support/component-checks";
+import { expectPopoverClosed, finish, overflowWhileOpening, parkPointer, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
+import { withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { colourOf } from "../support/ui-kit";
 
 // The app's own UiPopover (#396): a raised popover that is not a menu, for the Share menu's dialog and the theme
 // popover (#397). It opens from its trigger with R04, closes with R05 on Esc (the focus back on the trigger) and on a
@@ -24,11 +26,17 @@ type Story = StoryObj<typeof meta>;
 
 const TRIGGER = "Open popover";
 
-/** A dialog's content: a heading that names it, a line and two buttons. */
-function content({ titleId }: { titleId: string }): VNode {
-  return h("div", { style: "display:flex;flex-direction:column;gap:12px;padding:18px;width:320px" }, [
+/**
+ * A dialog's content: a heading that names it, a line and two buttons.
+ * @param slot the slot's values
+ * @param slot.titleId the id the heading carries
+ * @param tall the line stands 1200px high, taller than any phone
+ * @returns the content
+ */
+function content({ titleId }: { titleId: string }, tall = false): VNode {
+  return h("div", { style: "display:flex;flex-direction:column;gap:12px;padding:18px;width:320px;max-width:100%" }, [
     h("h2", { id: titleId, style: `${headingCss};font-size:var(--text-lg);padding:0` }, "Popover title"),
-    h("p", { style: "margin:0;color:var(--color-text-muted)" }, "Anything that is not a menu."),
+    h("p", { style: `margin:0;color:var(--color-text-muted)${tall ? ";min-height:1200px" : ""}` }, "Anything that is not a menu."),
     h("div", { style: "display:flex;gap:8px" }, [
       h(UiButton, { size: "sm" }, () => "First"),
       h(UiButton, { size: "sm" }, () => "Second"),
@@ -41,9 +49,10 @@ function content({ titleId }: { titleId: string }): VNode {
  *
  * @param title the landmark's name and the heading
  * @param props the popover's props
+ * @param tall the content is taller than any phone
  * @returns the page
  */
-function page(title: string, props: Record<string, unknown>): VNode {
+function page(title: string, props: Record<string, unknown>, tall = false): VNode {
   return h("section", {
     "aria-label": title,
     "style": "display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:24px",
@@ -60,7 +69,7 @@ function page(title: string, props: Record<string, unknown>): VNode {
             icon: "share",
             label: TRIGGER,
           }),
-          default: content,
+          default: (slot: { titleId: string }) => content(slot, tall),
         }),
         h(UiButton, {}, () => "After"),
       ]),
@@ -151,6 +160,68 @@ export const CloseOnFocusOut: Story = {
     await expectClosed(canvasElement);
     expect(triggerOf(canvasElement)).toHaveFocus();
 
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/** The scroll area of an open panel: the element in it, or the panel itself, whose overflow scrolls. */
+function scrollAreaOf(dialog: HTMLElement): HTMLElement {
+  const area = [
+    dialog,
+    ...dialog.querySelectorAll<HTMLElement>("*"),
+  ]
+    .find(el => ["auto", "scroll"].includes(getComputedStyle(el).overflowY));
+  expect(area).toBeDefined();
+  return area!;
+}
+
+export const NoScrollbarWhileOpening: Story = {
+  render: () => () => page("Popover, opening without a scrollbar", { trapFocus: true }),
+  async play({ canvasElement }) {
+    // R04 lifts the content into place: no frame of it may push the content past the panel's scroll area, which would
+    // draw a scrollbar for a moment that then snaps away (#570).
+    await withMotion("full", async () => {
+      expect(await overflowWhileOpening(() => openIt(canvasElement).then(() => undefined))).toBe(0);
+      await userEvent.keyboard("{Escape}");
+      await expectClosed(canvasElement);
+    });
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const TallerThanThePhone: Story = {
+  render: () => () => page("Popover, taller than the phone", { trapFocus: true }, true),
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  async play({ canvasElement }) {
+    // A panel taller than the screen stays on it and scrolls inside, down to its last button (#570).
+    const dialog = await openIt(canvasElement);
+    expect(dialog.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    const area = scrollAreaOf(dialog);
+    expect(area.scrollHeight).toBeGreaterThan(area.clientHeight);
+    // The app's one scrollbar, the page's too: slim, a thumb in the theme's border colour on a transparent track.
+    for (const el of [area, document.documentElement]) {
+      expect(getComputedStyle(el).scrollbarWidth).toBe("thin");
+      expect(getComputedStyle(el).scrollbarColor).toBe(`${colourOf("--color-border")} rgba(0, 0, 0, 0)`);
+    }
+    area.scrollTop = area.scrollHeight;
+    expect(area.scrollTop).toBeGreaterThan(0);
+    const last = button("Second").getBoundingClientRect();
+    expect(last.bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
+
+    await userEvent.keyboard("{Escape}");
+    await expectClosed(canvasElement);
     await parkPointer();
     await finish(canvasElement);
   },

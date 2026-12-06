@@ -163,12 +163,17 @@ defineExpose({
           :aria-label="label"
           :aria-labelledby="label ? undefined : titleId"
           tabindex="-1"
-          class="max-h-[min(80vh,40rem)] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
+          class="flex max-h-[min(80vh,40rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
           :style="{ transformOrigin: origin }"
           @keydown="onKeydown"
           @focusout="onFocusout"
         >
-          <slot :title-id="titleId" :close="close" />
+          <!-- R04 lifts the panel's children 6px into place. Were the panel its own scroll area, the lifted content would
+               overflow it for those frames and draw a scrollbar that then snaps away (#570): the scroll area is the one
+               child, which rises whole, and the slot inside it stays still. -->
+          <div class="min-h-0 overflow-y-auto overscroll-contain rounded-[inherit]">
+            <slot :title-id="titleId" :close="close" />
+          </div>
         </div>
       </Transition>
     </div>
