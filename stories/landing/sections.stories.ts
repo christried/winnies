@@ -44,6 +44,17 @@ function inMain(section: typeof LandingHowItWorks | typeof LandingFinalCall, pro
   ]);
 }
 
+/**
+ * The games of the rows in How it works' picture of a Winnie, top to bottom.
+ * @param canvasElement the story's canvas
+ * @returns each row's game
+ */
+function winnieRowGames(canvasElement: HTMLElement) {
+  return [
+    ...canvasElement.querySelectorAll("[data-winnie-row] [data-game]"),
+  ].map(el => el.textContent!.trim());
+}
+
 // What no copy of the Landing says (#187, #189, #191, spec #456): free, beta, soon, the daily cap, 50 Challenges, a demo.
 const BANNED = /twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b|up to \d+|\b50 Challenges|\bidle\b|\bnini\b/i;
 
@@ -124,6 +135,10 @@ export const HowItWorks: Story = {
     }));
     expect(parts.getAllByRole("listitem")).toHaveLength(4);
     expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(endsWith(`${t("landing.howItWorks.winnie.parts.name")} ${t("landing.howItWorks.winnie.parts.nameWhat")}`));
+    // Its picture: three of the Example run's sample Challenges (#576), Overwatch running, Pratfall Ready and
+    // Counter-Strike 2 Won, under the sample's Total Timer.
+    expect(winnieRowGames(canvasElement)).toEqual(["Overwatch", "Pratfall", "Counter-Strike 2"]);
+    expect(winnie.getByText("20:49:40")).toBeVisible();
 
     // No closing card under the two (#528).
     expect(canvas.queryByText("Challenges get Won")).toBeNull();
@@ -239,6 +254,8 @@ export const HowItWorksDeutsch: Story = {
     expect(winnie.getByText("Läuft")).toBeVisible();
     expect(winnie.getByText("Gewonnen")).toBeVisible();
     expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
+    // The Example run's sample, in the same words as in English.
+    expect(winnieRowGames(canvasElement)).toEqual(["Overwatch", "Pratfall", "Counter-Strike 2"]);
     const parts = within(winnie.getByRole("list", { name: "Teile einer Winnie" }));
     expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 bis 30 Zeichen\.$/);
     expect(parts.getAllByRole("listitem")[3]).toHaveTextContent(/Challenges Angepinnte oben, gewonnene sinken nach unten\.$/);
