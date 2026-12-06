@@ -682,6 +682,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #564 ("Created or played"): once a Winnie has been played, when it was made matters less than when it was last played. "played" and not "last updated", because a rename is not play.
 
 **What the handoff needs to take it in.** Frame 08a and `03-components.md`'s `winnie-picker` with both lines, and `copy/strings-by-surface.md` with "played {date}" and „gespielt {date}“. Then this entry goes.
+
 ## 2026-12-06 · #570 · The scrollbars are drawn in the app's look
 
 **What changed.** The page and every scroll area in it (the picker's list, the menus, the popovers, the dialogs, the Changelog, the legal pages) draw one scrollbar, defined once at the end of `@layer base` in `app/assets/css/main.css`: `scrollbar-width: thin` and `scrollbar-color: var(--color-border) transparent` on every element, so a thumb in the theme's muted border colour (pink 300 in light, night 600 in dark) on a transparent track. The browser shapes the thumb and makes it stronger under the pointer. A browser without those properties (Safari) draws the same from the WebKit pseudo-elements: a 10 px bar, a pill-shaped thumb inset by 2 px, a little stronger on hover (`--color-border` mixed with 35 % `--color-text-muted`). The handoff has no scrollbar, so the browser's own grey bars were drawn. This is a stylesheet change, not a token block.
