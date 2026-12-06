@@ -4,6 +4,7 @@ import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { DEFAULT_SIGN_IN_PROVIDER } from "../../shared/utils/sign-in-provider";
 import { expect, test, visit } from "./fixtures";
 import { providerRefuses } from "./support/providers";
+import { signInWithDiscordFromNav } from "./support/sign-in";
 
 // A failed or cancelled sign-in, with Discord or with Twitch (#574), lands back on `/`, never on the auth library's
 // error page (#403, #170, #185). The real providers cannot run here, so the browser's trip to a provider's consent page
@@ -14,14 +15,14 @@ const FAILED = "Couldn’t sign you in with Discord.";
 const FAILED_TWITCH = "Couldn’t sign you in with Twitch.";
 
 /**
- * Presses a sign-in button, Discord's in the Landing's nav or Twitch's in the hero, and waits until the browser is
+ * Presses a sign-in button, Discord's in the Landing's nav menu or Twitch's in the hero, and waits until the browser is
  * back on `/` and hydrated.
  * @param page the signed-out page
  * @param provider the provider to sign in with
  */
 async function signInAndReturn(page: Page, provider: SignInProvider = DEFAULT_SIGN_IN_PROVIDER) {
   if (provider === "discord")
-    await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
+    await signInWithDiscordFromNav(page);
   else
     await page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Twitch" }).click();
   await page.waitForURL(url => url.pathname === "/" && url.searchParams.has("error"));
@@ -98,10 +99,10 @@ test("a sign-in the server refuses to start gives the button back and shows the 
     })).ok()).toBe(true);
   }
 
-  await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
+  await signInWithDiscordFromNav(page);
 
   await expect(page.getByRole("alert").filter({ hasText: FAILED })).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(visits()).toBe(0);
 });
 

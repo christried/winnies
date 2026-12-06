@@ -62,7 +62,7 @@ test("a choice made signed out holds between visits, is replaced by the account'
     data: {},
   })).ok()).toBe(true);
   await visit(page, "/");
-  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(await served(page, "/")).toEqual({ theme: "light", reduced: false });
   expect(await served(page, sharedView)).toEqual({ theme: "light", reduced: false });
 });
