@@ -114,30 +114,33 @@ describe("releaseDateLabel", () => {
 
 describe("railEntries", () => {
   const releases = changelogReleases([
-    { version: "0.9.0", date: "2026-09-11" },
+    { version: "0.9.0", date: "2026-09-11", name: "Go Live" },
     { version: "1.0.0", date: "2026-12-24", name: "Winniebert" },
   ]);
 
-  it("lists What's next? first, then each release, each linking to its anchor", () => {
+  it("lists What's next? first, then each release on three lines, version, name and date, each linking to its anchor", () => {
     expect(railEntries(releases, true, translatorFor("en"), "en")).toEqual([
       {
         anchor: "whats-next",
         label: "What’s next?",
         sub: "Coming up",
+        date: null,
         icon: "explore",
         kind: "next",
       },
       {
         anchor: "1.0.0",
         label: "1.0.0",
-        sub: "Winniebert · 24/12/26",
+        sub: "Winniebert",
+        date: "24/12/26",
         icon: "new_releases",
         kind: "latest",
       },
       {
         anchor: "0.9.0",
         label: "0.9.0",
-        sub: "11/09/26",
+        sub: "Go Live",
+        date: "11/09/26",
         icon: "sell",
         kind: "release",
       },
@@ -150,24 +153,35 @@ describe("railEntries", () => {
         anchor: "whats-next",
         label: "Was kommt als Nächstes?",
         sub: "Demnächst",
+        date: null,
         icon: "explore",
         kind: "next",
       },
       {
         anchor: "1.0.0",
         label: "1.0.0",
-        sub: "Winniebert · 24.12.26",
+        sub: "Winniebert",
+        date: "24.12.26",
         icon: "new_releases",
         kind: "latest",
       },
       {
         anchor: "0.9.0",
         label: "0.9.0",
-        sub: "11.09.26",
+        sub: "Go Live",
+        date: "11.09.26",
         icon: "sell",
         kind: "release",
       },
     ]);
+  });
+
+  it("leaves a release without a name with no name line, its date still the third", () => {
+    const [entry] = railEntries(changelogReleases([
+      { version: "0.4.0", date: "2026-06-14" },
+    ]), false, translatorFor("en"), "en");
+
+    expect(entry).toMatchObject({ label: "0.4.0", sub: null, date: "14/06/26" });
   });
 
   it("has no What's next? entry when the page has no such card", () => {

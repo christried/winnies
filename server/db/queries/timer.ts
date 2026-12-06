@@ -2,6 +2,10 @@ import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge, winnie } from "../schema";
 
+// Last played (#569) in a write that starts the Total Timer: now when it was stopped, untouched when it ran already.
+// A SET expression reads the row's old values, so `totalRunningSince` here is the one before the start.
+const lastPlayedOnStart = sql`case when ${winnie.totalRunningSince} is null then now() else ${winnie.lastPlayedAt} end`;
+
 /**
  * Query Function called when starting a Winnie timer (the total one). Resumes the Challenge Timers
  * that Pause Winnie remembered (#180).
@@ -13,6 +17,7 @@ export function startWinnieTimer(winnieId: string) {
     const started = await tx.update(winnie).set({
       // coalesce -> Postgres function to return the first argument that isn't NULL --> makes this IDEMPOTENT
       totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())`,
+      lastPlayedAt: lastPlayedOnStart,
     }).where(and(
       eq(winnie.id, winnieId),
       sql`exists (select 1 from ${challenge}
@@ -68,6 +73,8 @@ export function stopWinnieTimer(winnieId: string) {
       .set({
         totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
         totalRunningSince: null,
+        // The Total Timer stops here: Last played (#569)
+        lastPlayedAt: sql`now()`,
       })
       .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)))
       .returning({ id: winnie.id });
@@ -128,7 +135,7 @@ export function startChallengeAndWinnieTimers(challengeId: string) {
       return [];
 
     await tx.update(winnie)
-      .set({ totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())` })
+      .set({ totalRunningSince: sql`coalesce(${winnie.totalRunningSince}, now())`, lastPlayedAt: lastPlayedOnStart })
       .where(eq(winnie.id, startedChallenge.winnieId));
 
     // Starting a Challenge while Paused starts only that one

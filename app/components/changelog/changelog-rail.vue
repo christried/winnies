@@ -5,9 +5,12 @@ import { railEntries } from "~/utils/changelog";
 
 // The Changelog's rail (#466, frame CL-a's `<aside>`), in the page's language: "On this page", the nav "Releases" with a link to What's next?
 // and to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
-// GitHub", which opens GitHub's new-issue form in a new tab (#465). From 1024px it sticks 24px under the top while the
-// page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky (the 390px
-// floor, an own build: `docs/design-deviations.md`). A press follows the link's anchor, which the page's address keeps.
+// me on GitHub", which opens GitHub's new-issue form in a new tab (#465, #571). From 1024px it sticks 24px under the top
+// while the page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky
+// (the 390px floor, an own build: `docs/design-deviations.md`). Each release is three lines of one height each, version,
+// name and date (#571), name and date muted except on the current entry; a line that doesn't fit ends in "…" and
+// carries its full words as its title, and the link's text keeps them for a screen reader. A press follows the link's anchor, which the page's address keeps, and the focus stays
+// on the link; the page scrolls there smoothly, or jumps under Reduce motion (the Preference or the device's, #571).
 const props = defineProps<{
   /** The releases in the page's order. */
   releases: readonly ChangelogRelease[];
@@ -26,10 +29,21 @@ const DISCS: Record<RailEntry["kind"], string> = {
   release: "bg-pinned shadow-[0_3px_0_-1px_var(--color-pinned-lip)]",
   next: "bg-ready shadow-[0_3px_0_-1px_var(--color-ready-lip)]",
 };
+
+// Once the page runs, the page scrolls smoothly to an anchor while the rail is on it (`main.css`), and jumps under
+// Reduce motion. Not before: a page opened at a release's address lands on it at once.
+const scrollsSmoothly = ref(false);
+onMounted(() => {
+  scrollsSmoothly.value = true;
+});
 </script>
 
 <template>
-  <aside aria-labelledby="changelog-rail-title" class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6">
+  <aside
+    aria-labelledby="changelog-rail-title"
+    :data-smooth-scroll="scrollsSmoothly || undefined"
+    class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6"
+  >
     <span id="changelog-rail-title" class="px-3.5 text-sm leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("changelog.rail.title") }}</span>
     <nav :aria-label="$t('changelog.rail.releases')" class="flex flex-col gap-1.5">
       <a
@@ -38,7 +52,7 @@ const DISCS: Record<RailEntry["kind"], string> = {
         :href="`#${entry.anchor}`"
         :aria-current="entry.anchor === current ? 'location' : undefined"
         data-rail-entry
-        class="flex min-h-[58px] items-center gap-3 rounded-[29px] py-1.5 pr-4 pl-2.5 text-text no-underline transition-[transform,background-color] duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid active:translate-y-1 aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:shadow-[0_5px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.5)] hovering:-translate-y-1"
+        class="flex h-[76px] items-center gap-3 rounded-[29px] py-1.5 pr-4 pl-2.5 text-text no-underline transition-[transform,background-color] duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid active:translate-y-1 aria-[current]:bg-accent aria-[current]:text-on-accent aria-[current]:shadow-[0_5px_0_-1px_var(--color-accent-lip),inset_0_4px_6px_rgba(255,220,235,.5)] hovering:-translate-y-1"
       >
         <span
           aria-hidden="true"
@@ -50,11 +64,22 @@ const DISCS: Record<RailEntry["kind"], string> = {
           <UiIcon :name="entry.icon" fill />
         </span>
         <span class="flex min-w-0 flex-col gap-px">
-          <span class="[font-family:var(--font-display)] text-lg leading-[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap">{{ entry.label }}</span>
           <span
+            :title="entry.label"
+            class="truncate [font-family:var(--font-display)] text-lg leading-[1.4] [font-weight:var(--font-weight-display)]"
+          >{{ entry.label }}</span>
+          <span
+            v-if="entry.sub"
+            :title="entry.sub"
             class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
           >{{ entry.sub }}</span>
+          <span
+            v-if="entry.date"
+            :title="entry.date"
+            class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
+            :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
+          >{{ entry.date }}</span>
         </span>
       </a>
     </nav>

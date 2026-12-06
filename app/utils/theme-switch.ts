@@ -1,23 +1,44 @@
 import type { ThemePreference } from "../../shared/constants";
+import type { IconName } from "./icons";
 import type { MaterialIconName } from "./material-icons";
 import type { MessageKey } from "./translate";
 
 /** A theme the page can be in: what `data-theme` holds. A preference adds "system" on top. */
 export type ResolvedTheme = "light" | "dark";
 
+/**
+ * A radio's glyph: a Material icon (`UiIcon`), or a tabler one (`UiTablerIcon`) where the app draws what the handoff has
+ * no Material icon for: System's monitor (#568, `docs/design-deviations.md`).
+ */
+export type ThemeSwitchIcon
+  = | { set: "material"; name: MaterialIconName }
+    | { set: "tabler"; name: IconName };
+
 /** One radio of the theme switch. */
 export interface ThemeSwitchOption {
   value: ThemePreference;
-  icon: MaterialIconName;
+  icon: ThemeSwitchIcon;
   /** The message key of the radio's visible word, which is its accessible name (06-copy.md, A3). */
   label: MessageKey;
 }
 
-/** The radios in the handoff's order: the explicit choices first, "Match system" last. Not `THEME_PREFERENCE`'s order. */
+/** The radios in the handoff's order: the explicit choices first, System last. Not `THEME_PREFERENCE`'s order. */
 export const THEME_OPTIONS: readonly ThemeSwitchOption[] = [
-  { value: "light", icon: "light_mode", label: "settings.theme.light" },
-  { value: "dark", icon: "dark_mode", label: "settings.theme.dark" },
-  { value: "system", icon: "contrast", label: "settings.theme.system" },
+  {
+    value: "light",
+    icon: { set: "material", name: "light_mode" },
+    label: "settings.theme.light",
+  },
+  {
+    value: "dark",
+    icon: { set: "material", name: "dark_mode" },
+    label: "settings.theme.dark",
+  },
+  {
+    value: "system",
+    icon: { set: "tabler", name: "themeSystem" },
+    label: "settings.theme.system",
+  },
 ];
 
 /**

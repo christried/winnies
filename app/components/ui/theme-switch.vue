@@ -3,13 +3,13 @@ import type { ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { resolveTheme, stepIndex, THEME_OPTIONS, themeShown } from "~/utils/theme-switch";
 
-// The three-way theme radiogroup (#324): Light, Dark and Match system. A choice plays the theme reveal (#506) from the
+// The three-way theme radiogroup (#324): Light, Dark and System (#568). A choice plays the theme reveal (#506) from the
 // chosen radio, and the caller swaps `data-theme` inside it: this component never sets the theme, and it holds no
 // state of its own. R3 places it in the account popover.
 const props = defineProps<{
   /** What the person chose. The parent holds it: the switch only emits, so `aria-checked` stays until it takes the value. */
   modelValue: ThemePreference;
-  /** What the system prefers: the theme "Match system" resolves to. A prop, so the component reads no `matchMedia`. */
+  /** What the system prefers: the theme System resolves to. A prop, so the component reads no `matchMedia`. */
   systemTheme: ResolvedTheme;
   /**
    * Called with the resolved theme when the page should swap: inside the reveal, a frame after the choice, or at once
@@ -97,9 +97,16 @@ function onKeydown(event: KeyboardEvent, index: number) {
       @keydown="onKeydown($event, index)"
     >
       <UiIcon
-        :name="option.icon"
+        v-if="option.icon.set === 'material'"
+        :name="option.icon.name"
         size="sm"
         fill
+      />
+      <!-- System's monitor is a tabler icon (#568): the Material cut's size, `--icon-sm`. -->
+      <UiTablerIcon
+        v-else
+        :name="option.icon.name"
+        size="var(--icon-sm)"
       />
       {{ $t(option.label) }}
     </button>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
+import { ICONS } from "./icons";
 import { MATERIAL_ICON_NAMES } from "./material-icons";
 import { resolveTheme, stepIndex, THEME_OPTIONS, THEME_SHOWN_TIMEOUT_MS, themeShown } from "./theme-switch";
 
@@ -42,16 +43,29 @@ describe("stepIndex", () => {
 });
 
 describe("tHEME_OPTIONS", () => {
-  it("lists Light, Dark and Match system, in that order, with the handoff's icons", () => {
+  // System shows Tabler's monitor, not the handoff's yin-yang (#568, `docs/design-deviations.md`).
+  it("lists Light, Dark and System, in that order, with a monitor for System", () => {
     const t = translatorFor("en");
     expect(THEME_OPTIONS.map(o => [
       o.value,
       o.icon,
       t(o.label),
     ])).toEqual([
-      ["light", "light_mode", "Light"],
-      ["dark", "dark_mode", "Dark"],
-      ["system", "contrast", "Match system"],
+      [
+        "light",
+        { set: "material", name: "light_mode" },
+        "Light",
+      ],
+      [
+        "dark",
+        { set: "material", name: "dark_mode" },
+        "Dark",
+      ],
+      [
+        "system",
+        { set: "tabler", name: "themeSystem" },
+        "System",
+      ],
     ]);
   });
 
@@ -61,8 +75,11 @@ describe("tHEME_OPTIONS", () => {
   });
 
   it("only uses icons the app ships", () => {
-    for (const { icon } of THEME_OPTIONS)
-      expect(MATERIAL_ICON_NAMES).toContain(icon);
+    const named = (set: "material" | "tabler") => THEME_OPTIONS.flatMap(({ icon }) => icon.set === set
+      ? [icon.name]
+      : []);
+    expect(MATERIAL_ICON_NAMES).toEqual(expect.arrayContaining(named("material")));
+    expect(Object.keys(ICONS)).toEqual(expect.arrayContaining(named("tabler")));
   });
 });
 

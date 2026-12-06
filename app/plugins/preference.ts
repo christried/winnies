@@ -92,7 +92,7 @@ function createPreference(i18n: PreferenceI18n) {
       languageCookie.value = decided.language;
   }
 
-  // Browser only. While the theme is Match system the head value follows the OS instead of being undefined:
+  // Browser only. While the theme is System the head value follows the OS instead of being undefined:
   // unhead removes an attribute whose value goes to undefined, and the attribute is never removed after
   // hydration. The server renders nothing for system; the inline script in <head> resolves it first.
   const systemTheme = ref<ResolvedTheme>("light");
@@ -204,13 +204,13 @@ function createPreference(i18n: PreferenceI18n) {
   }
 
   return {
-    /** The theme chosen: Light, Dark or Match system. */
+    /** The theme chosen: Light, Dark or System. */
     theme: readonly(theme),
     /** The Preference's Reduce motion, without the device's. */
     reduceMotion: readonly(reduceMotion),
     /** The language the page speaks: the one chosen, or the browser's while nobody chose. */
     language: readonly(language),
-    /** What the OS prefers, for Match system. Always "light" on the server. */
+    /** What the OS prefers, for System. Always "light" on the server. */
     systemTheme: readonly(systemTheme),
     /** Whether the device asks for reduced motion. Always false on the server. */
     deviceReducesMotion: readonly(deviceReducesMotion),

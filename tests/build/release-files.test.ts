@@ -61,7 +61,7 @@ describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
 
-  it("include 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
+  it("include 1.2.1, named Polish, 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0, named Go Live", () => {
     expect(files).toEqual(expect.arrayContaining([
       "0.9.0.md",
       "1.0.0.md",
@@ -71,7 +71,9 @@ describe("the release files in content/releases", () => {
       "1.1.3.md",
       "1.1.4.md",
       "1.2.0.md",
+      "1.2.1.md",
     ]));
+    expect(readFileSync(join(dir, "1.2.1.md"), "utf8")).toMatch(/^name: Polish$/m);
     expect(readFileSync(join(dir, "1.2.0.md"), "utf8")).toMatch(/^name: Auf Deutsch$/m);
     expect(readFileSync(join(dir, "1.1.4.md"), "utf8")).toMatch(/^name: Front door$/m);
     expect(readFileSync(join(dir, "1.1.3.md"), "utf8")).toMatch(/^name: Snappy$/m);
@@ -79,6 +81,7 @@ describe("the release files in content/releases", () => {
     expect(readFileSync(join(dir, "1.1.1.md"), "utf8")).toMatch(/^name: Tidy up$/m);
     expect(readFileSync(join(dir, "1.0.0.md"), "utf8")).toMatch(/^name: Winniebert$/m);
     expect(readFileSync(join(dir, "1.1.0.md"), "utf8")).toMatch(/^name: Play this myself!$/m);
+    expect(readFileSync(join(dir, "0.9.0.md"), "utf8")).toMatch(/^name: Go Live$/m);
   });
 
   it("have 1.1.0 describe Play this myself! for a Viewer and never name an Owner", () => {

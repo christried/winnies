@@ -38,6 +38,10 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
           firstCompletedAt: isWinnieComplete(dummy.challenges)
             ? createdAt
             : null,
+          // The app sets it in every write that starts or stops the Total Timer, so a dummy whose Total Timer has run has one
+          lastPlayedAt: dummy.totalAccumulatedSeconds > 0 || dummy.runningForSeconds !== null
+            ? createdAt
+            : null,
           createdAt,
           updatedAt: createdAt,
         })

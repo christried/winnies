@@ -51,6 +51,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
   firstCompletedAt: null,
+  lastPlayedAt: null,
   createdAt: MADE,
   updatedAt: MADE,
   challenges: [],

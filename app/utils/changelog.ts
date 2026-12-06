@@ -5,7 +5,7 @@ import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 // The Changelog's releases (#465, spec #456, #190): one content file per release, ordered here and nowhere else. The
 // page reads no headings out of the notes; everything a card shows besides the notes comes from the file's front matter.
 
-/** What a release file's front matter holds: its version, its date, and its name from 1.0.0 on. */
+/** What a release file's front matter holds: its version, its date, and its name (0.9.0 has had one since 1.2.1). */
 export interface ReleaseFile {
   version: string;
   /** The release day as the front matter writes it, `YYYY-MM-DD`; the content store may hand it back with a time. */
@@ -22,7 +22,7 @@ export interface ReleaseDate {
 /** One release card. */
 export interface ChangelogRelease<F extends ReleaseFile = ReleaseFile> {
   version: string;
-  /** The release's name, or null for one without (0.9.0). */
+  /** The release's name, or null for one without. */
   name: string | null;
   date: ReleaseDate;
   /** The newest release, and only that one. */
@@ -102,14 +102,16 @@ export function changelogReleases<F extends ReleaseFile>(files: readonly F[]): C
     }));
 }
 
-/** One entry of the Changelog's rail (#466, frame CL-a's `<aside>`). */
+/** One entry of the Changelog's rail (#466, frame CL-a's `<aside>`): a release on three lines, version, name and date (#571). */
 export interface RailEntry {
   /** The id of the section it leads to: the version, or `whats-next`. */
   anchor: string;
   /** The version, or What's next?'s title, in the page's language. */
   label: string;
-  /** The line under it: the release's name and date, or "Coming up", in the page's language. */
-  sub: string;
+  /** The second line: the release's name, null for one without, or "Coming up", in the page's language. */
+  sub: string | null;
+  /** The third line: the release's date in the page's language, or null on What's next?. */
+  date: string | null;
   /** The disc's icon: `new_releases` on Latest, `sell` on an older release, `explore` on What's next?. */
   icon: "explore" | "new_releases" | "sell";
   /** What the entry is, for its disc's colour. */
@@ -144,12 +146,8 @@ export function railEntries(releases: readonly ChangelogRelease[], whatsNext: bo
   const entries: RailEntry[] = releases.map(release => ({
     anchor: release.version,
     label: release.version,
-    sub: release.name
-      ? t("changelog.rail.nameAndDate", {
-          name: release.name,
-          date: releaseDateLabel(release.date, language),
-        })
-      : releaseDateLabel(release.date, language),
+    sub: release.name,
+    date: releaseDateLabel(release.date, language),
     icon: release.latest
       ? "new_releases"
       : "sell",
@@ -163,6 +161,7 @@ export function railEntries(releases: readonly ChangelogRelease[], whatsNext: bo
           anchor: WHATS_NEXT_ANCHOR,
           label: t("changelog.whatsNext.title"),
           sub: t("changelog.rail.comingUp"),
+          date: null,
           icon: "explore",
           kind: "next",
         },

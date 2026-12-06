@@ -173,6 +173,40 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /* The app's one scrollbar (#570, docs/design-deviations.md), for the page and every scroll area: slim, a transparent
+     track, a thumb in the theme's muted border colour. Each element resolves the tokens itself, so a part with its own
+     theme or Dialect draws its own colours. The browser makes the thumb stronger under the pointer. No component draws
+     its own scrollbar: `scrollbars.test.ts` holds every scrollbar rule to this file. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+}
+
+/* A browser without the standard properties (Safari) draws the same scrollbar from its own pseudo-elements: a pill on
+   a transparent track, inset by a transparent border, and a little stronger under the pointer. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--color-border) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--color-border), var(--color-text-muted) 35%);
+  }
 }
 
 /* The theme reveal (#506, `m.themeReveal` sets `data-theme-reveal` on <html> while it runs; docs/design-deviations.md).
@@ -223,6 +257,14 @@ html[data-theme-reveal="fade"] *::after {
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion="reduce"]) [data-pose="card-enter"]:not([data-surface-ready] *) {
     animation-name: winnies-pose-card-enter;
+  }
+}
+/* The Changelog (#571): while its rail is on the page and the page runs (`[data-smooth-scroll]`), a scroll to an anchor
+   glides there: a press on the rail, the router following the address, Back and Forward between releases. Under
+   reduced motion, the Preference's or the device's, it jumps. A person's own scrolling never takes this. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]):has([data-smooth-scroll]) {
+    scroll-behavior: smooth;
   }
 }
 /* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459) and a nav's (#511): each letter waits up out of

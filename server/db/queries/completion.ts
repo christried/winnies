@@ -130,6 +130,8 @@ export async function stopEverything(tx: Tx, winnieId: string) {
     .set({
       totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
       totalRunningSince: null,
+      // The Total Timer stops here: Last played (#569). A Winnie whose Total Timer is stopped already keeps its own.
+      lastPlayedAt: sql`now()`,
     })
     .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)));
 }

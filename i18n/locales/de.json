@@ -71,9 +71,8 @@
     "rail": {
       "title": "Auf dieser Seite",
       "releases": "Versionen",
-      "nameAndDate": "{name} · {date}",
       "comingUp": "Demnächst",
-      "reportBug": "Fehler gefunden? Sag’s GitHub"
+      "reportBug": "Fehler gefunden? Sag’s mir auf GitHub"
     },
     "whatsNext": {
       "title": "Was kommt als Nächstes?"
@@ -171,6 +170,7 @@
     },
     "picker": {
       "created": "erstellt {date}",
+      "played": "gespielt {date}",
       "heading": "Deine Winnies",
       "trigger": "Winnie wechseln, {name}",
       "running": "Läuft"
@@ -407,12 +407,10 @@
     },
     "summary": {
       "label": "Winnie-Übersicht",
-      "progress": "Fortschritt",
-      "totalTimer": "Gesamt-Timer"
+      "progress": "Fortschritt"
     },
     "list": {
       "heading": "Challenges",
-      "count": "{count} Challenge | {count} Challenges",
       "challengeTimer": "Challenge-Timer",
       "pinned": "Angepinnt"
     },

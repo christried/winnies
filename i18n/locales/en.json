@@ -38,7 +38,7 @@
       "label": "Theme",
       "light": "Light",
       "dark": "Dark",
-      "system": "Match system"
+      "system": "System"
     },
     "reduceMotion": {
       "label": "Reduce motion",
@@ -71,9 +71,8 @@
     "rail": {
       "title": "On this page",
       "releases": "Releases",
-      "nameAndDate": "{name} · {date}",
       "comingUp": "Coming up",
-      "reportBug": "Found a bug? Tell GitHub"
+      "reportBug": "Found a bug? Tell me on GitHub"
     },
     "whatsNext": {
       "title": "What’s next?"
@@ -171,6 +170,7 @@
     },
     "picker": {
       "created": "created {date}",
+      "played": "played {date}",
       "heading": "Your Winnies",
       "trigger": "Switch Winnie, {name}",
       "running": "Running"
@@ -407,12 +407,10 @@
     },
     "summary": {
       "label": "Winnie summary",
-      "progress": "Progress",
-      "totalTimer": "Total Timer"
+      "progress": "Progress"
     },
     "list": {
       "heading": "Challenges",
-      "count": "{count} Challenge | {count} Challenges",
       "challengeTimer": "Challenge Timer",
       "pinned": "Pinned"
     },

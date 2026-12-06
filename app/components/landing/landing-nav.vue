@@ -19,7 +19,7 @@ withDefaults(defineProps<{
   current: string | null;
   /** The theme preference in force. */
   themePreference: ThemePreference;
-  /** What the system prefers, the theme "Match system" resolves to. */
+  /** What the system prefers, the theme System resolves to. */
   systemTheme: ResolvedTheme;
   /** The Preference's Reduce motion, without the device's. */
   reduceMotion: boolean;
