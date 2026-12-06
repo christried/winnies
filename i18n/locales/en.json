@@ -25,12 +25,15 @@
   },
   "account": {
     "signInWithDiscord": "Sign in with Discord",
+    "signInWithTwitch": "Sign in with Twitch",
     "signIn": "Sign in",
-    "redirecting": "Redirecting to Discord…",
+    "redirectingToDiscord": "Redirecting to Discord…",
+    "redirectingToTwitch": "Redirecting to Twitch…",
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "signOut": "Sign out",
-    "signInFailed": "Couldn’t sign you in with Discord."
+    "signInFailedDiscord": "Couldn’t sign you in with Discord.",
+    "signInFailedTwitch": "Couldn’t sign you in with Twitch."
   },
   "settings": {
     "name": "Settings",

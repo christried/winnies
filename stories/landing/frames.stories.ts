@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import LandingFooter from "../../app/components/landing/landing-footer.vue";
@@ -42,11 +43,11 @@ const spied = (args: unknown) => args as Spied;
 /**
  * The Landing's page: the Showcase layout's 1440px frame with the nav, the hero in `main`, and the footer.
  * @param args the story's spies
- * @param signingIn a sign-in is under way
+ * @param signingInWith the provider the browser is leaving for, while a sign-in is under way
  * @param owner the signed-in Owner the Landing is shown to at `/home`, or null for a visitor at `/`
  * @returns the render function
  */
-function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
+function landingFrame(args: unknown, signingInWith?: SignInProvider, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
   const { onTheme, onMotion, onSignIn, onSection, onSignOut } = spied(args);
   const path = owner
     ? "/home"
@@ -58,7 +59,8 @@ function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | n
       reduceMotion: false,
       deviceReducesMotion: false,
       language,
-      signingIn,
+      // The nav has Sign in with Discord alone until #575.
+      signingIn: signingInWith === "discord",
       path,
       current: "top",
       user: owner,
@@ -70,7 +72,7 @@ function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | n
     }),
     h("main", [
       h(LandingHero, {
-        signingIn,
+        signingInWith,
         owner: Boolean(owner),
         onSignIn,
       }),
@@ -80,10 +82,10 @@ function landingFrame(args: unknown, signingIn: boolean, owner: typeof OWNER | n
   ]);
 }
 
-const BANNED = /twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i;
+const BANNED = /\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i;
 
 export const Landing: Story = {
-  render: args => landingFrame(args, false),
+  render: args => landingFrame(args),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     const banner = within(canvas.getByRole("banner"));
@@ -158,7 +160,7 @@ export const Landing: Story = {
     expect(footer.getByText(`winnies v${VERSION}`)).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
-    // Every control in reading order: the nav's three, the hero's sign-in and Winniebert (#468), the footer's links.
+    // Every control in reading order: the nav's three, the hero's two sign-ins and Winniebert (#468), the footer's links.
     const order = [
       banner.getByRole("link", {
         name: t("nav.wordmarkHome"),
@@ -172,6 +174,9 @@ export const Landing: Story = {
       }),
       main.getByRole("button", {
         name: t("account.signInWithDiscord"),
+      }),
+      main.getByRole("button", {
+        name: t("account.signInWithTwitch"),
       }),
       main.getByRole("button", {
         name: t("common.boopWinniebert"),
@@ -196,6 +201,12 @@ export const Landing: Story = {
       name: t("account.signInWithDiscord"),
     }));
     expect(spied(args).onSignIn).toHaveBeenCalledTimes(2);
+    // The hero's two say which one was pressed (#574).
+    expect(spied(args).onSignIn).toHaveBeenNthCalledWith(1, "discord");
+    await userEvent.click(main.getByRole("button", {
+      name: t("account.signInWithTwitch"),
+    }));
+    expect(spied(args).onSignIn).toHaveBeenLastCalledWith("twitch");
 
     // A press asks the page to go to the section, and the story's frame stays where it is.
     await userEvent.click(sections.getByRole("link", {
@@ -210,7 +221,7 @@ export const Landing: Story = {
 // The Landing as a signed-in Owner sees it at `/home` (#533): "My Winnies" where a visitor has Sign in with Discord, in
 // the nav and the hero, and the avatar with Sign out. No Winnie picker, Create Winnie or Share.
 export const Owner: Story = {
-  render: args => landingFrame(args, false, OWNER),
+  render: args => landingFrame(args, undefined, OWNER),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     const banner = within(canvas.getByRole("banner"));
@@ -234,9 +245,11 @@ export const Owner: Story = {
       expect(part.getByRole("link", {
         name: t("common.myWinnies"),
       })).toHaveAttribute("href", "/");
-      expect(part.queryByRole("button", {
-        name: t("account.signInWithDiscord"),
-      })).toBeNull();
+      for (const name of [
+        t("account.signInWithDiscord"),
+        t("account.signInWithTwitch"),
+      ])
+        expect(part.queryByRole("button", { name })).toBeNull();
     }
     // The hero's "My Winnies" doesn't wiggle: nothing holds it for the nudge.
     expect(canvasElement.querySelector("[data-nudge]")).toBeNull();
@@ -298,15 +311,15 @@ export const Owner: Story = {
 };
 
 export const Redirecting: Story = {
-  render: args => landingFrame(args, true),
+  render: args => landingFrame(args, "discord"),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     const busy = [
       within(canvas.getByRole("banner")).getByRole("button", {
-        name: t("account.redirecting"),
+        name: t("account.redirectingToDiscord"),
       }),
       within(canvas.getByRole("main")).getByRole("button", {
-        name: t("account.redirecting"),
+        name: t("account.redirectingToDiscord"),
       }),
     ];
     for (const button of busy) {
@@ -316,6 +329,12 @@ export const Redirecting: Story = {
       expect(button).toHaveFocus();
       await userEvent.click(button);
     }
+    // The other provider's button is dimmed and takes no press (15c).
+    const other = within(canvas.getByRole("main")).getByRole("button", {
+      name: t("account.signInWithTwitch"),
+    });
+    expect(other).toBeDisabled();
+    await userEvent.click(other, { pointerEventsCheck: 0 });
     expect(spied(args).onSignIn).not.toHaveBeenCalled();
 
     await finish(canvasElement);
@@ -326,7 +345,7 @@ export const Redirecting: Story = {
 // are. The toolbar's language is German for this story alone.
 export const LandingDeutsch: Story = {
   globals: { locale: "de" },
-  render: args => landingFrame(args, false, null, "de"),
+  render: args => landingFrame(args, undefined, null, "de"),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const main = within(canvas.getByRole("main"));

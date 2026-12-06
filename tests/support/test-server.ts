@@ -165,10 +165,10 @@ async function resetDatabase(db: TestDb): Promise<void> {
 }
 
 /**
- * Runs `run` with the server's seven variables in process.env, then puts process.env, the console and the
+ * Runs `run` with the server's nine variables in process.env, then puts process.env, the console and the
  * standard streams back as they were, whether `run` returned or threw.
  *
- * The build and the server get the seven variables explicitly: the Nuxt config loader also reads a
+ * The build and the server get the nine variables explicitly: the Nuxt config loader also reads a
  * developer's .env, which holds a real database. Variables already in the process win over .env.
  * Only for the build: the test workers inherit this process's environment, and the guard in
  * readTestEnv() must not see DATABASE_URL there.
@@ -212,7 +212,7 @@ async function withBuildEnv<T>(env: TestEnv, run: (buildEnv: Record<string, stri
  * Builds the app with test-utils and starts it on `TEST_SERVER_PORT`. When it throws the server is
  * stopped and the error carries the server's last output.
  *
- * @param buildEnv the seven variables of the build and the server
+ * @param buildEnv the nine variables of the build and the server
  * @returns the started server, which the caller must `stop()`
  */
 async function buildAndStart(buildEnv: Record<string, string>): Promise<{ stop: () => Promise<void> }> {

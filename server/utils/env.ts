@@ -8,6 +8,8 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url("BETTER_AUTH_URL must be a valid URL"),
   DISCORD_CLIENT_ID: z.string().min(1, "DISCORD_CLIENT_ID is required"),
   DISCORD_CLIENT_SECRET: z.string().min(1, "DISCORD_CLIENT_SECRET is required"),
+  TWITCH_CLIENT_ID: z.string().min(1, "TWITCH_CLIENT_ID is required"),
+  TWITCH_CLIENT_SECRET: z.string().min(1, "TWITCH_CLIENT_SECRET is required"),
   // wrong value silently falls back to the localhost default in nuxt.config.
   NUXT_PUBLIC_APP_URL: z.url("NUXT_PUBLIC_APP_URL must be a valid URL"),
   // Nuxt's root secret (runtimeConfig.appSecret, read at run time). nuxt-og-image signs the Shared View's card addresses

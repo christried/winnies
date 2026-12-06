@@ -223,7 +223,9 @@ export const SignedOut: Story = {
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     expect(dialog).toHaveTextContent("Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.");
     expect(within(within(dialog).getByRole("list", { name: "What happens next" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Sign in with Discord", "2Land back here", "3Name your copy"]);
+      .toEqual(["1Sign in", "2Land back here", "3Name your copy"]);
+    // Both sign-ins, Discord first (#574)
+    expect(within(dialog).getByRole("button", { name: "Sign in with Twitch" })).toBeVisible();
     expect(within(dialog).getByText("Just watching? You never need an account for that.")).toBeVisible();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -241,10 +243,28 @@ export const Redirecting: Story = {
     const busy = await within(dialog).findByRole("button", { name: "Redirecting to Discord…" });
     expect(busy).toHaveAttribute("aria-busy", "true");
     expect(busy).toHaveFocus();
+    // The other provider's button is dimmed and takes no press (15c)
+    expect(within(dialog).getByRole("button", { name: "Sign in with Twitch" })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     await new Promise(resolve => setTimeout(resolve, 300));
     expect(dialog).toBeVisible();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const RedirectingToTwitch: Story = {
+  name: "04d Play this myself!, redirecting to Twitch",
+  render: frame(copied, {}),
+  async play({ canvasElement }) {
+    const dialog = await openSignedOut(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sign in with Twitch" }));
+    const busy = await within(dialog).findByRole("button", { name: "Redirecting to Twitch…" });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveFocus();
+    expect(within(dialog).getByRole("button", { name: "Sign in with Discord" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeDisabled();
     await parkPointer();
     await finish(canvasElement);
   },
@@ -443,7 +463,7 @@ export const SignedOutGerman: Story = {
     await settled();
     expect(dialog).toHaveTextContent(`„${NAME}“ kopieren`);
     expect(within(within(dialog).getByRole("list", { name: "Was als Nächstes passiert" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Mit Discord anmelden", "2Hier wieder landen", "3Kopie benennen"]);
+      .toEqual(["1Anmelden", "2Hier wieder landen", "3Kopie benennen"]);
     expect(within(dialog).getByText("Nur zuschauen? Dafür brauchst du nie ein Konto.")).toBeVisible();
     await parkPointer();
     await finish(canvasElement);

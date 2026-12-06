@@ -45,7 +45,7 @@ function inMain(section: typeof LandingHowItWorks | typeof LandingFinalCall, pro
 }
 
 // What no copy of the Landing says (#187, #189, #191, spec #456): free, beta, soon, the daily cap, 50 Challenges, a demo.
-const BANNED = /twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b|up to \d+|\b50 Challenges|\bidle\b|\bnini\b/i;
+const BANNED = /\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b|up to \d+|\b50 Challenges|\bidle\b|\bnini\b/i;
 
 export const HowItWorks: Story = {
   render: () => inMain(LandingHowItWorks)(),
@@ -136,7 +136,6 @@ export const HowItWorks: Story = {
 
 export const FinalCall: Story = {
   render: args => inMain(LandingFinalCall, {
-    signingIn: false,
     onSignIn: signInSpy(args),
   }),
   async play({ args, canvasElement }) {
@@ -149,10 +148,16 @@ export const FinalCall: Story = {
     expect(canvas.getByText(t("landing.finalCall.lead"), { exact: true })).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
+    // Both sign-ins, Discord first, and each says which one was pressed (#574).
     await userEvent.click(canvas.getByRole("button", {
       name: t("account.signInWithDiscord"),
     }));
-    expect(signInSpy(args)).toHaveBeenCalledTimes(1);
+    expect(signInSpy(args)).toHaveBeenLastCalledWith("discord");
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("account.signInWithTwitch"),
+    }));
+    expect(signInSpy(args)).toHaveBeenLastCalledWith("twitch");
+    expect(signInSpy(args)).toHaveBeenCalledTimes(2);
 
     await finish(canvasElement);
   },
@@ -161,7 +166,6 @@ export const FinalCall: Story = {
 // For a signed-in Owner at `/home` (#533): "My Winnies", a link to the Workspace, where a visitor has Sign in.
 export const FinalCallOwner: Story = {
   render: args => inMain(LandingFinalCall, {
-    signingIn: false,
     owner: true,
     onSignIn: signInSpy(args),
   }),
@@ -175,9 +179,11 @@ export const FinalCallOwner: Story = {
     expect(canvas.getByRole("link", {
       name: t("common.myWinnies"),
     })).toHaveAttribute("href", "/");
-    expect(canvas.queryByRole("button", {
-      name: t("account.signInWithDiscord"),
-    })).toBeNull();
+    for (const name of [
+      t("account.signInWithDiscord"),
+      t("account.signInWithTwitch"),
+    ])
+      expect(canvas.queryByRole("button", { name })).toBeNull();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
@@ -186,20 +192,26 @@ export const FinalCallOwner: Story = {
 
 export const FinalCallRedirecting: Story = {
   render: args => inMain(LandingFinalCall, {
-    signingIn: true,
+    signingInWith: "twitch",
     onSignIn: signInSpy(args),
   }),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
 
     const button = canvas.getByRole("button", {
-      name: t("account.redirecting"),
+      name: t("account.redirectingToTwitch"),
     });
     expect(button).toHaveAttribute("aria-busy", "true");
-    // Still focusable while it waits for Discord, and a press does nothing.
+    // Still focusable while it waits for Twitch, and a press does nothing.
     button.focus();
     expect(button).toHaveFocus();
     await userEvent.click(button);
+    // The other provider's button is dimmed and takes no press (15c).
+    const other = canvas.getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    });
+    expect(other).toBeDisabled();
+    await userEvent.click(other, { pointerEventsCheck: 0 });
     expect(signInSpy(args)).not.toHaveBeenCalled();
 
     await finish(canvasElement);
@@ -252,7 +264,6 @@ export const HowItWorksDeutsch: Story = {
 export const FinalCallDeutsch: Story = {
   globals: { locale: "de" },
   render: args => inMain(LandingFinalCall, {
-    signingIn: false,
     onSignIn: signInSpy(args),
   }),
   async play({ canvasElement }) {
@@ -261,6 +272,7 @@ export const FinalCallDeutsch: Story = {
     expect(canvas.getByRole("heading", { level: 2, name: "Deine erste Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
     expect(canvas.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.", { exact: true })).toBeVisible();
     expect(canvas.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Mit Twitch anmelden" })).toBeVisible();
 
     await finish(canvasElement);
   },

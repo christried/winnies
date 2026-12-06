@@ -23,21 +23,25 @@ This application is hosted by Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 917
 
 Application data is stored in a PostgreSQL database at Neon Inc. (a US company). Database location: Frankfurt. It stores your account data (see section 5) and the content you create (see section 8). The legal basis is Art. 6(1)(b) and (f) GDPR.
 
-## 5. Sign-in with Discord
+## 5. Sign-in with Discord or Twitch
 
-Signing in works exclusively through Discord’s OAuth service (Discord Netherlands B.V. / Discord Inc., USA). The permissions “identify” and “email” are requested. From your Discord profile we store: your display name, your email address, the URL of your profile picture, your Discord user ID and the OAuth tokens belonging to the session. This data is required to provide your user account. The legal basis is Art. 6(1)(b) GDPR (establishing and carrying out the user relationship).
+Signing in works exclusively through the OAuth service of a provider you choose: Discord (Discord Netherlands B.V. / Discord Inc., USA) or Twitch (Twitch Interactive, Inc., USA). With Discord the permissions “identify” and “email” are requested, with Twitch “openid” and “user:read:email”. From your profile at the provider you sign in with we store: your display name, your email address, the URL of your profile picture, your user ID at that provider and the OAuth tokens belonging to the sign-in. This data is required to provide your user account. The legal basis is Art. 6(1)(b) GDPR (establishing and carrying out the user relationship).
 
-## 6. Loading the Discord profile picture
+If you sign in with both providers under the same email address, both sign-ins lead to the same user account. The display name and the profile picture then stay those of the provider you signed in with first; of the second provider we store your user ID there and its OAuth tokens.
 
-In the signed-in area, your Discord profile picture is loaded directly from Discord’s servers (cdn.discordapp.com). In doing so, your IP address is transmitted to Discord. This is necessary to display your profile picture (Art. 6(1)(f) GDPR) and happens only in the signed-in area. No profile picture is loaded on the public shared view (section 9).
+## 6. Loading the profile picture
+
+In the signed-in area, your profile picture is loaded directly from the servers of the provider it comes from: Discord’s (cdn.discordapp.com) or Twitch’s (static-cdn.jtvnw.net). In doing so, your IP address is transmitted to that provider. This is necessary to display your profile picture (Art. 6(1)(f) GDPR) and happens only in the signed-in area. No profile picture is loaded on the public shared view (section 9).
 
 ## 7. Session, cookies and local storage
 
-To keep you signed in, we set technically necessary session cookies (Better Auth): a cookie holding the session token (“\_\_Secure-better-auth.session_token”, lifetime 7 days, extended with use) and a cookie that caches the session and account data for 5 minutes at a time (“\_\_Secure-better-auth.session_data”). While you sign in with Discord, a cookie that secures the sign-in process is also set for 5 minutes (“\_\_Secure-better-auth.state”). These cookies are strictly necessary for the function you expressly requested (signing in and staying signed in) and therefore do not require consent (§ 25(2) no. 2 TDDDG). In addition, we store your IP address and browser identifier (user agent) with each session for security purposes (Art. 6(1)(f) GDPR). This session data is deleted when the session expires or ends.
+To keep you signed in, we set technically necessary session cookies (Better Auth): a cookie holding the session token (“\_\_Secure-better-auth.session_token”, lifetime 7 days, extended with use) and a cookie that caches the session and account data for 5 minutes at a time (“\_\_Secure-better-auth.session_data”). While you sign in with Discord or Twitch, a cookie that secures the sign-in process is also set for 5 minutes (“\_\_Secure-better-auth.state”). These cookies are strictly necessary for the function you expressly requested (signing in and staying signed in) and therefore do not require consent (§ 25(2) no. 2 TDDDG). In addition, we store your IP address and browser identifier (user agent) with each session for security purposes (Art. 6(1)(f) GDPR). This session data is deleted when the session expires or ends.
 
 We also set four cookies that store your settings, each with a lifetime of one year: the chosen colour scheme (“winnies-color-theme”), the “Reduce motion” setting for less motion (“winnies-reduce-motion”), the chosen language (“winnies-language”) and the last selected Winnie (“winnies:current-id”). The first three are set as soon as you change the respective setting or are signed in, the language only if you have chosen one; the fourth only in the signed-in area. They contain nothing but the respective setting. If you are signed in, your colour scheme, “Reduce motion” and your chosen language are also stored in your account.
 
 If you switch to the Changelog, the Imprint or this Privacy Policy within the application, your browser stores the texts of these pages in its local storage (localStorage, entries with the prefix “content_”) so that they do not have to be loaded again. These entries contain no personal data and remain stored until a new version replaces them or you delete them in your browser.
+
+When you start a sign-in, your browser notes the provider you chose in its session storage (sessionStorage, entry “winnies:sign-in-provider”), so that a sign-in that fails can name the provider and be started again. The entry contains only the provider’s name (“discord” or “twitch”) and is deleted when you close the tab.
 
 ## 8. Content you create
 
@@ -55,7 +59,7 @@ Fonts (M PLUS Rounded 1c, Mochiy Pop One, Nunito and, for preview images, Noto S
 
 ## 11. Transfers to third countries
 
-Vercel, Discord and Neon are, or belong to, companies based in the USA. Insofar as personal data is transferred to the USA in the process, this transfer is based on the European Commission’s standard contractual clauses (Art. 46(2)(c) GDPR), which form part of the respective data processing agreements; some providers are additionally certified under the EU-US Data Privacy Framework. A level of data protection fully comparable to the EU cannot be guaranteed in the USA.
+Vercel, Discord, Twitch and Neon are, or belong to, companies based in the USA. Insofar as personal data is transferred to the USA in the process, this transfer is based on the European Commission’s standard contractual clauses (Art. 46(2)(c) GDPR), which form part of the respective data processing agreements; some providers are additionally certified under the EU-US Data Privacy Framework. A level of data protection fully comparable to the EU cannot be guaranteed in the USA.
 
 ## 12. Storage period
 

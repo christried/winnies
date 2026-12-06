@@ -25,12 +25,15 @@
   },
   "account": {
     "signInWithDiscord": "Mit Discord anmelden",
+    "signInWithTwitch": "Mit Twitch anmelden",
     "signIn": "Anmelden",
-    "redirecting": "Weiter zu Discord…",
+    "redirectingToDiscord": "Weiter zu Discord…",
+    "redirectingToTwitch": "Weiter zu Twitch…",
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "signOut": "Abmelden",
-    "signInFailed": "Die Anmeldung mit Discord hat nicht geklappt."
+    "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
+    "signInFailedTwitch": "Die Anmeldung mit Twitch hat nicht geklappt."
   },
   "settings": {
     "name": "Einstellungen",

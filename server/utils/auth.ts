@@ -5,6 +5,7 @@ import { COOKIE_MAX_AGE } from "../constants";
 import { db } from "../db";
 import * as schema from "../db/schema";
 import env from "./env";
+import { signInOptions } from "./sign-in-options";
 
 export const auth = betterAuth(
   {
@@ -13,12 +14,8 @@ export const auth = betterAuth(
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
 
-    socialProviders: {
-      discord: {
-        clientId: env.DISCORD_CLIENT_ID,
-        clientSecret: env.DISCORD_CLIENT_SECRET,
-      },
-    },
+    // Discord and Twitch, and one Owner per email (#574).
+    ...signInOptions(env),
 
     session: {
       cookieCache: { enabled: true, maxAge: COOKIE_MAX_AGE },

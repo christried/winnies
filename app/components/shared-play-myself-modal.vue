@@ -35,12 +35,12 @@ const prompt = playMyselfPrompt({
   account: {
     signedIn: () => !!user.value,
     // The page's own path and nothing else of its address; the sign-in's guard has the last word on it.
-    signIn: () => startDiscordSignIn(playReturnPath(route.path)),
+    signIn: provider => startSignIn(provider, playReturnPath(route.path)),
   },
 });
 
 /**
- * The browser's Back from Discord can show this page again as it was left, the prompt still locked on its way out.
+ * The browser's Back from Discord or Twitch can show this page again as it was left, the prompt still locked on its way out.
  * @param event the page is shown, from the back-forward cache when `persisted`
  */
 function onPageShow(event: PageTransitionEvent) {
