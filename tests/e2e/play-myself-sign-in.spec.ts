@@ -7,6 +7,7 @@ import { hold } from "./support/hold";
 import { navigateInBrowser } from "./support/navigate";
 import { makeMyCopy, nameField, playButton, promptOf, test } from "./support/play-myself";
 import { holdProvider, providerRefuses, SIGN_IN_START } from "./support/providers";
+import { signInWithDiscordFromNav } from "./support/sign-in";
 
 // Play this myself! signed out (#492, frames 04c, 04d, 04e): the prompt offers the sign-in with Discord and with Twitch
 // (#574), which comes back to the same Shared View with a marker, and a signed-in browser arriving there finds the prompt
@@ -256,7 +257,7 @@ test("Sign in with Discord on the Landing still comes back to /", async ({ page 
   await visit(page, "/");
 
   const started = page.waitForRequest(START);
-  await page.getByRole("banner").getByRole("button", { name: SIGN_IN }).click();
+  await signInWithDiscordFromNav(page);
 
   expect((await started).postDataJSON()).toEqual({ provider: "discord", callbackURL: "/" });
 });
