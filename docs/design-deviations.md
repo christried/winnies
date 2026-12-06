@@ -682,3 +682,18 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #564 ("Created or played"): once a Winnie has been played, when it was made matters less than when it was last played. "played" and not "last updated", because a rename is not play.
 
 **What the handoff needs to take it in.** Frame 08a and `03-components.md`'s `winnie-picker` with both lines, and `copy/strings-by-surface.md` with "played {date}" and „gespielt {date}“. Then this entry goes.
+## 2026-12-06 · #570 · The scrollbars are drawn in the app's look
+
+**What changed.** The page and every scroll area in it (the picker's list, the menus, the popovers, the dialogs, the Changelog, the legal pages) draw one scrollbar, defined once at the end of `@layer base` in `app/assets/css/main.css`: `scrollbar-width: thin` and `scrollbar-color: var(--color-border) transparent` on every element, so a thumb in the theme's muted border colour (pink 300 in light, night 600 in dark) on a transparent track. The browser shapes the thumb and makes it stronger under the pointer. A browser without those properties (Safari) draws the same from the WebKit pseudo-elements: a 10 px bar, a pill-shaped thumb inset by 2 px, a little stronger on hover (`--color-border` mixed with 35 % `--color-text-muted`). The handoff has no scrollbar, so the browser's own grey bars were drawn. This is a stylesheet change, not a token block.
+
+**Why.** Spec #564 (stories 20 to 25): the browser's bars only switch between light and dark and look foreign next to the clay.
+
+**What the handoff needs to take it in.** A scrollbar in `03-components.md` (width, thumb and track colours in both themes, hover) and the reference CSS's rules for it. Then this entry goes.
+
+## 2026-12-06 · #568 · The cog is a clay icon button, the avatar lifts, and the theme's third choice is System with a monitor
+
+**What changed.** The settings controller's cog (`app/components/settings-controller.vue`) is the kit's icon button in its default colour and size (52px, the clay lip, the lift on hover, the press and the focus ring), as the Winnie card's ⋯ menu is, where #540 drew it as the ghost icon button. It amends the #540 entry. The account control's avatar (`app/components/account-control.vue`) keeps its 48px disc, its picture or initial on Lilac and its Lilac lip of 5px, and takes the clay's lift on hover and press (R01, R02) through the icon button's `avatar` variant (`app/components/ui/button.vue`), where the handoff's avatar does not move. The theme switch's third choice (`app/components/ui/theme-switch.vue`, `app/utils/theme-switch.ts`) reads "System" in English, where `06-copy.md` A3 has "Match system", and shows Tabler's `device-desktop` where the handoff has the Material `contrast` (the yin-yang). German already read „System“ (#549). This is a component and copy change, not a token block.
+
+**Why.** Spec #564 (1.2.1 – Polish): the flat cog and the still avatar looked unlike every other icon control in the app, and "Match system" with a yin-yang did not say "my computer decides". The three choices now read alike.
+
+**What the handoff needs to take it in.** `03-components.md`'s `site-nav` and `avatar` with the clay cog and the avatar's lift, every frame's nav with them, and `06-copy.md` A3, `05-assets.md`, `03-components.md`'s `theme-switch` and `copy/strings-by-surface.md` with "System" and a monitor icon. Then this entry goes.

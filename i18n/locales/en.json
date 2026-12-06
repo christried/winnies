@@ -38,7 +38,7 @@
       "label": "Theme",
       "light": "Light",
       "dark": "Dark",
-      "system": "Match system"
+      "system": "System"
     },
     "reduceMotion": {
       "label": "Reduce motion",

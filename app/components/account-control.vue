@@ -39,14 +39,15 @@ const initial = computed(() => props.user
     :heading="$t('account.signedInAs', { name: user.name })"
   >
     <template #trigger="{ trigger }">
-      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac. -->
+      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac.
+           The `avatar` button is its disc and Lilac lip, and lifts and presses as the clay does (#568). -->
       <UiIconButton
         v-bind="trigger"
         :label="$t('account.label', { name: user.name })"
-        variant="ghost"
+        variant="avatar"
       >
         <span
-          class="flex size-12 items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[19px] leading-none [font-weight:var(--font-weight-display)] text-on-accent [box-shadow:0_5px_0_-1px_var(--color-pinned-lip)]"
+          class="flex size-full items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[19px] leading-none [font-weight:var(--font-weight-display)] text-on-accent"
         >
           <img
             v-if="user.image"

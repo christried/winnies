@@ -12,7 +12,7 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 const props = defineProps<{
   /** The theme preference in force. */
   preference: ThemePreference;
-  /** What the system prefers, the theme "Match system" resolves to. */
+  /** What the system prefers, the theme System resolves to. */
   systemTheme: ResolvedTheme;
   /** The Preference's Reduce motion, without the device's. */
   reduceMotion: boolean;
@@ -72,9 +72,9 @@ defineExpose({
     initial-focus="[role=radio][aria-checked=true]"
   >
     <template #trigger="{ trigger }">
+      <!-- The kit's clay icon button in its default colour and size, as the Winnie card's ⋯ menu (#568). -->
       <UiIconButton
         v-bind="trigger"
-        variant="ghost"
         icon="settings"
         :label="$t('settings.name')"
       />

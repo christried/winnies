@@ -7,7 +7,7 @@ import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiMenuItem from "../../app/components/ui/menu-item.vue";
 import UiMenu from "../../app/components/ui/menu.vue";
 import { FALLBACK_MARGIN } from "../../app/utils/anchored-popover";
-import { expectQuietAfter, finish, parkPointer, settled } from "../support/component-checks";
+import { expectQuietAfter, finish, overflowWhileOpening, parkPointer, settled } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -389,6 +389,11 @@ export const Motion: Story = {
       expect(leaving.length).toBeGreaterThan(0);
       expect(isOpen(wrapper)).toBe(true);
       await Promise.all(leaving.map(a => a.finished));
+      await expectClosed(canvasElement, wrapper);
+
+      // R04 lifts the items into place inside the panel's padding: no frame of it draws a scrollbar (#570).
+      expect(await overflowWhileOpening(() => openByClick(canvasElement).then(() => undefined))).toBe(0);
+      await userEvent.keyboard("{Escape}");
       await expectClosed(canvasElement, wrapper);
     });
     await parkPointer();

@@ -43,7 +43,7 @@ function afterResponse(owner: SignedInOwner, response: Response): SignedInOwner 
 }
 
 describe("the account's Preference", () => {
-  it("a new Owner has Match system with Reduce motion off", async () => {
+  it("a new Owner has System with Reduce motion off", async () => {
     const owner = await signInAsOwner();
 
     expect(await readPreference(owner)).toEqual({ theme: "system", reduceMotion: false });

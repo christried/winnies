@@ -36,7 +36,7 @@ export async function openSettingsPopover(page: Page): Promise<Locator> {
  * @param page the page
  * @param label the radio's label
  */
-export async function pickTheme(page: Page, label: "Light" | "Dark" | "Match system") {
+export async function pickTheme(page: Page, label: "Light" | "Dark" | "System") {
   const popover = await openSettingsPopover(page);
   await popover.getByRole("radio", { name: label }).click();
 }
