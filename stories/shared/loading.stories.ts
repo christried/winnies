@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import SharedLoading from "../../app/components/shared/shared-loading.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
@@ -10,6 +11,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The Shared View's Loading (#445), frame 17a (`17a-loading-*.jpg`): the page in the browser without its data after
 // 200 ms, as `pages/shared/[slug]/index.vue` shows `SharedLoading` between the layout's top and the footer. The header
@@ -43,6 +45,7 @@ export const Frame17aLoading: Story = {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
     }),
   ]),
   async play({ canvasElement, step }) {
@@ -50,7 +53,9 @@ export const Frame17aLoading: Story = {
     const main = canvas.getByRole("main");
 
     await step("screen readers hear one busy region, and the rows say nothing", () => {
-      const busy = within(main).getByRole("region", { name: "Loading this Winnie" });
+      const busy = within(main).getByRole("region", {
+        name: t("shared.loading.label"),
+      });
       expect(busy).toHaveAttribute("aria-busy", "true");
       expect(within(main).queryAllByRole("listitem")).toHaveLength(0);
       expect(main.querySelectorAll("div[aria-hidden=true]")).toHaveLength(6);
@@ -58,28 +63,38 @@ export const Frame17aLoading: Story = {
     });
 
     await step("\"Loading…\" stands over the rows, and the freshness line fetches the latest", () => {
-      expect(within(main).getByText("Loading…")).toBeVisible();
+      expect(within(main).getByText(t("workspace.skeleton.loading"))).toBeVisible();
       const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
       expect(line).toHaveAttribute("data-tone", "loading");
-      expect(within(line).getByText("Loading…")).toBeVisible();
-      expect(within(line).getByText("Fetching the latest.")).toBeVisible();
+      expect(within(line).getByText(t("workspace.skeleton.loading"))).toBeVisible();
+      expect(within(line).getByText(t("shared.freshness.loadingDetail"))).toBeVisible();
       // A screen reader hears the summary's busy region, not the line.
       expect(line.closest("[aria-live], [role=status]")).toBeNull();
     });
 
     await step("the header already has Copy link and the theme control", () => {
-      expect(canvas.getByText("View only")).toBeVisible();
-      expect(canvas.getByRole("button", { name: "Theme: Match system" })).toBeVisible();
-      expect(canvas.getByRole("button", { name: "Copy link" })).toBeVisible();
+      expect(canvas.getByText(t("shared.header.viewOnly"))).toBeVisible();
+      expect(canvas.getByRole("button", {
+        name: t("settings.name"),
+      })).toBeVisible();
+      expect(canvas.getByRole("button", {
+        name: t("shared.copyLink.copy"),
+      })).toBeVisible();
     });
 
     await step("Copy link copies the Share Link while the page loads", async () => {
       const writeText = fn(async (_text: string) => undefined);
       await withClipboard({ writeText }, async () => {
-        await userEvent.click(canvas.getByRole("button", { name: "Copy link" }));
+        await userEvent.click(canvas.getByRole("button", {
+          name: t("shared.copyLink.copy"),
+        }));
         expect(writeText).toHaveBeenCalledWith(SHARE_URL);
-        await canvas.findByRole("button", { name: "Copied!" });
-        await waitFor(() => expect(canvas.getByRole("button", { name: "Copy link" })).toBeVisible(), { timeout: 3000 });
+        await canvas.findByRole("button", {
+          name: t("changelog.copyLink.copied"),
+        });
+        await waitFor(() => expect(canvas.getByRole("button", {
+          name: t("shared.copyLink.copy"),
+        })).toBeVisible(), { timeout: 3000 });
       });
     });
 
@@ -110,9 +125,10 @@ export const Reconnecting: Story = {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
     }, {
       banner: () => h(SharedReconnectBanner, {
-        look: reconnectBanner("reconnecting", null, 0),
+        look: reconnectBanner(i18n.global.t, "reconnecting", null, 0),
         onRetry,
       }),
     }),
@@ -122,19 +138,23 @@ export const Reconnecting: Story = {
     const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
 
     await step("the banner says Reconnecting with no last update, and Retry now asks for a poll", async () => {
-      expect(within(banner).getByText("Reconnecting…")).toBeVisible();
+      expect(within(banner).getByText(t("shared.connection.reconnecting"))).toBeVisible();
       expect(banner.querySelector("[data-last-update]")).toBeNull();
       onRetry.mockClear();
-      await userEvent.click(within(banner).getByRole("button", { name: "Retry now" }));
+      await userEvent.click(within(banner).getByRole("button", {
+        name: t("shared.connection.retry"),
+      }));
       expect(onRetry).toHaveBeenCalledTimes(1);
     });
 
     await step("the skeleton stays, and the freshness line reads Reconnecting with no last update", () => {
-      expect(canvas.getByRole("region", { name: "Loading this Winnie" })).toHaveAttribute("aria-busy", "true");
+      expect(canvas.getByRole("region", {
+        name: t("shared.loading.label"),
+      })).toHaveAttribute("aria-busy", "true");
       const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
       expect(line).toHaveAttribute("data-tone", "reconnecting");
-      expect(within(line).getByText("Reconnecting…")).toBeVisible();
-      expect(within(line).getByText("Fetching the latest.")).toBeVisible();
+      expect(within(line).getByText(t("shared.connection.reconnecting"))).toBeVisible();
+      expect(within(line).getByText(t("shared.freshness.loadingDetail"))).toBeVisible();
       expect(canvasElement.textContent).not.toContain("Last update");
     });
 

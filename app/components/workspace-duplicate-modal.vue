@@ -16,6 +16,7 @@ const emit = defineEmits<{
 const winnieStore = useWinnieStore();
 const { currentWinnie, challenges } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
 
 // Read once on open: the Winnie the dialog copies, its name and the counts of "Comes with you".
@@ -25,6 +26,7 @@ const source = ref<CopySourceFacts>({ challenges: [] });
 let made: WinnieWithChallenges | null = null;
 
 const dialog = duplicateDialog({
+  t,
   copy: async (name) => {
     const copy = await $fetch(`/api/winnies/${winnieId.value}/duplicate`, {
       method: "POST",
@@ -41,7 +43,7 @@ const dialog = duplicateDialog({
     modal.value?.close();
     emit("duplicated", made);
   },
-  failureMessage: thrown => apiErrorMessage(thrown),
+  failureMessage: thrown => apiErrorMessage(thrown, t),
 });
 
 defineExpose({

@@ -219,6 +219,7 @@ jobs:
           - showcase-dark
           - broadcast-light
           - broadcast-dark
+          - german
 
     permissions:
       contents: read

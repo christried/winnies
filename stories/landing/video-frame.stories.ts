@@ -235,3 +235,24 @@ export const EmptyWell: Story = {
     await finish(canvasElement);
   },
 };
+
+// Deutsch (spec #483, #546): the frame's name and its one control speak the reader's language.
+export const WithVideoDeutsch: Story = {
+  globals: { locale: "de" },
+  render: () => () => h(Stage, { webmSrc: CLIP, poster: POSTER }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const video = await theVideo(canvasElement);
+
+    expect(canvas.getByRole("region", { name: "Winnies in Aktion, Video" })).toBeVisible();
+    video.pause();
+    await expectPlaying(video, false);
+    const play = canvas.getByRole("button", { name: "Video abspielen" });
+    if (browserPrefersReduced())
+      return;
+    await userEvent.click(play);
+    await expectPlaying(video, true);
+    await userEvent.click(canvas.getByRole("button", { name: "Video pausieren" }));
+    await expectPlaying(video, false);
+  },
+};

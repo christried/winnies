@@ -2,6 +2,7 @@ import type { Ref } from "vue";
 import type { Group } from "#shared/utils/sort-challenge";
 import type { GroupPlace, ReorderRow } from "~/utils/reorder";
 import { nextTick, onScopeDispose, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   cancelledSentence,
   dragSlot,
@@ -354,6 +355,7 @@ export function useReorder(o: ReorderOptions): Reorder {
   const ids = () => o.rows().map(([key]) => key);
   const rowOf = (id: string) => o.rows().find(([key]) => key === id)?.[1] ?? null;
   const placeOf = (id: string) => groupPlace(o.groups(), ids().indexOf(id));
+  const { t } = useI18n();
   const say = (text: string) => o.announce?.(text);
   const gameOf = (id: string) => o.gameOf?.(id) ?? "";
 
@@ -410,7 +412,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     await nextTick();
     m.pop(el.querySelector<HTMLElement>("[data-pick-chip]"), 1.1);
     focusGrip(id);
-    say(pickedSentence(gameOf(id), place.value));
+    say(pickedSentence(t, gameOf(id), place.value));
   }
 
   /**
@@ -424,12 +426,12 @@ export function useReorder(o: ReorderOptions): Reorder {
     const to = keyStep(o.groups(), from, direction);
     if (to === null) {
       m.shake(rowOf(h.id));
-      say(edgeSentence(direction, placeOf(h.id).group));
+      say(edgeSentence(t, direction, placeOf(h.id).group));
       return;
     }
     await step(moved(order, from, to), h.id);
     place.value = placeOf(h.id);
-    say(movedSentence(gameOf(h.id), place.value));
+    say(movedSentence(t, gameOf(h.id), place.value));
   }
 
   /**
@@ -464,7 +466,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     const order = ids();
     if (refocus)
       focusGrip(h.id);
-    say(droppedSentence(gameOf(h.id), placeOf(h.id)));
+    say(droppedSentence(t, gameOf(h.id), placeOf(h.id)));
     if (order.some((key, index) => key !== h.saved[index]))
       void persist(order, h.saved, h.id);
   }
@@ -481,7 +483,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     letDown(h);
     if (refocus)
       focusGrip(h.id);
-    say(cancelledSentence(gameOf(h.id), placeOf(h.id)));
+    say(cancelledSentence(t, gameOf(h.id), placeOf(h.id)));
   }
 
   function key(event: KeyboardEvent, id: string) {

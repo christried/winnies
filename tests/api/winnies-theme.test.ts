@@ -61,7 +61,7 @@ describe("the theme preference", () => {
     const rejected = await saveTheme("light");
 
     expect(rejected.status).toBe(401);
-    expect(await rejected.text()).toContain("You're not signed in.");
+    expect(await rejected.text()).toContain("not-signed-in");
     expect(await readTheme(owner)).toBe("dark");
   });
 

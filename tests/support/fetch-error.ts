@@ -1,3 +1,6 @@
+import type { ApiErrorCode } from "../../shared/utils/api-error";
+import { API_ERROR_STATUS } from "../../shared/utils/api-error";
+
 // A stand-in for what ofetch throws, for the unit tests of code that reads a failed request (#401).
 
 /** The parts of ofetch's FetchError that the app reads. */
@@ -21,21 +24,48 @@ export function fakeFetchError(fields: FakeFetchErrorFields): Error & FakeFetchE
 }
 
 /**
+ * The body of the API's answer with a code (spec #483), as the routes send it: the code as the status message and in
+ * `data`, with the code's values beside it. For a test that fulfils a request itself.
+ *
+ * @param code what the API refused or failed with
+ * @param values the code's values, e.g. a Quota's limit and when it frees up
+ * @returns the answer's JSON
+ */
+export function apiErrorBody(code: ApiErrorCode, values: object = {}) {
+  return {
+    statusCode: API_ERROR_STATUS[code],
+    statusMessage: code,
+    message: code,
+    data: { ...values, code },
+  };
+}
+
+/**
+ * What `$fetch` throws when the API answers with a code (spec #483).
+ *
+ * @param code what the API refused or failed with
+ * @param values the code's values, e.g. a Quota's limit and when it frees up
+ * @returns the error `$fetch` throws
+ */
+export function apiError(code: ApiErrorCode, values: object = {}): Error & FakeFetchErrorFields {
+  const body = apiErrorBody(code, values);
+  return fakeFetchError({
+    response: { status: body.statusCode },
+    data: body,
+  });
+}
+
+/**
  * What a Challenge-creating route throws when the Challenge Quota refuses (`claimChallengeOn`): an add or a Duplicate.
  *
  * @param retryAt when one more is left, or null when nothing is counted
  * @returns the error `$fetch` throws
  */
 export function challengeQuotaError(retryAt: string | null): Error & FakeFetchErrorFields {
-  const refusal = {
-    message: "You can add 200 Challenges per day.",
-    reason: "challenge-quota",
+  return apiError("challenge-quota", {
     limit: 200,
     left: 0,
+    asked: 1,
     retryAt,
-  };
-  return fakeFetchError({
-    response: { status: 429 },
-    data: { statusCode: 429, message: refusal.message, data: refusal },
   });
 }

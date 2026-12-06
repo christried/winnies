@@ -13,6 +13,7 @@ import { challengeList } from "../support/run-rows";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { control, startsWith, t } from "../support/words";
 
 // Frame 10, a Complete Winnie (#424, `10-complete-*.jpg`): the nav, the summary (#412), the Complete area in the add
 // row's place, the list's heading and the eight Won rows (#416), then the footer, as `app/pages/index.vue` lays them out.
@@ -86,23 +87,36 @@ export const Frame10Complete: Story = {
   async play({ canvasElement, args }) {
     const spied = args as unknown as Spied;
     const canvas = within(canvasElement);
-    const area = within(canvas.getByRole("region", { name: "Winnie Complete" }));
+    const area = within(canvas.getByRole("region", {
+      name: t("workspace.complete.label"),
+    }));
 
     // No "Complete" pill (#499): the region's name and its heading say it.
     expect(area.queryByText("Complete", { exact: true })).toBeNull();
-    expect(area.getByRole("heading", { level: 2, name: "Every Challenge Won!" })).toBeVisible();
-    expect(area.getByText("8 Challenges Won in 14:31:57 on the Total Timer. Share it, or run it again.")).toBeVisible();
+    expect(area.getByRole("heading", {
+      level: 2,
+      name: t("workspace.complete.title"),
+    })).toBeVisible();
+    expect(area.getByText(t("workspace.complete.line", { n: 8, time: "14:31:57" }, 8))).toBeVisible();
     // The summary agrees, and a Complete Winnie cannot start.
     const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
-    expect(summary.getByText("8 / 8 won · 100%")).toBeVisible();
+    expect(summary.getByText(t("workspace.summary.progressLine", { won: 8, total: 8, percent: 100 }))).toBeVisible();
     expect(summary.queryByRole("button", { name: /^(Start|Pause) Winnie$/ })).toBeNull();
     // No add row, and every row is Won.
-    expect(canvas.queryByRole("form", { name: "Add Challenge" })).toBeNull();
-    expect(canvas.getAllByRole("switch", { name: /^Won · undo, / })).toHaveLength(8);
+    expect(canvas.queryByRole("form", {
+      name: t("workspace.add.label"),
+    })).toBeNull();
+    expect(canvas.getAllByRole("switch", {
+      name: startsWith(control("ui.winToggle.wonUndo", "")),
+    })).toHaveLength(8);
 
-    await userEvent.click(area.getByRole("button", { name: "Share the win" }));
+    await userEvent.click(area.getByRole("button", {
+      name: t("workspace.complete.share"),
+    }));
     expect(spied.onShare).toHaveBeenCalledTimes(1);
-    await userEvent.click(area.getByRole("button", { name: "Run it again" }));
+    await userEvent.click(area.getByRole("button", {
+      name: t("workspace.complete.runAgain"),
+    }));
     expect(spied.onRunAgain).toHaveBeenCalledTimes(1);
 
     await parkPointer();

@@ -16,6 +16,6 @@ withDefaults(defineProps<{
     :size
     :href="WORKSPACE_PATH"
   >
-    My Winnies
+    {{ $t("common.myWinnies") }}
   </UiButton>
 </template>

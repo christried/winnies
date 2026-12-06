@@ -2,15 +2,13 @@ import { deleteChallenge } from "~~/server/db/queries/challenge";
 import { challengeBelongsTo } from "~~/server/db/queries/ownership";
 
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: challengeId } = await getValidatedRouterParams(event, idParamSchema.parse);
+  const { id: challengeId } = routeParams(event, idParamSchema);
   const ownerId = event.context.user.id;
 
   const ownsChallenge = await challengeBelongsTo(challengeId, ownerId);
 
   if (!ownsChallenge) {
-    throw createError(
-      { statusCode: 403, statusMessage: "Not your Challenge." },
-    );
+    throw apiError("not-your-challenge");
   }
 
   return deleteChallenge(challengeId);

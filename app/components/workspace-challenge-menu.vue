@@ -12,6 +12,7 @@ const props = defineProps<{
 
 const winnieStore = useWinnieStore();
 const clock = useSurfaceClock();
+const { t } = useI18n();
 const showDuplicate = useShowDuplicate();
 
 // Remove counter, Pin, Unpin and Reset timer show at once through the store's optimistic write (#522), and a failure
@@ -27,7 +28,7 @@ async function duplicate() {
     showDuplicate(copy, props.challenge.id);
   }
   catch (error) {
-    const quota = duplicateRefusalMessage(error, clock.now.value);
+    const quota = duplicateRefusalMessage(error, clock.now.value, t);
     if (quota)
       useToast().error(quota);
     else

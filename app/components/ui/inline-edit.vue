@@ -41,6 +41,7 @@ const emit = defineEmits<{
 /** Whether the input is showing. Works controlled (`v-model:editing`) or not. */
 const editing = defineModel<boolean>("editing", { default: false });
 
+const { t } = useI18n();
 const m = useWinniesMotion();
 const attrs = useAttrs();
 const field = useTemplateRef<InstanceType<typeof UiTextInput>>("field");
@@ -213,7 +214,7 @@ defineExpose({
         :maxlength="maxlength"
         :counter="counter"
         :error="error"
-        hint="Enter saves · Esc cancels"
+        :hint="t('ui.keys.saveCancel')"
         class="min-w-0 flex-1"
         @update:model-value="onModel"
         @keydown="onKeydown"

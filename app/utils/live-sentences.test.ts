@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { COMPLETE_SENTENCE, connectionSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
+import { translatorFor } from "../../tests/support/translator";
+import { connectionSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
+
+const en = translatorFor("en");
+const de = translatorFor("de");
 
 // What the Workspace's live region says when the Winnie starts or pauses (#412; the maintainer's wording, without the
 // Winnie's name).
@@ -11,7 +15,7 @@ describe("winnieStateSentence", () => {
     // A pause in the Total Timer's first second leaves nothing on it: the Winnie reads as Not started, and was paused.
     ["running", "not-started", "Winnie paused."],
   ] as const)("%s to %s says %s", (from, to, sentence) => {
-    expect(winnieStateSentence(from, to)).toBe(sentence);
+    expect(winnieStateSentence(en, from, to)).toBe(sentence);
   });
 
   it.each([
@@ -21,7 +25,7 @@ describe("winnieStateSentence", () => {
     ["complete", "paused"],
     ["not-started", "paused"],
   ] as const)("%s to %s says nothing: an un-win's Pause is not a pause", (from, to) => {
-    expect(winnieStateSentence(from, to)).toBeNull();
+    expect(winnieStateSentence(en, from, to)).toBeNull();
   });
 
   // The maintainer's wording (#424), whatever the Winnie was before.
@@ -30,32 +34,46 @@ describe("winnieStateSentence", () => {
     ["paused"],
     ["not-started"],
   ] as const)("%s to complete says Complete", (from) => {
-    expect(winnieStateSentence(from, "complete")).toBe("Complete. Every Challenge Won!");
-    expect(COMPLETE_SENTENCE).toBe("Complete. Every Challenge Won!");
+    expect(winnieStateSentence(en, from, "complete")).toBe("Complete. Every Challenge Won!");
+  });
+
+  it("says each in German", () => {
+    expect(winnieStateSentence(de, "paused", "running")).toBe("Winnie gestartet.");
+    expect(winnieStateSentence(de, "running", "paused")).toBe("Winnie pausiert.");
+    expect(winnieStateSentence(de, "running", "complete")).toBe("Komplett. Jede Challenge gewonnen!");
   });
 });
 
 // A Won with the progress (#420; 07-accessibility.md, frame 07: "Elden Ring Won. 4 / 8 won.").
 describe("wonSentence", () => {
   it("says the game, Won, and how many of how many are won", () => {
-    expect(wonSentence("Elden Ring", 4, 8)).toBe("Elden Ring Won. 4 / 8 won.");
+    expect(wonSentence(en, "Elden Ring", 4, 8)).toBe("Elden Ring Won. 4 / 8 won.");
+  });
+
+  it("says it in German", () => {
+    expect(wonSentence(de, "Elden Ring", 4, 8)).toBe("Elden Ring gewonnen. 4 / 8 gewonnen.");
   });
 
   // The Won that completes the Winnie is said by the Complete sentence instead (#424).
   it("says nothing for the last Won", () => {
-    expect(wonSentence("Hades", 8, 8)).toBeNull();
+    expect(wonSentence(en, "Hades", 8, 8)).toBeNull();
   });
 });
 
 // What the Shared View's live region says when its poll loses and regains the connection (#441, #173): Reconnecting
 // and Back live, and never the seconds counter.
 describe("connectionSentence", () => {
+  it("says Reconnecting and Back live in German", () => {
+    expect(connectionSentence(de, "live", "reconnecting")).toBe("Verbinde neu…");
+    expect(connectionSentence(de, "reconnecting", "live")).toBe("Wieder live.");
+  });
+
   it("says Reconnecting when a live page loses its connection", () => {
-    expect(connectionSentence("live", "reconnecting")).toBe("Reconnecting…");
+    expect(connectionSentence(en, "live", "reconnecting")).toBe("Reconnecting…");
   });
 
   it("says Back live when a Reconnecting page answers again", () => {
-    expect(connectionSentence("reconnecting", "live")).toBe("Back live.");
+    expect(connectionSentence(en, "reconnecting", "live")).toBe("Back live.");
   });
 
   it.each([
@@ -64,7 +82,7 @@ describe("connectionSentence", () => {
     ["live", "gone"],
     ["reconnecting", "gone"],
   ] as const)("%s to %s says nothing", (from, to) => {
-    expect(connectionSentence(from, to)).toBeNull();
+    expect(connectionSentence(en, from, to)).toBeNull();
   });
 });
 
@@ -80,7 +98,7 @@ describe("sharedSentence", () => {
   } as const;
 
   it("says a Won with the progress", () => {
-    expect(sharedSentence({
+    expect(sharedSentence(en, {
       ...news,
       wonGames: ["Elden Ring"],
       won: 4,
@@ -88,7 +106,7 @@ describe("sharedSentence", () => {
   });
 
   it("says each Won of one snapshot in Workspace order and the progress once", () => {
-    expect(sharedSentence({
+    expect(sharedSentence(en, {
       ...news,
       wonGames: ["Elden Ring", "Hades"],
       won: 5,
@@ -96,7 +114,7 @@ describe("sharedSentence", () => {
   });
 
   it.each(["not-started", "running", "paused"] as const)("%s to Complete says Complete", (from) => {
-    expect(sharedSentence({
+    expect(sharedSentence(en, {
       ...news,
       from,
       to: "complete",
@@ -105,7 +123,7 @@ describe("sharedSentence", () => {
   });
 
   it("says the Won that completes the Winnie and then Complete, in place of the progress", () => {
-    expect(sharedSentence({
+    expect(sharedSentence(en, {
       ...news,
       to: "complete",
       wonGames: ["Elden Ring"],
@@ -115,20 +133,36 @@ describe("sharedSentence", () => {
   });
 
   it("says nothing for a snapshot with no Won and no Complete: counts, Started, Paused, an un-win", () => {
-    expect(sharedSentence(news)).toBeNull();
-    expect(sharedSentence({ ...news, from: "paused", to: "running" })).toBeNull();
-    expect(sharedSentence({ ...news, from: "running", to: "paused" })).toBeNull();
-    expect(sharedSentence({
+    expect(sharedSentence(en, news)).toBeNull();
+    expect(sharedSentence(en, { ...news, from: "paused", to: "running" })).toBeNull();
+    expect(sharedSentence(en, { ...news, from: "running", to: "paused" })).toBeNull();
+    expect(sharedSentence(en, {
       ...news,
       from: "complete",
       to: "paused",
       won: 7,
     })).toBeNull();
-    expect(sharedSentence({
+    expect(sharedSentence(en, {
       ...news,
       from: "complete",
       to: "complete",
       won: 8,
     })).toBeNull();
+  });
+
+  it("says the Won, the progress and Complete in the Viewer's German", () => {
+    expect(sharedSentence(de, {
+      ...news,
+      wonGames: ["Elden Ring", "Hades"],
+      won: 5,
+    }))
+      .toBe("Elden Ring gewonnen. Hades gewonnen. 5 von 8.");
+    expect(sharedSentence(de, {
+      ...news,
+      to: "complete",
+      wonGames: ["Elden Ring"],
+      won: 8,
+    }))
+      .toBe("Elden Ring gewonnen. Komplett. Jede Challenge gewonnen!");
   });
 });

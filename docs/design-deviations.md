@@ -512,7 +512,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-05 · #528 · Plain section headings, lead lines in a well, and no "Made for going live"
 
-**What changed.** The Landing (frame 19a, `LandingPage.dc.html`) differs in these places. The shared section heading (`app/components/landing/landing-section-heading.vue`) has no kicker chip: the pill with its icon and words above the heading is gone, and How it works and the Example run (`landing-example-run.vue`, which now uses the shared heading) show the heading and the lead line only. The lead line under each heading, and the final call's line inside its card (`landing-final-call.vue`), sits in a sunken well: `bg-surface-sunken` with `shadow-well`, a 28px radius and 16px by 28px of padding (24px, 14px by 20px on a phone), in `text-text` at weight 700, where the frame draws the line muted at weight 500 straight on the page. The headings and lines read: How it works, "How it works" and "A Winnie is the run. A Challenge is one game in it. Everything else is timers."; the Example run, "Example run" and "A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control."; the final call's line, "Sign in, name it, add a game, press start." The Winnie legend's Name reads "1 to 30 characters.". Removed: How it works' closing card ("Challenges get Won", "Winnies get Complete", "Never the other way round…") and the whole "Made for going live" section (`landing-going-live.vue`), which the #461 entry describes; the parts of that entry about it no longer apply. Nor do the #464 entry's sentences about its two cards and its Shared View still on a phone, nor the #462 entry's "where Made for going live keeps a still". This is a component change, not a token block.
+**What changed.** The Landing (frame 19a, `LandingPage.dc.html`) differs in these places. The shared section heading (`app/components/landing/landing-section-heading.vue`) has no kicker chip: the pill with its icon and words above the heading is gone, and How it works and the Example run (`landing-example-run.vue`, which now uses the shared heading) show the heading and the lead line only. The lead line under each heading, and the final call's line inside its card (`landing-final-call.vue`), sits in a sunken well: `bg-surface-sunken` with `shadow-well`, a 28px radius and 16px by 28px of padding (24px, 14px by 20px on a phone), in `text-text` at weight 700, where the frame draws the line muted at weight 500 straight on the page. The headings and lines read: How it works, "How it works" and "A Winnie is the run. A Challenge is one game in it, and everything else is timers."; the Example run, "Example run" and "A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control."; the final call's line, "Sign in, name it, add a game, press start." The Winnie legend's Name reads "1 to 30 characters.". Removed: How it works' closing card ("Challenges get Won", "Winnies get Complete", "Never the other way round…") and the whole "Made for going live" section (`landing-going-live.vue`), which the #461 entry describes; the parts of that entry about it no longer apply. Nor do the #464 entry's sentences about its two cards and its Shared View still on a phone, nor the #462 entry's "where Made for going live keeps a still". This is a component change, not a token block.
 
 **Why.** Spec #518: a review of 1.1.0 found the lead lines hard to read, muted on the patterned page in both themes, and the Landing too long. The well was chosen from a prototype of four treatments. "Made for going live" showed nothing the Example run doesn't, and the pills and the closing card repeated or padded the headings.
 
@@ -597,3 +597,80 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** Spec #518 (story 78): the hero video shows the Example run as it now looks, with a screenshot behind the Overlay. One fixed screenshot makes `pnpm clip` film the same clip every time.
 
 **What the handoff needs to take it in.** Frame 19c's `videoSpec` with the Overlay over a screenshot of a real game, besides what the #472 entry lists. Then this entry goes.
+
+## 2026-12-05 · #559 · The Example run's Autoplay and Replay demo sit centred
+
+**What changed.** The row of the Example run (`app/components/landing/landing-example-run.vue`, frame 19a's `#lp-demo`) centres its two controls: the Autoplay switch and Replay demo sit on the axis of the Stream Overlay and Shared View buttons under the Workspace card, not at the row's two ends. At a phone's width the row wraps, and each line stays centred: Autoplay on one line, Replay demo under it. Nothing else about the row changes. It amends the #462 entry's layout of the row, which frame 19a draws with Autoplay on the left and Replay demo on the right. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 44): the Landing's Autoplay and Replay demo sit on the same centre line as the disclosure buttons below them, so the run's controls read as one column.
+
+**What the handoff needs to take it in.** Frame 19a and `LandingPage.dc.html` with the Autoplay row and Replay demo centred, and that row wrapping centred at 390 px. Then this entry goes.
+
+## 2026-12-05 · #560 · The Changelog's hero has no "Release notes" chip
+
+**What changed.** The Changelog's hero (`app/components/changelog/changelog-hero.vue`) starts at its h1 "Changelog": frame CL-a's "Release notes" chip with its `campaign` icon above the heading is gone, with nothing in its place. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 47): the heading already says what the page is, and the chip said it twice.
+
+**What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` without the chip, and `05-assets.md` without the Changelog page among the users of `campaign`. Then this entry goes.
+
+## 2026-12-05 · #540 · A cog in the nav holds the language, and choosing one shows no toast
+
+**What changed.** The nav's theme control is the settings controller (`app/components/settings-controller.vue`) on every surface that had it: the Workspace, the Landing, the Shared View, the Changelog and the legal pages, and the error pages. Its button is the `settings` cog, named "Settings", where the theme control showed the theme's icon and was named after it ("Theme: Dark"). Its popover holds three groups: the three-way theme switch, Reduce motion, and the language as a two-way radiogroup, English and Deutsch, each named in itself (`app/components/ui/language-switch.vue`). The radiogroup takes the theme switch's look without icons; the handoff draws no such control. Frame 08c and the German frames 6a 11a to 11f put Language in the account menu instead, and the account menu here still holds only "Signed in as {name}" and Sign out. Choosing a language turns the page in place and shows no toast, where the handoff's prototype has one for a changed language (`WorkspaceP6.dc.html`, `copy/strings-by-surface.md`: "Jetzt auf Deutsch. Alles bleibt, wo es war."). The entries above that name the theme popover or the theme control mean this popover, whose first two groups it is. This is a component change, not a token block.
+
+**Why.** Spec #483 and ADR 0008: the language is a Preference like the theme, and a signed-out person has no account menu, so the choice sits beside the theme where everyone has it. The page changing under the open popover already says what happened, so a toast would say it twice.
+
+**What the handoff needs to take it in.** A settings popover in `03-components.md` with the cog, the three groups and a two-way language choice, in every frame's nav and header; frame 08c and the German frames 6a 11 without Language in the account menu; `06-copy.md`'s `account.items` without Language; and the prototype and `copy/strings-by-surface.md` without the language-changed toast. Then this entry goes.
+
+## 2026-12-05 · #547 · The Changelog's release dates follow the language's form
+
+**What changed.** A release's date, on its card and in the rail's line under the version, is written in the page's language's form: `11.09.26` in German, `11/09/26` in English, which takes British English's day-month order (`releaseDateLabel` in `app/utils/changelog.ts`, from `Intl` with `DATE_LOCALES`: `de-DE` and `en-GB`; corrected by #549, the maintainer's decision of 2026-12-05). The handoff writes `dd.mm.yy` in every language (`03-components.md`, `release-card`; frame CL-a). The `<time>`'s `datetime` stays the calendar day. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 25 and "Dates and numbers"): the fixed date locale goes, and formatting follows the language.
+
+**What the handoff needs to take it in.** `release-card` and the rail's line in `03-components.md`, and frame CL-a with the date in each language's form. Then this entry goes.
+
+## 2026-12-05 · #543 · The Workspace's dialogs, toasts and announcements in German differ from the hand-off's German
+
+**What changed.** The German of Create Winnie's lead is „Benenn sie nach der Challenge, die du angehst. Du kannst sie jederzeit umbenennen.“, where the hand-off has „Benenn ihn nach dem Run. …“ (`copy/strings-by-surface.md`): it follows the English as it stands after 1.1.4. Delete and complete reads „Löschen und abschließen“, the Delete Challenge variant's body „Das ist die letzte offene Challenge, also wird {name} komplett …“, and a Challenge's text past its limit „Maximal 80 Zeichen. Hier sind es {n}.“ (the hand-off's „Dieser hat“ stays for a Winnie's name). The reorder's announcements, the timer's spoken value, the hold-to-confirm hint („Zum Bestätigen halten“), the offline banner and the Complete area's toasts have no German in the hand-off and are the build's own. This is a copy change, not a token block.
+
+**Why.** Spec #483 (story 29 and "Terms"): the German starts from the hand-off's table, corrected to the binding terms and to the copy as it stands after 1.1.4; what the hand-off has no German for is written by the build and read by the maintainer on staging.
+
+**What the handoff needs to take it in.** `copy/strings-by-surface.md` and the German frames 6a 11 with these lines, and German for the reorder's announcements, the spoken timer, the hold hint, the offline banner and the Complete area's toasts. Then this entry goes.
+
+## 2026-12-05 · #549 · German terms and lines that differ from the hand-off's German
+
+**What changed.** The German follows the binding terms of spec #483 (story 29, `GLOSSARY.md` § German) and the English as it stands after 1.1.4, where the hand-off's German (`copy/strings-by-surface.md`, the German frames 6a 11) says otherwise:
+
+- The wordmark's name is „winnies, zur Startseite“, where the hand-off has „winnies, zu deinem Workspace“: the wordmark leads to the Landing since #533, and the app calls the Workspace „Meine Winnies“. The name starts with the wordmark's visible "winnies", which axe's name check holds (the story run has it on, #549).
+- The Winnie name's placeholder is „Benenn deine Winnie, z. B. Kitty vs. the world“, where the hand-off has „z. B. Kitty gegen den Rest der Welt“: the sample Winnie keeps its name in every language, as the Example run's does (spec #483, story 27). The How it works card's Winnie keeps it too, and its games; its Win Condition is the Landing's own example, so it reads „Alle Sterne“ in German, as the Workspace's empty-state hint already says (frame 19a has no German).
+- A Winnie is feminine, „die Winnie“ (Chris's call after the 1.2.0 staging check), where the hand-off writes „der Winnie“, e.g. „Name des Winnies“, „Gib deinem Winnie einen Namen.“ and „für diesen Winnie“: the app writes „Name der Winnie“, „Gib deiner Winnie einen Namen.“ and refers to a Winnie with „sie“.
+- The theme's third option reads „System“, where the hand-off has „Wie das System“ (Chris's call after the 1.2.0 staging check).
+- How it works' lead reads „Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.“, the English "A Winnie is the run. A Challenge is one game in it, and everything else is timers." (Chris's wording after the 1.2.0 staging check).
+- The Complete line reads „{n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.“: the hand-off has no German for it, and its buttons' words („Sieg teilen“, „Nochmal spielen“) are the hand-off's.
+- A used-up Quota says when it frees up, „Du kannst 10 Winnies pro Tag erstellen. Versuch es in 3 Std. 12 Min. nochmal.“, where the hand-off has „Versuch es morgen wieder.“ and „Die heutigen 10 findest du im Winnie-Wechsler. Der Zähler setzt sich um Mitternacht zurück.“: the Quota is a rolling 24 hours (`GLOSSARY.md`), not a day that ends at midnight, as the English says since 1.1.4.
+- The Share menu's lines follow the English after 1.1.4: „Eine Nur-lesen-Seite, die jeder mit dem Link öffnen kann.“ and „Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu.“, where the hand-off has „Eine Nur-lesen-Seite für Chat, Mods und Freunde.“ and „In OBS als Browserquelle hinzufügen. Diesen Link geheim halten.“
+
+The lines #543 logged (Create Winnie's lead, Delete and complete, a Challenge's text past its limit) stay as that entry says. This is a copy change, not a token block.
+
+**Why.** Spec #483 ("Terms"): the German starts from the hand-off's table, corrected to the binding terms and to the copy as it stands after 1.1.4; the maintainer reads it on staging.
+
+**What the handoff needs to take it in.** `copy/strings-by-surface.md` and the German frames 6a 11 with these lines, and a German frame 19a with „Alle Sterne“ as the How it works card's Win Condition. Then this entry goes.
+
+## 2026-12-05 · #549 · The Shared View's header takes its compact forms below `lg`; the Workspace's nav breaks onto a second row
+
+**What changed.** The Shared View's header (`app/components/shared/shared-header.vue`, `shared-copy-link.vue`) shows "View only" and Copy link as their icons alone, and Play this myself! as an icon button with its name as its tooltip, below `lg` (1024 px), where #498 did so below `sm` (640 px) only. Each control keeps its words for a screen reader, and the wordmark is smaller below `sm` as before.
+
+The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #497's forms: Create Winnie and Share are icon buttons and the picker shows its caret alone below `sm` only. From `sm` up the nav is two groups, the wordmark with the picker and the controls, and where both do not fit on one row (about 640 to 860 px, longer in German) the controls drop to a second row at the right, with their words. The picker's name gives way first: it is cut with an ellipsis as far as the row needs, and its tooltip shows it whole, as it does for a name past 224 px. From about 860 px the nav is one row again, 76 px high. German's words are not shortened. This is a component change, not a token block.
+
+**Why.** Spec #483 (story 32): German runs about 30 % longer, and at 640 to 1023 px the words did not fit on the one row. The Shared View's header was 757 px wide in English already and 807 px in German, and the Workspace's nav 996 px in English and 1024 px in German (with the longest name), so the pages scrolled sideways. The header has the compact forms the frames already draw for a phone, up to a laptop. The nav lets its controls wrap instead, as the spec asks ("fixes what breaks by letting text wrap or shortening the German, not by shrinking type"), so no control loses its words.
+
+**What the handoff needs to take it in.** Frames 17b and 04 at a tablet's width with the header's compact forms, `03-components.md`'s `shared-header` with the `lg` breakpoint, and the Workspace frames' nav at 640 to 860 px with the controls on a second row. Then this entry goes.
+
+## 2026-12-05 · #549 · The Shared View's progress line wraps on a phone
+
+**What changed.** On a phone (below `sm`) the progress line in the Shared View's summary (`app/components/shared/shared-summary.vue`) may wrap onto a second line, balanced, where it stays on one line elsewhere. In German, „8 / 8 gewonnen · 100 %“ at 20 px is wider than the summary's column at 390 px. This is a component change, not a token block.
+
+**Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
+
+**What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.

@@ -36,7 +36,7 @@ async function copyLink(event: MouseEvent) {
   <div class="contents">
     <UiIconButton
       :icon="copied ? 'check' : 'link'"
-      :label="copied ? 'Copied!' : `Copy link to ${version}`"
+      :label="copied ? $t('changelog.copyLink.copied') : $t('changelog.copyLink.label', { version })"
       :variant="copied ? 'won' : 'default'"
       class="mt-2.5 flex-none"
       @click="copyLink"

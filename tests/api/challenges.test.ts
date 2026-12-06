@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { createChallenge, createWinnie, expectValidationError, postChallenge, readChallenges } from "./helpers";
 
-const TARGET_MESSAGE = "Use a whole number from 1 to 9999.";
+const TARGET_CODE = "target-out-of-range";
 
 describe("adding a Challenge", () => {
   it("an Owner adds a Challenge with only a game", async () => {
@@ -72,11 +72,11 @@ describe("adding a Challenge", () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
 
-    await expectValidationError(await postChallenge(owner, winnieId, { game: "" }), "game", "Game is required");
+    await expectValidationError(await postChallenge(owner, winnieId, { game: "" }), "game", "game-required");
     await expectValidationError(await postChallenge(owner, winnieId, {
       game: "a".repeat(81),
-    }), "game", "Game is too long");
-    await expectValidationError(await postChallenge(owner, winnieId, {}), "game", "Invalid input: expected string, received undefined");
+    }), "game", "game-too-long");
+    await expectValidationError(await postChallenge(owner, winnieId, {}), "game", "invalid");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
@@ -109,7 +109,7 @@ describe("adding a Challenge", () => {
     await expectValidationError(await postChallenge(owner, winnieId, {
       game: "Hollow Knight",
       spec: "a".repeat(81),
-    }), "spec", "Spec is too long");
+    }), "spec", "spec-too-long");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
@@ -131,7 +131,7 @@ describe("adding a Challenge", () => {
     const { id: winnieId } = await createWinnie(owner);
 
     for (const target of [0, -1, 1.5, 10000, 2147483648, "5"])
-      await expectValidationError(await postChallenge(owner, winnieId, { game: "Hollow Knight", target }), "target", TARGET_MESSAGE);
+      await expectValidationError(await postChallenge(owner, winnieId, { game: "Hollow Knight", target }), "target", TARGET_CODE);
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
@@ -173,7 +173,7 @@ describe("the limit of Challenges on one Winnie", () => {
     const refused = await postChallenge(owner, winnieId, { game: "One too many" });
 
     expect(refused.status).toBe(429);
-    expect(await refused.text()).toContain("A Winnie can hold 50 Challenges.");
+    expect(await refused.text()).toContain("winnie-full");
     expect(await readChallenges(owner, winnieId)).toHaveLength(50);
   }, 60_000);
 });
@@ -185,12 +185,12 @@ describe("adding a Challenge without being allowed", () => {
 
     const valid = await postChallenge(undefined, winnieId, { game: "Hollow Knight" });
     expect(valid.status).toBe(401);
-    expect(await valid.text()).toContain("You're not signed in.");
+    expect(await valid.text()).toContain("not-signed-in");
 
     // 401 comes before the validation
     const invalid = await postChallenge(undefined, winnieId, { game: "" });
     expect(invalid.status).toBe(401);
-    expect(await invalid.text()).toContain("You're not signed in.");
+    expect(await invalid.text()).toContain("not-signed-in");
 
     expect(await readChallenges(owner, winnieId)).toEqual([]);
   });
@@ -203,7 +203,7 @@ describe("adding a Challenge without being allowed", () => {
     const rejected = await postChallenge(other, winnieId, { game: "Hollow Knight" });
 
     expect(rejected.status).toBe(403);
-    expect(await rejected.text()).toContain("Not your Winnie. You cannot create a Challenge here.");
+    expect(await rejected.text()).toContain("not-your-winnie");
     expect(await readChallenges(me, winnieId)).toEqual([]);
   });
 });

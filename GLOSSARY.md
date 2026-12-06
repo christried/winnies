@@ -79,7 +79,7 @@ Anyone watching a Winnie through its Share Link, signed in or not. Read-only.
 _Avoid_: guest, visitor (except on the Landing page)
 
 **Preference**:
-A person's choice of theme and of Reduce motion. A signed-in Owner's is their account's; anyone signed out has their browser's.
+A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
 _Avoid_: setting (the 6a Settings tab), option
 
 ### Surfaces
@@ -142,6 +142,37 @@ _Avoid_: emotion, state (the Winnie state), expression as a name
 **Fatigue**:
 How worn a Face or Winniebert looks, in six stages read off a Challenge Timer's accumulated time: Fired up, Locked in, Sweating, Fumes, Grumpy, Fuming. It is the part of a Mood that depends on time.
 _Avoid_: tiredness, mood (the whole expression, of which Fatigue is one part)
+
+## German
+
+The app's words in German (spec #483, user story 29), the same everywhere: in the message files `i18n/locales/de.json`,
+and in specs and tickets that write German. A German speaker is addressed with "du". The names stay English where the
+table says so; what an Owner typed and the Example run's sample are never translated.
+
+| Term                         | German                           |
+| ---------------------------- | -------------------------------- |
+| Winnie                       | Winnie (die Winnie)              |
+| Challenge                    | Challenge (die Challenge)        |
+| Overlay                      | Overlay (das Overlay)            |
+| Won                          | Gewonnen                         |
+| Open                         | Offen                            |
+| Pinned                       | Angepinnt                        |
+| Complete                     | Komplett                         |
+| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert |
+| Total Timer                  | Gesamt-Timer                     |
+| Challenge Timer              | Challenge-Timer                  |
+| Counter                      | Zähler                           |
+| Target                       | Ziel                             |
+| Win Condition                | Siegbedingung                    |
+| Copy                         | Kopie                            |
+| Shared View                  | Zuschauer-Ansicht                |
+| My Winnies (the Workspace)   | Meine Winnies                    |
+| Example run                  | Beispiel-Run                     |
+| Changelog                    | Changelog                        |
+| Owner                        | Owner                            |
+| Winniebert, Boop             | Winniebert, anstupsen            |
+| Reduce motion                | Weniger Bewegung                 |
+| Settings (the cog)           | Einstellungen                    |
 
 ## Relationships
 

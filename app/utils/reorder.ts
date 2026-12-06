@@ -1,10 +1,11 @@
 import type { Group } from "../../shared/utils/sort-challenge";
+import type { MessageKey, Translate } from "./translate";
 
 // Reordering inside a Group (#421, #181): the arithmetic of the drag, without the DOM. `useReorder` measures the rows
 // and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so.
 
 /** The sticky toast of an order that could not be saved (#421): the list shows the saved order again. */
-export const REORDER_FAILED = "Couldn’t save the new order. It’s back where it was.";
+export const REORDER_FAILED: MessageKey = "workspace.reorder.failed";
 
 /** A row of the list as the drag measures it when it starts. */
 export interface ReorderRow {
@@ -132,18 +133,19 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
 // prototype's words (WorkspaceP6.dc.html). Positions are counted inside the Group, from 1.
 
 /** The Groups' names, as the live region says them. */
-export const GROUP_NAMES = { pinned: "Pinned", open: "Open", won: "Won" } as const satisfies Record<Group, string>;
-
-/** A Group's name. */
-export type GroupName = typeof GROUP_NAMES[Group];
+export const GROUP_NAMES = {
+  pinned: "workspace.reorder.groups.pinned",
+  open: "workspace.reorder.groups.open",
+  won: "workspace.reorder.groups.won",
+} as const satisfies Record<Group, MessageKey>;
 
 /** The grip's description: how the keyboard reorders. */
-export const KEYBOARD_REORDER = "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.";
+export const KEYBOARD_REORDER: MessageKey = "workspace.row.keyboardReorder";
 
 /** The chip of a row picked up with the keyboard: the word, then its place, then the keys. */
-export const PICKED_UP = "Picked up";
+export const PICKED_UP: MessageKey = "workspace.row.pickedUp";
 /** The keys, on the chip. */
-export const PICKED_UP_KEYS = "↑ ↓ move · Space drops · Esc cancels";
+export const PICKED_UP_KEYS: MessageKey = "workspace.row.pickedUpKeys";
 
 /** Where a row stands inside its Group. */
 export interface GroupPlace {
@@ -151,22 +153,22 @@ export interface GroupPlace {
   position: number;
   /** How many rows the Group has */
   count: number;
-  /** The Group's name */
-  group: GroupName;
+  /** The Group, which the sentences name (`GROUP_NAMES`) */
+  group: Group;
 }
 
 /**
  * Where a row stands inside its Group.
  * @param groups every row's Group (`groupOf`), in the list's order
  * @param index the row
- * @returns its position, the Group's size and the Group's name
+ * @returns its position, the Group's size and the Group
  */
 export function groupPlace(groups: readonly Group[], index: number): GroupPlace {
   const { first, last } = groupRange(groups.map(group => ({ group })), index);
   return {
     position: index - first + 1,
     count: last - first + 1,
-    group: GROUP_NAMES[groups[index] ?? "open"],
+    group: groups[index] ?? "open",
   };
 }
 
@@ -186,52 +188,64 @@ export function keyStep(groups: readonly Group[], index: number, direction: -1 |
 
 /**
  * What the live region says when a row is picked up with the keyboard.
+ * @param t the Owner's translate function
  * @param game the row's game
  * @param place where it stands
  * @returns "{game} picked up. Position {p} of {n} in {group}. Arrow keys move it, Space drops it, Escape cancels."
  */
-export function pickedSentence(game: string, place: GroupPlace): string {
-  return `${game} picked up. Position ${place.position} of ${place.count} in ${place.group}. Arrow keys move it, Space drops it, Escape cancels.`;
+export function pickedSentence(t: Translate, game: string, place: GroupPlace): string {
+  return t("workspace.reorder.picked", {
+    game,
+    position: place.position,
+    count: place.count,
+    group: t(GROUP_NAMES[place.group]),
+  });
 }
 
 /**
  * What the live region says after an arrow key moved the row.
+ * @param t the Owner's translate function
  * @param game the row's game
  * @param place where it stands now
  * @returns "{game}, position {p} of {n}."
  */
-export function movedSentence(game: string, place: GroupPlace): string {
-  return `${game}, position ${place.position} of ${place.count}.`;
+export function movedSentence(t: Translate, game: string, place: GroupPlace): string {
+  return t("workspace.reorder.moved", { game, position: place.position, count: place.count });
 }
 
 /**
  * What the live region says when the row is dropped.
+ * @param t the Owner's translate function
  * @param game the row's game
  * @param place where it landed
  * @returns "{game} dropped at position {p} of {n}."
  */
-export function droppedSentence(game: string, place: GroupPlace): string {
-  return `${game} dropped at position ${place.position} of ${place.count}.`;
+export function droppedSentence(t: Translate, game: string, place: GroupPlace): string {
+  return t("workspace.reorder.dropped", { game, position: place.position, count: place.count });
 }
 
 /**
  * What the live region says when Escape put the row back.
+ * @param t the Owner's translate function
  * @param game the row's game
  * @param place where it is back at
  * @returns "Reorder cancelled. {game} is back at position {p}."
  */
-export function cancelledSentence(game: string, place: GroupPlace): string {
-  return `Reorder cancelled. ${game} is back at position ${place.position}.`;
+export function cancelledSentence(t: Translate, game: string, place: GroupPlace): string {
+  return t("workspace.reorder.cancelled", { game, position: place.position });
 }
 
 /**
  * What the live region says when an arrow key met the Group's edge.
+ * @param t the Owner's translate function
  * @param direction -1 for up, 1 for down
  * @param group the row's Group
  * @returns "Top of {group}. It can’t go higher." or "Bottom of {group}. It can’t go lower."
  */
-export function edgeSentence(direction: -1 | 1, group: GroupName): string {
-  return direction < 0
-    ? `Top of ${group}. It can’t go higher.`
-    : `Bottom of ${group}. It can’t go lower.`;
+export function edgeSentence(t: Translate, direction: -1 | 1, group: Group): string {
+  return t(direction < 0
+    ? "workspace.reorder.top"
+    : "workspace.reorder.bottom", {
+    group: t(GROUP_NAMES[group]),
+  });
 }

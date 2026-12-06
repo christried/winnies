@@ -8,13 +8,14 @@ const { connection } = useConnection();
 const { now } = useSurfaceClock();
 const { announce } = useLiveRegion();
 const winnieStore = useWinnieStore();
+const { t } = useI18n();
 
 const offline = computed(() => connection.value.offline);
 const lastSaved = computed(() => lastSavedAgo(connection.value.lastSavedAt, now.value));
 
 watch(offline, (isOffline, wasOffline) => {
   if (isOffline) {
-    announce(OFFLINE_BANNER_TEXT);
+    announce(t(OFFLINE_BANNER_TEXT));
     return;
   }
   // Back online: the server's state wins. A reload that fails keeps the Workspace that is showing (the store's `init`

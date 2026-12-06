@@ -4,7 +4,7 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createChallenge, createWinnie, expectError, expectValidationError, NOT_SIGNED_IN } from "./helpers";
 
-const MISMATCH = "Order must list every challenge exactly once";
+const MISMATCH = "order-mismatch";
 
 // Challenges are set up through the API and read back in the order they were made. #198 pins that endpoint.
 async function createChallenges(owner: SignedInOwner, winnieId: string, games: string[]): Promise<string[]> {
@@ -28,10 +28,10 @@ function reorder(winnieId: string, ids: unknown, as?: SignedInOwner) {
   });
 }
 
-// The mismatch is thrown inside the query, not by validation: a 422 with the message and no `data`.
+// The mismatch is thrown inside the query, not by validation: a 422 with its code and nothing else in `data`.
 async function expectMismatch(response: Response) {
   const body = await expectError(response, 422, MISMATCH);
-  expect(body.data).toBeUndefined();
+  expect(body.data).toEqual({ code: body.statusMessage });
 }
 
 describe("reordering a Winnie's Challenges", () => {
@@ -99,7 +99,7 @@ describe("reordering a Winnie's Challenges", () => {
   it("a list with the same id twice is a validation error", async () => {
     const { owner, winnieId, a, b, c } = await winnieWithThree();
 
-    await expectValidationError(await reorder(winnieId, [a, a, b], owner), "ids", "The same challenge appears twice");
+    await expectValidationError(await reorder(winnieId, [a, a, b], owner), "ids", "listed-twice");
 
     expect(await challengeOrder(owner, winnieId)).toEqual([a, b, c]);
   });
@@ -107,7 +107,7 @@ describe("reordering a Winnie's Challenges", () => {
   it("an empty list is a validation error", async () => {
     const { owner, winnieId, a, b, c } = await winnieWithThree();
 
-    await expectValidationError(await reorder(winnieId, [], owner), "ids", "Nothing to reorder");
+    await expectValidationError(await reorder(winnieId, [], owner), "ids", "nothing-to-reorder");
 
     expect(await challengeOrder(owner, winnieId)).toEqual([a, b, c]);
   });
@@ -115,7 +115,7 @@ describe("reordering a Winnie's Challenges", () => {
   it("an id that is not a uuid is a validation error", async () => {
     const { owner, winnieId, a, b, c } = await winnieWithThree();
 
-    await expectValidationError(await reorder(winnieId, ["nope", b, c], owner), "ids", "Not a valid id");
+    await expectValidationError(await reorder(winnieId, ["nope", b, c], owner), "ids", "invalid-id");
 
     expect(await challengeOrder(owner, winnieId)).toEqual([a, b, c]);
   });
@@ -169,8 +169,8 @@ describe("another Owner reordering", () => {
 
     expect(refused.status).toBe(403);
     const body = await refused.json();
-    expect(body.statusMessage).toBe("Not your Winnie.");
-    expect(body.data).toBeUndefined();
+    expect(body.statusMessage).toBe("not-your-winnie");
+    expect(body.data).toEqual({ code: body.statusMessage });
     expect(await challengeOrder(owner, winnieId)).toEqual([a, b, c]);
   });
 
@@ -180,6 +180,6 @@ describe("another Owner reordering", () => {
     const { id: winnieId } = await createWinnie(owner);
     await createChallenges(owner, winnieId, ["a"]);
 
-    await expectValidationError(await reorder(winnieId, [], intruder), "ids", "Nothing to reorder");
+    await expectValidationError(await reorder(winnieId, [], intruder), "ids", "nothing-to-reorder");
   });
 });

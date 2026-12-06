@@ -35,6 +35,7 @@ defineSlots<{
   highlight?: () => unknown;
 }>();
 
+const { t } = useI18n();
 const vLoop = useLoopDirective();
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -106,7 +107,7 @@ defineExpose({
           data-tape
           aria-hidden="true"
           class="pointer-events-none absolute -top-3.5 -left-3.5 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-95 shadow-[0_2px_4px_rgba(0,0,0,.12)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
-        >Pinned</span>
+        >{{ $t("shared.list.pinned") }}</span>
 
         <UiFace
           ref="face"
@@ -125,7 +126,7 @@ defineExpose({
               v-if="challenge.pinned"
               data-pinned
               class="sr-only"
-            >Pinned</span>
+            >{{ $t("shared.list.pinned") }}</span>
           </div>
           <span
             v-if="challenge.spec"
@@ -153,7 +154,7 @@ defineExpose({
             variant="row"
             :timer="challenge"
             :state="look.timer"
-            :label="controlName('Challenge Timer', challenge.game)"
+            :label="controlName(t, t('shared.list.challengeTimer'), challenge.game)"
           />
         </div>
 

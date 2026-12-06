@@ -4,6 +4,7 @@ import type { TimerState, TimerVariant } from "../../app/utils/total-timer";
 import type { TimerStatus } from "../../shared/utils/timer";
 import { expect, waitFor, within } from "storybook/test";
 import { h } from "vue";
+import { i18n } from "../../.storybook/i18n";
 import UiTotalTimer from "../../app/components/ui/total-timer.vue";
 import { timerSpokenValue } from "../../app/utils/total-timer";
 import { expectQuietAfter } from "../support/component-checks";
@@ -326,7 +327,7 @@ function play(cases: Case[]): NonNullable<StoryObj<typeof meta>["play"]> {
         expect(digits.getAttribute("aria-hidden"), c.id).toBe("true");
         expect(digits.textContent, c.id).toBe(c.text);
         // The last child is the visually hidden text.
-        expect(el.lastElementChild!.textContent, c.id).toBe(timerSpokenValue(c.seconds, c.state, c.variant));
+        expect(el.lastElementChild!.textContent, c.id).toBe(timerSpokenValue(i18n.global.t, c.seconds, c.state, c.variant));
       }
     });
 

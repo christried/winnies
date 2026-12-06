@@ -1,4 +1,6 @@
-import { DATE_FORMAT, DATE_LOCALE } from "../../shared/constants";
+import type { Language } from "../../shared/constants";
+import type { Translate } from "./translate";
+import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 
 // The Changelog's releases (#465, spec #456, #190): one content file per release, ordered here and nowhere else. The
 // page reads no headings out of the notes; everything a card shows besides the notes comes from the file's front matter.
@@ -15,8 +17,6 @@ export interface ReleaseFile {
 export interface ReleaseDate {
   /** The calendar day, `YYYY-MM-DD`, for `datetime`. */
   iso: string;
-  /** The day as the app writes dates, `dd.mm.yy`. */
-  label: string;
 }
 
 /** One release card. */
@@ -34,10 +34,10 @@ export interface ChangelogRelease<F extends ReleaseFile = ReleaseFile> {
 const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/;
 
 /**
- * A release's date as the card shows it. The day is read from the text, not through a `Date` in the runner's time
- * zone, so a release of 11 September never shows as the 10th west of UTC.
+ * A release's calendar day. The day is read from the text, not through a `Date` in the runner's time zone, so a release
+ * of 11 September never shows as the 10th west of UTC.
  * @param date the front matter's date, `YYYY-MM-DD`, or the same day with a time
- * @returns the calendar day and its `dd.mm.yy` label
+ * @returns the calendar day, `YYYY-MM-DD`
  */
 export function releaseDate(date: string): ReleaseDate {
   const day = CALENDAR_DAY.exec(date);
@@ -45,9 +45,18 @@ export function releaseDate(date: string): ReleaseDate {
     throw new Error(`A release's date has to be a calendar day, YYYY-MM-DD: "${date}"`);
 
   const [, year, month, dayOfMonth] = day;
-  const iso = `${year}-${month}-${dayOfMonth}`;
-  const label = new Date(`${iso}T00:00:00Z`).toLocaleDateString(DATE_LOCALE, { ...DATE_FORMAT, timeZone: "UTC" });
-  return { iso, label };
+  return { iso: `${year}-${month}-${dayOfMonth}` };
+}
+
+/**
+ * A release's date as the card and the rail show it, in the form of the page's language: `11.09.26` in German,
+ * `11/09/26` in English, which is British English's order (spec #483: formatting follows the language; `DATE_LOCALES`).
+ * @param date the release, from `changelogReleases`
+ * @param language the page's language
+ * @returns the day, two digits each, in the language's order and separator
+ */
+export function releaseDateLabel(date: ReleaseDate, language: Language): string {
+  return new Date(`${date.iso}T00:00:00Z`).toLocaleDateString(DATE_LOCALES[language], { ...DATE_FORMAT, timeZone: "UTC" });
 }
 
 /**
@@ -97,9 +106,9 @@ export function changelogReleases<F extends ReleaseFile>(files: readonly F[]): C
 export interface RailEntry {
   /** The id of the section it leads to: the version, or `whats-next`. */
   anchor: string;
-  /** The version, or What's next?'s title. */
+  /** The version, or What's next?'s title, in the page's language. */
   label: string;
-  /** The line under it: the release's name and date, or "Coming up". */
+  /** The line under it: the release's name and date, or "Coming up", in the page's language. */
   sub: string;
   /** The disc's icon: `new_releases` on Latest, `sell` on an older release, `explore` on What's next?. */
   icon: "explore" | "new_releases" | "sell";
@@ -111,18 +120,36 @@ export interface RailEntry {
 export const WHATS_NEXT_ANCHOR = "whats-next";
 
 /**
+ * The anchors of the page's sections in its order: What's next? first when the page has it, then the releases.
+ * @param releases the releases, from `changelogReleases`
+ * @param whatsNext the page has a What's next? card
+ * @returns one anchor per section
+ */
+export function railAnchors(releases: readonly ChangelogRelease[], whatsNext: boolean): string[] {
+  const anchors = releases.map(release => release.version);
+  return whatsNext
+    ? [WHATS_NEXT_ANCHOR, ...anchors]
+    : anchors;
+}
+
+/**
  * The rail's entries in the page's order: What's next? first when the page has it, then the releases.
  * @param releases the releases, from `changelogReleases`
  * @param whatsNext the page has a What's next? card
+ * @param t the page's translate function
+ * @param language the page's language, for the dates
  * @returns one entry per section
  */
-export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean): RailEntry[] {
+export function railEntries(releases: readonly ChangelogRelease[], whatsNext: boolean, t: Translate, language: Language): RailEntry[] {
   const entries: RailEntry[] = releases.map(release => ({
     anchor: release.version,
     label: release.version,
     sub: release.name
-      ? `${release.name} · ${release.date.label}`
-      : release.date.label,
+      ? t("changelog.rail.nameAndDate", {
+          name: release.name,
+          date: releaseDateLabel(release.date, language),
+        })
+      : releaseDateLabel(release.date, language),
     icon: release.latest
       ? "new_releases"
       : "sell",
@@ -134,8 +161,8 @@ export function railEntries(releases: readonly ChangelogRelease[], whatsNext: bo
     ? [
         {
           anchor: WHATS_NEXT_ANCHOR,
-          label: "What’s next?",
-          sub: "Coming up",
+          label: t("changelog.whatsNext.title"),
+          sub: t("changelog.rail.comingUp"),
           icon: "explore",
           kind: "next",
         },

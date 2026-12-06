@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Language } from "#shared/constants";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { textTags } from "#shared/utils/text-tags";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
@@ -10,10 +12,20 @@ const route = useRoute();
 const slug = route.params.slug as string;
 const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
 
+// The Overlay speaks its Owner's language, which the snapshot carries (#545): OBS has no Preference of its own, and its
+// browser's language is nobody's choice. The page tells the i18n module, so its Owner's messages are loaded before the
+// server renders and before a poll's change shows, and every word on the page follows: the card's, which take it as a
+// prop, and any other. Gone has no Owner and speaks English; so does a first load that has no snapshot yet.
+const { $i18n } = useNuxtApp();
+const language = ref<Language>(shared.value?.language ?? DEFAULT_LANGUAGE);
+await $i18n.setLocale(language.value);
+
 // Text tags (#469, #189): a title, no description and no image, and `noindex`.
 useTextTags(() => textTags({ page: "overlay" }));
 useHead({
   htmlAttrs: {
+    // The Owner's language, not the reader's (spec #483 user story 14): the Preference plugin's `lang` is replaced here.
+    "lang": language,
     // Light only (#171, spec #257 § 4): OBS has no colour scheme, and the Overlay ignores the preference and the cookie.
     "data-theme": "light",
     // Device only (spec #432): the Preference's attribute, which the preference plugin writes on every page, is dropped
@@ -43,6 +55,17 @@ const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 const { connection, previous } = useSharedPoll(slug, shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
+
+// A change of the Owner's language shows at the next poll that brings it, without anyone touching OBS. The words change
+// once the language's messages are in: until then the card keeps the language it had.
+watch(() => gone.value ? DEFAULT_LANGUAGE : shared.value?.language, async (next) => {
+  if (!next)
+    return;
+  await $i18n.setLocale(next);
+  // A later change that loaded first stays.
+  if ((gone.value ? DEFAULT_LANGUAGE : shared.value?.language) === next)
+    language.value = next;
+});
 
 // Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
 const { shown, rows: pageRows, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(challenges);
@@ -94,6 +117,7 @@ const loading = computed(() => waited.value || !!error.value);
   >
     <OverlayCard
       :winnie="cardWinnie"
+      :language="language"
       :rows="pageRows"
       :pages="pages"
       :page="page"
@@ -105,12 +129,16 @@ const loading = computed(() => waited.value || !!error.value);
     >
       <!-- While Reconnecting, the offline chip and nothing else (#451, B02), on the skeleton too; it leaves on Back live. -->
       <template #chip>
-        <OverlayOfflineChip v-if="connection === 'reconnecting'" />
+        <OverlayOfflineChip
+          v-if="connection === 'reconnecting'"
+          :language="language"
+        />
       </template>
       <!-- The Complete banner (#450), over the card while it shows the resting Complete. -->
       <template #above>
         <OverlayCompleteBanner
           v-if="complete"
+          :language="language"
           :won="wonCount"
           :total="shown.length"
         />
@@ -120,6 +148,7 @@ const loading = computed(() => waited.value || !!error.value);
         <OverlayWonStamp
           v-if="stamp"
           :key="stamp.id"
+          :language="language"
           :game="stampGame"
           :leaving="stamp.leaving"
         />

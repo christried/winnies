@@ -14,6 +14,8 @@ import { snapshotComparison } from "~/utils/snapshot-comparison";
 
 definePageMeta({ layout: "shared" });
 
+const { t } = useI18n();
+
 const route = useRoute();
 
 const shareUrl = computed(() => `${useRequestURL().origin}/shared/${route.params.slug}`);
@@ -37,7 +39,7 @@ watch(shared, (value) => {
 }, { immediate: true });
 
 const { now } = useSurfaceClock();
-const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, setTheme, setReduceMotion } = usePreference();
+const { theme: themePreference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
 useRefreshOnReturn();
 
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
@@ -69,7 +71,7 @@ usePreviewCard(() => {
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
-  useToast().error(clipboardBlockedMessage());
+  useToast().error(clipboardBlockedMessage(t));
 }
 
 // Reconnecting and Back live (#441): the banner, the muted content, and the snapshot held until Back live has left.
@@ -82,7 +84,7 @@ const { phase, missed, shown } = useReconnectBanner({
   banner: () => bannerEl.value?.pill ?? null,
 });
 // Without a snapshot on show there is no last update to name.
-const banner = computed(() => phase.value && reconnectBanner(phase.value, shown.value
+const banner = computed(() => phase.value && reconnectBanner(t, phase.value, shown.value
   ? lastGoodAt.value
   : null, now.value));
 
@@ -132,7 +134,7 @@ watch(shown, (after, before) => {
   // The pair the rows' highlight and Back live's banner compared: one comparison between them (`snapshotComparison`).
   const comparison = snapshotComparison(before, after);
   const games = new Map(after.challenges.map(c => [c.id, c.game]));
-  const sentence = sharedSentence({
+  const sentence = sharedSentence(t, {
     from: winnieState(before),
     to: winnieState(after),
     wonGames: comparison.wons.map(id => games.get(id)!),
@@ -146,7 +148,7 @@ watch(shown, (after, before) => {
 }, { flush: "post" });
 
 // The freshness line (#437): from the age of the last good answer, held while the tab catches up.
-const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
+const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
   ageMs: now.value - lastGoodAt.value,
   connection: connection.value,
   catchingUp: catchingUp.value,
@@ -166,9 +168,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
         :system-theme="systemTheme"
         :reduce-motion="reduceMotion"
         :device-reduces-motion="deviceReducesMotion"
+        :language="language"
         :view-only="false"
         @theme="setTheme"
         @motion="setReduceMotion"
+        @language="setLanguage"
       />
       <SharedGone :url="shareUrl" />
     </div>
@@ -181,8 +185,10 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :language="language"
       @theme="setTheme"
       @motion="setReduceMotion"
+      @language="setLanguage"
       @copy-refused="onCopyRefused"
     >
       <template v-if="banner" #banner>
@@ -204,9 +210,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(shown, {
       :system-theme="systemTheme"
       :reduce-motion="reduceMotion"
       :device-reduces-motion="deviceReducesMotion"
+      :language="language"
       playable
       @theme="setTheme"
       @motion="setReduceMotion"
+      @language="setLanguage"
       @copy-refused="onCopyRefused"
       @play="playMyself?.open()"
     >

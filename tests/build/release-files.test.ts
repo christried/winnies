@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { afterAll, describe, expect, it } from "vitest";
-import { releaseDate } from "../../app/utils/changelog";
+import { releaseDate, releaseDateLabel } from "../../app/utils/changelog";
 
 // A build with no release file fails (spec #456, #190): the Changelog cannot go out empty. Nuxt Content loads
 // `content.config.ts` when its module sets up, at the start of every `nuxt build` and `nuxt prepare`, and the config
@@ -61,7 +61,7 @@ describe("the release files in content/releases", () => {
   const dir = join(ROOT, "content/releases");
   const files = readdirSync(dir).filter(name => name.endsWith(".md"));
 
-  it("include 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
+  it("include 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0", () => {
     expect(files).toEqual(expect.arrayContaining([
       "0.9.0.md",
       "1.0.0.md",
@@ -70,7 +70,9 @@ describe("the release files in content/releases", () => {
       "1.1.2.md",
       "1.1.3.md",
       "1.1.4.md",
+      "1.2.0.md",
     ]));
+    expect(readFileSync(join(dir, "1.2.0.md"), "utf8")).toMatch(/^name: Auf Deutsch$/m);
     expect(readFileSync(join(dir, "1.1.4.md"), "utf8")).toMatch(/^name: Front door$/m);
     expect(readFileSync(join(dir, "1.1.3.md"), "utf8")).toMatch(/^name: Snappy$/m);
     expect(readFileSync(join(dir, "1.1.2.md"), "utf8")).toMatch(/^name: Hold on$/m);
@@ -121,25 +123,37 @@ describe("the release files in content/releases", () => {
 
     expect(field("version")).toBe(name.replace(/\.md$/, ""));
     expect(field("date")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    const { iso, label } = releaseDate(field("date")!);
-    expect(iso).toBe(field("date"));
-    expect(label).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
+    const date = releaseDate(field("date")!);
+    expect(date.iso).toBe(field("date"));
+    expect(releaseDateLabel(date, "en")).toMatch(/^\d{2}\/\d{2}\/\d{2}$/);
+    expect(releaseDateLabel(date, "de")).toMatch(/^\d{2}\.\d{2}\.\d{2}$/);
   });
 });
 
-// What's next? (#465): it promises what has not shipped, and its lead line counts the items it lists.
+// What's next? (#465, #560): it promises what has not shipped, and its lead line counts the items it lists.
 describe("content/whats-next.md", () => {
   const text = readFileSync(join(ROOT, "content/whats-next.md"), "utf8");
   const items = text.split("\n").filter(line => line.startsWith("- "));
 
-  it("lists Overlay settings and \"Still running?\" only, no longer Play this myself!", () => {
-    expect(items).toHaveLength(2);
+  it("lists Overlay settings, \"Still running?\" and the Game Modes, no longer Play this myself!", () => {
+    expect(items).toHaveLength(3);
     expect(items[0]).toMatch(/^- \*\*Overlay settings\.\*\*/);
     expect(items[1]).toMatch(/^- \*\*"Still running\?"\*\*/);
+    expect(items[2]).toMatch(/^- \*\*Game Modes\.\*\*/);
     expect(text).not.toMatch(/Play this myself/);
   });
 
-  it("leads with a line that counts two items", () => {
-    expect(text).toMatch(/^Two things are on the way, without dates\./);
+  it("names the four Game Modes as ideas", () => {
+    for (const mode of [
+      "Confirmation",
+      "Gauntlet",
+      "Timeboxed",
+      "Cursed",
+    ])
+      expect(items[2]).toContain(mode);
+  });
+
+  it("leads with a line that counts three items", () => {
+    expect(text).toMatch(/^Three things are on the way, without dates\./);
   });
 });

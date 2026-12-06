@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { MATERIAL_ICON_NAMES } from "./material-icons";
 import { resolveTheme, stepIndex, THEME_OPTIONS, THEME_SHOWN_TIMEOUT_MS, themeShown } from "./theme-switch";
 
@@ -42,11 +43,21 @@ describe("stepIndex", () => {
 
 describe("tHEME_OPTIONS", () => {
   it("lists Light, Dark and Match system, in that order, with the handoff's icons", () => {
-    expect(THEME_OPTIONS.map(o => [o.value, o.icon, o.label])).toEqual([
+    const t = translatorFor("en");
+    expect(THEME_OPTIONS.map(o => [
+      o.value,
+      o.icon,
+      t(o.label),
+    ])).toEqual([
       ["light", "light_mode", "Light"],
       ["dark", "dark_mode", "Dark"],
       ["system", "contrast", "Match system"],
     ]);
+  });
+
+  it("reads Hell, Dunkel and System in German", () => {
+    const t = translatorFor("de");
+    expect(THEME_OPTIONS.map(o => t(o.label))).toEqual(["Hell", "Dunkel", "System"]);
   });
 
   it("only uses icons the app ships", () => {

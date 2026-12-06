@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
+import { translatorFor } from "../../tests/support/translator";
 import { editChallengeForm } from "./edit-challenge-form";
 
 // The edit card's form (#419, frames 06b and 06c): what an Owner sees after Save. The request is the test's own; the
@@ -13,7 +14,12 @@ const CELESTE = { game: "Celeste", spec: "Farewell, golden strawberry", target: 
 function form(challenge = CUPHEAD, save: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
   const onSaved = vi.fn();
   const failed = vi.fn();
-  const f = editChallengeForm<Row>(challenge, { save, onSaved, failed });
+  const f = editChallengeForm<Row>(challenge, {
+    save,
+    onSaved,
+    failed,
+    t: translatorFor("en"),
+  });
   return { f, onSaved, failed, save };
 }
 
@@ -67,6 +73,18 @@ describe("editChallengeForm", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("asks for a game in German", async () => {
+    const f = editChallengeForm<Row>(CUPHEAD, {
+      save: vi.fn(),
+      onSaved: vi.fn(),
+      failed: vi.fn(),
+      t: translatorFor("de"),
+    });
+    f.input("game", " ");
+    await f.submit();
+    expect(f.errors.value.game).toBe("Gib ein Spiel ein, um die Challenge zu speichern.");
+  });
+
   it("refuses an empty game without a request, and counts each refusal so Game shakes every time", async () => {
     const { f, save } = form(CUPHEAD, vi.fn());
 
@@ -103,16 +121,10 @@ describe("editChallengeForm", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("shows the server's message on its field and keeps the typed text", async () => {
-    const refusal = fakeFetchError({
-      response: { status: 422 },
-      data: {
-        statusCode: 422,
-        data: {
-          fieldErrors: {
-            game: ["Game is too long"],
-          },
-        },
+  it("words the server's code on its field and keeps the typed text", async () => {
+    const refusal = apiError("invalid", {
+      fieldErrors: {
+        game: ["game-too-long"],
       },
     });
     const { f, failed } = form(CUPHEAD, vi.fn(async () => {
@@ -122,7 +134,7 @@ describe("editChallengeForm", () => {
     f.input("game", "Cuphead DLC");
     expect(await f.submit()).toBe(false);
 
-    expect(f.errors.value.game).toBe("Game is too long");
+    expect(f.errors.value.game).toBe("Game is too long.");
     expect(f.game.value).toBe("Cuphead DLC");
     expect(failed).not.toHaveBeenCalled();
   });

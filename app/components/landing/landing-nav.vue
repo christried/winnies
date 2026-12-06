@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import type { ThemePreference } from "~~/shared/constants";
+import type { Language, ThemePreference } from "~~/shared/constants";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { LANDING_SECTIONS, sectionHref } from "~/utils/landing-sections";
 
 // The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home, the section
-// links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the theme
-// popover with Reduce motion, and Sign in with Discord. No Beta chip. It only draws and reports: the Landing's container
+// links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the settings
+// cog (theme, Reduce motion, language), and Sign in with Discord. No Beta chip. It only draws and reports: the Landing's container
 // holds the Preference, the sign-in, the section in view and the scroll a link's press asks for. On a phone (#464) the
 // nav keeps one line: no section links, a smaller wordmark and Sign in without "with Discord" in sight.
 //
@@ -25,6 +25,8 @@ withDefaults(defineProps<{
   reduceMotion: boolean;
   /** The device asks for reduced motion. */
   deviceReducesMotion: boolean;
+  /** The language the page speaks. */
+  language: Language;
   /** A sign-in is under way. */
   signingIn: boolean;
   /** The signed-in Owner, for whom the nav shows "My Winnies" and the avatar; `null` for a visitor. */
@@ -38,6 +40,8 @@ const emit = defineEmits<{
   theme: [preference: ThemePreference];
   /** Reduce motion was flipped. */
   motion: [reduceMotion: boolean];
+  /** The settings controller chose a language. */
+  language: [language: Language];
   /** Sign in with Discord was pressed. */
   signIn: [];
   /** A section link was pressed, with the id of the place it leads to. */
@@ -63,12 +67,12 @@ function press(event: MouseEvent, anchor: string) {
 <template>
   <header class="sticky top-4 z-40">
     <nav
-      aria-label="Main"
+      :aria-label="$t('nav.main')"
       class="flex min-h-[84px] flex-wrap items-center gap-3.5 rounded-[42px] bg-surface py-2 pr-3.5 pl-[30px] shadow-raised max-sm:min-h-[68px] max-sm:gap-2 max-sm:pr-2.5 max-sm:pl-5"
     >
       <NuxtLink
         :to="path"
-        aria-label="winnies, home"
+        :aria-label="$t('nav.wordmarkHome')"
         class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
       >
         <WordmarkLetters
@@ -87,17 +91,19 @@ function press(event: MouseEvent, anchor: string) {
             :aria-current="section.anchor === current ? 'location' : undefined"
             class="flex h-12 items-center rounded-3xl px-[15px] text-base leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text no-underline transition-colors duration-(--dur-fast) ease-out focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid aria-[current]:bg-surface-sunken aria-[current]:shadow-well max-lg:px-2.5 max-lg:text-[15px] hovering:bg-surface-sunken"
             @click="press($event, section.anchor)"
-          >{{ section.label }}</a>
+          >{{ $t(section.label) }}</a>
         </li>
       </ul>
 
-      <ThemeController
+      <SettingsController
         :preference="themePreference"
         :system-theme
         :reduce-motion
         :device-reduces-motion
+        :language
         @change="preference => $emit('theme', preference)"
         @motion="value => $emit('motion', value)"
+        @language="value => $emit('language', value)"
       />
 
       <template v-if="user">

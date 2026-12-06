@@ -10,6 +10,7 @@ import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
 import { OWNER, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // Frame 03, a Winnie without Challenges (#414, `03-no-challenges-*.jpg`): the nav, the summary (#412), the add row, the
 // list's heading and the empty state, then the footer, as `app/pages/index.vue` lays them out. The empty state's Face is
@@ -58,8 +59,6 @@ function frame() {
   ]));
 }
 
-const BODY = "Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every Challenge gets its own timer.";
-
 export const Frame03NoChallenges: Story = {
   name: "03 No Challenges",
   render: frame,
@@ -67,11 +66,16 @@ export const Frame03NoChallenges: Story = {
     const canvas = within(canvasElement);
     // The summary of a Winnie without Challenges: no pill, and nothing to start.
     const summary = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
-    expect(summary.getByText("No Challenges yet")).toBeVisible();
-    expect(summary.getByRole("button", { name: "Start Winnie" })).toBeDisabled();
+    expect(summary.getByText(t("workspace.summary.noChallenges"))).toBeVisible();
+    expect(summary.getByRole("button", {
+      name: t("workspace.summary.start"),
+    })).toBeDisabled();
     expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
-    expect(canvas.getByRole("heading", { level: 3, name: "Create your first Challenge" })).toBeVisible();
-    expect(canvas.getByText(BODY)).toBeVisible();
+    expect(canvas.getByRole("heading", {
+      level: 3,
+      name: t("workspace.empty.title"),
+    })).toBeVisible();
+    expect(canvas.getByText(t("workspace.empty.lead"))).toBeVisible();
     // The Face, Ready and decorative.
     const face = canvasElement.querySelector<HTMLElement>("[data-face]")!;
     expect(face).toHaveAttribute("aria-hidden", "true");
@@ -80,8 +84,12 @@ export const Frame03NoChallenges: Story = {
     expect(canvas.getByRole("main").textContent).not.toMatch(/\/ 50|Limit/);
 
     // "Add your first Challenge" puts the caret in the add row's Game.
-    const game = canvas.getByRole("textbox", { name: "Game" });
-    await userEvent.click(canvas.getByRole("button", { name: "Add your first Challenge" }));
+    const game = canvas.getByRole("textbox", {
+      name: t("workspace.fields.game"),
+    });
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("workspace.empty.add"),
+    }));
     await waitFor(() => expect(game).toHaveFocus());
 
     await parkPointer();

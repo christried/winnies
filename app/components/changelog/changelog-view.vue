@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ChangelogRelease } from "~/utils/changelog";
-import { railEntries } from "~/utils/changelog";
+import { railAnchors } from "~/utils/changelog";
 
 // The Changelog's page under its header (#465, frame CL-a): the hero, then the rail beside What's next? and the
 // release cards, newest first. Only a drawing: the page loads the content and passes each body in through the slots
@@ -27,7 +27,7 @@ const slots = defineSlots<{
   "actions"?: (props: ReleaseSlotProps) => unknown;
 }>();
 
-const current = useCurrentSection(() => railEntries(props.releases, Boolean(slots["whats-next"])).map(entry => entry.anchor));
+const current = useCurrentSection(() => railAnchors(props.releases, Boolean(slots["whats-next"])));
 </script>
 
 <template>

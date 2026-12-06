@@ -7,9 +7,11 @@ import { withMotionSurface } from "../support/motion-surface";
 import { SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
-// The Shared View's header (#498): one row at every width, on a Winnie with Challenges, so with Play this myself!. On a
-// phone Play this myself! is an icon button whose name is its tooltip. The header's and the summary's shadows end
+// The Shared View's header (#498): one row at every width, on a Winnie with Challenges, so with Play this myself!. Below
+// `lg` (#549; a phone's `sm` before) Play this myself! is an icon button whose name is its tooltip, and Copy link and View
+// only show their icons alone. The header's and the summary's shadows end
 // above what follows them: the summary, and the "Challenges" heading.
 
 const meta = {
@@ -28,7 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const PLAY = "Play this myself!";
+const playLabel = () => t("shared.copyDialog.play.title");
 
 /** The Shared View of a Winnie with Challenges, which offers Play this myself!. */
 function playableView(args: unknown) {
@@ -40,23 +42,35 @@ function playableView(args: unknown) {
       systemTheme: "light",
       reduceMotion: false,
       deviceReducesMotion: false,
+      language: "en",
       playable: true,
       onPlay: (args as { onPlay: () => void }).onPlay,
     }),
   ]);
 }
 
-const phone = {
-  viewport: {
-    options: {
-      phone: {
-        name: "Phone",
-        styles: { width: "390px", height: "844px" },
+/**
+ * The story's viewport: a screen of a width, 844 px high.
+ * @param name the viewport's name in the toolbar
+ * @param width its width, in pixels
+ * @returns the story's parameters
+ */
+function viewport(name: string, width: number) {
+  const key = name.toLowerCase();
+  return {
+    viewport: {
+      options: {
+        [key]: {
+          name,
+          styles: { width: `${width}px`, height: "844px" },
+        },
       },
+      defaultViewport: key,
     },
-    defaultViewport: "phone",
-  },
-};
+  };
+}
+
+const phone = viewport("Phone", 390);
 
 /**
  * Checks that the header is one row: every control lies inside it, centred on one line, side by side without overlap.
@@ -120,11 +134,73 @@ export const Desktop: Story = {
     await parkPointer();
     const header = within(canvasElement).getByRole("banner");
     expectOneRow(header);
-    const play = within(header).getByRole("button", { name: PLAY });
-    expect(play).toHaveTextContent(PLAY);
+    const play = within(header).getByRole("button", {
+      name: playLabel(),
+    });
+    expect(play).toHaveTextContent(playLabel());
     await userEvent.click(play);
     expect((args as { onPlay: ReturnType<typeof fn> }).onPlay).toHaveBeenCalledOnce();
     expectShadowsClear(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Checks that the header fits the screen on one row, with Play this myself!, Copy link and View only in their icon forms:
+ * below `lg` their words do not fit beside the wordmark and the cog, German's least of all (#549).
+ * @param canvasElement the story's canvas
+ * @param width the screen's width
+ */
+function expectIconFormsFit(canvasElement: HTMLElement, width: number) {
+  const root = document.documentElement;
+  expect(root.clientWidth).toBe(width);
+  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(width);
+  const header = within(canvasElement).getByRole("banner");
+  expect(header.getBoundingClientRect().right, "the header ends right of the screen").toBeLessThanOrEqual(width);
+  expectOneRow(header);
+  const play = within(header).getByRole("button", {
+    name: playLabel(),
+  });
+  expect(play.textContent?.trim()).not.toContain(playLabel());
+  for (const words of [
+    t("shared.copyLink.copy"),
+    t("shared.header.viewOnly"),
+  ]) {
+    const label = within(header).getByText(words);
+    expect(label.getBoundingClientRect().width, `"${words}" shows only to a screen reader`).toBeLessThanOrEqual(1);
+  }
+}
+
+/** A tablet's 640 px, the narrowest width above a phone's: the header's icon forms, on one row (#549). */
+export const Tablet: Story = {
+  parameters: viewport("Tablet", 640),
+  render: (args: unknown) => playableView(args),
+  async play({ canvasElement }) {
+    await parkPointer();
+    expectIconFormsFit(canvasElement, 640);
+    await finish(canvasElement);
+  },
+};
+
+/** At `lg` and wider the header has the words again, and they fit on one row, German's too (#549). */
+export const Laptop: Story = {
+  parameters: viewport("Laptop", 1024),
+  render: (args: unknown) => playableView(args),
+  async play({ canvasElement }) {
+    await parkPointer();
+    const root = document.documentElement;
+    expect(root.clientWidth).toBe(1024);
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(1024);
+    const header = within(canvasElement).getByRole("banner");
+    expectOneRow(header);
+    expect(within(header).getByRole("button", {
+      name: playLabel(),
+    })).toHaveTextContent(playLabel());
+    for (const words of [
+      t("shared.copyLink.copy"),
+      t("shared.header.viewOnly"),
+    ])
+      expect(within(header).getByText(words).getBoundingClientRect().width, `"${words}" shows`).toBeGreaterThan(1);
     await finish(canvasElement);
   },
 };
@@ -141,12 +217,14 @@ export const Phone: Story = {
     expectOneRow(header);
 
     // An icon button: no visible label, its name in its tooltip
-    const play = within(header).getByRole("button", { name: PLAY });
+    const play = within(header).getByRole("button", {
+      name: playLabel(),
+    });
     expect(play).toHaveAttribute("aria-haspopup", "dialog");
-    expect(play.textContent?.trim()).not.toContain(PLAY);
+    expect(play.textContent?.trim()).not.toContain(playLabel());
     const tooltip = play.nextElementSibling as HTMLElement;
     expect(tooltip).toHaveAttribute("role", "tooltip");
-    expect(tooltip.textContent?.trim()).toBe(PLAY);
+    expect(tooltip.textContent?.trim()).toBe(playLabel());
     await userEvent.hover(play);
     await waitFor(() => expect(tooltip.matches(":popover-open")).toBe(true), { timeout: 2000 });
     await userEvent.unhover(play);

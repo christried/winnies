@@ -1,8 +1,11 @@
 import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
+import type { ApiErrorData } from "./api-error";
+import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "../../shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
+import { apiErrorData, fieldErrorMessage, serverFieldError } from "./api-error";
 
 // The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Win
 // Condition and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
@@ -24,32 +27,27 @@ export interface ChallengeRefusal {
 /**
  * What a Game or Win Condition is refused with past the soft limit, in Create Winnie's sentence with 80 (decided
  * 2026-12-02). The text counts as the server keeps it, trimmed.
+ * @param t the Owner's translate function
  * @param value the text in the field
  * @returns the message, or null when it fits
  */
-export function challengeTextProblem(value: string): string | null {
+export function challengeTextProblem(t: Translate, value: string): string | null {
   const text = value.trim();
   return text.length > MAX_CHALLENGE_TEXT_LENGTH
-    ? `Keep it to ${MAX_CHALLENGE_TEXT_LENGTH} characters. This one has ${text.length}.`
+    ? t("workspace.fields.tooLong", { max: MAX_CHALLENGE_TEXT_LENGTH, count: text.length })
     : null;
 }
 
-/** What `$fetch` throws when a Challenge's route refuses: the fields' messages, or the Challenge Quota's refusal. */
-interface FailedFetch {
-  data?: {
-    data?: Partial<Pick<QuotaRefusal, "reason" | "retryAt">> & {
-      fieldErrors?: Partial<Record<ChallengeField, string[] | undefined>>;
-    };
-  };
-}
+/** What a Challenge's route refuses with, in the answer's `data`: the fields' codes, or the Challenge Quota's refusal. */
+type ChallengeRouteRefusal = ApiErrorData & Partial<Pick<QuotaRefusal, "retryAt">>;
 
 /**
  * The refusal a Challenge's route sent with its error, if any.
  * @param thrown what the request threw
- * @returns the error's data: the fields' messages, or the Quota's reason and wait
+ * @returns the error's data: the fields' codes, or the Quota's code and wait
  */
-export function challengeRefusalOf(thrown: unknown) {
-  return (thrown as FailedFetch | null)?.data?.data;
+export function challengeRefusalOf(thrown: unknown): ChallengeRouteRefusal | undefined {
+  return apiErrorData(thrown) as ChallengeRouteRefusal | undefined;
 }
 
 const FIELDS: readonly ChallengeField[] = ["game", "spec", "target"];
@@ -61,9 +59,11 @@ export interface ChallengeFieldsOptions {
   /** A number, or `""` for no Target */
   target?: number | "";
   /** The form's own refusal of an empty Game */
-  emptyGame: string;
+  emptyGame: MessageKey;
   /** Whether the Target is checked: the add row checks it only while its Counter switch is on */
   checksTarget?: () => boolean;
+  /** The reader's translate function, for a code a schema or the API refused a field with */
+  t: Translate;
 }
 
 /** The state and the actions both of a Challenge's forms share. */
@@ -129,25 +129,27 @@ export function challengeFields(options: ChallengeFieldsOptions): ChallengeField
   function problems(): ChallengeFieldErrors {
     const found: ChallengeFieldErrors = {};
     const gameProblem = game.value.trim() === ""
-      ? options.emptyGame
-      : challengeTextProblem(game.value);
+      ? options.t(options.emptyGame)
+      : challengeTextProblem(options.t, game.value);
     if (gameProblem)
       found.game = gameProblem;
-    const specProblem = challengeTextProblem(spec.value);
+    const specProblem = challengeTextProblem(options.t, spec.value);
     if (specProblem)
       found.spec = specProblem;
     if ((options.checksTarget?.() ?? true) && target.value !== "") {
       const parsed = targetSchema.safeParse(target.value);
       if (!parsed.success)
-        found.target = parsed.error.issues[0]!.message;
+        found.target = fieldErrorMessage(parsed.error.issues[0]!.message, options.t);
     }
     return found;
   }
 
   function refuseFromServer(thrown: unknown): boolean {
-    const fieldErrors = challengeRefusalOf(thrown)?.fieldErrors;
     const fromServer = Object.fromEntries(FIELDS
-      .map(field => [field, fieldErrors?.[field]?.[0]] as const)
+      .map(field => [
+        field,
+        serverFieldError(thrown, field, options.t),
+      ] as const)
       .filter(([, message]) => message)) as ChallengeFieldErrors;
     if (Object.keys(fromServer).length === 0)
       return false;

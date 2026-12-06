@@ -223,3 +223,44 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(progress(card)).toHaveText("4 / 8 won · 50%");
   await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "won");
 });
+
+/**
+ * The horizontal centre of the boxes from the first's left edge to the last's right edge.
+ * @param first the box that starts the group
+ * @param last the box that ends it
+ */
+async function centreOf(first: Locator, last: Locator) {
+  const a = await first.boundingBox();
+  const b = await last.boundingBox();
+  if (!a || !b)
+    throw new Error("the example run's controls have no box");
+  return (a.x + b.x + b.width) / 2;
+}
+
+test("Autoplay and Replay demo sit centred, on the axis of the two disclosure buttons", async ({ page }) => {
+  await visit(page, "/");
+  const autoplay = example(page).locator("label", {
+    has: page.getByRole("switch", { name: "Autoplay" }),
+  });
+  const replay = example(page).getByRole("button", { name: "Replay demo", exact: true });
+
+  const row = await centreOf(autoplay, replay);
+  const disclosureRow = await centreOf(disclosure(page, "Stream Overlay"), disclosure(page, "Shared View"));
+  expect(Math.abs(row - disclosureRow)).toBeLessThanOrEqual(1);
+});
+
+test("the Overlay's card in the example run speaks the visitor's language, not an Owner's (#545)", async ({ browser, clientAddress }) => {
+  const context = await browser.newContext({
+    locale: "de-DE",
+    extraHTTPHeaders: { ...clientAddress, "accept-language": "de-DE,de;q=0.9" },
+  });
+  const page = await context.newPage();
+  await visit(page, "/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+
+  // The first of the two disclosure buttons opens the Overlay part, whatever its words.
+  await example(page).locator("button[aria-pressed]").first().click();
+
+  await expect(part(page, "overlay").locator("[data-won-pill]")).toContainText("/ 8 gewonnen");
+  await context.close();
+});

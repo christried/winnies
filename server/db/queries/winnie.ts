@@ -50,7 +50,7 @@ export function createWinnie(
     const [newWinnie] = await tx.insert(winnie).values(inputValues).returning();
 
     if (!newWinnie)
-      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be created." });
+      throw apiError("winnie-not-created");
 
     return newWinnie;
   });
@@ -93,7 +93,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const source = await readSource(tx);
 
     if (!source)
-      throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
+      throw apiError("winnie-not-found");
 
     await claimQuota(tx, ownerId, { winnies: 1, challenges: source.challenges.length });
 
@@ -107,7 +107,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       .returning();
 
     if (!copy)
-      throw createError({ statusCode: 500, statusMessage: "The Winnie could not be copied." });
+      throw apiError("winnie-not-copied");
 
     // drizzle rejects an empty `values`
     const challenges = source.challenges.length === 0
@@ -172,7 +172,7 @@ export async function renameWinnie(winnieId: string, name: string) {
 
   // Edge case: another tab deleted the winnie midway
   if (!renamedWinnie)
-    throw createError({ statusCode: 404, statusMessage: "That Winnie no longer exists." });
+    throw apiError("winnie-not-found");
 
   return renamedWinnie;
 }
@@ -194,10 +194,11 @@ export async function deleteWinnie(winnieId: string) {
 /**
  * Reads a Winnie by share slug (Public Route)
  * @param shareSlug The slug taken from the share link.
- * @returns Only data that is supposed to be publicly accessible
+ * @returns Only data that is supposed to be publicly accessible: the Winnie, and of its Owner only the language they
+ *   chose, null when they never chose (#545)
  */
-export function findWinnieBySlug(shareSlug: string) {
-  return db.query.winnie.findFirst({
+export async function findWinnieBySlug(shareSlug: string) {
+  const found = await db.query.winnie.findFirst({
     where: eq(winnie.shareSlug, shareSlug),
     // Allow list for columns
     columns: {
@@ -223,6 +224,14 @@ export function findWinnieBySlug(shareSlug: string) {
           runningSince: true,
         },
       },
+      owner: {
+        columns: { language: true },
+      },
     },
   });
+  if (!found)
+    return undefined;
+
+  const { owner, ...shared } = found;
+  return { winnie: shared, ownerLanguage: owner.language };
 }

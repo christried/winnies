@@ -89,7 +89,7 @@ useBeat((_, now) => {
         />
       </h1>
       <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]">
-        Challenge runs, but make it a party.
+        {{ $t("landing.hero.headline") }}
       </p>
       <div class="mt-1.5 flex flex-wrap items-center gap-3.5">
         <MyWinniesButton v-if="owner" size="lg" />

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { challengeQuotaError, fakeFetchError } from "../../tests/support/fetch-error";
+import { apiError, challengeQuotaError, fakeFetchError } from "../../tests/support/fetch-error";
+import { translatorFor } from "../../tests/support/translator";
 import { addChallengeForm } from "./add-challenge-form";
 
 // The add row's form (#414, frame 03): what an Owner sees after an add. The request is the test's own; the server's
@@ -10,7 +11,7 @@ interface Row { id: string; game: string }
 /** The clock the Quota's wait is worded by. */
 const NOW = Date.UTC(2026, 11, 2, 10, 0, 0);
 
-function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
+function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" }), language: "en" | "de" = "en") {
   const onAdded = vi.fn();
   const failed = vi.fn();
   const f = addChallengeForm<Row>({
@@ -18,6 +19,7 @@ function form(add: (body: unknown) => Promise<Row> = async () => ({ id: "c1", ga
     onAdded,
     failed,
     now: () => NOW,
+    t: translatorFor(language),
   });
   return { f, onAdded, failed, add };
 }
@@ -156,19 +158,11 @@ describe("addChallengeForm", () => {
     expect(f.pending.value).toBe(false);
   });
 
-  it("puts the server's field messages on their fields and keeps the text", async () => {
+  it("words the codes the server refused the fields with on their fields and keeps the text", async () => {
     const { f } = form(async () => {
-      throw fakeFetchError({
-        response: { status: 422 },
-        data: {
-          statusCode: 422,
-          message: "x",
-          data: {
-            message: "x",
-            fieldErrors: {
-              game: ["Game is too long"],
-            },
-          },
+      throw apiError("invalid", {
+        fieldErrors: {
+          game: ["game-too-long"],
         },
       });
     });
@@ -176,7 +170,7 @@ describe("addChallengeForm", () => {
     f.input("game", "Hades");
     expect(await f.submit()).toBe(false);
 
-    expect(f.errors.value).toEqual({ game: "Game is too long" });
+    expect(f.errors.value).toEqual({ game: "Game is too long." });
     expect(f.refused.value).toEqual({ field: "game", count: 1 });
     expect(f.game.value).toBe("Hades");
   });
@@ -243,6 +237,22 @@ describe("addChallengeForm", () => {
     f.input("game", "Hades");
     await f.submit();
     expect(f.quota.value).toBe("You can create 200 Challenges per day.");
+  });
+
+  it("words the empty game, a long text and the Quota in German", async () => {
+    const retryAt = new Date(NOW + ((3 * 60 + 11) * 60 + 20) * 1000).toISOString();
+    const { f } = form(async () => {
+      throw challengeQuotaError(retryAt);
+    }, "de");
+
+    await f.submit();
+    expect(f.errors.value.game).toBe("Erst ein Spiel eintippen, dann hinzufügen.");
+    f.input("game", "g".repeat(81));
+    await f.submit();
+    expect(f.errors.value.game).toBe("Maximal 80 Zeichen. Hier sind es 81.");
+    f.input("game", "Hades");
+    await f.submit();
+    expect(f.quota.value).toBe("Du kannst 200 Challenges pro Tag erstellen. Versuch es in 3 Std. 12 Min. nochmal.");
   });
 
   it("takes the Quota's message away on an edit, a new submit and a reset", async () => {

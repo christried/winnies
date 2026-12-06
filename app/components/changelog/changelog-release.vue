@@ -1,8 +1,10 @@
 <script lang="ts" setup>
+import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease } from "~/utils/changelog";
+import { releaseDateLabel } from "~/utils/changelog";
 
 // One release card (#465, frame CL-a, #190): the version as its anchor and heading, the Latest chip on the newest, the
-// name if it has one, the date as `dd.mm.yy` in a `<time>`, then the notes, passed in as the slot. The Latest card
+// name if it has one, the date in the language's form (`11.09.26` in German) in a `<time>`, then the notes, passed in as the slot. The Latest card
 // has the plain surface of the others: the chip is its only mark (#554). The `actions` slot, at the card's top right,
 // holds the link to the release (#466); its items may wrap to a line of their own under the heading.
 // The version waves per character on hover (`m.wave`, at most once in 900 ms as the prototype has it); the engine
@@ -12,6 +14,8 @@ const props = defineProps<{
   /** The release, from `changelogReleases`. */
   release: ChangelogRelease;
 }>();
+
+const { locale } = useI18n();
 
 const headingId = computed(() => `release-${props.release.version.replaceAll(".", "-")}`);
 
@@ -61,7 +65,7 @@ function wave() {
               v-if="release.latest"
               class="flex h-[38px] -rotate-3 items-center gap-[7px] rounded-[19px] bg-accent pr-4 pl-[11px] text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-on-accent shadow-[0_4px_0_-1px_var(--color-accent-lip)]"
             >
-              <UiIcon name="new_releases" fill />Latest
+              <UiIcon name="new_releases" fill />{{ $t("changelog.latest") }}
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
@@ -70,7 +74,7 @@ function wave() {
               <span aria-hidden="true" class="size-1.5 rounded-full bg-text-muted" />
             </template>
             <time :datetime="release.date.iso" class="flex items-center gap-1.5 text-[17px] leading-[1.4] [font-weight:var(--font-weight-heavy)] text-text-muted">
-              <UiIcon name="calendar_today" size="sm" />{{ release.date.label }}
+              <UiIcon name="calendar_today" size="sm" />{{ releaseDateLabel(release.date, locale as Language) }}
             </time>
           </div>
         </div>

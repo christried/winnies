@@ -24,7 +24,7 @@ async function expectGone(page: Page) {
   await expect(gone.getByText("The link may have been deleted by its Owner.")).toBeVisible();
   await expect(gone.getByRole("link", { name: "Make your own Winnie" })).toHaveAttribute("href", "/");
   // The Shared View's header stays, with the theme control and without "View only".
-  await expect(page.getByRole("banner").getByRole("button", { name: /^Theme: / })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.getByText("This page wandered off.")).toHaveCount(0);
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(page.getByText(NAME, { exact: true })).toHaveCount(0);

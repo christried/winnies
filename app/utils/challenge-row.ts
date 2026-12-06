@@ -1,6 +1,7 @@
 import type { ChallengeStatus } from "#shared/constants";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { TimerState } from "./total-timer";
+import type { Translate } from "./translate";
 import { hasStarted, isRunning } from "#shared/utils/timer";
 
 /** What the Challenge row reads of a Challenge to pick its look. */
@@ -54,13 +55,15 @@ export function challengeRowLook(challenge: RowChallenge): RowLook {
 
 /**
  * The accessible name of a row's control: its label, then the game it belongs to, as the maintainer worded it for #416
- * ("Start, Elden Ring", "Mark Won, Hades"). Without a game the label stands alone, as outside a row.
+ * ("Start, Elden Ring", "Mark Won, Hades"), one message in the reader's language (spec #483). Without a game the label
+ * stands alone, as outside a row.
+ * @param t the reader's translate function
  * @param label the control's own word, e.g. "Start" or "Won · undo"
  * @param game the row's game
  * @returns what a screen reader announces for the control
  */
-export function controlName(label: string, game: string | undefined): string {
+export function controlName(t: Translate, label: string, game: string | undefined): string {
   return game
-    ? `${label}, ${game}`
+    ? t("ui.controlName", { label, game })
     : label;
 }

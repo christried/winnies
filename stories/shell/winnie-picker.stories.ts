@@ -66,8 +66,8 @@ async function openPicker(canvasElement: HTMLElement) {
   return { trigger, menu };
 }
 
-/** The date the picker shows for an ISO timestamp: dd.mm.yy, as the fixtures' dates are 18:00 UTC on the day. */
-const created = (iso: string) => `created ${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(2, 4)}`;
+/** The date the picker shows for an ISO timestamp in English: dd/mm/yy, as the fixtures' dates are 18:00 UTC on the day. */
+const created = (iso: string) => `created ${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
 
 export const Open: Story = {
   render: args => () => page("The Winnie picker", args),

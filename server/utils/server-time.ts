@@ -10,7 +10,7 @@ export async function serverTimestamp(): Promise<Date> {
   const [row] = result.rows;
 
   if (!row)
-    throw createError({ statusCode: 500, statusMessage: "Could not read server time" });
+    throw apiError("server-time-unreadable");
 
   return row.now;
 }

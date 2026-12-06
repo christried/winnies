@@ -31,6 +31,7 @@ export interface ReconnectBannerInput {
  */
 export function useReconnectBanner(o: ReconnectBannerInput) {
   const m = useWinniesMotion();
+  const { t } = useI18n();
   const { announce } = useLiveRegion();
   const phase = ref<ReconnectPhase | null>(null);
   const missed = ref(false);
@@ -38,7 +39,7 @@ export function useReconnectBanner(o: ReconnectBannerInput) {
   let hold: ReturnType<typeof setTimeout> | undefined;
 
   watch(o.connection, (to, from) => {
-    const sentence = connectionSentence(from, to);
+    const sentence = connectionSentence(t, from, to);
     if (sentence)
       announce(sentence);
 

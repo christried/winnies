@@ -4,7 +4,7 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createWinnie, expectError, expectValidationError, listWinnies, NOT_SIGNED_IN } from "./helpers";
 
-const NOT_YOUR_WINNIE = "Not your Winnie.";
+const NOT_YOUR_WINNIE = "not-your-winnie";
 
 function rename(id: string, name: unknown, as?: SignedInOwner) {
   return api(`/api/winnies/${id}`, {
@@ -17,7 +17,7 @@ function rename(id: string, name: unknown, as?: SignedInOwner) {
 // A 403 for a Winnie the caller does not own. It carries no `data` and no part of the Winnie.
 async function expectNotYourWinnie(response: Response) {
   const body = await expectError(response, 403, NOT_YOUR_WINNIE);
-  expect(body.data).toBeUndefined();
+  expect(body.data).toEqual({ code: body.statusMessage });
   return JSON.stringify(body);
 }
 
@@ -96,7 +96,7 @@ describe("renaming a Winnie", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Before");
 
-    await expectValidationError(await rename(winnie.id, "", owner), "name", "Name is required");
+    await expectValidationError(await rename(winnie.id, "", owner), "name", "name-required");
 
     expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
@@ -105,7 +105,7 @@ describe("renaming a Winnie", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Before");
 
-    await expectValidationError(await rename(winnie.id, "   ", owner), "name", "Name is required");
+    await expectValidationError(await rename(winnie.id, "   ", owner), "name", "name-required");
 
     expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
@@ -114,7 +114,7 @@ describe("renaming a Winnie", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Before");
 
-    await expectValidationError(await rename(winnie.id, "x".repeat(31), owner), "name", "Name is too long");
+    await expectValidationError(await rename(winnie.id, "x".repeat(31), owner), "name", "name-too-long");
 
     expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Before"]);
   });
@@ -238,7 +238,7 @@ describe("another Owner", () => {
   it("is told about an invalid name before being told the Winnie is not theirs", async () => {
     const { owner, intruder, winnie } = await ownerAndIntruder();
 
-    await expectValidationError(await rename(winnie.id, "", intruder), "name", "Name is required");
+    await expectValidationError(await rename(winnie.id, "", intruder), "name", "name-required");
 
     expect((await listWinnies(owner)).map(w => w.name)).toEqual(["Mine"]);
   });

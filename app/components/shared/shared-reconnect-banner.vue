@@ -84,7 +84,7 @@ const TONES = {
         size="sm"
         @click="emit('retry')"
       >
-        Retry now
+        {{ $t("shared.connection.retry") }}
       </UiButton>
     </div>
   </div>

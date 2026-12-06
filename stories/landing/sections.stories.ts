@@ -5,6 +5,7 @@ import LandingFinalCall from "../../app/components/landing/landing-final-call.vu
 import LandingHowItWorks from "../../app/components/landing/landing-how-it-works.vue";
 import { finish } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { control, endsWith, t } from "../support/words";
 
 // The Landing's two sections of plain content (#461, spec #456, frame 19a; #528): How it works and the final call.
 // Each is a frame of its own here, the way `components/landing/landing-page.vue` lays it out in the Showcase layout's
@@ -52,47 +53,77 @@ export const HowItWorks: Story = {
     const canvas = within(canvasElement);
 
     // A plain heading (#528): no pill above it that says the same words again.
-    expect(canvas.getByRole("heading", { level: 2, name: "How it works" })).toBeVisible();
-    expect(canvas.getAllByText("How it works")).toHaveLength(1);
-    expect(canvas.getByText("A Winnie is the run. A Challenge is one game in it. Everything else is timers.", { exact: true })).toBeVisible();
+    expect(canvas.getByRole("heading", {
+      level: 2,
+      name: t("nav.sections.howItWorks"),
+    })).toBeVisible();
+    expect(canvas.getAllByText(t("nav.sections.howItWorks"))).toHaveLength(1);
+    expect(canvas.getByText(t("landing.howItWorks.lead"), { exact: true })).toBeVisible();
 
     // A Challenge: its own card, with a Counter and a Won toggle that work, and the legend of the picture.
-    const challenge = within(canvas.getByRole("article", { name: "A Challenge" }));
-    expect(challenge.getByRole("heading", { level: 3, name: "A Challenge" })).toBeVisible();
-    const legend = within(challenge.getByRole("list", { name: "Parts of a Challenge" }));
+    const challenge = within(canvas.getByRole("article", {
+      name: t("landing.howItWorks.challenge.title"),
+    }));
+    expect(challenge.getByRole("heading", {
+      level: 3,
+      name: t("landing.howItWorks.challenge.title"),
+    })).toBeVisible();
+    const legend = within(challenge.getByRole("list", {
+      name: t("landing.howItWorks.challenge.partsLabel"),
+    }));
     expect(legend.getAllByRole("listitem").map(item => item.textContent)).toEqual([
-      expect.stringContaining("Game"),
-      expect.stringContaining("Win Condition"),
-      expect.stringContaining("Counter"),
-      expect.stringContaining("Challenge Timer"),
-      expect.stringContaining("Won toggle"),
+      expect.stringContaining(t("workspace.fields.game")),
+      expect.stringContaining(t("workspace.fields.winCondition")),
+      expect.stringContaining(t("workspace.fields.counter")),
+      expect.stringContaining(t("ui.timer.challenge")),
+      expect.stringContaining(t("landing.howItWorks.challenge.parts.wonToggle")),
     ]);
 
-    const count = challenge.getByRole("textbox", { name: "All stars count" });
+    const stars = t("landing.howItWorks.challenge.winCondition");
+    const count = challenge.getByRole("textbox", {
+      name: t("ui.counter.countFor", { subject: stars }),
+    });
     expect(count).toHaveValue("87");
-    await userEvent.click(challenge.getByRole("button", { name: "Increase All stars" }));
+    await userEvent.click(challenge.getByRole("button", {
+      name: t("ui.counter.increaseFor", { subject: stars }),
+    }));
     expect(count).toHaveValue("88");
-    await userEvent.click(challenge.getByRole("button", { name: "Decrease All stars" }));
+    await userEvent.click(challenge.getByRole("button", {
+      name: t("ui.counter.decreaseFor", { subject: stars }),
+    }));
     expect(count).toHaveValue("87");
 
-    const win = challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" });
+    const win = challenge.getByRole("switch", {
+      name: control("ui.winToggle.markWon", "Super Mario 64"),
+    });
     expect(win).toHaveAttribute("aria-checked", "false");
     await userEvent.click(win);
-    const undo = challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" });
+    const undo = challenge.getByRole("switch", {
+      name: control("ui.winToggle.wonUndo", "Super Mario 64"),
+    });
     expect(undo).toHaveAttribute("aria-checked", "true");
     // As in the Workspace: winning fills the Counter, and un-winning sets it one below its Target, as the tooltip says
     expect(count).toHaveValue("120");
     await userEvent.click(undo);
-    expect(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" })).toHaveAttribute("aria-checked", "false");
+    expect(challenge.getByRole("switch", {
+      name: control("ui.winToggle.markWon", "Super Mario 64"),
+    })).toHaveAttribute("aria-checked", "false");
     expect(count).toHaveValue("119");
 
     // A Winnie: the glossary's words, no cap on the list.
-    const winnie = within(canvas.getByRole("article", { name: "A Winnie" }));
-    expect(winnie.getByRole("heading", { level: 3, name: "A Winnie" })).toBeVisible();
-    expect(winnie.getByText(/A named list of Challenges with one Total Timer ticking over all of it\./)).toBeVisible();
-    const parts = within(winnie.getByRole("list", { name: "Parts of a Winnie" }));
+    const winnie = within(canvas.getByRole("article", {
+      name: t("landing.howItWorks.winnie.title"),
+    }));
+    expect(winnie.getByRole("heading", {
+      level: 3,
+      name: t("landing.howItWorks.winnie.title"),
+    })).toBeVisible();
+    expect(winnie.getByText(t("landing.howItWorks.winnie.body"))).toBeVisible();
+    const parts = within(winnie.getByRole("list", {
+      name: t("landing.howItWorks.winnie.partsLabel"),
+    }));
     expect(parts.getAllByRole("listitem")).toHaveLength(4);
-    expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 to 30 characters\.$/);
+    expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(endsWith(`${t("landing.howItWorks.winnie.parts.name")} ${t("landing.howItWorks.winnie.parts.nameWhat")}`));
 
     // No closing card under the two (#528).
     expect(canvas.queryByText("Challenges get Won")).toBeNull();
@@ -111,11 +142,16 @@ export const FinalCall: Story = {
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
 
-    expect(canvas.getByRole("heading", { level: 2, name: "Your first Winnie is 30 seconds away" })).toBeVisible();
-    expect(canvas.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
+    expect(canvas.getByRole("heading", {
+      level: 2,
+      name: t("landing.finalCall.title"),
+    })).toBeVisible();
+    expect(canvas.getByText(t("landing.finalCall.lead"), { exact: true })).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
-    await userEvent.click(canvas.getByRole("button", { name: "Sign in with Discord" }));
+    await userEvent.click(canvas.getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    }));
     expect(signInSpy(args)).toHaveBeenCalledTimes(1);
 
     await finish(canvasElement);
@@ -132,9 +168,16 @@ export const FinalCallOwner: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
 
-    expect(canvas.getByRole("heading", { level: 2, name: "Your first Winnie is 30 seconds away" })).toBeVisible();
-    expect(canvas.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
-    expect(canvas.queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    expect(canvas.getByRole("heading", {
+      level: 2,
+      name: t("landing.finalCall.title"),
+    })).toBeVisible();
+    expect(canvas.getByRole("link", {
+      name: t("common.myWinnies"),
+    })).toHaveAttribute("href", "/");
+    expect(canvas.queryByRole("button", {
+      name: t("account.signInWithDiscord"),
+    })).toBeNull();
     expect(canvasElement.textContent).not.toMatch(BANNED);
 
     await finish(canvasElement);
@@ -149,13 +192,75 @@ export const FinalCallRedirecting: Story = {
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
 
-    const button = canvas.getByRole("button", { name: "Redirecting to Discord…" });
+    const button = canvas.getByRole("button", {
+      name: t("account.redirecting"),
+    });
     expect(button).toHaveAttribute("aria-busy", "true");
     // Still focusable while it waits for Discord, and a press does nothing.
     button.focus();
     expect(button).toHaveFocus();
     await userEvent.click(button);
     expect(signInSpy(args)).not.toHaveBeenCalled();
+
+    await finish(canvasElement);
+  },
+};
+
+// Deutsch (spec #483, #546): both sections speak the reader's language; the sample's game and Win Condition stay as
+// they are, as an Owner typed them. The toolbar's language is German for these stories alone.
+export const HowItWorksDeutsch: Story = {
+  globals: { locale: "de" },
+  render: () => inMain(LandingHowItWorks)(),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "So funktioniert’s" })).toBeVisible();
+    expect(canvas.getByText("Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.", { exact: true })).toBeVisible();
+
+    const challenge = within(canvas.getByRole("article", { name: "Eine Challenge" }));
+    expect(challenge.getByText(/Probier den Zähler aus\.$/)).toBeVisible();
+    const legend = within(challenge.getByRole("list", { name: "Teile einer Challenge" }));
+    expect(legend.getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      "Spiel Pflicht. Jedes Spiel, jede Länge.",
+      "Siegbedingung Optional. Was „geschafft“ heißt.",
+      "Zähler Optional. Stand / Ziel, zum Eintippen.",
+      "Challenge-Timer Ihre eigene Stoppuhr.",
+      "Gewonnen-Schalter Umlegen, wenn du’s geschafft hast.",
+    ].map(text => expect.stringContaining(text)));
+    // The sample is the same in both languages: its game and its Win Condition.
+    expect(challenge.getByText("Super Mario 64")).toBeVisible();
+    expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("87");
+    expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Super Mario 64" })).toBeVisible();
+
+    const winnie = within(canvas.getByRole("article", { name: "Eine Winnie" }));
+    expect(winnie.getByText(/^Dein ganzer Run\./)).toBeVisible();
+    expect(winnie.getByText("Kitty vs. the world")).toBeVisible();
+    expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
+    expect(winnie.getByText("Läuft")).toBeVisible();
+    expect(winnie.getByText("Gewonnen")).toBeVisible();
+    expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
+    const parts = within(winnie.getByRole("list", { name: "Teile einer Winnie" }));
+    expect(parts.getAllByRole("listitem")[0]).toHaveTextContent(/Name 1 bis 30 Zeichen\.$/);
+    expect(parts.getAllByRole("listitem")[3]).toHaveTextContent(/Challenges Angepinnte oben, gewonnene sinken nach unten\.$/);
+
+    expect(canvasElement.textContent).not.toMatch(/How it works|A Challenge|A Winnie|Parts of|more Challenges|\bwon\b/);
+
+    await finish(canvasElement);
+  },
+};
+
+export const FinalCallDeutsch: Story = {
+  globals: { locale: "de" },
+  render: args => inMain(LandingFinalCall, {
+    signingIn: false,
+    onSignIn: signInSpy(args),
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+
+    expect(canvas.getByRole("heading", { level: 2, name: "Deine erste Winnie ist nur 30 Sekunden entfernt" })).toBeVisible();
+    expect(canvas.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.", { exact: true })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
 
     await finish(canvasElement);
   },

@@ -16,6 +16,7 @@ const { challenges, currentWinnie, totalCount, isComplete, takenBack } = storeTo
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
+const { t } = useI18n();
 
 // THE ROWS AND THEIR ORDER (#421)
 
@@ -88,6 +89,7 @@ const form = addChallengeForm<ChallengeRow>({
   onAdded: created => void showAdded(created),
   failed: thrown => toastApiError(thrown),
   now: () => clock.now.value,
+  t,
 });
 
 // At 50 the row is locked (#415). The Challenge Quota never locks it ahead: the refusal of an add says so.
@@ -180,7 +182,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
     @pick="winnieStore.stopEdit()"
-    @fail="toast.error(REORDER_FAILED)"
+    @fail="toast.error(t(REORDER_FAILED))"
     @announce="announce"
   >
     <WorkspaceChallengeRow

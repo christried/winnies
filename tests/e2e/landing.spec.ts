@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
 import { servedHtml } from "./support/served-html";
+import { pickLanguage } from "./support/settings-popover";
 
 // The Landing (#458, spec #456, frame 19a): `/` is one route with two surfaces, and the server picks one by the
 // session. A visitor gets the Landing, an Owner the Workspace, each in the first HTML. Sign-in from the Landing cannot
@@ -50,7 +51,7 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
 
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
-  await expect(banner.getByRole("button", { name: /^Theme: / })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
 
   const main = page.getByRole("main");
@@ -153,8 +154,8 @@ test("Reduce motion switched on stops the playing clip", async ({ page }) => {
   const video = frame.locator("video");
   await expect.poll(() => playsOn(video)).toBe(true);
 
-  await page.getByRole("banner").getByRole("button", { name: /^Theme: / }).click();
-  await page.getByRole("group", { name: "Theme" }).getByRole("switch", { name: "Reduce motion" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("group", { name: "Settings" }).getByRole("switch", { name: "Reduce motion" }).click();
 
   await expect(video).toHaveJSProperty("paused", true);
   await expect(frame.getByRole("button", { name: "Play video" })).toBeVisible();
@@ -215,7 +216,7 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
       "Example run",
       "Get started",
     ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
-    page.getByRole("banner").getByRole("button", { name: /^Theme: / }),
+    page.getByRole("banner").getByRole("button", { name: "Settings" }),
     page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
     // The hero's art column: Winniebert (#468).
@@ -297,13 +298,52 @@ test("the content sections show between the hero and the footer, in the frame's 
     "Example run",
     "Your first Winnie is 30 seconds away",
   ]);
-  const lead = "A Winnie is the run. A Challenge is one game in it. Everything else is timers.";
+  const lead = "A Winnie is the run. A Challenge is one game in it, and everything else is timers.";
   await expect(page.getByRole("region", { name: "How it works" }).getByText(lead, { exact: true })).toBeVisible();
   const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
   await expect(finalCall.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
   // Gone since #528: the section for streamers and the closing card under How it works.
   await expect(page.getByText("Made for going live")).toHaveCount(0);
   await expect(page.getByText("Challenges get Won", { exact: true })).toHaveCount(0);
+});
+
+// Deutsch (spec #483, #546): choosing it in the cog turns every section German in place, without a reload. The sample
+// (its games, "Kitty vs. the world") is the same in both languages.
+test("choosing Deutsch turns the Landing German in place, and the sample stays as it is", async ({ page }) => {
+  await visit(page, "/");
+  const address = page.url();
+  await pickLanguage(page, "Deutsch");
+  await page.keyboard.press("Escape");
+
+  const main = page.getByRole("main");
+  await expect(main.getByText("Challenge-Runs, aber als Party.")).toBeVisible();
+  await expect(main.getByRole("region", { name: "winnies", exact: true }).getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Video pausieren" }).or(main.getByRole("button", { name: "Video abspielen" }))).toBeVisible();
+  expect((await main.getByRole("heading", { level: 2 }).allTextContents()).map(heading => heading.trim())).toEqual([
+    "So funktioniert’s",
+    "Beispiel-Run",
+    "Deine erste Winnie ist nur 30 Sekunden entfernt",
+  ]);
+
+  const challenge = main.getByRole("article", { name: "Eine Challenge" });
+  await expect(challenge.getByRole("list", { name: "Teile einer Challenge" })).toBeVisible();
+  await challenge.getByRole("button", { name: "Mehr für Alle Sterne" }).click();
+  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("88");
+  const winnie = main.getByRole("article", { name: "Eine Winnie" });
+  await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
+  await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
+
+  const example = main.getByRole("region", { name: "Beispiel-Run" });
+  await expect(example.getByRole("switch", { name: "Autoplay" })).toBeVisible();
+  await expect(example.getByRole("button", { name: "Demo neu starten" })).toBeVisible();
+  await expect(example.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
+  await example.getByRole("button", { name: "Stream-Overlay" }).click();
+  await expect(example.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.")).toBeVisible();
+  await example.getByRole("button", { name: "Zuschauer-Ansicht" }).click();
+  await expect(example.locator("[data-example-part=\"shared\"] [data-progress-line]")).toContainText("gewonnen");
+
+  await expect(main.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.")).toBeVisible();
+  expect(page.url()).toBe(address);
 });
 
 test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {

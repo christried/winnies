@@ -101,7 +101,7 @@ test("the modal closes after the delete also when the Winnie it falls back to fa
 
   await expect(dialog).toBeHidden();
   await expect(ownerPage.getByRole("status").filter({ hasText: `Deleted ${NAME}.` })).toBeVisible();
-  await expect(ownerPage.getByRole("alert").filter({ hasText: "down" })).toBeVisible();
+  await expect(ownerPage.getByRole("alert").filter({ hasText: "Something went wrong. Please try again." })).toBeVisible();
 });
 
 test("a click on the confirm deletes nothing and says to hold it", async ({ ownerPage }) => {

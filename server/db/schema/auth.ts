@@ -8,7 +8,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { THEME_PREFERENCE } from "../../../shared/constants";
+import { LANGUAGES, THEME_PREFERENCE } from "../../../shared/constants";
 
 export const user = pgTable("user", {
   id: uuid("id")
@@ -25,6 +25,8 @@ export const user = pgTable("user", {
     .notNull(),
   theme: text("theme", { enum: THEME_PREFERENCE }).default("system").notNull(),
   reduceMotion: boolean("reduce_motion").default(false).notNull(),
+  // Nullable with no default: an Owner who never chose a language follows their browser (ADR 0008).
+  language: text("language", { enum: LANGUAGES }),
 });
 
 export const session = pgTable(

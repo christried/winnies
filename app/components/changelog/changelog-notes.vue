@@ -2,11 +2,16 @@
 // The notes of a release or of What's next? (#465), in the handoff's `markdown-prose` (Changelog.dc.html's element
 // spec, ChangelogPage.dc.html's body): 18px between blocks, at most 740px wide. The page puts Nuxt Content's renderer
 // in it, whose prose components (`components/content/prose-*.vue`) draw each element; what depends on where an element
-// sits (a list item's marker, an h3's sprinkle colour) is drawn here.
+// sits (a list item's marker, an h3's sprinkle colour) is drawn here. The notes are English files in both languages
+// (spec #483), so the block declares `lang="en"` for a screen reader on a German page.
 </script>
 
 <template>
-  <div data-changelog-notes class="relative flex max-w-[740px] flex-col gap-[18px]">
+  <div
+    data-changelog-notes
+    lang="en"
+    class="relative flex max-w-[740px] flex-col gap-[18px]"
+  >
     <slot />
   </div>
 </template>

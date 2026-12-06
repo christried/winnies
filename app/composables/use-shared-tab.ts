@@ -12,10 +12,11 @@ export function useSharedTab(winnie: () => (StateWinnie & { name: string }) | un
   // The page reads the clock the layout provides.
   const { now } = useSurfaceClock();
   const { brand } = useAppConfig();
+  const { t } = useI18n();
 
   const tab = computed(() => sharedTabWinnie(winnie(), gone(), now.value));
 
   useHead({
-    title: computed(() => tabTitle(tab.value, brand.name)),
+    title: computed(() => tabTitle(t, tab.value, brand.name)),
   });
 }

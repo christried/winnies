@@ -12,6 +12,7 @@ const props = defineProps<{
 // One form per modal for its whole life, so its refs are read once.
 const { name, error, refusals, formError, pending, quota } = props.form;
 
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
 const actions = useTemplateRef<HTMLElement>("actions");
 
@@ -27,10 +28,10 @@ defineExpose({
 <template>
   <UiModal
     ref="modal"
-    title="Create Winnie"
+    :title="t('workspace.createModal.title')"
     icon="add"
-    action-label="Create Winnie"
-    busy-label="Creating…"
+    :action-label="t('workspace.createModal.title')"
+    :busy-label="t('workspace.createModal.busy')"
     :pending="pending"
     @action="form.submit()"
   >
@@ -46,7 +47,7 @@ defineExpose({
       @submit.prevent="form.submit()"
     >
       <p class="m-0">
-        Name it after the challenge you’re taking on. You can rename it any time.
+        {{ t("workspace.createModal.lead") }}
       </p>
       <div class="flex flex-col">
         <WinnieNameField
@@ -65,7 +66,7 @@ defineExpose({
     <template v-if="quota" #actions>
       <div ref="actions" class="contents">
         <UiButton @click="modal?.close()">
-          Got it
+          {{ t("workspace.createModal.gotIt") }}
         </UiButton>
       </div>
     </template>

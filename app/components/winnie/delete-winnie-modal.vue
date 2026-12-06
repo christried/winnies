@@ -17,9 +17,9 @@ const emit = defineEmits<{
   confirm: [];
 }>();
 
+const { t } = useI18n();
 const modal = useTemplateRef("modal");
-const body = computed(() => deleteWinnieBody(props.challengeCount));
-const error = DELETE_WINNIE_ERROR;
+const body = computed(() => deleteWinnieBody(t, props.challengeCount));
 
 defineExpose({
   open: () => modal.value?.open(),
@@ -30,10 +30,10 @@ defineExpose({
 <template>
   <UiModal
     ref="modal"
-    :title="`Delete ${name}?`"
+    :title="t('workspace.deleteWinnie.title', { name })"
     icon="delete"
-    :action-label="failed ? 'Try again' : 'Delete Winnie'"
-    busy-label="Deleting…"
+    :action-label="t(failed ? 'common.tryAgain' : 'workspace.deleteWinnie.action')"
+    :busy-label="t('workspace.deleteWinnie.busy')"
     destructive
     hold
     :pending="pending"
@@ -50,7 +50,7 @@ defineExpose({
     >
       <UiIcon name="error" fill />
       <span class="min-w-0 text-[15px] leading-[1.45] [font-weight:var(--font-weight-strong)] [text-wrap:pretty]">
-        {{ error }}
+        {{ t(DELETE_WINNIE_ERROR) }}
       </span>
     </div>
   </UiModal>

@@ -1,3 +1,5 @@
+import type { Translate } from "./translate";
+
 /**
  * The won count the bar draws: a whole number from 0 to the total. A count over the total is full, one under zero is
  * empty, a fraction counts only the Challenges that are done, and a count that is not a number (NaN, Infinity) is
@@ -28,12 +30,17 @@ export function progressPercent(won: number, total: number): number {
 /**
  * The summary's progress line beside the bar (#412, 06-copy.md A10): the won count, the total and the percent of
  * `progressPercent`, so the line and the bar never disagree.
+ * @param t the reader's translate function
  * @param won the won Challenges
  * @param total all Challenges
- * @returns "3 / 8 won · 38%", or "No Challenges yet" for a Winnie without any
+ * @returns "3 / 8 won · 38%" ("3 / 8 gewonnen · 38 %"), or "No Challenges yet" for a Winnie without any
  */
-export function progressLine(won: number, total: number): string {
+export function progressLine(t: Translate, won: number, total: number): string {
   if (!(total > 0))
-    return "No Challenges yet";
-  return `${won} / ${total} won · ${progressPercent(won, total)}%`;
+    return t("workspace.summary.noChallenges");
+  return t("workspace.summary.progressLine", {
+    won,
+    total,
+    percent: progressPercent(won, total),
+  });
 }

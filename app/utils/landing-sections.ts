@@ -1,3 +1,5 @@
+import type { MessageKey } from "./translate";
+
 // The Landing's section links (#532, spec #518): the nav's four links, the sections' ids, and the addresses a press
 // leaves in the address bar. Nothing here knows whether the Landing is at `/` or `/home`: a section's link is a plain
 // hash link, and Home is the page's own path.
@@ -5,18 +7,18 @@
 /** The id of the Landing's `main`, the place Home leads to: the top of the page. */
 export const LANDING_TOP = "top";
 
-/** One link of the Landing's nav: the id of the place it leads to and its label. */
+/** One link of the Landing's nav: the id of the place it leads to and the message key of its label. */
 export interface LandingSection {
   anchor: string;
-  label: string;
+  label: MessageKey;
 }
 
 /** The nav's links, in the page's order. Home's place is the top; the others are the sections' ids. */
 export const LANDING_SECTIONS: readonly LandingSection[] = [
-  { anchor: LANDING_TOP, label: "Home" },
-  { anchor: "how-it-works", label: "How it works" },
-  { anchor: "example-run", label: "Example run" },
-  { anchor: "get-started", label: "Get started" },
+  { anchor: LANDING_TOP, label: "nav.sections.home" },
+  { anchor: "how-it-works", label: "nav.sections.howItWorks" },
+  { anchor: "example-run", label: "nav.sections.exampleRun" },
+  { anchor: "get-started", label: "nav.sections.getStarted" },
 ];
 
 /**

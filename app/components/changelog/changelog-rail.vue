@@ -1,8 +1,9 @@
 <script lang="ts" setup>
+import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease, RailEntry } from "~/utils/changelog";
 import { railEntries } from "~/utils/changelog";
 
-// The Changelog's rail (#466, frame CL-a's `<aside>`): "On this page", the nav "Releases" with a link to What's next?
+// The Changelog's rail (#466, frame CL-a's `<aside>`), in the page's language: "On this page", the nav "Releases" with a link to What's next?
 // and to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
 // GitHub", which opens GitHub's new-issue form in a new tab (#465). From 1024px it sticks 24px under the top while the
 // page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky (the 390px
@@ -16,7 +17,8 @@ const props = defineProps<{
   current?: string | null;
 }>();
 
-const entries = computed(() => railEntries(props.releases, props.whatsNext));
+const { t, locale } = useI18n();
+const entries = computed(() => railEntries(props.releases, props.whatsNext, t, locale.value as Language));
 
 /** The disc's colour and lip of an entry that is not current. */
 const DISCS: Record<RailEntry["kind"], string> = {
@@ -28,8 +30,8 @@ const DISCS: Record<RailEntry["kind"], string> = {
 
 <template>
   <aside aria-labelledby="changelog-rail-title" class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6">
-    <span id="changelog-rail-title" class="px-3.5 text-sm leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">On this page</span>
-    <nav aria-label="Releases" class="flex flex-col gap-1.5">
+    <span id="changelog-rail-title" class="px-3.5 text-sm leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("changelog.rail.title") }}</span>
+    <nav :aria-label="$t('changelog.rail.releases')" class="flex flex-col gap-1.5">
       <a
         v-for="entry in entries"
         :key="entry.anchor"
@@ -68,7 +70,7 @@ const DISCS: Record<RailEntry["kind"], string> = {
         name="bug_report"
         fill
         class="text-text-accent"
-      />Found a bug? Tell GitHub<UiIcon
+      />{{ $t("changelog.rail.reportBug") }}<UiIcon
         name="open_in_new"
         size="sm"
         class="text-text-muted"

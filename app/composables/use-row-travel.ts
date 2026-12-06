@@ -4,6 +4,7 @@ import type { TravelRow } from "../utils/row-travel";
 // Vue and the modules are imported explicitly, as `use-winnies-motion.ts` does, so a story can import this file. The
 // live region is the caller's (`announce`): `useLiveRegion` reads Nuxt's state, which a story's type check cannot see.
 import { computed, inject, nextTick, provide, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { wonSentence } from "../utils/live-sentences";
 import { groupMoves, shownGroup, travelRows } from "../utils/row-travel";
@@ -66,6 +67,7 @@ export function useRowHold(): HoldRow {
  */
 export function useRowTravel<T extends TravelRow & SortableChallenge>(o: RowTravelList<T>): RowTravel<T> {
   const m = useWinniesMotion();
+  const { t } = useI18n();
 
   /** The rows whose moment plays, each with the Group it stays in. */
   const held = ref(new Map<string, Group>());
@@ -113,7 +115,7 @@ export function useRowTravel<T extends TravelRow & SortableChallenge>(o: RowTrav
     })
       ? after.findLast(row => row.status === "won" && wasWon.get(row.id) === false)
       : undefined;
-    const sentence = won && wonSentence(won.game, wonIn(after), after.length);
+    const sentence = won && wonSentence(t, won.game, wonIn(after), after.length);
     if (sentence)
       o.announce(sentence);
 

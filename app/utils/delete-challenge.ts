@@ -1,4 +1,5 @@
 import type { ChallengeStatus } from "../../shared/constants";
+import type { Translate } from "./translate";
 
 /** A Challenge as the Delete Challenge modal's rules read it. */
 export interface DeletableChallenge {
@@ -25,18 +26,21 @@ export function deleteCompletes(id: string, challenges: DeletableChallenge[]): b
 
 /**
  * The Delete Challenge modal's body (#187): what goes with the Challenge, then that it cannot be undone. The variant
- * first says that the Winnie becomes Complete and the Total Timer stops.
+ * first says that the Winnie becomes Complete and the Total Timer stops. Each of the four is one message.
+ * @param t the Owner's translate function
  * @param counter the Challenge has a Counter, which goes with it
  * @param completes the delete completes the Winnie: its name, for the variant's sentence
  * @returns the body text
  */
-export function deleteChallengeBody(counter: boolean, completes?: string): string {
-  const goes = counter
-    ? "Its timer and Counter go with it. This cannot be undone."
-    : "Its timer goes with it. This cannot be undone.";
-  if (completes === undefined)
-    return goes;
-  return `It’s the last Challenge left to win, so ${completes} becomes Complete and the Total Timer stops. ${goes}`;
+export function deleteChallengeBody(t: Translate, counter: boolean, completes?: string): string {
+  if (completes === undefined) {
+    return t(counter
+      ? "workspace.deleteChallenge.bodyCounter"
+      : "workspace.deleteChallenge.body");
+  }
+  return t(counter
+    ? "workspace.deleteChallenge.completesCounter"
+    : "workspace.deleteChallenge.completes", { name: completes });
 }
 
 /**

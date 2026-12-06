@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { HOLD_HINT, HOLD_MS } from "../../../app/utils/hold-to-confirm";
+import { HOLD_MS } from "../../../app/utils/hold-to-confirm";
 
 // Hold-to-confirm (#507): a confirming button that is held for one second instead of clicked (`UiHoldButton`; in a
 // modal, `UiModal`'s `hold`). A click on it only shows the hint, so every spec that confirms such a button holds it here.
@@ -116,4 +116,4 @@ export async function countRequests(page: Page, url: string, method?: string) {
  * @param scope where to look, e.g. the dialog
  * @returns the bubble's text
  */
-export const holdHint = (scope: Locator) => scope.getByText(HOLD_HINT, { exact: true });
+export const holdHint = (scope: Locator) => scope.getByText("Hold to confirm", { exact: true });

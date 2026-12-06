@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
+import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
@@ -77,8 +78,7 @@ test("the Challenge Quota refuses in its own 04i, and Go to My Winnies opens the
   // Reaching the Challenge Quota takes 200 creations; the server's refusal is pinned in the API tests. It tried to
   // copy five Challenges: two more than the three the page last showed.
   const refusal: QuotaRefusal = {
-    message: "You can add 200 Challenges per day.",
-    reason: "challenge-quota",
+    code: "challenge-quota",
     limit: 200,
     left: 2,
     asked: 5,
@@ -86,12 +86,7 @@ test("the Challenge Quota refuses in its own 04i, and Go to My Winnies opens the
   };
   await viewerPage.route("**/api/share/*/copy", route => route.fulfill({
     status: 429,
-    json: {
-      statusCode: 429,
-      statusMessage: refusal.message,
-      message: refusal.message,
-      data: refusal,
-    },
+    json: apiErrorBody(refusal.code, refusal),
   }));
   const { dialog: prompt } = await openPrompt(viewerPage, ownerPage);
 
