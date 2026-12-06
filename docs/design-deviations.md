@@ -674,3 +674,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
 
 **What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.
+
+## 2026-12-06 · #570 · The scrollbars are drawn in the app's look
+
+**What changed.** The page and every scroll area in it (the picker's list, the menus, the popovers, the dialogs, the Changelog, the legal pages) draw one scrollbar, defined once at the end of `@layer base` in `app/assets/css/main.css`: `scrollbar-width: thin` and `scrollbar-color: var(--color-border) transparent` on every element, so a thumb in the theme's muted border colour (pink 300 in light, night 600 in dark) on a transparent track. The browser shapes the thumb and makes it stronger under the pointer. A browser without those properties (Safari) draws the same from the WebKit pseudo-elements: a 10 px bar, a pill-shaped thumb inset by 2 px, a little stronger on hover (`--color-border` mixed with 35 % `--color-text-muted`). The handoff has no scrollbar, so the browser's own grey bars were drawn. This is a stylesheet change, not a token block.
+
+**Why.** Spec #564 (stories 20 to 25): the browser's bars only switch between light and dark and look foreign next to the clay.
+
+**What the handoff needs to take it in.** A scrollbar in `03-components.md` (width, thumb and track colours in both themes, hover) and the reference CSS's rules for it. Then this entry goes.
