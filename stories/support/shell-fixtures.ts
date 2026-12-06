@@ -25,11 +25,15 @@ export interface FixtureWinnie {
   playersOn: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  lastPlayedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 const OWNER_ID = "00000000-0000-4000-8000-000000000001";
+
+/** When the Total Timer of a Running fixture Winnie was started. */
+const RUNNING_SINCE = "2026-01-01T09:00:00.000Z";
 
 /**
  * One Winnie of the Owner.
@@ -37,34 +41,43 @@ const OWNER_ID = "00000000-0000-4000-8000-000000000001";
  * @param n its number, which makes its ids
  * @param name its name
  * @param createdAt when it was made, an ISO date
- * @param running whether its Total Timer runs
+ * @param play its Total Timer: `running`, an ISO date when it was Last played and stopped, or nothing when it never ran
  * @returns the row
  */
-function winnie(n: number, name: string, createdAt: string, running = false): FixtureWinnie {
+function winnie(n: number, name: string, createdAt: string, play: string | null = null): FixtureWinnie {
   const hex = String(n).padStart(12, "0");
+  const running = play === "running";
   return {
     id: `00000000-0000-4000-8000-${hex}`,
     name,
     ownerId: OWNER_ID,
     shareSlug: `10000000-0000-4000-8000-${hex}`,
     playersOn: false,
-    totalAccumulatedSeconds: 3600 * n,
+    totalAccumulatedSeconds: play === null
+      ? 0
+      : 3600 * n,
     totalRunningSince: running
-      ? "2026-01-01T09:00:00.000Z"
+      ? RUNNING_SINCE
       : null,
+    lastPlayedAt: running
+      ? RUNNING_SINCE
+      : play,
     createdAt,
     updatedAt: createdAt,
   };
 }
 
-/** The Owner's Winnies, newest first as the store keeps them. The first is the current one and runs. */
+/**
+ * The Owner's Winnies, newest first as the store keeps them. The first is the current one and runs. Between them they
+ * have both of the picker's lines (#569): Running and so played today, played on an earlier day, and never started.
+ */
 export const WINNIES: readonly FixtureWinnie[] = [
-  winnie(1, "Kitty vs. the world", "2025-12-28T18:00:00.000Z", true),
-  winnie(2, "Soulslike marathon", "2025-12-14T18:00:00.000Z"),
+  winnie(1, "Kitty vs. the world", "2025-12-28T18:00:00.000Z", "running"),
+  winnie(2, "Soulslike marathon", "2025-12-14T18:00:00.000Z", "2025-12-20T18:00:00.000Z"),
   winnie(3, "Every boss, no hits", "2025-11-30T18:00:00.000Z"),
-  winnie(4, "Cozy Sunday", "2025-11-16T18:00:00.000Z", true),
+  winnie(4, "Cozy Sunday", "2025-11-16T18:00:00.000Z", "running"),
   // The longest name a Winnie can have (30 characters): the picker cuts it and shows it whole in a tooltip (#395).
-  winnie(5, "Celeste golden strawberry hunt", "2025-11-02T18:00:00.000Z"),
+  winnie(5, "Celeste golden strawberry hunt", "2025-11-02T18:00:00.000Z", "2025-11-09T18:00:00.000Z"),
 ];
 
 /** The Winnie with a name of the full 30 characters. */
