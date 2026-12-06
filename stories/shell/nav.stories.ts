@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
-import { finish, freezeSpinners, parkPointer, settled } from "../support/component-checks";
+import { finish, freezeSpinners, openMenu, parkPointer, settled } from "../support/component-checks";
 import { withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -37,21 +37,6 @@ function navOf(canvasElement: HTMLElement) {
   return within(canvasElement).getByRole("navigation", {
     name: t("nav.main"),
   });
-}
-
-/**
- * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
- *
- * @param trigger the menu's trigger
- * @returns the open menu, named after the trigger
- */
-async function openMenu(trigger: HTMLElement) {
-  await userEvent.click(trigger);
-  const menu = await within(document.body).findByRole("menu", {
-    name: trigger.getAttribute("aria-label")!,
-  });
-  await settled();
-  return menu;
 }
 
 /**

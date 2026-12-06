@@ -7,6 +7,9 @@ export const SIGN_IN_PROVIDERS = ["discord", "twitch"] as const;
 /** A provider someone can sign in with. */
 export type SignInProvider = typeof SIGN_IN_PROVIDERS[number];
 
+/** The provider to fall back on where none is known: Discord, the first of the list. */
+export const DEFAULT_SIGN_IN_PROVIDER: SignInProvider = SIGN_IN_PROVIDERS[0];
+
 /**
  * Reads a provider from something untrusted, such as what the browser kept from before a sign-in.
  *

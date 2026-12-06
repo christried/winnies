@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import { waitForHydration } from "@nuxt/test-utils/e2e";
+import { DEFAULT_SIGN_IN_PROVIDER } from "../../shared/utils/sign-in-provider";
 import { expect, test, visit } from "./fixtures";
 import { providerRefuses } from "./support/providers";
 
@@ -18,7 +19,7 @@ const FAILED_TWITCH = "Couldn’t sign you in with Twitch.";
  * @param page the signed-out page
  * @param provider the provider to sign in with
  */
-async function signInAndReturn(page: Page, provider: SignInProvider = "discord") {
+async function signInAndReturn(page: Page, provider: SignInProvider = DEFAULT_SIGN_IN_PROVIDER) {
   if (provider === "discord")
     await page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }).click();
   else
@@ -70,7 +71,7 @@ test("a sign-in cancelled on Twitch lands on / with no toast", async ({ page }) 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("a sign-in that fails on Twitch lands on / with the same sticky toast, whose Try again goes to Twitch again", async ({ page }) => {
+test("a sign-in that fails on Twitch lands on / with a sticky toast naming Twitch, whose Try again goes to Twitch again", async ({ page }) => {
   const visits = await providerRefuses(page, "twitch", "server_error");
   const discord = await providerRefuses(page, "discord", "server_error");
   await visit(page, "/");

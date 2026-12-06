@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { returnPath } from "./return-path";
 
-// Where a sign-in may land (#492): the one guard of the Discord sign-in's return path and of the dev sign-in's `to`.
+// Where a sign-in may land (#492): the one guard of a sign-in's return path and of the dev sign-in's `to`.
 // Each row is an address someone could put there; the answer is where the browser ends up.
 
 describe("the return path of a sign-in", () => {

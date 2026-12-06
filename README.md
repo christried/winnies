@@ -2,7 +2,7 @@
 
 Track gaming challenges. A **Winnie** is a named list of challenges — each challenge has
 its own stopwatch, and the Winnie has one total timer over all of them. It completes when
-every challenge is won. Sign in with Discord; share any Winnie read-only through a permanent
+every challenge is won. Sign in with Discord or Twitch; share any Winnie read-only through a permanent
 link.
 
 **Live:** [winnies.christried.me](https://winnies.christried.me/)
@@ -10,7 +10,7 @@ link.
 ## Stack
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind 4 · Drizzle ORM + Neon Postgres ·
-Better Auth (Discord) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
+Better Auth (Discord, Twitch) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
 
 ## Running locally
 
@@ -152,7 +152,7 @@ its check `stories` is green when every variant passed.
     no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
   - One story file in one variant: `pnpm test:stories --project workspace-light stories/ui/button.stories.ts`.
-- The one flow automation cannot cover is signing in with Discord.
+- The one flow automation cannot cover is signing in with Discord or Twitch.
 
 ## Deployment
 

@@ -1,6 +1,6 @@
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import { DEFAULT_RETURN_PATH, returnPath } from "#shared/utils/return-path";
-import { signInProvider } from "#shared/utils/sign-in-provider";
+import { DEFAULT_SIGN_IN_PROVIDER, signInProvider } from "#shared/utils/sign-in-provider";
 import { SIGN_IN_WORDS } from "./sign-in-words";
 
 /** The OAuth error a provider sends when the visitor presses Cancel on its consent page: a choice, not a failure. */
@@ -14,14 +14,14 @@ const LAST_PROVIDER_KEY = "winnies:sign-in-provider";
 
 /**
  * The provider of the sign-in this tab last started.
- * @returns the provider, or Discord when the tab started none or keeps nothing
+ * @returns the provider, or the default one when the tab started none or keeps nothing
  */
 export function lastSignInProvider(): SignInProvider {
   try {
-    return signInProvider(sessionStorage.getItem(LAST_PROVIDER_KEY)) ?? "discord";
+    return signInProvider(sessionStorage.getItem(LAST_PROVIDER_KEY)) ?? DEFAULT_SIGN_IN_PROVIDER;
   }
   catch {
-    return "discord";
+    return DEFAULT_SIGN_IN_PROVIDER;
   }
 }
 
@@ -30,7 +30,7 @@ function rememberSignInProvider(provider: SignInProvider) {
     sessionStorage.setItem(LAST_PROVIDER_KEY, provider);
   }
   catch {
-    // A browser that keeps nothing: the toast of a failed sign-in then speaks of Discord.
+    // A browser that keeps nothing: the toast of a failed sign-in then speaks of the default provider.
   }
 }
 

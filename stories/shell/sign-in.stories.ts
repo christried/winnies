@@ -7,7 +7,7 @@ import SignInMenu from "../../app/components/sign-in-menu.vue";
 import SignInPair from "../../app/components/sign-in-pair.vue";
 import { SIGN_IN_WORDS } from "../../app/utils/sign-in-words";
 import { SIGN_IN_PROVIDERS } from "../../shared/utils/sign-in-provider";
-import { finish, freezeSpinners, settled } from "../support/component-checks";
+import { finish, freezeSpinners, openMenu, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { labelled, page, row } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -227,20 +227,6 @@ function menu(args: unknown, signingInWith?: SignInProvider) {
   );
 }
 
-/**
- * Opens the menu with its trigger, as a person does, and waits for its entrance (R04) to end.
- * @param trigger the Sign in button
- * @returns the open menu, named after the trigger
- */
-async function openMenu(trigger: HTMLElement) {
-  await userEvent.click(trigger);
-  const open = await within(document.body).findByRole("menu", {
-    name: t("account.signIn"),
-  });
-  await settled();
-  return open;
-}
-
 export const Menu: Story = {
   render: args => menu(args)(),
   async play({ args, canvasElement }) {
@@ -252,7 +238,7 @@ export const Menu: Story = {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     // A press opens it: both providers, Discord first, each named by its whole sentence.
-    let open = await openMenu(trigger);
+    let open = await openMenu(trigger, t("account.signIn"));
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
       t("account.signInWithDiscord"),
@@ -286,7 +272,7 @@ export const Menu: Story = {
     expect(trigger).toHaveFocus();
 
     // By pointer: Discord.
-    open = await openMenu(trigger);
+    open = await openMenu(trigger, t("account.signIn"));
     await userEvent.click(within(open).getByRole("menuitem", {
       name: t("account.signInWithDiscord"),
     }));
@@ -294,7 +280,7 @@ export const Menu: Story = {
     expect(spy(args)).toHaveBeenCalledTimes(2);
 
     // The picture, and axe, of the open menu.
-    await openMenu(trigger);
+    await openMenu(trigger, t("account.signIn"));
     await finish(canvasElement);
   },
 };
@@ -328,7 +314,7 @@ export const MenuDeutsch: Story = {
   render: args => menu(args)(),
   async play({ canvasElement }) {
     const trigger = within(canvasElement).getByRole("button", { name: "Anmelden" });
-    const open = await openMenu(trigger);
+    const open = await openMenu(trigger, t("account.signIn"));
     expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
       "Mit Discord anmelden",
       "Mit Twitch anmelden",

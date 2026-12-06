@@ -75,7 +75,7 @@ The signed-in user who created a Winnie. Only the Owner can change it.
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
 
 **dev Owner**:
-An Owner made by `/api/dev/sign-in` instead of Discord, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
+An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
 _Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
 
 **Viewer**:
