@@ -6,7 +6,7 @@ import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { checkedTheme, openSettingsPopover, pickTheme, settingsButton } from "./support/settings-popover";
 
 // How the one theme preference reaches the page (#260, spec #257 § 4): `<html data-theme="light|dark">` is
-// rendered by the server for Light and Dark, an inline <head> script resolves Match system before the first
+// rendered by the server for Light and Dark, an inline <head> script resolves System before the first
 // paint, and the Overlay is light only. Signed in, the account decides and a cookie never outranks it (#391). Served HTML is read raw (`request.get`), which is what a browser
 // gets before any script runs.
 
@@ -88,7 +88,7 @@ test.describe("a cookie outside the three values", () => {
     await fresh.close();
   });
 
-  test("falls back to Match system when signed out: no attribute is served", async ({ page, context, baseURL }) => {
+  test("falls back to System when signed out: no attribute is served", async ({ page, context, baseURL }) => {
     await context.addCookies([
       { name: THEME_COOKIE, value: "purple", url: baseURL! },
     ]);
@@ -112,7 +112,7 @@ test("a system cookie does not outrank the account: the Owner gets the account's
   await fresh.close();
 });
 
-test("a dark cookie does not outrank the account: an Owner on Match system gets no attribute", async ({ browser, owner, baseURL }) => {
+test("a dark cookie does not outrank the account: an Owner on System gets no attribute", async ({ browser, owner, baseURL }) => {
   const fresh = await browser.newContext();
   await fresh.addCookies([
     ...owner.cookies,
@@ -124,7 +124,7 @@ test("a dark cookie does not outrank the account: an Owner on Match system gets 
   await fresh.close();
 });
 
-test.describe("Match system before the first paint", () => {
+test.describe("System before the first paint", () => {
   for (const scheme of ["dark", "light"] as const) {
     test.describe(`in a browser preferring ${scheme}`, () => {
       test.use({ colorScheme: scheme });
@@ -144,7 +144,7 @@ test.describe("Match system before the first paint", () => {
   }
 });
 
-test.describe("Match system follows the OS", () => {
+test.describe("System follows the OS", () => {
   test.use({ colorScheme: "dark" });
 
   test("flips the attribute live, without a navigation", async ({ page }) => {
@@ -191,7 +191,7 @@ test.describe("the Overlay is light only", () => {
     await expect(ownerPage.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
-  test.describe("under an OS preferring dark, with Match system", () => {
+  test.describe("under an OS preferring dark, with System", () => {
     test.use({ colorScheme: "dark" });
 
     test("it stays light after hydration and after the OS scheme flips both ways", async ({ page, ownerPage }) => {
@@ -238,9 +238,9 @@ test.describe("after hydration the attribute is never removed", () => {
     await expect(html).toHaveAttribute("data-theme", "light");
     await pickTheme(page, "Dark");
     await expect(html).toHaveAttribute("data-theme", "dark");
-    await pickTheme(page, "Match system");
+    await pickTheme(page, "System");
     await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(checkedTheme(page)).toHaveText("Match system");
+    await expect(checkedTheme(page)).toHaveText("System");
 
     const removals = await page.evaluate(() => (window as unknown as { __themeRemovals: string[] }).__themeRemovals);
     expect(removals).toEqual([]);

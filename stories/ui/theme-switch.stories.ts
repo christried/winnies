@@ -9,11 +9,11 @@ import { animations, frames, particleCount, revealCentre, revealMark, withMotion
 import { withMotionSurface } from "../support/motion-surface";
 import { page, panel } from "../support/ui-kit";
 
-// The app's own UiThemeSwitch (#324): the handoff's three-way radiogroup, Light, Dark and Match system
+// The app's own UiThemeSwitch (#324): the handoff's three-way radiogroup, Light, Dark and System
 // (03-components.md, `theme-switch`). No screen uses it yet; R3 places it in the account popover. The component never
 // sets the theme: a choice plays the reveal (#506) and the caller swaps inside it, as `Choosing`'s stage does here.
 
-// Match system always resolves to this, so the pictures and the emitted values do not depend on the toolbar.
+// System always resolves to this, so the pictures and the emitted values do not depend on the toolbar.
 const SYSTEM = "dark";
 
 const meta = {
@@ -34,7 +34,7 @@ type Spy = ReturnType<typeof fn>;
 interface Spied { "onUpdate:modelValue": Spy; "swap": Spy }
 const spies = (args: unknown) => args as Spied;
 
-const NAMES = ["Light", "Dark", "Match system"] as const;
+const NAMES = ["Light", "Dark", "System"] as const;
 
 const findGroup = (canvasElement: HTMLElement) => within(canvasElement).findByRole("radiogroup", { name: "Theme" });
 function radio(canvasElement: HTMLElement, name: typeof NAMES[number]) {
@@ -69,7 +69,7 @@ function rest(title: string, modelValue: ThemePreference, checked: typeof NAMES[
 
 export const Light = rest("Theme switch, Light", "light", "Light");
 export const Dark = rest("Theme switch, Dark", "dark", "Dark");
-export const MatchSystem = rest("Theme switch, Match system", "system", "Match system");
+export const System = rest("Theme switch, System", "system", "System");
 
 export const Focus: Story = {
   render: args => () => page("Theme switch focus", labelled("keyboard focus", h(UiThemeSwitch, {
@@ -189,7 +189,7 @@ export const Keyboard: Story = {
           "system",
           "dark",
         ]);
-        // Match system resolves to the dark `systemTheme`.
+        // System resolves to the dark `systemTheme`.
         expect(calls(swap)).toEqual([
           "dark",
           "dark",
@@ -355,7 +355,7 @@ export const Choosing: Story = {
         expect(html()).toBe(before);
       }));
 
-    await step("full motion: Match system resolves to the dark systemTheme and reveals dark", () =>
+    await step("full motion: System resolves to the dark systemTheme and reveals dark", () =>
       withMotion("full", async () => {
         clear();
         await userEvent.click(system!);
@@ -385,7 +385,7 @@ export const Choosing: Story = {
 
     await step("full motion: the same resolved theme swaps at once and plays no reveal", () =>
       withMotion("full", async () => {
-        // Match system on a dark page, set through the story's own state, not by a click.
+        // System on a dark page, set through the story's own state, not by a click.
         setModel?.("system");
         await frames();
         clear();
