@@ -37,6 +37,10 @@ repository secret: CI's jobs give it a literal that only has to pass the schema.
 environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
 card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
 
+`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` belong to the Twitch application behind Sign in with Twitch. To create
+it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
+developer console, your `.env` and the Vercel dashboard. CI gets no secret for them, its jobs use literal placeholders.
+
 The one exception is `TEST_DATABASE_URL`, which only the API and e2e tests read. It is validated by the
 test harness's own schema in [`tests/support/env.ts`](tests/support/env.ts) (the app's schema runs
 at every build, and the app never needs it). It lives in `.env.example`, `.env.test` and every CI job
