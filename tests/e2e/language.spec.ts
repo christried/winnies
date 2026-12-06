@@ -92,6 +92,9 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
   // A page change in the browser keeps it, and no address carries it.
   await page.getByRole("navigation", { name: "Fußzeile" }).getByRole("link", { name: "Changelog" }).click();
   await expect(page).toHaveURL(/\/changelog$/);
+  // The address changes before the page does: until the Changelog's own hero shows, the Landing (and its cog) is still
+  // on screen, and a popover opened there goes with it.
+  await expect(page.getByRole("region", { name: "Changelog", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Fußzeile" }).getByRole("link", { name: "Impressum" })).toBeVisible();
   await expect(html).toHaveAttribute("lang", "de");
 
