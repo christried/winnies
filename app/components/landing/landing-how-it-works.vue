@@ -13,7 +13,9 @@ import { progressLine } from "~/utils/progress-bar";
 // since its legend says all of it.
 
 // The pictures' sample, as an Owner would have typed it: the same in every language, like the Example run's (spec #483).
-// The Win Condition is the Landing's own example and speaks the page's language, as the Workspace's hint does.
+// The Win Condition is the Landing's own example and speaks the page's language, as the Workspace's hint does. The
+// Challenge's picture keeps its Super Mario 64 Counter; the Winnie's is the Example run's sample (#576), its Total Timer
+// the sample's.
 const GAME = "Super Mario 64";
 const WINNIE_NAME = "Kitty vs. the world";
 const TARGET = 120;
@@ -72,15 +74,15 @@ const winnieLegend = [
 const WINNIE_WON = 3;
 const WINNIE_TOTAL = 8;
 
-/** The Winnie's picture: three of its Challenges. */
+/** The Winnie's picture: three of the Example run's sample Challenges (#576), Overwatch's time as the sample has it. */
 const winnieRows = [
   {
-    game: "Elden Ring",
-    mood: fatigueStage(11564),
+    game: "Overwatch",
+    mood: fatigueStage(6139),
     word: "Running" as const,
   },
-  { game: "Cuphead", mood: "ready" as const, word: null },
-  { game: "Hades", mood: "won" as const, word: "Won" as const },
+  { game: "Pratfall", mood: "ready" as const, word: null },
+  { game: "Counter-Strike 2", mood: "won" as const, word: "Won" as const },
 ];
 </script>
 
@@ -248,7 +250,7 @@ const winnieRows = [
                   fill
                 />
               </span>
-              14:32:07
+              20:49:40
             </span>
           </div>
           <div class="flex items-center gap-3">
@@ -271,6 +273,7 @@ const winnieRows = [
               <div
                 v-for="row in winnieRows"
                 :key="row.game"
+                data-winnie-row
                 class="flex min-h-[52px] items-center gap-2.5 rounded-[26px] py-[5px] pr-4 pl-1.5"
                 :class="row.word === 'Running'
                   ? 'bg-running-surface shadow-[0_0_0_3px_var(--color-running-ring)]'
@@ -282,7 +285,10 @@ const winnieRows = [
                   :mood="row.mood"
                   :size="40"
                 />
-                <span class="min-w-0 flex-1 truncate font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]">{{ row.game }}</span>
+                <span
+                  data-game
+                  class="min-w-0 flex-1 truncate font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]"
+                >{{ row.game }}</span>
                 <span
                   v-if="row.word"
                   class="flex flex-none items-center gap-1 font-body text-sm/none font-[800]"
