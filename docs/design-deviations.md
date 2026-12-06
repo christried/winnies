@@ -674,3 +674,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
 
 **What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.
+
+## 2026-12-06 · #571 · The Changelog's rail: three lines per release, 0.9.0 named "Go Live", "Tell me on GitHub"
+
+**What changed.** Each release in the Changelog's rail (`app/components/changelog/changelog-rail.vue`, frame CL-a's `<aside>`) is three lines: the version, the release's name, its date. Frame CL-a draws two, the version over "name · date". The name and every other line stay on one line, cut with "…" where they don't fit, with the full words as the line's title and in the link's text; every entry is 76 px high, What's next? included, which keeps its two lines. The 0.9.0 release file is named "Go Live", where the hand-off's sample gives the first release no name, so its card's heading and its rail entry show it. The link under the rail reads "Found a bug? Tell me on GitHub" and „Fehler gefunden? Sag’s mir auf GitHub“, where the hand-off has "Found a bug? Tell GitHub"; it goes to the same address. This is a component and copy change, not a token block.
+
+**Why.** Spec #564 (stories 32 to 37): in German a name overflowed its entry to the right, the names didn't line up from entry to entry, 0.9.0 was the only release without a name, and the link read as if GitHub were listening.
+
+**What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` with the rail's three lines and the cut name, the first release named "Go Live", and the link's new words in `copy/strings-by-surface.md`. Then this entry goes.

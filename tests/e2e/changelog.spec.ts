@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { MOTION_COOKIE } from "../../shared/constants";
 import { expect, test, visit } from "./fixtures";
 import { pickLanguage } from "./support/settings-popover";
 
@@ -29,11 +30,12 @@ test("lists the releases newest first, under What's next?, with Latest on the fi
   await expect(first.getByText("Latest", { exact: true })).toBeVisible();
 });
 
-test("shows 0.9.0 with its date in English's form in a time element, no name and its notes", async ({ page }) => {
+test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element and its notes", async ({ page }) => {
   await visit(page, "/changelog");
 
   const release = page.getByRole("region", { name: "0.9.0", exact: true });
   await expect(release).toHaveAttribute("id", "0.9.0");
+  await expect(release.getByText("Go Live", { exact: true })).toBeVisible();
   await expect(release.locator("time")).toHaveText("11/09/26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(release.getByText("The first public release.")).toBeVisible();
@@ -100,7 +102,7 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Was kommt als Nächstes?");
   await expect(main.getByText("Neueste", { exact: true })).toHaveCount(1);
   await expect(main.getByText("Latest", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s GitHub" })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s mir auf GitHub" })).toHaveAttribute("target", "_blank");
   const rail = page.getByRole("navigation", { name: "Versionen" });
   await expect(rail.getByRole("link").first()).toHaveText(/^Was kommt als Nächstes\?Demnächst$/);
   await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
@@ -111,7 +113,7 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(release.locator("[data-changelog-notes]")).toHaveAttribute("lang", "en");
   await expect(release.locator("time")).toHaveText("11.09.26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
-  await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.011.09.26");
+  await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
   await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Three things are on the way, without dates.")).toBeVisible();
 
   // The copy link says "Kopiert!" and copies the same address.
@@ -173,10 +175,10 @@ test("signed in, the header shows one My Winnies to / and no account menu", asyn
   await expect(ownerPage).toHaveURL(/\/$/);
 });
 
-test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page }) => {
+test("Found a bug? Tell me on GitHub opens a new issue in a new tab", async ({ page }) => {
   await visit(page, "/changelog");
 
-  const link = page.getByRole("link", { name: "Found a bug? Tell GitHub" });
+  const link = page.getByRole("link", { name: "Found a bug? Tell me on GitHub" });
   await expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
   await expect(link).toHaveAttribute("target", "_blank");
 });
@@ -206,7 +208,22 @@ test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, 
 
 const rail = (page: Page) => page.getByRole("navigation", { name: "Releases" });
 
+/** A desktop window the whole rail fits in. */
+const TALL = { width: 1280, height: 1200 };
+
+/**
+ * A release card's top against the viewport.
+ * @param page the page
+ * @param version the release
+ * @returns the top in px
+ */
+function releaseTop(page: Page, version: string) {
+  return page.evaluate(id => document.getElementById(id)!.getBoundingClientRect().top, version);
+}
+
 test("the rail goes to a release on a press, marks it current and stays in view", async ({ page }) => {
+  // Tall enough for the whole rail: the press needs no scroll to reach its link first.
+  await page.setViewportSize(TALL);
   await visit(page, "/changelog");
 
   const links = rail(page).getByRole("link");
@@ -214,6 +231,8 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 
   await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+  // Smoothly (#571): read at once, the page is on its way, not there yet; then it arrives.
+  expect(await releaseTop(page, "0.9.0")).toBeGreaterThan(page.viewportSize()!.height);
   await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
   await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
   await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
@@ -225,6 +244,28 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 });
+
+for (const by of ["the device", "the Preference"] as const) {
+  test(`under ${by}'s reduced motion a press on the rail jumps to the release`, async ({ page, baseURL }) => {
+    await page.setViewportSize(TALL);
+    if (by === "the device") {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
+    else {
+      await page.context().addCookies([
+        { name: MOTION_COOKIE, value: "true", url: baseURL! },
+      ]);
+    }
+    await visit(page, "/changelog");
+
+    await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+    // Read once, at once: a jump is there in the press's own task, a smooth scroll is not.
+    const top = await releaseTop(page, "0.9.0");
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(page.viewportSize()!.height);
+    await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
+  });
+}
 
 test("scrolling down to a release moves the rail's current mark to it", async ({ page }) => {
   await visit(page, "/changelog");

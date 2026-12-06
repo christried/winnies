@@ -225,6 +225,14 @@ html[data-theme-reveal="fade"] *::after {
     animation-name: winnies-pose-card-enter;
   }
 }
+/* The Changelog (#571): while its rail is on the page and the page runs (`[data-smooth-scroll]`), a scroll to an anchor
+   glides there: a press on the rail, the router following the address, Back and Forward between releases. Under
+   reduced motion, the Preference's or the device's, it jumps. A person's own scrolling never takes this. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]):has([data-smooth-scroll]) {
+    scroll-behavior: smooth;
+  }
+}
 /* `[data-pose="wordmark-drop"]` is the Landing hero's wordmark (S03, #459) and a nav's (#511): each letter waits up out of
    sight where motion is allowed, as the drop's first keyframe has it. A nav's wordmark sets `--wordmark-drop-scale`, its
    size over the hero's, as it passes to `m.wordmarkDrop`. Under reduced motion there is no pose and no drop. The wordmark is

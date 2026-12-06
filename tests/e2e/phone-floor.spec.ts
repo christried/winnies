@@ -1091,7 +1091,7 @@ test("the Shared View while Loading: the skeleton fits", async ({ visitor, owner
 
 // The Changelog's floor (#466, spec #456): a signed-out visitor on the phone. The page never scrolls sideways, the rail
 // is a plain list of links above the cards and does not stick, and every action is reached and works by a tap: the
-// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell GitHub.
+// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell me on GitHub.
 
 test("the Changelog: the rail is a plain list above the releases, every action by a tap", async ({ visitor }) => {
   await visit(visitor, "/changelog");
@@ -1110,7 +1110,7 @@ test("the Changelog: the rail is a plain list above the releases, every action b
   const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await tap(boop);
   await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
-  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell GitHub" }));
+  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell me on GitHub" }));
 
   const releases = visitor.getByRole("navigation", { name: "Releases" });
   for (const link of await releases.getByRole("link").all())

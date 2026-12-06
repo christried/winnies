@@ -71,9 +71,8 @@
     "rail": {
       "title": "Auf dieser Seite",
       "releases": "Versionen",
-      "nameAndDate": "{name} · {date}",
       "comingUp": "Demnächst",
-      "reportBug": "Fehler gefunden? Sag’s GitHub"
+      "reportBug": "Fehler gefunden? Sag’s mir auf GitHub"
     },
     "whatsNext": {
       "title": "Was kommt als Nächstes?"

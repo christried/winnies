@@ -8,7 +8,8 @@ import ChangelogCopyLink from "../../app/components/changelog/changelog-copy-lin
 import ChangelogFailure from "../../app/components/changelog/changelog-failure.vue";
 import ChangelogNav from "../../app/components/changelog/changelog-nav.vue";
 import ChangelogView from "../../app/components/changelog/changelog-view.vue";
-import { RELEASES, whatsNextNotes } from "../support/changelog-fixtures";
+import { changelogReleases } from "../../app/utils/changelog";
+import { RELEASE_FILES, RELEASES, whatsNextNotes } from "../support/changelog-fixtures";
 import { finish, parkPointer, settled, withClipboard } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -42,9 +43,10 @@ type Story = StoryObj<typeof meta>;
  * @param options what the frame shows
  * @param options.owner an Owner is signed in
  * @param options.whatsNext the page has a What's next? file
+ * @param options.releases the releases, the fixtures' by default
  * @returns the render function
  */
-function changelogFrame({ owner = false, whatsNext = true } = {}) {
+function changelogFrame({ owner = false, whatsNext = true, releases = RELEASES }: { owner?: boolean; whatsNext?: boolean; releases?: readonly ChangelogRelease[] } = {}) {
   return (args: unknown) => () => h(HoldClock, null, () => h("div", { class: "mx-auto box-border flex max-w-[1440px] flex-col px-10 pt-6" }, [
     h("div", { class: "flex flex-col" }, [
       h("header", null, h(ChangelogNav, {
@@ -53,7 +55,7 @@ function changelogFrame({ owner = false, whatsNext = true } = {}) {
         systemTheme: "light",
         onSignIn: (args as { onSignIn: () => void }).onSignIn,
       })),
-      h(ChangelogView, { releases: RELEASES }, {
+      h(ChangelogView, { releases }, {
         ...(whatsNext
           ? { "whats-next": whatsNextNotes }
           : {}),
@@ -169,9 +171,9 @@ export const ClAReleases: Story = {
       ]);
       expect(links.map(link => link.textContent)).toEqual([
         `${t("changelog.whatsNext.title")}${t("changelog.rail.comingUp")}`,
-        inLanguage({ en: "0.9.2Lights out · 12/10/26", de: "0.9.2Lights out · 12.10.26" }),
+        inLanguage({ en: "0.9.2Lights out12/10/26", de: "0.9.2Lights out12.10.26" }),
         inLanguage({ en: "0.9.028/09/26", de: "0.9.028.09.26" }),
-        inLanguage({ en: "0.4.0The spreadsheet era · 14/06/26", de: "0.4.0The spreadsheet era · 14.06.26" }),
+        inLanguage({ en: "0.4.0The spreadsheet era14/06/26", de: "0.4.0The spreadsheet era14.06.26" }),
       ]);
       expect(links[0]).toHaveAttribute("aria-current", "location");
       expect(canvasElement.querySelectorAll("[aria-current]")).toHaveLength(1);
@@ -188,7 +190,7 @@ export const ClAReleases: Story = {
       }
     });
 
-    await step("Found a bug? Tell GitHub opens a new issue in a new tab", () => {
+    await step("Found a bug? Tell me on GitHub opens a new issue in a new tab", () => {
       const link = canvas.getByRole("link", {
         name: t("changelog.rail.reportBug"),
       });
@@ -243,12 +245,12 @@ export const ClAReleasesDeutsch: Story = {
       const rail = within(canvas.getByRole("navigation", { name: "Versionen" }));
       expect(rail.getAllByRole("link").map(link => link.textContent)).toEqual([
         "Was kommt als Nächstes?Demnächst",
-        "0.9.2Lights out · 12.10.26",
+        "0.9.2Lights out12.10.26",
         "0.9.028.09.26",
-        "0.4.0The spreadsheet era · 14.06.26",
+        "0.4.0The spreadsheet era14.06.26",
       ]);
       expect(canvas.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
-      const link = canvas.getByRole("link", { name: "Fehler gefunden? Sag’s GitHub" });
+      const link = canvas.getByRole("link", { name: "Fehler gefunden? Sag’s mir auf GitHub" });
       expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
     });
 
@@ -419,6 +421,56 @@ export const ClARail: Story = {
     await waitFor(() => expect(current()).toBe("#0.9.2"));
     window.scrollTo(0, 0);
     await waitFor(() => expect(current()).toBe("#whats-next"));
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// #571: the rail in German with a release whose name is far too long for it. Every entry is three lines of one height
+// (What's next? two); the long name and German's long What's next? stay inside their entries, cut with "…", their full
+// words in the title and in the link's text.
+const LONG_NAME = "Der große Mitternachtsmarathon der Bestzeitenjäger";
+
+export const ClARailLongName: Story = {
+  name: "CL-a Rail, long name, Deutsch",
+  globals: { locale: "de" },
+  render: changelogFrame({
+    releases: changelogReleases([
+      ...RELEASE_FILES,
+      {
+        ...RELEASE_FILES[1]!,
+        version: "0.9.3",
+        date: "2026-10-20",
+        name: LONG_NAME,
+      },
+    ]),
+  }),
+  async play({ canvasElement, step }) {
+    const rail = within(canvasElement).getByRole("navigation", { name: "Versionen" });
+    const links = within(rail).getAllByRole("link");
+
+    await step("every entry has one height", () => {
+      expect(new Set(links.map(link => link.getBoundingClientRect().height)).size).toBe(1);
+    });
+
+    await step("the long name is one line, cut inside its entry, its full words in its title and the link's text", () => {
+      const link = within(rail).getByRole("link", { name: /^0\.9\.3/ });
+      expect(link).toHaveTextContent(`0.9.3${LONG_NAME}20.10.26`);
+      const name = within(link).getByTitle(LONG_NAME);
+      expect(name).toHaveTextContent(LONG_NAME);
+      expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+      expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+      expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(link.getBoundingClientRect().right);
+    });
+
+    await step("no line of any entry leaves it", () => {
+      for (const link of links) {
+        for (const line of link.querySelectorAll<HTMLElement>("[title]"))
+          expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(link.getBoundingClientRect().right);
+      }
+    });
 
     await parkPointer();
     holdStill(canvasElement);

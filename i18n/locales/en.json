@@ -71,9 +71,8 @@
     "rail": {
       "title": "On this page",
       "releases": "Releases",
-      "nameAndDate": "{name} · {date}",
       "comingUp": "Coming up",
-      "reportBug": "Found a bug? Tell GitHub"
+      "reportBug": "Found a bug? Tell me on GitHub"
     },
     "whatsNext": {
       "title": "What’s next?"
