@@ -29,7 +29,6 @@ export const MATERIAL_ICON_NAMES = [
   "close",
   "cloud_off",
   "content_copy",
-  "contrast",
   "control_point_duplicate",
   "dark_mode",
   "delete",

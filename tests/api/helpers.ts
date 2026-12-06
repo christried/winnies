@@ -216,6 +216,22 @@ export function duplicateChallenge(owner: SignedInOwner | undefined, challengeId
 }
 
 /**
+ * Sets a Challenge's count through the Counter's route.
+ *
+ * @param owner the Owner who counts
+ * @param challengeId the Challenge to count
+ * @param count the count to set
+ * @returns the raw response
+ */
+export function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/counter`, {
+    as: owner,
+    method: "PATCH",
+    json: { op: "set", count },
+  });
+}
+
+/**
  * Deletes a Challenge.
  *
  * @param owner the Owner who deletes it, or nobody

@@ -8,8 +8,8 @@ import { railEntries } from "~/utils/changelog";
 // me on GitHub", which opens GitHub's new-issue form in a new tab (#465, #571). From 1024px it sticks 24px under the top
 // while the page scrolls; below that it is no rail beside the cards but a plain list of links above them, not sticky
 // (the 390px floor, an own build: `docs/design-deviations.md`). Each release is three lines of one height each, version,
-// name and date (#571); a line that doesn't fit ends in "…" and carries its full words as its title, and the link's text
-// keeps them for a screen reader. A press follows the link's anchor, which the page's address keeps, and the focus stays
+// name and date (#571), name and date muted except on the current entry; a line that doesn't fit ends in "…" and
+// carries its full words as its title, and the link's text keeps them for a screen reader. A press follows the link's anchor, which the page's address keeps, and the focus stays
 // on the link; the page scrolls there smoothly, or jumps under Reduce motion (the Preference or the device's, #571).
 const props = defineProps<{
   /** The releases in the page's order. */
@@ -72,10 +72,11 @@ onMounted(() => {
             v-if="entry.sub"
             :title="entry.sub"
             class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
-            :class="entry.kind === 'next' && entry.anchor !== current ? 'text-text-muted' : undefined"
+            :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
           >{{ entry.sub }}</span>
           <span
             v-if="entry.date"
+            :title="entry.date"
             class="truncate text-[13px] leading-[1.3] [font-weight:var(--font-weight-heavy)]"
             :class="entry.anchor === current ? 'text-on-accent' : 'text-text-muted'"
           >{{ entry.date }}</span>

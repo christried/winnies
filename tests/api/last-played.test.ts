@@ -3,7 +3,7 @@ import type { WinnieRow } from "../support/rows";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, createChallenge, deleteChallenge, duplicateChallenge, ISO, patchChallenge, readWinnie, winnieTimer, winnieWith } from "./helpers";
+import { challengeTimerOk, createChallenge, deleteChallenge, duplicateChallenge, ISO, patchChallenge, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
 // Last played (#569, spec #564): set by every write that starts or stops the Total Timer, and by nothing else.
 
@@ -13,14 +13,6 @@ async function lastPlayed(owner: SignedInOwner, winnieId: string): Promise<strin
 
 async function ok(response: Promise<Response>): Promise<void> {
   expect((await response).ok).toBe(true);
-}
-
-function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/counter`, {
-    as: owner,
-    method: "PATCH",
-    json: { op: "set", count },
-  });
 }
 
 describe("last played", () => {

@@ -22,6 +22,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const clock = useSurfaceClock();
 
 /**
  * Reports a pick of another Winnie. The menu has closed by itself; the current one switches nothing.
@@ -36,10 +37,10 @@ function selectWinnie(winnie: WinnieRow): void {
  * The item's meta, read when the picker draws it.
  * @param winnie A Winnie of the Owner's list.
  * @returns "created dd/mm/yy" ("erstellt dd.mm.yy") until its Total Timer has run, then "played dd/mm/yy" ("gespielt
- * dd.mm.yy") with the day it was Last played, in the user's local time.
+ * dd.mm.yy") with the day it was Last played, in the user's local time. "Today" is the surface clock's (ADR-0003).
  */
 function meta(winnie: WinnieRow) {
-  return pickerMeta(t, locale.value as Language, winnie, new Date());
+  return pickerMeta(t, locale.value as Language, winnie, new Date(clock.now.value));
 }
 </script>
 

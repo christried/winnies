@@ -2,8 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { countedChallenge } from "../../shared/utils/counter";
 import { signInAsOwner } from "../support/owner";
-import { api } from "./api";
-import { challengeTimerOk, createChallenge, createWinnie, patchChallenge, readChallenges } from "./helpers";
+import { challengeTimerOk, createChallenge, createWinnie, patchChallenge, readChallenges, setCount } from "./helpers";
 
 // The Counter shows a count at once by `countedChallenge` (#417) and then saves it through the Counter's route, whose
 // rule is the server's (`setChallengeCounter`). The two must agree, or a row would jump when the answer lands: each
@@ -20,14 +19,6 @@ interface Start {
   running?: boolean;
   /** It is Won, by the Win toggle */
   won?: boolean;
-}
-
-function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/counter`, {
-    as: owner,
-    method: "PATCH",
-    json: { op: "set", count },
-  });
 }
 
 // The Challenge of a case, as the Owner reads it on the Winnie.

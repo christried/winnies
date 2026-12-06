@@ -465,6 +465,26 @@ export const ClARailLongName: Story = {
       expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(link.getBoundingClientRect().right);
     });
 
+    await step("every line of every entry carries its full words as its title, the date's too", () => {
+      for (const link of links) {
+        const lines = [
+          ...link.querySelectorAll<HTMLElement>(":scope > span:last-child > span"),
+        ];
+        expect(lines.length).toBeGreaterThanOrEqual(2);
+        for (const line of lines)
+          expect(line).toHaveAttribute("title", line.textContent);
+      }
+    });
+
+    await step("a release's name is muted like its date, unless it is the current entry", () => {
+      for (const link of links.filter(link => link.querySelectorAll(":scope > span:last-child > span").length === 3)) {
+        const [, name, date] = link.querySelectorAll<HTMLElement>(":scope > span:last-child > span");
+        expect(getComputedStyle(name!).color).toBe(getComputedStyle(date!).color);
+        if (!link.hasAttribute("aria-current"))
+          expect(getComputedStyle(name!).color).not.toBe(getComputedStyle(link).color);
+      }
+    });
+
     await step("no line of any entry leaves it", () => {
       for (const link of links) {
         for (const line of link.querySelectorAll<HTMLElement>("[title]"))

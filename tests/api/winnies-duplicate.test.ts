@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ageCreations, holdCreations } from "../support/creations";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieTimer, winnieWith } from "./helpers";
+import { challengeTimerOk, createChallenge, createWinnie, expectError, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -24,14 +24,6 @@ async function duplicated(owner: SignedInOwner, winnieId: string): Promise<Winni
   const response = await duplicate(owner, winnieId);
   expect(response.status).toBe(200);
   return response.json();
-}
-
-function setCount(owner: SignedInOwner, challengeId: string, count: number): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/counter`, {
-    as: owner,
-    method: "PATCH",
-    json: { op: "set", count },
-  });
 }
 
 // A Challenge of a fresh copy: the definition of the original, nothing of its play.

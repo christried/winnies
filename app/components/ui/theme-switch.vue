@@ -106,7 +106,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       <UiTablerIcon
         v-else
         :name="option.icon.name"
-        :size="18"
+        size="var(--icon-sm)"
       />
       {{ $t(option.label) }}
     </button>

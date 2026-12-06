@@ -52,6 +52,11 @@ async function expectRest(canvasElement: HTMLElement, checked: typeof NAMES[numb
     expect(el).toHaveAttribute("tabindex", on ? "0" : "-1");
     expect(el.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   }
+  // System's tabler monitor takes the Material cut's size, `--icon-sm`, as Light's and Dark's glyphs.
+  const sizes = radios.map(r => r.querySelector("svg")!.getBoundingClientRect().width);
+  expect(new Set(sizes)).toEqual(new Set([
+    Number.parseFloat(getComputedStyle(group).getPropertyValue("--icon-sm")),
+  ]));
   expect(within(group).getByRole("radio", { name: checked })).toBeTruthy();
   (document.activeElement as HTMLElement | null)?.blur();
 }

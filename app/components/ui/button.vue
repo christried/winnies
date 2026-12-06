@@ -93,8 +93,16 @@ const ICON_ONLY_CLASSES = {
   lg: "size-(--icon-btn) p-0",
 } as const satisfies Record<NonNullable<typeof props.size>, string>;
 
-// The avatar's disc: the nav's 48px (03-components.md `avatar`) at any size, on a lip of 5px.
-const AVATAR_CLASSES = "size-12 p-0 [--btn-lip:5px]";
+// A variant whose round form has a shape of its own, at any size: the avatar's disc, the nav's 48px (03-components.md
+// `avatar`), on a lip of 5px.
+const ICON_ONLY_VARIANT_CLASSES: Partial<Record<NonNullable<typeof props.variant>, string>> = {
+  avatar: "size-12 p-0 [--btn-lip:5px]",
+};
+
+// The clay's finish: glossy, with the face's highlight, but the avatar's, which is matte, as the Win toggle's is.
+const CLAY_FINISH: Partial<Record<NonNullable<typeof props.variant>, keyof typeof CLAY_LIVELY>> = {
+  avatar: "matte",
+};
 
 // A leading icon takes the left padding in: the reference's 16px at md, 22px at lg (sm is 16px already).
 const LEADING_CLASSES = {
@@ -122,10 +130,11 @@ const inert = computed(() => props.busy || props.disabled);
 const ariaDisabled = computed(() => !!props.href || (props.disabled && props.focusableWhenDisabled));
 const cursor = computed(() => clayCursor(props.disabled, props.busy));
 const clay = computed(() => props.variant !== "ghost");
-// The avatar's face has no highlight of its own: its clay is matte, as the Win toggle's is.
-const clayFinish = computed(() => props.variant === "avatar"
-  ? "matte"
-  : "glossy");
+const clayFinish = computed(() => CLAY_FINISH[props.variant] ?? "glossy");
+// The box: the text form by size, or the round form, by variant where it has its own, else by size.
+const shape = computed(() => props.iconOnly
+  ? (ICON_ONLY_VARIANT_CLASSES[props.variant] ?? ICON_ONLY_CLASSES[props.size])
+  : SIZE_CLASSES[props.size]);
 // What hover and press do, for a button that is neither busy nor disabled.
 const lively = computed(() => inert.value
   ? ""
@@ -163,7 +172,7 @@ function onClick(event: MouseEvent) {
       VARIANT_CLASSES[variant],
       clay ? (disabled ? CLAY_LIP.disabled : CLAY_LIP[clayFinish]) : '',
       lively,
-      iconOnly ? (variant === 'avatar' ? AVATAR_CLASSES : ICON_ONLY_CLASSES[size]) : SIZE_CLASSES[size],
+      shape,
       hasLeading ? LEADING_CLASSES[size] : '',
       cursor,
     ]"

@@ -5,7 +5,7 @@ import AppNav from "../../app/components/app-nav.vue";
 import WinniePicker from "../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
-import { withMotionSurface } from "../support/motion-surface";
+import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Winnie picker of #395, frame 08a: the nav's menu of the Owner's Winnies, headed "Your Winnies", each with its
@@ -76,9 +76,9 @@ function day(iso: string) {
   ];
 }
 
-/** Today's dd/mm/yy where the story runs, which a Running Winnie shows. */
+/** Today's dd/mm/yy by the surface clock (`FAKE_START`, in the browser's time zone), which a Running Winnie shows. */
 function today() {
-  const now = new Date();
+  const now = new Date(FAKE_START);
   return [
     now.getDate(),
     now.getMonth() + 1,
