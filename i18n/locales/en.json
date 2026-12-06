@@ -407,12 +407,10 @@
     },
     "summary": {
       "label": "Winnie summary",
-      "progress": "Progress",
-      "totalTimer": "Total Timer"
+      "progress": "Progress"
     },
     "list": {
       "heading": "Challenges",
-      "count": "{count} Challenge | {count} Challenges",
       "challengeTimer": "Challenge Timer",
       "pinned": "Pinned"
     },

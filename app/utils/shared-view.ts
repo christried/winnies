@@ -31,7 +31,7 @@ export interface SharedWinnie {
   challenges: SharedChallenge[];
 }
 
-/** What the Shared View's summary and the list's heading read of a snapshot. */
+/** What the Shared View's summary reads of a snapshot. */
 export interface SharedSummary {
   /** The Winnie state, which picks the Total Timer's ink and its spoken state */
   state: WinnieState;
@@ -39,23 +39,19 @@ export interface SharedSummary {
   won: number;
   /** All Challenges */
   count: number;
-  /** The count beside the list's heading: "1 Challenge", "8 Challenges", "0 Challenges" (#185, #187) */
-  countLabel: string;
 }
 
 /**
- * The Shared View's summary of one snapshot (frame 17b), in the Viewer's language.
- * @param t the Viewer's translate function
+ * The Shared View's summary of one snapshot (frame 17b). The list's heading carries no count (#572).
  * @param winnie the snapshot's Winnie
- * @returns its state, its won count, and the count beside the heading
+ * @returns its state, its won count and its Challenge count
  */
-export function sharedSummary(t: Translate, winnie: SharedWinnie): SharedSummary {
+export function sharedSummary(winnie: SharedWinnie): SharedSummary {
   const count = winnie.challenges.length;
   return {
     state: winnieState(winnie),
     won: winnie.challenges.filter(c => c.status === "won").length,
     count,
-    countLabel: t("shared.list.count", { count }, count),
   };
 }
 

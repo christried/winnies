@@ -674,3 +674,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
 
 **What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.
+
+## 2026-12-06 · #572 · The Shared View has no "Total Timer" label and no count beside "Challenges"
+
+**What changed.** The Shared View's summary (`app/components/shared/shared-summary.vue`) shows the Total Timer without the "Total Timer" ("Gesamt-Timer") label above it, and the list's heading (`app/components/shared/shared-view.vue`) stands without the count beside it ("8 Challenges", "1 Challenge", "0 Challenges"). Nothing replaces either. `SharedView.dc.html` draws the label above the timer (frame 17b) and `countLabel` beside the heading. The Total Timer keeps its accessible name, "Total Timer" / "Gesamt-Timer". The Landing's example run draws the same summary and the same heading, so it loses both too. This is a component change, not a token block.
+
+**Why.** Spec #564 (stories 42 to 44): both repeat what the card already says. The timer's face says what it is, and the progress line says how many Challenges are Won of how many.
+
+**What the handoff needs to take it in.** Frame 17b and `SharedView.dc.html` (and `SharedViewP6.dc.html`) without the label above the Total Timer and without the count beside the heading. Then this entry goes.

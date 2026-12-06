@@ -2,7 +2,6 @@ import type { ExampleRunState } from "./example-run";
 import { describe, expect, it } from "vitest";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
-import { translatorFor } from "../../tests/support/translator";
 import {
   EXAMPLE_SCRIPT,
   exampleDisclosureAfter,
@@ -335,7 +334,7 @@ describe("the three parts read one state", () => {
     const workspace = exampleWorkspaceCard(state);
     const overlay = exampleOverlayCard(state);
     const shared = exampleSharedView(state);
-    const summary = sharedSummary(translatorFor("en"), shared);
+    const summary = sharedSummary(shared);
 
     // The same Challenges in the same order, each with the same state, count and time.
     const rowOf = (c: { id: string; status: string; count: number; accumulatedSeconds: number; runningSince: string | Date | null }) =>

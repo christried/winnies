@@ -10,7 +10,7 @@ import { sharedSummary } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
 // wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
-// list's heading with its count; and a read-only row per Challenge in the Workspace's order (`sortChallenges`). No Owner
+// list's heading, alone (#572); and a read-only row per Challenge in the Workspace's order (`sortChallenges`). No Owner
 // name (#184) and no control on any row. Winniebert sits in the summary (#537) in the Mood the shared rule reads off the
 // snapshot on the surface clock (`winniebertMood`), so he shows what the Owner's Winnie card shows and follows each new
 // snapshot. Presentational: the snapshot and the Preference in, the theme popover's picks out, so the
@@ -68,8 +68,7 @@ defineSlots<{
   footer?: () => unknown;
 }>();
 
-const { t } = useI18n();
-const summary = computed(() => sharedSummary(t, props.winnie));
+const summary = computed(() => sharedSummary(props.winnie));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
@@ -153,11 +152,10 @@ defineExpose({
       />
 
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
-      <div class="relative z-2 flex items-baseline justify-between px-4 pt-1">
+      <div class="relative z-2 px-4 pt-1">
         <h2 class="m-0 font-display text-[23px]/[1.45]">
           {{ $t("shared.list.heading") }}
         </h2>
-        <span data-count-label class="font-body text-base font-bold text-text-muted">{{ summary.countLabel }}</span>
       </div>
 
       <slot v-if="!challenges.length" name="empty">

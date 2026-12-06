@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { SharedWinnie } from "../../app/utils/shared-view";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
-import { i18n } from "../../.storybook/i18n";
 import SharedSummary from "../../app/components/shared/shared-summary.vue";
 import { sharedSummary } from "../../app/utils/shared-view";
 import { winniebertMood } from "../../shared/utils/mood";
@@ -37,7 +36,7 @@ type Story = StoryObj<typeof meta>;
  * @returns the render function
  */
 function summary(title: string, winnie: SharedWinnie, width = 1376) {
-  const s = sharedSummary(i18n.global.t, winnie);
+  const s = sharedSummary(winnie);
   return () => () => page(title, h("div", { style: `max-width:${width}px;padding-top:12px` }, [
     h(SharedSummary, {
       name: winnie.name,
@@ -65,7 +64,9 @@ function checkSummary(canvasElement: HTMLElement, winnie: SharedWinnie, state: s
   expect(inHero.queryByText(/^created /)).toBeNull();
   expect(inHero.getByText(line)).toBeVisible();
   expect(inHero.getByRole("progressbar", { name: "Progress" })).toBeVisible();
-  const timer = inHero.getByRole("timer", { name: /^Total Timer/ });
+  // No "Total Timer" label above the timer (#572); the timer keeps its accessible name.
+  expect(inHero.queryByText("Total Timer")).toBeNull();
+  const timer = inHero.getByRole("timer", { name: "Total Timer" });
   expect(timer).toBeVisible();
   expect(timer).toHaveTextContent(new RegExp(`, ${state}$`));
   expect(hero.querySelectorAll("[data-state]:not([role=timer])")).toHaveLength(0);
