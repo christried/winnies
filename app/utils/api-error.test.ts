@@ -33,12 +33,12 @@ const GENERAL = {
 // Each code's sentence in both languages. A code the reader gets no sentence of its own for says the general one.
 const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "not-signed-in": { en: "You’re not signed in.", de: "Du bist nicht angemeldet." },
-  "not-your-winnie": { en: "Not your Winnie.", de: "Das ist nicht dein Winnie." },
+  "not-your-winnie": { en: "Not your Winnie.", de: "Das ist nicht deine Winnie." },
   "not-your-challenge": { en: "Not your Challenge.", de: "Das ist nicht deine Challenge." },
-  "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diesen Winnie gibt es nicht mehr." },
+  "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diese Winnie gibt es nicht mehr." },
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
-  "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Dieser Winnie hat keine Challenges zum Kopieren." },
+  "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "invalid": GENERAL,
   "order-mismatch": {
     en: "Order must list every Challenge exactly once.",
@@ -46,9 +46,9 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   },
   "winnie-quota": { en: "You can create 10 Winnies per day.", de: "Du kannst 10 Winnies pro Tag erstellen." },
   "challenge-quota": { en: "You can add 200 Challenges per day.", de: "Du kannst 200 Challenges pro Tag hinzufügen." },
-  "winnie-full": { en: "A Winnie can hold 50 Challenges.", de: "In einen Winnie passen 50 Challenges." },
-  "winnie-not-created": { en: "The Winnie could not be created.", de: "Der Winnie konnte nicht erstellt werden." },
-  "winnie-not-copied": { en: "The Winnie could not be copied.", de: "Der Winnie konnte nicht kopiert werden." },
+  "winnie-full": { en: "A Winnie can hold 50 Challenges.", de: "In eine Winnie passen 50 Challenges." },
+  "winnie-not-created": { en: "The Winnie could not be created.", de: "Die Winnie konnte nicht erstellt werden." },
+  "winnie-not-copied": { en: "The Winnie could not be copied.", de: "Die Winnie konnte nicht kopiert werden." },
   "challenge-not-created": { en: "The Challenge could not be created.", de: "Die Challenge konnte nicht erstellt werden." },
   "challenge-not-updated": { en: "The Challenge could not be updated.", de: "Die Challenge konnte nicht geändert werden." },
   "challenge-not-duplicated": {

@@ -86,7 +86,7 @@ test("Gone speaks its Viewer's German", async ({ page, baseURL }) => {
   await viewerSpeaks(page, baseURL!, "de");
 
   await visit(page, `/shared/${randomUUID()}`);
-  const gone = page.getByRole("region", { name: "Diesen Winnie gibt’s nicht (mehr)." });
+  const gone = page.getByRole("region", { name: "Diese Winnie gibt’s nicht (mehr)." });
   await expect(gone).toBeVisible();
-  await expect(gone.getByRole("link", { name: "Mach deinen eigenen Winnie" })).toHaveAttribute("href", "/");
+  await expect(gone.getByRole("link", { name: "Mach deine eigene Winnie" })).toHaveAttribute("href", "/");
 });

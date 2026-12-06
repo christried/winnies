@@ -105,9 +105,9 @@ export const Frame17jGoneGerman: Story = {
   render: () => () => gonePage(),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
-    const card = canvas.getByRole("region", { name: "Diesen Winnie gibt’s nicht (mehr)." });
-    expect(within(card).getByText("Vielleicht hat ihn sein Owner gelöscht.")).toBeVisible();
-    expect(within(card).getByRole("link", { name: "Mach deinen eigenen Winnie" })).toHaveAttribute("href", "/");
+    const card = canvas.getByRole("region", { name: "Diese Winnie gibt’s nicht (mehr)." });
+    expect(within(card).getByText("Vielleicht hat sie ihr Owner gelöscht.")).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Mach deine eigene Winnie" })).toHaveAttribute("href", "/");
     expect(canvas.getByRole("button", { name: "Einstellungen" })).toBeVisible();
     await entranceDone();
     await parkPointer();

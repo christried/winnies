@@ -151,7 +151,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 
 | Term                         | German                           |
 | ---------------------------- | -------------------------------- |
-| Winnie                       | Winnie (der Winnie)              |
+| Winnie                       | Winnie (die Winnie)              |
 | Challenge                    | Challenge (die Challenge)        |
 | Overlay                      | Overlay (das Overlay)            |
 | Won                          | Gewonnen                         |

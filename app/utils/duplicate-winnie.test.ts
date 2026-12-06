@@ -93,7 +93,7 @@ describe("duplicateRefusal", () => {
     expect(duplicateRefusal(challengeQuota, ORIGINAL, NOW, de)).toEqual({
       title: "Heute nicht mehr genug Challenges übrig",
       message: "Kitty vs. the world ließ sich nicht duplizieren, also wurde nichts kopiert.",
-      detail: "Er hat 8 Challenges, und du hast heute noch 5 von 200 übrig.",
+      detail: "Sie hat 8 Challenges, und du hast heute noch 5 von 200 übrig.",
     });
   });
 

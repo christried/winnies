@@ -711,7 +711,7 @@ test.describe("the Landing", () => {
       main.getByRole("region", { name: "Winnies in Aktion, Video" }),
       main.getByRole("region", { name: "So funktioniert’s" }),
       main.getByRole("region", { name: "Beispiel-Run" }),
-      main.getByRole("region", { name: "Dein erster Winnie ist nur 30 Sekunden entfernt" }),
+      main.getByRole("region", { name: "Deine erste Winnie ist nur 30 Sekunden entfernt" }),
       visitor.getByRole("contentinfo"),
     ]) {
       await section.scrollIntoViewIfNeeded();

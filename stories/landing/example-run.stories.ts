@@ -327,7 +327,7 @@ export const PlaysItselfDeutsch: Story = {
     const workspace = part(canvasElement, "workspace");
 
     expect(canvas.getByRole("heading", { level: 2, name: "Beispiel-Run" })).toBeVisible();
-    expect(canvas.getByText("Ein Winnie, der sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.", { exact: true })).toBeVisible();
+    expect(canvas.getByText("Eine Winnie, die sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.", { exact: true })).toBeVisible();
     expect(canvas.getByRole("switch", { name: "Autoplay" })).toBeChecked();
     expect(canvas.getByRole("button", { name: "Demo neu starten" })).toBeVisible();
 

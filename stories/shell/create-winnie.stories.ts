@@ -284,7 +284,7 @@ export const Busy: Story = {
 
 // Create Winnie in German (#543, spec #483): the frames for an Owner who chose Deutsch. What the Owner typed stays as typed.
 const DE_TITLE = "Winnie erstellen";
-const DE_FIELD = "Name des Winnies";
+const DE_FIELD = "Name der Winnie";
 
 /**
  * Opens the German modal with the page's button and waits for the focus in the field.
@@ -302,7 +302,7 @@ export const DefaultGerman: Story = {
   async play({ canvasElement }) {
     const dialog = await openGerman(canvasElement);
     await settled();
-    expect(within(dialog).getByText("Benenn ihn nach der Challenge, die du angehst. Du kannst ihn jederzeit umbenennen.")).toBeVisible();
+    expect(within(dialog).getByText("Benenn sie nach der Challenge, die du angehst. Du kannst sie jederzeit umbenennen.")).toBeVisible();
     expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "z. B. Kitty vs. the world");
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
@@ -323,7 +323,7 @@ export const NameRefusedGerman: Story = {
     const dialog = await openGerman(canvasElement);
     const field = within(dialog).getByRole("textbox", { name: DE_FIELD });
     await userEvent.keyboard("{Enter}");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Gib deinem Winnie einen Namen.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Gib deiner Winnie einen Namen.");
     await userEvent.type(field, `${LONG_NAME}{Enter}`);
     await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("Maximal 30 Zeichen. Dieser hat 39."));
     expect(within(dialog).getByText("über dem Limit")).toHaveClass("sr-only");

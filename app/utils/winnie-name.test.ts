@@ -46,7 +46,7 @@ describe("winnieNameProblem", () => {
   });
 
   it("says each in German", () => {
-    expect(winnieNameProblem(de, "")).toBe("Gib deinem Winnie einen Namen.");
+    expect(winnieNameProblem(de, "")).toBe("Gib deiner Winnie einen Namen.");
     expect(winnieNameProblem(de, " ", "copy")).toBe("Gib deiner Kopie einen Namen.");
     expect(winnieNameProblem(de, "a".repeat(39))).toBe("Maximal 30 Zeichen. Dieser hat 39.");
   });

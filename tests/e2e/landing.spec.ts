@@ -298,7 +298,7 @@ test("the content sections show between the hero and the footer, in the frame's 
     "Example run",
     "Your first Winnie is 30 seconds away",
   ]);
-  const lead = "A Winnie is the run. A Challenge is one game in it. Everything else is timers.";
+  const lead = "A Winnie is the run. A Challenge is one game in it, and everything else is timers.";
   await expect(page.getByRole("region", { name: "How it works" }).getByText(lead, { exact: true })).toBeVisible();
   const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
   await expect(finalCall.getByText("Sign in, name it, add a game, press start.", { exact: true })).toBeVisible();
@@ -322,14 +322,14 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   expect((await main.getByRole("heading", { level: 2 }).allTextContents()).map(heading => heading.trim())).toEqual([
     "So funktioniert’s",
     "Beispiel-Run",
-    "Dein erster Winnie ist nur 30 Sekunden entfernt",
+    "Deine erste Winnie ist nur 30 Sekunden entfernt",
   ]);
 
   const challenge = main.getByRole("article", { name: "Eine Challenge" });
   await expect(challenge.getByRole("list", { name: "Teile einer Challenge" })).toBeVisible();
   await challenge.getByRole("button", { name: "Mehr für Alle Sterne" }).click();
   await expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("88");
-  const winnie = main.getByRole("article", { name: "Ein Winnie" });
+  const winnie = main.getByRole("article", { name: "Eine Winnie" });
   await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
   await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
 

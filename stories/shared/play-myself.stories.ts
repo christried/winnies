@@ -461,8 +461,8 @@ export const ReadyGerman: Story = {
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
     const ready = await within(canvasElement).findByRole("dialog", { name: "Gehört dir. Los, gewinn!" });
     expect(ready).toHaveTextContent(`Kopiert von „${NAME}“`);
-    expect(ready).toHaveTextContent("Er liegt in Meine Winnies, mit 8 Challenges in derselben Reihenfolge.");
-    await waitFor(() => expect(within(ready).getByRole("link", { name: "Meinen Winnie öffnen" })).toHaveFocus());
+    expect(ready).toHaveTextContent("Sie liegt in Meine Winnies, mit 8 Challenges in derselben Reihenfolge.");
+    await waitFor(() => expect(within(ready).getByRole("link", { name: "Meine Winnie öffnen" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
   },

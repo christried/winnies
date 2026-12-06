@@ -14,11 +14,11 @@ describe("deleteWinnieBody", () => {
 
   it("names the one Challenge in the singular", () => {
     expect(deleteWinnieBody(en, 1)).toBe("This also deletes its 1 Challenge. This cannot be undone.");
-    expect(deleteWinnieBody(de, 1)).toBe("Damit wird auch seine 1 Challenge gelöscht. Das lässt sich nicht rückgängig machen.");
+    expect(deleteWinnieBody(de, 1)).toBe("Damit wird auch ihre 1 Challenge gelöscht. Das lässt sich nicht rückgängig machen.");
   });
 
   it("names several Challenges in the plural", () => {
     expect(deleteWinnieBody(en, 8)).toBe("This also deletes its 8 Challenges. This cannot be undone.");
-    expect(deleteWinnieBody(de, 3)).toBe("Damit werden auch seine 3 Challenges gelöscht. Das lässt sich nicht rückgängig machen.");
+    expect(deleteWinnieBody(de, 3)).toBe("Damit werden auch ihre 3 Challenges gelöscht. Das lässt sich nicht rückgängig machen.");
   });
 });
