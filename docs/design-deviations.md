@@ -682,6 +682,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #564 (stories 32 to 37): in German a name overflowed its entry to the right, the names didn't line up from entry to entry, 0.9.0 was the only release without a name, and the link read as if GitHub were listening.
 
 **What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` with the rail's three lines and the cut name, the first release named "Go Live", and the link's new words in `copy/strings-by-surface.md`. Then this entry goes.
+
 ## 2026-12-06 · #572 · The Shared View has no "Total Timer" label and no count beside "Challenges"
 
 **What changed.** The Shared View's summary (`app/components/shared/shared-summary.vue`) shows the Total Timer without the "Total Timer" ("Gesamt-Timer") label above it, and the list's heading (`app/components/shared/shared-view.vue`) stands without the count beside it ("8 Challenges", "1 Challenge", "0 Challenges"). Nothing replaces either. `SharedView.dc.html` draws the label above the timer (frame 17b) and `countLabel` beside the heading. The Total Timer keeps its accessible name, "Total Timer" / "Gesamt-Timer". The Landing's example run draws the same summary and the same heading, so it loses both too. This is a component change, not a token block.
