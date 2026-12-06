@@ -406,12 +406,10 @@
     },
     "summary": {
       "label": "Winnie-Übersicht",
-      "progress": "Fortschritt",
-      "totalTimer": "Gesamt-Timer"
+      "progress": "Fortschritt"
     },
     "list": {
       "heading": "Challenges",
-      "count": "{count} Challenge | {count} Challenges",
       "challengeTimer": "Challenge-Timer",
       "pinned": "Angepinnt"
     },

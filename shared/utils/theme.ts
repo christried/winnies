@@ -13,7 +13,7 @@ export function themeAttribute(preference: ThemePreference): Exclude<ThemePrefer
 }
 
 /**
- * Resolves Match system before the first paint: it runs inline in <head>, only where the server left
+ * Resolves System before the first paint: it runs inline in <head>, only where the server left
  * "data-theme" off, so a Light or Dark rendered for a cookie, an account or the Overlay is never touched.
  * Inline on purpose, there is no CSP today; one added later needs a nonce or hash for this script.
  */

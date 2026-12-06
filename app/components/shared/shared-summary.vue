@@ -8,8 +8,9 @@ import { progressLine } from "~/utils/progress-bar";
 
 // The Shared View's summary (#435, frame 17b; SharedView.dc.html's `data-hero` section): the Winnie's name, the
 // progress bar and line, and the Total Timer. No state pill and no "created" (#499): the Total Timer's spoken state says
-// where the Winnie stands. No Owner name (#184): the Workspace's summary (`WinnieSummary`) without its edit and its
-// buttons. The name wraps, never cut (spec #432). Presentational: props in, nothing out. `celebrate()` plays the
+// where the Winnie stands. No "Total Timer" label above the timer (#572): it keeps its accessible name. No Owner name
+// (#184): the Workspace's summary (`WinnieSummary`) without its edit and its buttons. The name wraps, never cut (spec
+// #432). Presentational: props in, nothing out. `celebrate()` plays the
 // summary's part of the first Complete (C05, #440): the gold ring around the card, the Total Timer's digits waving, the
 // progress flashing.
 //
@@ -125,12 +126,10 @@ defineExpose({
       </div>
     </div>
 
-    <div class="relative ml-auto flex flex-none flex-col items-end gap-2">
-      <span aria-hidden="true" class="pr-6 font-body text-sm/[1.3] font-[800] text-text-muted">{{ $t("shared.summary.totalTimer") }}</span>
+    <div class="relative ml-auto flex flex-none flex-col items-end">
       <UiTotalTimer
         ref="timer"
         variant="workspace"
-        :label="$t('shared.summary.totalTimer')"
         :timer="total"
         :state="timerState"
       />

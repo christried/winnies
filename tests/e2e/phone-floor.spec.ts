@@ -501,7 +501,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   const theme = phone.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(phone);
-  for (const label of ["Light", "Dark", "Match system"])
+  for (const label of ["Light", "Dark", "System"])
     await expectReachable(theme.getByRole("radio", { name: label }));
   await expectReachable(theme.getByRole("switch", { name: "Reduce motion" }));
   await tap(theme.getByRole("radio", { name: "Dark" }));
@@ -761,7 +761,7 @@ test.describe("the Landing", () => {
     const theme = visitor.getByRole("group", { name: "Settings" });
     await expectInsideWidth(theme);
     await expectNoSidewaysScroll(visitor);
-    for (const label of ["Light", "Dark", "Match system"])
+    for (const label of ["Light", "Dark", "System"])
       await expectReachable(theme.getByRole("radio", { name: label }));
     const motion = theme.getByRole("switch", { name: "Reduce motion" });
     await tap(motion);
@@ -960,7 +960,7 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
   const theme = visitor.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(visitor);
-  for (const label of ["Light", "Dark", "Match system"])
+  for (const label of ["Light", "Dark", "System"])
     await expectReachable(theme.getByRole("radio", { name: label }));
   const motion = theme.getByRole("switch", { name: "Reduce motion" });
   await tap(motion);

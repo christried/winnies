@@ -200,7 +200,7 @@ test.describe("a cookie nobody can read", () => {
     await expect(ownerPage.getByText("Still here").first()).toBeVisible();
   });
 
-  test("a malformed theme cookie is ignored: the page renders with Match system", async ({ page, baseURL }) => {
+  test("a malformed theme cookie is ignored: the page renders with System", async ({ page, baseURL }) => {
     await page.context().addCookies([
       { name: THEME_COOKIE, value: MALFORMED, url: baseURL! },
     ]);

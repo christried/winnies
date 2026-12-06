@@ -682,3 +682,26 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #564 (stories 32 to 37): in German a name overflowed its entry to the right, the names didn't line up from entry to entry, 0.9.0 was the only release without a name, and the link read as if GitHub were listening.
 
 **What the handoff needs to take it in.** Frame CL-a and `Changelog.dc.html` with the rail's three lines and the cut name, the first release named "Go Live", and the link's new words in `copy/strings-by-surface.md`. Then this entry goes.
+## 2026-12-06 · #572 · The Shared View has no "Total Timer" label and no count beside "Challenges"
+
+**What changed.** The Shared View's summary (`app/components/shared/shared-summary.vue`) shows the Total Timer without the "Total Timer" ("Gesamt-Timer") label above it, and the list's heading (`app/components/shared/shared-view.vue`) stands without the count beside it ("8 Challenges", "1 Challenge", "0 Challenges"). Nothing replaces either. `SharedView.dc.html` draws the label above the timer (frame 17b) and `countLabel` beside the heading. The Total Timer keeps its accessible name, "Total Timer" / "Gesamt-Timer". The Landing's example run draws the same summary and the same heading, so it loses both too. This is a component change, not a token block.
+
+**Why.** Spec #564 (stories 42 to 44): both repeat what the card already says. The timer's face says what it is, and the progress line says how many Challenges are Won of how many.
+
+**What the handoff needs to take it in.** Frame 17b and `SharedView.dc.html` (and `SharedViewP6.dc.html`) without the label above the Total Timer and without the count beside the heading. Then this entry goes.
+
+## 2026-12-06 · #570 · The scrollbars are drawn in the app's look
+
+**What changed.** The page and every scroll area in it (the picker's list, the menus, the popovers, the dialogs, the Changelog, the legal pages) draw one scrollbar, defined once at the end of `@layer base` in `app/assets/css/main.css`: `scrollbar-width: thin` and `scrollbar-color: var(--color-border) transparent` on every element, so a thumb in the theme's muted border colour (pink 300 in light, night 600 in dark) on a transparent track. The browser shapes the thumb and makes it stronger under the pointer. A browser without those properties (Safari) draws the same from the WebKit pseudo-elements: a 10 px bar, a pill-shaped thumb inset by 2 px, a little stronger on hover (`--color-border` mixed with 35 % `--color-text-muted`). The handoff has no scrollbar, so the browser's own grey bars were drawn. This is a stylesheet change, not a token block.
+
+**Why.** Spec #564 (stories 20 to 25): the browser's bars only switch between light and dark and look foreign next to the clay.
+
+**What the handoff needs to take it in.** A scrollbar in `03-components.md` (width, thumb and track colours in both themes, hover) and the reference CSS's rules for it. Then this entry goes.
+
+## 2026-12-06 · #568 · The cog is a clay icon button, the avatar lifts, and the theme's third choice is System with a monitor
+
+**What changed.** The settings controller's cog (`app/components/settings-controller.vue`) is the kit's icon button in its default colour and size (52px, the clay lip, the lift on hover, the press and the focus ring), as the Winnie card's ⋯ menu is, where #540 drew it as the ghost icon button. It amends the #540 entry. The account control's avatar (`app/components/account-control.vue`) keeps its 48px disc, its picture or initial on Lilac and its Lilac lip of 5px, and takes the clay's lift on hover and press (R01, R02) through the icon button's `avatar` variant (`app/components/ui/button.vue`), where the handoff's avatar does not move. The theme switch's third choice (`app/components/ui/theme-switch.vue`, `app/utils/theme-switch.ts`) reads "System" in English, where `06-copy.md` A3 has "Match system", and shows Tabler's `device-desktop` where the handoff has the Material `contrast` (the yin-yang). German already read „System“ (#549). This is a component and copy change, not a token block.
+
+**Why.** Spec #564 (1.2.1 – Polish): the flat cog and the still avatar looked unlike every other icon control in the app, and "Match system" with a yin-yang did not say "my computer decides". The three choices now read alike.
+
+**What the handoff needs to take it in.** `03-components.md`'s `site-nav` and `avatar` with the clay cog and the avatar's lift, every frame's nav with them, and `06-copy.md` A3, `05-assets.md`, `03-components.md`'s `theme-switch` and `copy/strings-by-surface.md` with "System" and a monitor icon. Then this entry goes.

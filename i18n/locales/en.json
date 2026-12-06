@@ -38,7 +38,7 @@
       "label": "Theme",
       "light": "Light",
       "dark": "Dark",
-      "system": "Match system"
+      "system": "System"
     },
     "reduceMotion": {
       "label": "Reduce motion",
@@ -406,12 +406,10 @@
     },
     "summary": {
       "label": "Winnie summary",
-      "progress": "Progress",
-      "totalTimer": "Total Timer"
+      "progress": "Progress"
     },
     "list": {
       "heading": "Challenges",
-      "count": "{count} Challenge | {count} Challenges",
       "challengeTimer": "Challenge Timer",
       "pinned": "Pinned"
     },

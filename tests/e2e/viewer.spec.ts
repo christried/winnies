@@ -57,7 +57,12 @@ test("a Share Link opened signed out shows the same Winnie as the Owner's", asyn
       await expect(row).not.toContainText("/");
   }
 
-  await expect(page.getByText("3 Challenges", { exact: true })).toBeVisible();
+  // The heading stands alone, with no count (#572), and the Total Timer shows no label but keeps its name.
+  await expect(page.getByRole("heading", { level: 2, name: "Challenges", exact: true })).toBeVisible();
+  await expect(page.getByText("3 Challenges", { exact: true })).toHaveCount(0);
+  const hero = page.locator("[data-hero]");
+  await expect(hero.getByRole("timer", { name: "Total Timer", exact: true })).toBeVisible();
+  await expect(hero.getByText("Total Timer", { exact: true })).toHaveCount(0);
   // Every row has its Face, and none has a control: the page's one button is the theme's.
   await expect(rows.locator("[data-face]")).toHaveCount(ownersView.challenges.length);
   await expect(page.getByRole("list", { name: "Challenges" }).getByRole("button")).toHaveCount(0);
