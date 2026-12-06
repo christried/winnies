@@ -674,3 +674,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
 
 **What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.
+
+## 2026-12-06 · #568 · The cog is a clay icon button, the avatar lifts, and the theme's third choice is System with a monitor
+
+**What changed.** The settings controller's cog (`app/components/settings-controller.vue`) is the kit's icon button in its default colour and size (52px, the clay lip, the lift on hover, the press and the focus ring), as the Winnie card's ⋯ menu is, where #540 drew it as the ghost icon button. It amends the #540 entry. The account control's avatar (`app/components/account-control.vue`) keeps its 48px disc, its picture or initial on Lilac and its Lilac lip of 5px, and takes the clay's lift on hover and press (R01, R02) through the icon button's `avatar` variant (`app/components/ui/button.vue`), where the handoff's avatar does not move. The theme switch's third choice (`app/components/ui/theme-switch.vue`, `app/utils/theme-switch.ts`) reads "System" in English, where `06-copy.md` A3 has "Match system", and shows Tabler's `device-desktop` where the handoff has the Material `contrast` (the yin-yang). German already read „System“ (#549). This is a component and copy change, not a token block.
+
+**Why.** Spec #564 (1.2.1 – Polish): the flat cog and the still avatar looked unlike every other icon control in the app, and "Match system" with a yin-yang did not say "my computer decides". The three choices now read alike.
+
+**What the handoff needs to take it in.** `03-components.md`'s `site-nav` and `avatar` with the clay cog and the avatar's lift, every frame's nav with them, and `06-copy.md` A3, `05-assets.md`, `03-components.md`'s `theme-switch` and `copy/strings-by-surface.md` with "System" and a monitor icon. Then this entry goes.

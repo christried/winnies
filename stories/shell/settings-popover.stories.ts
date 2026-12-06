@@ -140,11 +140,11 @@ export const Open: Story = {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     const themes = within(group).getByRole("radiogroup", { name: "Theme" });
     const radios = within(themes).getAllByRole("radio");
-    expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "Match system"]);
+    expect(radios.map(r => r.textContent?.trim())).toEqual(["Light", "Dark", "System"]);
     const languages = within(group).getByRole("radiogroup", { name: "Language" });
     expect(within(languages).getAllByRole("radio").map(r => r.textContent?.trim())).toEqual(["English", "Deutsch"]);
-    expect(checkedOf(group)).toEqual(["Match system", "English"]);
-    expect(within(group).getByRole("radio", { name: "Match system" })).toHaveFocus();
+    expect(checkedOf(group)).toEqual(["System", "English"]);
+    expect(within(group).getByRole("radio", { name: "System" })).toHaveFocus();
     const motion = switchOf(group);
     expect(motion).toHaveAttribute("aria-checked", "false");
     expect(motion).toBeEnabled();
@@ -160,7 +160,7 @@ export const Open: Story = {
       // Arrow keys pick too.
       await userEvent.keyboard("{ArrowRight}");
       expect(spied(args).onTheme).toHaveBeenLastCalledWith("system");
-      await waitFor(() => expect(checkedOf(group)).toEqual(["Match system", "English"]));
+      await waitFor(() => expect(checkedOf(group)).toEqual(["System", "English"]));
     });
 
     // Esc closes it, and the focus is back on the button.
@@ -314,7 +314,7 @@ export const Closing: Story = {
 
     // A page change closes it and leaves the focus alone.
     group = await openSettings(canvasElement);
-    within(group).getByRole("radio", { name: "Match system" }).focus();
+    within(group).getByRole("radio", { name: "System" }).focus();
     nav?.closePopovers();
     await expectClosed(canvasElement);
     expect(trigger).not.toHaveFocus();
