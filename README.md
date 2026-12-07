@@ -68,7 +68,8 @@ and the copies, the service images and `compose.test.yaml` must agree.
 `pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip` · `pnpm footage`
 
 `pnpm clip` makes the Landing's hero clip and its poster again (`public/hero/`, record in
-`scripts/hero-clip/clip.json`): run it when the look of the Landing's example run has changed, and commit what it
+`scripts/hero-clip/clip.json`): it films the Example run's Overlay and lays it over a cut of four of the committed game
+clips (`scripts/hero-clip/cuts.mjs`). Run it when the look of the Overlay or the footage has changed, and commit what it
 writes. It needs Podman and nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg
 (`scripts/hero-clip/Containerfile`), builds the app there with made-up settings and takes about ten minutes. In a
 cloud session: `CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
