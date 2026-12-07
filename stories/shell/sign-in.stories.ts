@@ -9,6 +9,7 @@ import { SIGN_IN_WORDS } from "../../app/utils/sign-in-words";
 import { SIGN_IN_PROVIDERS } from "../../shared/utils/sign-in-provider";
 import { finish, freezeSpinners, openMenu, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { realPointer } from "../support/real-pointer";
 import { labelled, page, row } from "../support/ui-kit";
 import { t } from "../support/words";
 
@@ -301,6 +302,18 @@ export const Menu: Story = {
     }));
     expect(spy(args)).toHaveBeenLastCalledWith("discord");
     expect(spy(args)).toHaveBeenCalledTimes(2);
+
+    // A real press, as a person's: the browser runs the menu's close before the item hears the click, and the item's
+    // sign-in must still start (#575). The dispatched press above cannot catch that; the runner's own pointer can.
+    const pointer = await realPointer();
+    if (pointer) {
+      open = await openMenu(trigger, t("account.signIn"));
+      await pointer.click(within(open).getByRole("menuitem", {
+        name: t("account.signInWithTwitch"),
+      }));
+      expect(spy(args)).toHaveBeenLastCalledWith("twitch");
+      expect(spy(args)).toHaveBeenCalledTimes(3);
+    }
 
     // The picture, and axe, of the open menu.
     await openMenu(trigger, t("account.signIn"));

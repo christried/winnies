@@ -53,15 +53,24 @@ function triggerProps(trigger: Record<string, unknown>) {
         </template>
       </UiButton>
     </template>
-    <!-- Each item is its provider's sign-in button, the hero's (#574), as a menu item: `UiMenu` moves the focus. -->
-    <SignInButton
+    <!-- Each item is its provider's sign-in button, the hero's (#574), as a menu item: `UiMenu` moves the focus.
+         The choice is heard on the wrapper, a plain element, not from the button's `signIn`: `UiMenu` closes the menu
+         in the click's capture phase, and between two listeners of a real press the browser lets Vue unmount the
+         panel, so the button's emit would come from an unmounted component and reach nobody. A busy or disabled
+         button stops its click before it bubbles here. -->
+    <div
       v-for="provider in SIGN_IN_PROVIDERS"
       :key="provider"
-      :provider
-      role="menuitem"
-      tabindex="-1"
-      class="w-full not-last:mb-2"
-      @sign-in="$emit('signIn', provider)"
-    />
+      role="none"
+      class="flex not-last:mb-2"
+      @click="$emit('signIn', provider)"
+    >
+      <SignInButton
+        :provider
+        role="menuitem"
+        tabindex="-1"
+        class="w-full"
+      />
+    </div>
   </UiMenu>
 </template>
