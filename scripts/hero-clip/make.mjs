@@ -10,18 +10,15 @@
 // Everything runs in the capture's container, the pinned Playwright image of ADR-0004 plus ffmpeg (`Containerfile`),
 // so nothing but Podman is needed on the machine (Docker in a cloud session: `CONTAINER_ENGINE=docker pnpm clip`).
 // The repository is mounted read-only; the container builds its own copy. Takes about ten minutes.
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { buildImage, engine, IMAGE } from "../container.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
 const OUT = join(ROOT, "public/hero");
-// eslint-disable-next-line node/no-process-env -- a script outside the app: the machine says which engine runs the container
-const ENGINE = process.env.CONTAINER_ENGINE || "podman";
-const IMAGE = "winnies-hero-clip";
 
 const source = process.argv[2] ?? join(ROOT, "media/footage");
 if (!existsSync(source)) {
@@ -29,27 +26,8 @@ if (!existsSync(source)) {
   process.exit(1);
 }
 
-/**
- * Runs the container engine and stops this script when it fails.
- * @param {string[]} args the engine's arguments
- */
-function engine(args) {
-  const run = spawnSync(ENGINE, args, { stdio: "inherit" });
-  if (run.error)
-    throw new Error(`Could not start ${ENGINE}: ${run.error.message}`);
-  if (run.status !== 0)
-    process.exit(run.status ?? 1);
-}
-
 mkdirSync(OUT, { recursive: true });
-engine([
-  "build",
-  "--tag",
-  IMAGE,
-  "--file",
-  join(HERE, "Containerfile"),
-  HERE,
-]);
+buildImage();
 engine([
   "run",
   "--rm",

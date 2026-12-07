@@ -10,19 +10,16 @@
 // ffmpeg runs in the hero clip's container (`scripts/hero-clip/Containerfile`), so nothing but Podman is needed on the
 // machine (Docker in a cloud session: `CONTAINER_ENGINE=docker pnpm footage:masters <folder>`). The folder is mounted
 // read-only.
-import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { buildImage, engine, IMAGE } from "../container.mjs";
 import { GAMES } from "./games.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
 const OUT = join(ROOT, "media/footage");
-// eslint-disable-next-line node/no-process-env -- a script outside the app: the machine says which engine runs the container
-const ENGINE = process.env.CONTAINER_ENGINE || "podman";
-const IMAGE = "winnies-hero-clip";
 
 const source = process.argv[2];
 if (!source || !existsSync(source)) {
@@ -30,26 +27,7 @@ if (!source || !existsSync(source)) {
   process.exit(1);
 }
 
-/**
- * Runs the container engine and stops this script when it fails.
- * @param {string[]} args the engine's arguments
- */
-function engine(args) {
-  const run = spawnSync(ENGINE, args, { stdio: "inherit" });
-  if (run.error)
-    throw new Error(`Could not start ${ENGINE}: ${run.error.message}`);
-  if (run.status !== 0)
-    process.exit(run.status ?? 1);
-}
-
-engine([
-  "build",
-  "--tag",
-  IMAGE,
-  "--file",
-  join(ROOT, "scripts/hero-clip/Containerfile"),
-  join(ROOT, "scripts/hero-clip"),
-]);
+buildImage();
 engine([
   "run",
   "--rm",
