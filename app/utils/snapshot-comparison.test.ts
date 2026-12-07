@@ -19,6 +19,7 @@ function challenge(id: string, position: number, fields: Partial<SnapshotChallen
     id,
     game: `Game ${id}`,
     spec: "no hits",
+    note: null,
     status: "todo",
     pinned: false,
     position,
@@ -298,6 +299,10 @@ describe("compareSnapshots", () => {
       [
         "the Target",
         { target: 20 },
+      ],
+      [
+        "a new Note",
+        { note: "Bleed build only." },
       ],
     ] as const)("is none for a change to %s alone, which still counts as a change", (_, now) => {
       const before = snapshot([

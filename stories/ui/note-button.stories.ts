@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import UiButton from "../../app/components/ui/button.vue";
 import UiNoteButton from "../../app/components/ui/note-button.vue";
 import { NOTE_PREVIEW_DELAY_MS } from "../../app/utils/note-button";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { noteGone as gone, notePopover as popoverOf, noteShown as shown } from "../support/note-checks";
 import { page } from "../support/ui-kit";
 
 // The note button and its popover (#581; 03-components.md `note-button`, `note-popover`; frames 09a and 09b): a resting
@@ -43,26 +44,6 @@ function notePage(title: string, note: string) {
 }
 
 const buttonOf = (canvasElement: HTMLElement) => within(canvasElement).getByRole("button", { name: /^Note: / });
-const popoverOf = () => document.querySelector<HTMLElement>("[data-note-popover]");
-
-/**
- * Waits for the note to show and its entrance to end.
- * @returns the popover
- */
-async function shown() {
-  const note = await waitFor(() => {
-    const el = popoverOf();
-    expect(el).not.toBeNull();
-    return el!;
-  });
-  await settled();
-  return note;
-}
-
-/** Waits for the note to be gone. */
-async function gone() {
-  await waitFor(() => expect(popoverOf()).toBeNull());
-}
 
 export const Preview: Story = {
   render: notePage("A note's preview", NOTE),

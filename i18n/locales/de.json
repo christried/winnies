@@ -424,7 +424,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge-Timer",
-      "pinned": "Angepinnt"
+      "pinned": "Angepinnt",
+      "note": "Notiz: {note}",
+      "noteWord": "Notiz",
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",

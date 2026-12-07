@@ -792,3 +792,19 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
+
+## 2026-12-07 · #582 · The Shared View's note names no Owner, and opens under its pill
+
+**What changed.** Frame 09b's note, as built (`app/components/ui/note-button.vue`, variant `broadcast`, in `app/components/shared/shared-challenge-row.vue`):
+
+- The popover names no one: no "Note from kittyspeedruns" heading and no disc with the Owner's initial. The note is its only text. The pill's accessible name is "Note: {note}" (the Workspace button's), not "Note from {Owner}", and the public payload stays without the Owner.
+- The popover opens under the pill, lined up with its left edge, on the popovers' shared placement (`useAnchoredPopover`), not under the row at 62px from its left edge with `width: min(560px, 70%)`: it is as wide as its note, at most 560px and never wider than the screen, and where there is no room below it opens above the pill, its arrow then on its lower edge. The arrow sits at 25px from its left edge, under the pill's middle, where 09b has it at 34px. The panel keeps 6px more from the pill than the menus' 12px, so the arrow does not touch it.
+- The close button of a pinned note is the kit's ghost icon button at its small size, 38px with a 22px icon, where 09b has 36px and 20px.
+- The row's spoken label gains no ", has a note": the Shared View's row has no label of its own (#435). The pill, named after the note, says it.
+- Focus on the pill opens nothing; Enter or Space does, as a click (as on the Workspace, #581). SharedViewP6 previews on focus.
+- A changed note lights the row with the change highlight and no chip, as a changed game, Win Condition or Target does (`snapshot-comparison.ts`).
+  This is a component change, not a token block.
+
+**Why.** Spec #566, as the maintainer decided on 2026-12-07: story 18 ("Note from {Owner's name}") is dropped, since no public surface names the Owner (#184). The spec builds the popover on the app's existing popover, whose placement is under its trigger. Story 20 opens a note with Enter or Space, not on focus; story 11 shows a note "as other changes do".
+
+**What the handoff needs to take it in.** Frame 09b's popover without the heading and the initial disc, under the pill with the arrow towards it and the kit's close button, and SharedViewP6's pill named "Note: {note}" and opening on Enter or Space, not on focus. Then this entry goes.

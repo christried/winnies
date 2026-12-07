@@ -76,3 +76,13 @@ export function changed(w: SharedWinnie, game: string, fields: Partial<SharedCha
       : c),
   };
 }
+
+/**
+ * The sample with Notes on two of its Challenges (frame 09b; the notes are SharedViewP6's `NOTES`), one of them with a
+ * line break.
+ */
+export const SHARED_NOTES: SharedWinnie = changed(
+  changed(SHARED_SAMPLE, "Elden Ring", { note: "Bleed build only. Chat voted no Mimic Tear either,\nso it’s just me and my ego." }),
+  "Super Mario 64",
+  { note: "BLJs allowed. Save-state cheese is not." },
+);
