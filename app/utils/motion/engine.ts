@@ -543,7 +543,12 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "none", opacity: 1, offset: 0.4 },
       { transform: "none", opacity: 1 },
     ], { duration: tk().D.toast, easing: tk().E.bouncy });
-    [...el.children].forEach((c, i) => m.play("resp", c, [
+    // The items rise one by one. A child marked `data-menu-part` (`UiMenu`'s scrolling list and its footer, #607) is
+    // no item: its own children are, so the stagger runs on across both parts.
+    const items = [...el.children].flatMap(c => (c as HTMLElement).dataset?.menuPart === undefined
+      ? [c]
+      : [...c.children]);
+    items.forEach((c, i) => m.play("resp", c, [
       { transform: "translateY(6px)", opacity: 0 },
       { transform: "none", opacity: 1 },
     ], {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { changelogReleases, currentSection, railAnchors, railEntries, releaseDate, releaseDateLabel } from "./changelog";
+import { changelogReleases, currentSection, listScrollFor, railAnchors, railEntries, releaseDate, releaseDateLabel } from "./changelog";
 
 describe("changelogReleases", () => {
   it("orders the releases by version, newest first", () => {
@@ -222,5 +222,35 @@ describe("currentSection", () => {
 
   it("is -1 without sections", () => {
     expect(currentSection([], 240, false)).toBe(-1);
+  });
+});
+
+describe("listScrollFor", () => {
+  // A list 400px high, its entries 76px, 8px kept free around the one shown (the list's padding).
+  const view = { scrollTop: 200, height: 400 };
+  const scroll = (top: number) => listScrollFor({ ...view, entryTop: top, entryHeight: 76 });
+
+  it("leaves the list where it is when the entry is whole in its view", () => {
+    expect(scroll(208)).toBe(200);
+    expect(scroll(516)).toBe(200);
+  });
+
+  it("scrolls up just far enough for an entry above the view, with the room around it", () => {
+    expect(scroll(150)).toBe(142);
+    expect(scroll(4)).toBe(0);
+  });
+
+  it("scrolls down just far enough for an entry below the view, with the room around it", () => {
+    expect(scroll(600)).toBe(284);
+    expect(scroll(520)).toBe(204);
+  });
+
+  it("shows the top of an entry taller than the view", () => {
+    expect(listScrollFor({
+      scrollTop: 0,
+      height: 60,
+      entryTop: 300,
+      entryHeight: 76,
+    })).toBe(292);
   });
 });

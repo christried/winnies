@@ -4,7 +4,7 @@ import { pickerMeta } from "~/utils/winnie-picker";
 
 // The Winnie picker (#395, frame 08a, 03-components.md `winnie-picker`): the nav's trigger with the current Winnie's name
 // and a caret, and a menu headed "Your Winnies" with every Winnie of the Owner, the current one checked, and Create
-// Winnie at the bottom. Spec #384 over the handoff: no count in the heading, "created dd.mm.yy" rather than won
+// Winnie at the bottom, in the menu's footer (#607). Spec #384 over the handoff: no count in the heading, "created dd.mm.yy" rather than won
 // progress, a Running marker, no leading list icon. Spec #564: "played dd.mm.yy" once the Total Timer has run (#569). The keys (arrows, Home, End, type-ahead, Esc) are `UiMenu`'s. It only
 // draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 const props = defineProps<{
@@ -73,9 +73,29 @@ function meta(winnie: WinnieRow) {
       :current="winnie.id === currentWinnie.id"
       @click="selectWinnie(winnie)"
     />
-    <UiMenuItem separator />
-    <UiMenuItem icon="add" @click="emit('create')">
-      {{ t("nav.createWinnie") }}
-    </UiMenuItem>
+
+    <!-- Create Winnie in the menu's footer (#607): never scrolled away, never cut off. It is the nav's own button, at an
+         item's 44px and the menu's width, and the menu's last stop for the keys; `data-menu-label` is what type-ahead reads.
+         The press is heard on the wrapper, a plain element, as the sign-in menu's are: `UiMenu` closes in the click's
+         capture phase, and between two listeners of a real press Vue may unmount the panel, so the button's own emit
+         would reach nobody. -->
+    <template #footer>
+      <div
+        role="none"
+        class="flex"
+        @click="emit('create')"
+      >
+        <UiButton
+          variant="pinned"
+          size="sm"
+          icon="add"
+          role="menuitem"
+          tabindex="-1"
+          class="w-full [--btn-h-sm:2.75rem]"
+        >
+          <span data-menu-label>{{ t("nav.createWinnie") }}</span>
+        </UiButton>
+      </div>
+    </template>
   </UiMenu>
 </template>
