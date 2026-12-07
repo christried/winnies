@@ -1,20 +1,6 @@
 <script setup lang="ts">
 import type { ExampleFootage } from "~/utils/example-run";
-import counterStrike2Clip from "~/assets/footage/counter-strike-2.mp4";
-import counterStrike2Still from "~/assets/footage/counter-strike-2.webp";
-import eldenRingClip from "~/assets/footage/elden-ring.mp4";
-import eldenRingStill from "~/assets/footage/elden-ring.webp";
-import fallGuysClip from "~/assets/footage/fall-guys.mp4";
-import fallGuysStill from "~/assets/footage/fall-guys.webp";
-import fallingPlatformsClip from "~/assets/footage/falling-platforms.mp4";
-import fallingPlatformsStill from "~/assets/footage/falling-platforms.webp";
 import record from "~/assets/footage/footage.json";
-import fortniteClip from "~/assets/footage/fortnite.mp4";
-import fortniteStill from "~/assets/footage/fortnite.webp";
-import leagueOfLegendsClip from "~/assets/footage/league-of-legends.mp4";
-import leagueOfLegendsStill from "~/assets/footage/league-of-legends.webp";
-import worldOfWarcraftClip from "~/assets/footage/world-of-warcraft.mp4";
-import worldOfWarcraftStill from "~/assets/footage/world-of-warcraft.webp";
 import { exampleFootageAt, exampleFootageOrder } from "~/utils/example-run";
 
 // The game footage behind the example run's Overlay (#577, spec #565), where the handoff has its CSS gameplay stand-in;
@@ -30,16 +16,27 @@ import { exampleFootageAt, exampleFootageOrder } from "~/utils/example-run";
 // stays, and no clip is loaded.
 //
 // The order they play in is shuffled once per page load (`exampleFootageOrder`), so the first one differs from visit to
-// visit; the list below is only where each clip sits.
-const CLIPS = [
-  { clip: fallGuysClip, still: fallGuysStill, seconds: record.clips["fall-guys"].seconds },
-  { clip: counterStrike2Clip, still: counterStrike2Still, seconds: record.clips["counter-strike-2"].seconds },
-  { clip: leagueOfLegendsClip, still: leagueOfLegendsStill, seconds: record.clips["league-of-legends"].seconds },
-  { clip: fortniteClip, still: fortniteStill, seconds: record.clips.fortnite.seconds },
-  { clip: eldenRingClip, still: eldenRingStill, seconds: record.clips["elden-ring"].seconds },
-  { clip: fallingPlatformsClip, still: fallingPlatformsStill, seconds: record.clips["falling-platforms"].seconds },
-  { clip: worldOfWarcraftClip, still: worldOfWarcraftStill, seconds: record.clips["world-of-warcraft"].seconds },
-];
+// visit; the list below, the record's order, is only where each clip sits. Each file comes in as its URL, hashed by the
+// build like any asset.
+const FILES = import.meta.glob<string>("../../assets/footage/*.{mp4,webp}", { eager: true, import: "default" });
+
+/**
+ * A file of the footage by its name.
+ * @param name the file's name in `app/assets/footage/`
+ * @returns its URL
+ */
+function fileUrl(name: string) {
+  const url = FILES[`../../assets/footage/${name}`];
+  if (!url)
+    throw new Error(`app/assets/footage/ has no ${name}, which footage.json records.`);
+  return url;
+}
+
+const CLIPS = Object.entries(record.clips).map(([game, { seconds }]) => ({
+  clip: fileUrl(`${game}.mp4`),
+  still: fileUrl(`${game}.webp`),
+  seconds,
+}));
 
 /**
  * The clips' places in the order they play, for this page load. The player mounts each time the Overlay part opens, so
