@@ -1,21 +1,43 @@
 {
-  "seconds": 21.77,
+  "seconds": 22,
+  "cuts": [
+    {
+      "game": "fortnite",
+      "from": 0,
+      "seconds": 5.5
+    },
+    {
+      "game": "fall-guys",
+      "from": 5.5,
+      "seconds": 5.5
+    },
+    {
+      "game": "falling-platforms",
+      "from": 11,
+      "seconds": 5.5
+    },
+    {
+      "game": "league-of-legends",
+      "from": 16.5,
+      "seconds": 5.5
+    }
+  ],
   "files": {
     "hero.mp4": {
-      "bytes": 2632225,
-      "sha256": "e3f68be4a32c834ea9edc829a16e989e338306b54a91b16445a7094d381e176b"
+      "bytes": 2669204,
+      "sha256": "14e2db35af098b8bb77af1aae8eb276da79e3e91464c88ccd1aa8ddb9a13c7be"
     },
     "hero.webm": {
-      "bytes": 2706069,
-      "sha256": "a85d395bffbfc187c011ff90bce1a9c71c0aa9c6ccfe6ff8af58b1cf6898ad72"
+      "bytes": 2815651,
+      "sha256": "779c023e99805b33d83bc776a65070510f651dd25494c334c635c4c5cbddc29b"
     },
     "hero-poster.jpg": {
-      "bytes": 163237,
-      "sha256": "541a32ea5fd71ebae4db1a85c2504b0a998b1764edca5777e3c219db7ccaa3ce"
+      "bytes": 238955,
+      "sha256": "2ede210d2d3bb764ff3c11a37fd06e951e796241dea86c4d75927e5b87d70cb9"
     }
   },
   "posterAgainstFirstFrame": {
-    "hero.mp4": 0.986076,
-    "hero.webm": 0.986626
+    "hero.mp4": 0.973976,
+    "hero.webm": 0.960225
   }
 }
