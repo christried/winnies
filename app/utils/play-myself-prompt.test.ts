@@ -176,6 +176,21 @@ describe("the Copy dialog in German", () => {
     });
   });
 
+  it("words the Challenge Quota's refusal in German, with when the whole Copy fits", async () => {
+    const p = await failedWith(apiError("challenge-quota", {
+      limit: 200,
+      left: 2,
+      asked: 3,
+      retryAt: new Date(3 * HOUR + 12 * 60_000).toISOString(),
+    }));
+    expect(p.state.value).toMatchObject({
+      step: "refused",
+      refusal: {
+        detail: "Sie hat 3 Challenges, und du hast heute noch 2 von 200 übrig. Versuch es in 3 Std. 12 Min. nochmal.",
+      },
+    });
+  });
+
   it("says why nothing was copied in German", async () => {
     expect((await failedWith({ statusCode: 404 })).state.value)
       .toMatchObject({
@@ -250,6 +265,23 @@ describe("the Copy dialog after the API refused", () => {
       refusal: {
         message: "You can add 200 Challenges per day.",
         detail: "It has 8 Challenges, and you have 5 of today’s 200 left.",
+      },
+    });
+  });
+
+  it("words the Challenge Quota and when the whole Copy fits", async () => {
+    const p = refusedWith(apiError("challenge-quota", {
+      limit: 200,
+      left: 5,
+      asked: 8,
+      retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
+    }));
+    await p.submit();
+    expect(p.state.value).toMatchObject({
+      step: "refused",
+      refusal: {
+        message: "You can add 200 Challenges per day.",
+        detail: "It has 8 Challenges, and you have 5 of today’s 200 left. Try again in 3 h 12 min.",
       },
     });
   });
