@@ -58,7 +58,7 @@ for (const legal of PAGES) {
     await link.click();
 
     await expectLegalPage(page, legal);
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
   test(`signed in, the footer's ${legal.link} opens ${legal.path} in the same tab`, async ({ ownerPage: page }) => {
@@ -67,7 +67,7 @@ for (const legal of PAGES) {
     await page.getByRole("contentinfo").getByRole("link", { name: legal.link, exact: true }).click();
 
     await expectLegalPage(page, legal);
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
   });
 
   test(`${legal.path} in English opens with the line that the German text is binding`, async ({ page }) => {
@@ -123,6 +123,10 @@ test("the Privacy Policy, opened by its address, shows its sections up to its da
   await expect(text.getByText("“__Secure-better-auth.session_token”")).toBeVisible();
   await expect(text.getByText("“winnies-language”")).toBeVisible();
   await expect(text.getByText("your colour scheme, “Reduce motion” and your chosen language are also stored in your account")).toBeVisible();
+  // Twitch is a sign-in provider beside Discord, with what it passes on (#574).
+  await expect(text.getByRole("heading", { level: 2, name: "5. Sign-in with Discord or Twitch" })).toBeVisible();
+  await expect(text.getByText("Twitch (Twitch Interactive, Inc., USA)")).toBeVisible();
+  await expect(text.getByText("your display name, your email address, the URL of your profile picture, your user ID at that provider")).toBeVisible();
   await expect(text.getByText("Date of this Privacy Policy: December 2026.")).toBeVisible();
 });
 
@@ -146,6 +150,9 @@ test.describe("in a German browser", () => {
     await expect(text.getByText("„__Secure-better-auth.session_token“")).toBeVisible();
     await expect(text.getByText("„winnies-language“")).toBeVisible();
     await expect(text.getByText("Farbschema, „Weniger Bewegung“ und die gewählte Sprache zusätzlich in Ihrem Konto gespeichert")).toBeVisible();
+    await expect(text.getByRole("heading", { level: 2, name: "5. Anmeldung über Discord oder Twitch" })).toBeVisible();
+    await expect(text.getByText("Twitch (Twitch Interactive, Inc., USA)")).toBeVisible();
+    await expect(text.getByText("Anzeigename, E-Mail-Adresse, die URL Ihres Profilbilds, Ihre Benutzerkennung bei diesem Anbieter")).toBeVisible();
     await expect(text.getByText("Stand dieser Datenschutzerklärung: Dezember 2026.")).toBeVisible();
   });
 });

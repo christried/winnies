@@ -8,8 +8,9 @@ const props = withDefaults(defineProps<{
    * The colour: `primary` for the one action of a surface, `secondary` for the rest, `ghost` for a quiet one such as Cancel.
    * `avatar` is the nav's account control (#568), icon-only: the slot draws the face, the button is the 48px disc with
    * its Lilac lip (03-components.md `avatar`), matte, and takes the clay's lift and press.
+   * `discord` and `twitch` are the primary button in a sign-in provider's brand colour (#574): `SignInButton` only.
    */
-  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost" | "avatar";
+  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost" | "avatar" | "discord" | "twitch";
   /** Height: `sm` 38px, `md` 50px, `lg` 62px. */
   size?: "sm" | "md" | "lg";
   /** A leading icon. While `busy` the spinner takes its place. */
@@ -70,6 +71,11 @@ const VARIANT_CLASSES = {
   ghost: "bg-transparent text-text",
   // The face is the slot's (the picture, or the initial on Lilac); the button draws the lip under it.
   avatar: "bg-transparent text-on-accent [--lip:var(--color-pinned-lip)]",
+  // A sign-in provider's own colour (#574, `docs/design-deviations.md`), the same in both themes: Discord's Blurple and
+  // Twitch's purple, each on a lip of itself darkened, as the accent's lip is. The label and the mark are white, which
+  // has 4.61:1 on Blurple and 4.64:1 on the purple; black would have 4.56:1 and 4.52:1, the on-accent cocoa under 3:1.
+  discord: "bg-[#5865F2] text-(--p-white) [--lip:color-mix(in_oklab,#5865F2_72%,black)]",
+  twitch: "bg-[#9146FF] text-(--p-white) [--lip:color-mix(in_oklab,#9146FF_72%,black)]",
 } as const satisfies Record<NonNullable<typeof props.variant>, string>;
 
 // The lip, the lift, the press and the cursors are the clay every pressable control shares: `utils/clay.ts`. A ghost

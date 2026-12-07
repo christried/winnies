@@ -1,23 +1,25 @@
 <script lang="ts" setup>
 import type { FaceMood } from "#shared/utils/mood";
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
 
 // The final call (frame 19a, the prototype's last section; spec #456, #461): the line of nine Faces from Ready to
-// Complete, the headline, a line in a sunken well (#528), and Sign in with Discord with its redirecting state. It only draws and reports: the
-// Landing's container starts the sign-in. Dropped from the prototype (#187, #189, spec #456): Sign in with Twitch "Soon"
-// and the "Free during beta. Up to 10 new Winnies a day…" line, which no copy of the Landing says any more.
-// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was.
+// Complete, the headline, a line in a sunken well (#528), and the two sign-ins, Discord and Twitch, with their redirecting state (#574). It only draws and reports: the
+// Landing's container starts the sign-in. Dropped from the prototype (#187, #189, spec #456): the "Free during beta.
+// Up to 10 new Winnies a day…" line, which no copy of the Landing says any more.
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where the sign-ins were.
 withDefaults(defineProps<{
-  /** A sign-in is under way. */
-  signingIn: boolean;
-  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  /** The provider the browser is leaving for, while a sign-in is under way. */
+  signingInWith?: SignInProvider;
+  /** An Owner is signed in: "My Winnies" in place of the sign-ins. */
   owner?: boolean;
 }>(), {
+  signingInWith: undefined,
   owner: false,
 });
 
 defineEmits<{
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** Sign in with Discord or Sign in with Twitch was pressed. */
+  signIn: [provider: SignInProvider];
 }>();
 
 const vLoop = useLoopDirective();
@@ -71,11 +73,12 @@ const lineup = [
       </p>
       <div class="relative mt-2 flex flex-wrap items-center justify-center gap-3.5">
         <MyWinniesButton v-if="owner" size="lg" />
-        <SignInButton
+        <SignInPair
           v-else
           size="lg"
-          :busy="signingIn"
-          @sign-in="$emit('signIn')"
+          class="justify-center"
+          :signing-in-with
+          @sign-in="$emit('signIn', $event)"
         />
       </div>
     </div>

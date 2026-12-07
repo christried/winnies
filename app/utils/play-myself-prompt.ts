@@ -1,11 +1,13 @@
 import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
+import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { MaterialIconName } from "./material-icons";
 import type { MessageKey, Translate } from "./translate";
 import { computed, ref } from "vue";
 import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
 import { retryMessage } from "./retry-in";
+import { SIGN_IN_WORDS } from "./sign-in-words";
 import { winnieNameProblem } from "./winnie-name";
 
 /** The Copy as the prompt's ready state (04h) shows it, from what the server answered. */
@@ -39,8 +41,8 @@ export interface CopyFailure {
 
 /**
  * Where the prompt stands: one value, so the hand-off's frames are one switch in the component. Its steps today:
- * - `signed-out`: 04c, why a Copy needs an account, the three steps and Sign in with Discord
- * - `redirecting`: 04d, the browser is on its way to Discord, every control locked, close included
+ * - `signed-out`: 04c, why a Copy needs an account, the three steps and the two sign-ins, Discord and Twitch (#574)
+ * - `redirecting`: 04d, the browser is on its way to `provider`, every control locked, close included
  * - `form`: 04b, the name and what comes along; 04f is the form with an `error` on the name; 04e is the form with
  *   `back`, the Viewer just back from the sign-in the prompt sent them to
  * - `copying`: 04g, every control locked, close included
@@ -50,7 +52,7 @@ export interface CopyFailure {
  */
 export type PlayMyselfStep
   = | { step: "signed-out" }
-    | { step: "redirecting" }
+    | { step: "redirecting"; provider: SignInProvider }
     | { step: "form"; back?: boolean }
     | { step: "copying" }
     | { step: "ready"; copy: MadeCopy }
@@ -62,11 +64,11 @@ export interface PlayMyselfAccount {
   /** Whether the Viewer is signed in, asked each time the prompt starts. */
   signedIn: () => boolean;
   /**
-   * Starts the Discord sign-in that comes back to this prompt. Resolves true when the browser is on its way to
-   * Discord, false when the sign-in could not start. It shows nothing itself: a toast lies under the open prompt, out
+   * Starts the sign-in with a provider that comes back to this prompt. Resolves true when the browser is on its way
+   * there, false when the sign-in could not start. It shows nothing itself: a toast lies under the open prompt, out
    * of reach.
    */
-  signIn: () => Promise<boolean>;
+  signIn: (provider: SignInProvider) => Promise<boolean>;
 }
 
 /** What the prompt is built from. The product's are in `SharedPlayMyselfModal`. */
@@ -108,9 +110,9 @@ export interface PlayMyselfPrompt {
   error: Ref<string | undefined>;
   /** Goes up on every refused submit of the name, so the field shakes each time. */
   refusals: Ref<number>;
-  /** A sign-in that could not start, said under Sign in with Discord, which is also the way to try again. */
+  /** A sign-in that could not start, said under the two sign-in buttons, which are also the way to try again. */
   signInError: Ref<string | undefined>;
-  /** The Copy is being made, or the browser is leaving for Discord: nothing can be pressed and nothing closes the prompt. */
+  /** The Copy is being made, or the browser is leaving for a provider: nothing can be pressed and nothing closes the prompt. */
   locked: Readonly<Ref<boolean>>;
   /**
    * Starts over with the original's name, as when the button opens the prompt: the form for a signed-in Viewer, the
@@ -119,9 +121,9 @@ export interface PlayMyselfPrompt {
    * @param back the Viewer is just back from the sign-in this prompt sent them to (04e); only a signed-in Viewer is
    */
   start: (originalName: string, back?: boolean) => void;
-  /** Sign in with Discord on the signed-out step. Resolves true when the browser is on its way. */
-  signIn: () => Promise<boolean>;
-  /** The page is shown again without having left for good (the browser's Back from Discord): the sign-in is offered again. */
+  /** A sign-in button on the signed-out step. Resolves true when the browser is on its way to the provider. */
+  signIn: (provider: SignInProvider) => Promise<boolean>;
+  /** The page is shown again without having left for good (the browser's Back from the provider): the sign-in is offered again. */
   cameBack: () => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
@@ -271,15 +273,15 @@ export function playMyselfPrompt(deps: PlayMyselfDeps): PlayMyselfPrompt {
     error.value = undefined;
   }
 
-  async function signIn() {
+  async function signIn(provider: SignInProvider) {
     if (state.value.step !== "signed-out" || !account)
       return false;
     signInError.value = undefined;
-    state.value = { step: "redirecting" };
-    if (await account.signIn())
+    state.value = { step: "redirecting", provider };
+    if (await account.signIn(provider))
       return true;
     state.value = { step: "signed-out" };
-    signInError.value = deps.t("account.signInFailed");
+    signInError.value = deps.t(SIGN_IN_WORDS[provider].failed);
     return false;
   }
 
@@ -364,7 +366,7 @@ export function playReturnPath(sharedViewPath: string): string {
 
 /** The three steps of 04c, in order, as message keys. */
 export const SIGN_IN_STEPS: readonly MessageKey[] = [
-  "account.signInWithDiscord",
+  "account.signIn",
   "shared.copyDialog.signIn.landBack",
   "shared.copyDialog.signIn.nameCopy",
 ];

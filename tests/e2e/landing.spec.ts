@@ -1,32 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { holdProvider } from "./support/providers";
 import { servedHtml } from "./support/served-html";
 import { pickLanguage } from "./support/settings-popover";
 
 // The Landing (#458, spec #456, frame 19a): `/` is one route with two surfaces, and the server picks one by the
 // session. A visitor gets the Landing, an Owner the Workspace, each in the first HTML. Sign-in from the Landing cannot
-// reach Discord here, so the browser's trip to Discord ends in No Content: the button's redirecting state and the one request to
-// Discord are what a visitor can see of the start of a sign-in.
+// reach Discord or Twitch here, so the browser's trip to the provider ends in No Content (`holdProvider`): the button's
+// redirecting state and the one request to the provider are what a visitor can see of the start of a sign-in.
 
 const HEADLINE = "Challenge runs, but make it a party.";
-const DISCORD = "https://discord.com/**";
-
-/**
- * Answers every request to Discord with 204 No Content, so the browser stays on the page in its redirecting state. Not
- * left unanswered: Playwright waits for a navigation under way to finish before it looks at the page, so an
- * assertion that comes after the browser asked Discord would wait for an answer that never comes.
- * @param page the signed-out page
- * @returns the number of times the browser went to Discord so far
- */
-async function holdDiscord(page: Page) {
-  let visits = 0;
-  await page.route(DISCORD, async (route) => {
-    visits++;
-    await route.fulfill({ status: 204 });
-  });
-  return () => visits;
-}
-
 test("signed out, / serves the Landing in the first HTML", async ({ page }) => {
   const html = await servedHtml(page, "/");
 
@@ -34,6 +17,7 @@ test("signed out, / serves the Landing in the first HTML", async ({ page }) => {
   // Every wordmark is named "winnies, home" (#533); a visitor's leads to `/`.
   expect(html).toContain("aria-label=\"winnies, home\"");
   expect(html).toContain("Sign in with Discord");
+  expect(html).toContain("Sign in with Twitch");
   // The Workspace's nav is not in it.
   expect(html).not.toContain("Account, ");
 });
@@ -52,13 +36,27 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   const banner = page.getByRole("banner");
   await expect(banner.getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
   await expect(banner.getByRole("button", { name: "Settings" })).toBeVisible();
-  await expect(banner.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  // The nav's one Sign in opens a menu with both providers (#575), Discord first.
+  await banner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("menu", { name: "Sign in" }).getByRole("menuitem")).toHaveText([
+    "Sign in with Discord",
+    "Sign in with Twitch",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
 
   const main = page.getByRole("main");
   const hero = main.getByRole("region", { name: "winnies" });
   await expect(main.getByRole("heading", { level: 1, name: "winnies" })).toBeVisible();
   await expect(main.getByText(HEADLINE)).toBeVisible();
-  await expect(hero.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  // Both sign-ins in the hero and in the final call (#574), Discord first.
+  const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
+  for (const place of [hero, finalCall]) {
+    await expect(place.getByRole("button", { name: /^Sign in with / })).toHaveText([
+      "Sign in with Discord",
+      "Sign in with Twitch",
+    ]);
+  }
 
   const footer = page.getByRole("contentinfo");
   for (const name of [
@@ -161,36 +159,82 @@ test("Reduce motion switched on stops the playing clip", async ({ page }) => {
   await expect(frame.getByRole("button", { name: "Play video" })).toBeVisible();
 });
 
-test("no Twitch button and none of the banned words", async ({ page }) => {
+test("none of the banned words", async ({ page }) => {
   await visit(page, "/");
 
   const text = await page.locator("#__nuxt").textContent();
-  expect(text ?? "").not.toMatch(/twitch|\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i);
+  expect(text ?? "").not.toMatch(/\bfree\b|\bbeta\b|\bsoon\b|desktop only|a day\b/i);
 });
 
-for (const place of ["banner", "hero"] as const) {
-  test(`Sign in with Discord in the ${place === "banner"
-    ? "nav"
-    : "hero"} starts the sign-in and shows the redirecting state`, async ({ page }) => {
-    const visits = await holdDiscord(page);
+test("Sign in with Discord in the hero starts the sign-in and shows the redirecting state", async ({ page }) => {
+  const visits = await holdProvider(page, "discord");
+  await visit(page, "/");
+  const hero = page.getByRole("main").getByRole("region", { name: "winnies" });
+
+  await hero.getByRole("button", { name: "Sign in with Discord" }).click();
+
+  await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
+  await expect.poll(() => visits().length).toBe(1);
+});
+
+test("Sign in with Discord in the nav's menu starts the sign-in, and the nav's Sign in shows the redirecting state", async ({ page }) => {
+  const visits = await holdProvider(page, "discord");
+  await visit(page, "/");
+  const banner = page.getByRole("banner");
+
+  await banner.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("menu", { name: "Sign in" }).getByRole("menuitem", { name: "Sign in with Discord" }).click();
+
+  const busy = banner.getByRole("button", { name: "Redirecting to Discord…" });
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  await expect(busy).toBeFocused();
+  await expect.poll(() => visits().length).toBe(1);
+  // The page's pairs read it too: Discord's is busy, Twitch's dimmed (15c).
+  await expect(page.getByRole("main").getByRole("button", { name: "Redirecting to Discord…" })).toHaveCount(2);
+  for (const other of await page.getByRole("main").getByRole("button", { name: "Sign in with Twitch" }).all())
+    await expect(other).toBeDisabled();
+});
+
+for (const place of ["hero", "final call"] as const) {
+  test(`Sign in with Twitch in the ${place} leaves for Twitch's authorise address, and Discord beside it is dimmed`, async ({ page }) => {
+    const visits = await holdProvider(page, "twitch");
+    const discord = await holdProvider(page, "discord");
     await visit(page, "/");
-    const where = place === "banner"
-      ? page.getByRole("banner")
-      : page.getByRole("main").getByRole("region", { name: "winnies" });
+    const where = page.getByRole("main").getByRole("region", {
+      name: place === "hero"
+        ? "winnies"
+        : "Your first Winnie is 30 seconds away",
+    });
 
-    await where.getByRole("button", { name: "Sign in with Discord" }).click();
+    await where.getByRole("button", { name: "Sign in with Twitch" }).click();
 
-    await expect(where.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
-    await expect.poll(visits).toBe(1);
+    await expect(where.getByRole("button", { name: "Redirecting to Twitch…" })).toHaveAttribute("aria-busy", "true");
+    await expect.poll(() => visits().length).toBe(1);
+    const address = visits()[0]!;
+    expect(address.origin + address.pathname).toBe("https://id.twitch.tv/oauth2/authorize");
+    expect(address.searchParams.get("redirect_uri")).toBe(new URL("/api/auth/callback/twitch", page.url()).href);
+    // While it redirects, the other button is dimmed and ignores presses (15c), in both places of the page.
+    for (const other of await page.getByRole("main").getByRole("button", { name: "Sign in with Discord" }).all()) {
+      await expect(other).toBeDisabled();
+      await other.click({ force: true });
+    }
+    await expect(page.getByRole("main").getByRole("button", { name: "Redirecting to Twitch…" })).toHaveCount(2);
+    // The nav's Sign in is busy too and opens no menu (#575).
+    const nav = page.getByRole("banner").getByRole("button", { name: "Redirecting to Twitch…" });
+    await expect(nav).toHaveAttribute("aria-busy", "true");
+    await nav.click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(visits()).toHaveLength(1);
+    expect(discord()).toHaveLength(0);
   });
 }
 
 test("the Landing's controls are reached by keyboard in reading order", async ({ page }) => {
   await visit(page, "/");
 
-  const countField = page.getByRole("textbox", { name: "All stars count" });
+  const countField = page.getByRole("textbox", { name: "Ranked Duos count" });
   const howItWorks = page.getByRole("article", { name: "A Challenge" });
-  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" }).getByRole("button", { name: "Sign in with Discord" });
+  const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
   /**
    * Tabs to each control in turn and checks its visible focus ring: the 3px outline of `--focus-width`, the Counter's
    * typeable count draws the card's 2px one.
@@ -217,17 +261,18 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
       "Get started",
     ].map(name => page.getByRole("banner").getByRole("link", { name, exact: true })),
     page.getByRole("banner").getByRole("button", { name: "Settings" }),
-    page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }),
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Discord" }),
+    page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Sign in with Twitch" }),
     // The hero's art column: Winniebert (#468).
     page.getByRole("main").getByRole("region", { name: "winnies" }).getByRole("button", { name: "Boop Winniebert" }),
     // The video frame's one control (#472): Pause while the clip plays, Play before it has started.
     page.getByRole("region", { name: "Winnies in action, video" }).getByRole("button", { name: /^(?:Pause|Play) video$/ }),
     // How it works: the Challenge's Counter and Won toggle.
-    howItWorks.getByRole("button", { name: "Decrease All stars" }),
+    howItWorks.getByRole("button", { name: "Decrease Ranked Duos" }),
     countField,
-    howItWorks.getByRole("button", { name: "Increase All stars" }),
-    howItWorks.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    howItWorks.getByRole("button", { name: "Increase Ranked Duos" }),
+    howItWorks.getByRole("switch", { name: "Mark Won, Fortnite" }),
     // The example run's.
     page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
   ]);
@@ -264,8 +309,9 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
 
   // The final call's, and the footer's.
   await page.keyboard.press("Tab");
-  await expect(finalCall).toBeFocused();
+  await expect(finalCall.getByRole("button", { name: "Sign in with Discord" })).toBeFocused();
   await tabThrough([
+    finalCall.getByRole("button", { name: "Sign in with Twitch" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Home" }),
     page.getByRole("contentinfo").getByRole("link", { name: "Imprint" }),
   ]);
@@ -275,7 +321,7 @@ test("Boop Winniebert by keyboard: Enter and Space show Cheer, then Locked in ag
   await visit(page, "/");
 
   const hero = page.getByRole("main").getByRole("region", { name: "winnies" });
-  await hero.getByRole("button", { name: "Sign in with Discord" }).focus();
+  await hero.getByRole("button", { name: "Sign in with Twitch" }).focus();
   await page.keyboard.press("Tab");
   const boop = hero.getByRole("button", { name: "Boop Winniebert" });
   await expect(boop).toBeFocused();
@@ -318,6 +364,7 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   const main = page.getByRole("main");
   await expect(main.getByText("Challenge-Runs, aber als Party.")).toBeVisible();
   await expect(main.getByRole("region", { name: "winnies", exact: true }).getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+  await expect(main.getByRole("region", { name: "winnies", exact: true }).getByRole("button", { name: "Mit Twitch anmelden" })).toBeVisible();
   await expect(main.getByRole("button", { name: "Video pausieren" }).or(main.getByRole("button", { name: "Video abspielen" }))).toBeVisible();
   expect((await main.getByRole("heading", { level: 2 }).allTextContents()).map(heading => heading.trim())).toEqual([
     "So funktioniert’s",
@@ -327,8 +374,10 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
 
   const challenge = main.getByRole("article", { name: "Eine Challenge" });
   await expect(challenge.getByRole("list", { name: "Teile einer Challenge" })).toBeVisible();
-  await challenge.getByRole("button", { name: "Mehr für Alle Sterne" }).click();
-  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("88");
+  await expect(challenge.getByText("Ranked Duos")).toBeVisible();
+  await challenge.getByRole("button", { name: "Mehr für Ranked Duos" }).click();
+  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Ranked Duos" })).toHaveValue("2");
+  await expect(challenge.getByRole("switch", { name: "Gewonnen · rückgängig, Fortnite" })).toBeChecked();
   const winnie = main.getByRole("article", { name: "Eine Winnie" });
   await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
   await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
@@ -346,18 +395,26 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   expect(page.url()).toBe(address);
 });
 
-test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {
+test("the Counter in How it works wins Fortnite at 2 of 2, and the Won toggle un-wins and wins it", async ({ page }) => {
   await visit(page, "/");
 
   const challenge = page.getByRole("article", { name: "A Challenge" });
-  await challenge.getByRole("button", { name: "Increase All stars" }).click();
-  await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
-  await challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }).click();
-  await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+  await expect(challenge.getByText("Ranked Duos")).toBeVisible();
+  const count = challenge.getByRole("textbox", { name: "Ranked Duos count" });
+  await expect(count).toHaveValue("1");
+  await challenge.getByRole("button", { name: "Increase Ranked Duos" }).click();
+  await expect(count).toHaveValue("2");
+  const won = challenge.getByRole("switch", { name: "Won · undo, Fortnite" });
+  await expect(won).toBeChecked();
+  await won.click();
+  await expect(count).toHaveValue("1");
+  await challenge.getByRole("switch", { name: "Mark Won, Fortnite" }).click();
+  await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
+  await expect(count).toHaveValue("2");
 });
 
 test("Sign in with Discord in the final call starts the sign-in and shows the redirecting state", async ({ page }) => {
-  const visits = await holdDiscord(page);
+  const visits = await holdProvider(page, "discord");
   await visit(page, "/");
 
   const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
@@ -365,7 +422,7 @@ test("Sign in with Discord in the final call starts the sign-in and shows the re
 
   await expect(finalCall.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
-  await expect.poll(visits).toBe(1);
+  await expect.poll(() => visits().length).toBe(1);
 });
 
 // The hero's wordmark drop (S03, #459): once per page load, from the on-load pose, never under reduced motion.

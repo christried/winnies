@@ -66,7 +66,7 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
       "Beispiel-Run",
       "Loslegen",
     ]);
-  await expect(banner.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Winniebert anstupsen" })).toBeVisible();
   const footer = page.getByRole("navigation", { name: "Fußzeile" });
   await expect(footer.getByRole("link")).toHaveText([

@@ -5,7 +5,7 @@ export const NAV_FORMS = ["owner", "no-winnies", "signed-out"] as const;
 /** One form of the nav. */
 export type NavForm = (typeof NAV_FORMS)[number];
 
-/** The signed-in Owner as the nav draws them: the session's name and Discord picture. */
+/** The signed-in Owner as the nav draws them: the session's name and its picture, from Discord or Twitch. */
 export interface NavUser {
   name: string;
   image?: string | null;

@@ -35,6 +35,20 @@ export async function settled() {
 }
 
 /**
+ * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
+ *
+ * @param trigger the menu's trigger
+ * @param name the menu's name: the trigger's `aria-label` unless the menu is named otherwise (a button with a visible label has none)
+ * @returns the open menu
+ */
+export async function openMenu(trigger: HTMLElement, name: string = trigger.getAttribute("aria-label")!) {
+  await userEvent.click(trigger);
+  const menu = await within(document.body).findByRole("menu", { name });
+  await settled();
+  return menu;
+}
+
+/**
  * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its story at any
  * angle: the story ends on the icon, the plays check that it turns. A spinner is the icon of
  * anything that says `aria-busy`: a busy button or link.

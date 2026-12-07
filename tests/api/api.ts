@@ -13,12 +13,12 @@ declare module "vitest" {
  *
  * @param path the path on the server, such as `/api/winnies`
  * @param options the Owner to sign in as, the method, and a JSON body
- * @param options.as the Owner whose session cookie is sent
+ * @param options.as the Owner whose session cookie is sent, or whoever holds these cookies
  * @param options.method the HTTP method, GET unless given
  * @param options.json a body, sent as JSON
  * @returns the raw response
  */
-export function api(path: string, options: { as?: SignedInOwner; method?: string; json?: unknown } = {}): Promise<Response> {
+export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">; method?: string; json?: unknown } = {}): Promise<Response> {
   const headers = new Headers(options.as?.headers);
   if (options.json !== undefined) {
     headers.set("content-type", "application/json");

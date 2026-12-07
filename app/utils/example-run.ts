@@ -11,9 +11,9 @@ import { winnieState } from "../../shared/utils/winnie-state";
 import { SITE_HOST } from "./site-links";
 
 // The Landing's example run (#462, spec #456, frame 19a): a script, not a Winnie. Everything here is pure, with no
-// clock, no Vue and no request in it: the sample Winnie of the handoff (LandingPage.dc.html `DATA`), the changes that
-// can happen to it, the script that plays them, and what each of the three parts reads of the one state. Time comes in
-// as a number, in milliseconds since the epoch; `useExampleRun` hands in the surface clock's.
+// clock, no Vue and no request in it: the sample Winnie (the handoff's, with Challenges from real runs since #576), the
+// changes that can happen to it, the script that plays them, and what each of the three parts reads of the one state.
+// Time comes in as a number, in milliseconds since the epoch; `useExampleRun` hands in the surface clock's.
 //
 // A change is a function on the state (`exampleRunAfter`), whoever asks for it: the script's next step
 // (`exampleRunStep`) or, from #463 on, a toggle pressed by hand. So a new kind of change is a new member of
@@ -73,69 +73,55 @@ const SECOND = 1_000;
 const AFTER_WON = 6 * SECOND;
 
 /**
- * The script (LandingPage.dc.html `SCRIPT`), played in a loop. Where the prototype counts a Counter up in its own
- * timer and then wins the Challenge, the script counts in steps of the clock and the last count reaches the Target,
- * which wins the Challenge by the Counter's own rule.
+ * The script, played in a loop: the story of the handoff's (LandingPage.dc.html `SCRIPT`) and its step timing, told
+ * with the sample of real runs (spec #565, #576). Overwatch, Pinned and running, is Won; Pratfall, Ready, starts and is
+ * Won; Fortnite's and Trackmania Nations Forever's Counters count up to their Targets in steps of the clock, and the
+ * last count wins each by the Counter's own rule; then Dead by Daylight is Won, which makes the Winnie Complete. The
+ * wait after it plays the Complete entrance, and the sample starts again.
  */
 export const EXAMPLE_SCRIPT: readonly ExampleStep[] = [
   {
-    change: { kind: "win", id: "elden-ring" },
+    change: { kind: "win", id: "overwatch" },
     wait: AFTER_WON,
   },
   {
-    change: { kind: "start", id: "celeste" },
+    change: { kind: "start", id: "pratfall" },
     wait: 4 * SECOND,
   },
   {
-    change: { kind: "win", id: "celeste" },
+    change: { kind: "win", id: "pratfall" },
     wait: AFTER_WON,
   },
   {
-    change: { kind: "start", id: "cuphead" },
+    change: { kind: "start", id: "fortnite" },
     wait: 3 * SECOND,
   },
   {
-    change: { kind: "count", id: "cuphead", by: 2 },
-    wait: SECOND,
-  },
-  {
-    change: { kind: "count", id: "cuphead", by: 2 },
-    wait: SECOND,
-  },
-  {
-    change: { kind: "count", id: "cuphead", by: 2 },
-    wait: SECOND,
-  },
-  {
-    change: { kind: "count", id: "cuphead", by: 1 },
+    change: { kind: "count", id: "fortnite", by: 1 },
     wait: AFTER_WON,
   },
   {
-    change: { kind: "start", id: "super-mario-64" },
+    change: { kind: "start", id: "trackmania-nations-forever" },
     wait: 3 * SECOND,
   },
   {
-    change: { kind: "count", id: "super-mario-64", by: 9 },
+    change: { kind: "count", id: "trackmania-nations-forever", by: 1 },
     wait: SECOND,
   },
   {
-    change: { kind: "count", id: "super-mario-64", by: 8 },
+    change: { kind: "count", id: "trackmania-nations-forever", by: 1 },
     wait: SECOND,
   },
   {
-    change: { kind: "count", id: "super-mario-64", by: 8 },
-    wait: SECOND,
-  },
-  {
-    change: { kind: "count", id: "super-mario-64", by: 8 },
+    change: { kind: "count", id: "trackmania-nations-forever", by: 1 },
     wait: AFTER_WON,
   },
   {
-    change: { kind: "start", id: "dark-souls-3" },
+    change: { kind: "start", id: "dead-by-daylight" },
     wait: 4 * SECOND,
   },
   {
-    change: { kind: "win", id: "dark-souls-3" },
+    change: { kind: "win", id: "dead-by-daylight" },
     wait: 9 * SECOND,
   },
   {
@@ -147,77 +133,78 @@ export const EXAMPLE_SCRIPT: readonly ExampleStep[] = [
 /** When the sample Winnie was made: the prototype's "Created 03.10.26". */
 const MADE = "2026-10-03T18:00:00.000Z";
 
-/** The sample's Challenges as the prototype lists them: id, game, Win Condition, seconds, and what differs from an open one. */
+/**
+ * The sample's Challenges, taken from real runs (spec #565, #576): id, game, Win Condition, seconds, and what differs
+ * from an open one. What a Winnie holds is never translated, so the sample is the same in every language.
+ */
 const SAMPLE: readonly (Pick<ExampleChallenge, "id" | "game" | "spec" | "accumulatedSeconds"> & Partial<ExampleChallenge>)[] = [
   {
-    id: "elden-ring",
-    game: "Elden Ring",
-    spec: "Malenia, no summons",
-    accumulatedSeconds: 11564,
+    id: "overwatch",
+    game: "Overwatch",
+    spec: "Quick Play Role Queue, two wins back to back",
+    accumulatedSeconds: 6139,
     pinned: true,
   },
   {
-    id: "super-mario-64",
-    game: "Super Mario 64",
-    spec: "All stars",
-    accumulatedSeconds: 14470,
-    count: 87,
-    target: 120,
+    id: "fortnite",
+    game: "Fortnite",
+    spec: "Ranked Duos",
+    accumulatedSeconds: 8024,
+    count: 1,
+    target: 2,
   },
   {
-    id: "cuphead",
-    game: "Cuphead",
-    spec: "Expert, every boss",
-    accumulatedSeconds: 6482,
-    count: 12,
-    target: 19,
+    id: "trackmania-nations-forever",
+    game: "Trackmania Nations Forever",
+    spec: "Beat 5 Fullspeed maps",
+    accumulatedSeconds: 11112,
+    count: 2,
+    target: 5,
   },
   {
-    id: "celeste",
-    game: "Celeste",
-    spec: "Farewell, golden strawberry",
+    id: "dead-by-daylight",
+    game: "Dead by Daylight",
+    spec: "Escape with 3+ survivors",
+    accumulatedSeconds: 15696,
+  },
+  {
+    id: "pratfall",
+    game: "Pratfall",
+    spec: "Beat Level 1 and 2",
     accumulatedSeconds: 0,
     status: "todo",
   },
   {
-    id: "dark-souls-3",
-    game: "Dark Souls III",
-    spec: "Soul Level 1 Nameless King",
-    accumulatedSeconds: 8431,
-  },
-  {
-    id: "hollow-knight",
-    game: "Hollow Knight",
-    spec: "Pantheon of Hallownest",
-    accumulatedSeconds: 4509,
+    id: "counter-strike-2",
+    game: "Counter-Strike 2",
+    spec: "Win a Competitive match",
+    accumulatedSeconds: 6667,
     status: "won",
   },
   {
-    id: "hades",
-    game: "Hades",
-    spec: "Heat 16 clear",
-    accumulatedSeconds: 3160,
+    id: "brotato",
+    game: "Brotato",
+    spec: "Win a run on Danger Nightmare (co-op mod)",
+    accumulatedSeconds: 9445,
     status: "won",
   },
   {
-    id: "tetris-effect",
-    game: "Tetris Effect",
-    spec: "150 lines, Marathon",
-    accumulatedSeconds: 2511,
-    count: 150,
-    target: 150,
+    id: "teamfight-tactics",
+    game: "Teamfight Tactics",
+    spec: "Top 4 three times, then win a Normal game",
+    accumulatedSeconds: 18533,
     status: "won",
   },
 ];
 
 /** The Challenge whose timer runs in the sample. */
-const SAMPLE_RUNNING = "elden-ring";
+const SAMPLE_RUNNING = "overwatch";
 
 const iso = (at: number) => new Date(at).toISOString();
 
 /**
- * The sample Winnie (LandingPage.dc.html `DATA` and `demo0`): "Kitty vs. the world", eight Challenges, three of them
- * Won, Elden Ring running and the Total Timer with it.
+ * The sample Winnie: the handoff's "Kitty vs. the world" (LandingPage.dc.html `DATA` and `demo0`) with eight Challenges
+ * from real runs, three of them Won, Overwatch Pinned and running and the Total Timer with it.
  *
  * @param at when the sample starts: its running timers run from then
  * @returns the state before the script's first step
@@ -228,7 +215,7 @@ export function exampleRunSample(at: number): ExampleRunState {
     winnie: {
       name: "Kitty vs. the world",
       createdAt: MADE,
-      totalAccumulatedSeconds: 52327,
+      totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(at),
       firstCompletedAt: null,
       challenges: SAMPLE.map((challenge, position) => ({
@@ -248,6 +235,20 @@ export function exampleRunSample(at: number): ExampleRunState {
       })),
     },
   };
+}
+
+/**
+ * One of the sample's Challenges, as the sample holds it before the script's first step: for a picture of the sample
+ * outside the example run, such as How it works (#576).
+ * @param id the Challenge's id in the sample, such as "fortnite"
+ * @returns the Challenge; throws for an id the sample does not hold
+ */
+export function exampleSampleChallenge(id: string): ExampleChallenge {
+  const found = exampleRunSample(0).winnie.challenges.find(challenge => challenge.id === id);
+  if (!found)
+    throw new Error(`The example run's sample has no Challenge "${id}"`);
+
+  return found;
 }
 
 /**

@@ -1,30 +1,32 @@
 <script lang="ts" setup>
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
+
 // The Landing's hero (frame 19a, the prototype's `data-hero` section; spec #456): the 136px wordmark as the page's
-// heading, the headline and Sign in with Discord on the left, Winniebert at 320px and the clay chips on the right. It
+// heading, the headline and the two sign-ins, Discord and Twitch (#574), on the left, Winniebert at 320px and the clay chips on the right. It
 // only draws, moves and reports: the Landing's container starts the sign-in.
-// Dropped from the prototype (#187, #189, spec #456): the "Now in beta" badge, the Twitch "Soon" button (amends #170)
-// and the "Desktop only for now" line; and the pitch under the headline (#529, spec #518).
+// Dropped from the prototype (#187, #189, spec #456): the "Now in beta" badge and the "Desktop only for now" line; and the pitch under the headline (#529, spec #518).
 //
 // Its motion (frame 19e, #459), all of it the engine's and none of it under reduced motion:
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
 //   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
 //   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
-// - S05 Sign in wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
+// - S05 the sign-in pair wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
 //
-// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was. It doesn't wiggle.
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where the sign-ins were. It doesn't wiggle.
 const props = withDefaults(defineProps<{
-  /** A sign-in is under way. */
-  signingIn: boolean;
-  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  /** The provider the browser is leaving for, while a sign-in is under way. */
+  signingInWith?: SignInProvider;
+  /** An Owner is signed in: "My Winnies" in place of the sign-ins. */
   owner?: boolean;
 }>(), {
+  signingInWith: undefined,
   owner: false,
 });
 
 defineEmits<{
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** Sign in with Discord or Sign in with Twitch was pressed. */
+  signIn: [provider: SignInProvider];
 }>();
 
 /** S05's period. */
@@ -64,7 +66,7 @@ useBeat((_, now) => {
     return;
   lastNudge = now;
   const el = nudge.value;
-  if (el && !props.signingIn && !el.matches(":hover, :focus-within"))
+  if (el && !props.signingInWith && !el.matches(":hover, :focus-within"))
     m.signInNudge(el);
 });
 </script>
@@ -97,12 +99,12 @@ useBeat((_, now) => {
           v-else
           ref="nudge"
           data-nudge
-          class="inline-flex"
+          class="inline-flex max-w-full"
         >
-          <SignInButton
+          <SignInPair
             size="lg"
-            :busy="signingIn"
-            @sign-in="$emit('signIn')"
+            :signing-in-with
+            @sign-in="$emit('signIn', $event)"
           />
         </span>
       </div>

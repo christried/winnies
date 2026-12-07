@@ -1,18 +1,20 @@
 <script lang="ts" setup>
-// The nav's account control (#394): Sign in with Discord for a visitor, the avatar and its menu for an Owner. It only
-// draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
+
+// The nav's account control (#394): Sign in for a visitor, a menu with Discord and Twitch (#575), and the avatar and
+// its menu for an Owner. It only draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
 const props = withDefaults(defineProps<{
-  /** The signed-in Owner; `null` draws Sign in with Discord. */
+  /** The signed-in Owner; `null` draws Sign in. */
   user: NavUser | null;
-  /** A sign-in is under way: the button stays pressed-off until the page leaves for Discord. */
-  signingIn?: boolean;
+  /** The provider the browser is leaving for, while a sign-in is under way: Sign in is busy until the page leaves. */
+  signingInWith?: SignInProvider;
 }>(), {
-  signingIn: false,
+  signingInWith: undefined,
 });
 
 defineEmits<{
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** A provider was chosen in the Sign in menu. */
+  signIn: [provider: SignInProvider];
   /** Sign out was chosen in the account menu. */
   signOut: [];
 }>();
@@ -23,23 +25,19 @@ const initial = computed(() => props.user
 </script>
 
 <template>
-  <UiButton
+  <!-- One "Sign in" at every width, so the nav keeps one row on a phone (#497). -->
+  <SignInMenu
     v-if="!user"
-    variant="primary"
-    :disabled="signingIn"
-    @click="$emit('signIn')"
-  >
-    <!-- On a phone it reads "Sign in", as the Landing's nav does (#464), so the nav keeps one row (#497). -->
-    <span class="max-sm:sr-only">{{ $t("account.signInWithDiscord") }}</span>
-    <span aria-hidden="true" class="sm:hidden">{{ $t("account.signIn") }}</span>
-  </UiButton>
+    :signing-in-with
+    @sign-in="provider => $emit('signIn', provider)"
+  />
 
   <UiMenu
     v-else
     :heading="$t('account.signedInAs', { name: user.name })"
   >
     <template #trigger="{ trigger }">
-      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Discord picture, else the initial on Lilac.
+      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the provider's picture, else the initial on Lilac.
            The `avatar` button is its disc and Lilac lip, and lifts and presses as the clay does (#568). -->
       <UiIconButton
         v-bind="trigger"

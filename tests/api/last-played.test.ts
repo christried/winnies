@@ -5,7 +5,7 @@ import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, deleteChallenge, duplicateChallenge, ISO, patchChallenge, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
-// Last played (#569, spec #564): set by every write that starts or stops the Total Timer, and by nothing else.
+// Last played (#569, spec #564): set by every write that starts or stops the Total Timer or makes the Winnie Complete, and by nothing else.
 
 async function lastPlayed(owner: SignedInOwner, winnieId: string): Promise<string | null> {
   return (await readWinnie(owner, winnieId)).lastPlayedAt;
@@ -137,15 +137,75 @@ describe("last played", () => {
     expect(Date.parse(complete.lastPlayedAt!)).toBeGreaterThan(Date.parse(started!));
   });
 
-  it("stays empty on a Winnie that becomes Complete without its Total Timer ever running", async () => {
+  it("is set when a Winnie becomes Complete with its Total Timer stopped, also one never played", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [c1] } = await winnieWith(owner, [
+    const { winnie: neverPlayed, challenges: [only] } = await winnieWith(owner, [
       { game: "One" },
+    ], "Never played");
+    const { winnie: paused, challenges: [p1, p2] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ], "Paused");
+    const { winnie: countered, challenges: [counter] } = await winnieWith(owner, [
+      { game: "Counter", target: 2 },
+    ], "Countered");
+    const { winnie: trimmed, challenges: [t1, t2] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ], "Trimmed");
+    await ok(winnieTimer(owner, paused.id, "start"));
+    await ok(winnieTimer(owner, paused.id, "stop"));
+    const pausedAt = await lastPlayed(owner, paused.id);
+
+    // Winning the last Challenge with nothing running: a Winnie never played, and a Paused one
+    await ok(patchChallenge(owner, only.id, { status: "won" }));
+    const completed = await readWinnie(owner, neverPlayed.id);
+    expect(completed.totalRunningSince).toBeNull();
+    expect(completed.lastPlayedAt).toMatch(ISO);
+
+    await ok(patchChallenge(owner, p1.id, { status: "won" }));
+    expect(await lastPlayed(owner, paused.id)).toBe(pausedAt);
+    await ok(patchChallenge(owner, p2.id, { status: "won" }));
+    expect(Date.parse((await lastPlayed(owner, paused.id))!)).toBeGreaterThan(Date.parse(pausedAt!));
+
+    // A Counter reaching its Target
+    await ok(setCount(owner, counter.id, 1));
+    expect(await lastPlayed(owner, countered.id)).toBeNull();
+    await ok(setCount(owner, counter.id, 2));
+    expect(await lastPlayed(owner, countered.id)).toMatch(ISO);
+
+    // Deleting the last Open Challenge
+    await ok(patchChallenge(owner, t1.id, { status: "won" }));
+    expect(await lastPlayed(owner, trimmed.id)).toBeNull();
+    await ok(deleteChallenge(owner, t2.id));
+    expect(await lastPlayed(owner, trimmed.id)).toMatch(ISO);
+  });
+
+  it("is set again when a Winnie becomes Complete again, and left by writes that do not complete it", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1, c2, counter] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+      { game: "Counter", target: 2 },
     ]);
-
     await ok(patchChallenge(owner, c1.id, { status: "won" }));
+    await ok(patchChallenge(owner, c2.id, { status: "won" }));
+    await ok(setCount(owner, counter.id, 2));
+    const completedAt = await lastPlayed(owner, winnie.id);
+    expect(completedAt).toMatch(ISO);
 
-    expect(await lastPlayed(owner, winnie.id)).toBeNull();
+    // A Complete Winnie whose Challenges are Won, set or deleted again is not becoming Complete
+    await ok(patchChallenge(owner, c1.id, { status: "won" }));
+    await ok(setCount(owner, counter.id, 2));
+    await ok(patchChallenge(owner, counter.id, { target: 2 }));
+    await ok(deleteChallenge(owner, c2.id));
+    expect(await lastPlayed(owner, winnie.id)).toBe(completedAt);
+
+    // Reopened it is not played, Complete again it is
+    await ok(patchChallenge(owner, c1.id, { status: "todo" }));
+    expect(await lastPlayed(owner, winnie.id)).toBe(completedAt);
+    await ok(patchChallenge(owner, c1.id, { status: "won" }));
+    expect(Date.parse((await lastPlayed(owner, winnie.id))!)).toBeGreaterThan(Date.parse(completedAt!));
   });
 
   it("is left alone by renaming and by Challenges added, edited, moved, pinned, duplicated or deleted", async () => {

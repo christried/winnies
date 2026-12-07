@@ -1,5 +1,5 @@
-// Where a sign-in may send the browser afterwards (#492): the one guard against an open redirect, for the Discord
-// sign-in's return path (`startDiscordSignIn`) and the dev sign-in's `to` (server/dev/sign-in-query.ts). A pure module,
+// Where a sign-in may send the browser afterwards (#492): the one guard against an open redirect, for a
+// sign-in's return path (`startSignIn`) and the dev sign-in's `to` (server/dev/sign-in-query.ts). A pure module,
 // tested by its table (return-path.test.ts).
 
 /** Where a sign-in lands when it was given no return path, or one the guard refuses. */

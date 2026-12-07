@@ -2,6 +2,8 @@
 import type { MessageKey } from "~/utils/translate";
 import { nextCount } from "#shared/utils/counter";
 import { fatigueStage } from "#shared/utils/mood";
+import { formatChallengeDuration } from "#shared/utils/timer";
+import { exampleRunSample, exampleSampleChallenge } from "~/utils/example-run";
 import { progressLine } from "~/utils/progress-bar";
 
 // How it works (frame 19a, the prototype's `#lp-what`; spec #456, #461): the two words of the glossary, a Challenge and
@@ -12,13 +14,20 @@ import { progressLine } from "~/utils/progress-bar";
 // toggle that work, and nothing is stored or fetched. The Winnie's picture is a still: hidden from assistive technology,
 // since its legend says all of it.
 
-// The pictures' sample, as an Owner would have typed it: the same in every language, like the Example run's (spec #483).
-// The Win Condition is the Landing's own example and speaks the page's language, as the Workspace's hint does.
-const GAME = "Super Mario 64";
-const WINNIE_NAME = "Kitty vs. the world";
-const TARGET = 120;
+// The pictures' sample is the Example run's (#576), as an Owner would have typed it: what a Winnie holds is never
+// translated, so it is the same in every language (spec #483, story 29). The Challenge's picture is its Fortnite with
+// the Counter at 1 of 2, so one press of + wins it, and its Challenge Timer the sample's; the Winnie's is the sample
+// Winnie, its Total Timer and Overwatch's time the sample's.
+const SAMPLE_CHALLENGE = exampleSampleChallenge("fortnite");
+const GAME = SAMPLE_CHALLENGE.game;
+const WIN_CONDITION = SAMPLE_CHALLENGE.spec;
+const WINNIE_NAME = exampleRunSample(0).winnie.name;
+const TARGET = SAMPLE_CHALLENGE.target;
 
-const count = ref(87);
+/** The Challenge's picture's Challenge Timer: the sample Fortnite's, 2:13:44. */
+const CHALLENGE_TIME = formatChallengeDuration(SAMPLE_CHALLENGE.accumulatedSeconds, true);
+
+const count = ref(SAMPLE_CHALLENGE.count);
 const won = ref(false);
 
 /**
@@ -72,15 +81,15 @@ const winnieLegend = [
 const WINNIE_WON = 3;
 const WINNIE_TOTAL = 8;
 
-/** The Winnie's picture: three of its Challenges. */
+/** The Winnie's picture: three of the Example run's sample Challenges (#576), Overwatch's time as the sample has it. */
 const winnieRows = [
   {
-    game: "Elden Ring",
-    mood: fatigueStage(11564),
+    game: "Overwatch",
+    mood: fatigueStage(exampleSampleChallenge("overwatch").accumulatedSeconds),
     word: "Running" as const,
   },
-  { game: "Cuphead", mood: "ready" as const, word: null },
-  { game: "Hades", mood: "won" as const, word: "Won" as const },
+  { game: "Pratfall", mood: "ready" as const, word: null },
+  { game: "Counter-Strike 2", mood: "won" as const, word: "Won" as const },
 ];
 </script>
 
@@ -147,7 +156,7 @@ const winnieRows = [
             <span class="relative flex min-w-0 flex-col gap-0.5 max-sm:grow max-sm:basis-0">
               <span class="font-display text-xl/[1.4] [font-weight:var(--font-weight-display)]">{{ GAME }}</span>
               <span class="relative self-start font-body text-[15px]/[1.35] font-bold text-text-muted">
-                {{ $t("landing.howItWorks.challenge.winCondition") }}
+                {{ WIN_CONDITION }}
                 <LandingCallout
                   :n="2"
                   class="absolute -top-1 -right-8"
@@ -162,7 +171,7 @@ const winnieRows = [
               <UiCounter
                 :value="count"
                 :target="TARGET"
-                :subject="$t('landing.howItWorks.challenge.winCondition')"
+                :subject="WIN_CONDITION"
                 @step="step"
                 @set="setCount"
               />
@@ -172,7 +181,7 @@ const winnieRows = [
                 :n="4"
                 class="absolute -top-[38px] left-1/2 -ml-[13px]"
               />
-              4:01:10
+              {{ CHALLENGE_TIME }}
             </span>
             <span class="relative flex max-sm:order-2 max-sm:ms-auto">
               <LandingCallout
@@ -248,7 +257,7 @@ const winnieRows = [
                   fill
                 />
               </span>
-              14:32:07
+              20:49:40
             </span>
           </div>
           <div class="flex items-center gap-3">
@@ -271,6 +280,7 @@ const winnieRows = [
               <div
                 v-for="row in winnieRows"
                 :key="row.game"
+                data-winnie-row
                 class="flex min-h-[52px] items-center gap-2.5 rounded-[26px] py-[5px] pr-4 pl-1.5"
                 :class="row.word === 'Running'
                   ? 'bg-running-surface shadow-[0_0_0_3px_var(--color-running-ring)]'
@@ -282,7 +292,10 @@ const winnieRows = [
                   :mood="row.mood"
                   :size="40"
                 />
-                <span class="min-w-0 flex-1 truncate font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]">{{ row.game }}</span>
+                <span
+                  data-game
+                  class="min-w-0 flex-1 truncate font-display text-[17px]/[1.4] [font-weight:var(--font-weight-display)]"
+                >{{ row.game }}</span>
                 <span
                   v-if="row.word"
                   class="flex flex-none items-center gap-1 font-body text-sm/none font-[800]"

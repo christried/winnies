@@ -61,7 +61,7 @@ const HeroStage = defineComponent({
         replayButton({ id: "back", label: "after coming back", onClick: back }),
       ]),
       h("main", [
-        h(LandingHero, { key: mount.value, signingIn: false }),
+        h(LandingHero, { key: mount.value }),
       ]),
     ]);
   },

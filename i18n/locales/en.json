@@ -25,12 +25,15 @@
   },
   "account": {
     "signInWithDiscord": "Sign in with Discord",
+    "signInWithTwitch": "Sign in with Twitch",
     "signIn": "Sign in",
-    "redirecting": "Redirecting to Discord…",
+    "redirectingToDiscord": "Redirecting to Discord…",
+    "redirectingToTwitch": "Redirecting to Twitch…",
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "signOut": "Sign out",
-    "signInFailed": "Couldn’t sign you in with Discord."
+    "signInFailedDiscord": "Couldn’t sign you in with Discord.",
+    "signInFailedTwitch": "Couldn’t sign you in with Twitch."
   },
   "settings": {
     "name": "Settings",
@@ -540,8 +543,7 @@
       "lead": "A Winnie is the run. A Challenge is one game in it, and everything else is timers.",
       "challenge": {
         "title": "A Challenge",
-        "body": "One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 87 / 120 stars. Each Challenge gets its own Challenge Timer. Try the Counter.",
-        "winCondition": "All stars",
+        "body": "One game plus what winning it means. Add a Win Condition like “no hits” and a Counter like 1 / 2 wins. Each Challenge gets its own Challenge Timer. Try the Counter.",
         "partsLabel": "Parts of a Challenge",
         "parts": {
           "game": "Game",

@@ -41,7 +41,7 @@ test.describe("the 404", () => {
 
     // The signed-out nav.
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
   test("an Owner gets their Workspace as the way back, under their own nav", async ({ ownerPage }) => {
@@ -81,7 +81,7 @@ test.describe("the 500", () => {
     expect(report.searchParams.get("body")).toContain(BROKEN_RENDER_PATH);
 
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 
     // The server still fails, so the reload lands on the 500 again, with a ref of its own.
     await waitForHydration(page, BROKEN_RENDER_PATH, "hydration");

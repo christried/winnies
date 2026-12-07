@@ -27,8 +27,8 @@ const emit = defineEmits<{
 // `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
 // Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
 // the source Owner (#184): the subtitle names the Winnie alone.
-// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and Sign in with
-// Discord, which stays busy while the browser leaves. Back from that sign-in (04e) the form leads with a chip that
+// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and the two sign-ins,
+// Discord and Twitch (#574): the one pressed stays busy while the browser leaves, and the other is dimmed. Back from that sign-in (04e) the form leads with a chip that
 // names the Viewer's own display name; the Shared View's header gets no avatar.
 // It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
 // `WorkspaceDuplicateModal`) it is Duplicate's dialog, titled for Duplicate, with "Duplicate" for its action, no
@@ -52,6 +52,9 @@ const contents = computed(() => copyContents(t, props.source));
 // 04c and 04d are one body: the second is the first with its button busy and "Land back here" lit.
 const signingIn = computed(() => state.value.step === "signed-out" || state.value.step === "redirecting");
 const redirecting = computed(() => state.value.step === "redirecting");
+const signingInWith = computed(() => state.value.step === "redirecting"
+  ? state.value.provider
+  : undefined);
 // The prototype's discs: Accent, Ready and Pinned, in the steps' order.
 const STEP_DISCS = ["bg-accent", "bg-ready", "bg-pinned"] as const;
 const steps = computed(() => SIGN_IN_STEPS.map((key, index) => ({
@@ -374,11 +377,11 @@ defineExpose({
     <!-- 04c has no Cancel: the sign-in and the line under it stand where the actions do, at the card's left. -->
     <template v-else-if="signingIn" #actions>
       <div class="flex w-full min-w-0 flex-col items-start gap-4.5">
-        <!-- The kit's medium button, where the prototype's is 60px: the large one's "Redirecting to Discord…" is wider than
-             the card on a phone. -->
-        <SignInButton
-          :busy="redirecting"
-          @sign-in="prompt.signIn()"
+        <!-- The kit's medium buttons, where the prototype's is 60px: the large one's "Redirecting to Discord…" is wider than
+             the card on a phone. Side by side, and one under the other on a phone. -->
+        <SignInPair
+          :signing-in-with
+          @sign-in="prompt.signIn($event)"
         />
         <!-- A sign-in that could not start: said here and not in a toast, which the open prompt keeps out of reach. -->
         <UiFieldMessage v-if="signInError" variant="error">

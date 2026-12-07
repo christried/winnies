@@ -87,7 +87,7 @@ export const ClAReleases: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
 
-    await step("the header: the wordmark to /, the theme control and Sign in with Discord", () => {
+    await step("the header: the wordmark to /, the theme control and Sign in", () => {
       const nav = within(canvas.getByRole("navigation", {
         name: t("nav.main"),
       }));
@@ -96,7 +96,7 @@ export const ClAReleases: Story = {
         name: t("settings.name"),
       })).toBeVisible();
       expect(nav.getByRole("button", {
-        name: t("account.signInWithDiscord"),
+        name: t("account.signIn"),
       })).toBeVisible();
       expect(nav.queryByRole("link", {
         name: t("common.myWinnies"),
@@ -282,7 +282,7 @@ export const ClASignedIn: Story = {
       name: t("common.myWinnies"),
     })).toHaveAttribute("href", "/");
     expect(nav.queryByRole("button", {
-      name: t("account.signInWithDiscord"),
+      name: t("account.signIn"),
     })).toBeNull();
     expect(nav.queryByRole("button", { name: /^Account/ })).toBeNull();
 

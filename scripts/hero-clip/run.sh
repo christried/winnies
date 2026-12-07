@@ -32,12 +32,14 @@ tar -C "$SRC" \
   -cf - . | tar -C "$WORK" -xf -
 cd "$WORK"
 
-# Made-up settings, like the `e2e` job's: the signed-out Landing asks no database and no Discord.
+# Made-up settings, like the `e2e` job's: the signed-out Landing asks no database, no Discord and no Twitch.
 export DATABASE_URL=postgres://placeholder:placeholder@localhost:5432/placeholder
 export BETTER_AUTH_SECRET=winnies-clip-secret-not-a-secret-0123456789
 export BETTER_AUTH_URL=http://localhost:3000
 export DISCORD_CLIENT_ID=clip-discord-client-id
 export DISCORD_CLIENT_SECRET=clip-discord-client-secret
+export TWITCH_CLIENT_ID=clip-twitch-client-id
+export TWITCH_CLIENT_SECRET=clip-twitch-client-secret
 export NUXT_PUBLIC_APP_URL=http://localhost:3000
 export NUXT_APP_SECRET=winnies-clip-app-secret-not-a-secret-0123456789
 export NUXT_TELEMETRY_DISABLED=1

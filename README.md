@@ -2,7 +2,7 @@
 
 Track gaming challenges. A **Winnie** is a named list of challenges — each challenge has
 its own stopwatch, and the Winnie has one total timer over all of them. It completes when
-every challenge is won. Sign in with Discord; share any Winnie read-only through a permanent
+every challenge is won. Sign in with Discord or Twitch; share any Winnie read-only through a permanent
 link.
 
 **Live:** [winnies.christried.me](https://winnies.christried.me/)
@@ -10,7 +10,7 @@ link.
 ## Stack
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind 4 · Drizzle ORM + Neon Postgres ·
-Better Auth (Discord) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
+Better Auth (Discord, Twitch) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
 
 ## Running locally
 
@@ -36,6 +36,10 @@ Shared View's Preview Cards with a key derived from it, and without it every suc
 repository secret: CI's jobs give it a literal that only has to pass the schema. On the hosting provider each
 environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
 card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
+
+`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` belong to the Twitch application behind Sign in with Twitch. To create
+it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
+developer console, your `.env` and the Vercel dashboard. CI gets no secret for them, its jobs use literal placeholders.
 
 The one exception is `TEST_DATABASE_URL`, which only the API and e2e tests read. It is validated by the
 test harness's own schema in [`tests/support/env.ts`](tests/support/env.ts) (the app's schema runs
@@ -148,7 +152,7 @@ its check `stories` is green when every variant passed.
     no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
   - One story file in one variant: `pnpm test:stories --project workspace-light stories/ui/button.stories.ts`.
-- The one flow automation cannot cover is signing in with Discord.
+- The one flow automation cannot cover is signing in with Discord or Twitch.
 
 ## Deployment
 
