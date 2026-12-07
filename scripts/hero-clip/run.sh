@@ -16,11 +16,7 @@ SOURCES=/sources
 WORK=/work
 OUT=/out
 TMP=/tmp/hero-clip
-# What one visitor downloads, at most (#578): a browser takes one video of the list, so the budget is per file. A large
-# screen's video (`hero-large.*`) stays under 4.5 MB, a phone's (`hero-phone.*`) under 2.5 MB. Each encoder aims a
-# little under its budget.
-LARGE_MAX=4500000
-PHONE_MAX=2500000
+# Each video's budget is beside its size in `app/utils/hero-clip.ts` (#578). Each encoder aims a little under it.
 AIM=0.9
 # A lossy video's first frame never equals the poster to the byte: this is how alike they have to be (1 is identical),
 # the video's first frame against the poster scaled to the video's size. Over busy gameplay VP9's first frame at these
@@ -102,17 +98,18 @@ step "Encode"
 FPS=$(node --input-type=module -e 'import { FPS } from "/work/scripts/hero-clip/cuts.mjs"; console.log(FPS)')
 SECONDS_LONG=$(node -p "($FRAMES / $FPS).toFixed(3)")
 FLOOR=300
-# The videos of `app/utils/hero-clip.ts`, one a line: the file's name, its width and its height.
-mapfile -t VIDEOS < <(node --input-type=module -e 'import { HERO_VIDEOS } from "/work/app/utils/hero-clip.ts"; for (const video of HERO_VIDEOS) console.log(video.src.split("/").pop(), video.width, video.height)')
-budget() { case $1 in hero-large.*) echo "$LARGE_MAX" ;; *) echo "$PHONE_MAX" ;; esac; }
+# The videos of `app/utils/hero-clip.ts`, for the record at the end, and one a line for the loops below: the file's
+# name, its type, its width, its height and its budget in bytes.
+node --input-type=module -e 'import { writeFileSync } from "node:fs"; import { HERO_VIDEOS } from "/work/app/utils/hero-clip.ts"; writeFileSync(process.argv[1], JSON.stringify(HERO_VIDEOS.map(video => ({ file: video.src.split("/").pop(), type: video.type, width: video.width, height: video.height, maxBytes: video.maxBytes }))))' "$TMP/videos.json"
+mapfile -t VIDEOS < <(node -e 'for (const video of require(process.argv[1])) console.log(video.file, video.type, video.width, video.height, video.maxBytes)' "$TMP/videos.json")
 encode() {
-  local file=$1 width=$2 height=$3
-  local max codec kbps
-  max=$(budget "$file")
+  local file=$1 type=$2 width=$3 height=$4 max=$5
+  local codec kbps
   kbps=$(node -p "Math.floor($max * 8 / $SECONDS_LONG / 1000 * $AIM)")
-  case $file in
-    *.mp4) codec=(-c:v libx264 -preset veryslow -profile:v high -x264-params zones=0,0,q=16 -movflags +faststart) ;;
-    *.webm) codec=(-c:v libvpx-vp9 -deadline good -cpu-used 1 -row-mt 1 -tile-columns 2 -auto-alt-ref 1 -lag-in-frames 25) ;;
+  case $type in
+    video/mp4) codec=(-c:v libx264 -preset veryslow -profile:v high -x264-params zones=0,0,q=16 -movflags +faststart) ;;
+    video/webm) codec=(-c:v libvpx-vp9 -deadline good -cpu-used 1 -row-mt 1 -tile-columns 2 -auto-alt-ref 1 -lag-in-frames 25) ;;
+    *) echo "$file is $type, which this script has no encoder for."; exit 1 ;;
   esac
   local scale=(-vf "scale=$width:$height:flags=lanczos")
   while :; do
@@ -132,7 +129,7 @@ encode() {
   done
 }
 for video in "${VIDEOS[@]}"; do
-  # shellcheck disable=SC2086 -- the line is the name, the width and the height
+  # shellcheck disable=SC2086 -- the line is the name, the type, the width, the height and the budget
   encode $video &
 done
 wait
@@ -140,9 +137,8 @@ wait
 step "Check"
 SSIMS=()
 for video in "${VIDEOS[@]}"; do
-  read -r file width height <<< "$video"
+  read -r file _ width height max <<< "$video"
   size=$(stat -c %s "$TMP/$file")
-  max=$(budget "$file")
   echo "$file: $size bytes (under $max), $(node -p "Math.round($size * 8 / $SECONDS_LONG / 1000)") kbit/s"
   [ "$size" -lt "$max" ] || { echo "$file is not under its budget."; exit 1; }
   [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$TMP/$file")" = "$width,$height" ] \
@@ -155,8 +151,10 @@ for video in "${VIDEOS[@]}"; do
     | grep -o 'All:[0-9.]*' | cut -d: -f2)
   echo "$file: the first frame against the poster, SSIM $ssim"
   node -e "process.exit($ssim >= $POSTER_SSIM_MIN ? 0 : 1)" || { echo "The poster is not $file's first frame."; exit 1; }
-  SSIMS+=("$file=$ssim")
+  SSIMS+=("\"$file\": $ssim")
 done
+# Each video's SSIM, for the record at the end.
+(IFS=,; echo "{${SSIMS[*]}}") > "$TMP/ssims.json"
 DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$TMP/$(read -r file _ <<< "${VIDEOS[0]}"; echo "$file")")
 
 step "Hand over"
@@ -168,15 +166,15 @@ for video in "${VIDEOS[@]}"; do
 done
 cp "$TMP/hero-poster.jpg" "$OUT/"
 # What was made and measured, for tests/build/hero-clip.test.ts: a file changed by hand no longer has its hash.
-node --input-type=module - "$TMP" "$OUT/clip.json" "$DURATION" "$SECONDS_LONG" "${VIDEOS[@]}" -- "${SSIMS[@]}" <<'NODE'
+node --input-type=module - "$TMP" "$OUT/clip.json" "$DURATION" "$SECONDS_LONG" <<'NODE'
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { FPS, heroCuts } from "/work/scripts/hero-clip/cuts.mjs";
 
-const [dir, to, duration, seconds, ...rest] = process.argv.slice(2);
-const videos = rest.slice(0, rest.indexOf("--")).map(line => line.split(" "));
-const ssims = rest.slice(rest.indexOf("--") + 1).map(pair => pair.split("="));
+const [dir, to, duration, seconds] = process.argv.slice(2);
+const videos = JSON.parse(readFileSync(`${dir}/videos.json`, "utf8"));
+const ssims = JSON.parse(readFileSync(`${dir}/ssims.json`, "utf8"));
 const sources = JSON.parse(readFileSync(`${dir}/sources.json`, "utf8"));
 const file = (name) => {
   const bytes = readFileSync(`${dir}/${name}`);
@@ -187,13 +185,13 @@ writeFileSync(to, `${JSON.stringify({
   cuts: heroCuts(sources).map(cut => ({ game: cut.game, from: cut.at / FPS, seconds: cut.frames / FPS })),
   sources,
   files: {
-    ...Object.fromEntries(videos.map(([name, width, height]) => {
+    ...Object.fromEntries(videos.map(({ file: name, width, height }) => {
       const made = file(name);
-      return [name, { ...made, width: Number(width), height: Number(height), kbps: Math.round(made.bytes * 8 / Number(seconds) / 1000) }];
+      return [name, { ...made, width, height, kbps: Math.round(made.bytes * 8 / Number(seconds) / 1000) }];
     })),
     "hero-poster.jpg": file("hero-poster.jpg"),
   },
-  posterAgainstFirstFrame: Object.fromEntries(ssims.map(([name, ssim]) => [name, Number(ssim)])),
+  posterAgainstFirstFrame: ssims,
 }, null, 2)}\n`);
 NODE
 echo "Done: ${#VIDEOS[@]} videos and hero-poster.jpg, $DURATION s."
