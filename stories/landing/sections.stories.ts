@@ -93,6 +93,8 @@ export const HowItWorks: Story = {
     // Its picture is the Example run's Fortnite, "Ranked Duos" at 1 of 2: one press of + wins it, one of - un-wins it.
     expect(challenge.getByText("Fortnite")).toBeVisible();
     expect(challenge.getByText("Ranked Duos")).toBeVisible();
+    // Its Challenge Timer is the sample Fortnite's, as the Example run shows it.
+    expect(challenge.getByText("2:13:44")).toBeVisible();
     const count = challenge.getByRole("textbox", {
       name: t("ui.counter.countFor", { subject: "Ranked Duos" }),
     });
@@ -263,6 +265,8 @@ export const HowItWorksDeutsch: Story = {
     expect(challenge.getByText(/einen Zähler wie 1 \/ 2 Siege\./)).toBeVisible();
     expect(challenge.getByText("Fortnite")).toBeVisible();
     expect(challenge.getByText("Ranked Duos")).toBeVisible();
+    // Its Challenge Timer is the sample Fortnite's, as the Example run shows it.
+    expect(challenge.getByText("2:13:44")).toBeVisible();
     expect(challenge.getByRole("textbox", { name: "Zählerstand für Ranked Duos" })).toHaveValue("1");
     expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Fortnite" })).toBeVisible();
 
