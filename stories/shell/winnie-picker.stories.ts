@@ -6,11 +6,13 @@ import WinniePicker from "../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
-import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
+import { colourOf } from "../support/ui-kit";
+import { CURRENT_WINNIE, LONG_NAME_WINNIE, MANY_WINNIES, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
 
 // The Winnie picker of #395, frame 08a: the nav's menu of the Owner's Winnies, headed "Your Winnies", each with its
 // creation date or, once its Total Timer has run, the day it was Last played (#569), a marker when it is Running and a
-// check on the current one, and Create Winnie at the bottom. It only
+// check on the current one, and Create Winnie at the bottom, in the menu's footer: the nav's own button, always in view
+// however long the list (#607). It only
 // draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 
 const meta = {
@@ -38,7 +40,7 @@ const TRIGGER = `Switch Winnie, ${CURRENT_WINNIE.name}`;
  * @param args the story's args, the emit spies
  * @returns the page
  */
-function page(title: string, args: Record<string, unknown>) {
+function page(title: string, args: Record<string, unknown>, winnies: readonly (typeof WINNIES)[number][] = WINNIES) {
   return h("div", {
     "role": "region",
     "aria-label": title,
@@ -47,10 +49,23 @@ function page(title: string, args: Record<string, unknown>) {
     h("h1", { class: "sr-only" }, title),
     h(WinniePicker, {
       ...args,
-      winnies: [...WINNIES],
+      winnies: [...winnies],
       currentWinnie: CURRENT_WINNIE,
     }),
   ]);
+}
+
+/**
+ * Expects `el` whole inside `box`, top and bottom.
+ *
+ * @param el the element
+ * @param box the element it must not stick out of
+ */
+function expectWhole(el: HTMLElement, box: HTMLElement) {
+  const inner = el.getBoundingClientRect();
+  const outer = box.getBoundingClientRect();
+  expect(inner.top).toBeGreaterThanOrEqual(outer.top - 1);
+  expect(inner.bottom).toBeLessThanOrEqual(outer.bottom + 1);
 }
 
 /**
@@ -219,16 +234,127 @@ export const Keys: Story = {
     await userEvent.keyboard("{Enter}");
     expect(spied(args)["onUpdate:currentWinnie"]).toHaveBeenCalledOnce();
 
-    // Create Winnie asks for the Create Winnie modal.
+    // Create Winnie asks for the Create Winnie modal, by a press, by Enter and by Space: it is the last stop of the keys.
     ({ menu } = await openPicker(canvasElement));
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Create Winnie" }));
     expect(spied(args).onCreate).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    for (const key of ["{Enter}", " "]) {
+      ({ trigger, menu } = await openPicker(canvasElement));
+      await userEvent.keyboard("{End}");
+      expect(within(menu).getByRole("menuitem", { name: "Create Winnie" })).toHaveFocus();
+      await userEvent.keyboard(key);
+      await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+      expect(trigger).toHaveFocus();
+    }
+    expect(spied(args).onCreate).toHaveBeenCalledTimes(3);
 
     await parkPointer();
     await finish(canvasElement);
   },
 };
+
+/**
+ * More Winnies than the list shows (#607): the list scrolls, and Create Winnie stays whole below it, scrolled or not. It
+ * is the nav's own button, at the height of an item and the width of the menu.
+ */
+export const ManyWinnies: Story = {
+  render: args => () => page("The Winnie picker, many Winnies", args, MANY_WINNIES),
+  async play({ args, canvasElement }) {
+    const { trigger, menu } = await openPicker(canvasElement);
+    const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
+    const create = within(menu).getByRole("menuitem", { name: "Create Winnie" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items).toHaveLength(MANY_WINNIES.length + 1);
+    expect(items.at(-1)).toBe(create);
+
+    // The list scrolls, the menu does not, and Create Winnie is outside the list.
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(menu.scrollHeight).toBe(menu.clientHeight);
+    expect(list.contains(create)).toBe(false);
+    expectWhole(create, menu);
+
+    // The nav's button: the pinned fill, the add icon, as tall as an item and as wide as the menu's inside.
+    const item = items[0]!;
+    expect(create.getBoundingClientRect().height).toBeCloseTo(item.getBoundingClientRect().height, 0);
+    expect(create.getBoundingClientRect().width).toBeCloseTo(item.getBoundingClientRect().width, 0);
+    expect(getComputedStyle(create).backgroundColor).toBe(colourOf("--color-pinned"));
+    expect(create.querySelector("svg")).not.toBeNull();
+    expect(create.querySelector("[data-menu-label]")).toHaveTextContent("Create Winnie");
+
+    // Scrolled to the end, by the keys: the last Winnie is in the list's view, Create Winnie still whole.
+    await userEvent.keyboard("{End}{ArrowUp}");
+    const last = within(menu).getByRole("menuitem", { name: new RegExp(MANY_WINNIES.at(-1)!.name) });
+    expect(last).toHaveFocus();
+    await waitFor(() => expectWhole(last, list));
+    expect(list.scrollTop).toBeGreaterThan(0);
+    expectWhole(create, menu);
+
+    // Type-ahead reaches it too, and Esc closes the menu.
+    await userEvent.keyboard("{Home}c");
+    expect(within(menu).getByRole("menuitem", { name: /Cozy Sunday/ })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+    expect(spied(args).onCreate).not.toHaveBeenCalled();
+
+    // The picture is of the top of the list.
+    await openPicker(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/** One Winnie: no scrolling, Create Winnie right below it. */
+export const OneWinnie: Story = {
+  render: args => () => page("The Winnie picker, one Winnie", args, [CURRENT_WINNIE]),
+  async play({ canvasElement }) {
+    const { menu } = await openPicker(canvasElement);
+    const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
+    expect(list.scrollHeight).toBe(list.clientHeight);
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(items[1]).toHaveTextContent("Create Winnie");
+    expect(items[1]).toHaveFocus();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Both in German (#607): the list scrolls and "Winnie erstellen" stays whole below it, and with one Winnie it sits right
+ * under it.
+ *
+ * @param winnies the Owner's Winnies
+ * @param scrolls whether the list is longer than it shows
+ * @returns the story
+ */
+function germanPicker(winnies: readonly (typeof WINNIES)[number][], scrolls: boolean): Story {
+  return {
+    globals: { locale: "de" },
+    render: args => () => page("Der Winnie-Picker", args, winnies),
+    async play({ canvasElement }) {
+      const name = `Winnie wechseln, ${CURRENT_WINNIE.name}`;
+      await userEvent.click(within(canvasElement).getByRole("button", { name }));
+      const menu = await within(document.body).findByRole("menu", { name });
+      await settled();
+      const list = menu.querySelector<HTMLElement>("[data-menu-list]")!;
+      const create = within(menu).getByRole("menuitem", { name: "Winnie erstellen" });
+      expect(list.scrollHeight > list.clientHeight).toBe(scrolls);
+      expect(within(menu).getAllByRole("menuitem").at(-1)).toBe(create);
+      expectWhole(create, menu);
+
+      await parkPointer();
+      await finish(canvasElement);
+    },
+  };
+}
+
+export const ManyWinniesGerman: Story = { name: "Many Winnies, German", ...germanPicker(MANY_WINNIES, true) };
+export const OneWinnieGerman: Story = { name: "One Winnie, German", ...germanPicker([CURRENT_WINNIE], false) };
 
 export const CutName: Story = {
   render: args => () => page("The Winnie picker, a cut name", args),
