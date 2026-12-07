@@ -43,14 +43,15 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.4.0 \"Notes\" as Latest above 1.3.0 \"Hello, Twitch\"", async ({ page }) => {
+test("shows 1.5.0 \"Make it yours\" as Latest above 1.4.0 \"Notes\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 11)).toEqual([
+  expect(versions.slice(0, 12)).toEqual([
+    "1.5.0",
     "1.4.0",
     "1.3.0",
     "1.2.1",
@@ -64,12 +65,13 @@ test("shows 1.4.0 \"Notes\" as Latest above 1.3.0 \"Hello, Twitch\"", async ({ p
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.4.0", exact: true });
-  await expect(latest.getByText("Notes", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.5.0", exact: true });
+  await expect(latest.getByText("Make it yours", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
-  const previous = main.getByRole("region", { name: "1.3.0", exact: true });
-  await expect(previous.getByText("Hello, Twitch", { exact: true })).toBeVisible();
+  const previous = main.getByRole("region", { name: "1.4.0", exact: true });
+  await expect(previous.getByText("Notes", { exact: true })).toBeVisible();
   await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(main.getByRole("region", { name: "1.3.0", exact: true }).getByText("Hello, Twitch", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.2.1", exact: true }).getByText("Polish", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.2.0", exact: true }).getByText("Auf Deutsch", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.4", exact: true }).getByText("Front door", { exact: true })).toBeVisible();
@@ -84,7 +86,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(9, 11)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(10, 12)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
