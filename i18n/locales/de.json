@@ -543,8 +543,7 @@
       "lead": "Eine Winnie ist der Run. Eine Challenge ist ein Spiel darin und der Rest sind Timer.",
       "challenge": {
         "title": "Eine Challenge",
-        "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 87 / 120 Sterne. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
-        "winCondition": "Alle Sterne",
+        "body": "Ein Spiel und was als Sieg zählt. Gib ihr eine Siegbedingung wie „keine Treffer“ und einen Zähler wie 1 / 2 Siege. Jede Challenge bekommt ihren eigenen Challenge-Timer. Probier den Zähler aus.",
         "partsLabel": "Teile einer Challenge",
         "parts": {
           "game": "Spiel",

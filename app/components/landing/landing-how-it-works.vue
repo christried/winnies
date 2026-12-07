@@ -12,15 +12,15 @@ import { progressLine } from "~/utils/progress-bar";
 // toggle that work, and nothing is stored or fetched. The Winnie's picture is a still: hidden from assistive technology,
 // since its legend says all of it.
 
-// The pictures' sample, as an Owner would have typed it: the same in every language, like the Example run's (spec #483).
-// The Win Condition is the Landing's own example and speaks the page's language, as the Workspace's hint does. The
-// Challenge's picture keeps its Super Mario 64 Counter; the Winnie's is the Example run's sample (#576), its Total Timer
-// the sample's.
-const GAME = "Super Mario 64";
+// The pictures' sample is the Example run's (#576), as an Owner would have typed it: what a Winnie holds is never
+// translated, so it is the same in every language (spec #483, story 29). The Challenge's picture is its Fortnite with
+// the Counter at 1 of 2, so one press of + wins it; the Winnie's is the sample Winnie, its Total Timer the sample's.
+const GAME = "Fortnite";
+const WIN_CONDITION = "Ranked Duos";
 const WINNIE_NAME = "Kitty vs. the world";
-const TARGET = 120;
+const TARGET = 2;
 
-const count = ref(87);
+const count = ref(1);
 const won = ref(false);
 
 /**
@@ -149,7 +149,7 @@ const winnieRows = [
             <span class="relative flex min-w-0 flex-col gap-0.5 max-sm:grow max-sm:basis-0">
               <span class="font-display text-xl/[1.4] [font-weight:var(--font-weight-display)]">{{ GAME }}</span>
               <span class="relative self-start font-body text-[15px]/[1.35] font-bold text-text-muted">
-                {{ $t("landing.howItWorks.challenge.winCondition") }}
+                {{ WIN_CONDITION }}
                 <LandingCallout
                   :n="2"
                   class="absolute -top-1 -right-8"
@@ -164,7 +164,7 @@ const winnieRows = [
               <UiCounter
                 :value="count"
                 :target="TARGET"
-                :subject="$t('landing.howItWorks.challenge.winCondition')"
+                :subject="WIN_CONDITION"
                 @step="step"
                 @set="setCount"
               />

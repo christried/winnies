@@ -90,36 +90,41 @@ export const HowItWorks: Story = {
       expect.stringContaining(t("landing.howItWorks.challenge.parts.wonToggle")),
     ]);
 
-    const stars = t("landing.howItWorks.challenge.winCondition");
+    // Its picture is the Example run's Fortnite, "Ranked Duos" at 1 of 2: one press of + wins it, one of - un-wins it.
+    expect(challenge.getByText("Fortnite")).toBeVisible();
+    expect(challenge.getByText("Ranked Duos")).toBeVisible();
     const count = challenge.getByRole("textbox", {
-      name: t("ui.counter.countFor", { subject: stars }),
+      name: t("ui.counter.countFor", { subject: "Ranked Duos" }),
     });
-    expect(count).toHaveValue("87");
+    expect(count).toHaveValue("1");
     await userEvent.click(challenge.getByRole("button", {
-      name: t("ui.counter.increaseFor", { subject: stars }),
+      name: t("ui.counter.increaseFor", { subject: "Ranked Duos" }),
     }));
-    expect(count).toHaveValue("88");
+    expect(count).toHaveValue("2");
+    expect(challenge.getByRole("switch", {
+      name: control("ui.winToggle.wonUndo", "Fortnite"),
+    })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(challenge.getByRole("button", {
-      name: t("ui.counter.decreaseFor", { subject: stars }),
+      name: t("ui.counter.decreaseFor", { subject: "Ranked Duos" }),
     }));
-    expect(count).toHaveValue("87");
+    expect(count).toHaveValue("1");
 
     const win = challenge.getByRole("switch", {
-      name: control("ui.winToggle.markWon", "Super Mario 64"),
+      name: control("ui.winToggle.markWon", "Fortnite"),
     });
     expect(win).toHaveAttribute("aria-checked", "false");
     await userEvent.click(win);
     const undo = challenge.getByRole("switch", {
-      name: control("ui.winToggle.wonUndo", "Super Mario 64"),
+      name: control("ui.winToggle.wonUndo", "Fortnite"),
     });
     expect(undo).toHaveAttribute("aria-checked", "true");
     // As in the Workspace: winning fills the Counter, and un-winning sets it one below its Target, as the tooltip says
-    expect(count).toHaveValue("120");
+    expect(count).toHaveValue("2");
     await userEvent.click(undo);
     expect(challenge.getByRole("switch", {
-      name: control("ui.winToggle.markWon", "Super Mario 64"),
+      name: control("ui.winToggle.markWon", "Fortnite"),
     })).toHaveAttribute("aria-checked", "false");
-    expect(count).toHaveValue("119");
+    expect(count).toHaveValue("1");
 
     // A Winnie: the glossary's words, no cap on the list.
     const winnie = within(canvas.getByRole("article", {
@@ -255,9 +260,11 @@ export const HowItWorksDeutsch: Story = {
       "Gewonnen-Schalter Umlegen, wenn du’s geschafft hast.",
     ].map(text => expect.stringContaining(text)));
     // The sample is the same in both languages: its game and its Win Condition.
-    expect(challenge.getByText("Super Mario 64")).toBeVisible();
-    expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("87");
-    expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Super Mario 64" })).toBeVisible();
+    expect(challenge.getByText(/einen Zähler wie 1 \/ 2 Siege\./)).toBeVisible();
+    expect(challenge.getByText("Fortnite")).toBeVisible();
+    expect(challenge.getByText("Ranked Duos")).toBeVisible();
+    expect(challenge.getByRole("textbox", { name: "Zählerstand für Ranked Duos" })).toHaveValue("1");
+    expect(challenge.getByRole("switch", { name: "Als gewonnen markieren, Fortnite" })).toBeVisible();
 
     const winnie = within(canvas.getByRole("article", { name: "Eine Winnie" }));
     expect(winnie.getByText(/^Dein ganzer Run\./)).toBeVisible();
