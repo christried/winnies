@@ -1,6 +1,7 @@
 // The Landing's hero clip (#472, spec #456; for a large screen and for a phone since #578): the videos `pnpm clip` makes
 // in `public/hero`, in the order the video frame lists them as `<source>`s. Pure data: `scripts/hero-clip/run.sh`
-// encodes each at its size and under its budget, and `tests/build/hero-clip.test.ts` holds the committed files to it.
+// encodes each at its size, under its budget and with the codec of its type, and `tests/build/hero-clip.test.ts` holds
+// the committed files to it.
 //
 // A large screen shows the frame up to 1200 CSS pixels wide, and up to 2400 device pixels; a phone about 350 to 400 CSS
 // pixels, some 1000 to 1200 device pixels. Each gets a VP9 WebM first, which at the same size measured some 4 dB
@@ -20,10 +21,18 @@ export interface HeroVideo {
   /** Its picture's size in pixels. */
   width: number;
   height: number;
+  /**
+   * Its budget: the file stays under this many bytes. A browser takes one video of the list, so it is what one visitor
+   * downloads at most for the clip (#578).
+   */
+  maxBytes: number;
 }
 
 /** From Tailwind's `sm` on, where the Landing's frame grows past a phone's width. */
 const LARGE = "(min-width: 640px)";
+/** A large screen's video stays under 4.5 MB, a phone's under 2.5 MB (#578). */
+const LARGE_MAX_BYTES = 4_500_000;
+const PHONE_MAX_BYTES = 2_500_000;
 
 /** The hero clip's videos, in the order the browser looks at them. */
 export const HERO_VIDEOS: readonly HeroVideo[] = [
@@ -33,6 +42,7 @@ export const HERO_VIDEOS: readonly HeroVideo[] = [
     media: LARGE,
     width: 1920,
     height: 1080,
+    maxBytes: LARGE_MAX_BYTES,
   },
   {
     src: "/hero/hero-large.mp4",
@@ -40,18 +50,21 @@ export const HERO_VIDEOS: readonly HeroVideo[] = [
     media: LARGE,
     width: 1280,
     height: 720,
+    maxBytes: LARGE_MAX_BYTES,
   },
   {
     src: "/hero/hero-phone.webm",
     type: "video/webm",
     width: 1280,
     height: 720,
+    maxBytes: PHONE_MAX_BYTES,
   },
   {
     src: "/hero/hero-phone.mp4",
     type: "video/mp4",
     width: 960,
     height: 540,
+    maxBytes: PHONE_MAX_BYTES,
   },
 ];
 

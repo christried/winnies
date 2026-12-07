@@ -4,13 +4,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import record from "../../media/footage/masters.json";
+import { mp4Tags, trackKinds } from "../support/media";
 
 // The footage masters (#578, spec #565): `pnpm footage:masters` makes one 1080p, 30 fps H.264 MP4 a game from the
 // maintainer's original clips, without their sound and their tags, and records each in `media/footage/masters.json`.
 // They are committed, outside `app/` and `public/` so nothing serves or bundles them, and `pnpm footage` and
 // `pnpm clip` make the Example run's footage and the hero clip from them. This test holds the committed masters to their
-// record and reads from each file itself that it is a 1920 × 1080 picture at 30 frames a second without sound. No
-// picture is compared (ADR-0006).
+// record and reads from each file itself that it is a 1920 × 1080 picture at 30 frames a second without sound and without
+// tags but its encoder's name. No picture is compared (ADR-0006).
 const FOLDER = resolve(import.meta.dirname, "../../media/footage");
 const GAMES = [
   "league-of-legends",
@@ -38,18 +39,6 @@ function box(bytes: Buffer, kind: string) {
   const at = bytes.indexOf(kind);
   expect(at, `the MP4 has no ${kind} box`).toBeGreaterThan(0);
   return at + 4;
-}
-
-/**
- * The kinds of track an MP4 holds, read from its handler boxes: `vide` for a picture, `soun` for sound.
- * @param bytes the MP4
- * @returns the handler type of each track
- */
-function trackKinds(bytes: Buffer) {
-  const kinds: string[] = [];
-  for (let at = bytes.indexOf("hdlr"); at !== -1; at = bytes.indexOf("hdlr", at + 4))
-    kinds.push(bytes.toString("latin1", at + 12, at + 16));
-  return kinds.filter(kind => kind === "vide" || kind === "soun");
 }
 
 /**
@@ -109,10 +98,15 @@ describe("the footage masters", () => {
   it.each(GAMES)("%s.mp4 is a 1920 × 1080 picture at 30 frames a second, without sound, as long as its record says", (game) => {
     const bytes = readFileSync(join(FOLDER, `${game}.mp4`));
 
-    expect(trackKinds(bytes)).toEqual(["vide"]);
+    expect(trackKinds(bytes)).toEqual(["video"]);
     expect(pictureSize(bytes)).toEqual([1920, 1080]);
     expect(frameRate(bytes)).toBe(30);
     expect(seconds(bytes)).toBeCloseTo(masters[game].seconds, 1);
+  });
+
+  it.each(GAMES)("%s.mp4 carries no title, comment, artist or other tag of its original, only its encoder's name", (game) => {
+    // `©too` is the encoder, ffmpeg's own name for itself; a title can carry a player's name.
+    expect(mp4Tags(readFileSync(join(FOLDER, `${game}.mp4`)))).toEqual(["©too"]);
   });
 
   it("stay around 50 MB together", () => {

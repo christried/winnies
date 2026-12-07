@@ -23,6 +23,7 @@ const VIDEOS: HeroVideo[] = [
     type: "video/webm",
     width: 320,
     height: 180,
+    maxBytes: 40_000,
   },
 ];
 const POSTER = new URL("../support/media/poster.svg", import.meta.url).href;
