@@ -14,7 +14,7 @@ import { holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 // The Shared View's Loading (#445), frame 17a (`17a-loading-*.jpg`): the page in the browser without its data after
-// 200 ms, as `pages/shared/[slug]/index.vue` shows `SharedLoading` between the layout's top and the footer. The header
+// 200 ms, as `pages/s/[segment]/index.vue` shows `SharedLoading` between the layout's top and the footer. The header
 // with Copy link, the summary's skeleton, "Loading…", six skeleton rows, and the freshness line with a spinner and
 // "Fetching the latest.". And Loading while the poll is Reconnecting for the first snapshot, after a first load that
 // failed (spec #432 "The poll"; no frame): the banner with no last update over it, and the line reading "Reconnecting…".

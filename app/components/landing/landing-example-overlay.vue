@@ -8,7 +8,7 @@ import { compareSnapshots } from "~/utils/snapshot-comparison";
 
 // The example run's Overlay part (#462, frame 19a's `data-ovworld`): a 1920 × 1080 browser source with the Overlay's own
 // corner card, its WON! stamp and its Complete banner, as
-// `pages/shared/[slug]/overlay.vue` lays them out. That page gets its snapshots from the poll; this part gets the
+// `pages/s/[segment]/overlay.vue` lays them out. That page gets its snapshots from the poll; this part gets the
 // example's state, and compares each new one with the one before exactly as the page does, so a Won gets its stamp and
 // the first Complete its entrance. It fills the box it is put in, a `<DialectPart>` of 1920 × 1080 that speaks Broadcast
 // in the light theme and is drawn scaled as one picture. It has no link field (#191). Its background is transparent, as

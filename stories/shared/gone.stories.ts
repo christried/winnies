@@ -13,7 +13,7 @@ import { stillForThePicture } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 // The Shared View's Gone (#443), frame 17j: a Share Link whose Winnie is deleted, or that no Winnie ever had. The page
-// as `app/pages/shared/[slug]/index.vue` and the shared layout lay it out: the Shared View's header without "View only",
+// as `app/pages/s/[segment]/index.vue` and the shared layout lay it out: the Shared View's header without "View only",
 // the Gone card and the footer. On show the disc jellies; under reduced motion it stands still.
 
 const meta = {
