@@ -15,6 +15,9 @@ const { appVersion } = useRuntimeConfig().public;
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
 const { brand } = useAppConfig();
 const { t } = useI18n();
+const route = useRoute();
+// Which of the panel's pages is shown, for its nav (#586).
+const page = computed(() => adminPageOf(route.path));
 
 useHead({
   title: () => t("admin.tabTitle", { brand: brand.name }),
@@ -41,6 +44,7 @@ useSeoMeta({ robots: "noindex, nofollow" });
           @sign-out="signOutToLanding()"
         />
       </header>
+      <AdminNav :current="page" class="px-1 pt-2" />
       <main>
         <slot />
       </main>

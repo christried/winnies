@@ -3,7 +3,8 @@ import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
 import AdminWinnies from "../../app/components/admin/admin-winnies.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { expectInsideTheLayout } from "../support/admin-table";
+import { finish, parkPointer } from "../support/component-checks";
 import { inLanguage, t } from "../support/words";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34), as the page hands it what the admin API answered. The
@@ -85,27 +86,6 @@ function page(winnies: AdminWinnie[], width = "1240px") {
 }
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("row").slice(1);
-
-/**
- * Expects nothing to stick out of the card sideways: the page does not scroll, and the card holds its table.
- *
- * @param canvasElement the story's canvas
- */
-async function expectInsideTheLayout(canvasElement: HTMLElement) {
-  await document.fonts.ready;
-  await settled();
-  const root = document.documentElement;
-  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-  const card = canvasElement.querySelector("section")!.getBoundingClientRect();
-  for (const cell of canvasElement.querySelectorAll("th, td")) {
-    const box = cell.getBoundingClientRect();
-    // A cell may be scrolled out of sight inside the table's own scroll container, never drawn over the card's edge.
-    const scroller = cell.closest("[data-admin-scroll]")!.getBoundingClientRect();
-    expect(scroller.left).toBeGreaterThanOrEqual(card.left);
-    expect(scroller.right).toBeLessThanOrEqual(card.right);
-    expect(box.height).toBeGreaterThan(0);
-  }
-}
 
 export const Default: Story = {
   render: () => () => page(WINNIES),

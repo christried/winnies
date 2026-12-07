@@ -2,21 +2,14 @@ import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
-import { api } from "./api";
-import { challengeTimerOk, createWinnie, ISO, patchChallenge, winnieTimer, winnieWith } from "./helpers";
+import { challengeTimerOk, createWinnie, ISO, listAdminWinnies, patchChallenge, winnieTimer, winnieWith } from "./helpers";
 
 // The admin panel's list (#584, spec #566 story 34): every Winnie across all Owners, with its Owner, name, created
 // date, number of Challenges and Winnie state.
 
-async function listAll(admin: SignedInOwner): Promise<AdminWinnie[]> {
-  const response = await api("/api/admin/winnies", { as: admin });
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
 /** The listed Winnie with this id; the test database holds other tests' Winnies too. */
 async function listed(admin: SignedInOwner, winnieId: string): Promise<AdminWinnie> {
-  const found = (await listAll(admin)).find(winnie => winnie.id === winnieId);
+  const found = (await listAdminWinnies(admin)).find(winnie => winnie.id === winnieId);
   if (!found)
     throw new Error(`Winnie ${winnieId} is not in the admin list`);
   return found;
@@ -34,7 +27,7 @@ describe("the admin panel's list of Winnies", () => {
     const second = await createWinnie(moth, "Moth's Winnie");
     const own = await createWinnie(admin, "The Admin's own");
 
-    const all = await listAll(admin);
+    const all = await listAdminWinnies(admin);
 
     expect(all.find(winnie => winnie.id === first.id)).toEqual({
       id: first.id,
@@ -79,7 +72,7 @@ describe("the admin panel's list of Winnies", () => {
     const older = await createWinnie(owner, "Older");
     const newer = await createWinnie(owner, "Newer");
 
-    const ids = (await listAll(admin)).map(winnie => winnie.id);
+    const ids = (await listAdminWinnies(admin)).map(winnie => winnie.id);
 
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
   });
@@ -107,7 +100,7 @@ describe("the admin panel's list of Winnies", () => {
     // No Challenges: never Complete (GLOSSARY.md).
     const empty = await createWinnie(owner, "Empty");
 
-    const all = await listAll(admin);
+    const all = await listAdminWinnies(admin);
     const stateOf = (id: string) => all.find(winnie => winnie.id === id)?.state;
 
     expect(stateOf(notStarted.id)).toBe("not-started");

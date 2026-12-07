@@ -127,6 +127,7 @@
     "winnieNotFound": "Diese Winnie gibt es nicht mehr.",
     "challengeNotFound": "Challenge nicht gefunden.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
@@ -621,6 +622,35 @@
         "paused": "Pausiert",
         "complete": "Komplett"
       }
+    },
+    "nav": {
+      "label": "Admin-Bereich",
+      "winnies": "Winnies",
+      "owners": "Owner"
+    },
+    "owners": {
+      "heading": "Owner",
+      "summary": "Alle Owner, die neuesten zuerst. Namen, E-Mails und Konten ändern sie selbst.",
+      "empty": "Noch keine Owner.",
+      "you": "du",
+      "columns": {
+        "name": "Owner",
+        "email": "E-Mail",
+        "joined": "Dabei seit",
+        "winnies": "Winnies",
+        "admin": "Admin",
+        "actions": "Aktionen"
+      },
+      "adminLabel": "Admin, {name}",
+      "delete": "{name} löschen"
+    },
+    "deleteOwner": {
+      "title": "{name} löschen?",
+      "action": "Owner löschen",
+      "busy": "Wird gelöscht…",
+      "body": "Dieser Owner hat keine Winnies. Das lässt sich nicht rückgängig machen. | Damit wird auch die Winnie mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch die {count} Winnies mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
+      "error": "Der Owner ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "deleted": "{name} gelöscht."
     }
   }
 }
