@@ -2,16 +2,19 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { SharedChallenge } from "../../app/utils/shared-view";
 import type { FaceMood } from "../../shared/utils/mood";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import SharedChallengeRow from "../../app/components/shared/shared-challenge-row.vue";
-import { finish } from "../support/component-checks";
+import { NOTE_PREVIEW_DELAY_MS } from "../../app/utils/note-button";
+import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { runningLoops, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { noteGone, notePopover, noteShown } from "../support/note-checks";
 import { LONG_GAME, LONG_SPEC } from "../support/run-fixtures";
 import { expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, spokenStates } from "../support/run-rows";
-import { SHARED_COMPLETE, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { SHARED_COMPLETE, SHARED_NOTES, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { page } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // A Challenge's row on the Shared View (#435, frame 17b): read-only, in each state it has. Every state has a colour, a
 // shape or icon, and a word: running the pink surface, the ring and the Challenge Timer's spoken "running"; Pinned the
@@ -225,6 +228,158 @@ export const LongContent: Story = {
 
     stillLoops(canvasElement);
     await pointerOnHeading(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The Note (#582, frame 09b): a row whose Challenge has a Note shows the pill "Note" after its game, named after the
+// note. A resting mouse previews it after 300 ms, a click pins it with a close button, and Esc, a press outside, the
+// close button or a second click close it, the focus back on the pill. The popover names no Owner (#184): the note is its
+// only text. Every note here is story copy.
+const noteRow = (game: string) => SHARED_NOTES.challenges.find(c => c.game === game)!;
+const ELDEN_NOTE = noteRow("Elden Ring");
+const MARIO_NOTE = noteRow("Super Mario 64");
+const CELESTE = noteRow("Celeste");
+
+/**
+ * The note pill of a row.
+ * @param canvasElement the story's canvas
+ * @param challenge the row's Challenge
+ * @returns the pill
+ */
+function pillOf(canvasElement: HTMLElement, challenge: SharedChallenge) {
+  return within(rowOf(canvasElement, challenge.game)).getByRole("button", {
+    name: t("shared.list.note", { note: challenge.note! }),
+  });
+}
+
+export const NotePreview: Story = {
+  name: "Note, preview",
+  render: rows("A Shared View row's note, previewed", [ELDEN_NOTE, MARIO_NOTE, CELESTE], "running"),
+  async play({ canvasElement, step }) {
+    const pill = pillOf(canvasElement, ELDEN_NOTE);
+
+    await step("a row with a note has the pill, named after the note; a row without has none", () => {
+      expect(pill).toHaveTextContent(t("shared.list.noteWord"));
+      expect(pill).toHaveAttribute("aria-expanded", "false");
+      expect(within(rowOf(canvasElement, "Celeste")).queryByRole("button")).toBeNull();
+    });
+
+    await step("a resting mouse previews it after the delay, with its line break, and leaving closes it", async () => {
+      const resting = getComputedStyle(pill).backgroundColor;
+      await userEvent.hover(pill);
+      await new Promise(resolve => setTimeout(resolve, NOTE_PREVIEW_DELAY_MS / 2));
+      expect(notePopover()).toBeNull();
+      const note = await noteShown();
+      expect(note).toHaveAttribute("role", "note");
+      // The note is the popover's only text: no Owner's name, no heading, and no close button on a preview.
+      expect(note.textContent).toBe(ELDEN_NOTE.note);
+      expect(getComputedStyle(note.querySelector("[data-note-text]")!).whiteSpace).toBe("pre-line");
+      expect(within(note).queryByRole("button")).toBeNull();
+      expect(pill).toHaveAttribute("aria-expanded", "true");
+      expect(getComputedStyle(pill).backgroundColor).not.toBe(resting);
+      await userEvent.unhover(pill);
+      await noteGone();
+      expect(pill).toHaveAttribute("aria-expanded", "false");
+    });
+
+    await userEvent.hover(pill);
+    await noteShown();
+    await finish(canvasElement);
+  },
+};
+
+export const NotePinned: Story = {
+  name: "Note, pinned",
+  render: rows("A Shared View row's note, pinned", [MARIO_NOTE, CELESTE], "running"),
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    const pill = pillOf(canvasElement, MARIO_NOTE);
+    const heading = canvas.getByRole("heading", { level: 1 });
+
+    await step("under reduced motion the note appears without motion", async () => {
+      await expectQuietAfter(() => userEvent.click(pill));
+      await noteShown();
+      await userEvent.keyboard("{Escape}");
+      await noteGone();
+    });
+
+    await step("a click pins it: leaving keeps it, a second click closes it", async () => {
+      await userEvent.click(pill);
+      const note = await noteShown();
+      expect(within(note).getByRole("button", {
+        name: t("shared.list.closeNote"),
+      })).toBeVisible();
+      await userEvent.unhover(pill);
+      await parkPointer();
+      expect(notePopover()).not.toBeNull();
+      await userEvent.click(pill);
+      await noteGone();
+      expect(pill).toHaveFocus();
+    });
+
+    await step("Esc, a press outside and the close button close it", async () => {
+      await userEvent.click(pill);
+      await noteShown();
+      await userEvent.keyboard("{Escape}");
+      await noteGone();
+      expect(pill).toHaveFocus();
+
+      await userEvent.click(pill);
+      await noteShown();
+      await userEvent.click(heading);
+      await noteGone();
+
+      await userEvent.click(pill);
+      const note = await noteShown();
+      await userEvent.click(within(note).getByRole("button", {
+        name: t("shared.list.closeNote"),
+      }));
+      await noteGone();
+      expect(pill).toHaveFocus();
+    });
+
+    await step("the keyboard: Enter and Space open it, Esc closes it, the focus stays on the pill", async () => {
+      pill.focus();
+      await new Promise(resolve => setTimeout(resolve, NOTE_PREVIEW_DELAY_MS * 2));
+      expect(notePopover()).toBeNull();
+      await userEvent.keyboard("{Enter}");
+      await noteShown();
+      expect(pill).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await noteGone();
+      await userEvent.keyboard(" ");
+      await noteShown();
+      await userEvent.keyboard("{Escape}");
+      await noteGone();
+      expect(pill).toHaveFocus();
+    });
+
+    await userEvent.click(pill);
+    await noteShown();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+const LONG_NOTE: SharedChallenge = {
+  ...MARIO_NOTE,
+  note: "Every star counts, the 120 of them.\nBLJs allowed. Save-state cheese is not.\n"
+    + "Chat picks the next level: Supercalifragilisticexpialidocious_and_some_more_letters_without_a_space",
+};
+
+export const NoteLong: Story = {
+  name: "Note, long",
+  render: rows("A Shared View row's long note", [LONG_NOTE], "running", 720),
+  async play({ canvasElement }) {
+    await userEvent.click(pillOf(canvasElement, LONG_NOTE));
+    const note = await noteShown();
+    const text = note.querySelector<HTMLElement>("[data-note-text]")!;
+    // Its lines stay, and the word without a space wraps inside the popover instead of running out of it.
+    expect(text.textContent).toBe(LONG_NOTE.note);
+    expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    expect(note.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    await parkPointer();
     await finish(canvasElement);
   },
 };

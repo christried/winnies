@@ -27,4 +27,18 @@ describe("the admin write's log line", () => {
       `[admin] ${ADMIN_ID} owner.role.user ${OWNER_ID}`,
     ]);
   });
+
+  it.each([
+    "winnie.rename",
+    "winnie.delete",
+    "challenge.edit",
+    "challenge.delete",
+  ] as const)("names a repair: %s (#585)", (action) => {
+    const lines: string[] = [];
+    const TARGET_ID = "00000000-0000-4000-8000-0000000000b1";
+
+    logAdminWrite({ adminId: ADMIN_ID, action, targetId: TARGET_ID }, line => lines.push(line));
+
+    expect(lines).toEqual([`[admin] ${ADMIN_ID} ${action} ${TARGET_ID}`]);
+  });
 });

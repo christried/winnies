@@ -424,7 +424,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge-Timer",
-      "pinned": "Angepinnt"
+      "pinned": "Angepinnt",
+      "note": "Notiz: {note}",
+      "noteWord": "Notiz",
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -509,7 +512,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Bleiben oben",
         "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
-        "targetsSub": "Wie 0 / {target}"
+        "targetsSub": "Wie 0 / {target}",
+        "notes": "{count} Notiz | {count} Notizen",
+        "notesSub": "Notizen kommen auch mit."
       },
       "fresh": {
         "heading": "Fängt neu an",
@@ -648,6 +653,40 @@
       "body": "Dieser Owner hat keine Winnies. Das lässt sich nicht rückgängig machen. | Damit wird auch die Winnie mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch die {count} Winnies mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
       "error": "Der Owner ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
       "deleted": "{name} gelöscht."
+    },
+    "winnie": {
+      "back": "Alle Winnies",
+      "owner": "Owner: {name}",
+      "state": "Status: {state}",
+      "rename": "Umbenennen",
+      "nameLabel": "Name der Winnie",
+      "renamed": "Umbenannt in {name}.",
+      "delete": "Winnie löschen",
+      "challenges": "Challenges",
+      "empty": "Keine Challenges.",
+      "columns": {
+        "game": "Spiel",
+        "spec": "Siegbedingung",
+        "note": "Notiz",
+        "counter": "Zähler",
+        "won": "Gewonnen",
+        "actions": "Aktionen"
+      },
+      "counter": "{count} / {target}",
+      "noCounter": "Kein Zähler",
+      "won": "Gewonnen",
+      "open": "Offen",
+      "editChallenge": "{game} bearbeiten",
+      "deleteChallenge": "{game} löschen",
+      "saved": "{game} gespeichert.",
+      "deletedChallenge": "{game} gelöscht.",
+      "edit": {
+        "title": "{game} bearbeiten",
+        "action": "Speichern",
+        "busy": "Wird gespeichert…",
+        "won": "Gewonnen",
+        "wonHint": "Gewinnen setzt den Zähler auf sein Ziel, Zurücknehmen einen darunter."
+      }
     }
   }
 }

@@ -24,17 +24,17 @@ const PLAY = "Play this myself!";
 /** The confirm's name: it is held for one second (#509). */
 const CONFIRM = "Make my copy, hold to confirm";
 
-/** The snapshot's Challenges as the prompt reads them: eight, one Pinned, three with a Counter. */
+/** The snapshot's Challenges as the prompt reads them: eight, one Pinned, three with a Counter, two with a note. */
 const SOURCE = {
   challenges: [
-    { pinned: true, target: 0 },
-    { pinned: false, target: 120 },
-    { pinned: false, target: 19 },
-    { pinned: false, target: 0 },
-    { pinned: false, target: 0 },
-    { pinned: false, target: 0 },
-    { pinned: false, target: 0 },
-    { pinned: false, target: 150 },
+    { pinned: true, target: 0, note: "Pantheon 5 counts." },
+    { pinned: false, target: 120, note: null },
+    { pinned: false, target: 19, note: "Pantheon 5 counts." },
+    { pinned: false, target: 0, note: null },
+    { pinned: false, target: 0, note: null },
+    { pinned: false, target: 0, note: null },
+    { pinned: false, target: 0, note: null },
+    { pinned: false, target: 150, note: null },
   ],
 };
 
@@ -195,7 +195,7 @@ export const Prompt: Story = {
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
     expect(fieldOf(dialog)).toHaveValue(NAME);
     expect(within(dialog).getByText(`${NAME.length} / 30`)).toBeVisible();
-    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets/);
+    expect(within(dialog).getByRole("region", { name: "Comes with you" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 counter targets.*2 notes.*Notes come along too./);
     expect(within(dialog).queryByText("The original never changes.")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
@@ -476,7 +476,7 @@ export const ReadyGerman: Story = {
   render: frame(copied),
   async play({ canvasElement }) {
     const dialog = await openGerman(canvasElement);
-    expect(within(dialog).getByRole("region", { name: "Kommt mit" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 Zähler-Ziele/);
+    expect(within(dialog).getByRole("region", { name: "Kommt mit" })).toHaveTextContent(/8 Challenges.*1 Pin.*3 Zähler-Ziele.*2 Notizen.*Notizen kommen auch mit./);
     expect(within(dialog).getByRole("region", { name: "Fängt neu an" })).toHaveTextContent(/Jeder Timer.*Zählerstände.*Siege/);
     await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
     const ready = await within(canvasElement).findByRole("dialog", { name: "Gehört dir. Los, gewinn!" });

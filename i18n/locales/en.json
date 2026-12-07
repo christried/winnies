@@ -424,7 +424,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge Timer",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "note": "Note: {note}",
+      "noteWord": "Note",
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -509,7 +512,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Still on top",
         "targets": "{count} counter target | {count} counter targets",
-        "targetsSub": "Like 0 / {target}"
+        "targetsSub": "Like 0 / {target}",
+        "notes": "{count} note | {count} notes",
+        "notesSub": "Notes come along too."
       },
       "fresh": {
         "heading": "Starts fresh",
@@ -648,6 +653,40 @@
       "body": "They have no Winnies. This cannot be undone. | This also deletes their Winnie and its Challenges. This cannot be undone. | This also deletes their {count} Winnies and their Challenges. This cannot be undone.",
       "error": "Couldn’t delete this Owner. Nothing was removed. Check your connection and try again.",
       "deleted": "Deleted {name}."
+    },
+    "winnie": {
+      "back": "All Winnies",
+      "owner": "Owner: {name}",
+      "state": "State: {state}",
+      "rename": "Rename",
+      "nameLabel": "Winnie name",
+      "renamed": "Renamed to {name}.",
+      "delete": "Delete Winnie",
+      "challenges": "Challenges",
+      "empty": "No Challenges.",
+      "columns": {
+        "game": "Game",
+        "spec": "Win Condition",
+        "note": "Note",
+        "counter": "Counter",
+        "won": "Won",
+        "actions": "Actions"
+      },
+      "counter": "{count} / {target}",
+      "noCounter": "No Counter",
+      "won": "Won",
+      "open": "Open",
+      "editChallenge": "Edit {game}",
+      "deleteChallenge": "Delete {game}",
+      "saved": "Saved {game}.",
+      "deletedChallenge": "Deleted {game}.",
+      "edit": {
+        "title": "Edit {game}",
+        "action": "Save",
+        "busy": "Saving…",
+        "won": "Won",
+        "wonHint": "Winning puts the Counter at its Target; un-winning puts it one below."
+      }
     }
   }
 }

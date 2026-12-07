@@ -777,6 +777,14 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **What the handoff needs to take it in.** Frame 09a's note field with the soft counter and the over-limit message, and its label in the other fields' style; WorkspaceP6's note button with the note popover in place of `data-tip` and a click that pins it; and in `03-components.md` `note-button`, a note that focus alone opens nothing. Then this entry goes.
 
+## 2026-12-07 · #583 · The Copy dialog says the notes come along in its "Comes with you" list
+
+**What changed.** The Copy dialog (`app/components/shared/play-myself-prompt.vue`, for Play this myself! and for Duplicate alike) gets a line in "Comes with you" when at least one of the source's Challenges has a note: the filled `sticky_note_2`, the count ("2 notes", "2 Notizen") and under it "Notes come along too." ("Notizen kommen auch mit."), after the Challenges, the order and the Pins and the Counter targets. A source without a note has no such line, like Pins and Counter targets. The hand-off's footnote, "Notes come along too. Players and Discord stay with {Owner}. The original never changes.", is not built: the dialog has had no footnote since #508, it names no Owner (#184), and it has no Players, Discord or Losses to say stay behind. This amends the #489 and #508 entries, whose lists name what a Copy carries. This is a component change, not a token block.
+
+**Why.** Spec #566, story 25: the dialog tells the Viewer that the notes come along, in a form that fits the dialog as it is today, which is a list of what a Copy carries with a count each.
+
+**What the handoff needs to take it in.** In SharedViewP6's `play-myself-prompt`, a "Comes with you" line for the notes beside the Pins and Targets in place of the footnote's first sentence, and the footnote gone, as #508 already asks. Then this entry goes.
+
 ## 2026-12-07 · #586 · The admin panel's Owners and its nav, which the handoff does not have
 
 **What changed.** The admin panel (#584 entry above) gains its second page, the list of every Owner at `/admin/owners` (`app/components/admin/admin-owners.vue`): the same raised card and plain table as the list of Winnies, with Owner, Email, Joined, Winnies and Admin, the acting Admin's own row marked "(you)". The role is a `UiSwitch` in its row, named "Admin, {name}"; the delete is a small ghost `UiIconButton` with the icon `delete` at the row's end. On the acting Admin's own row both are disabled. The delete asks first in a modal modelled on the Delete Winnie modal (frames 14a and 14c, `admin-delete-owner-modal.vue`): the Owner's name in the title, how many Winnies go in the body, the confirm held for a second (#507). Above the pages, under the nav, the layout gains a nav between them (`admin-nav.vue`): two links, Winnies and Owners, in the segmented look of the theme switch (`ui/theme-switch.vue`), the current page on the raised control colour and marked `aria-current="page"`. This is a set of components, not a token block.
@@ -784,3 +792,27 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
+
+## 2026-12-07 · #582 · The Shared View's note names no Owner, and opens under its pill
+
+**What changed.** Frame 09b's note, as built (`app/components/ui/note-button.vue`, variant `broadcast`, in `app/components/shared/shared-challenge-row.vue`):
+
+- The popover names no one: no "Note from kittyspeedruns" heading and no disc with the Owner's initial. The note is its only text. The pill's accessible name is "Note: {note}" (the Workspace button's), not "Note from {Owner}", and the public payload stays without the Owner.
+- The popover opens under the pill, lined up with its left edge, on the popovers' shared placement (`useAnchoredPopover`), not under the row at 62px from its left edge with `width: min(560px, 70%)`: it is as wide as its note, at most 560px and never wider than the screen, and where there is no room below it opens above the pill, its arrow then on its lower edge. The arrow sits at 25px from its left edge, under the pill's middle, where 09b has it at 34px. The panel keeps 6px more from the pill than the menus' 12px, so the arrow does not touch it.
+- The close button of a pinned note is the kit's ghost icon button at its small size, 38px with a 22px icon, where 09b has 36px and 20px.
+- The row's spoken label gains no ", has a note": the Shared View's row has no label of its own (#435). The pill, named after the note, says it.
+- Focus on the pill opens nothing; Enter or Space does, as a click (as on the Workspace, #581). SharedViewP6 previews on focus.
+- A changed note lights the row with the change highlight and no chip, as a changed game, Win Condition or Target does (`snapshot-comparison.ts`).
+  This is a component change, not a token block.
+
+**Why.** Spec #566, as the maintainer decided on 2026-12-07: story 18 ("Note from {Owner's name}") is dropped, since no public surface names the Owner (#184). The spec builds the popover on the app's existing popover, whose placement is under its trigger. Story 20 opens a note with Enter or Space, not on focus; story 11 shows a note "as other changes do".
+
+**What the handoff needs to take it in.** Frame 09b's popover without the heading and the initial disc, under the pill with the arrow towards it and the kit's close button, and SharedViewP6's pill named "Note: {note}" and opening on Enter or Space, not on focus. Then this entry goes.
+
+## 2026-12-07 · #585 · The admin panel's Winnie page, which the handoff does not have
+
+**What changed.** The admin panel (#584 entry above) gains a page per Winnie at `/admin/winnies/<id>` (`app/components/admin/admin-winnie-repair.vue`), reached from the Winnie's name in the list of Winnies, which becomes a link. It is the same raised card as the panel's lists: a small ghost "All Winnies" button back to the list, the Winnie's name as a Mochiy heading that `UiInlineEdit` renames (the Workspace summary's rename, #412, opened by a small "Rename" button or a click on the name), a small danger "Delete Winnie" button, a muted line with the Owner and the Winnie state as words, and a plain table of the Challenges in the Owner's order: Game, Win Condition, Note (its line breaks kept), Counter (`2 / 5`, or "No Counter") and Won (the word Won or Open), with a small ghost edit and delete `UiIconButton` at each row's end. The edit is a 660px `UiModal` with the edit card's fields (Game, Win Condition, Note with `sticky_note_2`, Target) and a `UiSwitch` for Won with a line under it, not the inline edit card of frames 06b and 09a. The deletes ask in the Workspace's own dialogs, unchanged: Delete Winnie (frames 14a to 14c, held, #507) and Delete Challenge with its "Delete and complete" variant (#423). This is a set of components, not a token block.
+
+**Why.** Spec #566 (1.4.0 – Notes, stories 35 to 43 and 49): the maintainer repairs a Winnie without the database console, and the spec rules a new design from Claude Design out: the panel is built from the kit, the confirms with the Delete Winnie dialog as their model. A dialog, not the inline edit card, because the card is the Workspace row's (Face, grip, Dialect) and the panel edits Won with the fields; the Workspace's own delete dialogs because they already name exactly what goes.
+
+**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, a frame for the Winnie page and its edit dialog in `01-screen-index.md`. Then this entry goes.

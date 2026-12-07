@@ -11,6 +11,8 @@ export interface SnapshotChallenge {
   game: string;
   /** The Win Condition. */
   spec: string;
+  /** The Owner's Note, null for none (#581). */
+  note: string | null;
   status: ChallengeStatus;
   pinned: boolean;
   position: number;
@@ -28,8 +30,8 @@ export interface Snapshot {
 }
 
 /**
- * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Win Condition
- * or the Target: it gets the highlight and no chip.
+ * One thing that changed on a Challenge that is in both snapshots. `edited` is a change to the game, the Win Condition,
+ * the Target or the Note (#582): it gets the highlight and no chip.
  */
 export type SnapshotChange
   = | { kind: "won" }
@@ -120,7 +122,7 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
   else if (runs(was) && !runs(now))
     changes.push({ kind: "paused" });
 
-  if (was.game !== now.game || was.spec !== now.spec || was.target !== now.target)
+  if (was.game !== now.game || was.spec !== now.spec || was.target !== now.target || was.note !== now.note)
     changes.push({ kind: "edited" });
 
   return changes;

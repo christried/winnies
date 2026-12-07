@@ -23,6 +23,7 @@ function freshCopyOf(original: WinnieRow["challenges"][number]) {
   return {
     game: original.game,
     spec: original.spec,
+    note: original.note,
     target: original.target,
     pinned: original.pinned,
     position: original.position,
@@ -51,6 +52,9 @@ describe("copying a Winnie by its Share Link", () => {
       method: "PATCH",
       json: { op: "set", count: 2 },
     })).status).toBe(200);
+    // Notes, one with a line break and one on a Challenge that is Won
+    expect((await patchChallenge(owner, won.id, { note: "Any% counts.\nNo glitches." })).status).toBe(200);
+    expect((await patchChallenge(owner, counter.id, { note: "Stars only" })).status).toBe(200);
     await challengeTimerOk(owner, running.id, "start");
     const before = await readWinnie(owner, winnie.id);
 
@@ -74,6 +78,30 @@ describe("copying a Winnie by its Share Link", () => {
 
     expect(await readWinnie(owner, winnie.id)).toEqual(before);
     expect(await listWinnies(owner)).toHaveLength(1);
+  });
+
+  it("carries every note, and leaves a Challenge without one without", async () => {
+    const owner = await signInAsOwner();
+    const viewer = await signInAsOwner();
+    const { winnie, challenges: [first, , third] } = await winnieWith(owner, [
+      { game: "First" },
+      { game: "Second" },
+      { game: "Third" },
+    ]);
+    expect((await patchChallenge(owner, first.id, { note: "Line one\nLine two" })).status).toBe(200);
+    expect((await patchChallenge(owner, third.id, { note: "Last one" })).status).toBe(200);
+
+    const copy = await copied(viewer, winnie.shareSlug, "My rematch");
+
+    expect(copy.challenges.map(c => [c.game, c.note])).toEqual([
+      ["First", "Line one\nLine two"],
+      ["Second", null],
+      ["Third", "Last one"],
+    ]);
+    expect(await readWinnie(viewer, copy.id)).toEqual(copy);
+    // Editing the Viewer's note leaves the original's
+    expect((await patchChallenge(viewer, copy.challenges[0]!.id, { note: "mine" })).status).toBe(200);
+    expect((await readWinnie(owner, winnie.id)).challenges.map(c => c.note)).toEqual(["Line one\nLine two", null, "Last one"]);
   });
 
   it("lets the Owner copy their own Winnie, under the name they chose", async () => {

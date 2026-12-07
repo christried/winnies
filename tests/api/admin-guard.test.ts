@@ -1,29 +1,63 @@
 import { describe, expect, it } from "vitest";
 import { setRole, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse } from "./helpers";
+import { afterResponse, winnieWith } from "./helpers";
 
 // The admin API's guard (#584, spec #566): every route under /api/admin answers an Admin and nobody else. Everyone
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
 
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
-// A route that needs another Owner gets them from `target`, made fresh for each request.
-const ADMIN_ROUTES: { method: string; path: string; target?: true; json?: unknown }[] = [
+// A route that acts on another Owner, or on their Winnie or Challenge, gets it from `target`, made fresh for each
+// request.
+type Target = "owner" | "winnie" | "challenge";
+const ADMIN_ROUTES: { method: string; path: string; target?: Target; json?: unknown }[] = [
   { method: "GET", path: "/api/admin/winnies" },
   { method: "GET", path: "/api/admin/owners" },
   {
     method: "PATCH",
     path: "/api/admin/owners/:id",
-    target: true,
+    target: "owner",
     json: { role: "admin" },
   },
-  { method: "DELETE", path: "/api/admin/owners/:id", target: true },
+  { method: "DELETE", path: "/api/admin/owners/:id", target: "owner" },
+  { method: "GET", path: "/api/admin/winnies/:id", target: "winnie" },
+  {
+    method: "PATCH",
+    path: "/api/admin/winnies/:id",
+    target: "winnie",
+    json: { name: "Renamed" },
+  },
+  { method: "DELETE", path: "/api/admin/winnies/:id", target: "winnie" },
+  {
+    method: "PATCH",
+    path: "/api/admin/challenges/:id",
+    target: "challenge",
+    json: { game: "Edited" },
+  },
+  { method: "DELETE", path: "/api/admin/challenges/:id", target: "challenge" },
 ];
 
-/** The route's address, with a fresh Owner's id where it needs one. */
-async function addressOf(route: { path: string; target?: true }): Promise<string> {
+/**
+ * A fresh Owner's id, or the id of a fresh Owner's Winnie or of its one Challenge.
+ * @param target what the route acts on
+ * @returns its id
+ */
+async function targetId(target: Target): Promise<string> {
+  const owner = await signInAsOwner("Target");
+  if (target === "owner")
+    return owner.user.id;
+  const { winnie, challenges: [challenge] } = await winnieWith(owner, [
+    { game: "Celeste" },
+  ]);
+  return target === "winnie"
+    ? winnie.id
+    : challenge.id;
+}
+
+/** The route's address, with a fresh target's id where it needs one. */
+async function addressOf(route: { path: string; target?: Target }): Promise<string> {
   return route.target
-    ? route.path.replace(":id", (await signInAsOwner("Target")).user.id)
+    ? route.path.replace(":id", await targetId(route.target))
     : route.path;
 }
 

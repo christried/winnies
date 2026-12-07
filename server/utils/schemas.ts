@@ -110,3 +110,18 @@ export const motionBodySchema = z.object({
 export const languageBodySchema = z.object({
   language: languageSchema,
 });
+
+// The admin edit of a Challenge (#585): the Owner's edit's fields under the same rules, and Won. No pin: the panel
+// leaves Pinned alone (spec #566, Out of Scope).
+export const adminChallengeEditSchema = insertChallengeSchema
+  .extend({
+    target: targetSchema.nullable(),
+    won: z.boolean(),
+  })
+  .partial()
+  .refine(values => Object.keys(values).length > 0, NOTHING_TO_UPDATE);
+
+// The admin rename of a Winnie (#585), under the Owner's rule for a name.
+export const adminRenameSchema = z.object({
+  name: winnieNameSchema,
+});

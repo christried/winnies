@@ -109,8 +109,8 @@ describe("the Copy dialog in German", () => {
   it("counts what comes with the Copy in German, and what starts fresh", () => {
     const contents = copyContents(de, {
       challenges: [
-        { pinned: true, target: 120 },
-        { pinned: false, target: 0 },
+        { pinned: true, target: 120, note: null },
+        { pinned: false, target: 0, note: null },
       ],
     });
     expect(contents.keeps.map(line => `${line.label}: ${line.sub}`)).toEqual([
@@ -120,6 +120,34 @@ describe("the Copy dialog in German", () => {
       "1 Zähler-Ziel: Wie 0 / 120",
     ]);
     expect(contents.fresh.map(line => line.label)).toEqual(["Jeder Timer", "Zählerstände", "Siege"]);
+  });
+
+  it("says the notes come along when a Challenge has one, and counts them, in both languages", () => {
+    const source = {
+      challenges: [
+        { pinned: false, target: 0, note: "Pantheon 5 counts." },
+        { pinned: false, target: 0, note: null },
+        { pinned: false, target: 0, note: "No charms.\nNo nail upgrades." },
+      ],
+    };
+    const noteLine = (t: typeof en) => copyContents(t, source).keeps.find(line => line.icon === "sticky_note_2");
+
+    expect(noteLine(en)).toMatchObject({ label: "2 notes", sub: "Notes come along too." });
+    expect(noteLine(de)).toMatchObject({ label: "2 Notizen", sub: "Notizen kommen auch mit." });
+    expect(copyContents(en, {
+      challenges: [
+        { pinned: false, target: 0, note: "Only one" },
+      ],
+    }).keeps.at(-1)).toMatchObject({ label: "1 note" });
+  });
+
+  it("leaves the notes line out when no Challenge has a note", () => {
+    const contents = copyContents(en, {
+      challenges: [
+        { pinned: true, target: 5, note: null },
+      ],
+    });
+    expect(contents.keeps.map(line => line.icon)).not.toContain("sticky_note_2");
   });
 
   it("words the Winnie Quota's refusal in German, with the wait", async () => {

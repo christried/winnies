@@ -8,7 +8,8 @@ import { servedHtml } from "./support/served-html";
 
 // The admin panel's door (#584, spec #566): for everyone but an Admin, `/admin` and everything under it is the 404
 // page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
-// every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete.
+// every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
+// each Winnie's page (#585), where they rename and delete it.
 //
 // The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
 // The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
@@ -159,6 +160,53 @@ test("an Admin goes to the Owners, makes another Owner an Admin and deletes them
   await visit(ownerPage, "/admin/owners");
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Owners", exact: true })).toBeVisible();
   await expect(ownerPage.getByRole("row").filter({ hasText: name })).toHaveCount(0);
+});
+
+test("an Admin opens another Owner's Winnie, renames it and deletes it after confirming", async ({ browser, clientAddress, owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  const other = await signInAsOwner("kittyspeedruns");
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  // The id's start keeps the names this test's own: the list holds every test's Winnies.
+  const tag = other.user.id.slice(0, 8);
+  const name = `Typo ${tag}`;
+  const renamed = `Fixed ${tag}`;
+  const seeded = await seedWinnie(otherContext.request, {
+    name,
+    challenges: [
+      { game: "Celeste" },
+      { game: "Hades", target: 3 },
+    ],
+  });
+
+  await visit(ownerPage, "/admin");
+  await ownerPage.getByRole("row").filter({ hasText: name }).getByRole("link", { name }).click();
+
+  await expect(ownerPage).toHaveURL(new RegExp(`/admin/winnies/${seeded.id}$`));
+  await expect(ownerPage.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(ownerPage.getByText("Owner: kittyspeedruns")).toBeVisible();
+  await expect(ownerPage.getByRole("rowheader")).toHaveText(["Celeste", "Hades"]);
+
+  await ownerPage.getByRole("button", { name: "Rename" }).click();
+  const field = ownerPage.getByRole("textbox", { name: "Winnie name" });
+  await field.fill(renamed);
+  await field.press("Enter");
+  await expect(ownerPage.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
+  // The Owner has the new name.
+  const owned = await (await otherContext.request.get(`/api/winnies/${seeded.id}`)).json();
+  expect(owned.name).toBe(renamed);
+
+  await ownerPage.getByRole("button", { name: "Delete Winnie" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: `Delete ${renamed}?` });
+  await expect(dialog).toContainText("This also deletes its 2 Challenges. This cannot be undone.");
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
+
+  // Back on the list, where it is no more, and its Share Link is Gone.
+  await expect(ownerPage).toHaveURL(/\/admin$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("row").filter({ hasText: renamed })).toHaveCount(0);
+  expect((await otherContext.request.get(`/api/share/${seeded.shareSlug}`)).status()).toBe(404);
+  await otherContext.close();
 });
 
 test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {

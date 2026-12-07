@@ -3,7 +3,7 @@ import type { Language } from "#shared/constants";
 import type { AdminWinnie } from "#shared/utils/admin-winnie";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34): every Winnie of every Owner with its Owner, name,
-// created date, number of Challenges and Winnie state. A drawing only: the page fetches. A plain table on a raised
+// created date, number of Challenges and Winnie state; its name leads to its page (#585). A drawing only: the page fetches. A plain table on a raised
 // card, in the Workspace's look; the hand-off has no admin panel (`docs/design-deviations.md`). A long name wraps
 // inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar.
 defineProps<{
@@ -89,7 +89,13 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
               class="max-w-[380px] text-left [overflow-wrap:anywhere]"
               :class="[CELL]"
             >
-              {{ winnie.name }}
+              <!-- The way to the Winnie's page, where the Admin repairs it (#585). -->
+              <NuxtLink
+                :to="`/admin/winnies/${winnie.id}`"
+                class="rounded-sm text-text underline decoration-2 underline-offset-4 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+              >
+                {{ winnie.name }}
+              </NuxtLink>
             </th>
             <td class="max-w-[260px] [overflow-wrap:anywhere]" :class="[CELL]">
               {{ winnie.owner.name }}
