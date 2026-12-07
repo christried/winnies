@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { InsertChallenge } from "../schema";
+import type { Tx } from "./completion";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
@@ -40,43 +41,52 @@ export function createChallenge(ownerId: string, winnieId: string, inputValues: 
  * @param inputValues The validated body; a `target` of null removes the Counter, one left out keeps it.
  * @returns The updated row, with the Winnie's first completed at when the new Target won it, or undefined when no row matched.
  */
-export function updateChallenge(
-  challengeId: string,
-  inputValues: Partial<Pick<InsertChallenge, "game" | "spec" | "note">> & { pinned?: boolean; target?: number | null },
-) {
+export function updateChallenge(challengeId: string, inputValues: ChallengeEdit) {
+  return db.transaction(tx => updateChallengeIn(tx, challengeId, inputValues));
+}
+
+/** What an edit of a Challenge sets: its game, Win Condition, Note and pin, and its Target (null removes the Counter). */
+export type ChallengeEdit = Partial<Pick<InsertChallenge, "game" | "spec" | "note">> & { pinned?: boolean; target?: number | null };
+
+/**
+ * `updateChallenge` inside a write that is already open: the admin edit (#585) sets Won in the same transaction.
+ * @param tx The open transaction.
+ * @param challengeId The Challenge being edited.
+ * @param inputValues The validated body; a `target` of null removes the Counter, one left out keeps it.
+ * @returns The updated row, with the Winnie's first completed at when the new Target won it, or undefined when no row matched.
+ */
+export async function updateChallengeIn(tx: Tx, challengeId: string, inputValues: ChallengeEdit) {
   const { target: requestedTarget, ...descriptive } = inputValues;
 
-  return db.transaction(async (tx) => {
-    // Locked, so the Target is compared with the one this write replaces
-    const [stored] = await tx.select().from(challenge).where(eq(challenge.id, challengeId)).for("update");
-    if (!stored)
-      return undefined;
+  // Locked, so the Target is compared with the one this write replaces
+  const [stored] = await tx.select().from(challenge).where(eq(challenge.id, challengeId)).for("update");
+  if (!stored)
+    return undefined;
 
-    const target = requestedTarget === undefined
-      ? stored.target
-      : requestedTarget ?? 0;
-    const targetChanges = target !== stored.target;
+  const target = requestedTarget === undefined
+    ? stored.target
+    : requestedTarget ?? 0;
+  const targetChanges = target !== stored.target;
 
-    // Nothing but the Target it already has: there is nothing to set, and drizzle refuses an empty SET
-    if (!targetChanges && Object.keys(descriptive).length === 0)
-      return stored;
+  // Nothing but the Target it already has: there is nothing to set, and drizzle refuses an empty SET
+  if (!targetChanges && Object.keys(descriptive).length === 0)
+    return stored;
 
-    const [updatedChallenge] = await tx.update(challenge)
-      .set({
-        ...descriptive,
-        ...(targetChanges
-          ? targetChange(target)
-          : {}),
-      })
-      .where(eq(challenge.id, challengeId))
-      .returning();
+  const [updatedChallenge] = await tx.update(challenge)
+    .set({
+      ...descriptive,
+      ...(targetChanges
+        ? targetChange(target)
+        : {}),
+    })
+    .where(eq(challenge.id, challengeId))
+    .returning();
 
-    // Reaching the new Target wins the Challenge (and maybe the Winnie), in this same write
-    if (targetChanges && updatedChallenge?.status === "won")
-      return await winChallengeIn(tx, challengeId, stored.status === "won") ?? updatedChallenge;
+  // Reaching the new Target wins the Challenge (and maybe the Winnie), in this same write
+  if (targetChanges && updatedChallenge?.status === "won")
+    return await winChallengeIn(tx, challengeId, stored.status === "won") ?? updatedChallenge;
 
-    return updatedChallenge;
-  });
+  return updatedChallenge;
 }
 
 /**

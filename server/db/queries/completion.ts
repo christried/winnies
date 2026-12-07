@@ -123,10 +123,11 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
  * @param challengeId The Challenge being un-won.
+ * @param within The transaction to write in, for an un-win that belongs to a larger write; the database itself unless given.
  * @returns The updated row, or undefined when no row matched.
  */
-export async function unwinChallenge(challengeId: string) {
-  const [reopenedChallenge] = await db.update(challenge)
+export async function unwinChallenge(challengeId: string, within: Tx | typeof db = db) {
+  const [reopenedChallenge] = await within.update(challenge)
     .set({
       status: sql`(case when ${challenge.accumulatedSeconds} > 0 then 'active' else 'todo' end)::challenge_status`,
       count: sql`case when ${challenge.status} = 'won' and ${challenge.target} > 0 then greatest(${challenge.target} - 1, 0) else ${challenge.count} end`,
