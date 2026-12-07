@@ -209,6 +209,12 @@ export const PairOneBusyDeutsch: Story = {
   },
 };
 
+// The brands' own colours (#574): an independent record of them, not the button's classes.
+const BRAND_FILLS: Record<SignInProvider, string> = {
+  discord: "rgb(88, 101, 242)",
+  twitch: "rgb(145, 70, 255)",
+};
+
 /**
  * A nav's Sign in at the right of a nav-wide row, as the navs place it.
  * @param args the story's spy
@@ -247,6 +253,23 @@ export const Menu: Story = {
     await waitFor(() => expect(within(open).getByRole("menuitem", {
       name: t("account.signInWithDiscord"),
     })).toHaveFocus());
+
+    // Each item is its provider's sign-in button, as the hero's pair draws it: the brand fill, the white word and the
+    // white mark, which is decoration. Stacked, one full-width item under the other, inside the panel.
+    const panelBox = open.getBoundingClientRect();
+    const items = within(open).getAllByRole("menuitem");
+    for (const [index, provider] of SIGN_IN_PROVIDERS.entries()) {
+      const item = items[index]!;
+      expect(getComputedStyle(item).backgroundColor).toBe(BRAND_FILLS[provider]);
+      expect(getComputedStyle(item).color).toBe("rgb(255, 255, 255)");
+      expect(item.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      const box = item.getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(panelBox.left);
+      expect(box.right).toBeLessThanOrEqual(panelBox.right);
+    }
+    expect(items[1]!.getBoundingClientRect().top).toBeGreaterThan(items[0]!.getBoundingClientRect().bottom);
+    expect(items[1]!.getBoundingClientRect().width).toBe(items[0]!.getBoundingClientRect().width);
+    expect(open.scrollWidth).toBeLessThanOrEqual(open.clientWidth);
 
     // Esc closes it and gives the focus back.
     await userEvent.keyboard("{Escape}");
