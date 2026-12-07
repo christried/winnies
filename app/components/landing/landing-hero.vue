@@ -82,9 +82,9 @@ function wiggle(providers: readonly SignInProvider[]) {
   const [provider, ...rest] = providers;
   if (!box || !provider || props.signingInWith || box.matches(":hover, :focus-within"))
     return;
-  const a = m.signInNudge(box.querySelector<HTMLElement>(`[data-provider="${provider}"]`));
+  const wiggling = m.signInNudge(box.querySelector<HTMLElement>(`[data-provider="${provider}"]`));
   // A cancelled wiggle (the hero unmounts) rejects `finished` and ends the chain.
-  a?.finished.then(() => wiggle(rest), () => {});
+  wiggling?.finished.then(() => wiggle(rest), () => {});
 }
 </script>
 

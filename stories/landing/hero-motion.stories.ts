@@ -10,6 +10,7 @@ import { replayButton } from "../support/motion-kit";
 import { frames, layerEl, runningLoops, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
+import { t } from "../support/words";
 
 // The Landing hero's motion (#459, frame 19e): S03 the wordmark drop, S04 the parallax chips, S05 the sign-in nudge.
 // The hero as the Landing shows it, under a surface whose clock the story steers. "Replay after a reload" mounts the
@@ -216,7 +217,9 @@ export const SignInNudge: Story = {
   },
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
-    const signIn = await canvas.findByRole("button", { name: "Sign in with Discord" });
+    const signIn = await canvas.findByRole("button", {
+      name: t("account.signInWithDiscord"),
+    });
 
     await step("Sign in wiggles every 8 s of the clock", () => withMotion("full", async () => {
       // The hero counts from its first beat.
@@ -248,7 +251,9 @@ export const SignInNudge: Story = {
 
     await step("Twitch holds still when it is focused by the time of its turn", () => withMotion("full", async () => {
       expect((await pass(8000)).nudged).toBe(true);
-      const twitch = canvas.getByRole("button", { name: "Sign in with Twitch" });
+      const twitch = canvas.getByRole("button", {
+        name: t("account.signInWithTwitch"),
+      });
       twitch.focus();
       await wiggles("discord")[0]!.finished;
       await frames(5);
