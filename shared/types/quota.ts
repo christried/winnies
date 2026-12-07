@@ -10,7 +10,11 @@ export interface QuotaRefusal {
   left: number;
   /** How many creations of that Quota the request asked for: 1, or the Challenges of the Winnie a Copy was to be made from. */
   asked: number;
-  /** When the oldest counted creation turns 24 hours old and one more is left, as an ISO string; null when nothing is counted. */
+  /**
+   * When enough counted creations have turned 24 hours old for `asked` to fit, as an ISO string (#550): with N asked and
+   * L left, the moment the (N − L)-th oldest counted creation turns 24 hours old. For one creation, the oldest one's.
+   * Null when `asked` would not fit even with nothing counted.
+   */
   retryAt: string | null;
 }
 

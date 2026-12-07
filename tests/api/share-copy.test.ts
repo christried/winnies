@@ -1,7 +1,7 @@
 import type { SignedInOwner } from "../support/owner";
 import type { WinnieRow } from "../support/rows";
 import { describe, expect, it } from "vitest";
-import { holdCreations } from "../support/creations";
+import { ageCreations, holdCreations } from "../support/creations";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, createWinnie, deleteChallenge, expectError, listWinnies, NOT_SIGNED_IN, patchChallenge, readWinnie, winnieWith } from "./helpers";
@@ -304,8 +304,11 @@ describe("a Copy by Share Link and the Quotas", () => {
     for (let c = 0; c < 50; c++)
       await createChallenge(owner, full, { game: `Game ${c}` });
     // Four Copies of 50: the Viewer's 200 Challenges of the day
+    const copies = [];
     for (let i = 1; i <= 4; i++)
-      await copied(viewer, shareSlug, `Copy ${i}`);
+      copies.push(await copied(viewer, shareSlug, `Copy ${i}`));
+    // Twenty of the first Copy's Challenges are five hours older; the Copy needs all 50 of it to age out
+    await ageCreations(viewer, "challenge", 5, 20);
 
     const refused = await copyByShareLink(viewer, shareSlug, { name: "Copy 5" });
 
@@ -316,6 +319,7 @@ describe("a Copy by Share Link and the Quotas", () => {
         limit: 200,
         left: 0,
         asked: 50,
+        retryAt: new Date(Date.parse(copies[0]!.createdAt) + 24 * 3_600_000).toISOString(),
       },
     });
     expect(await listWinnies(viewer)).toHaveLength(4);
