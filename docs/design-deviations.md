@@ -824,6 +824,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 47 to 53, 79 and 81): an Owner's own page with their Winnies at a glance, and later their Display name, Avatar, linked accounts and Delete account. The spec builds it from the kit, in the Workspace's look; the handoff has no frame for it.
 
 **What the handoff needs to take it in.** Frames for the Profile in `01-screen-index.md`: the page with its parts, the Winnie card with each Winnie state and the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
+
 ## 2026-12-07 · #606 · The nav's sign-in menu says "With Discord", and German says "fertig"
 
 **What changed.** The nav's sign-in menu (`app/components/sign-in-menu.vue`, #575) shows its two items as "With Discord" and "With Twitch" ("Mit Discord", "Mit Twitch"), where the frames draw the whole sentence. `SignInButton` takes its visible label from its caller (`label`); a menu item's name stays "Sign in with Discord" / "Sign in with Twitch", which holds the visible words, and the hero's and the final call's buttons keep the whole sentence. The busy "Redirecting to …" is unchanged. In German a Complete Winnie is "fertig" everywhere (the Winnie state, the Overlay's "Fertig!", the tab title, the spoken lines, the delete dialog, Run it again's toast, the Shared View and the admin panel), where the hand-off's German has "komplett" (`copy/strings-by-surface.md`). English keeps "Complete". This is a copy change, not a token block.
