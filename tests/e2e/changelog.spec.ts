@@ -317,7 +317,9 @@ test("in a 1280x720 window the rail stays whole at its sticky top and only its l
     await page.mouse.wheel(0, version === "0.9.0"
       ? 100_000
       : (await page.getByRole("region", { name: version, exact: true }).boundingBox())!.y);
-    const entry = list.getByRole("link", { name: new RegExp(`^${version.replaceAll(".", "\\.")}`) });
+    const entry = list.getByRole("link", {
+      name: new RegExp(`^${version.replaceAll(".", "\\.")}`),
+    });
     await expect(entry).toHaveAttribute("aria-current", "location");
     await expect.poll(() => liesInside(entry, list)).toBe(true);
     const rest = (await aside.boundingBox())!;

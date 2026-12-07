@@ -58,8 +58,14 @@ describe("transition hooks", () => {
     const footer = h.el();
     const el = h.el({
       children: [
-        h.el({ dataset: { menuPart: "" }, children: list }),
-        h.el({ dataset: { menuPart: "" }, children: [footer] }),
+        h.el({
+          dataset: { menuPart: "" },
+          children: list,
+        }),
+        h.el({
+          dataset: { menuPart: "" },
+          children: [footer],
+        }),
       ],
     });
 

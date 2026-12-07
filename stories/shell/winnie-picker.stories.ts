@@ -6,8 +6,8 @@ import WinniePicker from "../../app/components/winnie-picker.vue";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withDialect } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
-import { colourOf } from "../support/ui-kit";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, MANY_WINNIES, OWNER, SHARE_URL, WINNIES } from "../support/shell-fixtures";
+import { colourOf } from "../support/ui-kit";
 
 // The Winnie picker of #395, frame 08a: the nav's menu of the Owner's Winnies, headed "Your Winnies", each with its
 // creation date or, once its Total Timer has run, the day it was Last played (#569), a marker when it is Running and a
@@ -284,7 +284,9 @@ export const ManyWinnies: Story = {
 
     // Scrolled to the end, by the keys: the last Winnie is in the list's view, Create Winnie still whole.
     await userEvent.keyboard("{End}{ArrowUp}");
-    const last = within(menu).getByRole("menuitem", { name: new RegExp(MANY_WINNIES.at(-1)!.name) });
+    const last = within(menu).getByRole("menuitem", {
+      name: new RegExp(MANY_WINNIES.at(-1)!.name),
+    });
     expect(last).toHaveFocus();
     await waitFor(() => expectWhole(last, list));
     expect(list.scrollTop).toBeGreaterThan(0);
@@ -353,8 +355,14 @@ function germanPicker(winnies: readonly (typeof WINNIES)[number][], scrolls: boo
   };
 }
 
-export const ManyWinniesGerman: Story = { name: "Many Winnies, German", ...germanPicker(MANY_WINNIES, true) };
-export const OneWinnieGerman: Story = { name: "One Winnie, German", ...germanPicker([CURRENT_WINNIE], false) };
+export const ManyWinniesGerman: Story = {
+  name: "Many Winnies, German",
+  ...germanPicker(MANY_WINNIES, true),
+};
+export const OneWinnieGerman: Story = {
+  name: "One Winnie, German",
+  ...germanPicker([CURRENT_WINNIE], false),
+};
 
 export const CutName: Story = {
   render: args => () => page("The Winnie picker, a cut name", args),

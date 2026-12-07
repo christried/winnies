@@ -832,6 +832,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #607 of spec #602, as the maintainer decided on 2026-12-07, after compies' Changelog rail: found in #566, where the rail's top sat off-screen at the page's end and "Found a bug?" could be reached only at the very end of the page.
 
 **What the handoff needs to take it in.** Frame CL-a with more releases than the window holds, the rail capped to the window and its list scrolling. Then this entry goes.
+
 ## 2026-12-07 · #606 · The nav's sign-in menu says "With Discord", and German says "fertig"
 
 **What changed.** The nav's sign-in menu (`app/components/sign-in-menu.vue`, #575) shows its two items as "With Discord" and "With Twitch" ("Mit Discord", "Mit Twitch"), where the frames draw the whole sentence. `SignInButton` takes its visible label from its caller (`label`); a menu item's name stays "Sign in with Discord" / "Sign in with Twitch", which holds the visible words, and the hero's and the final call's buttons keep the whole sentence. The busy "Redirecting to …" is unchanged. In German a Complete Winnie is "fertig" everywhere (the Winnie state, the Overlay's "Fertig!", the tab title, the spoken lines, the delete dialog, Run it again's toast, the Shared View and the admin panel), where the hand-off's German has "komplett" (`copy/strings-by-surface.md`). English keeps "Complete". This is a copy change, not a token block.

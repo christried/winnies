@@ -246,6 +246,11 @@ describe("listScrollFor", () => {
   });
 
   it("shows the top of an entry taller than the view", () => {
-    expect(listScrollFor({ scrollTop: 0, height: 60, entryTop: 300, entryHeight: 76 })).toBe(292);
+    expect(listScrollFor({
+      scrollTop: 0,
+      height: 60,
+      entryTop: 300,
+      entryHeight: 76,
+    })).toBe(292);
   });
 });

@@ -198,7 +198,7 @@ const LIST_ROOM = 8;
  * @param list.scrollTop how far the list is scrolled now
  * @param list.height the height of the list's view
  * @param list.entryTop the entry's top in the list's content
- * @param list.entryHeight the entry's height
+ * @param list.entryHeight how tall the entry is
  * @returns the list's new `scrollTop`
  */
 export function listScrollFor(list: { scrollTop: number; height: number; entryTop: number; entryHeight: number }): number {
