@@ -10,6 +10,7 @@ import {
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
+  exampleSampleChallenge,
   exampleScreenshotOrder,
   exampleScreenshotsAt,
   exampleShareAddress,
@@ -94,6 +95,26 @@ describe("the sample", () => {
 
     expect(winnie.totalRunningSince).toBe(iso(90));
     expect(challenge({ winnie, step: 0 }, "overwatch").runningSince).toBe(iso(90));
+  });
+
+  it("gives one of its Challenges by id, as the sample holds it", () => {
+    expect(exampleSampleChallenge("fortnite")).toMatchObject({
+      game: "Fortnite",
+      spec: "Ranked Duos",
+      count: 1,
+      target: 2,
+      accumulatedSeconds: 8024,
+      status: "active",
+    });
+    expect(exampleSampleChallenge("overwatch")).toMatchObject({
+      game: "Overwatch",
+      accumulatedSeconds: 6139,
+      pinned: true,
+    });
+  });
+
+  it("has no Challenge of an id it does not hold", () => {
+    expect(() => exampleSampleChallenge("minecraft")).toThrow();
   });
 });
 

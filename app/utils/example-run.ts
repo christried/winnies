@@ -238,6 +238,20 @@ export function exampleRunSample(at: number): ExampleRunState {
 }
 
 /**
+ * One of the sample's Challenges, as the sample holds it before the script's first step: for a picture of the sample
+ * outside the example run, such as How it works (#576).
+ * @param id the Challenge's id in the sample, such as "fortnite"
+ * @returns the Challenge; throws for an id the sample does not hold
+ */
+export function exampleSampleChallenge(id: string): ExampleChallenge {
+  const found = exampleRunSample(0).winnie.challenges.find(challenge => challenge.id === id);
+  if (!found)
+    throw new Error(`The example run's sample has no Challenge "${id}"`);
+
+  return found;
+}
+
+/**
  * A Challenge whose timer is stopped at `at`, its time banked.
  * @param challenge the Challenge, running or not
  * @param at when its timer stops, in milliseconds since the epoch
