@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { expect, test, visit } from "./fixtures";
 import { openSettingsPopover, pickLanguage } from "./support/settings-popover";
@@ -58,7 +59,7 @@ test.describe("the 404", () => {
   });
 
   test("a bad Share Link keeps its Gone state, and an API 404 stays JSON", async ({ page }) => {
-    await page.goto("/shared/does-not-exist");
+    await page.goto("/s/does-not-exist");
     await expect(page.getByText("This page wandered off.")).toHaveCount(0);
 
     const api = await page.request.get("/api/no-such-route");
@@ -218,7 +219,7 @@ test("a failed load of the Winnies shows the 500 in the Workspace, and Try again
   ]);
 
   // The Winnies load in the browser when the Workspace is reached by client navigation from a page without them.
-  await visit(ownerPage, `/shared/${kept.shareSlug}`);
+  await visit(ownerPage, sharePath(kept));
   await ownerPage.route("**/api/winnies", route => route.fulfill({
     status: 500,
     json: { message: "down" },

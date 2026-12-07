@@ -4,6 +4,7 @@ import type { ChallengeRow } from "../stores/winnies";
 import type { OverlayCardWinnie } from "./overlay-card";
 import type { SharedWinnie } from "./shared-view";
 import { countedChallenge } from "../../shared/utils/counter";
+import { sharePath } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { elapsedSeconds, isRunning } from "../../shared/utils/timer";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -202,6 +203,9 @@ const SAMPLE_RUNNING = "overwatch";
 
 const iso = (at: number) => new Date(at).toISOString();
 
+/** The sample Winnie's name, which its made-up Share Link reads too. */
+const EXAMPLE_NAME = "Kitty vs. the world";
+
 /**
  * The sample Winnie: the handoff's "Kitty vs. the world" (LandingPage.dc.html `DATA` and `demo0`) with eight Challenges
  * from real runs, three of them Won, Overwatch Pinned and running and the Total Timer with it.
@@ -213,7 +217,7 @@ export function exampleRunSample(at: number): ExampleRunState {
   return {
     step: 0,
     winnie: {
-      name: "Kitty vs. the world",
+      name: EXAMPLE_NAME,
       createdAt: MADE,
       totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(at),
@@ -564,17 +568,17 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
   };
 }
 
-/** The Share Link slug the example's address bar shows: made up, and a UUID as every real one is. No Winnie has it. */
-const EXAMPLE_SHARE_SLUG = "4b1d7e52-9c3a-4f6e-8a21-d05c7b9e3f14";
+/** The share code the example's address bar shows: made up, in the form of every real one. */
+const EXAMPLE_SHARE_CODE = "x7k2qp";
 
 /**
- * The address in the Shared View part's address bar (#191): the real Share Link format with the made-up slug, cut short.
- * Text only: nothing copies it and nothing links to it.
+ * The address in the Shared View part's address bar (#191): the real Share Link (ADR 0009) of the sample Winnie with
+ * the made-up code. Text only: nothing copies it and nothing links to it.
  *
- * @returns the site's address, `/shared/` and the slug's first two groups with an ellipsis
+ * @returns the site's address and the Shared View's path
  */
 export function exampleShareAddress(): string {
-  return `${SITE_HOST}/shared/${EXAMPLE_SHARE_SLUG.slice(0, 13)}…`;
+  return `${SITE_HOST}${sharePath({ name: EXAMPLE_NAME, shareCode: EXAMPLE_SHARE_CODE })}`;
 }
 
 /** The two parts the disclosure under the Workspace card can show (#530). */

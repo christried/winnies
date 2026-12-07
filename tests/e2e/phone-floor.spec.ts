@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
 import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { goneSharePath, shareApiPath, sharePath } from "../support/share-address";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
@@ -937,10 +937,10 @@ const sharedHeader = (page: Page) => page.getByRole("banner");
 /**
  * Seeds a Winnie as the Owner and opens its Shared View on the Viewer's phone, checking the floor of what loaded.
  * @param visitor the Viewer's phone
- * @param slug the Share Link's slug
+ * @param path the Shared View's path
  */
-async function visitShared(visitor: Page, slug: string) {
-  await visit(visitor, `/shared/${slug}`);
+async function visitShared(visitor: Page, path: string) {
+  await visit(visitor, path);
   await expect(sharedHeader(visitor)).toBeVisible();
   await expectNoSidewaysScroll(visitor);
   await expectNothingOnHover(visitor);
@@ -948,7 +948,7 @@ async function visitShared(visitor: Page, slug: string) {
 
 test("the Shared View mid-run: the header's Copy link and theme popover, by a tap", async ({ visitor, ownerPage }) => {
   const winnie = await seedMidwayWinnie(ownerPage, NAME);
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
   await expect(visitor.getByRole("listitem")).toHaveCount(4);
   await expect(visitor.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   for (const row of await visitor.getByRole("listitem").all())
@@ -963,7 +963,7 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
   await visitor.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
   await expect(sharedHeader(visitor).getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
+  expect(await visitor.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}${sharePath(winnie)}`);
   await expectNoSidewaysScroll(visitor);
 
   await tap(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
@@ -985,7 +985,7 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
 test("the Shared View when the clipboard refuses: the link's field fits beside Copy link", async ({ visitor, ownerPage }) => {
   const winnie = await seedMidwayWinnie(ownerPage, NAME);
   await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
 
   await tap(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
   const field = visitor.locator("[data-share-link]");
@@ -997,7 +997,7 @@ test("the Shared View when the clipboard refuses: the link's field fits beside C
 
 test("the Shared View of an empty Winnie", async ({ visitor, ownerPage }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: NAME });
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
   await expectInsideWidth(visitor.getByRole("heading", { name: "Nothing to watch yet" }));
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
@@ -1014,7 +1014,7 @@ test("the Shared View with long content: the rows wrap inside the phone", async 
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}/counter`, { op: "set", count: 9998 });
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { pinned: true });
   await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action: "start" });
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
   await expect(visitor.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
   for (const row of await visitor.getByRole("listitem").all())
     await expectInsideWidth(row);
@@ -1036,7 +1036,7 @@ test("the Shared View of a Complete Winnie", async ({ visitor, ownerPage }) => {
   await ownerPage.waitForTimeout(1500);
   for (const id of winnie.challengeIds)
     await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
 
   const card = visitor.getByRole("region", { name: "Winnie Complete" });
   await expectInsideWidth(card);
@@ -1048,9 +1048,9 @@ test("the Shared View while Reconnecting: the banner fits and Retry now works by
   test.setTimeout(60_000);
   const winnie = await seedMidwayWinnie(ownerPage, NAME);
   await visitor.emulateMedia({ reducedMotion: "reduce" });
-  await visitShared(visitor, winnie.shareSlug);
+  await visitShared(visitor, sharePath(winnie));
 
-  const poll = `**/api/share/${winnie.shareSlug}`;
+  const poll = `**${shareApiPath(winnie)}`;
   await visitor.route(poll, route => route.abort());
   const banner = visitor.locator("[data-reconnect-banner]");
   // A first failure is retried after 2 s, and each failure may take the poll's 5 s timeout; plus the first poll's 5 s.
@@ -1071,7 +1071,7 @@ test("the Shared View while Reconnecting: the banner fits and Retry now works by
 });
 
 test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visitor }) => {
-  await visitShared(visitor, randomUUID());
+  await visitShared(visitor, goneSharePath());
   const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expectInsideWidth(gone);
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
@@ -1082,14 +1082,14 @@ test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visito
 test("the Shared View while Loading: the skeleton fits", async ({ visitor, ownerPage }) => {
   const winnie = await seedMidwayWinnie(ownerPage, NAME);
   await visit(visitor, "/");
-  await visitor.route(`**/api/share/${winnie.shareSlug}`, async (route) => {
+  await visitor.route(`**${shareApiPath(winnie)}`, async (route) => {
     await new Promise(resolve => setTimeout(resolve, 3000));
     await route.continue();
   });
   // A navigation in the browser loads the data there, where the server's render does not wait for it.
   await visitor.evaluate(async (to) => {
     await (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(to);
-  }, `/shared/${winnie.shareSlug}`);
+  }, sharePath(winnie));
 
   const busy = visitor.getByRole("region", { name: "Loading this Winnie" });
   await expectInsideWidth(busy);
@@ -1169,7 +1169,7 @@ test("the Changelog's failure state: the card fits, Try again and Back to winnie
 test("Play this myself! on a phone: the header in one row with the icon button, and each state of the prompt by a tap", async ({ phone }) => {
   // The Owner copies their own Winnie, which Play this myself! allows (#489)
   const winnie = await seedMidwayWinnie(phone, NAME);
-  await visit(phone, `/shared/${winnie.shareSlug}`);
+  await visit(phone, sharePath(winnie));
   await expectNoSidewaysScroll(phone);
   const header = sharedHeader(phone);
   const play = header.getByRole("button", { name: "Play this myself!" });
@@ -1248,7 +1248,7 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
     else
       await route.continue();
   });
-  await visit(phone, `/shared/${winnie.shareSlug}`);
+  await visit(phone, sharePath(winnie));
   const play = sharedHeader(phone).getByRole("button", { name: "Play this myself!" });
 
   await tap(play);
@@ -1280,7 +1280,7 @@ test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit,
 test("Play this myself! signed out on a phone: the sign-in, its redirecting state and the prompt back from sign-in", async ({ phone, visitor }) => {
   const winnie = await seedMidwayWinnie(phone, NAME);
   await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
-  await visit(visitor, `/shared/${winnie.shareSlug}`);
+  await visit(visitor, sharePath(winnie));
 
   // 04c
   await tap(sharedHeader(visitor).getByRole("button", { name: "Play this myself!" }));
@@ -1306,7 +1306,7 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
   await expectNoSidewaysScroll(visitor);
 
   // 04e: the Owner arrives with the marker, as back from the sign-in
-  await visit(phone, `/shared/${winnie.shareSlug}?play=1`);
+  await visit(phone, `${sharePath(winnie)}?play=1`);
   const back = phone.getByRole("dialog", { name: "Play this myself!" });
   const chip = back.getByRole("status").filter({ hasText: "Picking up where you left off." });
   await expect(chip).toContainText("Picking up where you left off.");

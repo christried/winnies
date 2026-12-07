@@ -47,6 +47,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   id: "00000000-0000-4000-8000-000000000006",
   name: "Retro weekend",
   ownerId: CURRENT_WINNIE.ownerId,
+  shareCode: "x7k2qg",
   shareSlug: "10000000-0000-4000-8000-000000000006",
   playersOn: false,
   totalAccumulatedSeconds: 0,
@@ -66,6 +67,7 @@ export const FULL_WINNIE: FixtureRunWinnie = {
   ...EMPTY_WINNIE,
   id: "00000000-0000-4000-8000-000000000007",
   name: "Fifty-game gauntlet",
+  shareCode: "x7k2qh",
   shareSlug: "10000000-0000-4000-8000-000000000007",
   challenges: [],
 };

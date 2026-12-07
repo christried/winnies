@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // What the handoff's foundation does to the built app (#259): the body's backdrop, font and ink, the Overlay's
@@ -85,12 +86,12 @@ test("the Overlay's page is transparent and the Shared View's keeps the backdrop
     ],
   });
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   const overlay = await bodyStyle(page);
   expect(overlay.backgroundColor).toBe("rgba(0, 0, 0, 0)");
   expect(overlay.backgroundImage).toBe("none");
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const sharedView = await bodyStyle(page);
   expect(sharedView.backgroundImage).toContain("radial-gradient");
   expect(sharedView.backgroundColor).toBe(RGB_PAGE);

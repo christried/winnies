@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { setRole, signInAsOwner } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
+import { shareApiPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
 import { servedHtml } from "./support/served-html";
@@ -205,7 +206,7 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await expect(ownerPage).toHaveURL(/\/admin$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
   await expect(ownerPage.getByRole("row").filter({ hasText: renamed })).toHaveCount(0);
-  expect((await otherContext.request.get(`/api/share/${seeded.shareSlug}`)).status()).toBe(404);
+  expect((await otherContext.request.get(shareApiPath(seeded))).status()).toBe(404);
   await otherContext.close();
 });
 

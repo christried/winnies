@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawShareCode, shareCodeOf, shareLinks, sharePath } from "./share-links";
+import { isShareCode, oldShareAddress, overlayPath, SHARE_CODE_ALPHABET, SHARE_CODE_LENGTH, shareCodeOf, shareLinks, sharePath } from "./share-links";
 
 // A Share Link is a name and a code, and only the code counts (ADR 0009, #610).
 describe("sharePath", () => {
@@ -69,30 +69,66 @@ describe("shareCodeOf", () => {
   });
 
   it("reads back the code of every address the builder makes", () => {
-    for (const name of ["Kitty vs the World", "ゲームの夜", "abc def", "x"]) {
+    for (const name of [
+      "Kitty vs the World",
+      "ゲームの夜",
+      "abc def",
+      "x",
+    ]) {
       const segment = sharePath({ name, shareCode: "abc234" }).slice("/s/".length);
       expect(shareCodeOf(segment)).toBe("abc234");
     }
   });
 });
 
-describe("drawShareCode", () => {
-  it("draws six characters, each the one the random pick names in an alphabet of 31 without 0, o, 1, l and i", () => {
-    const picks = [0, 30, 7, 8, 9, 10];
-    const asked: number[] = [];
-    const code = drawShareCode((max) => {
-      asked.push(max);
-      return picks.shift()!;
-    });
+describe("overlayPath", () => {
+  it("is the Shared View's path and /overlay", () => {
+    expect(overlayPath({ name: "Kitty vs the World", shareCode: "x7k2qp" })).toBe("/s/kitty-vs-the-world-x7k2qp/overlay");
+    expect(overlayPath({ name: "🎮", shareCode: "x7k2qp" })).toBe("/s/x7k2qp/overlay");
+  });
+});
 
-    expect(asked).toEqual([31, 31, 31, 31, 31, 31]);
-    expect(code).toBe("a9hjkm");
+// Every address handed out before 1.5.0 keeps working (ADR 0009).
+describe("oldShareAddress", () => {
+  const UUID = "4b1d7e52-9c3a-4f6e-8a21-d05c7b9e3f14";
+
+  it("reads an old Shared View address", () => {
+    expect(oldShareAddress(`/shared/${UUID}`)).toEqual({ shareSlug: UUID, overlay: false });
   });
 
-  it("draws a code the reader reads, with the platform's own randomness", () => {
-    for (let i = 0; i < 200; i++) {
-      const code = drawShareCode();
-      expect(shareCodeOf(code)).toBe(code);
-    }
+  it("reads an old Overlay address", () => {
+    expect(oldShareAddress(`/shared/${UUID}/overlay`)).toEqual({ shareSlug: UUID, overlay: true });
+  });
+
+  it("reads one with a trailing slash or in upper case", () => {
+    expect(oldShareAddress(`/shared/${UUID}/`)).toEqual({ shareSlug: UUID, overlay: false });
+    expect(oldShareAddress(`/shared/${UUID.toUpperCase()}/overlay/`)).toEqual({ shareSlug: UUID, overlay: true });
+  });
+
+  it.each([
+    ["a new address", "/s/kitty-vs-the-world-x7k2qp"],
+    ["no UUID", "/shared/kitty"],
+    ["a path under an old address that no surface has", `/shared/${UUID}/settings`],
+    ["a UUID elsewhere", `/api/winnies/${UUID}`],
+    ["the Landing", "/"],
+  ])("reads nothing out of %s", (_what, pathname) => {
+    expect(oldShareAddress(pathname)).toBeNull();
+  });
+});
+
+describe("isShareCode", () => {
+  it("takes six characters of the alphabet: 31 lower-case letters and digits, without 0, o, 1, l and i", () => {
+    expect(SHARE_CODE_ALPHABET).toHaveLength(31);
+    expect(SHARE_CODE_LENGTH).toBe(6);
+    for (const character of SHARE_CODE_ALPHABET)
+      expect(isShareCode(character.repeat(SHARE_CODE_LENGTH))).toBe(true);
+  });
+
+  it.each(["0", "o", "1", "l", "i", "A", "-", "ä"])("refuses a code with %j in it", (character) => {
+    expect(isShareCode(`x7k2q${character}`)).toBe(false);
+  });
+
+  it.each(["", "x7k2q", "x7k2qpa", "kitty-x7k2qp"])("refuses %j, which is not six characters", (text) => {
+    expect(isShareCode(text)).toBe(false);
   });
 });

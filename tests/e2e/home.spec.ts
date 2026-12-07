@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Landing for a signed-in Owner (#533, spec #518): `/` is their Workspace, so their Landing is at `/home`. Every
@@ -92,7 +93,7 @@ test("signed in, the Changelog's and the Shared View's wordmarks and every foote
     "/changelog",
     "/imprint",
     "/privacy",
-    `/shared/${winnie.shareSlug}`,
+    sharePath(winnie),
   ]) {
     await visit(ownerPage, path);
     await expect(wordmark(ownerPage), `the wordmark of ${path}`).toHaveAttribute("href", "/home");
@@ -114,7 +115,7 @@ test("signed out, every wordmark and every footer's Home lead to /", async ({ pa
     "/changelog",
     "/imprint",
     "/privacy",
-    `/shared/${winnie.shareSlug}`,
+    sharePath(winnie),
   ]) {
     await visit(page, path);
     await expect(wordmark(page), `the wordmark of ${path}`).toHaveAttribute("href", "/");

@@ -3,6 +3,7 @@ import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
 import { sharedCard } from "#shared/utils/preview-card";
+import { shareLinks, sharePath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
 import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
@@ -12,19 +13,19 @@ import { PLAY_MARKER } from "~/utils/play-myself-prompt";
 import { reconnectBanner } from "~/utils/reconnect-banner";
 import { snapshotComparison } from "~/utils/snapshot-comparison";
 
-definePageMeta({ layout: "shared" });
+// The Shared View's address is `/s/<name>-<code>` (ADR 0009, #610). The alias is the address from before 1.5.0: the
+// server redirects a `/shared/<uuid>` that a Winnie has (`server/middleware/old-share-links.ts`), so what reaches this
+// page under it has none and shows Gone.
+definePageMeta({ layout: "shared", alias: "/shared/:segment" });
 
 const { t } = useI18n();
 
 const route = useRoute();
 
-const shareUrl = computed(() => `${useRequestURL().origin}/shared/${route.params.slug}`);
-
-// The page stays rendered on the server with its data (spec #432 "First load"): `lazy` lets a navigation in the
-// browser go on before the answer, and the server's render still waits for it.
-const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`, {
-  lazy: true,
-});
+const { code, data: shared, error } = await useShareAddress();
+// Only the code counts: any other name part answers a permanent redirect to the address with the current name.
+if (code && shared.value)
+  await leadToShareAddress(sharePath({ name: shared.value.winnie.name, shareCode: code }));
 
 // Loading (#445, frame 17a): the page is in the browser without its data, and the wait has lasted 200 ms. The server's
 // render waits for the data, so a load never shows it. A first load that failed shows it at once, while the poll
@@ -45,8 +46,8 @@ useRefreshOnReturn();
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
-// Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared, error);
+// Poll the same endpoint the initial load used. Gone asks by nothing.
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(code ?? "", shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
@@ -68,6 +69,13 @@ usePreviewCard(() => {
     ? sharedCard(winnie.value)
     : null;
 });
+
+// The Share Link the page hands out: the address with the Winnie's current name, which follows a rename the poll
+// brings. Without a Winnie, the address as it was asked for: Gone shows it, and Loading's Copy link leads back here.
+const origin = useRequestURL().origin;
+const shareUrl = computed(() => code && winnie.value
+  ? shareLinks(origin, { name: winnie.value.name, shareCode: code }).view
+  : `${origin}${route.path}`);
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
@@ -235,7 +243,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
     <SharedPlayMyselfModal
       v-if="playSource"
       ref="playMyself"
-      :slug="route.params.slug as string"
+      :code="code!"
       :winnie="playSource"
     />
   </div>

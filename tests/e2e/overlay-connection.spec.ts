@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
 import { ownerRequest } from "../support/owner-api";
+import { goneSharePath, overlayPath, shareApiPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { navigateInBrowser } from "./support/navigate";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -57,7 +57,7 @@ function totalTime(page: Page) {
 }
 
 test("an Overlay link that no Winnie ever had shows Gone, not the 404 page", async ({ page }) => {
-  await visit(page, `/shared/${randomUUID()}/overlay`);
+  await visit(page, `${goneSharePath()}/overlay`);
 
   await expectGone(page);
 });
@@ -66,7 +66,7 @@ test("a deleted Winnie's Overlay link shows Gone", async ({ page, ownerPage }) =
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expectGone(page);
 });
@@ -74,7 +74,7 @@ test("a deleted Winnie's Overlay link shows Gone", async ({ page, ownerPage }) =
 test("an Overlay whose Winnie the Owner deletes shows Gone without a reload", async ({ page, ownerPage }) => {
   test.setTimeout(60_000);
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
   let navigations = 0;
   page.on("framenavigated", (frame) => {
@@ -92,12 +92,12 @@ test("with the polls blocked the chip shows after the second failure while the t
   test.setTimeout(90_000);
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
   await expect(offlineChip(page)).toHaveCount(0);
 
   let failures = 0;
-  await page.route(`**/api/share/${winnie.shareSlug}`, (route) => {
+  await page.route(`**${shareApiPath(winnie)}`, (route) => {
     failures++;
     return route.abort();
   });
@@ -118,7 +118,7 @@ test("with the polls blocked the chip shows after the second failure while the t
   await expect.poll(() => totalTime(page), { timeout: 5_000 }).not.toBe(before);
   await expect(offlineChip(page)).toBeVisible();
 
-  await page.unroute(`**/api/share/${winnie.shareSlug}`);
+  await page.unroute(`**${shareApiPath(winnie)}`);
 
   await expect(offlineChip(page)).toHaveCount(0, { timeout: BACK_LIVE_WAIT_MS });
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
@@ -131,7 +131,7 @@ test("a first load that fails with a 500 shows the skeleton, then the offline ch
   test.setTimeout(90_000);
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await visit(page, "/");
-  const url = `**/api/share/${winnie.shareSlug}`;
+  const url = `**${shareApiPath(winnie)}`;
   await page.route(url, route => route.fulfill({
     status: 500,
     json: { statusCode: 500 },
@@ -139,7 +139,7 @@ test("a first load that fails with a 500 shows the skeleton, then the offline ch
   const card = page.locator("[data-overlay-card]");
   const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
 
-  await navigateInBrowser(page, `/shared/${winnie.shareSlug}/overlay`);
+  await navigateInBrowser(page, overlayPath(winnie));
 
   // The first failure is retried in silence: the skeleton, and no chip yet.
   await expect(card).toContainText("Loading…");

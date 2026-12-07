@@ -478,8 +478,8 @@ describe("the three parts read one state", () => {
 });
 
 describe("the address in the Shared View part", () => {
-  it("is the site's address, /shared/ and a made-up UUID cut short with an ellipsis", () => {
-    expect(exampleShareAddress()).toBe("winnies.christried.me/shared/4b1d7e52-9c3a…");
+  it("is the site's address and the sample Winnie's Share Link, with a made-up code", () => {
+    expect(exampleShareAddress()).toBe("winnies.christried.me/s/kitty-vs-the-world-x7k2qp");
   });
 });
 

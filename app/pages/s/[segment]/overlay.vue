@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import type { Language } from "#shared/constants";
 import { DEFAULT_LANGUAGE } from "#shared/constants";
+import { overlayPath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
 // sits in its bottom-right corner.
-definePageMeta({ layout: "overlay" });
+// The Overlay's address is `/s/<name>-<code>/overlay` (ADR 0009, #610). The alias is the address from before 1.5.0:
+// the server redirects a `/shared/<uuid>/overlay` that a Winnie has (`server/middleware/old-share-links.ts`), so what
+// reaches this page under it has none and shows Gone.
+definePageMeta({ layout: "overlay", alias: "/shared/:segment/overlay" });
 
-const route = useRoute();
-const slug = route.params.slug as string;
-const { data: shared, error } = await useFetch(`/api/share/${slug}`, { lazy: true });
+const { code, data: shared, error } = await useShareAddress();
+// Only the code counts: any other name part answers a permanent redirect to the address with the current name.
+if (code && shared.value)
+  await leadToShareAddress(overlayPath({ name: shared.value.winnie.name, shareCode: code }));
 
 // The Overlay speaks its Owner's language, which the snapshot carries (#545): OBS has no Preference of its own, and its
 // browser's language is nobody's choice. The page tells the i18n module, so its Owner's messages are loaded before the
@@ -51,8 +56,8 @@ useRefreshOnReturn();
 
 const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 
-// Poll the same endpoint the initial load used.
-const { connection, previous } = useSharedPoll(slug, shared, error);
+// Poll the same endpoint the initial load used. Gone asks by nothing.
+const { connection, previous } = useSharedPoll(code ?? "", shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 

@@ -36,6 +36,30 @@ export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof d
   });
 }
 
+// How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
+// (900 million / the number of Winnies) inserts; five in a row do not happen.
+const SHARE_CODE_DRAWS = 5;
+
+/**
+ * Inserts a Winnie with a share code no other Winnie has (ADR 0009, #610). The database draws the code with the row;
+ * a draw that meets a taken code inserts nothing, and the insert is made again with a new draw.
+ * @param tx The transaction the Winnie is created in.
+ * @param values The Winnie's name and Owner.
+ * @returns The created row, or undefined when it could not be inserted.
+ */
+async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) {
+  for (let draw = 0; draw < SHARE_CODE_DRAWS; draw++) {
+    const [created] = await tx.insert(winnie)
+      .values(values)
+      .onConflictDoNothing({ target: winnie.shareCode })
+      .returning();
+
+    if (created)
+      return created;
+  }
+  return undefined;
+}
+
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
@@ -47,7 +71,7 @@ export function createWinnie(
   return db.transaction(async (tx) => {
     await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
 
-    const [newWinnie] = await tx.insert(winnie).values(inputValues).returning();
+    const newWinnie = await insertWinnie(tx, inputValues);
 
     if (!newWinnie)
       throw apiError("winnie-not-created");
@@ -97,14 +121,12 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
     await claimQuota(tx, ownerId, { winnies: 1, challenges: source.challenges.length });
 
-    const [copy] = await tx.insert(winnie)
-      .values({
-        ownerId,
-        name: typeof name === "string"
-          ? name
-          : name(source),
-      })
-      .returning();
+    const copy = await insertWinnie(tx, {
+      ownerId,
+      name: typeof name === "string"
+        ? name
+        : name(source),
+    });
 
     if (!copy)
       throw apiError("winnie-not-copied");
@@ -135,13 +157,13 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 /**
  * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
  * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
- * @param shareSlug The slug taken from the Share Link.
+ * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
  */
-export function findCopySourceBySlug(shareSlug: string, tx: Tx): Promise<CopySource | undefined> {
+export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   return tx.query.winnie.findFirst({
-    where: eq(winnie.shareSlug, shareSlug),
+    where: eq(winnie.shareCode, shareCode),
     columns: {},
     with: {
       challenges: {
@@ -194,14 +216,14 @@ export async function deleteWinnie(winnieId: string) {
 }
 
 /**
- * Reads a Winnie by share slug (Public Route)
- * @param shareSlug The slug taken from the share link.
+ * Reads a Winnie by its share code (Public Route)
+ * @param shareCode The share code taken from the Share Link.
  * @returns Only data that is supposed to be publicly accessible: the Winnie, and of its Owner only the language they
  *   chose, null when they never chose (#545)
  */
-export async function findWinnieBySlug(shareSlug: string) {
+export async function findWinnieByShareCode(shareCode: string) {
   const found = await db.query.winnie.findFirst({
-    where: eq(winnie.shareSlug, shareSlug),
+    where: eq(winnie.shareCode, shareCode),
     // Allow list for columns
     columns: {
       name: true,
@@ -237,4 +259,17 @@ export async function findWinnieBySlug(shareSlug: string) {
 
   const { owner, ...shared } = found;
   return { winnie: shared, ownerLanguage: owner.language };
+}
+
+/**
+ * Reads what a Share Link from before 1.5.0 leads to (ADR 0009, #610): the name and share code its Winnie's address is
+ * built from. The only read by the old UUID.
+ * @param shareSlug The UUID taken from a `/shared/<uuid>` address.
+ * @returns The Winnie's name and share code, or undefined when no Winnie has that UUID (Gone).
+ */
+export function findShareAddressBySlug(shareSlug: string) {
+  return db.query.winnie.findFirst({
+    where: eq(winnie.shareSlug, shareSlug),
+    columns: { name: true, shareCode: true },
+  });
 }

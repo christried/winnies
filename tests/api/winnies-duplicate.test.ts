@@ -72,6 +72,7 @@ describe("duplicating a Winnie", () => {
 
     expect(copy.id).not.toBe(winnie.id);
     expect(copy.shareSlug).not.toBe(before.shareSlug);
+    expect(copy.shareCode).not.toBe(before.shareCode);
     expect(copy).toMatchObject({
       name: "Speedrun night (copy)",
       totalAccumulatedSeconds: 0,

@@ -1,4 +1,5 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { countRain } from "./support/particles";
 
@@ -31,7 +32,7 @@ test("the first Complete plays the stamp and then the entrance, once: not on rel
   const won = (id: string, status: "won" | "todo") => ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status });
   await won(first, "won");
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   const stamp = page.locator("[data-won-stamp]");
   const banner = page.getByText("Every Challenge Won · 2 / 2 won");
   await expect(page.getByText("1 / 2 won", { exact: true })).toBeVisible();
@@ -75,7 +76,7 @@ test("with reduced motion, the first Complete shows the banner with no rain", as
     ],
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   const banner = page.getByText("Every Challenge Won · 1 / 1 won");
 
   const rain = await countRain(page);

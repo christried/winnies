@@ -1,14 +1,18 @@
 // A Share Link is a name and a code, and only the code counts (ADR 0009, #610): `/s/<name>-<code>`, with the Overlay
 // under it. Server and client build and read every address here.
 
-/** The characters of a share code: lower-case letters and digits without the look-alikes 0, o, 1, l and i. */
+/**
+ * The characters of a share code: lower-case letters and digits without the look-alikes 0, o, 1, l and i. The database
+ * draws the codes from the same ones (`draw_share_code()`, migration 0011).
+ */
 export const SHARE_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 /** A share code's length: about 900 million codes, too many to try (ADR 0009). */
 export const SHARE_CODE_LENGTH = 6;
 
-const SHARE_CODE = new RegExp(`^[${SHARE_CODE_ALPHABET}]{${SHARE_CODE_LENGTH}}$`);
+// The alphabet and the length once more, as a pattern.
+const SHARE_CODE = /^[a-hjkmnp-z2-9]{6}$/;
 // The code at a segment's end: the whole segment, or what follows the name part's hyphen.
-const SEGMENT_CODE = new RegExp(`(?:^|-)([${SHARE_CODE_ALPHABET}]{${SHARE_CODE_LENGTH}})$`);
+const SEGMENT_CODE = /(?:^|-)([a-hjkmnp-z2-9]{6})$/;
 
 /** What an address is built from: the Winnie's name and its share code. */
 export interface SharedAddressSource {
@@ -33,28 +37,6 @@ export function isShareCode(text: string): boolean {
   return SHARE_CODE.test(text);
 }
 
-/**
- * Draws a share code at random. Whether a Winnie already has it is the caller's to check.
- * @param pick a random whole number from 0 up to, not including, its argument; the platform's cryptographic randomness unless given
- * @returns six characters of the code's alphabet
- */
-export function drawShareCode(pick: (max: number) => number = pickAtRandom): string {
-  let code = "";
-  for (let i = 0; i < SHARE_CODE_LENGTH; i++)
-    code += SHARE_CODE_ALPHABET[pick(SHARE_CODE_ALPHABET.length)];
-  return code;
-}
-
-// Rejection sampling over one byte, so every character is as likely as any other.
-function pickAtRandom(max: number): number {
-  const fair = 256 - (256 % max);
-  const byte = new Uint8Array(1);
-  do
-    crypto.getRandomValues(byte);
-  while (byte[0]! >= fair);
-  return byte[0]! % max;
-}
-
 const SPELLED_OUT: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
 
 /**
@@ -77,17 +59,19 @@ function shareNamePart(name: string): string {
 }
 
 /**
- * The Shared View's path.
+ * Where a Winnie's Shared View is: its address without the origin.
  * @param winnie the Winnie's name and share code
  * @returns `/s/<name>-<code>`, or `/s/<code>` when nothing of the name is left
  */
 export function sharePath(winnie: SharedAddressSource): string {
   const name = shareNamePart(winnie.name);
-  return `/s/${name ? `${name}-` : ""}${winnie.shareCode}`;
+  return `/s/${name
+    ? `${name}-`
+    : ""}${winnie.shareCode}`;
 }
 
 /**
- * The Overlay's path.
+ * Where a Winnie's Overlay is: its address without the origin.
  * @param winnie the Winnie's name and share code
  * @returns the Shared View's path and `/overlay`
  */
@@ -112,4 +96,28 @@ export function shareLinks(origin: string, winnie: SharedAddressSource): ShareLi
  */
 export function shareCodeOf(segment: string): string | null {
   return SEGMENT_CODE.exec(segment)?.[1] ?? null;
+}
+
+// A Share Link from before 1.5.0: `/shared/<uuid>`, with the Overlay under it.
+const OLD_ADDRESS = /^\/shared\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(\/overlay)?\/?$/i;
+
+/** What an address from before 1.5.0 names: its Winnie by the old UUID, and which of the two surfaces. */
+export interface OldShareAddress {
+  shareSlug: string;
+  overlay: boolean;
+}
+
+/**
+ * Reads a Share Link from before 1.5.0, which keeps leading to its Winnie forever (ADR 0009).
+ * @param pathname a request's path, without its query
+ * @returns the UUID and whether the address is the Overlay's, or null for any other path
+ */
+export function oldShareAddress(pathname: string): OldShareAddress | null {
+  const match = OLD_ADDRESS.exec(pathname);
+  return match
+    ? {
+        shareSlug: match[1]!.toLowerCase(),
+        overlay: match[2] !== undefined,
+      }
+    : null;
 }

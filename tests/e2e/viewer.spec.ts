@@ -1,5 +1,6 @@
 import type { WinnieRow } from "../support/rows";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath, shareApiPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // What a Viewer sees through a Share Link, pinned as the built app does it today (ADR-0001: behaviour
@@ -37,7 +38,7 @@ test("a Share Link opened signed out shows the same Winnie as the Owner's", asyn
   expect(ownersView.name).toBe(NAME);
   expect(ownersView.challenges.map(challenge => challenge.game)).toEqual(CHALLENGES.map(challenge => challenge.game));
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   await expect(page.getByText(ownersView.name, { exact: true })).toBeVisible();
   // Only the Shared View has this badge.
@@ -91,7 +92,7 @@ test("each row's Face shows its Mood: never started, paused, running and Won", a
   await timer(running, "start");
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${won}`, { status: "won" });
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   // The Workspace's order: the open Challenges by position, then the Won one.
   const rows = page.getByRole("listitem");
@@ -121,7 +122,7 @@ test("Winniebert shows the Owner's Mood, follows the Winnie, and a Viewer's Boop
   // Hydration, the setup calls, then up to POLL_WAIT_MS: more than the default 30 s allows for.
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const summary = page.getByRole("region", { name: "Winnie summary" });
   const boop = summary.getByRole("button", { name: "Boop Winniebert" });
   const face = boop.locator("[data-winniebert]");
@@ -150,7 +151,7 @@ test("Winniebert shows the Owner's Mood, follows the Winnie, and a Viewer's Boop
   // Anything the app asks of the server, but the poll of the snapshot, which keeps its own cadence.
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.startsWith("/api/") && path !== `/api/share/${winnie.shareSlug}`)
+    if (path.startsWith("/api/") && path !== shareApiPath(winnie))
       requests.push(request.url());
   });
   await boop.click();
@@ -175,7 +176,7 @@ test("the Shared View shows a change the Owner makes within the polling cadence,
   // Hydration, the setup calls, then up to POLL_WAIT_MS: more than the default 30 s allows for.
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   let navigations = 0;
   page.on("framenavigated", () => navigations++);
   // The before state, so the later text is a real change.
@@ -198,13 +199,13 @@ test("an un-win of a Complete Winnie reaches the Shared View without a reload", 
   const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
   for (const id of winnie.challengeIds)
     await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status: "won" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   let navigations = 0;
   page.on("framenavigated", () => navigations++);
   await expect(page.getByText(/^3 \/ 3 won/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Winnie Complete" })).toBeVisible();
   // One poll has seen the Winnie Complete before the un-win, so the change below can only come from a poll after it.
-  await page.waitForResponse(response => response.url().endsWith(`/api/share/${winnie.shareSlug}`) && response.ok(), { timeout: POLL_WAIT_MS });
+  await page.waitForResponse(response => response.url().endsWith(shareApiPath(winnie)) && response.ok(), { timeout: POLL_WAIT_MS });
 
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "todo" });
 
@@ -216,7 +217,7 @@ test("an un-win of a Complete Winnie reaches the Shared View without a reload", 
 test("the Overlay of a live Winnie's Share Link loads and shows the Winnie", async ({ page, ownerPage }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: NAME, challenges: CHALLENGES });
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
   for (const challenge of CHALLENGES)
