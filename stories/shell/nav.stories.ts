@@ -132,11 +132,17 @@ export const SignedOut: Story = {
     await userEvent.click(signIn);
     const menu = await within(document.body).findByRole("menu", { name: "Sign in" });
     await settled();
+    // The items show the short labels (#606) and keep their full names, which hold the visible words.
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
-      "Sign in with Discord",
-      "Sign in with Twitch",
+      t("account.withDiscord"),
+      t("account.withTwitch"),
     ]);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign in with Twitch" }));
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.signInWithDiscord"),
+    })).toBeVisible();
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("account.signInWithTwitch"),
+    }));
     expect(spied(args).onSignIn).toHaveBeenCalledOnce();
     expect(spied(args).onSignIn).toHaveBeenCalledWith("twitch");
     expect(signIn).toHaveFocus();
