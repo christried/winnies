@@ -7,7 +7,7 @@ import { db } from "..";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
 import { updateChallengeIn } from "./challenge";
-import { unwinChallenge, winWhenReached } from "./completion";
+import { unwinChallengeIn, winWhenReached } from "./completion";
 
 // What the admin panel reads and repairs (#584, #585). Nothing here checks who asks: every route that calls it is a
 // `defineAdminEventHandler`.
@@ -126,7 +126,7 @@ export function adminEditChallenge(challengeId: string, edit: AdminChallengeEdit
 
     return won
       ? winWhenReached(tx, challengeId)
-      : unwinChallenge(challengeId, tx);
+      : unwinChallengeIn(tx, challengeId);
   });
 }
 
