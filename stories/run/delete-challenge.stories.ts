@@ -194,7 +194,7 @@ export const DeleteAndCompleteGerman: Story = {
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Löschen" }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Celeste löschen?" });
     expect(dialog).toHaveTextContent(
-      `Das ist die letzte offene Challenge, also wird ${WINNIE} komplett und der Gesamt-Timer stoppt. `
+      `Das ist die letzte offene Challenge, also ist ${WINNIE} fertig und der Gesamt-Timer stoppt. `
       + "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
     );
     expect(within(dialog).getByRole("button", { name: "Löschen und abschließen" })).toBeEnabled();

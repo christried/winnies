@@ -35,7 +35,7 @@ describe("the admin list's Winnie states", () => {
       "Nicht gestartet",
       "Läuft",
       "Pausiert",
-      "Komplett",
+      "Fertig",
     ]);
   });
 });
