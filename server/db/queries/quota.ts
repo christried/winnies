@@ -60,7 +60,9 @@ export async function readQuota(tx: Tx, ownerId: string, kind: CreationKind, ask
     gt(creation.createdAt, sql`now() - interval '24 hours'`),
   );
   const [counted] = await tx
-    .select({ count: count() })
+    .select({
+      count: count(),
+    })
     .from(creation)
     .where(ofOwner);
 
