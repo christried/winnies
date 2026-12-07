@@ -186,3 +186,27 @@ export function currentSection(tops: readonly number[], line: number, atEnd: boo
     return tops.length - 1;
   return Math.max(0, tops.findLastIndex(top => top <= line));
 }
+
+/** What the rail's list keeps free above and below the entry it scrolls into view: its padding, for the lift and the lip. */
+const LIST_ROOM = 8;
+
+/**
+ * Where the Changelog rail's list of releases scrolls to show the entry marked current (#607): nowhere while the entry
+ * is whole in the list's view, else just far enough for it and the room around it, its top first where it is taller
+ * than the view. The list's own scroll, so the page never moves for it.
+ * @param list the list and its entry, in px
+ * @param list.scrollTop how far the list is scrolled now
+ * @param list.height the height of the list's view
+ * @param list.entryTop the entry's top in the list's content
+ * @param list.entryHeight how tall the entry is
+ * @returns the list's new `scrollTop`
+ */
+export function listScrollFor(list: { scrollTop: number; height: number; entryTop: number; entryHeight: number }): number {
+  const above = list.entryTop - LIST_ROOM;
+  const below = list.entryTop + list.entryHeight + LIST_ROOM - list.height;
+  if (above < list.scrollTop)
+    return Math.max(0, above);
+  if (below > list.scrollTop)
+    return Math.max(0, Math.min(above, below));
+  return list.scrollTop;
+}
