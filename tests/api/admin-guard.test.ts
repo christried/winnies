@@ -7,9 +7,25 @@ import { afterResponse } from "./helpers";
 // else, signed in or out, gets the 404 of an address that has no route, so nothing says a panel exists.
 
 // Every admin route, each with a request that an Admin gets a 2xx for. A ticket that adds a route adds it here.
-const ADMIN_ROUTES: { method: string; path: string }[] = [
+// A route that needs another Owner gets them from `target`, made fresh for each request.
+const ADMIN_ROUTES: { method: string; path: string; target?: true; json?: unknown }[] = [
   { method: "GET", path: "/api/admin/winnies" },
+  { method: "GET", path: "/api/admin/owners" },
+  {
+    method: "PATCH",
+    path: "/api/admin/owners/:id",
+    target: true,
+    json: { role: "admin" },
+  },
+  { method: "DELETE", path: "/api/admin/owners/:id", target: true },
 ];
+
+/** The route's address, with a fresh Owner's id where it needs one. */
+async function addressOf(route: { path: string; target?: true }): Promise<string> {
+  return route.target
+    ? route.path.replace(":id", (await signInAsOwner("Target")).user.id)
+    : route.path;
+}
 
 // An address under /api/admin that no route serves.
 const NO_ROUTE = "/api/admin/nope";
@@ -26,28 +42,55 @@ async function told(response: Response, path: string) {
 }
 
 describe("the admin API's guard", () => {
-  describe.each(ADMIN_ROUTES)("$method $path", ({ method, path }) => {
+  describe.each(ADMIN_ROUTES)("$method $path", (route) => {
+    const { method, json } = route;
+
     it("answers a signed-out visitor as an address without a route does", async () => {
-      const refused = await told(await api(path, { method }), path);
+      const path = await addressOf(route);
+
+      const refused = await told(await api(path, { method, json }), path);
 
       expect(refused.status).toBe(404);
-      expect(refused).toEqual(await told(await api(NO_ROUTE, { method }), NO_ROUTE));
+      expect(refused).toEqual(await told(await api(NO_ROUTE, { method, json }), NO_ROUTE));
     });
 
     it("answers an Owner who is not an Admin as an address without a route does", async () => {
       const owner = await signInAsOwner();
+      const path = await addressOf(route);
 
-      const refused = await told(await api(path, { as: owner, method }), path);
+      const refused = await told(await api(path, { as: owner, method, json }), path);
 
       expect(refused.status).toBe(404);
-      expect(refused).toEqual(await told(await api(NO_ROUTE, { as: owner, method }), NO_ROUTE));
+      expect(refused).toEqual(await told(await api(NO_ROUTE, { as: owner, method, json }), NO_ROUTE));
     });
 
     it("answers an Admin", async () => {
       const admin = await signInAsAdmin();
 
-      expect((await api(path, { as: admin, method })).ok).toBe(true);
+      expect((await api(await addressOf(route), { as: admin, method, json })).ok).toBe(true);
     });
+  });
+
+  it("changes nothing for an Owner who is not an Admin", async () => {
+    const owner = await signInAsOwner();
+    const target = await signInAsOwner("Target");
+
+    await api(`/api/admin/owners/${target.user.id}`, {
+      as: owner,
+      method: "PATCH",
+      json: { role: "admin" },
+    });
+    await api(`/api/admin/owners/${owner.user.id}`, {
+      as: owner,
+      method: "PATCH",
+      json: { role: "admin" },
+    });
+    await api(`/api/admin/owners/${target.user.id}`, { as: owner, method: "DELETE" });
+
+    const listed = await (await api("/api/admin/owners", { as: await signInAsAdmin() })).json();
+    const roleOf = (id: string) => listed.find((one: { id: string; role: string }) => one.id === id)?.role;
+    expect(roleOf(target.user.id)).toBe("user");
+    expect(roleOf(owner.user.id)).toBe("user");
   });
 
   it("counts a role taken away at once, while the session lives on", async () => {

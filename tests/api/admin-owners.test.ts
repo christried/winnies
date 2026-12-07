@@ -1,0 +1,183 @@
+import type { AdminOwner } from "../../shared/utils/admin-owner";
+import type { SignedInOwner } from "../support/owner";
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { challenge as challengeTable } from "../../server/db/schema";
+import { createTestDb } from "../support/db";
+import { signInAsAdmin, signInAsOwner } from "../support/owner";
+import { api } from "./api";
+import { createWinnie, expectError, expectValidationError, ISO, listAdminWinnies, postWinnie, winnieWith } from "./helpers";
+
+// The admin panel's Owners (#586, spec #566 stories 44 to 48): every Owner with their name, email, join date, number of
+// Winnies and role; an Admin deletes an Owner with their Winnies and Challenges, and gives or takes the role `admin`,
+// never on their own account.
+
+async function listAll(admin: SignedInOwner): Promise<AdminOwner[]> {
+  const response = await api("/api/admin/owners", { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/** The listed Owner with this id; the test database holds other tests' Owners too. */
+async function listed(admin: SignedInOwner, ownerId: string): Promise<AdminOwner | undefined> {
+  return (await listAll(admin)).find(owner => owner.id === ownerId);
+}
+
+/** Gives an Owner a role through the admin API. */
+function setRoleOf(admin: SignedInOwner, ownerId: string, role: string): Promise<Response> {
+  return api(`/api/admin/owners/${ownerId}`, {
+    as: admin,
+    method: "PATCH",
+    json: { role },
+  });
+}
+
+/**
+ * Whether a Challenge is still in the database. No route reads a Challenge whose Owner is gone, so the cascade is
+ * checked where it happens.
+ */
+async function challengeExists(challengeId: string): Promise<boolean> {
+  const { db, pool } = createTestDb();
+  try {
+    return (await db.select({ id: challengeTable.id }).from(challengeTable).where(eq(challengeTable.id, challengeId))).length > 0;
+  }
+  finally {
+    await pool.end();
+  }
+}
+
+describe("the admin panel's list of Owners", () => {
+  it("holds every Owner with their name, email, join date, number of Winnies and role", async () => {
+    const admin = await signInAsAdmin("The Admin");
+    const kitty = await signInAsOwner("kittyspeedruns");
+    await createWinnie(kitty, "One");
+    await createWinnie(kitty, "Two");
+    const moth = await signInAsOwner("moth");
+
+    const all = await listAll(admin);
+
+    expect(all.find(owner => owner.id === kitty.user.id)).toEqual({
+      id: kitty.user.id,
+      name: "kittyspeedruns",
+      email: kitty.user.email,
+      createdAt: expect.stringMatching(ISO),
+      winnieCount: 2,
+      role: "user",
+    });
+    expect(all.find(owner => owner.id === moth.user.id)).toMatchObject({ name: "moth", winnieCount: 0, role: "user" });
+    expect(all.find(owner => owner.id === admin.user.id)).toMatchObject({ name: "The Admin", role: "admin" });
+  });
+
+  it("lists the newest Owner first", async () => {
+    const admin = await signInAsAdmin();
+    const older = await signInAsOwner("Older");
+    // Two Owners made in the same millisecond would have joined at the same moment.
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const newer = await signInAsOwner("Newer");
+
+    const ids = (await listAll(admin)).map(owner => owner.id);
+
+    expect(ids.indexOf(newer.user.id)).toBeLessThan(ids.indexOf(older.user.id));
+  });
+});
+
+describe("an Admin and another Owner's role", () => {
+  it("makes another Owner an Admin, who gets into the panel at once", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner("moth");
+
+    const answer = await setRoleOf(admin, owner.user.id, "admin");
+
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toMatchObject({ id: owner.user.id, role: "admin" });
+    expect((await listed(admin, owner.user.id))?.role).toBe("admin");
+    expect((await api("/api/admin/owners", { as: owner })).status).toBe(200);
+  });
+
+  it("takes the role away again, and the panel is gone for them at once", async () => {
+    const admin = await signInAsAdmin();
+    const other = await signInAsAdmin("Other Admin");
+
+    const answer = await setRoleOf(admin, other.user.id, "user");
+
+    expect(answer.status).toBe(200);
+    expect((await listed(admin, other.user.id))?.role).toBe("user");
+    expect((await api("/api/admin/owners", { as: other })).status).toBe(404);
+  });
+
+  it("refuses a role that is not one", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+
+    await expectValidationError(await setRoleOf(admin, owner.user.id, "root"), "role", "invalid");
+    expect((await listed(admin, owner.user.id))?.role).toBe("user");
+  });
+
+  it("refuses the Admin's own role, which stays", async () => {
+    const admin = await signInAsAdmin();
+
+    await expectError(await setRoleOf(admin, admin.user.id, "user"), 409, "own-account");
+    expect((await listed(admin, admin.user.id))?.role).toBe("admin");
+  });
+
+  it("answers an Owner who is not there with not found", async () => {
+    const admin = await signInAsAdmin();
+
+    await expectError(await setRoleOf(admin, crypto.randomUUID(), "admin"), 404, "account-not-found");
+  });
+});
+
+describe("an Admin deleting an Owner", () => {
+  it("removes them with their Winnies and Challenges, and their Share Links are gone", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner("kittyspeedruns");
+    const { winnie, challenges: [challenge] } = await winnieWith(owner, [
+      { game: "Celeste" },
+    ]);
+    const other = await createWinnie(owner, "Second");
+    // Another Owner's Winnie stays.
+    const bystander = await signInAsOwner("moth");
+    const kept = await createWinnie(bystander, "Kept");
+
+    const answer = await api(`/api/admin/owners/${owner.user.id}`, { as: admin, method: "DELETE" });
+
+    expect(answer.status).toBe(200);
+    expect(await listed(admin, owner.user.id)).toBeUndefined();
+    const winnieIds = (await listAdminWinnies(admin)).map(listedWinnie => listedWinnie.id);
+    expect(winnieIds).not.toContain(winnie.id);
+    expect(winnieIds).not.toContain(other.id);
+    expect(winnieIds).toContain(kept.id);
+    await expectError(await api(`/api/share/${winnie.shareSlug}`), 404, "winnie-not-found");
+    expect(await challengeExists(challenge.id)).toBe(false);
+    // Their session goes with them.
+    expect((await api("/api/winnies", { as: owner })).ok).toBe(false);
+    expect((await listed(admin, bystander.user.id))?.winnieCount).toBe(1);
+  });
+
+  it("refuses to delete the Admin's own account, which stays", async () => {
+    const admin = await signInAsAdmin();
+    await createWinnie(admin, "Mine");
+
+    await expectError(await api(`/api/admin/owners/${admin.user.id}`, { as: admin, method: "DELETE" }), 409, "own-account");
+    expect((await listed(admin, admin.user.id))?.winnieCount).toBe(1);
+  });
+
+  it("answers an Owner who is not there with not found", async () => {
+    const admin = await signInAsAdmin();
+
+    await expectError(await api(`/api/admin/owners/${crypto.randomUUID()}`, { as: admin, method: "DELETE" }), 404, "account-not-found");
+  });
+});
+
+describe("an Admin's writes and the Quota", () => {
+  it("are never refused by the Admin's own used-up Quota, since they create nothing", async () => {
+    const admin = await signInAsAdmin();
+    for (let i = 1; i <= 10; i++)
+      await createWinnie(admin, `Winnie ${i}`);
+    expect((await postWinnie(admin, { name: "Eleventh" })).status).toBe(429);
+    const owner = await signInAsOwner();
+
+    expect((await setRoleOf(admin, owner.user.id, "admin")).status).toBe(200);
+    expect((await api(`/api/admin/owners/${owner.user.id}`, { as: admin, method: "DELETE" })).status).toBe(200);
+  });
+});

@@ -1,6 +1,7 @@
 import type { Role } from "../../../shared/constants";
+import type { AdminOwner } from "../../../shared/utils/admin-owner";
 import type { AdminWinnie } from "../../../shared/utils/admin-winnie";
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { user, winnie } from "../schema";
@@ -53,4 +54,52 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
     challengeCount: challenges.length,
     state: winnieState({ ...total, challenges }),
   }));
+}
+
+/**
+ * Lists every Owner, the newest first (#586).
+ * @returns Each Owner with their email, the day they joined, how many Winnies they have and their role.
+ */
+export async function findAllOwners(): Promise<AdminOwner[]> {
+  return db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      createdAt: user.createdAt,
+      winnieCount: count(winnie.id),
+      role: user.role,
+    })
+    .from(user)
+    .leftJoin(winnie, eq(winnie.ownerId, user.id))
+    .groupBy(user.id)
+    .orderBy(desc(user.createdAt), desc(user.id));
+}
+
+/**
+ * Gives an Owner a role (#586).
+ * @param ownerId whose role it is
+ * @param role the role they get
+ * @returns the Owner's id and new role
+ * @throws `account-not-found` when there is no such Owner
+ */
+export async function setOwnerRole(ownerId: string, role: Role): Promise<{ id: string; role: Role }> {
+  const [updated] = await db.update(user).set({ role }).where(eq(user.id, ownerId)).returning({ id: user.id, role: user.role });
+  if (!updated)
+    throw apiError("account-not-found");
+  return updated;
+}
+
+/**
+ * Deletes an Owner (#586). Their Winnies, Challenges, sessions, sign-in accounts and creations go with them, by the
+ * cascading foreign keys on `user.id`.
+ * @param ownerId who goes
+ * @returns the deleted Owner's id
+ * @throws `account-not-found` when there is no such Owner
+ */
+export async function deleteOwner(ownerId: string): Promise<{ id: string }> {
+  const [deleted] = await db.delete(user).where(eq(user.id, ownerId)).returning({ id: user.id });
+  if (!deleted)
+    throw apiError("account-not-found");
+  return deleted;
 }

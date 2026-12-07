@@ -1,3 +1,4 @@
+import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
@@ -269,4 +270,15 @@ export function afterResponse(owner: SignedInOwner, response: Response): SignedI
   const headers = new Headers(owner.headers);
   headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
   return { ...owner, headers };
+}
+
+/**
+ * The admin panel's list of Winnies, as an Admin reads it, and checks the status.
+ * @param admin the Admin who reads it
+ * @returns every Winnie of every Owner
+ */
+export async function listAdminWinnies(admin: SignedInOwner): Promise<AdminWinnie[]> {
+  const response = await api("/api/admin/winnies", { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
 }

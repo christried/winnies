@@ -11,3 +11,15 @@ const ADMIN: Role = "admin";
 export function isAdmin(user: { role?: unknown } | null | undefined): boolean {
   return user?.role === ADMIN;
 }
+
+/**
+ * Whether an Admin may delete an Owner or change their role in the admin panel (#586): anyone's account but their own,
+ * so that no Admin locks themselves out (spec #566, story 48). The admin API refuses the rest, and the panel offers it
+ * not.
+ * @param adminId the acting Admin
+ * @param ownerId the Owner the write is about, as the route or the list names them
+ * @returns false for the Admin's own account, in whatever case its uuid is written
+ */
+export function mayChangeAccount(adminId: string, ownerId: string): boolean {
+  return adminId.toLowerCase() !== ownerId.toLowerCase();
+}
