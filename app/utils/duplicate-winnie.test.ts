@@ -47,18 +47,31 @@ describe("duplicateRefusal", () => {
     });
   });
 
-  it("words the Challenge Quota with how many are left, and no wait", () => {
+  it("words the Challenge Quota with how many are left, then when the whole Copy fits", () => {
     const thrown = refused({
       code: "challenge-quota",
       limit: 200,
       left: 5,
+      asked: 8,
       retryAt: new Date(NOW + 40 * MINUTE).toISOString(),
     });
     expect(duplicateRefusal(thrown, ORIGINAL, NOW, en)).toEqual({
       title: "Not enough Challenges left today",
       message: "Couldn’t duplicate Kitty vs. the world, so nothing was copied.",
-      detail: "It has 8 Challenges, and you have 5 of today’s 200 left.",
+      detail: "It has 8 Challenges, and you have 5 of today’s 200 left. Try again in 40 min.",
     });
+  });
+
+  it("words the Challenge Quota without a wait when the server sent none", () => {
+    const thrown = refused({
+      code: "challenge-quota",
+      limit: 200,
+      left: 5,
+      asked: 8,
+      retryAt: null,
+    });
+    expect(duplicateRefusal(thrown, ORIGINAL, NOW, en)?.detail)
+      .toBe("It has 8 Challenges, and you have 5 of today’s 200 left.");
   });
 
   it("counts a single Challenge in the singular", () => {
@@ -88,12 +101,13 @@ describe("duplicateRefusal", () => {
       code: "challenge-quota",
       limit: 200,
       left: 5,
-      retryAt: null,
+      asked: 8,
+      retryAt: new Date(NOW + (5 * 60 + 3) * MINUTE).toISOString(),
     });
     expect(duplicateRefusal(challengeQuota, ORIGINAL, NOW, de)).toEqual({
       title: "Heute nicht mehr genug Challenges übrig",
       message: "Kitty vs. the world ließ sich nicht duplizieren, also wurde nichts kopiert.",
-      detail: "Sie hat 8 Challenges, und du hast heute noch 5 von 200 übrig.",
+      detail: "Sie hat 8 Challenges, und du hast heute noch 5 von 200 übrig. Versuch es in 5 Std. 3 Min. nochmal.",
     });
   });
 

@@ -819,6 +819,22 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, a frame for the Winnie page and its edit dialog in `01-screen-index.md`. Then this entry goes.
 
+## 2026-12-07 · #607 · The menu's footer: Create Winnie stays in sight in the Winnie picker
+
+**What changed.** The app's menu (`app/components/ui/menu.vue`, 03-components.md `menu`) has two parts: the list of items, which scrolls when the menu is capped at `min(70vh, 26rem)`, and a footer below it, which never scrolls, for any menu that wants one. The panel itself no longer scrolls. R04 lifts the items of both parts one by one, as it lifted the panel's children. The Winnie picker (`app/components/winnie-picker.vue`, frame 08a) puts Create Winnie in that footer, where frame 08a has it as the list's last item under a rule, scrolling with the Winnies: it is the nav's own Create Winnie button (Lilac's pinned fill, the add icon, the button's words), at a menu item's 44px and the menu's full width, a `role="menuitem"` that the keys reach as the menu's last stop. The rule above it goes. This is a component change, not a token block.
+
+**Why.** Ticket #607 of spec #602 (#599, #600): with many Winnies, Create Winnie scrolled out of the picker's view or was cut off at its bottom edge. In the footer it is in sight however long the list and however far it is scrolled; the nav's button tells it apart from a Winnie.
+
+**What the handoff needs to take it in.** `menu` in `03-components.md` with a footer below its scrolling list, and frame 08a with a long list and Create Winnie as the pinned button in the footer. Then this entry goes.
+
+## 2026-12-07 · #607 · The Changelog's rail scrolls in itself
+
+**What changed.** From 1024px the Changelog's rail (`app/components/changelog/changelog-rail.vue`, frame CL-a's `<aside>`) is never taller than the window less 9rem: 24px for its sticky top and room for the footer under the cards, so it rests at its 24px at the end of the page too. Only its list of releases scrolls inside it, in the app's slim scrollbar (#570); "On this page" above the list and "Found a bug? Tell me on GitHub" below it stay in view. The entry of the release being read is scrolled into view inside the list, never by scrolling the page, smoothly or at once under Reduce motion. Frame CL-a draws a rail as tall as its entries, which outgrew a 1080p window with the twelfth release. It amends the #466 and #571 entries. Below 1024px nothing changes. This is a component change, not a token block.
+
+**Why.** Ticket #607 of spec #602, as the maintainer decided on 2026-12-07, after compies' Changelog rail: found in #566, where the rail's top sat off-screen at the page's end and "Found a bug?" could be reached only at the very end of the page.
+
+**What the handoff needs to take it in.** Frame CL-a with more releases than the window holds, the rail capped to the window and its list scrolling. Then this entry goes.
+
 ## 2026-12-07 · #606 · The nav's sign-in menu says "With Discord", and German says "fertig"
 
 **What changed.** The nav's sign-in menu (`app/components/sign-in-menu.vue`, #575) shows its two items as "With Discord" and "With Twitch" ("Mit Discord", "Mit Twitch"), where the frames draw the whole sentence. `SignInButton` takes its visible label from its caller (`label`); a menu item's name stays "Sign in with Discord" / "Sign in with Twitch", which holds the visible words, and the hero's and the final call's buttons keep the whole sentence. The busy "Redirecting to …" is unchanged. In German a Complete Winnie is "fertig" everywhere (the Winnie state, the Overlay's "Fertig!", the tab title, the spoken lines, the delete dialog, Run it again's toast, the Shared View and the admin panel), where the hand-off's German has "komplett" (`copy/strings-by-surface.md`). English keeps "Complete". This is a copy change, not a token block.
