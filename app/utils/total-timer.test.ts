@@ -162,7 +162,7 @@ describe("timerSpokenValue", () => {
   it("says it in German, in number", () => {
     expect(timerSpokenValue(de, 14 * 3600 + 32 * 60, "running", "workspace")).toBe("14 Stunden 32 Minuten, läuft");
     expect(timerSpokenValue(de, 3600 + 60, "paused", "workspace")).toBe("1 Stunde 1 Minute, pausiert");
-    expect(timerSpokenValue(de, 3600, "complete", "workspace")).toBe("1 Stunde 0 Minuten, komplett");
+    expect(timerSpokenValue(de, 3600, "complete", "workspace")).toBe("1 Stunde 0 Minuten, fertig");
     expect(timerSpokenValue(de, 2 * 3600 + 60, "running", "overlay")).toBe("2 Stunden 1 Minute, läuft");
     expect(timerSpokenValue(de, 0, "notStarted", "row")).toBe("0 Minuten, nicht gestartet");
     expect(timerSpokenValue(de, 60, "complete", "row")).toBe("1 Minute, gewonnen");
