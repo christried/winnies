@@ -856,3 +856,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 1 to 12, #594): the two buttons looked like the run's controls, so a visitor didn't see that they show what their friends and their stream would see; and the moment a run is made for never played on the Landing. The handoff has no tile and no Example run Complete, so both are built from the kit and the Workspace's and Shared View's own moments.
 
 **What the handoff needs to take it in.** Frame 19a's Example run with the line and the two tiles, the Live dot on the chat tile, and its Complete moment in `04-motion-and-sound.md`. Then this entry goes.
+
+## 2026-12-07 · #613 · The Profile's Display name, which the handoff does not have
+
+**What changed.** The Profile's second part (`app/components/profile/profile-display-name-field.vue`) is a raised card as the #612 entry's, with the Mochiy heading "Display name" and a muted line under it, then the kit's text input (`UiTextInput`) beside a primary Save button with the `check` icon (under it on a phone). The input's label is not drawn: the heading above names it, and the input carries the name itself. The counter and the over-limit message are the Winnie name field's (#172): `n / 30` within 10 characters of the limit, Cherry past it, and a refused save says why in Cherry and shakes the field. A save that went through says "Display name saved." in the field's Matcha success message, which is the announcement. This is a set of components, not a token block.
+
+**Why.** Spec #602 (1.5.0 – Make it yours, stories 54 to 58 and 80): an Owner changes their Display name on the Profile, with the counter and the message the other fields have, saved with Enter or the field's button and announced. The handoff has no Profile, so it is built from the kit.
+
+**What the handoff needs to take it in.** The Display name part in the Profile's frames of `01-screen-index.md`, with its counter, refusal and saved states. Then this entry goes.
