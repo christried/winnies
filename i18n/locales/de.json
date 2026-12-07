@@ -717,6 +717,17 @@
         "title": "Noch keine Winnies",
         "body": "Erstell eine, dann steht sie hier."
       }
+    },
+    "displayName": {
+      "heading": "Anzeigename",
+      "lead": "So nennt dich Winnies, in deinem Kontomenü. Wer deine Share Links öffnet, sieht ihn nicht.",
+      "label": "Anzeigename",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Anzeigename gespeichert.",
+      "empty": "Gib dir einen Namen.",
+      "tooLong": "Maximal {max} Zeichen. Dieser hat {count}.",
+      "saveFailed": "Dein Anzeigename konnte nicht gespeichert werden."
     }
   }
 }

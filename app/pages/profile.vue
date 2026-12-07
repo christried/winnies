@@ -32,7 +32,7 @@ async function created() {
 
     <ProfileWinnies :winnies @create="createWinnie?.open()" />
 
-    <!-- #613: the Display name -->
+    <ProfileDisplayName />
 
     <!-- #614: the Avatar -->
 
