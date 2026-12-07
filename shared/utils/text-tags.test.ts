@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { textTags } from "./text-tags";
+import { translatorFor } from "../../tests/support/translator";
+import { sharedTextTags, textTags } from "./text-tags";
+
+const english = translatorFor("en");
 
 describe("textTags", () => {
   it("gives the Landing its title and line, indexable", () => {
@@ -30,7 +33,7 @@ describe("textTags", () => {
       ],
     } as const;
 
-    expect(textTags({ page: "shared", winnie })).toEqual({
+    expect(sharedTextTags(winnie, english)).toEqual({
       title: "Kitty vs. the world",
       description: "2 / 5 Challenges won",
       noindex: true,
@@ -47,7 +50,13 @@ describe("textTags", () => {
       ],
     } as const;
 
-    expect(textTags({ page: "shared", winnie }).description).toBe("All 3 Challenges won.");
+    expect(sharedTextTags(winnie, english).description).toBe("All 3 Challenges won.");
+    expect(sharedTextTags({
+      name: "One",
+      challenges: [
+        { status: "won" },
+      ],
+    }, english).description).toBe("The one Challenge won.");
   });
 
   it("counts a Winnie that has not started as none won", () => {
@@ -59,14 +68,11 @@ describe("textTags", () => {
       ],
     } as const;
 
-    expect(textTags({ page: "shared", winnie }).description).toBe("0 / 2 Challenges won");
+    expect(sharedTextTags(winnie, english).description).toBe("0 / 2 Challenges won");
   });
 
   it("says a Winnie with no Challenges has none yet", () => {
-    expect(textTags({
-      page: "shared",
-      winnie: { name: "Empty", challenges: [] },
-    })).toEqual({
+    expect(sharedTextTags({ name: "Empty", challenges: [] }, english)).toEqual({
       title: "Empty",
       description: "No Challenges yet",
       noindex: true,
@@ -76,10 +82,32 @@ describe("textTags", () => {
   it("keeps a 30-character name whole", () => {
     const name = "abcdefghijklmnopqrstuvwxyz1234";
 
-    expect(textTags({
-      page: "shared",
-      winnie: { name, challenges: [] },
-    }).title).toBe(name);
+    expect(sharedTextTags({ name, challenges: [] }, english).title).toBe(name);
+  });
+
+  it("gives a Shared View its Owner's German, the name in the Owner's own words", () => {
+    const german = translatorFor("de");
+    const winnie = {
+      name: "Kitty vs. the world",
+      challenges: [
+        { status: "won" },
+        { status: "active" },
+      ],
+    } as const;
+
+    expect(sharedTextTags(winnie, german)).toEqual({
+      title: "Kitty vs. the world",
+      description: "1 / 2 Challenges gewonnen",
+      noindex: true,
+    });
+    expect(sharedTextTags({
+      name: "Fertig",
+      challenges: [
+        { status: "won" },
+      ],
+    }, german).description)
+      .toBe("Die eine Challenge gewonnen.");
+    expect(sharedTextTags({ name: "Leer", challenges: [] }, german).description).toBe("Noch keine Challenges");
   });
 
   it("gives Gone its heading and line, kept out of search", () => {
