@@ -12,7 +12,7 @@ import { compareSnapshots } from "~/utils/snapshot-comparison";
 // example's state, and compares each new one with the one before exactly as the page does, so a Won gets its stamp and
 // the first Complete its entrance. It fills the box it is put in, a `<DialectPart>` of 1920 × 1080 that speaks Broadcast
 // in the light theme and is drawn scaled as one picture. It has no link field (#191). Its background is transparent, as
-// the Overlay's is: the screenshots of real games behind it are the example run's (#531).
+// the Overlay's is: the game footage behind it is the example run's (#531, #577).
 const props = defineProps<{
   /** The example's state */
   state: ExampleRunState;

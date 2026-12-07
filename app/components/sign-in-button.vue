@@ -53,6 +53,7 @@ const words = computed(() => SIGN_IN_WORDS[props.provider]);
     >
       <path :d="PROVIDER_MARKS[provider]" />
     </svg>
-    {{ $t(words.signIn) }}
+    <!-- The hook a menu's type-ahead reads, where the nav's Sign in shows this button as an item (#575). -->
+    <span data-menu-label>{{ $t(words.signIn) }}</span>
   </UiButton>
 </template>

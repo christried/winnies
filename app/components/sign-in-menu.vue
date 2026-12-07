@@ -4,7 +4,9 @@ import { SIGN_IN_PROVIDERS } from "#shared/utils/sign-in-provider";
 import { SIGN_IN_WORDS } from "~/utils/sign-in-words";
 
 // A nav's sign-in (#575, spec #565): one "Sign in" button that opens the app's menu with Sign in with Discord and Sign
-// in with Twitch, so the nav keeps one row at every width. The Landing's nav, the Changelog's (and the legal pages')
+// in with Twitch, so the nav keeps one row at every width. Each item is the provider's `SignInButton`, the hero's
+// (#574): its brand fill, white mark and word and the clay, full width in the wide panel, one under the other; the
+// menu gives it the `menuitem` role and moves the focus. The Landing's nav, the Changelog's (and the legal pages')
 // and the app nav's account control show it. While any sign-in of the page is on its way, from this menu or from a
 // pair in the page, the button turns busy with "Redirecting to …" (on a phone the spinner and "Sign in" in sight, the
 // whole sentence its name) and opens nothing. It only draws and reports: its container starts the sign-in.
@@ -33,7 +35,7 @@ function triggerProps(trigger: Record<string, unknown>) {
 </script>
 
 <template>
-  <UiMenu>
+  <UiMenu wide>
     <template #trigger="{ trigger }">
       <UiButton
         v-bind="triggerProps(trigger)"
@@ -51,13 +53,24 @@ function triggerProps(trigger: Record<string, unknown>) {
         </template>
       </UiButton>
     </template>
-    <UiMenuItem
+    <!-- Each item is its provider's sign-in button, the hero's (#574), as a menu item: `UiMenu` moves the focus.
+         The choice is heard on the wrapper, a plain element, not from the button's `signIn`: `UiMenu` closes the menu
+         in the click's capture phase, and between two listeners of a real press the browser lets Vue unmount the
+         panel, so the button's emit would come from an unmounted component and reach nobody. A busy or disabled
+         button stops its click before it bubbles here. -->
+    <div
       v-for="provider in SIGN_IN_PROVIDERS"
       :key="provider"
-      :data-provider="provider"
+      role="none"
+      class="flex not-last:mb-2"
       @click="$emit('signIn', provider)"
     >
-      {{ $t(SIGN_IN_WORDS[provider].signIn) }}
-    </UiMenuItem>
+      <SignInButton
+        :provider
+        role="menuitem"
+        tabindex="-1"
+        class="w-full"
+      />
+    </div>
   </UiMenu>
 </template>

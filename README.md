@@ -65,14 +65,21 @@ and the copies, the service images and `compose.test.yaml` must agree.
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:api` ·
 `pnpm test:build` · `pnpm test:e2e` · `pnpm test:db:up` · `pnpm test:db:down` · `pnpm db:generate` ·
-`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip`
+`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip` · `pnpm footage`
 
 `pnpm clip` makes the Landing's hero clip and its poster again (`public/hero/`, record in
-`scripts/hero-clip/clip.json`): run it when the look of the Landing's example run has changed, and commit what it
+`scripts/hero-clip/clip.json`): it films the Example run's Overlay and lays it over a cut of four of the committed game
+clips (`scripts/hero-clip/cuts.mjs`). Run it when the look of the Overlay or the footage has changed, and commit what it
 writes. It needs Podman and nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg
 (`scripts/hero-clip/Containerfile`), builds the app there with made-up settings and takes about ten minutes. In a
 cloud session: `CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
 record.
+
+`pnpm footage <folder>` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
+`footage.json` beside it) from the maintainer's source clips, which are not committed: the folder holds one per game,
+named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `GAMES` of `scripts/footage/make.mjs`).
+Commit what it writes. ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
+`tests/build/footage.test.ts` holds the committed files to the record.
 
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
 login, like every path there): the non-production Vercel build builds it (§ Deployment), and a production build never

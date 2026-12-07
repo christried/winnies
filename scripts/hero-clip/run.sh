@@ -1,25 +1,26 @@
 #!/usr/bin/env bash
-# Makes the Landing's hero clip and its poster inside the capture's container (#472, spec #456). `make.mjs` starts it
-# with the repository at /src (read-only), a work folder at /work and the folder for the three files at /out.
+# Makes the Landing's hero clip and its poster inside the capture's container (#472, spec #456; over real footage since
+# #578, spec #565). `make.mjs` starts it with the repository at /src (read-only), a work folder at /work and the folder
+# for the three files at /out.
 #
-# It builds the app from a copy of the source with made-up settings, serves the build, captures the frames
-# (`capture.mjs`), encodes them to H.264 MP4 and VP9 WebM, takes the poster from frame 0, and then checks what the
-# ticket asks for: the two videos together under 6 MB, silent, 1920 × 1080, and the poster equal to each one's first
-# frame. A check that fails stops the script, and nothing is written to /out.
+# It builds the app from a copy of the source with made-up settings, serves the build, captures the Overlay's frames
+# over a transparent background (`capture.mjs`), lays them over the cut of four game clips (`cuts.mjs`), encodes that
+# to H.264 MP4 and VP9 WebM, and takes the poster from its frame 0. Then it checks what the tickets ask for: the two
+# videos together under 6 MB, silent, 1920 × 1080, and the poster equal to each one's first frame. A check that fails
+# stops the script, and nothing is written to /out.
 set -euo pipefail
 
 SRC=/src
 WORK=/work
 OUT=/out
 TMP=/tmp/hero-clip
-FPS=30
-# The dip at the clip's end, in seconds: out to the page's colour, and back in to frame 0, which makes the loop soft.
-DIP=0.4
 # Together under 6 MB (spec #456): each video gets a little under half.
 EACH_MAX=2900000
 SUM_MAX=6000000
 # A lossy video's first frame never equals the poster to the byte: this is how alike they have to be (1 is identical).
-POSTER_SSIM_MIN=0.97
+# Over real footage (#578) even a near-lossless first frame measures about 0.975 against the JPEG poster, and VP9's at
+# the clip's bit rate about 0.96; the page's flat colours alone (#472) measured 0.98.
+POSTER_SSIM_MIN=0.95
 
 step() { printf '\n== %s\n' "$1"; }
 
@@ -65,38 +66,43 @@ kill "$SERVER" 2>/dev/null || true
 FRAMES=$(find "$TMP/frames" -name "*.png" | wc -l)
 
 step "Encode"
-# The page's colour, as the capture read it.
-PAGE=$(cat "$TMP/frames/page-colour.txt")
-FADE_AT=$(node -p "($FRAMES / $FPS - $DIP).toFixed(4)")
-# One picture for both encoders: the frames, the dip out, and frame 0 dipping back in. BT.709, as browsers read HD video.
-GRAPH="[0:v]fade=t=out:st=$FADE_AT:d=$DIP:color=0x$PAGE[a];[1:v]fade=t=in:st=0:d=$DIP:color=0x$PAGE[b];[a][b]concat=n=2:v=1:a=0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]"
-INPUTS=(-framerate "$FPS" -i "$TMP/frames/%04d.png" -loop 1 -framerate "$FPS" -t "$DIP" -i "$TMP/frames/0000.png")
+# The frames over the footage's cuts, hard cuts and a hard loop, as one picture for both encoders. BT.709, as browsers
+# read HD video. No tags of the game clips reach the videos (`-map_metadata -1`). `cuts.mjs` prints ffmpeg's inputs,
+# one a line, and the picture last.
+mapfile -t INPUTS < <(node scripts/hero-clip/cuts.mjs "$WORK/app/assets/footage/footage.json" "$TMP/frames/%04d.png")
+GRAPH="${INPUTS[-1]}"
+unset "INPUTS[-1]"
 COLOUR=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv)
 
-# Each encoder starts at a quality that looks clean and gives way in steps until its file fits. `worst` is the last
-# `crf` its scale has (51 for x264, 63 for VP9): a clip that does not fit even there cannot fit, and the script says so
-# and stops, where ffmpeg would refuse the next value with an error of its own.
+# Gameplay takes every bit it gets, so each encoder makes two passes at the bit rate that fills its share, and gives
+# way in steps of 5% until its file fits. x264 spends more on frame 0 (`zones`), so the video starts as sharp as its
+# poster. Below `FLOOR` kbit/s the clip cannot look right: the script says so and stops.
+FPS=$(node --input-type=module -e 'import { FPS } from "/work/scripts/hero-clip/cuts.mjs"; console.log(FPS)')
+SECONDS_LONG=$(node -p "($FRAMES / $FPS).toFixed(3)")
+START_KBPS=$(node -p "Math.floor($EACH_MAX * 8 / $SECONDS_LONG / 1000 * 0.97)")
+FLOOR=500
 encode() {
-  local file=$1 crf=$2 worst=$3; shift 3
+  local file=$1; shift
+  local kbps=$START_KBPS
   while :; do
-    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -an "$@" -crf "$crf" "${COLOUR[@]}" "$file"
+    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -map_metadata -1 -an "$@" -b:v "${kbps}k" -pass 1       -passlogfile "$TMP/pass" "${COLOUR[@]}" -f null /dev/null
+    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -map_metadata -1 -an "$@" -b:v "${kbps}k" -pass 2       -passlogfile "$TMP/pass" "${COLOUR[@]}" "$file"
     local size
     size=$(stat -c %s "$file")
-    echo "$(basename "$file") at crf $crf: $size bytes"
+    echo "$(basename "$file") at $kbps kbit/s: $size bytes"
     [ "$size" -le "$EACH_MAX" ] && break
-    if [ "$crf" -ge "$worst" ]; then
-      echo "$(basename "$file") cannot fit under the limit: over $EACH_MAX bytes even at crf $worst, the encoder's last. Shorten the clip or raise EACH_MAX."
+    kbps=$((kbps * 95 / 100))
+    if [ "$kbps" -lt "$FLOOR" ]; then
+      echo "$(basename "$file") cannot fit under the limit: over $EACH_MAX bytes even near $FLOOR kbit/s. Shorten the clip or raise EACH_MAX."
       exit 1
     fi
-    crf=$((crf + 2))
-    [ "$crf" -gt "$worst" ] && crf=$worst
   done
 }
-encode "$TMP/hero.mp4" 20 51 -c:v libx264 -preset veryslow -profile:v high -movflags +faststart
-encode "$TMP/hero.webm" 30 63 -c:v libvpx-vp9 -b:v 0 -deadline good -cpu-used 2 -row-mt 1
+encode "$TMP/hero.mp4" -c:v libx264 -preset veryslow -profile:v high -x264-params zones=0,0,q=18 -movflags +faststart
+encode "$TMP/hero.webm" -c:v libvpx-vp9 -deadline good -cpu-used 2 -row-mt 1
 
-# The poster is frame 0 of the capture.
-ffmpeg -v error -y -i "$TMP/frames/0000.png" -q:v 3 -pix_fmt yuvj420p "$TMP/hero-poster.jpg"
+# The poster is frame 0 of the picture: the Overlay over Fortnite's first frame.
+ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -frames:v 1 -q:v 3 -pix_fmt yuvj420p "$TMP/hero-poster.jpg"
 
 step "Check"
 MP4=$(stat -c %s "$TMP/hero.mp4")
@@ -123,9 +129,12 @@ DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$TMP/hero
 step "Hand over"
 cp "$TMP/hero.mp4" "$TMP/hero.webm" "$TMP/hero-poster.jpg" "$OUT/"
 # What was made and measured, for tests/build/hero-clip.test.ts: a file changed by hand no longer has its hash.
-node - "$TMP" "$OUT/clip.json" "$DURATION" "${SSIMS[@]}" <<'NODE'
-const { createHash } = require("node:crypto");
-const { readFileSync, writeFileSync } = require("node:fs");
+node --input-type=module - "$TMP" "$OUT/clip.json" "$DURATION" "${SSIMS[@]}" <<'NODE'
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import process from "node:process";
+import { committedCuts, FPS } from "/work/scripts/hero-clip/cuts.mjs";
+
 const [dir, to, duration, mp4Ssim, webmSsim] = process.argv.slice(2);
 const file = (name) => {
   const bytes = readFileSync(`${dir}/${name}`);
@@ -133,6 +142,7 @@ const file = (name) => {
 };
 writeFileSync(to, `${JSON.stringify({
   seconds: Number(Number(duration).toFixed(2)),
+  cuts: committedCuts("/work/app/assets/footage/footage.json").map(cut => ({ game: cut.game, from: cut.at / FPS, seconds: cut.frames / FPS })),
   files: { "hero.mp4": file("hero.mp4"), "hero.webm": file("hero.webm"), "hero-poster.jpg": file("hero-poster.jpg") },
   posterAgainstFirstFrame: { "hero.mp4": Number(mp4Ssim), "hero.webm": Number(webmSsim) },
 }, null, 2)}\n`);

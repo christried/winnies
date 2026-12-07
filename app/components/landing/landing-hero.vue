@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
+import { SIGN_IN_PROVIDERS } from "#shared/utils/sign-in-provider";
 
 // The Landing's hero (frame 19a, the prototype's `data-hero` section; spec #456): the 136px wordmark as the page's
 // heading, the headline and the two sign-ins, Discord and Twitch (#574), on the left, Winniebert at 320px and the clay chips on the right. It
@@ -11,7 +12,8 @@ import type { SignInProvider } from "#shared/utils/sign-in-provider";
 //   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
 //   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
-// - S05 the sign-in pair wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
+// - S05 the sign-ins wiggle every 8 s of the surface clock, one after the other, Discord first and Twitch when Discord's
+//   wiggle has ended (#574), unless the pair is hovered, focused or busy; Twitch's turn asks again.
 //
 // For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where the sign-ins were. It doesn't wiggle.
 const props = withDefaults(defineProps<{
@@ -65,10 +67,25 @@ useBeat((_, now) => {
   if (now - lastNudge < NUDGE_EVERY_MS)
     return;
   lastNudge = now;
-  const el = nudge.value;
-  if (el && !props.signingInWith && !el.matches(":hover, :focus-within"))
-    m.signInNudge(el);
+  wiggle(SIGN_IN_PROVIDERS);
 });
+
+/**
+ * Wiggles the sign-ins one after the other: the first of `providers`, then the rest when its wiggle has ended. Each turn
+ * asks again whether the pair is hovered, focused or busy, so a pointer that arrives while Discord wiggles keeps Twitch
+ * still. It stops where the hero is gone or motion is off.
+ *
+ * @param providers whose buttons are left to wiggle, in their order
+ */
+function wiggle(providers: readonly SignInProvider[]) {
+  const box = nudge.value;
+  const [provider, ...rest] = providers;
+  if (!box || !provider || props.signingInWith || box.matches(":hover, :focus-within"))
+    return;
+  const wiggling = m.signInNudge(box.querySelector<HTMLElement>(`[data-provider="${provider}"]`));
+  // A cancelled wiggle (the hero unmounts) rejects `finished` and ends the chain.
+  wiggling?.finished.then(() => wiggle(rest), () => {});
+}
 </script>
 
 <template>

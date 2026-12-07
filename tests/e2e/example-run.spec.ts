@@ -69,22 +69,30 @@ test("nothing shows under the two buttons until one is pressed; each shows its p
   await expect(part(page, "shared")).toHaveCount(0);
 });
 
-test("the screenshots behind the Overlay keep their order for the page load, however often it is closed and opened", async ({ page }) => {
+test("the footage behind the Overlay keeps its order for the page load, however often it is closed and opened", async ({ page }) => {
   await visit(page, "/");
   const overlay = disclosure(page, "Stream Overlay");
-  // The shown picture and the one loaded after it: two places of the shuffled order, so a new shuffle shows.
-  const pictures = () => part(page, "overlay").locator("[data-example-screenshots] img").evaluateAll(imgs => imgs.map(img => img.getAttribute("src")));
+  const footage = () => part(page, "overlay").locator("[data-example-footage]");
+  // The first clip of the shuffled order, by its still: the still alone before it plays (or where it cannot), the
+  // clip's poster while it plays. Read within its first seconds, so a new shuffle shows.
+  const firstStill = async () => {
+    const first = footage().locator("img[data-footage-still], video[data-clip=\"0\"]").first();
+    await expect(first).toBeAttached();
+    return await first.evaluate(el => el instanceof HTMLVideoElement
+      ? el.getAttribute("poster")
+      : el.getAttribute("src"));
+  };
 
   await overlay.click();
-  await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
-  const first = await pictures();
+  await expect(footage()).toHaveAttribute("aria-hidden", "true");
+  const first = await firstStill();
+  expect(first).toMatch(/\.webp/);
 
   for (let round = 0; round < 3; round++) {
     await overlay.click();
     await expect(part(page, "overlay")).toHaveCount(0);
     await overlay.click();
-    await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
-    expect(await pictures()).toEqual(first);
+    expect(await firstStill()).toBe(first);
   }
 });
 

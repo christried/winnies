@@ -1,0 +1,81 @@
+{
+  "clips": {
+    "league-of-legends": {
+      "seconds": 7.3,
+      "clip": {
+        "bytes": 954858,
+        "sha256": "5197f317d1c7a4876ef88e5a482385768700b7eee8f5234ab208e5e6c1f17ced"
+      },
+      "still": {
+        "bytes": 84102,
+        "sha256": "c0c017d8d15ef8c1876eb57784b6c1fbfc2e70c0a8d1a2845cdbbe36e515d20b"
+      }
+    },
+    "elden-ring": {
+      "seconds": 7.9,
+      "clip": {
+        "bytes": 978420,
+        "sha256": "55821af1a5db70954a267da0f4facb3160f1531f4a5b1de333520c8dea36aca8"
+      },
+      "still": {
+        "bytes": 48734,
+        "sha256": "29a7312dc03d37cb1c78098363e98f34aa276f97bcf0dd172dab2ffe94432370"
+      }
+    },
+    "fortnite": {
+      "seconds": 8.033,
+      "clip": {
+        "bytes": 966969,
+        "sha256": "d62d38a39ff102e8dadd192cae18796efaa9b8004930023303fbfd9da549f1e1"
+      },
+      "still": {
+        "bytes": 70446,
+        "sha256": "ed45a7508625f90ba547c754e4c2233ae6649c1e625eba8eb71d87c66745cd71"
+      }
+    },
+    "world-of-warcraft": {
+      "seconds": 6.1,
+      "clip": {
+        "bytes": 931237,
+        "sha256": "3407e30a1f95291c58b536b0a222616616ff206384281e29a14660af0bb0c325"
+      },
+      "still": {
+        "bytes": 78976,
+        "sha256": "46dd16215b91c48323c99eb51a8b446c1d6d852e139ac99528ffe02283c02a87"
+      }
+    },
+    "counter-strike-2": {
+      "seconds": 4.633,
+      "clip": {
+        "bytes": 991651,
+        "sha256": "29585a9036f2a113a523a261b98d20e1ecd7410809fe657c3f43f52230ba0ff8"
+      },
+      "still": {
+        "bytes": 74026,
+        "sha256": "5d29d2d0294b9d21a5f105cd30f62c51006caa293d210b272e8e026060027817"
+      }
+    },
+    "falling-platforms": {
+      "seconds": 6.567,
+      "clip": {
+        "bytes": 957724,
+        "sha256": "53c51f7cc038a7b894d26c0fa3c928345bd847d9ea912af65664eed2c08aa1b3"
+      },
+      "still": {
+        "bytes": 65182,
+        "sha256": "73abf84be7b0686943671da104f950abd42cd2a5e537dabd2d00eb56208fa6be"
+      }
+    },
+    "fall-guys": {
+      "seconds": 6.233,
+      "clip": {
+        "bytes": 777219,
+        "sha256": "1ff6e2e05878f515235b1ce10bc529e79dd99f7900e1f0088acf0a6ccc0dc013"
+      },
+      "still": {
+        "bytes": 51740,
+        "sha256": "1ec139cd01e00ce1ec477a38bc2a7f1b17911cbafb41b83ea280d3a462abfe1c"
+      }
+    }
+  }
+}
