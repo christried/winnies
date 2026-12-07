@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Makes the game footage behind the Example run's Overlay inside the hero clip's container (#577, spec #565).
-# `make.mjs` starts it with the source clips at /in (read-only), this folder at /script and `app/assets/footage` at /out,
-# and names the games, in their order, as its arguments.
+# `make.mjs` starts it with the source clips (the masters in `media/footage/` since #578) at /in (read-only), this
+# folder at /script and `app/assets/footage` at /out, and names the games, in their order, as its arguments.
 #
 # Each source clip becomes a 1280 × 720, 30 fps H.264 MP4 without an audio track, about 1 MB (two passes at the bit
 # rate that fills it), and a WebP still of the MP4's first frame. Then it checks them and writes `footage.json`: each

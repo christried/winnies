@@ -29,6 +29,7 @@
     "test:stories": "vitest run -c vitest.storybook.config.ts",
     "clip": "node scripts/hero-clip/make.mjs",
     "footage": "node scripts/footage/make.mjs",
+    "footage:masters": "node scripts/footage/masters.mjs",
     "test:db:up": "podman compose -f compose.test.yaml up -d",
     "test:db:down": "podman compose -f compose.test.yaml down -v"
   },
