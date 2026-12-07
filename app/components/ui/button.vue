@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<{
    * The colour: `primary` for the one action of a surface, `secondary` for the rest, `ghost` for a quiet one such as Cancel.
    * `avatar` is the nav's account control (#568), icon-only: the slot draws the face, the button is the 48px disc with
    * its Lilac lip (03-components.md `avatar`), matte, and takes the clay's lift and press.
-   * `discord` and `twitch` are the primary button in a sign-in provider's brand colour (#574): `SignInButton` only.
+   * `discord` and `twitch` are the primary button in a sign-in provider's brand colour (#574): `SignInButton`, and the nav's busy Sign in (#575).
    */
   variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost" | "avatar" | "discord" | "twitch";
   /** Height: `sm` 38px, `md` 50px, `lg` 62px. */

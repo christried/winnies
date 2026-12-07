@@ -322,10 +322,25 @@ export const Menu: Story = {
 };
 
 export const MenuBusy: Story = {
-  render: args => menu(args, "twitch")(),
+  render: args => () => page(
+    "Sign in, a nav's menu, busy",
+    h("div", { style: "display:flex;flex-direction:column;gap:16px;align-items:flex-end" }, SIGN_IN_PROVIDERS.map(provider => h(SignInMenu, {
+      signingInWith: provider,
+      onSignIn: spy(args),
+    }))),
+  ),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     freezeSpinners(canvasElement);
+    // While busy, the trigger wears the brand fill of the provider it redirects to, with white label and spinner, as
+    // the hero's buttons do (#575).
+    for (const provider of SIGN_IN_PROVIDERS) {
+      const busy = canvas.getByRole("button", {
+        name: t(SIGN_IN_WORDS[provider].redirecting),
+      });
+      expect(getComputedStyle(busy).backgroundColor).toBe(BRAND_FILLS[provider]);
+      expect(getComputedStyle(busy).color).toBe("rgb(255, 255, 255)");
+    }
     const trigger = canvas.getByRole("button", {
       name: t("account.redirectingToTwitch"),
     });
