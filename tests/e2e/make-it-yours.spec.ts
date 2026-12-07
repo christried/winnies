@@ -52,3 +52,23 @@ test("signed out, /profile lands on /, the visitor's Landing", async ({ page }) 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });
+
+test("an Owner changes their Display name on the Profile and the account menu shows it at once", async ({ owner, ownerPage }) => {
+  await visit(ownerPage, "/profile");
+  const part = ownerPage.getByRole("region", { name: "Display name" });
+  const field = part.getByRole("textbox", { name: "Display name" });
+  await expect(field).toHaveValue(owner.user.name);
+
+  await field.fill("  Kitty vs. the world  ");
+  await field.press("Enter");
+
+  await expect(part.getByRole("status")).toHaveText("Display name saved.");
+  await expect(field).toHaveValue("Kitty vs. the world");
+  const nav = ownerPage.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("button", { name: "Account, Kitty vs. the world" }).click();
+  await expect(ownerPage.getByRole("menu", { name: "Account, Kitty vs. the world" })).toBeVisible();
+
+  // And it stays after a reload, from the session.
+  await ownerPage.reload();
+  await expect(nav.getByRole("button", { name: "Account, Kitty vs. the world" })).toBeVisible();
+});
