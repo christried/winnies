@@ -264,6 +264,6 @@ test("the Challenge Quota refuses with how many are left, and the selection stay
   await confirmDuplicate(ownerPage);
 
   await expect(ownerPage.getByRole("dialog", { name: "Not enough Challenges left today" }))
-    .toContainText(/Couldn’t duplicate Kitty vs\. the world, so nothing was copied\.\s*It has 3 Challenges, and you have 2 of today’s 200 left\./);
+    .toContainText(/Couldn’t duplicate Kitty vs\. the world, so nothing was copied\.\s*It has 3 Challenges, and you have 2 of today’s 200 left\. Try again in (1 h|59 min|1 h 1 min)\./);
   await expect(ownerPage.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
 });

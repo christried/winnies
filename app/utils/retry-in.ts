@@ -24,3 +24,18 @@ export function retryMessage(retryAt: string, now: number, t: Translate): string
     ? t("errors.retry.hours", { hours })
     : t("errors.retry.hoursMinutes", { hours, minutes: rest });
 }
+
+/**
+ * A Quota's sentence followed by its wait (#550), as the Challenge Quota's refusal of a Copy words it: "It has 8
+ * Challenges, and you have 5 of today’s 200 left. Try again in 3 h 12 min.". Without a `retryAt`, the sentence alone.
+ * @param sentence what the refusal says before the wait
+ * @param retryAt the refusal's `retryAt`, an ISO string; null or absent when the server sent none
+ * @param now the surface clock's reading, in milliseconds since the epoch
+ * @param t the reader's translate function
+ * @returns the sentence, with the wait when there is one
+ */
+export function withRetryMessage(sentence: string, retryAt: string | null | undefined, now: number, t: Translate): string {
+  return retryAt
+    ? `${sentence} ${retryMessage(retryAt, now, t)}`
+    : sentence;
+}

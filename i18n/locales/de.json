@@ -33,6 +33,7 @@
     "redirectingToTwitch": "Weiter zu Twitch…",
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
+    "profile": "Profil",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -596,6 +597,9 @@
       "lead": "Eine Winnie, die sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.",
       "autoplay": "Autoplay",
       "replay": "Demo neu starten",
+      "share": "Teile deine Winnie mit deinen Freund:innen oder deinem Stream.",
+      "forFriends": "Für Friends",
+      "forChat": "Für Chat",
       "overlay": "Stream-Overlay",
       "shared": "Zuschauer-Ansicht",
       "live": "Live",
@@ -688,6 +692,30 @@
         "busy": "Wird gespeichert…",
         "won": "Gewonnen",
         "wonHint": "Gewinnen setzt den Zähler auf sein Ziel, Zurücknehmen einen darunter."
+      }
+    }
+  },
+  "profile": {
+    "tabTitle": "Profil · {brand}",
+    "heading": "Profil",
+    "winnies": {
+      "heading": "Deine Winnies",
+      "summary": "Zuletzt gespielt zuerst.",
+      "won": "{won} / {total} gewonnen",
+      "progress": "Fortschritt, {name}",
+      "timer": "Gesamt-Timer, {name}",
+      "created": "Erstellt {date}",
+      "played": "Zuletzt gespielt {date}",
+      "neverPlayed": "Noch nie gespielt",
+      "state": {
+        "notStarted": "Nicht gestartet",
+        "running": "Läuft",
+        "paused": "Pausiert",
+        "complete": "Fertig"
+      },
+      "empty": {
+        "title": "Noch keine Winnies",
+        "body": "Erstell eine, dann steht sie hier."
       }
     }
   }

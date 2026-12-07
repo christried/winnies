@@ -66,7 +66,7 @@ test("an Owner who is not an Admin gets the 404 page, and no Admin entry in thei
 
   await visit(ownerPage, "/");
   const menu = await openAccountMenu(ownerPage, owner.user.name);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Sign out"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Sign out"]);
 });
 
 test("an Admin finds Admin in their account menu, and behind it every Owner's Winnies", async ({ browser, clientAddress, owner, ownerPage }) => {
@@ -90,7 +90,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
 
   await visit(ownerPage, "/");
   const menu = await openAccountMenu(ownerPage, owner.user.name);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Admin", "Sign out"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Admin", "Profile", "Sign out"]);
   await menu.getByRole("menuitem", { name: "Admin" }).click();
 
   await expect(ownerPage).toHaveURL(/\/admin$/);

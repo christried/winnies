@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isShareCode } from "../../shared/utils/share-links";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { expectError, expectValidationError, postWinnie } from "./helpers";
+import { createWinnie, expectError, expectValidationError, postWinnie, winnieWith } from "./helpers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -142,3 +142,73 @@ describe("creating a Winnie", () => {
     expect(await listedIds(other)).toEqual([]);
   });
 });
+
+describe("the Owner's Winnie list", () => {
+  async function listedCounts(owner: SignedInOwner): Promise<Record<string, { wonCount: number; challengeCount: number }>> {
+    const listed: { id: string; wonCount: number; challengeCount: number }[] = await (await api("/api/winnies", { as: owner })).json();
+    return Object.fromEntries(listed.map(({ id, wonCount, challengeCount }) => [
+      id,
+      { wonCount, challengeCount },
+    ]));
+  }
+
+  it("carries each Winnie's won and total Challenge counts", async () => {
+    const owner = await signInAsOwner();
+    const empty = await createWinnie(owner, "Empty");
+    const { winnie: half, challenges: [first] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+      { game: "Three" },
+    ], "Half");
+    const { winnie: done, challenges: [only] } = await winnieWith(owner, [
+      { game: "Only" },
+    ], "Done");
+    await win(owner, first.id);
+    await win(owner, only.id);
+
+    expect(await listedCounts(owner)).toEqual({
+      [empty.id]: { wonCount: 0, challengeCount: 0 },
+      [half.id]: { wonCount: 1, challengeCount: 3 },
+      [done.id]: { wonCount: 1, challengeCount: 1 },
+    });
+  });
+
+  it("counts an un-won Challenge as open again", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [first] } = await winnieWith(owner, [
+      { game: "One" },
+      { game: "Two" },
+    ]);
+    await win(owner, first.id);
+    await win(owner, first.id, "todo");
+
+    expect((await listedCounts(owner))[winnie.id]).toEqual({ wonCount: 0, challengeCount: 2 });
+  });
+
+  it("counts only the Owner's own Winnies' Challenges", async () => {
+    const owner = await signInAsOwner();
+    const other = await signInAsOwner();
+    const { winnie } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    const { challenges: [theirs] } = await winnieWith(other, [
+      { game: "Theirs" },
+      { game: "Theirs too" },
+    ]);
+    await win(other, theirs.id);
+
+    expect(await listedCounts(owner)).toEqual({
+      [winnie.id]: { wonCount: 0, challengeCount: 1 },
+    });
+  });
+});
+
+// Wins a Challenge, or un-wins it with any other status.
+async function win(owner: SignedInOwner, challengeId: string, status = "won"): Promise<void> {
+  const response = await api(`/api/challenges/${challengeId}`, {
+    as: owner,
+    method: "PATCH",
+    json: { status },
+  });
+  expect(response.status).toBe(200);
+}

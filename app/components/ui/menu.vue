@@ -4,7 +4,8 @@ import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils
 
 // The handoff's raised popover (#313, 03-components.md `menu`): a `role="menu"` of `UiMenuItem`s that opens from its
 // trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
-// Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it.
+// Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it. The `footer` slot
+// (#607) holds items that sit below the scrolling list, always in view: the Winnie picker's Create Winnie.
 const props = withDefaults(defineProps<{
   /** Which edge of the trigger the menu lines up with: `start` is the left edge (the Winnie picker), `end` the right edge. */
   align?: "start" | "end";
@@ -157,20 +158,38 @@ const trigger = computed(() => ({
           role="menu"
           :aria-labelledby="triggerId"
           tabindex="-1"
-          class="flex max-h-[min(70vh,26rem)] max-w-[calc(100vw-2rem)] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-xl bg-surface-raised p-2 font-body text-text shadow-popover outline-none"
+          class="flex max-h-[min(70vh,26rem)] max-w-[calc(100vw-2rem)] flex-col rounded-xl bg-surface-raised font-body text-text shadow-popover outline-none"
           :class="wide ? 'w-[340px]' : 'w-[260px]'"
           :style="{ transformOrigin: origin }"
           @keydown="onKeydown"
           @click.capture="onChoose"
         >
+          <!-- Two parts (#607): the list, which scrolls, and the footer below it, which never does. R04 lifts the items
+               of both one by one (`data-menu-part`), inside the list's padding, so no frame of it draws a scrollbar (#570). -->
           <div
-            v-if="heading"
-            role="presentation"
-            class="flex-none px-3.5 pt-2 pb-1.5 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted"
+            data-menu-part
+            data-menu-list
+            role="none"
+            class="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-2"
           >
-            {{ heading }}
+            <div
+              v-if="heading"
+              role="presentation"
+              class="flex-none px-3.5 pt-2 pb-1.5 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted"
+            >
+              {{ heading }}
+            </div>
+            <slot />
           </div>
-          <slot />
+          <!-- The footer's items are the menu's last stops for the keys, and stay in view however far the list scrolls. -->
+          <div
+            v-if="$slots.footer"
+            data-menu-part
+            role="none"
+            class="flex flex-none flex-col gap-0.5 p-2 pt-0"
+          >
+            <slot name="footer" />
+          </div>
         </div>
       </Transition>
     </div>

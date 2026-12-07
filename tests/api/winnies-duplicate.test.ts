@@ -348,4 +348,36 @@ describe("the Quotas", () => {
     expect(copy.challenges.map(c => c.game)).toEqual(["Fits", "Fits too"]);
     expect((await duplicate(owner, two.winnie.id)).status).toBe(429);
   }, 180_000);
+
+  it("the Challenge Quota's refusal says when the whole Copy fits, not when the first Challenge frees up", async () => {
+    const owner = await signInAsOwner();
+    const { id: fifty } = await createWinnie(owner, "Fifty");
+    const originals = [];
+    for (let c = 0; c < 50; c++)
+      originals.push(await createChallenge(owner, fifty, { game: `Game ${c}` }));
+    // Three Copies of 50: the Owner's 200 Challenges of the day
+    for (let i = 0; i < 3; i++)
+      await duplicated(owner, fifty);
+    // The ten oldest are a day old and counted no more, so 10 are left; the next five are 20 hours older, still counted
+    await ageCreations(owner, "challenge", 24, 10);
+    await ageCreations(owner, "challenge", 20, 15);
+
+    const refused = await duplicate(owner, fifty);
+
+    // 50 asked and 10 left: the 40th oldest counted Challenge, the last of the original's, has to age out
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: {
+        code: "challenge-quota",
+        limit: 200,
+        left: 10,
+        asked: 50,
+        retryAt: new Date(Date.parse(originals[49]!.createdAt) + DAY_MS).toISOString(),
+      },
+    });
+
+    // At that moment the whole Copy fits
+    await ageCreations(owner, "challenge", 24, 50);
+    expect((await duplicate(owner, fifty)).status).toBe(200);
+  }, 180_000);
 });

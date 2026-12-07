@@ -85,6 +85,26 @@ export const WINNIES: readonly FixtureWinnie[] = [
   winnie(5, "Celeste golden strawberry hunt", "2025-11-02T18:00:00.000Z", "2025-11-09T18:00:00.000Z"),
 ];
 
+/**
+ * An Owner with more Winnies than the picker's list shows at once (#607): it scrolls, and Create Winnie stays below it.
+ * The first five are `WINNIES`, the rest never ran.
+ */
+export const MANY_WINNIES: readonly FixtureWinnie[] = [
+  ...WINNIES,
+  ...[
+    "Hollow Knight Any%",
+    "Elden Ring Randomizer",
+    "Tunic blindfolded",
+    "Hades II hell mode",
+    "Outer Wilds speedrun",
+    "Dark Souls no hit",
+    "Portal glitchless",
+    "Spelunky 2 eggplant",
+    "Pizza Tower pacifist",
+    "Last one standing",
+  ].map((name, i) => winnie(6 + i, name, `2025-10-${String(26 - 2 * i).padStart(2, "0")}T18:00:00.000Z`)),
+];
+
 /** The Winnie with a name of the full 30 characters. */
 export const LONG_NAME_WINNIE = WINNIES[4]!;
 

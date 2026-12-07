@@ -23,6 +23,13 @@ test("the admin panel (/admin) serves no dialect", async ({ owner, ownerPage }) 
   expect(openingTag(await response.text(), "body")).not.toContain("data-dialect");
 });
 
+test("the Profile (/profile) serves no dialect", async ({ ownerPage }) => {
+  const response = await ownerPage.request.get("/profile");
+
+  expect(response.status()).toBe(200);
+  expect(openingTag(await response.text(), "body")).not.toContain("data-dialect");
+});
+
 test("the Landing (signed out, /) serves Showcase", async ({ page }) => {
   const html = await (await page.request.get("/")).text();
 

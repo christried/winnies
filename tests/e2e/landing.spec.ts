@@ -345,10 +345,11 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
   }
   expect(stops).toBeGreaterThan(10);
 
-  // The disclosure's two buttons under the card (#530): the box under them is closed, so nothing of it is a stop.
-  await expect(page.getByRole("main").getByRole("button", { name: "Stream Overlay", exact: true })).toBeFocused();
+  // The disclosure's two tiles under the card (#530, #608), For friends first: the box under them is closed, so
+  // nothing of it is a stop.
+  await expect(page.getByRole("main").getByRole("button", { name: "For friends, Shared View", exact: true })).toBeFocused();
   await tabThrough([
-    page.getByRole("main").getByRole("button", { name: "Shared View", exact: true }),
+    page.getByRole("main").getByRole("button", { name: "For chat, Stream Overlay", exact: true }),
   ]);
 
   // The final call's, and the footer's.
@@ -430,9 +431,9 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   await expect(example.getByRole("switch", { name: "Autoplay" })).toBeVisible();
   await expect(example.getByRole("button", { name: "Demo neu starten" })).toBeVisible();
   await expect(example.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
-  await example.getByRole("button", { name: "Stream-Overlay" }).click();
+  await example.getByRole("button", { name: "Für Chat, Stream-Overlay" }).click();
   await expect(example.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.")).toBeVisible();
-  await example.getByRole("button", { name: "Zuschauer-Ansicht" }).click();
+  await example.getByRole("button", { name: "Für Friends, Zuschauer-Ansicht" }).click();
   await expect(example.locator("[data-example-part=\"shared\"] [data-progress-line]")).toContainText("gewonnen");
 
   await expect(main.getByText("Anmelden, benennen, ein Spiel eintragen, Start drücken.")).toBeVisible();
