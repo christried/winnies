@@ -18,12 +18,27 @@ export interface CompletionResult {
  * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
  */
 export function winChallenge(challengeId: string) {
-  return db.transaction(async (tx) => {
-    // Locked, so the status read is the one this Won replaces
-    const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
+  return db.transaction(tx => winWhenReached(tx, challengeId));
+}
 
-    return winChallengeIn(tx, challengeId, stored?.status === "won");
-  });
+/**
+ * Runs a write that may move a Challenge to Won and, when it did, wins it in the same transaction, which
+ * may complete the Winnie. Without a write, it wins the Challenge. A Challenge that was Won already is won
+ * again as it was and completes nothing.
+ * @param tx The open transaction of the write.
+ * @param challengeId The Challenge the write moves.
+ * @param write The write, which returns the updated row or undefined when no row matched.
+ * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
+ */
+export async function winWhenReached(tx: Tx, challengeId: string, write?: () => Promise<typeof challenge.$inferSelect | undefined>) {
+  // Locked, so the status read is the one the write and this Won replace
+  const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
+  const updatedChallenge = await write?.();
+
+  if (write && updatedChallenge?.status !== "won")
+    return updatedChallenge;
+
+  return await winChallengeIn(tx, challengeId, stored?.status === "won") ?? updatedChallenge;
 }
 
 /**

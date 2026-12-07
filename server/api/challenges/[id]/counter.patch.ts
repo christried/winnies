@@ -12,7 +12,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsChallenge)
     throw apiError("not-your-challenge");
 
-  // Reaching the target wins the challenge (and maybe the Winnie) in the same write
+  // Reaching the Target wins the Challenge (and maybe the Winnie) in the same write
   const updatedChallenge = requestBody.data.op === "step"
     ? await adjustChallengeCount(challengeId, requestBody.data.delta)
     : requestBody.data.op === "set"

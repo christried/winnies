@@ -16,8 +16,9 @@ export interface PickerLine {
 }
 
 /**
- * Which line a Winnie has in the picker (#569, spec #564): "created" with its creation date until its Total Timer has
- * run, then "played" with the day it was Last played (GLOSSARY.md), which is today while the Total Timer runs.
+ * Which line a Winnie has in the picker (#569, spec #564): "created" with its creation date until it has a Last played
+ * (GLOSSARY.md), that is until its Total Timer has run or it has become Complete, then "played" with the day it was
+ * Last played, which is today while the Total Timer runs.
  * @param winnie the Winnie, as the Owner's list has it
  * @param now the current time
  * @returns the line and the moment whose day it shows

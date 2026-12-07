@@ -1,9 +1,9 @@
+import type { SQL } from "drizzle-orm";
 import type { InsertChallenge } from "../schema";
-import type { Tx } from "./completion";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
-import { completeIfAllWon, winChallengeIn } from "./completion";
+import { completeIfAllWon, winChallengeIn, winWhenReached } from "./completion";
 import { claimChallengeOn } from "./quota";
 
 /**
@@ -92,15 +92,26 @@ function targetChange(target: number) {
   return {
     target,
     count: next,
-    status: sql`
-      case
-        when ${target}::int > 0 and ${next} >= ${target}::int then 'won'
-        when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-        when ${challenge.status} = 'won' then 'todo'
-        else ${challenge.status}
-      end
-    `,
+    status: statusAt(next, sql`${target}::int`),
   };
+}
+
+/**
+ * A Challenge's status at a next count under a Target: Won when the count reaches a Target, Open again when a Won
+ * Challenge's count is below it, otherwise as it is.
+ * @param next The next count.
+ * @param target The Target the count is held to; 0 means no Counter.
+ * @returns The status to set.
+ */
+function statusAt(next: SQL, target: SQL) {
+  return sql`
+    case
+      when ${target} > 0 and ${next} >= ${target} then 'won'
+      when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
+      when ${challenge.status} = 'won' then 'todo'
+      else ${challenge.status}
+    end
+  `;
 }
 
 /**
@@ -178,28 +189,7 @@ export function duplicateChallenge(ownerId: string, challengeId: string) {
  * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
  */
 export function adjustChallengeCount(challengeId: string, delta: 1 | -1) {
-  const clamped = sql`least(greatest(${challenge.count} + ${delta}, 0), ${challenge.target})`;
-  // target = 0 means there is no counter, so the count is left alone
-  const next = sql`case when ${challenge.target} = 0 then ${challenge.count} else ${clamped} end`;
-
-  return db.transaction(tx => winWhenReached(tx, challengeId, async () => {
-    const [row] = await tx.update(challenge)
-      .set({
-        count: next,
-        status: sql`
-          case
-            when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
-            when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-            when ${challenge.status} = 'won' then 'todo'
-            else ${challenge.status}
-          end
-        `,
-      })
-      .where(eq(challenge.id, challengeId))
-      .returning();
-
-    return row;
-  }));
+  return writeCount(challengeId, sql`least(greatest(${challenge.count} + ${delta}, 0), ${challenge.target})`);
 }
 
 /**
@@ -209,7 +199,17 @@ export function adjustChallengeCount(challengeId: string, delta: 1 | -1) {
  * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
  */
 export function setChallengeCounter(challengeId: string, count: number) {
-  const clamped = sql`least(greatest(${count}::int, 0), ${challenge.target})`;
+  return writeCount(challengeId, sql`least(greatest(${count}::int, 0), ${challenge.target})`);
+}
+
+/**
+ * Writes a Challenge's next count under its Target: a count that reaches the Target wins the Challenge, in the
+ * same transaction, and a Won Challenge whose count drops below it is Open again.
+ * @param challengeId The Challenge whose count moves.
+ * @param clamped The next count, already kept between 0 and the Target.
+ * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
+ */
+function writeCount(challengeId: string, clamped: SQL) {
   // target = 0 means there is no counter, so the count is left alone
   const next = sql`case when ${challenge.target} = 0 then ${challenge.count} else ${clamped} end`;
 
@@ -217,14 +217,7 @@ export function setChallengeCounter(challengeId: string, count: number) {
     const [row] = await tx.update(challenge)
       .set({
         count: next,
-        status: sql`
-          case
-            when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
-            when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-            when ${challenge.status} = 'won' then 'todo'
-            else ${challenge.status}
-          end
-        `,
+        status: statusAt(next, sql`${challenge.target}`),
       })
       .where(eq(challenge.id, challengeId))
       .returning();
@@ -249,25 +242,6 @@ export function setChallengeTarget(challengeId: string, target: number) {
 
     return row;
   }));
-}
-
-/**
- * Runs a write that may move a Challenge to Won and, when it did, wins it in the same transaction, which
- * may complete the Winnie. A Challenge that was Won already is won again as it was and completes nothing.
- * @param tx The open transaction of the write.
- * @param challengeId The Challenge the write moves.
- * @param write The write, which returns the updated row or undefined when no row matched.
- * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
- */
-async function winWhenReached(tx: Tx, challengeId: string, write: () => Promise<typeof challenge.$inferSelect | undefined>) {
-  // Locked, so the status read is the one the write replaces
-  const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
-  const updatedChallenge = await write();
-
-  if (updatedChallenge?.status !== "won")
-    return updatedChallenge;
-
-  return await winChallengeIn(tx, challengeId, stored?.status === "won") ?? updatedChallenge;
 }
 
 /**

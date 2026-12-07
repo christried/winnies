@@ -3,7 +3,7 @@ import type { MessageKey } from "~/utils/translate";
 import { nextCount } from "#shared/utils/counter";
 import { fatigueStage } from "#shared/utils/mood";
 import { formatChallengeDuration } from "#shared/utils/timer";
-import { exampleRunSample } from "~/utils/example-run";
+import { exampleRunSample, exampleSampleChallenge } from "~/utils/example-run";
 import { progressLine } from "~/utils/progress-bar";
 
 // How it works (frame 19a, the prototype's `#lp-what`; spec #456, #461): the two words of the glossary, a Challenge and
@@ -18,24 +18,16 @@ import { progressLine } from "~/utils/progress-bar";
 // translated, so it is the same in every language (spec #483, story 29). The Challenge's picture is its Fortnite with
 // the Counter at 1 of 2, so one press of + wins it, and its Challenge Timer the sample's; the Winnie's is the sample
 // Winnie, its Total Timer and Overwatch's time the sample's.
-const GAME = "Fortnite";
-const WIN_CONDITION = "Ranked Duos";
-const WINNIE_NAME = "Kitty vs. the world";
-const TARGET = 2;
-
-/**
- * A Challenge Timer of the Example run's sample, in seconds.
- * @param game the Challenge's game
- * @returns the time the sample banked on it
- */
-function sampleSeconds(game: string) {
-  return exampleRunSample(0).winnie.challenges.find(challenge => challenge.game === game)!.accumulatedSeconds;
-}
+const SAMPLE_CHALLENGE = exampleSampleChallenge("fortnite");
+const GAME = SAMPLE_CHALLENGE.game;
+const WIN_CONDITION = SAMPLE_CHALLENGE.spec;
+const WINNIE_NAME = exampleRunSample(0).winnie.name;
+const TARGET = SAMPLE_CHALLENGE.target;
 
 /** The Challenge's picture's Challenge Timer: the sample Fortnite's, 2:13:44. */
-const CHALLENGE_TIME = formatChallengeDuration(sampleSeconds(GAME), true);
+const CHALLENGE_TIME = formatChallengeDuration(SAMPLE_CHALLENGE.accumulatedSeconds, true);
 
-const count = ref(1);
+const count = ref(SAMPLE_CHALLENGE.count);
 const won = ref(false);
 
 /**
@@ -93,7 +85,7 @@ const WINNIE_TOTAL = 8;
 const winnieRows = [
   {
     game: "Overwatch",
-    mood: fatigueStage(sampleSeconds("Overwatch")),
+    mood: fatigueStage(exampleSampleChallenge("overwatch").accumulatedSeconds),
     word: "Running" as const,
   },
   { game: "Pratfall", mood: "ready" as const, word: null },
