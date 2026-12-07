@@ -6,17 +6,27 @@ import { challenge, winnie } from "../schema";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
- * Lists every Winnie owned by a specific user.
+ * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
  * @param ownerId Signed in user.
- * @returns All fitting Winnie rows.
+ * @returns All fitting Winnie rows, newest created first, with `wonCount` and `challengeCount`.
  */
-export function findWinniesByOwner(ownerId: string) {
-  return db.query.winnie.findMany({
+export async function findWinniesByOwner(ownerId: string) {
+  const winnies = await db.query.winnie.findMany({
     where: eq(winnie.ownerId, ownerId),
     orderBy: [
       desc(winnie.createdAt),
     ],
+    with: {
+      challenges: {
+        columns: { status: true },
+      },
+    },
   });
+  return winnies.map(({ challenges, ...row }) => ({
+    ...row,
+    wonCount: challenges.filter(c => c.status === "won").length,
+    challengeCount: challenges.length,
+  }));
 }
 
 /**
