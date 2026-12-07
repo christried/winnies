@@ -293,13 +293,13 @@ export const AddNote: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getAllByRole("button", { name: /^Note: / })).toHaveLength(1);
 
-    // Add note opens the card at the empty note field, with its placeholder and its hint.
+    // Add note opens the card at the empty note field, with its hint and no placeholder.
     await choose(canvasElement, "Celeste", "Add note");
     const f = fieldsOf(canvasElement);
     await waitFor(() => expect(f.note).toHaveFocus());
     expect(f.note).toHaveValue("");
-    expect(f.note).toHaveAttribute("placeholder", "Anything chat should know. Shows on the Shared View.");
-    expect(f.note).toHaveAccessibleDescription("Shift+Enter for a new line");
+    expect(f.note).not.toHaveAttribute("placeholder");
+    expect(f.note).toHaveAccessibleDescription("Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.");
     expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
 
     // Shift+Enter starts a new line; Enter saves every field in one request, the note trimmed.
