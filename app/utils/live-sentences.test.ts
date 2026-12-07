@@ -40,7 +40,7 @@ describe("winnieStateSentence", () => {
   it("says each in German", () => {
     expect(winnieStateSentence(de, "paused", "running")).toBe("Winnie gestartet.");
     expect(winnieStateSentence(de, "running", "paused")).toBe("Winnie pausiert.");
-    expect(winnieStateSentence(de, "running", "complete")).toBe("Komplett. Jede Challenge gewonnen!");
+    expect(winnieStateSentence(de, "running", "complete")).toBe("Fertig. Jede Challenge gewonnen!");
   });
 });
 
@@ -163,6 +163,6 @@ describe("sharedSentence", () => {
       wonGames: ["Elden Ring"],
       won: 8,
     }))
-      .toBe("Elden Ring gewonnen. Komplett. Jede Challenge gewonnen!");
+      .toBe("Elden Ring gewonnen. Fertig. Jede Challenge gewonnen!");
   });
 });
