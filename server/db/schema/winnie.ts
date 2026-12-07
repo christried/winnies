@@ -26,7 +26,7 @@ export const winnie = pgTable("winnie", {
   // Set by the write that first makes the Winnie Complete; nothing clears it (#182)
   firstCompletedAt: timestamp({ withTimezone: true }),
 
-  // Last played (GLOSSARY.md): set by every write that starts or stops the Total Timer, and by nothing else (#569)
+  // Last played (GLOSSARY.md): set by every write that starts or stops the Total Timer or makes the Winnie Complete, and by nothing else (#569)
   lastPlayedAt: timestamp({ withTimezone: true }),
 
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

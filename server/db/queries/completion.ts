@@ -18,16 +18,22 @@ export interface CompletionResult {
  * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
  */
 export function winChallenge(challengeId: string) {
-  return db.transaction(tx => winChallengeIn(tx, challengeId));
+  return db.transaction(async (tx) => {
+    // Locked, so the status read is the one this Won replaces
+    const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
+
+    return winChallengeIn(tx, challengeId, stored?.status === "won");
+  });
 }
 
 /**
  * Wins a single Challenge inside a write that is already open and, if it was the last one, completes the whole Winnie.
  * @param tx The open transaction of the write that wins the Challenge.
  * @param challengeId The Challenge being won.
+ * @param wasWon Whether the Challenge was Won before this write: winning a Won one again completes nothing.
  * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
  */
-export async function winChallengeIn(tx: Tx, challengeId: string) {
+export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolean) {
   const [wonChallenge] = await tx.update(challenge)
     .set({
       status: "won",
@@ -43,7 +49,7 @@ export async function winChallengeIn(tx: Tx, challengeId: string) {
   if (!wonChallenge)
     return undefined;
 
-  const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId);
+  const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
 
   return {
     ...wonChallenge,
@@ -52,13 +58,16 @@ export async function winChallengeIn(tx: Tx, challengeId: string) {
 }
 
 /**
- * Completes a Winnie whose Challenges are all Won: stops every timer and sets its first completed at
- * while that is still empty. Does nothing to a Winnie with an Open Challenge or with none.
+ * Completes a Winnie whose Challenges are all Won: stops every timer, sets its first completed at
+ * while that is still empty, and, when this write made it Complete, its Last played (GLOSSARY.md), also
+ * when its Total Timer was stopped. Does nothing to a Winnie with an Open Challenge or with none.
  * @param tx The open transaction of the write that may have completed the Winnie.
  * @param winnieId The Winnie that write touched.
+ * @param closedOpen Whether the write closed an Open Challenge, by winning it or by deleting it: only then did the
+ * Winnie become Complete here, and not already have been.
  * @returns Whether the Winnie is Complete, and its first completed at.
  */
-export async function completeIfAllWon(tx: Tx, winnieId: string): Promise<CompletionResult & { complete: boolean }> {
+export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boolean): Promise<CompletionResult & { complete: boolean }> {
   const [countingData] = await tx
     .select({
       total: count(),
@@ -72,6 +81,9 @@ export async function completeIfAllWon(tx: Tx, winnieId: string): Promise<Comple
 
   if (complete) {
     await stopEverything(tx, winnieId);
+
+    if (closedOpen)
+      await tx.update(winnie).set({ lastPlayedAt: sql`now()` }).where(eq(winnie.id, winnieId));
 
     const [firstCompletion] = await tx.update(winnie)
       .set({ firstCompletedAt: sql`now()` })
@@ -110,8 +122,8 @@ export async function unwinChallenge(challengeId: string) {
   return reopenedChallenge;
 }
 
-// Drizzle does not export a transaction type, so derive it from db.transaction
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** An open transaction. Drizzle does not export its type, so it is derived from db.transaction. */
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Stops every timer on a Winnie and its challenges.
@@ -130,8 +142,6 @@ export async function stopEverything(tx: Tx, winnieId: string) {
     .set({
       totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
       totalRunningSince: null,
-      // The Total Timer stops here: Last played (#569). A Winnie whose Total Timer is stopped already keeps its own.
-      lastPlayedAt: sql`now()`,
     })
     .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)));
 }
