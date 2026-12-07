@@ -67,7 +67,8 @@ FRAMES=$(find "$TMP/frames" -name "*.png" | wc -l)
 
 step "Encode"
 # The frames over the footage's cuts, hard cuts and a hard loop, as one picture for both encoders. BT.709, as browsers
-# read HD video. `cuts.mjs` prints ffmpeg's inputs, one a line, and the picture last.
+# read HD video. No tags of the game clips reach the videos (`-map_metadata -1`). `cuts.mjs` prints ffmpeg's inputs,
+# one a line, and the picture last.
 mapfile -t INPUTS < <(node scripts/hero-clip/cuts.mjs "$WORK/app/assets/footage/footage.json" "$TMP/frames/%04d.png")
 GRAPH="${INPUTS[-1]}"
 unset "INPUTS[-1]"
@@ -76,15 +77,16 @@ COLOUR=(-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range t
 # Gameplay takes every bit it gets, so each encoder makes two passes at the bit rate that fills its share, and gives
 # way in steps of 5% until its file fits. x264 spends more on frame 0 (`zones`), so the video starts as sharp as its
 # poster. Below `FLOOR` kbit/s the clip cannot look right: the script says so and stops.
-SECONDS_LONG=$(node -p "($FRAMES / 30).toFixed(3)")
+FPS=$(node --input-type=module -e 'import { FPS } from "/work/scripts/hero-clip/cuts.mjs"; console.log(FPS)')
+SECONDS_LONG=$(node -p "($FRAMES / $FPS).toFixed(3)")
 START_KBPS=$(node -p "Math.floor($EACH_MAX * 8 / $SECONDS_LONG / 1000 * 0.97)")
 FLOOR=500
 encode() {
   local file=$1; shift
   local kbps=$START_KBPS
   while :; do
-    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -an "$@" -b:v "${kbps}k" -pass 1       -passlogfile "$TMP/pass" "${COLOUR[@]}" -f null /dev/null
-    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -an "$@" -b:v "${kbps}k" -pass 2       -passlogfile "$TMP/pass" "${COLOUR[@]}" "$file"
+    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -map_metadata -1 -an "$@" -b:v "${kbps}k" -pass 1       -passlogfile "$TMP/pass" "${COLOUR[@]}" -f null /dev/null
+    ffmpeg -v error -y "${INPUTS[@]}" -filter_complex "$GRAPH" -map "[v]" -map_metadata -1 -an "$@" -b:v "${kbps}k" -pass 2       -passlogfile "$TMP/pass" "${COLOUR[@]}" "$file"
     local size
     size=$(stat -c %s "$file")
     echo "$(basename "$file") at $kbps kbit/s: $size bytes"
