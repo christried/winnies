@@ -12,6 +12,8 @@ export interface SharedChallenge {
   id: string;
   game: string;
   spec: string;
+  /** The Owner's Note, plain text; null for none (#581) */
+  note: string | null;
   status: ChallengeStatus;
   pinned: boolean;
   position: number;

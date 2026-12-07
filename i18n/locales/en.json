@@ -150,6 +150,7 @@
       "gameRequired": "Game is required.",
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
+      "noteTooLong": "Note is too long.",
       "targetOutOfRange": "Use a whole number from {min} to {max}."
     }
   },
@@ -207,6 +208,9 @@
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
+      "noteOptional": "Note (optional)",
+      "noteHint": "Anything chat should know. Shows on the Shared View.",
+      "noteNewLine": "Shift+Enter for a new line",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
@@ -223,6 +227,7 @@
       "add": "Add your first Challenge"
     },
     "row": {
+      "note": "Note: {note}",
       "pinned": "Pinned",
       "drag": "Drag to reorder",
       "sortable": "sortable",
@@ -235,6 +240,8 @@
       "edit": "Edit",
       "addCounter": "Add counter",
       "removeCounter": "Remove counter",
+      "addNote": "Add note",
+      "editNote": "Edit note",
       "pin": "Pin",
       "unpin": "Unpin",
       "resetTimer": "Reset timer",

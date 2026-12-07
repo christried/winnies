@@ -32,7 +32,7 @@ export function createChallenge(ownerId: string, winnieId: string, inputValues: 
 }
 
 /**
- * Edits a Challenge in one write: its game, Win Condition and pin, and its Target with the rule the
+ * Edits a Challenge in one write: its game, Win Condition, Note and pin, and its Target with the rule the
  * Counter's target change has. A Target that is the stored one changes nothing, so an edit that sends
  * a Won Challenge's fields back as they are leaves it Won. A win made here is a Won like any other
  * and may complete the Winnie.
@@ -42,7 +42,7 @@ export function createChallenge(ownerId: string, winnieId: string, inputValues: 
  */
 export function updateChallenge(
   challengeId: string,
-  inputValues: Partial<Pick<InsertChallenge, "game" | "spec">> & { pinned?: boolean; target?: number | null },
+  inputValues: Partial<Pick<InsertChallenge, "game" | "spec" | "note">> & { pinned?: boolean; target?: number | null },
 ) {
   const { target: requestedTarget, ...descriptive } = inputValues;
 
@@ -169,6 +169,7 @@ export function duplicateChallenge(ownerId: string, challengeId: string) {
         winnieId: originalChallenge.winnieId,
         game: originalChallenge.game,
         spec: originalChallenge.spec,
+        note: originalChallenge.note,
         target: originalChallenge.target,
         position: originalChallenge.position + 1,
         // The rest is left to defaults for a fresh challenge

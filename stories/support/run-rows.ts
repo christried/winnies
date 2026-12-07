@@ -18,7 +18,7 @@ import { realPointer } from "./real-pointer";
 import { SAMPLE_CHALLENGES } from "./run-fixtures";
 
 /** A choice in a row's overflow menu: the menu's event, and Pin's and Unpin's as two. */
-export type MenuChoice = "edit" | "addCounter" | "removeCounter" | "pin" | "unpin" | "resetTimer" | "duplicate" | "delete";
+export type MenuChoice = "edit" | "addCounter" | "removeCounter" | "editNote" | "pin" | "unpin" | "resetTimer" | "duplicate" | "delete";
 
 /** What a story hears from a row. */
 export interface RowListeners {
@@ -69,6 +69,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           onEdit: () => on.onMenu?.(challenge.id, "edit"),
           onAddCounter: () => on.onMenu?.(challenge.id, "addCounter"),
           onRemoveCounter: () => on.onMenu?.(challenge.id, "removeCounter"),
+          onEditNote: () => on.onMenu?.(challenge.id, "editNote"),
           onPin: (next: boolean) => on.onMenu?.(challenge.id, next
             ? "pin"
             : "unpin"),

@@ -76,6 +76,7 @@ export const MATERIAL_ICON_NAMES = [
   "sports_esports",
   "stadia_controller",
   "star",
+  "sticky_note_2",
   "swap_vert",
   "timer",
   "undo",

@@ -215,6 +215,7 @@ export async function findWinnieBySlug(shareSlug: string) {
           id: true,
           game: true,
           spec: true,
+          note: true,
           status: true,
           pinned: true,
           position: true,

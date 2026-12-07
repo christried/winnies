@@ -3,20 +3,25 @@ import type { ChallengeField, ChallengeFieldErrors, ChallengeRefusal } from "./c
 import type { MessageKey, Translate } from "./translate";
 import { challengeFields } from "./challenge-fields";
 
-/** The field of the edit card that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
-export type EditFocus = "game" | "target";
+/**
+ * The field of the edit card that takes the focus on opening: Game (Edit, a click on the game), Target (Add counter) or
+ * Note (Add note, Edit note).
+ */
+export type EditFocus = "game" | "target" | "note";
 
-/** What `PATCH /api/challenges/:id` is sent by Save (#411): all three fields, the Target null for no Counter. */
+/** What `PATCH /api/challenges/:id` is sent by Save (#411): every field, the Note null for none, the Target null for no Counter. */
 export interface EditChallengeBody {
   game: string;
   spec: string;
+  note: string | null;
   target: number | null;
 }
 
-/** What the card opens on: the Challenge as stored, a Target of 0 for no Counter. */
+/** What the card opens on: the Challenge as stored, a Note of null for none, a Target of 0 for no Counter. */
 export interface EditedChallenge {
   game: string;
   spec: string;
+  note: string | null;
   target: number;
 }
 
@@ -36,6 +41,8 @@ export interface EditChallengeFormDeps<T> {
 export interface EditChallengeForm {
   game: Ref<string>;
   spec: Ref<string>;
+  /** The Note as typed; blank means none. */
+  note: Ref<string>;
   /** A number, or `""` when empty, as the number input hands it. Empty means no Counter. */
   target: Ref<number | "">;
   /** The message on each field, from the last refused Save. */
@@ -54,8 +61,9 @@ export interface EditChallengeForm {
 export const EMPTY_EDIT_GAME_MESSAGE: MessageKey = "workspace.edit.emptyGame";
 
 /**
- * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the Target
- * from 1 to 9999 (empty takes the Counter away), and Save as the one all-or-nothing write of all three fields (#411).
+ * The edit card's form (#419): the empty-game refusal, the 80-character soft limit on Game and Win Condition, the
+ * 200-character one on the Note (#581, blank removes it), the Target from 1 to 9999 (empty takes the Counter away), and
+ * Save as the one all-or-nothing write of every field (#411).
  * A failure keeps what was typed. It knows no Nuxt, so the unit tests drive it.
  * @param challenge the Challenge as stored, which the fields open on
  * @param deps the request and what happens after it
@@ -65,18 +73,20 @@ export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChall
   const fields = challengeFields({
     game: challenge.game,
     spec: challenge.spec,
+    note: challenge.note ?? "",
     target: challenge.target > 0
       ? challenge.target
       : "",
     emptyGame: EMPTY_EDIT_GAME_MESSAGE,
     t: deps.t,
   });
-  const { game, spec, target, errors, refused, pending, input } = fields;
+  const { game, spec, note, target, errors, refused, pending, input } = fields;
 
   function body(): EditChallengeBody {
     return {
       game: game.value.trim(),
       spec: spec.value.trim(),
+      note: note.value.trim() || null,
       target: target.value === ""
         ? null
         : target.value,
@@ -93,7 +103,7 @@ export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChall
     }
     errors.value = {};
     const sent = body();
-    if (sent.game === challenge.game && sent.spec === challenge.spec && (sent.target ?? 0) === challenge.target)
+    if (sent.game === challenge.game && sent.spec === challenge.spec && sent.note === (challenge.note ?? null) && (sent.target ?? 0) === challenge.target)
       return true;
     pending.value = true;
     try {
@@ -113,6 +123,7 @@ export function editChallengeForm<T>(challenge: EditedChallenge, deps: EditChall
   return {
     game,
     spec,
+    note,
     target,
     errors,
     refused,

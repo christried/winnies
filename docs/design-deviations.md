@@ -770,3 +770,16 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
 
 **What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
+## 2026-12-07 · #581 · The Note's field counts softly, and the Workspace's note button previews in a popover
+
+**What changed.** Frame 09a's Note, as built (`app/components/challenge/challenge-edit-card.vue`, `app/components/ui/text-area.vue`, `app/components/ui/note-button.vue`):
+
+- The note field has no `maxLength` and no always-visible `n / 200`: like Game and Win Condition it takes any length, shows the counter from 190 characters, turns it Cherry past 200, and Save is refused on the field with "Keep it to 200 characters. This one has {count}." The label row is the kit's field label (`text-sm`, heavy, the text colour) with the filled `sticky_note_2` at the kit's 18 px, where 09a has 800 13px/1.3 muted and 17 px: the edit card's other labels are `UiTextInput`'s. "Shift+Enter for a new line" is the field's hint, the kit's muted message line under the field, and an error takes its place there.
+- The Workspace row's note button previews the note in the note popover of 09b, not in the kit tooltip that WorkspaceP6 gives it (`data-tip`): the raised panel under the button, `menuIn` in, the note in 600 17px/1.5 with its line breaks kept (`white-space: pre-line`) and long words wrapped, at most 560 px wide. It has no heading, no Owner's initial, no arrow and no close button: the Workspace is the Owner's own. A resting mouse opens it after 300 ms (04-motion "Challenge notes"), leaving the button closes it.
+- A click on the Workspace's note button pins the note open, as on the Shared View, where WorkspaceP6 opens the edit card at the note; the menu's Add note and Edit note open the card there. A second click, Esc or a press outside closes it, Esc with the focus back on the button.
+- Focus on the button opens nothing; Enter or Space does, as a click. WorkspaceP6 and SharedViewP6 preview on focus too.
+  This is a component change, not a token block.
+
+**Why.** Spec #566: story 4 wants the counter and the over-limit message the other fields have; story 22 wants a note's line breaks kept and long words wrapped, which the kit tooltip does not do (centred `text-xs`, no line breaks, 450 ms); story 10 makes the button the preview, the menu the way to the editor (story 3); story 20 opens a note with Enter or Space, not on focus.
+
+**What the handoff needs to take it in.** Frame 09a's note field with the soft counter and the over-limit message, and its label in the other fields' style; WorkspaceP6's note button with the note popover in place of `data-tip` and a click that pins it; and in `03-components.md` `note-button`, a note that focus alone opens nothing. Then this entry goes.

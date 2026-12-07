@@ -43,6 +43,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "game-required": "errors.fields.gameRequired",
   "game-too-long": "errors.fields.gameTooLong",
   "spec-too-long": "errors.fields.specTooLong",
+  "note-too-long": "errors.fields.noteTooLong",
   "target-out-of-range": "errors.fields.targetOutOfRange",
   "count-negative": "errors.fields.invalid",
   "invalid-id": "errors.fields.invalid",
