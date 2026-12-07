@@ -8,7 +8,8 @@ import { NOTE_PREVIEW_DELAY_MS } from "~/utils/note-button";
 // open; a second one, Esc or a press outside closes it, Esc with the focus back on the button. Focus alone opens nothing
 // (spec #566 story 20). It is built on the popovers' shared `useAnchoredPopover` (#393, #396): R04 in, R05 out, the
 // placement under the button. The focus stays on the button while the note shows: the popover holds no control, and the
-// button's name carries the note. The note is the Owner's plain text, drawn as text with its line breaks kept and long
+// button's name carries the note. Opening it, previewed or pinned, says the note in the page's polite live region
+// (`useLiveRegion`, spec #566 story 21), so a screen reader hears it without moving there. The note is the Owner's plain text, drawn as text with its line breaks kept and long
 // words wrapped, never as HTML and never translated.
 //
 // Two looks. `workspace` (frame 09a, #581) is the Owner's row's 30px round button and a plain panel. `broadcast` (frame
@@ -56,6 +57,20 @@ const { id, triggerId, shown, side, placement, anchorStyle, hooks, finish } = an
 const pinned = ref(false);
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
+const { announce } = useLiveRegion();
+
+/**
+ * Shows the note, and says it when it was not showing yet.
+ * @param pin whether it stays when the pointer leaves the button
+ */
+function show(pin: boolean) {
+  const opening = !shown.value;
+  pinned.value = pin;
+  void anchoredPopover.open();
+  if (opening)
+    announce(props.note);
+}
+
 /** Stops a preview that has not shown yet. */
 function cancelPreview() {
   clearTimeout(previewTimer);
@@ -72,8 +87,7 @@ function onPointerenter(event: PointerEvent) {
   cancelPreview();
   previewTimer = setTimeout(() => {
     previewTimer = undefined;
-    pinned.value = false;
-    void anchoredPopover.open();
+    show(false);
   }, NOTE_PREVIEW_DELAY_MS);
 }
 
@@ -91,8 +105,7 @@ function onClick() {
     anchoredPopover.close({ focusTrigger: true });
     return;
   }
-  pinned.value = true;
-  void anchoredPopover.open();
+  show(true);
 }
 
 /** The pinned note's close button: closes it with the focus back on the note button. */
@@ -103,16 +116,20 @@ function onClose() {
 onBeforeUnmount(cancelPreview);
 
 // The pill's look (09b): raised, with the keyline and its lip; gold with cocoa ink while its note shows, as the change
-// highlight's chip.
-const pillClass = computed(() => shown.value
-  ? "bg-highlight-gold text-(--p-cocoa-900)"
-  : "bg-surface-raised text-text");
+// highlight's chip. The Workspace's (09a): a 30px sunken disc.
+const buttonClass = computed(() => {
+  if (!broadcast.value)
+    return "size-7.5 justify-center rounded-full bg-surface-sunken p-0 text-text shadow-[inset_0_0_0_var(--border-thin)_var(--color-border)] hover:bg-control";
+  const pill = "h-8 gap-[5px] rounded-2xl pr-3 pl-2 font-body text-[13px]/none font-[800] whitespace-nowrap shadow-[0_0_0_2px_var(--color-keyline),0_3px_0_1px_var(--color-keyline)]";
+  return shown.value
+    ? `${pill} bg-highlight-gold text-(--p-cocoa-900)`
+    : `${pill} bg-surface-raised text-text`;
+});
 </script>
 
 <template>
   <span class="inline-flex">
     <button
-      v-if="broadcast"
       :id="triggerId"
       type="button"
       data-note-button
@@ -120,8 +137,8 @@ const pillClass = computed(() => shown.value
       :aria-expanded="shown ? 'true' : 'false'"
       :aria-controls="id"
       :style="anchorStyle"
-      class="flex h-8 flex-none cursor-pointer items-center gap-[5px] rounded-2xl border-0 pr-3 pl-2 font-body text-[13px]/none font-[800] whitespace-nowrap shadow-[0_0_0_2px_var(--color-keyline),0_3px_0_1px_var(--color-keyline)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
-      :class="pillClass"
+      class="flex flex-none cursor-pointer items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
+      :class="buttonClass"
       v-bind="attrs"
       @pointerenter="onPointerenter"
       @pointerleave="onPointerleave"
@@ -131,28 +148,7 @@ const pillClass = computed(() => shown.value
         name="sticky_note_2"
         size="sm"
         fill
-      />{{ word }}
-    </button>
-    <button
-      v-else
-      :id="triggerId"
-      type="button"
-      data-note-button
-      :aria-label="label"
-      :aria-expanded="shown ? 'true' : 'false'"
-      :aria-controls="id"
-      :style="anchorStyle"
-      class="flex size-7.5 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-surface-sunken p-0 text-text shadow-[inset_0_0_0_var(--border-thin)_var(--color-border)] hover:bg-control focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
-      v-bind="attrs"
-      @pointerenter="onPointerenter"
-      @pointerleave="onPointerleave"
-      @click="onClick"
-    >
-      <UiIcon
-        name="sticky_note_2"
-        size="sm"
-        fill
-      />
+      /><template v-if="broadcast">{{ word }}</template>
     </button>
 
     <span
