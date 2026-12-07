@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import type { SeededWinnie } from "../support/owner-api";
+import { shareApiPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { navigateInBrowser } from "./support/navigate";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -13,11 +15,11 @@ const FETCHING = "Fetching the latest.";
 /**
  * Holds back the Share Link's answers, then lets them through.
  * @param page the Viewer's page
- * @param slug the Share Link's slug
+ * @param winnie the seeded Winnie
  * @param ms how long each answer waits
  */
-async function slowShareApi(page: Page, slug: string, ms: number) {
-  await page.route(`**/api/share/${slug}`, async (route) => {
+async function slowShareApi(page: Page, winnie: SeededWinnie, ms: number) {
+  await page.route(`**${shareApiPath(winnie)}`, async (route) => {
     await new Promise(resolve => setTimeout(resolve, ms));
     await route.continue();
   });
@@ -25,9 +27,9 @@ async function slowShareApi(page: Page, slug: string, ms: number) {
 
 test("a page the server renders never shows Loading", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await slowShareApi(page, winnie.shareSlug, 800);
+  await slowShareApi(page, winnie, 800);
 
-  const response = await page.goto(`/shared/${winnie.shareSlug}`);
+  const response = await page.goto(sharePath(winnie));
 
   expect(await response!.text()).not.toContain(FETCHING);
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
@@ -37,7 +39,7 @@ test("a page the server renders never shows Loading", async ({ page, ownerPage }
 test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await visit(page, "/");
-  await slowShareApi(page, winnie.shareSlug, 50);
+  await slowShareApi(page, winnie, 50);
   // Every state the page passes through is looked at: the text of the skeleton must never be on it.
   await page.evaluate((fetching) => {
     const seen = window as unknown as { sawLoading: boolean };
@@ -48,7 +50,7 @@ test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPa
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }, FETCHING);
 
-  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
+  await navigateInBrowser(page, sharePath(winnie));
 
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   await page.waitForTimeout(500);
@@ -58,9 +60,9 @@ test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPa
 test("data that takes longer shows the skeleton with Fetching the latest, then the page", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await visit(page, "/");
-  await slowShareApi(page, winnie.shareSlug, 1500);
+  await slowShareApi(page, winnie, 1500);
 
-  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
+  await navigateInBrowser(page, sharePath(winnie));
 
   const busy = page.getByRole("region", { name: "Loading this Winnie" });
   await expect(busy).toHaveAttribute("aria-busy", "true");
@@ -70,7 +72,7 @@ test("data that takes longer shows the skeleton with Fetching the latest, then t
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/shared/${winnie.shareSlug}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(sharePath(winnie));
 
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible({ timeout: 10_000 });
   await expect(busy).toHaveCount(0);

@@ -10,11 +10,12 @@ import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
+import { shareLinks } from "../../shared/utils/share-links";
 import { winnieState } from "../../shared/utils/winnie-state";
 import { addRowHarness } from "./add-row-harness";
 import { added, SAMPLE_WINNIES } from "./run-fixtures";
 import { challengeList } from "./run-rows";
-import { OWNER, VERSION } from "./shell-fixtures";
+import { OWNER, STORY_ORIGIN, VERSION } from "./shell-fixtures";
 import { summaryHarness } from "./summary-harness";
 import { HoldClock } from "./winniebert-picture";
 
@@ -46,7 +47,7 @@ export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, 
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: winnie,
-          shareUrl: `https://winnies.example/shared/${winnie.shareSlug}`,
+          shareUrl: shareLinks(STORY_ORIGIN, winnie).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [

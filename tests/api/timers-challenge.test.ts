@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { challengeTimerOk, expectError, expectSettledSeconds, findChallenge, ISO, MIN_RUN_MS, readWinnie, SERVER_NOW, winnieWith } from "./helpers";
 
@@ -210,7 +211,7 @@ describe.concurrent("a Challenge Timer over time", () => {
     await sleep(MIN_RUN_MS);
 
     // A Viewer's read carries serverNow (the Owner's GET of the Winnie does not).
-    const shared = await (await api(`/api/share/${winnie.shareSlug}`)).json();
+    const shared = await (await api(shareApiPath(winnie))).json();
     const sharedNow = Date.parse(shared.serverNow);
     expect(elapsedSeconds(shared.winnie.challenges[0], sharedNow)).toBeGreaterThanOrEqual(2);
     expect(elapsedSeconds({ accumulatedSeconds: shared.winnie.totalAccumulatedSeconds, runningSince: shared.winnie.totalRunningSince }, sharedNow)).toBeGreaterThanOrEqual(2);

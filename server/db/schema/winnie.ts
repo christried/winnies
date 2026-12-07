@@ -14,6 +14,11 @@ export const winnie = pgTable("winnie", {
 
   ownerId: uuid().notNull().references(() => user.id, { onDelete: "cascade" }),
 
+  // The share code (ADR 0009, #610): the Share Link's key, never changed. The database draws it at random with the row
+  // (`draw_share_code()`, migration 0011), so a deployment from before the column still creates Winnies while the next
+  // one builds. The unique index refuses a code a Winnie already has: `insertWinnie` then draws again.
+  shareCode: text().notNull().default(sql`draw_share_code()`),
+  // The Share Link's key before 1.5.0: read only to lead an old `/shared/<uuid>` address to the new one.
   shareSlug: uuid().notNull().defaultRandom(),
 
   // for players feature (out of scope in version 1)
@@ -37,6 +42,7 @@ export const winnie = pgTable("winnie", {
 tableColumns => [
   index().on(tableColumns.ownerId),
   uniqueIndex().on(tableColumns.shareSlug),
+  uniqueIndex().on(tableColumns.shareCode),
 ]);
 
 export const winnieRelations = relations(winnie, ({ many, one }) => ({
@@ -55,6 +61,7 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   }).omit({
   id: true,
   ownerId: true,
+  shareCode: true,
   shareSlug: true,
   playersOn: true,
   totalAccumulatedSeconds: true,

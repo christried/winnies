@@ -16,15 +16,17 @@ declare module "vitest" {
  * @param options.as the Owner whose session cookie is sent, or whoever holds these cookies
  * @param options.method the HTTP method, GET unless given
  * @param options.json a body, sent as JSON
+ * @param options.redirect "manual" to get a redirect itself as the answer; followed unless given
  * @returns the raw response
  */
-export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">; method?: string; json?: unknown } = {}): Promise<Response> {
+export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">; method?: string; json?: unknown; redirect?: RequestRedirect } = {}): Promise<Response> {
   const headers = new Headers(options.as?.headers);
   if (options.json !== undefined) {
     headers.set("content-type", "application/json");
   }
   return fetch(new URL(path, inject("serverUrl")), {
     method: options.method,
+    redirect: options.redirect,
     headers,
     body: options.json === undefined
       ? undefined

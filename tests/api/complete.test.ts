@@ -3,6 +3,7 @@ import type { ChallengeRow, CompletionResult, WinnieRow } from "../support/rows"
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { challengeTimerOk, findChallenge, ISO, MIN_RUN_MS, readWinnie, winnieWith } from "./helpers";
 
@@ -258,7 +259,7 @@ describe.concurrent("completing a Winnie with running timers", () => {
     expect(findChallenge(seen, c2.id).accumulatedSeconds).toBeGreaterThanOrEqual(2);
     expect(seen.totalRunningSince).toBeNull();
     // The Owner's read has no serverNow; the share endpoint's, taken after the stop, bounds the stamp.
-    const { serverNow } = await (await api(`/api/share/${winnie.shareSlug}`)).json();
+    const { serverNow } = await (await api(shareApiPath(winnie))).json();
     expect(seen.totalAccumulatedSeconds).toBeGreaterThanOrEqual(Math.floor(MIN_RUN_MS / 1000));
     expect(seen.totalAccumulatedSeconds).toBeLessThanOrEqual(Math.ceil((Date.parse(serverNow) - Date.parse(totalStart)) / 1000) + 1);
   });

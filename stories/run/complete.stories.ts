@@ -5,12 +5,13 @@ import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
 import WinnieCompleteArea from "../../app/components/winnie/winnie-complete-area.vue";
+import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
-import { OWNER, VERSION } from "../support/shell-fixtures";
+import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { control, startsWith, t } from "../support/words";
@@ -62,7 +63,7 @@ function frame(args: unknown) {
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: WINNIE,
-          shareUrl: `https://winnies.example/shared/${WINNIE.shareSlug}`,
+          shareUrl: shareLinks(STORY_ORIGIN, WINNIE).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [

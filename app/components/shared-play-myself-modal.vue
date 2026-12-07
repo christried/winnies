@@ -10,8 +10,8 @@ import { playMyselfPrompt, playReturnPath } from "~/utils/play-myself-prompt";
 // then opens the prompt through `openBack()`.
 
 const props = defineProps<{
-  /** The Share Link's slug, from the page's address. */
-  slug: string;
+  /** The Share Link's code, from the page's address. */
+  code: string;
   /** The snapshot the Shared View shows. */
   winnie: SharedWinnie;
 }>();
@@ -25,7 +25,7 @@ const user = useCurrentUser();
 const prompt = playMyselfPrompt({
   t,
   copy: async (name): Promise<MadeCopy> => {
-    const copy = await $fetch(`/api/share/${props.slug}/copy`, {
+    const copy = await $fetch(`/api/share/${props.code}/copy`, {
       method: "POST",
       body: { name },
     });

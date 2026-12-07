@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // What the surface clock must keep doing for an Owner and a Viewer, pinned on the old clocks first (#304, ADR-0001:
@@ -76,7 +77,7 @@ test("an Owner's Shared View still asks for their current Winnie when the window
   // Opening the Workspace makes this Winnie the current one (the cookie `winnies:current-id`).
   await visit(ownerPage, "/");
   await expect(ownerPage.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
-  await visit(ownerPage, `/shared/${winnie.shareSlug}`);
+  await visit(ownerPage, sharePath(winnie));
   await expect(ownerPage.getByText("View only")).toBeVisible();
 
   const refresh = ownerPage.waitForRequest(request => request.method() === "GET"
@@ -124,7 +125,7 @@ test("a Viewer's row timer ticks on the Shared View", async ({ page, ownerPage }
     ],
   });
   await startTimer(ownerPage, winnie.challengeIds[0]!);
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   const time = page.getByRole("listitem").getByText(TIME_TEXT);
   await expect(time).toBeVisible();
@@ -140,7 +141,7 @@ test("a Streamer's row timer ticks on the Overlay", async ({ page, ownerPage }) 
     ],
   });
   await startTimer(ownerPage, winnie.challengeIds[0]!);
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   // The corner card's row timer (#447) draws its time in fixed slots, beside a spoken value for screen readers.
   const time = page.getByRole("listitem").getByRole("timer", { name: "Challenge Timer, Speedrun" }).locator("[data-digits]");

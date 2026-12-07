@@ -6,7 +6,7 @@ import { sharedCompleteLine, sharedSummary } from "./shared-view";
 const en = translatorFor("en");
 const de = translatorFor("de");
 
-// The Shared View's summary, read off one snapshot of `/api/share/:slug` (#435, frame 17b): the Winnie state, the won
+// The Shared View's summary, read off one snapshot of `/api/share/:code` (#435, frame 17b): the Winnie state, the won
 // count and the Challenge count. No count beside the list's heading (#572). The payload carries no Owner (#184).
 
 const AT = "2026-10-03T18:00:00.000Z";
