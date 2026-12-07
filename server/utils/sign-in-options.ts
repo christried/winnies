@@ -15,6 +15,11 @@ export interface SignInCredentials {
  * `updateUserInfoOnLink` or a provider's `overrideUserInfoOnSignIn`, which stay off. Twitch gives the email, whether
  * it is verified, the display name and the picture as claims of its id token (the provider's default scopes and claims).
  *
+ * An Owner who is signed in links their other provider on their Profile (#615, spec #602), also when that account's
+ * email differs from their own: they have proved both accounts are theirs. That changes nothing for a sign-in, which
+ * still finds its Owner by the account or by a verified email. An account that belongs to another Owner is never
+ * linked, and the last account is never unlinked: both are Better Auth's own refusals, which no option here lifts.
+ *
  * A pure module, so the API tests sign in through the same options without the providers (`tests/support/provider-sign-in.ts`).
  *
  * @param credentials the two applications' ids and secrets
@@ -38,6 +43,8 @@ export function signInOptions(credentials: SignInCredentials) {
       // links only when the provider says the email is verified.
       accountLinking: {
         enabled: true,
+        // Only for a link an Owner starts while signed in (Better Auth's `/link-social`).
+        allowDifferentEmails: true,
       },
     },
   } satisfies Pick<BetterAuthOptions, "socialProviders" | "account">;
