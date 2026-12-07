@@ -18,6 +18,7 @@ function challenge(id: string, position: number, fields: Partial<SnapshotChallen
     id,
     game: `Game ${id}`,
     spec: "All stars",
+    note: null,
     status: "todo",
     pinned: false,
     position,

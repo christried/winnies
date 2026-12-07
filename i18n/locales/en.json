@@ -423,7 +423,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge Timer",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "note": "Note: {note}",
+      "noteWord": "Note",
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",

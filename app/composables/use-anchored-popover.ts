@@ -136,14 +136,12 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
         gap: GAP,
       },
     );
-    if (anchored) {
-      side.value = went === "above"
-        ? "top"
-        : "bottom";
-    }
-    else {
+    // Both ways the side is known, for a panel that draws an arrow towards its trigger (the note popover, #582).
+    side.value = went === "above"
+      ? "top"
+      : "bottom";
+    if (!anchored)
       fixed.value = { top, left };
-    }
   }
 
   /** Opens the popover, mounts and places the panel, and hands it to `focusFirst`. */
@@ -222,6 +220,8 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     triggerId,
     /** Whether the panel is open. */
     shown: readonly(shown),
+    /** The side of the trigger the panel opened on, as measured at the opening. */
+    side: readonly(side),
     /** The wrapper's inline style. */
     placement,
     /** The trigger's inline style: the anchor the panel is placed against. */
