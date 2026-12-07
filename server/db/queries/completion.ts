@@ -125,8 +125,18 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
  * @param challengeId The Challenge being un-won.
  * @returns The updated row, or undefined when no row matched.
  */
-export async function unwinChallenge(challengeId: string) {
-  const [reopenedChallenge] = await db.update(challenge)
+export function unwinChallenge(challengeId: string) {
+  return db.transaction(tx => unwinChallengeIn(tx, challengeId));
+}
+
+/**
+ * Un-wins a Challenge as `unwinChallenge` does, inside a write that is already open, such as the admin edit (#585).
+ * @param tx The open transaction of the write.
+ * @param challengeId The Challenge being un-won.
+ * @returns The updated row, or undefined when no row matched.
+ */
+export async function unwinChallengeIn(tx: Tx, challengeId: string) {
+  const [reopenedChallenge] = await tx.update(challenge)
     .set({
       status: sql`(case when ${challenge.accumulatedSeconds} > 0 then 'active' else 'todo' end)::challenge_status`,
       count: sql`case when ${challenge.status} = 'won' and ${challenge.target} > 0 then greatest(${challenge.target} - 1, 0) else ${challenge.count} end`,

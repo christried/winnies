@@ -17,8 +17,9 @@ import { expectPopoverClosed, finish, parkPointer, settled, withClipboard } from
 import { createFakeClock } from "../support/fake-clock";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
+import { noteShown } from "../support/note-checks";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_NOTES, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
@@ -742,4 +743,44 @@ export const Frame17iCompleteGermanPhone: Story = {
     holdStill(canvasElement);
     await finish(canvasElement);
   },
+};
+
+/**
+ * Frame 09b (`09b-note-on-shared-view-light.jpg`, #582): Elden Ring's note pinned open on the mid-run page. The popover
+ * holds the note and its close button and names no Owner (#184). Super Mario 64 has a note too; Celeste has none.
+ * @param canvasElement the story's canvas
+ */
+async function pinEldenRingsNote(canvasElement: HTMLElement) {
+  const elden = SHARED_NOTES.challenges.find(c => c.game === "Elden Ring")!;
+  const pill = within(rowOf(canvasElement, "Elden Ring")).getByRole("button", {
+    name: t("shared.list.note", { note: elden.note! }),
+  });
+  expect(pill).toHaveTextContent(t("shared.list.noteWord"));
+  expect(within(rowOf(canvasElement, "Super Mario 64")).getByRole("button")).toHaveTextContent(t("shared.list.noteWord"));
+  expect(within(rowOf(canvasElement, "Celeste")).queryByRole("button")).toBeNull();
+  await userEvent.click(pill);
+  const note = await noteShown();
+  expect(note).toHaveAttribute("role", "note");
+  expect(note.querySelector("[data-note-text]")!.textContent).toBe(elden.note);
+  expect(within(note).getByRole("button", {
+    name: t("shared.list.closeNote"),
+  })).toBeVisible();
+  expect(canvasElement.ownerDocument.body.textContent).not.toContain(OWNER.name);
+  await parkPointer();
+  holdStill(canvasElement);
+  await finish(canvasElement);
+}
+
+export const Frame09bNoteRevealed: Story = {
+  name: "09b Note revealed",
+  render: sharedFrame(SHARED_NOTES),
+  play: ({ canvasElement }) => pinEldenRingsNote(canvasElement),
+};
+
+// The note stays in the Owner's words in German; only the pill's word and the close button's name are the Viewer's.
+export const Frame09bNoteRevealedGerman: Story = {
+  name: "09b Note revealed, auf Deutsch",
+  globals: { locale: "de" },
+  render: sharedFrame(SHARED_NOTES),
+  play: ({ canvasElement }) => pinEldenRingsNote(canvasElement),
 };

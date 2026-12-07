@@ -38,6 +38,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diese Winnie gibt es nicht mehr." },
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
+  "own-account": {
+    en: "Not on your own account: you can’t delete it or take away its role.",
+    de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "invalid": GENERAL,
   "order-mismatch": {
@@ -141,6 +145,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "game-required": { en: "Game is required.", de: "Das Spiel fehlt." },
     "game-too-long": { en: "Game is too long.", de: "Das Spiel ist zu lang." },
     "spec-too-long": { en: "Win Condition is too long.", de: "Die Siegbedingung ist zu lang." },
+    "note-too-long": { en: "Note is too long.", de: "Die Notiz ist zu lang." },
     "target-out-of-range": {
       en: "Use a whole number from 1 to 9999.",
       de: "Nimm eine ganze Zahl von 1 bis 9999.",

@@ -20,3 +20,18 @@ export function apiError<Code extends ApiErrorCode>(
     data: { ...values, code },
   });
 }
+
+/**
+ * The 404 an address without a route answers, for a route that must not say it exists (the admin API, #584): the same
+ * status, status message and body, so a caller cannot tell the two apart. `tests/api/admin-guard.test.ts` compares
+ * them. Its sentence is the one exception to "never a sentence" (CODING_STANDARDS.md § Copy): Nitro's own 404 says it.
+ * @param path the request's path, as the answer names it
+ * @returns the error to throw
+ */
+export function noSuchRoute(path: string) {
+  return createError({
+    statusCode: 404,
+    statusMessage: `Page not found: ${path}`,
+    data: { path },
+  });
+}

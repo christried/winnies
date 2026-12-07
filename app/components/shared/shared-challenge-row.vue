@@ -10,6 +10,8 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // (#499): Face · game and Win Condition · Counter · Challenge Timer. Presentational: the snapshot's Challenge in, nothing
 // out.
 //
+// A Challenge with a Note shows the note button after its game (#582, frame 09b): the row's one control.
+//
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`, as
 // the Workspace's row): running is the pink surface with its ring, Won the Matcha surface with the ★ sticker, Pinned
 // the tape. No state has a pill or a visible word (#499): the Challenge Timer's spoken state says running and won, and a
@@ -127,6 +129,16 @@ defineExpose({
               data-pinned
               class="sr-only"
             >{{ $t("shared.list.pinned") }}</span>
+            <!-- The Note (#582, frame 09b): the pill after the game previews it on a resting mouse, a click pins it. It
+                 names no Owner (#184). -->
+            <UiNoteButton
+              v-if="challenge.note"
+              variant="broadcast"
+              :note="challenge.note"
+              :label="$t('shared.list.note', { note: challenge.note })"
+              :word="$t('shared.list.noteWord')"
+              :close-label="$t('shared.list.closeNote')"
+            />
           </div>
           <span
             v-if="challenge.spec"

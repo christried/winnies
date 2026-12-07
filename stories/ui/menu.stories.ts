@@ -365,6 +365,64 @@ export const Dismiss: Story = {
   },
 };
 
+// An item with `to` is a link (#584, the account menu's Admin): the same look, found by the keys like any item, and
+// both Enter and Space are its click. The story stops the click from leaving the page.
+const linkChosen = fn();
+export const LinkItem: Story = {
+  render: () => () => page("Menu with a link", menu({}, [
+    h(UiMenuItem, { icon: "edit", onClick: spies.edit }, () => "Edit"),
+    h(UiMenuItem, {
+      icon: "open_in_new",
+      to: "/somewhere",
+      onClick: (event: MouseEvent) => {
+        event.preventDefault();
+        linkChosen();
+      },
+    }, () => "Somewhere"),
+  ])),
+  async play({ canvasElement }) {
+    clearSpies();
+    linkChosen.mockClear();
+
+    let panel = await openByKey(canvasElement);
+    const link = item(panel, "Somewhere");
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAttribute("href", "/somewhere");
+    // As tall and as wide as the button item beside it, once R04 has played.
+    await settled();
+    const [first, second] = [
+      item(panel, "Edit").getBoundingClientRect(),
+      link.getBoundingClientRect(),
+    ];
+    expect([second.width, second.height].map(Math.round)).toEqual([first.width, first.height].map(Math.round));
+    expect(Math.round(second.height)).toBe(44);
+    expect(getComputedStyle(link).textDecorationLine).toBe("none");
+
+    // ArrowDown reaches it, Space chooses it, and the menu closes onto its trigger.
+    await waitFor(() => expect(item(panel, "Edit")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(link).toHaveFocus();
+    await userEvent.keyboard(" ");
+    expect(linkChosen).toHaveBeenCalledOnce();
+    await expectClosed(canvasElement);
+    expect(triggerOf(canvasElement)).toHaveFocus();
+
+    // Enter chooses it too, once.
+    panel = await openByKey(canvasElement);
+    await waitFor(() => expect(item(panel, "Edit")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(linkChosen).toHaveBeenCalledTimes(2);
+    expect(spies.edit).not.toHaveBeenCalled();
+    await expectClosed(canvasElement);
+
+    // The picture is the open menu.
+    await openByClick(canvasElement);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const Motion: Story = {
   render: () => () => page("Menu motion", menu({}, plainItems())),
   async play({ canvasElement }) {

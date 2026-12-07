@@ -8,7 +8,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { LANGUAGES, THEME_PREFERENCE } from "../../../shared/constants";
+import { LANGUAGES, ROLES, THEME_PREFERENCE } from "../../../shared/constants";
 
 export const user = pgTable("user", {
   id: uuid("id")
@@ -27,6 +27,8 @@ export const user = pgTable("user", {
   reduceMotion: boolean("reduce_motion").default(false).notNull(),
   // Nullable with no default: an Owner who never chose a language follows their browser (ADR 0008).
   language: text("language", { enum: LANGUAGES }),
+  // An Admin is an Owner with the role `admin` (#584). Only the database and the admin panel write it.
+  role: text("role", { enum: ROLES }).default("user").notNull(),
 });
 
 export const session = pgTable(

@@ -217,6 +217,12 @@ defineExpose({
               data-pinned
               class="sr-only"
             >{{ t("workspace.row.pinned") }}</span>
+            <!-- The Note (#581, frame 09a): the button right after the game previews it on a resting mouse, a click pins it. -->
+            <UiNoteButton
+              v-if="challenge.note"
+              :note="challenge.note"
+              :label="t('workspace.row.note', { note: challenge.note })"
+            />
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"

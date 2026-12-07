@@ -10,6 +10,8 @@ export const API_ERROR_STATUS = {
   "winnie-not-found": 404,
   "challenge-not-found": 404,
   "account-not-found": 404,
+  /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
+  "own-account": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
   /**
@@ -57,6 +59,7 @@ export const FIELD_ERROR_CODES = [
   "game-required",
   "game-too-long",
   "spec-too-long",
+  "note-too-long",
   "target-out-of-range",
   "count-negative",
   "invalid-id",

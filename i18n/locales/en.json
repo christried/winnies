@@ -32,6 +32,7 @@
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "signOut": "Sign out",
+    "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
     "signInFailedTwitch": "Couldn’t sign you in with Twitch."
   },
@@ -126,6 +127,7 @@
     "winnieNotFound": "That Winnie no longer exists.",
     "challengeNotFound": "Challenge not found.",
     "accountNotFound": "That account no longer exists.",
+    "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
@@ -148,6 +150,7 @@
       "gameRequired": "Game is required.",
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
+      "noteTooLong": "Note is too long.",
       "targetOutOfRange": "Use a whole number from {min} to {max}."
     }
   },
@@ -205,6 +208,8 @@
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
+      "noteOptional": "Note (optional)",
+      "noteHint": "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
@@ -221,6 +226,7 @@
       "add": "Add your first Challenge"
     },
     "row": {
+      "note": "Note: {note}",
       "pinned": "Pinned",
       "drag": "Drag to reorder",
       "sortable": "sortable",
@@ -233,6 +239,8 @@
       "edit": "Edit",
       "addCounter": "Add counter",
       "removeCounter": "Remove counter",
+      "addNote": "Add note",
+      "editNote": "Edit note",
       "pin": "Pin",
       "unpin": "Unpin",
       "resetTimer": "Reset timer",
@@ -415,7 +423,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge Timer",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "note": "Note: {note}",
+      "noteWord": "Note",
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -500,7 +511,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Still on top",
         "targets": "{count} counter target | {count} counter targets",
-        "targetsSub": "Like 0 / {target}"
+        "targetsSub": "Like 0 / {target}",
+        "notes": "{count} note | {count} notes",
+        "notesSub": "Notes come along too."
       },
       "fresh": {
         "heading": "Starts fresh",
@@ -589,6 +602,91 @@
     "finalCall": {
       "title": "Your first Winnie is 30 seconds away",
       "lead": "Sign in, name it, add a game, press start."
+    }
+  },
+  "admin": {
+    "tabTitle": "Admin · {brand}",
+    "winnies": {
+      "heading": "Winnies",
+      "summary": "Every Winnie of every Owner, newest first.",
+      "empty": "No Winnies yet.",
+      "columns": {
+        "name": "Winnie",
+        "owner": "Owner",
+        "created": "Created",
+        "challenges": "Challenges",
+        "state": "State"
+      },
+      "state": {
+        "notStarted": "Not started",
+        "running": "Running",
+        "paused": "Paused",
+        "complete": "Complete"
+      }
+    },
+    "nav": {
+      "label": "Admin panel",
+      "winnies": "Winnies",
+      "owners": "Owners"
+    },
+    "owners": {
+      "heading": "Owners",
+      "summary": "Every Owner, the newest first. Names, emails and accounts are theirs to change.",
+      "empty": "No Owners yet.",
+      "you": "you",
+      "columns": {
+        "name": "Owner",
+        "email": "Email",
+        "joined": "Joined",
+        "winnies": "Winnies",
+        "admin": "Admin",
+        "actions": "Actions"
+      },
+      "adminLabel": "Admin, {name}",
+      "delete": "Delete {name}"
+    },
+    "deleteOwner": {
+      "title": "Delete {name}?",
+      "action": "Delete Owner",
+      "busy": "Deleting…",
+      "body": "They have no Winnies. This cannot be undone. | This also deletes their Winnie and its Challenges. This cannot be undone. | This also deletes their {count} Winnies and their Challenges. This cannot be undone.",
+      "error": "Couldn’t delete this Owner. Nothing was removed. Check your connection and try again.",
+      "deleted": "Deleted {name}."
+    },
+    "winnie": {
+      "back": "All Winnies",
+      "owner": "Owner: {name}",
+      "state": "State: {state}",
+      "rename": "Rename",
+      "nameLabel": "Winnie name",
+      "renamed": "Renamed to {name}.",
+      "delete": "Delete Winnie",
+      "challenges": "Challenges",
+      "empty": "No Challenges.",
+      "columns": {
+        "game": "Game",
+        "spec": "Win Condition",
+        "note": "Note",
+        "counter": "Counter",
+        "won": "Won",
+        "actions": "Actions"
+      },
+      "counter": "{count} / {target}",
+      "noCounter": "No Counter",
+      "won": "Won",
+      "open": "Open",
+      "editChallenge": "Edit {game}",
+      "deleteChallenge": "Delete {game}",
+      "saved": "Saved {game}.",
+      "deletedChallenge": "Deleted {game}.",
+      "deleted": "Deleted {name}.",
+      "edit": {
+        "title": "Edit {game}",
+        "action": "Save",
+        "busy": "Saving…",
+        "won": "Won",
+        "wonHint": "Winning puts the Counter at its Target; un-winning puts it one below."
+      }
     }
   }
 }

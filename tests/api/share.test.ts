@@ -46,6 +46,8 @@ describe("reading a Share Link", () => {
       "count",
       "game",
       "id",
+      // A Challenge's Note is public on purpose (#581)
+      "note",
       "pinned",
       "position",
       "runningSince",

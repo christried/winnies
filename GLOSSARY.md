@@ -18,6 +18,10 @@ _Avoid_: task, entry, item
 Free text that says what winning a Challenge's game means (e.g. "no hits").
 _Avoid_: spec (the code name), rule
 
+**Note**:
+A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
+_Avoid_: comment, description, memo
+
 **Won**:
 A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at or over its Target always means Won.
 _Avoid_: done, finished, completed (reserved for the Winnie)
@@ -98,8 +102,12 @@ _Avoid_: profile picture, icon
 **Streamer**:
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
 
+**Admin**:
+An Owner with the role `admin`, who can see and repair every Winnie and Owner in the admin panel at `/admin`. For everyone else the panel does not exist. The first Admin is set by hand in the database; every later one is made in the panel.
+_Avoid_: moderator, superuser, staff
+
 **dev Owner**:
-An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
+An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. The dev Owner `admin` is an Admin. A dev Owner's data is the only data on staging an agent may change.
 _Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
 
 **Viewer**:
@@ -199,12 +207,14 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Overshoot                    | über dem Ziel („12 über dem Ziel“) |
 | Loss                         | Niederlage (die Niederlage)        |
 | Win Condition                | Siegbedingung                      |
+| Note                         | Notiz (die Notiz)                  |
 | Copy                         | Kopie                              |
 | Shared View                  | Zuschauer-Ansicht                  |
 | My Winnies (the Workspace)   | Meine Winnies                      |
 | Example run                  | Beispiel-Run                       |
 | Changelog                    | Changelog                          |
 | Owner                        | Owner                              |
+| Admin                        | Admin (der Admin)                  |
 | Display name                 | Anzeigename                        |
 | Avatar                       | Avatar (der Avatar)                |
 | Profile                      | Profil (das Profil)                |
@@ -217,6 +227,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 ## Relationships
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
+- An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
 - An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.

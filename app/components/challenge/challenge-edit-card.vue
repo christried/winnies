@@ -2,12 +2,13 @@
 import type { FaceMood } from "#shared/utils/mood";
 import type { ChallengeField } from "~/utils/challenge-fields";
 import type { EditChallengeForm, EditFocus } from "~/utils/edit-challenge-form";
-import { MAX_CHALLENGE_TEXT_LENGTH, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TARGET, MIN_TARGET, TARGET_DIGITS } from "#shared/constants";
 import { softCounter } from "~/utils/winnie-name";
 
 // The edit card of frames 06b and 06c (#419; WinniesWorkspace.dc.html `data-editcard`, 03-components.md
 // `challenge-row` editing): the row turned into a card with its Face, Game, Win Condition and Target, the hint, Cancel
-// and Save. Enter in a field saves, Esc cancels. It only draws: the form comes in as one prop, an `editChallengeForm`
+// and Save, and under them the Note (#581, frame 09a). Enter in a field saves, Esc cancels; in the Note Shift+Enter starts
+// a new line. It only draws: the form comes in as one prop, an `editChallengeForm`
 // (the product's container is `WorkspaceChallengeEditCard`), so a story renders every state from fixtures. It has no
 // grip: the row being edited cannot be picked up.
 //
@@ -19,7 +20,7 @@ const props = withDefaults(defineProps<{
   form: EditChallengeForm;
   /** The Face's Mood, as the row showed it */
   mood: FaceMood;
-  /** The field that takes the focus on opening: Game (Edit, a click on the game) or Target (Add counter). */
+  /** The field that takes the focus on opening: Game (Edit, a click on the game), Target (Add counter) or Note (Add note, Edit note). */
   focus?: EditFocus;
 }>(), { focus: "game" });
 
@@ -31,7 +32,7 @@ const emit = defineEmits<{
 }>();
 
 // One form per card for its whole life, so its refs are read once.
-const { game, spec, target, errors, refused, pending } = props.form;
+const { game, spec, note, target, errors, refused, pending } = props.form;
 
 const { t } = useI18n();
 const m = useWinniesMotion();
@@ -39,17 +40,31 @@ const card = useTemplateRef<HTMLElement>("card");
 const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
-
-const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
+const noteField = useTemplateRef("noteField");
 
 /**
- * The soft limit's counter, within 10 characters of 80, as on the add row (#414).
+ * The field a refusal or the opening is about.
+ * @param field the form's name for it
+ * @returns the field's component, once mounted
+ */
+function fieldOf(field: ChallengeField) {
+  return ({
+    game: gameField,
+    spec: specField,
+    target: targetField,
+    note: noteField,
+  })[field].value;
+}
+
+/**
+ * The soft limit's counter, within 10 characters of the limit, as on the add row (#414).
  * @param value the text in the field
+ * @param limit the field's limit: 80, or the Note's 200
  * @returns the limit to count against, or undefined for no counter
  */
-function counterOf(value: string) {
-  return softCounter(value, MAX_CHALLENGE_TEXT_LENGTH)
-    ? MAX_CHALLENGE_TEXT_LENGTH
+function counterOf(value: string, limit = MAX_CHALLENGE_TEXT_LENGTH) {
+  return softCounter(value, limit)
+    ? limit
     : undefined;
 }
 
@@ -88,6 +103,20 @@ async function save() {
 }
 
 /**
+ * Whether Enter saves: in a one-line field always, in the Note only without Shift (Shift+Enter is a new line there), and
+ * never while an input method is still composing what the Enter confirms.
+ * @param event the key pressed inside the card
+ * @returns true when the key is a saving Enter
+ */
+function savesOn(event: KeyboardEvent) {
+  if (event.key !== "Enter" || event.isComposing)
+    return false;
+  if (event.target instanceof HTMLInputElement)
+    return true;
+  return event.target instanceof HTMLTextAreaElement && !event.shiftKey;
+}
+
+/**
  * Enter in a field saves; Esc anywhere in the card cancels, and goes no further (an open menu or modal behind it).
  * @param event the key pressed inside the card
  */
@@ -96,7 +125,7 @@ function onKeydown(event: KeyboardEvent) {
     event.stopPropagation();
     emit("cancel");
   }
-  else if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+  else if (savesOn(event)) {
     event.preventDefault();
     void save();
   }
@@ -152,6 +181,19 @@ function onKeydown(event: KeyboardEvent) {
         :error="errors.target"
         :hint="targetHint"
         @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
+      />
+      <!-- The Note under Game and Win Condition, as wide as both; the Face's column and the Target's stay empty beside it. -->
+      <UiTextArea
+        ref="noteField"
+        :model-value="note"
+        class="col-start-2 col-end-4 max-sm:col-auto"
+        icon="sticky_note_2"
+        :label="t('workspace.fields.noteOptional')"
+        :hint="t('workspace.fields.noteHint')"
+        :counter="counterOf(note, MAX_NOTE_LENGTH)"
+        :readonly="pending"
+        :error="errors.note"
+        @update:model-value="form.input('note', String($event ?? ''))"
       />
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2.5">

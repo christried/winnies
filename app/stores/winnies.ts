@@ -274,7 +274,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Opens a Challenge's edit card, closing any other one without saving it.
    * @param challengeId the Challenge to edit
-   * @param focus the field that takes the focus: Game, or Target for Add counter
+   * @param focus the field that takes the focus: Game, Target for Add counter, or the Note for Add note and Edit note
    */
   function startEdit(challengeId: string, focus: EditFocus = "game") {
     editingChallengeId.value = challengeId;

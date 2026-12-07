@@ -3,17 +3,17 @@ import type { QuotaRefusal } from "../../shared/types/quota";
 import type { ApiErrorData } from "./api-error";
 import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
-import { MAX_CHALLENGE_TEXT_LENGTH } from "../../shared/constants";
+import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH } from "../../shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { apiErrorData, fieldErrorMessage, serverFieldError } from "./api-error";
 
 // The fields a Challenge is written with, as the add row (#414) and the edit card (#419) both hold them: Game, Win
 // Condition and Target, a message on each, the last refusal and the busy state. Each form keeps what is its own: the
-// add row its empty-game message, its Counter switch and the Challenge Quota; the edit card its message and its
-// nothing-changed Save.
+// add row its empty-game message, its Counter switch and the Challenge Quota; the edit card its message, its Note
+// (#581) and its nothing-changed Save.
 
 /** A field of a Challenge's form that can carry a message. */
-export type ChallengeField = "game" | "spec" | "target";
+export type ChallengeField = "game" | "spec" | "target" | "note";
 
 /** The message on each field, from the last refused submit. */
 export type ChallengeFieldErrors = Partial<Record<ChallengeField, string>>;
@@ -26,15 +26,16 @@ export interface ChallengeRefusal {
 
 /**
  * What a Game or Win Condition is refused with past the soft limit, in Create Winnie's sentence with 80 (decided
- * 2026-12-02). The text counts as the server keeps it, trimmed.
+ * 2026-12-02), and a Note past its 200 (#581). The text counts as the server keeps it, trimmed.
  * @param t the Owner's translate function
  * @param value the text in the field
+ * @param max the field's limit: 80 for Game and Win Condition
  * @returns the message, or null when it fits
  */
-export function challengeTextProblem(t: Translate, value: string): string | null {
+export function challengeTextProblem(t: Translate, value: string, max = MAX_CHALLENGE_TEXT_LENGTH): string | null {
   const text = value.trim();
-  return text.length > MAX_CHALLENGE_TEXT_LENGTH
-    ? t("workspace.fields.tooLong", { max: MAX_CHALLENGE_TEXT_LENGTH, count: text.length })
+  return text.length > max
+    ? t("workspace.fields.tooLong", { max, count: text.length })
     : null;
 }
 
@@ -50,12 +51,15 @@ export function challengeRefusalOf(thrown: unknown): ChallengeRouteRefusal | und
   return apiErrorData(thrown) as ChallengeRouteRefusal | undefined;
 }
 
-const FIELDS: readonly ChallengeField[] = ["game", "spec", "target"];
+// In the order the edit card shows them, so a refusal shakes the first field that has a message
+const FIELDS: readonly ChallengeField[] = ["game", "spec", "target", "note"];
 
 /** What the fields start from, and the rules that differ between the forms. */
 export interface ChallengeFieldsOptions {
   game?: string;
   spec?: string;
+  /** The Note's text, `""` for none. Only the edit card shows the field. */
+  note?: string;
   /** A number, or `""` for no Target */
   target?: number | "";
   /** The form's own refusal of an empty Game */
@@ -70,6 +74,8 @@ export interface ChallengeFieldsOptions {
 export interface ChallengeFields {
   game: Ref<string>;
   spec: Ref<string>;
+  /** The Note's text as typed, `""` for none */
+  note: Ref<string>;
   /** A number, or `""` when empty, as the number input hands it. */
   target: Ref<number | "">;
   errors: Ref<ChallengeFieldErrors>;
@@ -83,7 +89,7 @@ export interface ChallengeFields {
   clearError: (field: ChallengeField) => void;
   /** Shows the messages and counts the refusal, about the first field that has one. */
   refuse: (found: ChallengeFieldErrors) => void;
-  /** What the fields are refused with before anything is sent: an empty or too long Game, a too long Win Condition, a Target out of range. */
+  /** What the fields are refused with before anything is sent: an empty or too long Game, a too long Win Condition or Note, a Target out of range. */
   problems: () => ChallengeFieldErrors;
   /**
    * Shows the fields' messages a refused request came back with.
@@ -100,6 +106,7 @@ export interface ChallengeFields {
 export function challengeFields(options: ChallengeFieldsOptions): ChallengeFields {
   const game = ref(options.game ?? "");
   const spec = ref(options.spec ?? "");
+  const note = ref(options.note ?? "");
   const target = ref<number | "">(options.target ?? "");
   const errors = ref<ChallengeFieldErrors>({});
   const refused = ref<ChallengeRefusal | null>(null);
@@ -121,6 +128,8 @@ export function challengeFields(options: ChallengeFieldsOptions): ChallengeField
       target.value = value as number | "";
     else if (field === "game")
       game.value = value as string;
+    else if (field === "note")
+      note.value = value as string;
     else
       spec.value = value as string;
     clearError(field);
@@ -136,6 +145,9 @@ export function challengeFields(options: ChallengeFieldsOptions): ChallengeField
     const specProblem = challengeTextProblem(options.t, spec.value);
     if (specProblem)
       found.spec = specProblem;
+    const noteProblem = challengeTextProblem(options.t, note.value, MAX_NOTE_LENGTH);
+    if (noteProblem)
+      found.note = noteProblem;
     if ((options.checksTarget?.() ?? true) && target.value !== "") {
       const parsed = targetSchema.safeParse(target.value);
       if (!parsed.success)
@@ -160,6 +172,7 @@ export function challengeFields(options: ChallengeFieldsOptions): ChallengeField
   return {
     game,
     spec,
+    note,
     target,
     errors,
     refused,

@@ -32,6 +32,7 @@
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
     "signOut": "Abmelden",
+    "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
     "signInFailedTwitch": "Die Anmeldung mit Twitch hat nicht geklappt."
   },
@@ -126,6 +127,7 @@
     "winnieNotFound": "Diese Winnie gibt es nicht mehr.",
     "challengeNotFound": "Challenge nicht gefunden.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
+    "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
@@ -148,6 +150,7 @@
       "gameRequired": "Das Spiel fehlt.",
       "gameTooLong": "Das Spiel ist zu lang.",
       "specTooLong": "Die Siegbedingung ist zu lang.",
+      "noteTooLong": "Die Notiz ist zu lang.",
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}."
     }
   },
@@ -205,6 +208,8 @@
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
       "counterLike": "Zeigt einen Zähler wie 0 / {target}",
+      "noteOptional": "Notiz (optional)",
+      "noteHint": "Alles, was der Chat wissen sollte. Erscheint in der Zuschauer-Ansicht. Umschalt+Enter beginnt eine neue Zeile, Enter speichert.",
       "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
     },
     "add": {
@@ -221,6 +226,7 @@
       "add": "Erste Challenge hinzufügen"
     },
     "row": {
+      "note": "Notiz: {note}",
       "pinned": "Angepinnt",
       "drag": "Ziehen zum Sortieren",
       "sortable": "sortierbar",
@@ -233,6 +239,8 @@
       "edit": "Bearbeiten",
       "addCounter": "Zähler hinzufügen",
       "removeCounter": "Zähler entfernen",
+      "addNote": "Notiz hinzufügen",
+      "editNote": "Notiz bearbeiten",
       "pin": "Anpinnen",
       "unpin": "Lösen",
       "resetTimer": "Timer zurücksetzen",
@@ -415,7 +423,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge-Timer",
-      "pinned": "Angepinnt"
+      "pinned": "Angepinnt",
+      "note": "Notiz: {note}",
+      "noteWord": "Notiz",
+      "closeNote": "Notiz schließen"
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -500,7 +511,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Bleiben oben",
         "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
-        "targetsSub": "Wie 0 / {target}"
+        "targetsSub": "Wie 0 / {target}",
+        "notes": "{count} Notiz | {count} Notizen",
+        "notesSub": "Notizen kommen auch mit."
       },
       "fresh": {
         "heading": "Fängt neu an",
@@ -589,6 +602,91 @@
     "finalCall": {
       "title": "Deine erste Winnie ist nur 30 Sekunden entfernt",
       "lead": "Anmelden, benennen, ein Spiel eintragen, Start drücken."
+    }
+  },
+  "admin": {
+    "tabTitle": "Admin · {brand}",
+    "winnies": {
+      "heading": "Winnies",
+      "summary": "Jede Winnie aller Owner, die neueste zuerst.",
+      "empty": "Noch keine Winnies.",
+      "columns": {
+        "name": "Winnie",
+        "owner": "Owner",
+        "created": "Erstellt",
+        "challenges": "Challenges",
+        "state": "Status"
+      },
+      "state": {
+        "notStarted": "Nicht gestartet",
+        "running": "Läuft",
+        "paused": "Pausiert",
+        "complete": "Komplett"
+      }
+    },
+    "nav": {
+      "label": "Admin-Bereich",
+      "winnies": "Winnies",
+      "owners": "Owner"
+    },
+    "owners": {
+      "heading": "Owner",
+      "summary": "Alle Owner, die neuesten zuerst. Namen, E-Mails und Konten ändern sie selbst.",
+      "empty": "Noch keine Owner.",
+      "you": "du",
+      "columns": {
+        "name": "Owner",
+        "email": "E-Mail",
+        "joined": "Dabei seit",
+        "winnies": "Winnies",
+        "admin": "Admin",
+        "actions": "Aktionen"
+      },
+      "adminLabel": "Admin, {name}",
+      "delete": "{name} löschen"
+    },
+    "deleteOwner": {
+      "title": "{name} löschen?",
+      "action": "Owner löschen",
+      "busy": "Wird gelöscht…",
+      "body": "Dieser Owner hat keine Winnies. Das lässt sich nicht rückgängig machen. | Damit wird auch die Winnie mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch die {count} Winnies mit ihren Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
+      "error": "Der Owner ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "deleted": "{name} gelöscht."
+    },
+    "winnie": {
+      "back": "Alle Winnies",
+      "owner": "Owner: {name}",
+      "state": "Status: {state}",
+      "rename": "Umbenennen",
+      "nameLabel": "Name der Winnie",
+      "renamed": "Umbenannt in {name}.",
+      "delete": "Winnie löschen",
+      "challenges": "Challenges",
+      "empty": "Keine Challenges.",
+      "columns": {
+        "game": "Spiel",
+        "spec": "Siegbedingung",
+        "note": "Notiz",
+        "counter": "Zähler",
+        "won": "Gewonnen",
+        "actions": "Aktionen"
+      },
+      "counter": "{count} / {target}",
+      "noCounter": "Kein Zähler",
+      "won": "Gewonnen",
+      "open": "Offen",
+      "editChallenge": "{game} bearbeiten",
+      "deleteChallenge": "{game} löschen",
+      "saved": "{game} gespeichert.",
+      "deletedChallenge": "{game} gelöscht.",
+      "deleted": "{name} gelöscht.",
+      "edit": {
+        "title": "{game} bearbeiten",
+        "action": "Speichern",
+        "busy": "Wird gespeichert…",
+        "won": "Gewonnen",
+        "wonHint": "Gewinnen setzt den Zähler auf sein Ziel, Zurücknehmen einen darunter."
+      }
     }
   }
 }

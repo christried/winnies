@@ -64,6 +64,20 @@
       "when": 1796571720212,
       "tag": "0008_powerful_johnny_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796666685787,
+      "tag": "0009_clammy_kulan_gath",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796668841569,
+      "tag": "0010_famous_mandrill",
+      "breakpoints": true
     }
   ]
 }

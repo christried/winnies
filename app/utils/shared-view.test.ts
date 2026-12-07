@@ -16,6 +16,7 @@ function challenge(fields: Partial<SharedChallenge> = {}): SharedChallenge {
     id: "c",
     game: "Celeste",
     spec: "",
+    note: null,
     status: "todo",
     pinned: false,
     position: 0,

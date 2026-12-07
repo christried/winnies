@@ -1,4 +1,8 @@
 import type { TestCookie } from "better-auth/plugins";
+import type { Role } from "../../shared/constants";
+import { eq } from "drizzle-orm";
+import { user } from "../../server/db/schema";
+import { createTestDb } from "./db";
 import { testAuth } from "./test-auth";
 
 /**
@@ -47,4 +51,30 @@ export async function signInAgain(owner: SignedInOwner): Promise<SignedInOwner> 
     headers: await test.getAuthHeaders({ userId: owner.user.id }),
     cookies: await test.getCookies({ userId: owner.user.id }),
   };
+}
+
+let testDb: ReturnType<typeof createTestDb>["db"] | undefined;
+
+/**
+ * Gives an Owner a role, in the test database itself: the way the first Admin is made (README § Running locally), and
+ * the only way a test can, since no client can write the role (#584).
+ *
+ * @param owner the Owner whose role it is
+ * @param role the role they get
+ */
+export async function setRole(owner: Pick<SignedInOwner, "user">, role: Role): Promise<void> {
+  testDb ??= createTestDb().db;
+  await testDb.update(user).set({ role }).where(eq(user.id, owner.user.id));
+}
+
+/**
+ * Creates a fresh Owner, makes them an Admin and signs them in.
+ *
+ * @param name the Admin's display name
+ * @returns the Admin with the session cookie as headers and as cookies
+ */
+export async function signInAsAdmin(name = "Test Admin"): Promise<SignedInOwner> {
+  const admin = await signInAsOwner(name);
+  await setRole(admin, "admin");
+  return admin;
 }

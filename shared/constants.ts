@@ -27,6 +27,8 @@ export type CreationKind = typeof CREATION_KINDS[number];
 // Field limits: Game and Win Condition share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
+// A Challenge's Note (#581)
+export const MAX_NOTE_LENGTH = 200;
 // A Counter's Target; an empty Target means no Counter
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 9999;
@@ -42,6 +44,14 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  * Theme the user picked
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
+
+// An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
+export const ROLES = ["user", "admin"] as const;
+
+/**
+ * An Owner's role
+ */
+export type Role = typeof ROLES[number];
 
 export const THEME_COOKIE = "winnies-color-theme";
 // 1 year

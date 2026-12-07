@@ -1,3 +1,4 @@
+import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
@@ -250,4 +251,34 @@ export function deleteChallenge(owner: SignedInOwner | undefined, challengeId: s
  */
 export async function listWinnies(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
   return (await api("/api/winnies", { as: owner })).json();
+}
+
+/**
+ * The Owner as a browser that keeps what the server sets: an answer's cookies replace the ones it holds.
+ * @param owner the Owner, whose `headers` hold the cookies so far
+ * @param response an answer to that Owner
+ * @returns the Owner with the cookies a browser would send next
+ */
+export function afterResponse(owner: SignedInOwner, response: Response): SignedInOwner {
+  const jar = new Map<string, string>();
+  for (const pair of (owner.headers.get("cookie") ?? "").split("; ").filter(Boolean))
+    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+  for (const cookie of response.headers.getSetCookie()) {
+    const pair = cookie.split(";")[0]!;
+    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+  }
+  const headers = new Headers(owner.headers);
+  headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
+  return { ...owner, headers };
+}
+
+/**
+ * The admin panel's list of Winnies, as an Admin reads it, and checks the status.
+ * @param admin the Admin who reads it
+ * @returns every Winnie of every Owner
+ */
+export async function listAdminWinnies(admin: SignedInOwner): Promise<AdminWinnie[]> {
+  const response = await api("/api/admin/winnies", { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
 }

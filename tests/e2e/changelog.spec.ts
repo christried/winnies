@@ -43,14 +43,15 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.3.0 \"Hello, Twitch\" as Latest above 1.2.1 \"Polish\"", async ({ page }) => {
+test("shows 1.4.0 \"Notes\" as Latest above 1.3.0 \"Hello, Twitch\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 10)).toEqual([
+  expect(versions.slice(0, 11)).toEqual([
+    "1.4.0",
     "1.3.0",
     "1.2.1",
     "1.2.0",
@@ -63,12 +64,13 @@ test("shows 1.3.0 \"Hello, Twitch\" as Latest above 1.2.1 \"Polish\"", async ({ 
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.3.0", exact: true });
-  await expect(latest.getByText("Hello, Twitch", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.4.0", exact: true });
+  await expect(latest.getByText("Notes", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
-  const previous = main.getByRole("region", { name: "1.2.1", exact: true });
-  await expect(previous.getByText("Polish", { exact: true })).toBeVisible();
+  const previous = main.getByRole("region", { name: "1.3.0", exact: true });
+  await expect(previous.getByText("Hello, Twitch", { exact: true })).toBeVisible();
   await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(main.getByRole("region", { name: "1.2.1", exact: true }).getByText("Polish", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.2.0", exact: true }).getByText("Auf Deutsch", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.4", exact: true }).getByText("Front door", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.3", exact: true }).getByText("Snappy", { exact: true })).toBeVisible();
@@ -82,7 +84,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(8, 10)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(9, 11)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
@@ -256,14 +258,22 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await expect(links.first()).toHaveText(/^What’s next\?/);
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 
-  await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+  // The scroll's end, armed before the press. A release in the middle: at the last one the page ends, and the end of
+  // the cards' column pushes the sticky rail up past its 24px, so its top is no measure of the stick there.
+  await page.evaluate(() => {
+    (window as Window & { arrived?: Promise<void> }).arrived = new Promise<void>((resolve) => {
+      addEventListener("scrollend", () => resolve(), { once: true });
+    });
+  });
+  await rail(page).getByRole("link", { name: /^1\.1\.0/ }).click();
   // Smoothly (#571): read at once, the page is on its way, not there yet; then it arrives.
-  expect(await releaseTop(page, "0.9.0")).toBeGreaterThan(page.viewportSize()!.height);
-  await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
-  await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
-  await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
+  expect(await releaseTop(page, "1.1.0")).toBeGreaterThan(page.viewportSize()!.height);
+  await expect(page).toHaveURL(/\/changelog#1\.1\.0$/);
+  await page.evaluate(() => (window as Window & { arrived?: Promise<void> }).arrived);
+  await expect(page.getByRole("region", { name: "1.1.0", exact: true })).toBeInViewport();
+  await expect(rail(page).getByRole("link", { name: /^1\.1\.0/ })).toHaveAttribute("aria-current", "location");
   await expect(rail(page).locator("[aria-current]")).toHaveCount(1);
-  // Sticky: 24px under the top of the scrolled page.
+  // Sticky: 24px under the top of the scrolled page, read where the scroll came to rest.
   expect((await page.getByRole("complementary", { name: "On this page" }).boundingBox())!.y).toBe(24);
 
   // Scrolled back to the top, the mark goes back to the first section.

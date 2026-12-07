@@ -3,6 +3,7 @@ import type { SignInProvider } from "#shared/utils/sign-in-provider";
 
 // The nav's account control (#394): Sign in for a visitor, a menu with Discord and Twitch (#575), and the avatar and
 // its menu for an Owner. It only draws and reports: the container (`app-header.vue`) signs in and out, so a story renders it without the session.
+// An Admin's menu also leads to the admin panel (#584), as a link; nobody else's menu has the entry.
 const props = withDefaults(defineProps<{
   /** The signed-in Owner; `null` draws Sign in. */
   user: NavUser | null;
@@ -57,6 +58,13 @@ const initial = computed(() => props.user
         </span>
       </UiIconButton>
     </template>
+    <UiMenuItem
+      v-if="isAdmin(user)"
+      icon="shield"
+      to="/admin"
+    >
+      {{ $t("account.admin") }}
+    </UiMenuItem>
     <UiMenuItem icon="logout" @click="$emit('signOut')">
       {{ $t("account.signOut") }}
     </UiMenuItem>

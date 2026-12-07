@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES } from "#shared/constants";
+import { CHALLENGE_STATUSES, ROLES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
@@ -52,6 +52,11 @@ export const copyBodySchema = z.object({
 // Duplicate Winnie (#508): the dialog sends the name the Owner chose; without one the copy is named "{name} (copy)".
 export const duplicateBodySchema = z.object({
   name: winnieNameSchema.optional(),
+});
+
+// The admin panel's role write (#586): the role an Owner gets.
+export const roleBodySchema = z.object({
+  role: z.enum(ROLES),
 });
 
 export const timerActionSchema = z.object({
@@ -104,4 +109,19 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+// The admin edit of a Challenge (#585): the Owner's edit's fields under the same rules, and Won. No pin: the panel
+// leaves Pinned alone (spec #566, Out of Scope).
+export const adminChallengeEditSchema = insertChallengeSchema
+  .extend({
+    target: targetSchema.nullable(),
+    won: z.boolean(),
+  })
+  .partial()
+  .refine(values => Object.keys(values).length > 0, NOTHING_TO_UPDATE);
+
+// The admin rename of a Winnie (#585), under the Owner's rule for a name.
+export const adminRenameSchema = z.object({
+  name: winnieNameSchema,
 });

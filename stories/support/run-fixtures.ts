@@ -18,6 +18,7 @@ export interface FixtureChallenge {
   winnieId: string;
   game: string;
   spec: string;
+  note: string | null;
   status: ChallengeStatus;
   pinned: boolean;
   position: number;
@@ -96,6 +97,7 @@ export function challenge(n: number, winnieId: string, fields: Partial<FixtureCh
     id: `20000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
     winnieId,
     spec: "",
+    note: null,
     status: "todo",
     pinned: false,
     position: n,

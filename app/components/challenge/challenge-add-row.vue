@@ -42,7 +42,16 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 
-const fieldOf = (field: ChallengeField) => ({ game: gameField, spec: specField, target: targetField })[field].value;
+/**
+ * The field a refusal is about. The add row has no Note field (#581): the Note is written in the edit card.
+ * @param field the form's name for it
+ * @returns the field's component, once mounted; null for the Note
+ */
+function fieldOf(field: ChallengeField) {
+  return field === "note"
+    ? null
+    : ({ game: gameField, spec: specField, target: targetField })[field].value;
+}
 
 /**
  * The soft limit's counter, within 10 characters of 80 (#172): the input draws it whenever `counter` is set.

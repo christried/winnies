@@ -1,3 +1,4 @@
+import { setRole } from "../support/owner";
 import { expect, test, visit } from "./fixtures";
 import { openingTag } from "./support/served-html";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -10,6 +11,15 @@ test("the Workspace (signed in, /) serves no dialect", async ({ ownerPage }) => 
   const html = await (await ownerPage.request.get("/")).text();
 
   expect(openingTag(html, "body")).not.toContain("data-dialect");
+});
+
+test("the admin panel (/admin) serves no dialect", async ({ owner, ownerPage }) => {
+  await setRole(owner, "admin");
+
+  const response = await ownerPage.request.get("/admin");
+
+  expect(response.status()).toBe(200);
+  expect(openingTag(await response.text(), "body")).not.toContain("data-dialect");
 });
 
 test("the Landing (signed out, /) serves Showcase", async ({ page }) => {
