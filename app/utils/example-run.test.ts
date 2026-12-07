@@ -5,13 +5,13 @@ import { winnieState } from "../../shared/utils/winnie-state";
 import {
   EXAMPLE_SCRIPT,
   exampleDisclosureAfter,
+  exampleFootageAt,
+  exampleFootageOrder,
   exampleOverlayCard,
   exampleRunAfter,
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
-  exampleScreenshotOrder,
-  exampleScreenshotsAt,
   exampleShareAddress,
   exampleSharedView,
   exampleWorkspaceCard,
@@ -479,59 +479,79 @@ describe("the disclosure under the Workspace card", () => {
   });
 });
 
-describe("the screenshots behind the Overlay (#531)", () => {
-  it("shows the first and preloads the second for the first 10 seconds", () => {
-    expect(exampleScreenshotsAt(0, 7, false)).toEqual({ shown: 0, next: 1 });
-    expect(exampleScreenshotsAt(9_999, 7, false)).toEqual({ shown: 0, next: 1 });
+describe("the game footage behind the Overlay (#577)", () => {
+  // Three clips of 7.3 s, 4.6 s and 8 s, in the order they show: one round is 19.9 s.
+  const DURATIONS = [7_300, 4_600, 8_000];
+
+  it("plays the first for its own length, with the second loaded ahead", () => {
+    expect(exampleFootageAt(0, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(7_299, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
   });
 
-  it("moves on every 10 seconds, the preloaded one becoming the shown one", () => {
-    expect(exampleScreenshotsAt(10_000, 7, false)).toEqual({ shown: 1, next: 2 });
-    expect(exampleScreenshotsAt(25_000, 7, false)).toEqual({ shown: 2, next: 3 });
-    expect(exampleScreenshotsAt(59_999, 7, false)).toEqual({ shown: 5, next: 6 });
+  it("fades the next one in when the one before has played through, each after its own length", () => {
+    expect(exampleFootageAt(7_300, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(11_899, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(11_900, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
+    expect(exampleFootageAt(19_899, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
   });
 
-  it("loops: the last one preloads the first, which comes back after it", () => {
-    expect(exampleScreenshotsAt(60_000, 7, false)).toEqual({ shown: 6, next: 0 });
-    expect(exampleScreenshotsAt(70_000, 7, false)).toEqual({ shown: 0, next: 1 });
-    expect(exampleScreenshotsAt(145_000, 7, false)).toEqual({ shown: 0, next: 1 });
+  it("loops: after the last, the first fades in again, and every round keeps the same times", () => {
+    expect(exampleFootageAt(19_900, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(27_200, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(3 * 19_900 + 12_000, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
   });
 
-  it("holds the first under reduced motion, with nothing preloaded, however long it runs", () => {
-    expect(exampleScreenshotsAt(0, 7, true)).toEqual({ shown: 0, next: null });
-    expect(exampleScreenshotsAt(35_000, 7, true)).toEqual({ shown: 0, next: null });
+  it("follows other lengths too: seven clips of 5 to 8 seconds", () => {
+    const seven = [
+      6_233,
+      4_633,
+      7_300,
+      8_033,
+      7_900,
+      6_567,
+      6_100,
+    ];
+    expect(exampleFootageAt(6_232, seven, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(10_866, seven, false)).toEqual({ shown: 2, next: 3 });
+    expect(exampleFootageAt(46_765, seven, false)).toEqual({ shown: 6, next: 0 });
+    expect(exampleFootageAt(46_766, seven, false)).toEqual({ shown: 0, next: 1 });
   });
 
-  it("preloads nothing when there is only one", () => {
-    expect(exampleScreenshotsAt(20_000, 1, false)).toEqual({ shown: 0, next: null });
+  it("holds the first, with nothing loaded ahead, however long it runs", () => {
+    expect(exampleFootageAt(0, DURATIONS, true)).toEqual({ shown: 0, next: null });
+    expect(exampleFootageAt(35_000, DURATIONS, true)).toEqual({ shown: 0, next: null });
   });
 
-  it("shuffles the places of the pictures by the random function it is given", () => {
+  it("loads nothing ahead when there is only one", () => {
+    expect(exampleFootageAt(20_000, [7_300], false)).toEqual({ shown: 0, next: null });
+  });
+
+  it("shuffles the places of the clips by the random function it is given", () => {
     // A random function that always answers 0 takes each pick from the front of what is left: the Fisher-Yates walk
     // from the end swaps every place with the first.
-    expect(exampleScreenshotOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
+    expect(exampleFootageOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
     // One that always answers just under 1 keeps every place where it is.
-    expect(exampleScreenshotOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
+    expect(exampleFootageOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
     // A fixed sequence pins one shuffled order.
     const answers = [0.5, 0.1, 0.9, 0.3, 0.7, 0.2];
     let call = 0;
-    expect(exampleScreenshotOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
+    expect(exampleFootageOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
   });
 
-  it("puts every picture in the order once, whatever the random function says", () => {
+  it("puts every clip in the order once, whatever the random function says", () => {
     let seed = 7;
     const random = () => {
       seed = (seed * 16_807) % 2_147_483_647;
       return seed / 2_147_483_647;
     };
     for (let round = 0; round < 50; round++) {
-      const order = exampleScreenshotOrder(7, random);
+      const order = exampleFootageOrder(7, random);
       expect([...order].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     }
   });
 
   it("gives a count of 0 or 1 its only order", () => {
-    expect(exampleScreenshotOrder(0, () => 0.5)).toEqual([]);
-    expect(exampleScreenshotOrder(1, () => 0.5)).toEqual([0]);
+    expect(exampleFootageOrder(0, () => 0.5)).toEqual([]);
+    expect(exampleFootageOrder(1, () => 0.5)).toEqual([0]);
   });
 });

@@ -1143,9 +1143,10 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "rotate(2deg)", offset: 0.6 },
     { transform: "none" },
   ], { duration: 900, easing: tk().E["in-out"] });
-  // The Example run's screenshots behind the Overlay (#531): the next one fades in over the shown one. No moment of
-  // 04-motion-and-sound.md has it; its timing is --dur-land on the in-out ease (docs/design-deviations.md).
-  m.screenshotFade = el => m.play("amb", el, [
+  // The Example run's game footage behind the Overlay (#531, #577): the next clip fades in over the one that played
+  // through. No moment of 04-motion-and-sound.md has it; its timing is --dur-land on the in-out ease
+  // (docs/design-deviations.md).
+  m.footageFade = el => m.play("amb", el, [
     { opacity: 0 },
     { opacity: 1 },
   ], { duration: tk().D.land, easing: tk().E["in-out"] });
