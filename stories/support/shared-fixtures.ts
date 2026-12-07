@@ -14,6 +14,7 @@ export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
     id: c.id,
     game: c.game,
     spec: c.spec,
+    note: c.note,
     status: c.status,
     pinned: c.pinned,
     position: c.position,

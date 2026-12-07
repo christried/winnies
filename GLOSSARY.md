@@ -18,6 +18,10 @@ _Avoid_: task, entry, item
 Free text that says what winning a Challenge's game means (e.g. "no hits").
 _Avoid_: spec (the code name), rule
 
+**Note**:
+A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
+_Avoid_: comment, description, memo
+
 **Won**:
 A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at its Target always means Won.
 _Avoid_: done, finished, completed (reserved for the Winnie)
@@ -168,6 +172,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Counter                      | Zähler                           |
 | Target                       | Ziel                             |
 | Win Condition                | Siegbedingung                    |
+| Note                         | Notiz (die Notiz)                |
 | Copy                         | Kopie                            |
 | Shared View                  | Zuschauer-Ansicht                |
 | My Winnies (the Workspace)   | Meine Winnies                    |

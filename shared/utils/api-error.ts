@@ -57,6 +57,7 @@ export const FIELD_ERROR_CODES = [
   "game-required",
   "game-too-long",
   "spec-too-long",
+  "note-too-long",
   "target-out-of-range",
   "count-negative",
   "invalid-id",

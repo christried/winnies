@@ -141,6 +141,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "game-required": { en: "Game is required.", de: "Das Spiel fehlt." },
     "game-too-long": { en: "Game is too long.", de: "Das Spiel ist zu lang." },
     "spec-too-long": { en: "Win Condition is too long.", de: "Die Siegbedingung ist zu lang." },
+    "note-too-long": { en: "Note is too long.", de: "Die Notiz ist zu lang." },
     "target-out-of-range": {
       en: "Use a whole number from 1 to 9999.",
       de: "Nimm eine ganze Zahl von 1 bis 9999.",

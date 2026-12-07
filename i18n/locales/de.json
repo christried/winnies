@@ -148,6 +148,7 @@
       "gameRequired": "Das Spiel fehlt.",
       "gameTooLong": "Das Spiel ist zu lang.",
       "specTooLong": "Die Siegbedingung ist zu lang.",
+      "noteTooLong": "Die Notiz ist zu lang.",
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}."
     }
   },
@@ -205,6 +206,9 @@
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
       "counterLike": "Zeigt einen Zähler wie 0 / {target}",
+      "noteOptional": "Notiz (optional)",
+      "noteHint": "Alles, was der Chat wissen sollte. Erscheint in der Zuschauer-Ansicht.",
+      "noteNewLine": "Umschalt+Enter für neue Zeile",
       "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
     },
     "add": {
@@ -221,6 +225,7 @@
       "add": "Erste Challenge hinzufügen"
     },
     "row": {
+      "note": "Notiz: {note}",
       "pinned": "Angepinnt",
       "drag": "Ziehen zum Sortieren",
       "sortable": "sortierbar",
@@ -233,6 +238,8 @@
       "edit": "Bearbeiten",
       "addCounter": "Zähler hinzufügen",
       "removeCounter": "Zähler entfernen",
+      "addNote": "Notiz hinzufügen",
+      "editNote": "Notiz bearbeiten",
       "pin": "Anpinnen",
       "unpin": "Lösen",
       "resetTimer": "Timer zurücksetzen",
