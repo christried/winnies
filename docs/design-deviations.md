@@ -763,13 +763,6 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **What the handoff needs to take it in.** Nothing has to: the panel is the maintainer's tool and no surface an Owner or a Viewer sees. If it should be designed, frames for the admin layout and its pages in `01-screen-index.md`, and `03-components.md`'s `menu-item` with a link form and the account menu with the Admin entry. Then this entry goes.
 
-## 2026-12-07 · #586 · The admin panel's Owners and its nav, which the handoff does not have
-
-**What changed.** The admin panel (#584 entry above) gains its second page, the list of every Owner at `/admin/owners` (`app/components/admin/admin-owners.vue`): the same raised card and plain table as the list of Winnies, with Owner, Email, Joined, Winnies and Admin, the acting Admin's own row marked "(you)". The role is a `UiSwitch` in its row, named "Admin, {name}"; the delete is a small ghost `UiIconButton` with the icon `delete` at the row's end. On the acting Admin's own row both are disabled. The delete asks first in a modal modelled on the Delete Winnie modal (frames 14a and 14c, `admin-delete-owner-modal.vue`): the Owner's name in the title, how many Winnies go in the body, the confirm held for a second (#507). Above the pages, under the nav, the layout gains a nav between them (`admin-nav.vue`): two links, Winnies and Owners, in the segmented look of the theme switch (`ui/theme-switch.vue`), the current page on the raised control colour and marked `aria-current="page"`. This is a set of components, not a token block.
-
-**Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
-
-**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
 ## 2026-12-07 · #581 · The Note's field counts softly, and the Workspace's note button previews in a popover
 
 **What changed.** Frame 09a's Note, as built (`app/components/challenge/challenge-edit-card.vue`, `app/components/ui/text-area.vue`, `app/components/ui/note-button.vue`):
@@ -783,3 +776,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #566: story 4 wants the counter and the over-limit message the other fields have; story 22 wants a note's line breaks kept and long words wrapped, which the kit tooltip does not do (centred `text-xs`, no line breaks, 450 ms); story 10 makes the button the preview, the menu the way to the editor (story 3); story 20 opens a note with Enter or Space, not on focus.
 
 **What the handoff needs to take it in.** Frame 09a's note field with the soft counter and the over-limit message, and its label in the other fields' style; WorkspaceP6's note button with the note popover in place of `data-tip` and a click that pins it; and in `03-components.md` `note-button`, a note that focus alone opens nothing. Then this entry goes.
+
+## 2026-12-07 · #586 · The admin panel's Owners and its nav, which the handoff does not have
+
+**What changed.** The admin panel (#584 entry above) gains its second page, the list of every Owner at `/admin/owners` (`app/components/admin/admin-owners.vue`): the same raised card and plain table as the list of Winnies, with Owner, Email, Joined, Winnies and Admin, the acting Admin's own row marked "(you)". The role is a `UiSwitch` in its row, named "Admin, {name}"; the delete is a small ghost `UiIconButton` with the icon `delete` at the row's end. On the acting Admin's own row both are disabled. The delete asks first in a modal modelled on the Delete Winnie modal (frames 14a and 14c, `admin-delete-owner-modal.vue`): the Owner's name in the title, how many Winnies go in the body, the confirm held for a second (#507). Above the pages, under the nav, the layout gains a nav between them (`admin-nav.vue`): two links, Winnies and Owners, in the segmented look of the theme switch (`ui/theme-switch.vue`), the current page on the raised control colour and marked `aria-current="page"`. This is a set of components, not a token block.
+
+**Why.** Spec #566 (1.4.0 – Notes, stories 44 to 49): the maintainer removes abandoned accounts and makes another Owner an Admin without the database console. The spec rules a new design from Claude Design out: the panel is built from the app's kit. The confirm follows the Delete Winnie modal because the spec names it as the model.
+
+**What the handoff needs to take it in.** Nothing has to, as for the #584 entry: the panel is the maintainer's tool. If it should be designed, frames for the Owners page, its confirm and the panel's nav in `01-screen-index.md`. Then this entry goes.
