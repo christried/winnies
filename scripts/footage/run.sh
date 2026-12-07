@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Makes the game footage behind the Example run's Overlay inside the hero clip's container (#577, spec #565).
-# `make.mjs` starts it with the source clips at /in (read-only), this folder at /script and `app/assets/footage` at /out.
+# `make.mjs` starts it with the source clips at /in (read-only), this folder at /script and `app/assets/footage` at /out,
+# and names the games, in their order, as its arguments.
 #
 # Each source clip becomes a 1280 × 720, 30 fps H.264 MP4 without an audio track, about 1 MB (two passes at the bit
 # rate that fills it), and a WebP still of the MP4's first frame. Then it checks them and writes `footage.json`: each
@@ -11,7 +12,8 @@ set -euo pipefail
 IN=/in
 OUT=/out
 TMP=/tmp/footage
-GAMES=(league-of-legends elden-ring fortnite world-of-warcraft counter-strike-2 falling-platforms fall-guys)
+GAMES=("$@")
+[ "${#GAMES[@]}" -gt 0 ] || { echo "Name the games: make.mjs does."; exit 1; }
 # About 1 MB a clip: the bit rate aims a little under, for the MP4's own boxes.
 TARGET_BYTES=960000
 MAX_BYTES=1200000
@@ -27,7 +29,8 @@ for game in "${GAMES[@]}"; do
   kbps=$(node -p "Math.floor($TARGET_BYTES * 8 / $seconds / 1000)")
   echo "== $game: $seconds s at $kbps kbit/s"
   # BT.709, as browsers read HD video.
-  args=(-i "$IN/$game.mp4" -an -vf "fps=30,scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p"
+  # No tags of the source (a title can carry a player's name) reach the public repository.
+  args=(-i "$IN/$game.mp4" -an -map_metadata -1 -vf "fps=30,scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p"
     -c:v libx264 -preset veryslow -profile:v high -b:v "${kbps}k"
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -passlogfile "$TMP/$game")
   ffmpeg -v error -y "${args[@]}" -pass 1 -f mp4 /dev/null

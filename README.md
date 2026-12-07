@@ -77,8 +77,8 @@ record.
 
 `pnpm footage <folder>` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
 `footage.json` beside it) from the maintainer's source clips, which are not committed: the folder holds one per game,
-named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `scripts/footage/make.mjs`). Commit what it
-writes. ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
+named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `GAMES` of `scripts/footage/make.mjs`).
+Commit what it writes. ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
 `tests/build/footage.test.ts` holds the committed files to the record.
 
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
