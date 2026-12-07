@@ -288,7 +288,10 @@ export interface WinniesMotion {
    * from its middle. Where the Ambient tier is off it puts the chip back at rest and plays nothing.
    */
   heroParallax: (el: MaybeEl, x: number, y: number, depth: number) => Animation | null;
-  /** S05: the hero's Sign in wiggles once. When to call it (every 8 s, not hovered, focused or busy) is the caller's. */
+  /**
+   * S05: a sign-in button wiggles once, over 900ms. When to call it (every 8 s, not hovered, focused or busy) and the order
+   * of the two buttons, Discord's wiggle and then Twitch's when it has ended (#574), are the caller's.
+   */
   signInNudge: (el: MaybeEl) => Animation | null;
   /**
    * The Example run's clip that comes next fades in over the one that played through (#531, #577), an Ambient moment:

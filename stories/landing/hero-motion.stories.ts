@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { FakeSource } from "../support/motion-surface";
 import { expect, waitFor, within } from "storybook/test";
 import { defineComponent, h, onBeforeUnmount, ref } from "vue";
@@ -17,10 +18,21 @@ import { realPointer } from "../support/real-pointer";
 
 const DROPPED_KEY = "landing:wordmark-dropped";
 
-/** What a beat of the story's clock met and did: whether Sign in's box was hovered at it, and whether it wiggled. */
+/** What a beat of the story's clock met and did: whether the sign-ins' box was hovered at it, and whether Discord's wiggle began. */
 interface Beat {
   hovered: boolean;
   nudged: boolean;
+}
+
+/**
+ * The wiggles on a sign-in button now: its animations that are not the stylesheet's own (a hover's transition).
+ *
+ * @param provider whose button
+ * @returns its wiggles, started or waiting for their turn
+ */
+function wiggles(provider: SignInProvider): Animation[] {
+  return (document.querySelector<HTMLElement>(`[data-nudge] [data-provider="${provider}"]`)?.getAnimations() ?? [])
+    .filter(a => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation));
 }
 
 /** The mounted story's clock source and the beats it has had, for the play function to move and read. */
@@ -39,10 +51,10 @@ const HeroStage = defineComponent({
       if (!box)
         return;
       const hovered = box.matches(":hover");
-      const before = new Set(box.getAnimations());
+      const before = new Set(wiggles("discord"));
       queueMicrotask(() => stage.beats.push({
         hovered,
-        nudged: box.getAnimations().some(a => !before.has(a)),
+        nudged: wiggles("discord").some(a => !before.has(a)),
       }));
     }));
     const mount = ref(0);
@@ -213,6 +225,35 @@ export const SignInNudge: Story = {
       expect((await pass(1000)).nudged).toBe(true);
       expect((await pass(7000)).nudged).toBe(false);
       expect((await pass(1000)).nudged).toBe(true);
+      await waitFor(() => expect([
+        ...wiggles("discord"),
+        ...wiggles("twitch"),
+      ]).toHaveLength(0), { timeout: 3000 });
+    }));
+
+    await step("Twitch wiggles right after Discord's wiggle ends, the same keyframes and 900 ms", () => withMotion("full", async () => {
+      expect((await pass(8000)).nudged).toBe(true);
+      // Discord goes first and Twitch waits for it.
+      expect(wiggles("twitch")).toHaveLength(0);
+      const [first] = wiggles("discord");
+      expect(first!.effect!.getComputedTiming().duration).toBe(900);
+      await first!.finished;
+      await waitFor(() => expect(wiggles("twitch")).toHaveLength(1));
+      const [second] = wiggles("twitch");
+      expect(second!.effect!.getComputedTiming().duration).toBe(900);
+      expect((second!.effect as KeyframeEffect).getKeyframes()).toEqual((first!.effect as KeyframeEffect).getKeyframes());
+      expect(wiggles("discord")).toHaveLength(0);
+      await waitFor(() => expect(wiggles("twitch")).toHaveLength(0), { timeout: 3000 });
+    }));
+
+    await step("Twitch holds still when it is focused by the time of its turn", () => withMotion("full", async () => {
+      expect((await pass(8000)).nudged).toBe(true);
+      const twitch = canvas.getByRole("button", { name: "Sign in with Twitch" });
+      twitch.focus();
+      await wiggles("discord")[0]!.finished;
+      await frames(5);
+      expect(wiggles("twitch")).toHaveLength(0);
+      twitch.blur();
     }));
 
     await step("not while it is focused", () => withMotion("full", async () => {
