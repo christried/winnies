@@ -32,6 +32,7 @@
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
     "signOut": "Sign out",
+    "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
     "signInFailedTwitch": "Couldn’t sign you in with Twitch."
   },
@@ -596,6 +597,27 @@
     "finalCall": {
       "title": "Your first Winnie is 30 seconds away",
       "lead": "Sign in, name it, add a game, press start."
+    }
+  },
+  "admin": {
+    "tabTitle": "Admin · {brand}",
+    "winnies": {
+      "heading": "Winnies",
+      "summary": "Every Winnie of every Owner, newest first.",
+      "empty": "No Winnies yet.",
+      "columns": {
+        "name": "Winnie",
+        "owner": "Owner",
+        "created": "Created",
+        "challenges": "Challenges",
+        "state": "State"
+      },
+      "state": {
+        "notStarted": "Not started",
+        "running": "Running",
+        "paused": "Paused",
+        "complete": "Complete"
+      }
     }
   }
 }

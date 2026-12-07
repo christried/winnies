@@ -45,6 +45,14 @@ export const THEME_PREFERENCE = ["system", "light", "dark"] as const;
  */
 export type ThemePreference = typeof THEME_PREFERENCE[number];
 
+// An Owner's role (#584): everyone is a `user`, an Admin is an Owner with the role `admin`
+export const ROLES = ["user", "admin"] as const;
+
+/**
+ * An Owner's role
+ */
+export type Role = typeof ROLES[number];
+
 export const THEME_COOKIE = "winnies-color-theme";
 // 1 year
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;

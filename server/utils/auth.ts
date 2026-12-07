@@ -1,6 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { LANGUAGES, THEME_PREFERENCE } from "../../shared/constants";
+import { LANGUAGES, ROLES, THEME_PREFERENCE } from "../../shared/constants";
 import { COOKIE_MAX_AGE } from "../constants";
 import { db } from "../db";
 import * as schema from "../db/schema";
@@ -49,6 +49,13 @@ export const auth = betterAuth(
         language: {
           type: [...LANGUAGES],
           required: false,
+          input: false,
+        },
+        // The client can't write it (#584): Better Auth refuses the field on sign-up and on update-user.
+        role: {
+          type: [...ROLES],
+          required: false,
+          defaultValue: "user",
           input: false,
         },
       },

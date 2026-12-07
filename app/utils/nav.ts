@@ -1,3 +1,5 @@
+import type { Role } from "../../shared/constants";
+
 // What the nav's container and its drawing parts agree on (#394): the nav's form and the Owner it shows.
 
 /** The three forms of the nav (spec #384): an Owner with Winnies, an Owner with none, and a signed-out visitor. */
@@ -9,6 +11,8 @@ export type NavForm = (typeof NAV_FORMS)[number];
 export interface NavUser {
   name: string;
   image?: string | null;
+  /** The Owner's role: an Admin's account menu leads to the admin panel (#584). */
+  role?: Role | null;
 }
 
 /**

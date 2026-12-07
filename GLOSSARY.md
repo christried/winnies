@@ -78,8 +78,12 @@ The signed-in user who created a Winnie. Only the Owner can change it.
 **Streamer**:
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
 
+**Admin**:
+An Owner with the role `admin`, who can see and repair every Winnie and Owner in the admin panel at `/admin`. For everyone else the panel does not exist. The first Admin is set by hand in the database; every later one is made in the panel.
+_Avoid_: moderator, superuser, staff
+
 **dev Owner**:
-An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
+An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. The dev Owner `admin` is an Admin. A dev Owner's data is the only data on staging an agent may change.
 _Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
 
 **Viewer**:
@@ -179,6 +183,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Example run                  | Beispiel-Run                     |
 | Changelog                    | Changelog                        |
 | Owner                        | Owner                            |
+| Admin                        | Admin (der Admin)                |
 | Winniebert, Boop             | Winniebert, anstupsen            |
 | Reduce motion                | Weniger Bewegung                 |
 | Settings (the cog)           | Einstellungen                    |
@@ -186,6 +191,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 ## Relationships
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
+- An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
 - An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.

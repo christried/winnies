@@ -1,5 +1,5 @@
 {
-  "id": "ee57d288-91c7-4047-b860-d8590ab1131b",
+  "id": "0b4d988d-499b-4b20-9563-0152bad51ebc",
   "prevId": "dd1e546b-2317-4289-bd33-a7a96b3cfc18",
   "version": "7",
   "dialect": "postgresql",
@@ -297,6 +297,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
         }
       },
       "indexes": {},
@@ -412,12 +419,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "status": {
           "name": "status",
