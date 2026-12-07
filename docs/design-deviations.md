@@ -824,6 +824,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 47 to 53, 79 and 81): an Owner's own page with their Winnies at a glance, and later their Display name, Avatar, linked accounts and Delete account. The spec builds it from the kit, in the Workspace's look; the handoff has no frame for it.
 
 **What the handoff needs to take it in.** Frames for the Profile in `01-screen-index.md`: the page with its parts, the Winnie card with each Winnie state and the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
+
 ## 2026-12-07 · #607 · The menu's footer: Create Winnie stays in sight in the Winnie picker
 
 **What changed.** The app's menu (`app/components/ui/menu.vue`, 03-components.md `menu`) has two parts: the list of items, which scrolls when the menu is capped at `min(70vh, 26rem)`, and a footer below it, which never scrolls, for any menu that wants one. The panel itself no longer scrolls. R04 lifts the items of both parts one by one, as it lifted the panel's children. The Winnie picker (`app/components/winnie-picker.vue`, frame 08a) puts Create Winnie in that footer, where frame 08a has it as the list's last item under a rule, scrolling with the Winnies: it is the nav's own Create Winnie button (Lilac's pinned fill, the add icon, the button's words), at a menu item's 44px and the menu's full width, a `role="menuitem"` that the keys reach as the menu's last stop. The rule above it goes. This is a component change, not a token block.
