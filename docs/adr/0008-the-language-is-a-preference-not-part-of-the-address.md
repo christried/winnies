@@ -8,7 +8,7 @@ Rejected: a `/de` prefix on every route (two addresses per Share Link, and a lin
 
 ## Consequences
 
-- Search engines and unfurlers send no Preference and get English. The German Landing is not indexed, and Preview Cards and text tags are English only. That is accepted for an app whose visitors arrive through links from streams.
+- Search engines and unfurlers send no Preference and get English. The German Landing is not indexed, and Preview Cards and text tags are English only. That is accepted for an app whose visitors arrive through links from streams. Amended by 1.5.0 (#602): a Shared View's Preview Card speaks its Owner's chosen language, as the Overlay does, and English when they chose none.
 - The server resolves the language before it renders, so a page never flashes in the other language.
 - The Overlay has no Preference inside OBS. It speaks its Owner's language, which its snapshot carries.
 - The i18n module's own detection and cookie stay off: the Preference decides.

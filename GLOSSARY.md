@@ -23,7 +23,7 @@ A Challenge's optional plain text for its Viewers, up to 200 characters, written
 _Avoid_: comment, description, memo
 
 **Won**:
-A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at its Target always means Won.
+A Challenge state the Owner sets explicitly, or that a Counter sets on reaching its Target. Un-winning reverses it and puts a Counter one below its Target, so a Counter at or over its Target always means Won.
 _Avoid_: done, finished, completed (reserved for the Winnie)
 
 **Complete**:
@@ -39,18 +39,26 @@ _Avoid_: clone, fork, remix
 _Avoid_: idle (it blurs Not started and Paused)
 
 **Total Timer**:
-The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those.
+The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those. A pause from Still running? takes back the time it last ran alone, with no Challenge Timer running.
+
+**Still running?**:
+The Workspace's question once a Winnie's Total Timer has run for 30 minutes with no Challenge Timer running. Its Pause pauses the Winnie as of the moment the Total Timer began running alone; Keep running asks again 30 minutes later. Nothing pauses without the Owner.
+_Avoid_: idle check, timeout, auto-pause
 
 **Last played**:
-The last moment a Winnie was played: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, or the Winnie becoming Complete. Becoming Complete sets it also when the Total Timer is stopped. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run and that has never become Complete has none. While the Total Timer runs, the Winnie counts as played today.
+The last moment a Winnie was played: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, or the Winnie becoming Complete. Becoming Complete sets it also when the Total Timer is stopped. A pause from Still running? sets it to the moment it pauses from. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run and that has never become Complete has none. While the Total Timer runs, the Winnie counts as played today.
 _Avoid_: last updated, last used, last opened
 
 **Challenge Timer**:
 A Challenge's own stopwatch, accumulating time across starts and pauses.
 
 **Counter**:
-An optional per-Challenge tally with a **Target**; reaching the Target wins the Challenge. It never goes past its Target, and lowering it below its Target un-wins a Won Challenge.
+An optional per-Challenge tally with a **Target**; reaching the Target wins the Challenge. It can count on past its Target, the Challenge staying Won, and how far past is its **Overshoot**. Lowering it below its Target un-wins a Won Challenge.
 _Avoid_: progress, score
+
+**Loss**:
+A failed try at a Challenge, recorded by the Owner on a Winnie that tracks Losses. Tracking is one of the Winnie settings, for all its Challenges at once. Losses never affect Won or Complete; a Won Challenge's Losses are locked until it is un-won.
+_Avoid_: fail, death, attempt (the Gauntlet Game Mode's word)
 
 **Pinned**:
 A Challenge the Owner keeps at the top of the list, above unpinned open Challenges. Once Won it sorts with the other Won Challenges and stays Pinned, so un-winning brings it back to the top.
@@ -66,6 +74,14 @@ _Avoid_: section, bucket, category
 **Game Mode**:
 A ruleset a Winnie is created with, changing how Challenges are won, lost or reset (e.g. Confirmation, Gauntlet, Timeboxed). Planned; today every Winnie is Standard.
 
+**Winnie settings**:
+A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Winnie settings in its menu. A Copy carries them, except the Discord notifications.
+_Avoid_: options, configuration, Preference (a person's, not a Winnie's)
+
+**Discord notification**:
+A message Winnies posts to the Discord channel of a Winnie's webhook: each time one of its Challenges is Won, and the first time it becomes Complete. The Owner sets the webhook and picks which of the two post; a Copy never carries it.
+_Avoid_: alert, ping, Discord message
+
 **Quota**:
 How many Winnies and how many Challenges an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back.
 _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily cap
@@ -74,6 +90,14 @@ _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily ca
 
 **Owner**:
 The signed-in user who created a Winnie. Only the Owner can change it.
+
+**Display name**:
+The name Winnies shows for an Owner. It starts as the name their first sign-in brought and the Owner changes it on their Profile; a later sign-in never overwrites it. Only the Owner and Admins see it: no public surface names an Owner.
+_Avoid_: username, nickname, handle
+
+**Avatar**:
+The picture Winnies shows for an Owner: one they uploaded on their Profile, else the picture their first sign-in brought, else their initial. Like the Display name, only the Owner and Admins see it.
+_Avoid_: profile picture, icon
 
 **Streamer**:
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
@@ -92,7 +116,7 @@ _Avoid_: guest, visitor (except on the Landing page)
 
 **Preference**:
 A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
-_Avoid_: setting (the 6a Settings tab), option
+_Avoid_: setting (see Winnie settings), option
 
 ### Surfaces
 
@@ -100,8 +124,13 @@ _Avoid_: setting (the 6a Settings tab), option
 The Owner's signed-in view at `/`, where Winnies are created, run and edited. The name is for specs and code: the app itself says "My Winnies".
 _Avoid_: dashboard, app page
 
+**Profile**:
+The signed-in Owner's own page at `/profile`, reached through "Profile" in the account menu: their Winnies at a glance, their Display name, their Avatar and their linked accounts.
+_Avoid_: dashboard (see Workspace), account page, settings
+
 **Share Link**:
-The permanent public URL of one Winnie. It cannot be rotated or revoked.
+The permanent public URL of one Winnie: the Winnie's name followed by a code of six characters. Only the code identifies the Winnie; the name part follows the Winnie's current name, and an address with an older name, or in the old `/shared/` form, leads to the current one. It cannot be rotated or revoked.
+_Avoid_: slug (the code's name in code), share URL
 
 **Shared View**:
 The read-only live page a Share Link opens.
@@ -126,7 +155,7 @@ The public page at `/changelog` that lists each release, newest first, and what 
 _Avoid_: release notes page, news
 
 **Preview Card**:
-The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live.
+The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none.
 _Avoid_: OG image, thumbnail, embed
 
 **Dialect**:
@@ -161,32 +190,39 @@ The app's words in German (spec #483, user story 29), the same everywhere: in th
 and in specs and tickets that write German. A German speaker is addressed with "du". The names stay English where the
 table says so; what an Owner typed and the Example run's sample are never translated.
 
-| Term                         | German                           |
-| ---------------------------- | -------------------------------- |
-| Winnie                       | Winnie (die Winnie)              |
-| Challenge                    | Challenge (die Challenge)        |
-| Overlay                      | Overlay (das Overlay)            |
-| Won                          | Gewonnen                         |
-| Open                         | Offen                            |
-| Pinned                       | Angepinnt                        |
-| Complete                     | Komplett                         |
-| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert |
-| Total Timer                  | Gesamt-Timer                     |
-| Challenge Timer              | Challenge-Timer                  |
-| Counter                      | Zähler                           |
-| Target                       | Ziel                             |
-| Win Condition                | Siegbedingung                    |
-| Note                         | Notiz (die Notiz)                |
-| Copy                         | Kopie                            |
-| Shared View                  | Zuschauer-Ansicht                |
-| My Winnies (the Workspace)   | Meine Winnies                    |
-| Example run                  | Beispiel-Run                     |
-| Changelog                    | Changelog                        |
-| Owner                        | Owner                            |
-| Admin                        | Admin (der Admin)                |
-| Winniebert, Boop             | Winniebert, anstupsen            |
-| Reduce motion                | Weniger Bewegung                 |
-| Settings (the cog)           | Einstellungen                    |
+| Term                         | German                             |
+| ---------------------------- | ---------------------------------- |
+| Winnie                       | Winnie (die Winnie)                |
+| Challenge                    | Challenge (die Challenge)          |
+| Overlay                      | Overlay (das Overlay)              |
+| Won                          | Gewonnen                           |
+| Open                         | Offen                              |
+| Pinned                       | Angepinnt                          |
+| Complete                     | Fertig (never „komplett“)          |
+| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
+| Total Timer                  | Gesamt-Timer                       |
+| Challenge Timer              | Challenge-Timer                    |
+| Counter                      | Zähler                             |
+| Target                       | Ziel                               |
+| Overshoot                    | über dem Ziel („12 über dem Ziel“) |
+| Loss                         | Niederlage (die Niederlage)        |
+| Win Condition                | Siegbedingung                      |
+| Note                         | Notiz (die Notiz)                  |
+| Copy                         | Kopie                              |
+| Shared View                  | Zuschauer-Ansicht                  |
+| My Winnies (the Workspace)   | Meine Winnies                      |
+| Example run                  | Beispiel-Run                       |
+| Changelog                    | Changelog                          |
+| Owner                        | Owner                              |
+| Admin                        | Admin (der Admin)                  |
+| Display name                 | Anzeigename                        |
+| Avatar                       | Avatar (der Avatar)                |
+| Profile                      | Profil (das Profil)                |
+| Winniebert, Boop             | Winniebert, anstupsen              |
+| Reduce motion                | Weniger Bewegung                   |
+| Settings (the cog)           | Einstellungen                      |
+| Winnie settings              | Winnie-Einstellungen               |
+| Advanced settings            | Erweiterte Einstellungen           |
 
 ## Relationships
 
