@@ -106,7 +106,12 @@ function play(video: HTMLVideoElement | null | undefined) {
   video.play().catch(fail);
 }
 
-watch(() => [at.value.shown, held.value] as const, async ([shown, isHeld], before) => {
+// Two sources, each compared on its own: `read` sets a new `at` on every beat, and a getter that returned both as one
+// new array would run this on every beat too, starting the shown clip over each time (#577).
+watch([
+  () => at.value.shown,
+  held,
+], async ([shown, isHeld], before) => {
   if (isHeld) {
     covered.value = null;
     return;

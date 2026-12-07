@@ -65,21 +65,31 @@ and the copies, the service images and `compose.test.yaml` must agree.
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:api` ·
 `pnpm test:build` · `pnpm test:e2e` · `pnpm test:db:up` · `pnpm test:db:down` · `pnpm db:generate` ·
-`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip` · `pnpm footage`
+`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip` · `pnpm footage` ·
+`pnpm footage:masters`
 
 `pnpm clip` makes the Landing's hero clip and its poster again (`public/hero/`, record in
-`scripts/hero-clip/clip.json`): it films the Example run's Overlay and lays it over a cut of four of the committed game
-clips (`scripts/hero-clip/cuts.mjs`). Run it when the look of the Overlay or the footage has changed, and commit what it
-writes. It needs Podman and nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg
-(`scripts/hero-clip/Containerfile`), builds the app there with made-up settings and takes about ten minutes. In a
-cloud session: `CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
+`scripts/hero-clip/clip.json`): it films the Example run's Overlay and lays it over a cut of four of the footage masters
+(`scripts/hero-clip/cuts.mjs`), then encodes the videos `app/utils/hero-clip.ts` lists: 1080p for a large screen and
+720p for a phone, each as VP9 WebM and H.264 MP4, each under its budget for the one file a visitor downloads (4.5 MB and
+2.5 MB). Run it when the look of the Overlay or the footage has changed, and commit what it writes. It needs Podman and
+nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg (`scripts/hero-clip/Containerfile`),
+builds the app there with made-up settings and takes about a quarter of an hour. In a cloud session:
+`CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
 record.
 
-`pnpm footage <folder>` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
-`footage.json` beside it) from the maintainer's source clips, which are not committed: the folder holds one per game,
-named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `GAMES` of `scripts/footage/make.mjs`).
-Commit what it writes. ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
-`tests/build/footage.test.ts` holds the committed files to the record.
+`pnpm footage` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
+`footage.json` beside it) from the footage masters. It reads the masters now, not the originals the committed footage
+was made from, so running it again re-encodes every clip and still: new hashes and a new record. Commit what it writes.
+ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
+`tests/build/footage.test.ts` holds the committed files to the record. `pnpm clip <folder>` and `pnpm footage <folder>` take another folder of clips in place of the masters, one per
+game, named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `scripts/footage/games.mjs`).
+
+The footage masters (`media/footage/`, record in `masters.json` beside it) are the maintainer's original clips at 1080p
+and 30 fps, without their sound and their tags, committed so that `pnpm clip` and `pnpm footage` need nothing outside
+the repository. Nothing serves or bundles them. `pnpm footage:masters <folder>` makes them again from the originals,
+which are not committed (their sound carries the players' voices): the folder holds one per game, named after the game.
+Commit what it writes. `tests/build/footage-masters.test.ts` holds the masters to their record.
 
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
 login, like every path there): the non-production Vercel build builds it (§ Deployment), and a production build never

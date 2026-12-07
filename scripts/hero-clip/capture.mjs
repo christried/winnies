@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { chromium } from "playwright";
-import { committedCuts, FPS } from "./cuts.mjs";
+import { FPS, HERO_FRAMES } from "./cuts.mjs";
 
 const [address, framesDir] = process.argv.slice(2);
 if (!address || !framesDir)
@@ -32,8 +32,7 @@ const HEIGHT = 1080;
 /** The moment the page's clock is held at. Nothing in the example shows the date. */
 const HELD_AT = new Date("2026-12-01T19:00:10Z");
 /** How many frames the clip lasts: as many as the footage's cuts. */
-const FRAMES = committedCuts(new URL("../../app/assets/footage/footage.json", import.meta.url).pathname)
-  .reduce((sum, cut) => sum + cut.frames, 0);
+const FRAMES = HERO_FRAMES;
 /** How long after Fortnite's Won the first frame is: a calm card, half a second before Trackmania starts. */
 const LEAD = 5.5;
 

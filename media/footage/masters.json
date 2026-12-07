@@ -1,0 +1,39 @@
+{
+  "clips": {
+    "league-of-legends": {
+      "seconds": 7.3,
+      "bytes": 7010433,
+      "sha256": "fdeac20a3e7461095935784f721eb42e4f47d38fb4041888beb13e70074cc682"
+    },
+    "elden-ring": {
+      "seconds": 7.9,
+      "bytes": 6818023,
+      "sha256": "7d1f62733c0000f53d7b902f24f4584d00f843a1a5b332067b3a7d6c0a4a713c"
+    },
+    "fortnite": {
+      "seconds": 8.033,
+      "bytes": 10244375,
+      "sha256": "cd80b7173c562ee38bedceb9b14bb592981e478dcfee20d7fed9d902a1642aa1"
+    },
+    "world-of-warcraft": {
+      "seconds": 6.1,
+      "bytes": 2695269,
+      "sha256": "0c0d4c554e231ea0e0b79e397ef4101833a392523e545e3c9a9fd8f4ed20ce70"
+    },
+    "counter-strike-2": {
+      "seconds": 4.633,
+      "bytes": 7150571,
+      "sha256": "9671b0f8e81905a71ca8608399decd737554b54613f97c83fd25c38c72ce2e3a"
+    },
+    "falling-platforms": {
+      "seconds": 6.567,
+      "bytes": 6874849,
+      "sha256": "36a6f809ea7723b5bd46cb1a89f235228e9102f72855ce3b636f686a4f31b45e"
+    },
+    "fall-guys": {
+      "seconds": 6.233,
+      "bytes": 6297808,
+      "sha256": "87914d2700dc4bd043d809edc6b177c9cf9b6871d7ece716f3eb48fd6254ea12"
+    }
+  }
+}

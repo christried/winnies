@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import type { HeroVideo } from "~/utils/hero-clip";
+
 // The Landing's video frame (frame 19c, spec #456, #193): a clay bezel around a 16:9 well that holds a muted, looping
 // clip and its one Play and Pause control. It only draws and plays; the Landing's container says whether motion is
 // reduced (`motionReduced` of the Preference: the switch or the browser's own setting).
 //
-// The Landing hands in the hero clip (#472, made by `pnpm clip`): `mp4Src`, `webmSrc` and `poster`. With neither source
-// the frame shows the poster slot alone (the poster, or the sunken colour until there is one) and no control.
+// The Landing hands in the hero clip (#472, made by `pnpm clip`): its `videos`, each a `<source>` in their order with
+// its type and media query (a large screen's and a phone's since #578, `app/utils/hero-clip.ts`), and the `poster`. With
+// no video the frame shows the poster slot alone (the poster, or the sunken colour until there is one) and no control.
 //
 // Differences from 19c, logged in `docs/design-deviations.md` (#460): the clip is silent, so there is no Mute, no
 // scrubber and no status chip, and the Play and Pause disc is the kit's 52px icon button inside a keyline ring. The bezel has the clay's grain but not the gloss sweep.
@@ -13,17 +16,15 @@
 // never waits for the clip. Where motion is reduced nothing starts by itself, the poster stays, and a press on Play still
 // plays: it was asked for. Reduced motion turning on later stops a playing clip; turning off does not start it.
 const props = defineProps<{
-  /** The H.264 clip, for the browsers that have it (Safari). */
-  mp4Src?: string;
-  /** The VP9 clip. */
-  webmSrc?: string;
+  /** The clip's videos, in the order the browser looks at them. */
+  videos?: readonly HeroVideo[];
   /** The poster: the clip's first frame, so the start does not jump. */
   poster?: string;
   /** Motion is reduced, by the switch or by the browser. */
   reduced: boolean;
 }>();
 
-const hasVideo = computed(() => !!props.mp4Src || !!props.webmSrc);
+const hasVideo = computed(() => !!props.videos?.length);
 
 const video = useTemplateRef<HTMLVideoElement>("video");
 /** The sources are in the page: false on the server and in the first paint. */
@@ -103,14 +104,11 @@ function toggle() {
         >
           <template v-if="attached">
             <source
-              v-if="mp4Src"
-              :src="mp4Src"
-              type="video/mp4"
-            >
-            <source
-              v-if="webmSrc"
-              :src="webmSrc"
-              type="video/webm"
+              v-for="source in videos"
+              :key="source.src"
+              :src="source.src"
+              :type="source.type"
+              :media="source.media"
             >
           </template>
         </video>

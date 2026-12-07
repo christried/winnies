@@ -96,6 +96,30 @@ test("the footage behind the Overlay keeps its order for the page load, however 
   }
 });
 
+test("each clip of the footage plays on from its start and never jumps back while it is shown", async ({ page }) => {
+  await visit(page, "/");
+  await disclosure(page, "Stream Overlay").click();
+  await expect(part(page, "overlay").locator("[data-example-footage] video[data-shown]")).toBeAttached();
+
+  // The shown clip's place and playback position, every 50 ms over 4 s: past several beats of the page's clock, which
+  // restarted the clip on each of them (#577), and short of the shortest clip's end.
+  const samples = await page.evaluate(async () => {
+    const out: { clip: string; at: number }[] = [];
+    const end = performance.now() + 4000;
+    while (performance.now() < end) {
+      const video = document.querySelector<HTMLVideoElement>("[data-example-footage] video[data-shown]");
+      if (video)
+        out.push({ clip: video.dataset.clip!, at: video.currentTime });
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    return out;
+  });
+
+  const back = samples.filter((sample, i) => i > 0 && sample.clip === samples[i - 1]!.clip && sample.at < samples[i - 1]!.at);
+  expect(back).toEqual([]);
+  expect(Math.max(...samples.map(sample => sample.at))).toBeGreaterThan(1.5);
+});
+
 test("the run advances by itself: timers tick, a Challenge becomes Won, the Overlay part stamps it", async ({ page }) => {
   const complaints: string[] = [];
   page.on("console", (message) => {

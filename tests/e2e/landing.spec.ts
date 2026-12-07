@@ -77,8 +77,33 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
 });
 
 // The hero clip (#472, spec #456): the video frame plays the clip `pnpm clip` made, muted and looping, from the first
-// frame its poster shows. The MP4 is the first source, for Safari; a Chromium that has no H.264 takes the WebM, so the
-// test takes either.
+// frame its poster shows. Since #578 it comes for a large screen and for a phone, each as a VP9 WebM first and an H.264
+// MP4 for a browser without VP9. A Chromium that has no H.264 takes the WebM, one with it may take either, so the tests
+// take either format of the screen's pair and hold it to its size.
+
+/** The hero clip's sources as the Landing lists them: a large screen's pair, then a phone's. */
+const HERO_SOURCES = [
+  ["/hero/hero-large.webm", "video/webm", "(min-width: 640px)"],
+  ["/hero/hero-large.mp4", "video/mp4", "(min-width: 640px)"],
+  ["/hero/hero-phone.webm", "video/webm", null],
+  ["/hero/hero-phone.mp4", "video/mp4", null],
+] as const;
+/** Each video's picture size. */
+const HERO_SIZES: Record<string, [number, number]> = {
+  "/hero/hero-large.webm": [1920, 1080],
+  "/hero/hero-large.mp4": [1280, 720],
+  "/hero/hero-phone.webm": [1280, 720],
+  "/hero/hero-phone.mp4": [960, 540],
+};
+
+/**
+ * The video the browser chose, as its path, and the size it plays at.
+ * @param video the frame's video
+ * @returns its path and its picture's width and height
+ */
+function playing(video: Locator) {
+  return video.evaluate((el: HTMLVideoElement) => [new URL(el.currentSrc).pathname, el.videoWidth, el.videoHeight] as const);
+}
 
 /** Whether the frame's video is playing and has moved on from its start. */
 function playsOn(video: Locator) {
@@ -94,15 +119,18 @@ test("the video frame plays the hero clip, muted and looping, and its control pa
   await expect(video).toHaveJSProperty("loop", true);
   await expect(video).toHaveAttribute("playsinline", "");
   await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
-  await expect(video.locator("source")).toHaveCount(2);
-  await expect(video.locator("source").first()).toHaveAttribute("src", "/hero/hero.mp4");
-  await expect(video.locator("source").first()).toHaveAttribute("type", "video/mp4");
-  await expect(video.locator("source").last()).toHaveAttribute("src", "/hero/hero.webm");
+  const sources = await video.locator("source").evaluateAll(els => els.map(el => [
+    el.getAttribute("src"),
+    el.getAttribute("type"),
+    el.getAttribute("media"),
+  ]));
+  expect(sources).toEqual(HERO_SOURCES.map(source => [...source]));
 
-  // It starts by itself, and it is the clip: 1920 × 1080 and some twenty seconds long.
+  // It starts by itself, and it is the large screen's clip, at its size and some twenty seconds long.
   await expect.poll(() => playsOn(video)).toBe(true);
-  expect(await video.evaluate((el: HTMLVideoElement) => el.currentSrc)).toMatch(/\/hero\/hero\.(?:mp4|webm)$/);
-  expect(await video.evaluate((el: HTMLVideoElement) => [el.videoWidth, el.videoHeight])).toEqual([1920, 1080]);
+  const [path, width, height] = await playing(video);
+  expect(path).toMatch(/^\/hero\/hero-large\.(?:mp4|webm)$/);
+  expect([width, height]).toEqual(HERO_SIZES[path]);
   const seconds = await video.evaluate((el: HTMLVideoElement) => el.duration);
   expect(seconds).toBeGreaterThan(15);
   expect(seconds).toBeLessThan(30);
@@ -114,10 +142,26 @@ test("the video frame plays the hero clip, muted and looping, and its control pa
   await expect(frame.getByRole("button", { name: "Pause video" })).toBeVisible();
 });
 
-test("the site serves the clip's three files: an MP4, a WebM and the poster", async ({ request }) => {
+test("a phone plays the hero clip's lighter video", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    baseURL,
+  });
+  const page = await context.newPage();
+  await visit(page, "/");
+
+  const video = page.getByRole("region", { name: "Winnies in action, video" }).locator("video");
+  await expect.poll(() => playsOn(video)).toBe(true);
+  const [path, width, height] = await playing(video);
+  expect(path).toMatch(/^\/hero\/hero-phone\.(?:mp4|webm)$/);
+  expect([width, height]).toEqual(HERO_SIZES[path]);
+  await context.close();
+});
+
+test("the site serves the clip's files: a WebM and an MP4 for each screen, and the poster", async ({ request }) => {
   for (const [path, type] of [
-    ["/hero/hero.mp4", "video/mp4"],
-    ["/hero/hero.webm", "video/webm"],
+    ...HERO_SOURCES.map(([path, type]) => [path, type] as const),
     ["/hero/hero-poster.jpg", "image/jpeg"],
   ] as const) {
     const response = await request.head(path);
@@ -136,7 +180,7 @@ test("under the browser's reduced motion the clip is held paused on its poster, 
   const play = frame.getByRole("button", { name: "Play video" });
   await expect(play).toBeVisible();
   // The sources are in, and nothing started.
-  await expect(video.locator("source")).toHaveCount(2);
+  await expect(video.locator("source")).toHaveCount(HERO_SOURCES.length);
   await expect(video).toHaveJSProperty("paused", true);
   await expect(video).toHaveJSProperty("currentTime", 0);
   await expect(video).toHaveAttribute("poster", "/hero/hero-poster.jpg");
