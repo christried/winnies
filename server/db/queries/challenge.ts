@@ -1,4 +1,5 @@
 import type { InsertChallenge } from "../schema";
+import type { Tx } from "./completion";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge } from "../schema";
@@ -72,7 +73,7 @@ export function updateChallenge(
 
     // Reaching the new Target wins the Challenge (and maybe the Winnie), in this same write
     if (targetChanges && updatedChallenge?.status === "won")
-      return await winChallengeIn(tx, challengeId) ?? updatedChallenge;
+      return await winChallengeIn(tx, challengeId, stored.status === "won") ?? updatedChallenge;
 
     return updatedChallenge;
   });
@@ -111,14 +112,15 @@ export function deleteChallenge(challengeId: string) {
   return db.transaction(async (tx) => {
     const [deletedChallengeData] = await tx.delete(challenge)
       .where(eq(challenge.id, challengeId))
-      .returning({ id: challenge.id, winnieId: challenge.winnieId });
+      .returning({ id: challenge.id, winnieId: challenge.winnieId, status: challenge.status });
 
     if (!deletedChallengeData)
       return undefined;
 
     // deleting the last unwon challenge completes Winnie
     // deleting the last challenge must not
-    const completion = await completeIfAllWon(tx, deletedChallengeData.winnieId);
+    // Only deleting an Open Challenge can leave the Winnie Complete
+    const completion = await completeIfAllWon(tx, deletedChallengeData.winnieId, deletedChallengeData.status !== "won");
 
     return { id: deletedChallengeData.id, ...completion };
   });
@@ -173,58 +175,62 @@ export function duplicateChallenge(ownerId: string, challengeId: string) {
  * Applies one counter step. SQL Logic is clankered.
  * @param challengeId The challenge whose counter moved.
  * @param delta Either 1 or -1, matching the delta the client emits.
- * @returns The updated row, or undefined when no row matched.
+ * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
  */
-export async function adjustChallengeCount(challengeId: string, delta: 1 | -1) {
+export function adjustChallengeCount(challengeId: string, delta: 1 | -1) {
   const clamped = sql`least(greatest(${challenge.count} + ${delta}, 0), ${challenge.target})`;
   // target = 0 means there is no counter, so the count is left alone
   const next = sql`case when ${challenge.target} = 0 then ${challenge.count} else ${clamped} end`;
 
-  const [row] = await db.update(challenge)
-    .set({
-      count: next,
-      status: sql`
-        case
-          when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
-          when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-          when ${challenge.status} = 'won' then 'todo'
-          else ${challenge.status}
-        end
-      `,
-    })
-    .where(eq(challenge.id, challengeId))
-    .returning();
+  return db.transaction(tx => winWhenReached(tx, challengeId, async () => {
+    const [row] = await tx.update(challenge)
+      .set({
+        count: next,
+        status: sql`
+          case
+            when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
+            when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
+            when ${challenge.status} = 'won' then 'todo'
+            else ${challenge.status}
+          end
+        `,
+      })
+      .where(eq(challenge.id, challengeId))
+      .returning();
 
-  return row;
+    return row;
+  }));
 }
 
 /**
  * Sets a Challenge's counter to a number.
  * @param challengeId The Challenge whose count is being set.
  * @param count The requested absolute count.
- * @returns The updated row, or undefined when no row matched.
+ * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
  */
-export async function setChallengeCounter(challengeId: string, count: number) {
+export function setChallengeCounter(challengeId: string, count: number) {
   const clamped = sql`least(greatest(${count}::int, 0), ${challenge.target})`;
   // target = 0 means there is no counter, so the count is left alone
   const next = sql`case when ${challenge.target} = 0 then ${challenge.count} else ${clamped} end`;
 
-  const [row] = await db.update(challenge)
-    .set({
-      count: next,
-      status: sql`
-        case
-          when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
-          when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
-          when ${challenge.status} = 'won' then 'todo'
-          else ${challenge.status}
-        end
-      `,
-    })
-    .where(eq(challenge.id, challengeId))
-    .returning();
+  return db.transaction(tx => winWhenReached(tx, challengeId, async () => {
+    const [row] = await tx.update(challenge)
+      .set({
+        count: next,
+        status: sql`
+          case
+            when ${challenge.target} > 0 and ${next} >= ${challenge.target} then 'won'
+            when ${challenge.status} = 'won' and ${challenge.runningSince} is not null then 'active'
+            when ${challenge.status} = 'won' then 'todo'
+            else ${challenge.status}
+          end
+        `,
+      })
+      .where(eq(challenge.id, challengeId))
+      .returning();
 
-  return row;
+    return row;
+  }));
 }
 
 /**
@@ -234,13 +240,34 @@ export async function setChallengeCounter(challengeId: string, count: number) {
  * @param target The validated new target; 0 removes the counter entirely.
  * @returns The updated row or undefined.
  */
-export async function setChallengeTarget(challengeId: string, target: number) {
-  const [row] = await db.update(challenge)
-    .set(targetChange(target))
-    .where(eq(challenge.id, challengeId))
-    .returning();
+export function setChallengeTarget(challengeId: string, target: number) {
+  return db.transaction(tx => winWhenReached(tx, challengeId, async () => {
+    const [row] = await tx.update(challenge)
+      .set(targetChange(target))
+      .where(eq(challenge.id, challengeId))
+      .returning();
 
-  return row;
+    return row;
+  }));
+}
+
+/**
+ * Runs a write that may move a Challenge to Won and, when it did, wins it in the same transaction, which
+ * may complete the Winnie. A Challenge that was Won already is won again as it was and completes nothing.
+ * @param tx The open transaction of the write.
+ * @param challengeId The Challenge the write moves.
+ * @param write The write, which returns the updated row or undefined when no row matched.
+ * @returns The updated row, a Won one with the Winnie's first completed at, or undefined when no row matched.
+ */
+async function winWhenReached(tx: Tx, challengeId: string, write: () => Promise<typeof challenge.$inferSelect | undefined>) {
+  // Locked, so the status read is the one the write replaces
+  const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
+  const updatedChallenge = await write();
+
+  if (updatedChallenge?.status !== "won")
+    return updatedChallenge;
+
+  return await winChallengeIn(tx, challengeId, stored?.status === "won") ?? updatedChallenge;
 }
 
 /**

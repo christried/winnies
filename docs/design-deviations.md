@@ -685,7 +685,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 ## 2026-12-06 · #569 · The picker reads "played" once a Winnie's Total Timer has run
 
-**What changed.** A Winnie's line in the Workspace's picker (`app/components/winnie-picker.vue`, `app/utils/winnie-picker.ts`) reads "created dd/mm/yy" („erstellt dd.mm.yy“) only until its Total Timer has run. From then on it reads "played dd/mm/yy" („gespielt dd.mm.yy“) with the day it was Last played (`GLOSSARY.md`): today while the Total Timer runs, otherwise the last day it started or stopped. Before, every Winnie read "created dd.mm.yy" there (spec #384, in place of the handoff's Won progress). This is a component change, not a token block.
+**What changed.** A Winnie's line in the Workspace's picker (`app/components/winnie-picker.vue`, `app/utils/winnie-picker.ts`) reads "created dd/mm/yy" („erstellt dd.mm.yy“) only until its Total Timer has run. From then on it reads "played dd/mm/yy" („gespielt dd.mm.yy“) with the day it was Last played (`GLOSSARY.md`): today while the Total Timer runs, otherwise the last day it started or stopped or the Winnie became Complete. Before, every Winnie read "created dd.mm.yy" there (spec #384, in place of the handoff's Won progress). This is a component change, not a token block.
 
 **Why.** Spec #564 ("Created or played"): once a Winnie has been played, when it was made matters less than when it was last played. "played" and not "last updated", because a rename is not play.
 
