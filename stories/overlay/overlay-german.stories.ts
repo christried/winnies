@@ -128,7 +128,7 @@ export const Complete: Story = {
   async play({ canvasElement }) {
     await restingCard(canvasElement);
     const banner = canvasElement.querySelector<HTMLElement>("[data-complete-banner]")!;
-    expect(within(banner).getByText("Komplett!")).toBeVisible();
+    expect(within(banner).getByText("Fertig!")).toBeVisible();
     expect(within(banner).getByText("Jede Challenge gewonnen · 8 / 8")).toBeVisible();
     // The banner stays inside the source's safe area, centred on the card as in English.
     insideSafeArea(banner.getBoundingClientRect());

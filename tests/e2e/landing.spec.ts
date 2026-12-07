@@ -39,8 +39,8 @@ test("the Landing shows its nav, its hero and its footer, and no Workspace contr
   // The nav's one Sign in opens a menu with both providers (#575), Discord first.
   await banner.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("menu", { name: "Sign in" }).getByRole("menuitem")).toHaveText([
-    "Sign in with Discord",
-    "Sign in with Twitch",
+    "With Discord",
+    "With Twitch",
   ]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);

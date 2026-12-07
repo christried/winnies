@@ -244,12 +244,13 @@ export const Menu: Story = {
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-    // A press opens it: both providers, Discord first, each named by its whole sentence.
+    // A press opens it: both providers, Discord first, each reading its short words (#606) and named by its whole
+    // sentence, which holds them.
     let open = await openMenu(trigger, t("account.signIn"));
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
-      t("account.signInWithDiscord"),
-      t("account.signInWithTwitch"),
+      "With Discord",
+      "With Twitch",
     ]);
     await waitFor(() => expect(within(open).getByRole("menuitem", {
       name: t("account.signInWithDiscord"),
@@ -367,9 +368,12 @@ export const MenuDeutsch: Story = {
     const trigger = within(canvasElement).getByRole("button", { name: "Anmelden" });
     const open = await openMenu(trigger, t("account.signIn"));
     expect(within(open).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
-      "Mit Discord anmelden",
-      "Mit Twitch anmelden",
+      "Mit Discord",
+      "Mit Twitch",
     ]);
+    // Named in full for assistive technology, and the words seen are part of the name.
+    expect(within(open).getByRole("menuitem", { name: "Mit Discord anmelden" })).toBeVisible();
+    expect(within(open).getByRole("menuitem", { name: "Mit Twitch anmelden" })).toBeVisible();
 
     await finish(canvasElement);
   },
