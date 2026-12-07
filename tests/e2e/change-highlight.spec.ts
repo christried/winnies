@@ -1,4 +1,5 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { shareApiPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Shared View's change highlight (B01, #438, spec #432): a change the Owner makes reaches the signed-out Viewer with
@@ -20,11 +21,11 @@ test("a Counter step reaches the Viewer with its row ringed and its chip, and no
     ],
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const stars = page.getByRole("listitem").filter({ hasText: "Collect stars" });
   await expect(stars).toContainText("0 / 120");
   // A poll that changes nothing leaves the page untouched.
-  await page.waitForResponse(response => response.url().endsWith(`/api/share/${winnie.shareSlug}`) && response.ok(), { timeout: POLL_WAIT_MS });
+  await page.waitForResponse(response => response.url().endsWith(shareApiPath(winnie)) && response.ok(), { timeout: POLL_WAIT_MS });
   await expect(page.locator("[data-highlight]")).toHaveCount(0);
 
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}/counter`, { op: "step", delta: 1 });
@@ -44,7 +45,7 @@ test("a started Challenge Timer reaches the Viewer as Started", async ({ page, o
     ],
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const row = page.getByRole("listitem").filter({ hasText: "Speedrun" });
   await expect(row).toBeVisible();
 
@@ -65,7 +66,7 @@ test("a reset of a running Challenge Timer reaches the Viewer as Reset, not Paus
   // Running and never paused: no time banked yet, which a reset must still be told from.
   await timer("start");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const row = page.getByRole("listitem").filter({ hasText: "Speedrun" });
   await expect(row).toBeVisible();
 
@@ -88,7 +89,7 @@ test("a Won reaches the Viewer with its Won chip, travels to the Won Group and i
   const [speedrun] = winnie.challengeIds as [string, string, string];
   const won = (status: "won" | "todo") => ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${speedrun}`, { status });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const rows = page.getByRole("listitem");
   await expect(rows).toHaveText([/Speedrun/, /Boss Rush/, /Pacifist/]);
 

@@ -2,6 +2,7 @@ import type { AdminWinnieDetail } from "../../shared/utils/admin-winnie";
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { createWinnie, expectError, expectValidationError, findChallenge, listWinnies, patchChallenge, readChallenges, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
@@ -38,8 +39,8 @@ function adminDeleteChallenge(admin: SignedInOwner, challengeId: string): Promis
   return api(`/api/admin/challenges/${challengeId}`, { as: admin, method: "DELETE" });
 }
 
-function share(slug: string): Promise<Response> {
-  return api(`/api/share/${slug}`);
+function share(winnie: { shareCode: string }): Promise<Response> {
+  return api(shareApiPath(winnie));
 }
 
 /** Lets a Total Timer run for over a second, so it counts as having run once stopped. */
@@ -125,7 +126,7 @@ describe("an Admin renames a Winnie", () => {
 
     expect(renamed.status).toBe(200);
     expect((await readWinnie(owner, winnie.id)).name).toBe("Fixed name");
-    expect((await (await share(winnie.shareSlug)).json()).winnie.name).toBe("Fixed name");
+    expect((await (await share(winnie)).json()).winnie.name).toBe("Fixed name");
   });
 
   it("under the Owner's rules for a name", async () => {
@@ -170,7 +171,7 @@ describe("an Admin edits a Challenge", () => {
       count: 0,
       status: "todo",
     });
-    const [shared] = (await (await share(winnie.shareSlug)).json()).winnie.challenges;
+    const [shared] = (await (await share(winnie)).json()).winnie.challenges;
     expect(shared).toMatchObject({ game: "Celeste", note: "Golden strawberry counts.", target: 5 });
   });
 
@@ -351,12 +352,12 @@ describe("an Admin deletes a Winnie", () => {
     const { winnie, challenges: [challenge] } = await winnieWith(owner, [
       { game: "Celeste" },
     ]);
-    expect((await share(winnie.shareSlug)).status).toBe(200);
+    expect((await share(winnie)).status).toBe(200);
 
     expect((await adminDeleteWinnie(admin, winnie.id)).status).toBe(200);
 
     expect((await listWinnies(owner)).map(w => w.id)).not.toContain(winnie.id);
-    await expectError(await share(winnie.shareSlug), 404, "winnie-not-found");
+    await expectError(await share(winnie), 404, "winnie-not-found");
     await expectError(await adminDeleteChallenge(admin, challenge.id), 404, "challenge-not-found");
   });
 

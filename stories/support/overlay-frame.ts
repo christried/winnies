@@ -1,5 +1,5 @@
 // A full-screen frame of the Overlay (#447): a 1920 × 1080 browser source with a gameplay stand-in behind it and the
-// corner card in its bottom-right corner, as `app/pages/shared/[slug]/overlay.vue` lays it out, from the run's fixtures,
+// corner card in its bottom-right corner, as `app/pages/s/[segment]/overlay.vue` lays it out, from the run's fixtures,
 // with the Complete banner over it once the Winnie is Complete and no stamp is on (#450).
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with

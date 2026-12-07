@@ -73,9 +73,9 @@ describe("signing in with a provider", () => {
   it("a first sign-in with Twitch makes an Owner with the Twitch name and picture, and comes back to the return path", async () => {
     const onTwitch = person("twitch", "KittyOnTwitch");
 
-    const signedIn = await signInThrough("twitch", onTwitch, "/shared/some-slug?play=1");
+    const signedIn = await signInThrough("twitch", onTwitch, "/s/some-winnie-x7k2qp?play=1");
 
-    expect(signedIn.location).toBe("/shared/some-slug?play=1");
+    expect(signedIn.location).toBe("/s/some-winnie-x7k2qp?play=1");
     expect(await ownerOf(signedIn)).toMatchObject({
       name: "KittyOnTwitch",
       image: onTwitch.picture,

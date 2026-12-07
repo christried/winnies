@@ -16,7 +16,7 @@ function startedAt(now: number, seconds: number | null): Date | null {
 /**
  * Replaces one dev Owner's Winnies with the dummy set (#236).
  * The delete is by `ownerId` and nothing else: Challenges go by the cascade, and no other table or Owner is touched.
- * Ids and Share Link slugs are new after every reset. The Owner's record of creations goes too, and the dummy set
+ * Ids and Share Links are new after every reset. The Owner's record of creations goes too, and the dummy set
  * adds none (it is older than 24 hours), so a reset leaves that Owner a whole Quota, as it always did.
  * @param ownerId The dev Owner `?as=` named.
  * @param now The reset's moment, in ms; the dummy set's offsets count back from it.

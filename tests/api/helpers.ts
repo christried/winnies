@@ -111,10 +111,10 @@ export function findChallenge(winnie: WinnieRow, challengeId: string): Challenge
  * @param owner the Owner who creates them
  * @param inputs one body per Challenge; the result keeps the tuple's shape, so a test can destructure it
  * @param name the Winnie's name
- * @returns the Winnie's id and Share Link slug, and the created Challenges
+ * @returns the Winnie as created, and the created Challenges
  */
 export async function winnieWith<const T extends readonly { game: string; spec?: string; target?: number }[]>(owner: SignedInOwner, inputs: T, name = "Test Winnie") {
-  const winnie: { id: string; shareSlug: string } = await createWinnie(owner, name);
+  const winnie = await createWinnie(owner, name);
 
   const challenges: ChallengeRow[] = [];
   for (const input of inputs)

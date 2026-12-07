@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
+import type { SeededWinnie } from "../support/owner-api";
 import { MOTION_COOKIE, THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { countRain } from "./support/particles";
 import { saveToAccount } from "./support/preference";
@@ -33,7 +35,7 @@ async function preferenceCookies(page: Page) {
 
 test("a choice made signed out holds between visits, is replaced by the account's at sign-in and stays replaced after sign-out", async ({ page, context, owner, ownerPage, baseURL }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: "Preference test Winnie" });
-  const sharedView = `/shared/${winnie.shareSlug}`;
+  const sharedView = sharePath(winnie);
   await saveToAccount(ownerPage, { theme: "light", reduceMotion: false });
 
   // Signed out: the theme chosen in the popover, Reduce motion by its cookie (the device-free switch is covered in theme.spec.ts).
@@ -122,11 +124,11 @@ test.describe("the Complete celebration", () => {
   /**
    * Opens the Overlay of a Complete Winnie.
    * @param page the browser that opens it
-   * @param shareSlug the Winnie's Share Link
+   * @param winnie the seeded Winnie
    * @returns reads how many animations the Complete banner's wobble runs
    */
-  async function openOverlay(page: Page, shareSlug: string) {
-    await visit(page, `/shared/${shareSlug}/overlay`);
+  async function openOverlay(page: Page, winnie: SeededWinnie) {
+    await visit(page, overlayPath(winnie));
     const wobble = page.locator("[data-complete-banner] > div");
     await expect(wobble).toBeVisible();
     return () => wobble.evaluate(el => el.getAnimations().length);
@@ -141,7 +143,7 @@ test.describe("the Complete celebration", () => {
       const { winnie, rain } = await completeOnWorkspace(ownerPage);
       await expect.poll(rain).toBeGreaterThan(0);
 
-      const loops = await openOverlay(ownerPage, winnie.shareSlug);
+      const loops = await openOverlay(ownerPage, winnie);
       await expect.poll(loops).toBeGreaterThan(0);
     });
 
@@ -152,7 +154,7 @@ test.describe("the Complete celebration", () => {
       await ownerPage.waitForTimeout(QUIET_MS);
       expect(await rain()).toBe(0);
 
-      const loops = await openOverlay(ownerPage, winnie.shareSlug);
+      const loops = await openOverlay(ownerPage, winnie);
       await expect.poll(loops).toBeGreaterThan(0);
     });
 
@@ -162,7 +164,7 @@ test.describe("the Complete celebration", () => {
         { name: MOTION_COOKIE, value: "true", url: baseURL! },
       ]);
 
-      const loops = await openOverlay(page, winnie.shareSlug);
+      const loops = await openOverlay(page, winnie);
       await expect.poll(loops).toBeGreaterThan(0);
     });
   });
@@ -174,7 +176,7 @@ test.describe("the Complete celebration", () => {
       await ownerPage.waitForTimeout(QUIET_MS);
       expect(await rain()).toBe(0);
 
-      const loops = await openOverlay(ownerPage, winnie.shareSlug);
+      const loops = await openOverlay(ownerPage, winnie);
       await ownerPage.waitForTimeout(QUIET_MS);
       expect(await loops()).toBe(0);
     });

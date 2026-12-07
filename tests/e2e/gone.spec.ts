@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
 import { ownerRequest } from "../support/owner-api";
+import { goneSharePath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -33,7 +33,7 @@ async function expectGone(page: Page) {
 }
 
 test("a Share Link that no Winnie ever had shows Gone, not the 404 page", async ({ page }) => {
-  await visit(page, `/shared/${randomUUID()}`);
+  await visit(page, goneSharePath());
 
   await expectGone(page);
 });
@@ -42,7 +42,7 @@ test("a deleted Winnie's Share Link shows Gone", async ({ page, ownerPage }) => 
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   await expectGone(page);
 });
@@ -50,7 +50,7 @@ test("a deleted Winnie's Share Link shows Gone", async ({ page, ownerPage }) => 
 test("a Viewer watching a Winnie that the Owner deletes sees Gone without a reload", async ({ page, ownerPage }) => {
   test.setTimeout(60_000);
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   await expect(page.getByText(NAME, { exact: true })).toBeVisible();
   let navigations = 0;
   page.on("framenavigated", (frame) => {
@@ -65,7 +65,7 @@ test("a Viewer watching a Winnie that the Owner deletes sees Gone without a relo
 });
 
 test("Make your own Winnie leads to the Landing", async ({ page }) => {
-  await visit(page, `/shared/${randomUUID()}`);
+  await visit(page, goneSharePath());
 
   await page.getByRole("link", { name: "Make your own Winnie" }).click();
 

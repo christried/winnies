@@ -216,7 +216,7 @@ test("the address is a Share Link with a made-up id, and nothing copies it or le
   await visit(page, "/");
 
   await disclosure(page, "Shared View").click();
-  await expect(example(page).getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
+  await expect(example(page).getByText("winnies.christried.me/s/kitty-vs-the-world-x7k2qp", { exact: true })).toBeVisible();
   await expect(example(page).getByRole("button", { name: /copy/i })).toHaveCount(0);
   await expect(example(page).getByRole("link")).toHaveCount(0);
   // The Overlay and the Shared View parts do not speak when open, and nothing in the example announces on its own.
