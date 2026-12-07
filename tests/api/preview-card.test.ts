@@ -83,7 +83,6 @@ describe("the Shared View's Preview Card", () => {
       { game: "Deathless" },
     ], "Won Winnie");
     const before = await pictureOf(`/shared/${winnie.shareSlug}`);
-    await challengeTimerOk(owner, first.id, "start");
 
     expect(await pictureOf(`/shared/${winnie.shareSlug}`)).toBe(before);
 
@@ -95,6 +94,54 @@ describe("the Shared View's Preview Card", () => {
     const picture = await fetch(after);
     expect(picture.status).toBe(200);
     expect(picture.headers.get("content-type")).toBe("image/png");
+  });
+
+  it("speaks the Owner's German in its alt line and the page's text tags, and draws the picture", async () => {
+    const owner = await signInAsOwner();
+    expect((await api("/api/user/language", {
+      as: owner,
+      method: "PUT",
+      json: { language: "de" },
+    })).status).toBe(200);
+    const { winnie, challenges: [first] } = await winnieWith(owner, [
+      { game: "Speedrun" },
+      { game: "Deathless" },
+    ], "Deutsche Winnie");
+    await patchChallenge(owner, first.id, { status: "won" });
+
+    const html = await (await api(`/shared/${winnie.shareSlug}`)).text();
+
+    expect({
+      title: servedMeta(html, "og:title"),
+      description: servedMeta(html, "og:description"),
+      alt: servedMeta(html, "og:image:alt"),
+    }).toEqual({
+      title: "Deutsche Winnie",
+      description: "1 / 2 Challenges gewonnen",
+      alt: "Deutsche Winnie auf Winnies: 1 von 2 Challenges gewonnen.",
+    });
+    const picture = await fetch(servedMeta(html, "og:image")!);
+    expect(picture.status).toBe(200);
+    expect(pngSize(Buffer.from(await picture.arrayBuffer()))).toEqual({ width: 1200, height: 630 });
+  });
+
+  it("names a picture for a running Winnie, a Winnie without Challenges, and long names", async () => {
+    const owner = await signInAsOwner();
+    const long = "A game name that is much longer than one line of the card can hold";
+    const { winnie, challenges: [first] } = await winnieWith(owner, [
+      { game: long },
+      { game: "ゼルダの伝説 🗡️" },
+      { game: long },
+      { game: "Fourth" },
+    ], "abcdefghijklmnopqrstuvwxyz1234");
+    await challengeTimerOk(owner, first.id, "start");
+    const empty = await winnieWith(owner, [], "Empty Winnie");
+
+    for (const slug of [winnie.shareSlug, empty.winnie.shareSlug]) {
+      const picture = await fetch(await pictureOf(`/shared/${slug}`));
+      expect(picture.status).toBe(200);
+      expect(pngSize(Buffer.from(await picture.arrayBuffer()))).toEqual({ width: 1200, height: 630 });
+    }
   });
 
   it("draws a name with CJK characters and emoji", async () => {
