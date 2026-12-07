@@ -209,10 +209,17 @@ export const AccountMenu: Story = {
   async play({ args, canvasElement }) {
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
 
-    // Signed in as {name} and Sign out, nothing else (spec #384; the handoff's 08c has more).
+    // Signed in as {name}, Profile and Sign out, nothing else (spec #384, #612; the handoff's 08c has more).
     let menu = await openMenu(avatar);
-    expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Sign out"]);
+    expect(within(menu).getByText(t("account.signedInAs", { name: OWNER.name }))).toBeInTheDocument();
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.profile"),
+      t("account.signOut"),
+    ]);
+    // Profile is a link to the Owner's Profile.
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.profile"),
+    })).toHaveAttribute("href", "/profile");
 
     // Esc closes it, and the focus is back on the avatar.
     await userEvent.keyboard("{Escape}");
@@ -221,7 +228,9 @@ export const AccountMenu: Story = {
 
     // Sign out is reported, and the focus is back on the avatar too.
     menu = await openMenu(avatar);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("account.signOut"),
+    }));
     expect(spied(args).onSignOut).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
     expect(avatar).toHaveFocus();
@@ -233,8 +242,8 @@ export const AccountMenu: Story = {
   },
 };
 
-// An Admin's account menu (#584, spec #566 story 27): "Admin" above Sign out, a link to the admin panel. Nobody else's
-// menu has it: `AccountMenu` above pins that an Owner's holds Sign out alone.
+// An Admin's account menu (#584, spec #566 story 27): "Admin" first, then Profile (#612) and Sign out; Admin is a link
+// to the admin panel. Nobody else's menu has it: `AccountMenu` above pins that an Owner's holds Profile and Sign out.
 export const AccountMenuAdmin: Story = {
   render: args => () => shell("Nav, an Admin's account menu", {
     ...args,
@@ -248,17 +257,42 @@ export const AccountMenuAdmin: Story = {
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
 
     const menu = await openMenu(avatar);
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Admin", "Sign out"]);
-    const admin = within(menu).getByRole("menuitem", { name: "Admin" });
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.admin"),
+      t("account.profile"),
+      t("account.signOut"),
+    ]);
+    const admin = within(menu).getByRole("menuitem", {
+      name: t("account.admin"),
+    });
     expect(admin).toHaveAttribute("href", "/admin");
 
-    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Sign out.
+    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Profile, then to Sign out.
     await waitFor(() => expect(admin).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}");
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.profile"),
+    })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.signOut"),
+    })).toHaveFocus();
     expect(spied(args).onSignOut).not.toHaveBeenCalled();
 
     // The picture is the open menu.
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The account menu in German (#612): "Profil" above "Abmelden".
+export const AccountMenuGerman: Story = {
+  name: "Account menu, auf Deutsch",
+  globals: { locale: "de" },
+  render: args => () => shell("Nav, das Kontomenü", { ...args, form: "no-winnies", user: OWNER }),
+  async play({ canvasElement }) {
+    const menu = await openMenu(within(canvasElement).getByRole("button", { name: `Konto, ${OWNER.name}` }));
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profil", "Abmelden"]);
     await parkPointer();
     await finish(canvasElement);
   },
