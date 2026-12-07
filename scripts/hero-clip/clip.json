@@ -22,22 +22,50 @@
       "seconds": 5.5
     }
   ],
+  "sources": {
+    "fortnite": 8.033,
+    "fall-guys": 6.233,
+    "falling-platforms": 6.567,
+    "league-of-legends": 7.3
+  },
   "files": {
-    "hero.mp4": {
-      "bytes": 2669204,
-      "sha256": "14e2db35af098b8bb77af1aae8eb276da79e3e91464c88ccd1aa8ddb9a13c7be"
+    "hero-large.webm": {
+      "bytes": 4055348,
+      "sha256": "8772b2b5db492418d298030600d6ac97e5b47ac8888357f17d86becb9de78324",
+      "width": 1920,
+      "height": 1080,
+      "kbps": 1475
     },
-    "hero.webm": {
-      "bytes": 2815651,
-      "sha256": "779c023e99805b33d83bc776a65070510f651dd25494c334c635c4c5cbddc29b"
+    "hero-large.mp4": {
+      "bytes": 3972278,
+      "sha256": "c13315f7d2ee7d8ef3a42f4a30544f2f28df6a632e2c01861fbae5e1a26b93e7",
+      "width": 1280,
+      "height": 720,
+      "kbps": 1444
+    },
+    "hero-phone.webm": {
+      "bytes": 2256221,
+      "sha256": "88d4be29186ec6632ee35869ea71fa994093a83b7fafcabbf0524f42fc99720b",
+      "width": 1280,
+      "height": 720,
+      "kbps": 820
+    },
+    "hero-phone.mp4": {
+      "bytes": 2218039,
+      "sha256": "078496f7c8f63ebc514af922326bc9bd7515d1d803921df16b1be01bf4ee42b8",
+      "width": 960,
+      "height": 540,
+      "kbps": 807
     },
     "hero-poster.jpg": {
-      "bytes": 238955,
-      "sha256": "2ede210d2d3bb764ff3c11a37fd06e951e796241dea86c4d75927e5b87d70cb9"
+      "bytes": 277786,
+      "sha256": "6a68f11a2d1317a94717f09b52ca75eecc80400aa56ea3f606078f153d1c5090"
     }
   },
   "posterAgainstFirstFrame": {
-    "hero.mp4": 0.973976,
-    "hero.webm": 0.960225
+    "hero-large.webm": 0.95663,
+    "hero-large.mp4": 0.971957,
+    "hero-phone.webm": 0.942232,
+    "hero-phone.mp4": 0.970246
   }
 }

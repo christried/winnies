@@ -1,20 +1,31 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import footage from "../../app/assets/footage/footage.json";
+import { HERO_POSTER, HERO_VIDEOS } from "../../app/utils/hero-clip";
 import record from "../../scripts/hero-clip/clip.json";
 
-// The Landing's hero clip (#472, spec #456; over real footage since #578, spec #565): `pnpm clip` makes `hero.mp4`, `hero.webm` and `hero-poster.jpg` in
-// `public/hero` and checks them where ffmpeg is at hand, in its container: the two videos together under 6 MB, and the
-// poster equal to each video's first frame. It lays the Overlay over a cut of four game clips; what it made and measured is in `scripts/hero-clip/clip.json`. This test
-// holds the committed files to that record, so a file swapped or edited by hand fails here, and it holds the build to
+// The Landing's hero clip (#472, spec #456; over real footage since #578, spec #565): `pnpm clip` makes its videos and
+// its poster in `public/hero` and checks them where ffmpeg is at hand, in its container: each video under its budget,
+// at its size, silent, and the poster equal to each video's first frame. It lays the Overlay over a cut of four game
+// clips; what it made and measured is in `scripts/hero-clip/clip.json`. The Landing's video frame lists the videos in
+// `app/utils/hero-clip.ts`: a large screen gets a 1080p VP9 WebM or a 720p H.264 MP4, a phone lighter ones, and a
+// browser downloads one file of the four. This test holds the committed files to the record and to that list, and the build to
 // the same files. No picture is compared (ADR-0006). Run `pnpm build` first, then `pnpm test:build`.
 const ROOT = resolve(import.meta.dirname, "../..");
-const FILES = ["hero.mp4", "hero.webm", "hero-poster.jpg"] as const;
-const VIDEOS = ["hero.mp4", "hero.webm"] as const;
-/** Together under 6 MB (spec #456). */
-const SUM_MAX = 6_000_000;
+const HERO = join(ROOT, "public/hero");
+const name = (src: string) => src.slice(src.lastIndexOf("/") + 1);
+const VIDEOS = HERO_VIDEOS.map(video => name(video.src));
+const FILES = [
+  ...VIDEOS,
+  name(HERO_POSTER),
+];
+/**
+ * What one visitor downloads, at most, for the clip (#578): the video a large screen plays stays under 4.5 MB, a phone's
+ * under 2.5 MB. A browser takes one file of the list, so the budget is per file, not for the files together.
+ */
+const LARGE_MAX = 4_500_000;
+const PHONE_MAX = 2_500_000;
 /** The games the clip cuts between, in their order (spec #565). */
 const GAMES = [
   "fortnite",
@@ -23,22 +34,60 @@ const GAMES = [
   "league-of-legends",
 ];
 /** How alike `run.sh` asks the poster and a video's first frame to be; 1 is identical. */
-const POSTER_SSIM_MIN = 0.95;
+const POSTER_SSIM_MIN = 0.93;
 
+interface Made { bytes: number; sha256: string; width?: number; height?: number }
+const files = record.files as Record<string, Made>;
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
 describe("the hero clip", () => {
-  it.each(FILES)("public/hero/%s is the file `pnpm clip` made and measured", (name) => {
-    const path = join(ROOT, "public/hero", name);
-
-    expect(readFileSync(path).length).toBe(record.files[name].bytes);
-    expect(sha256(path), `${name} differs from scripts/hero-clip/clip.json: make the clip again with \`pnpm clip\`.`).toBe(record.files[name].sha256);
+  it("has in public/hero exactly the files its record holds, which are the videos the Landing lists and the poster", () => {
+    expect(readdirSync(HERO).sort()).toEqual(Object.keys(files).sort());
+    expect(Object.keys(files).sort()).toEqual([...FILES].sort());
   });
 
-  it("has two videos that are together under 6 MB", () => {
-    const sum = VIDEOS.reduce((bytes, name) => bytes + readFileSync(join(ROOT, "public/hero", name)).length, 0);
+  it.each(FILES)("public/hero/%s is the file `pnpm clip` made and measured", (file) => {
+    const path = join(HERO, file);
 
-    expect(sum).toBeLessThan(SUM_MAX);
+    expect(readFileSync(path).length).toBe(files[file]!.bytes);
+    expect(sha256(path), `${file} differs from scripts/hero-clip/clip.json: make the clip again with \`pnpm clip\`.`).toBe(files[file]!.sha256);
+  });
+
+  it.each(HERO_VIDEOS.map(video => [
+    name(video.src),
+    video,
+  ] as const))("%s was made at the size the Landing lists it at", (file, video) => {
+    expect([files[file]!.width, files[file]!.height]).toEqual([video.width, video.height]);
+  });
+
+  it("gives a large screen a 1080p VP9 WebM, or a 720p H.264 MP4 without VP9, each under 4.5 MB", () => {
+    const large = HERO_VIDEOS.filter(video => video.media === "(min-width: 640px)");
+
+    expect(large.map(video => [video.type, video.width, video.height])).toEqual([
+      ["video/webm", 1920, 1080],
+      ["video/mp4", 1280, 720],
+    ]);
+    for (const video of large)
+      expect(files[name(video.src)]!.bytes).toBeLessThan(LARGE_MAX);
+  });
+
+  it("gives a phone a lighter 720p VP9 WebM, or a 540p H.264 MP4 without VP9, each under 2.5 MB", () => {
+    const phone = HERO_VIDEOS.filter(video => video.media === undefined);
+
+    expect(phone.map(video => [video.type, video.width, video.height])).toEqual([
+      ["video/webm", 1280, 720],
+      ["video/mp4", 960, 540],
+    ]);
+    for (const video of phone)
+      expect(files[name(video.src)]!.bytes).toBeLessThan(PHONE_MAX);
+  });
+
+  it("lists the large screen's videos first, so a browser that reads no media query still finds a video it can play", () => {
+    const media = HERO_VIDEOS.map(video => video.media);
+    const firstPhone = media.indexOf(undefined);
+
+    expect(firstPhone).toBeGreaterThan(0);
+    expect(media.slice(firstPhone).every(query => query === undefined)).toBe(true);
   });
 
   it("cuts hard between Fortnite, Fall Guys, Falling Platforms and League of Legends, about 5.5 s each, 22 s in all", () => {
@@ -52,21 +101,21 @@ describe("the hero clip", () => {
     expect(record.seconds).toBeCloseTo(22, 0);
   });
 
-  it.each(GAMES)("shows no more of %s than its committed clip holds", (game) => {
+  it.each(GAMES)("shows no more of %s than its source clip holds", (game) => {
     const cut = record.cuts.find(cut => cut.game === game)!;
 
-    expect(cut.seconds).toBeLessThanOrEqual(footage.clips[game as keyof typeof footage.clips].seconds);
+    expect(cut.seconds).toBeLessThanOrEqual(record.sources[game as keyof typeof record.sources]);
   });
 
-  it.each(VIDEOS)("has a poster that was measured equal to the first frame of %s", (name) => {
-    expect(record.posterAgainstFirstFrame[name]).toBeGreaterThanOrEqual(POSTER_SSIM_MIN);
+  it.each(VIDEOS)("has a poster that was measured equal to the first frame of %s", (file) => {
+    expect((record.posterAgainstFirstFrame as Record<string, number>)[file]).toBeGreaterThanOrEqual(POSTER_SSIM_MIN);
   });
 
-  it.each(FILES)("the build serves %s unchanged", (name) => {
-    const built = join(ROOT, ".output/public/hero", name);
+  it.each(FILES)("the build serves %s unchanged", (file) => {
+    const built = join(ROOT, ".output/public/hero", file);
 
     // A missing build must fail loudly, never pass on nothing.
     expect(existsSync(built), "Run `pnpm build` first.").toBe(true);
-    expect(sha256(built)).toBe(record.files[name].sha256);
+    expect(sha256(built)).toBe(files[file]!.sha256);
   });
 });

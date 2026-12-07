@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { HERO_POSTER, HERO_VIDEOS } from "~/utils/hero-clip";
 import { LANDING_SECTIONS, LANDING_TOP } from "~/utils/landing-sections";
 
 // The Landing (spec #456, frames 19a to 19c and 19e): what a visitor sees at `/` and a signed-in Owner at `/home`
@@ -59,11 +60,10 @@ const goToSection = useSectionLinks();
         @sign-in="signIn"
       />
 
-      <!-- The hero clip (#472): `pnpm clip` makes the three files in `public/hero`. -->
+      <!-- The hero clip (#472): `pnpm clip` makes its files in `public/hero`, a large screen's and a phone's (#578). -->
       <LandingVideoFrame
-        mp4-src="/hero/hero.mp4"
-        webm-src="/hero/hero.webm"
-        poster="/hero/hero-poster.jpg"
+        :videos="HERO_VIDEOS"
+        :poster="HERO_POSTER"
         :reduced="motionReduced"
       />
 

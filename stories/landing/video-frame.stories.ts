@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { PropType } from "vue";
+import type { HeroVideo } from "../../app/utils/hero-clip";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from "vue";
 import LandingVideoFrame from "../../app/components/landing/landing-video-frame.vue";
@@ -14,14 +16,22 @@ import { withMotionSurface } from "../support/motion-surface";
 // the container, reading the same two things the app does: `<html data-motion>` (the switch) and the media query (the
 // browser's own setting), and following them as they change.
 
-const CLIP = new URL("../support/media/clip.webm", import.meta.url).href;
+/** The story's one video, as the Landing lists its own (`app/utils/hero-clip.ts`). */
+const VIDEOS: HeroVideo[] = [
+  {
+    src: new URL("../support/media/clip.webm", import.meta.url).href,
+    type: "video/webm",
+    width: 320,
+    height: 180,
+  },
+];
 const POSTER = new URL("../support/media/poster.svg", import.meta.url).href;
 
 /** The Landing's container, for a story: the frame, told whether motion is reduced as the Preference would. */
 const Stage = defineComponent({
   name: "VideoFrameStory",
   props: {
-    webmSrc: { type: String, default: undefined },
+    videos: { type: Array as PropType<HeroVideo[]>, default: undefined },
     poster: { type: String, default: undefined },
   },
   setup(props) {
@@ -34,7 +44,7 @@ const Stage = defineComponent({
     });
     onBeforeUnmount(() => stops.forEach(stop => stop()));
     return () => h("div", { class: "mx-auto max-w-[1100px] p-6" }, [
-      h(LandingVideoFrame, { webmSrc: props.webmSrc, poster: props.poster, reduced: reduced.value }),
+      h(LandingVideoFrame, { videos: props.videos, poster: props.poster, reduced: reduced.value }),
     ]);
   },
 });
@@ -77,7 +87,7 @@ async function expectPlaying(video: HTMLVideoElement, playing: boolean) {
 }
 
 export const WithVideo: Story = {
-  render: () => () => h(Stage, { webmSrc: CLIP, poster: POSTER }),
+  render: () => () => h(Stage, { videos: VIDEOS, poster: POSTER }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const video = await theVideo(canvasElement);
@@ -134,7 +144,7 @@ export const WithVideo: Story = {
 export const ReducedBySwitch: Story = {
   // Reduce motion in the Preference, whatever the variant: the toolbar's value, pinned for this story.
   globals: { motion: "reduce" },
-  render: () => () => h(Stage, { webmSrc: CLIP, poster: POSTER }),
+  render: () => () => h(Stage, { videos: VIDEOS, poster: POSTER }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const video = await theVideo(canvasElement);
@@ -172,7 +182,7 @@ export const Phone: Story = {
     },
   },
   render: () => () => h("div", { class: "px-3" }, [
-    h(LandingVideoFrame, { webmSrc: CLIP, poster: POSTER, reduced: true }),
+    h(LandingVideoFrame, { videos: VIDEOS, poster: POSTER, reduced: true }),
   ]),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
@@ -239,7 +249,7 @@ export const EmptyWell: Story = {
 // Deutsch (spec #483, #546): the frame's name and its one control speak the reader's language.
 export const WithVideoDeutsch: Story = {
   globals: { locale: "de" },
-  render: () => () => h(Stage, { webmSrc: CLIP, poster: POSTER }),
+  render: () => () => h(Stage, { videos: VIDEOS, poster: POSTER }),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const video = await theVideo(canvasElement);
