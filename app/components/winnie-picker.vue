@@ -75,19 +75,27 @@ function meta(winnie: WinnieRow) {
     />
 
     <!-- Create Winnie in the menu's footer (#607): never scrolled away, never cut off. It is the nav's own button, at an
-         item's 44px and the menu's width, and the menu's last stop for the keys; `data-menu-label` is what type-ahead reads. -->
+         item's 44px and the menu's width, and the menu's last stop for the keys; `data-menu-label` is what type-ahead reads.
+         The press is heard on the wrapper, a plain element, as the sign-in menu's are: `UiMenu` closes in the click's
+         capture phase, and between two listeners of a real press Vue may unmount the panel, so the button's own emit
+         would reach nobody. -->
     <template #footer>
-      <UiButton
-        variant="pinned"
-        size="sm"
-        icon="add"
-        role="menuitem"
-        tabindex="-1"
-        class="w-full [--btn-h-sm:2.75rem]"
+      <div
+        role="none"
+        class="flex"
         @click="emit('create')"
       >
-        <span data-menu-label>{{ t("nav.createWinnie") }}</span>
-      </UiButton>
+        <UiButton
+          variant="pinned"
+          size="sm"
+          icon="add"
+          role="menuitem"
+          tabindex="-1"
+          class="w-full [--btn-h-sm:2.75rem]"
+        >
+          <span data-menu-label>{{ t("nav.createWinnie") }}</span>
+        </UiButton>
+      </div>
     </template>
   </UiMenu>
 </template>
