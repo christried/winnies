@@ -24,6 +24,20 @@ pnpm db:migrate
 pnpm dev
 ```
 
+### The first Admin
+
+The admin panel at `/admin` is for an Admin, an Owner with the role `admin` (`GLOSSARY.md`); for everyone else it
+answers with the 404 page. No client can write the role, so the first Admin is set by hand in the database, once per
+database: sign in so that your account exists, then run this on the database's Neon branch (the SQL editor in the Neon
+console, or `psql`), with the email of your account:
+
+```sql
+UPDATE "user" SET role = 'admin' WHERE email = 'you@example.com';
+```
+
+It counts at the next request. Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is needed:
+`/api/dev/sign-in?as=admin` signs in as the dev Owner `admin`, who is an Admin. No environment variable is involved.
+
 ### Environment variables
 
 Each variable lives in four places: `.env.example`, the Zod schema in

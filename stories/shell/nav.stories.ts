@@ -233,6 +233,37 @@ export const AccountMenu: Story = {
   },
 };
 
+// An Admin's account menu (#584, spec #566 story 27): "Admin" above Sign out, a link to the admin panel. Nobody else's
+// menu has it: `AccountMenu` above pins that an Owner's holds Sign out alone.
+export const AccountMenuAdmin: Story = {
+  render: args => () => shell("Nav, an Admin's account menu", {
+    ...args,
+    form: "owner",
+    user: { ...OWNER, role: "admin" },
+    winnies: WINNIES,
+    currentWinnie: CURRENT_WINNIE,
+    shareUrl: SHARE_URL,
+  }),
+  async play({ args, canvasElement }) {
+    const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
+
+    const menu = await openMenu(avatar);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Admin", "Sign out"]);
+    const admin = within(menu).getByRole("menuitem", { name: "Admin" });
+    expect(admin).toHaveAttribute("href", "/admin");
+
+    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Sign out.
+    await waitFor(() => expect(admin).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    expect(spied(args).onSignOut).not.toHaveBeenCalled();
+
+    // The picture is the open menu.
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 /**
  * A forced state of a control: the stories' hook class, which the clay's selectors read as they read the real `:hover`
  * and `:active`, for as long as `fn` runs.

@@ -2,6 +2,7 @@ import { makeSignature } from "better-auth/crypto";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { auth } from "../utils/auth";
+import { devOwnerRole } from "./dev-owner-role";
 import { resetDummyWinnies } from "./reset-dummy-winnies";
 import { DEFAULT_OWNER_NAME, parseSignInQuery } from "./sign-in-query";
 
@@ -11,6 +12,7 @@ import { DEFAULT_OWNER_NAME, parseSignInQuery } from "./sign-in-query";
 // carries it and runs with NODE_ENV=production (ADR-0005).
 // `?as=<name>` picks the dev Owner (default `owner`), `?to=/path` where to land.
 // `?seed=reset` replaces that Owner's Winnies with the dummy set (#236).
+// The dev Owner `?as=admin` is an Admin (#584): the rule is in dev-owner-role.ts.
 
 export default defineEventHandler(async (event) => {
   // Read before anything is written, so a bad request writes nothing. The rules are in sign-in-query.ts.
@@ -19,6 +21,8 @@ export default defineEventHandler(async (event) => {
   const displayName = ownerName === DEFAULT_OWNER_NAME
     ? "Dev Owner"
     : `Dev Owner (${ownerName})`;
+  // The dev Owner `admin` is made an Admin, also one who existed before; no other Owner's role is written.
+  const role = devOwnerRole(ownerName);
   // The email's domain marks a dev Owner. Insert-or-find in one statement, so parallel agents opening the
   // same name cannot collide on the unique email.
   const [owner] = await db.insert(user)
@@ -26,10 +30,11 @@ export default defineEventHandler(async (event) => {
       name: displayName,
       email: `${ownerName}@dev.winnies.invalid`,
       emailVerified: true,
+      ...role,
     })
     .onConflictDoUpdate({
       target: user.email,
-      set: { name: displayName },
+      set: { name: displayName, ...role },
     })
     .returning({ id: user.id });
 
