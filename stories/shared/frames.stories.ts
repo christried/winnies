@@ -128,7 +128,7 @@ export const Frame17bMidRun: Story = {
       expect(canvas.queryAllByRole("switch")).toHaveLength(0);
     });
 
-    await step("the summary and the heading's count", () => {
+    await step("the summary, and the heading standing alone", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
       expect(hero.queryByText(/^created /)).toBeNull();
@@ -136,8 +136,9 @@ export const Frame17bMidRun: Story = {
       expect(hero.getByRole("timer", {
         name: startsWith(t("ui.timer.total")),
       })).toHaveTextContent(endsWith(`, ${t("ui.timer.state.running")}`));
+      expect(hero.queryByText(t("ui.timer.total"))).toBeNull();
       expect(canvas.getByRole("heading", { level: 2, name: "Challenges" })).toBeVisible();
-      expect(canvas.getByText("8 Challenges")).toBeVisible();
+      expect(canvas.queryByText("8 Challenges")).toBeNull();
       expect(canvasElement.textContent).not.toContain(OWNER.name);
     });
 
@@ -211,7 +212,7 @@ export const Frame17iComplete: Story = {
 };
 
 // Frame 17h (`17h-no-challenges-*.jpg`, #436): a Winnie with no Challenges. "Nothing to watch yet" stands where the rows
-// go, naming no Owner; the Total Timer reads 00:00, no state pill shows and the heading's count reads "0 Challenges".
+// go, naming no Owner; the Total Timer reads 00:00, no state pill shows and the heading carries no count.
 // An empty Winnie is not Complete, so no Complete card shows. The freshness line runs as it does on any page.
 export const Frame17hNoChallenges: Story = {
   name: "17h No Challenges",
@@ -219,7 +220,7 @@ export const Frame17hNoChallenges: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
 
-    await step("the summary reads 00:00, No Challenges yet and no state pill, and the heading's count 0 Challenges", () => {
+    await step("the summary reads 00:00, No Challenges yet and no state pill, and the heading carries no count", () => {
       const hero = within(canvasElement.querySelector<HTMLElement>("[data-hero]")!);
       expect(hero.getByRole("heading", { level: 1, name: "Speedrun Saturday" })).toBeVisible();
       expect(hero.getByRole("timer", {
@@ -227,7 +228,7 @@ export const Frame17hNoChallenges: Story = {
       })).toHaveTextContent("00:00");
       expect(hero.getByText(t("workspace.summary.noChallenges"))).toBeVisible();
       expect(canvasElement.querySelectorAll("[data-hero] [data-state]:not([role=timer])")).toHaveLength(0);
-      expect(canvas.getByText("0 Challenges")).toBeVisible();
+      expect(canvas.queryByText("0 Challenges")).toBeNull();
       expect(winniebertOf(canvasElement)).toHaveAttribute("data-mood", "ready");
     });
 
@@ -258,7 +259,7 @@ export const Frame17hNoChallenges: Story = {
 /** The first Challenge's snapshot: the empty Winnie, and then the next one. */
 const firstChallenge = shallowRef<SharedWinnie>(SHARED_EMPTY);
 
-// A poll brings the first Challenge: the empty state leaves and the row is there, with the heading's count 1 Challenge.
+// A poll brings the first Challenge: the empty state leaves and the row is there, and the heading still without a count.
 // It ends on a list of one row, which no frame draws.
 export const FirstChallengeArrives: Story = {
   render: (args) => {
@@ -277,7 +278,7 @@ export const FirstChallengeArrives: Story = {
         };
         await waitFor(() => expect(canvasElement.querySelector("[data-shared-empty]")).toBeNull());
         expect(canvas.getAllByRole("listitem")).toHaveLength(1);
-        expect(canvas.getByText("1 Challenge")).toBeVisible();
+        expect(canvas.queryByText("1 Challenge")).toBeNull();
       });
     });
 
@@ -658,9 +659,10 @@ export const Frame17bMidRunGerman: Story = {
     const hero = within(canvas.getByRole("region", { name: "Winnie-Übersicht" }));
     expect(hero.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
     expect(hero.getByRole("progressbar", { name: "Fortschritt" })).toBeVisible();
-    expect(hero.getByRole("timer", { name: /^Gesamt-Timer/ })).toBeVisible();
+    expect(hero.getByRole("timer", { name: "Gesamt-Timer" })).toBeVisible();
+    expect(hero.queryByText("Gesamt-Timer")).toBeNull();
     expect(canvas.getByRole("list", { name: "Challenges" })).toBeVisible();
-    expect(canvas.getByText("8 Challenges")).toBeVisible();
+    expect(canvas.queryByText("8 Challenges")).toBeNull();
     expect(canvas.getAllByRole("timer", { name: /^Challenge-Timer, / })).toHaveLength(SHARED_SAMPLE.challenges.length);
     expect(within(canvasElement.querySelector<HTMLElement>("[data-freshness]")!).getByText("Gerade aktualisiert")).toBeVisible();
     await parkPointer();
@@ -690,7 +692,7 @@ export const Frame17hNoChallengesGerman: Story = {
   async play({ canvasElement }) {
     const empty = within(canvasElement.querySelector<HTMLElement>("[data-shared-empty]")!);
     expect(empty.getByRole("heading", { level: 3, name: "Noch nichts zu sehen" })).toBeVisible();
-    expect(within(canvasElement).getByText("0 Challenges")).toBeVisible();
+    expect(within(canvasElement).queryByText("0 Challenges")).toBeNull();
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

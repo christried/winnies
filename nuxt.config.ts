@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { addServerHandler, createResolver, defineNuxtModule } from "nuxt/kit";
+import { ICONS } from "./app/utils/icons";
 import de from "./i18n/locales/de.json";
 import en from "./i18n/locales/en.json";
 import pkg from "./package.json";
@@ -131,7 +132,13 @@ export default defineNuxtConfig({
   },
   icon: {
     mode: "svg", // inline SVG required for currentColor
-
+    // Every tabler icon `UiTablerIcon` may draw ships in the client bundle (#568): one first drawn in the browser, such
+    // as System's monitor in the cog, never fetches its SVG. And no fallback to the public Iconify API: a visitor's
+    // browser, or the server, never asks a third party for an icon.
+    clientBundle: {
+      icons: Object.values(ICONS),
+    },
+    fallbackToApi: false,
   },
   // The Preview Cards' fonts, all from the app's own files (app/assets/fonts): Mochiy Pop One, and for a Winnie's name
   // on the Shared View's card (#471) Noto Sans JP for the CJK characters Mochiy's file lacks and Twemoji for emoji.

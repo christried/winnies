@@ -2,7 +2,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // The Shared View of a Winnie with no Challenges (#436, frame 17h, #185, #187): "Nothing to watch yet" stands where the
-// rows go, the Total Timer reads 00:00, no state pill shows and the heading's count reads "0 Challenges". It is not
+// rows go, the Total Timer reads 00:00, no state pill shows and the heading carries no count (#572). It is not
 // Complete. The poll runs as on any Winnie, so the first Challenge the Owner adds appears without a reload and the empty
 // state leaves. The Owner acts through the API (`ownerPage.request`); the default `page` is a signed-out Viewer.
 
@@ -20,9 +20,10 @@ test("a Winnie with no Challenges shows Nothing to watch yet, and its first Chal
   await expect(empty.getByRole("heading", { name: "Nothing to watch yet" })).toBeVisible();
   await expect(empty.getByText("No Challenges in this Winnie yet. Leave this tab open and they’ll pop up here on their own.")).toBeVisible();
   const hero = page.locator("[data-hero]");
-  await expect(hero.getByRole("timer", { name: /^Total Timer/ })).toContainText("00:00");
+  await expect(hero.getByRole("timer", { name: "Total Timer", exact: true })).toContainText("00:00");
+  await expect(hero.getByText("Total Timer", { exact: true })).toHaveCount(0);
   await expect(hero.locator("span[data-state]")).toHaveCount(0);
-  await expect(page.getByText("0 Challenges")).toBeVisible();
+  await expect(page.getByText("0 Challenges")).toHaveCount(0);
   // Not Complete: no card and no pill that says so.
   await expect(page.getByRole("region", { name: "Winnie Complete" })).toHaveCount(0);
   await expect(page.getByText("Complete", { exact: true })).toHaveCount(0);
@@ -38,6 +39,6 @@ test("a Winnie with no Challenges shows Nothing to watch yet, and its first Chal
   await expect(page.getByRole("listitem")).toHaveCount(1, { timeout: POLL_WAIT_MS });
   await expect(page.getByRole("listitem")).toContainText("First game");
   await expect(empty).toHaveCount(0);
-  await expect(page.getByText("1 Challenge", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 Challenge", { exact: true })).toHaveCount(0);
   expect(navigations).toBe(0);
 });

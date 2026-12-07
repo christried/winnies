@@ -3,7 +3,7 @@
 // signs in when the nav asks. Kept apart from `app-header.vue`, the Workspace's, whose forms have an account menu.
 const user = useCurrentUser();
 const { theme: preference, systemTheme, reduceMotion, deviceReducesMotion, language, setTheme, setReduceMotion, setLanguage } = usePreference();
-const { signingIn, signIn } = useSignIn();
+const { signingInWith, signIn } = useSignIn();
 
 // The settings popover stays open after a pick, but not across a page change (#397).
 const nav = useTemplateRef("nav");
@@ -21,11 +21,11 @@ watch(() => route.fullPath, () => nav.value?.closePopovers());
       :reduce-motion
       :device-reduces-motion
       :language
-      :signing-in
+      :signing-in-with
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
-      @sign-in="signIn()"
+      @sign-in="signIn"
     />
   </header>
 </template>

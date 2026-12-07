@@ -82,13 +82,13 @@ export const SignedOut: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
 
-    await step("the Changelog's header: the wordmark to /, the theme control and Sign in with Discord", () => {
+    await step("the Changelog's header: the wordmark to /, the theme control and Sign in", () => {
       const nav = within(canvas.getByRole("navigation", {
         name: t("nav.main"),
       }));
       expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
       expect(nav.getByRole("button", {
-        name: t("account.signInWithDiscord"),
+        name: t("account.signIn"),
       })).toBeVisible();
     });
 
@@ -128,7 +128,7 @@ export const SignedIn: Story = {
       name: t("nav.main"),
     }));
     expect(nav.queryByRole("button", {
-      name: t("account.signInWithDiscord"),
+      name: t("account.signIn"),
     })).toBeNull();
     expect(within(canvas.getByRole("main")).getByRole("article")).toHaveAttribute("lang", "de");
 

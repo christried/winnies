@@ -1,18 +1,20 @@
 <script lang="ts" setup>
 import type { Language, ThemePreference } from "~~/shared/constants";
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 
 // The Changelog's header (#465, frame CL-a, #190): the Showcase's raised pill with the 40px wordmark, which leads to
-// the Landing for the person on the page (#533), the settings cog (theme, Reduce motion, language), and Sign in with Discord for a visitor or one "My Winnies" for an
-// Owner, with no account menu. It shares the Landing's wordmark and sign-in button (#458). Only a drawing:
-// `changelog-header.vue` reads the session and the Preference and acts on what it emits. The prototype's Changelog
-// and GitHub links and its "Beta" badge are not here (`docs/design-deviations.md`).
+// the Landing for the person on the page (#533), the settings cog (theme, Reduce motion, language), and Sign in, a
+// menu with Discord and Twitch (#575), for a visitor or one "My Winnies" for an Owner, with no account menu. It shares
+// the Landing's wordmark and Sign in menu (#458, #575). Only a drawing: `changelog-header.vue` reads the session and
+// the Preference and acts on what it emits. The prototype's Changelog and GitHub links and its "Beta" badge are not
+// here (`docs/design-deviations.md`).
 withDefaults(defineProps<{
-  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  /** An Owner is signed in: "My Winnies" in place of Sign in. */
   owner: boolean;
   /** The theme preference in force. */
   themePreference: ThemePreference;
-  /** What the system prefers, the theme "Match system" resolves to. */
+  /** What the system prefers, the theme System resolves to. */
   systemTheme?: ResolvedTheme;
   /** The Preference's Reduce motion, without the device's. */
   reduceMotion?: boolean;
@@ -20,14 +22,14 @@ withDefaults(defineProps<{
   deviceReducesMotion?: boolean;
   /** The language the page speaks. */
   language?: Language;
-  /** A sign-in is under way. */
-  signingIn?: boolean;
+  /** The provider the browser is leaving for, while a sign-in is under way. */
+  signingInWith?: SignInProvider;
 }>(), {
   systemTheme: "light",
   reduceMotion: false,
   deviceReducesMotion: false,
   language: "en",
-  signingIn: false,
+  signingInWith: undefined,
 });
 
 defineEmits<{
@@ -37,8 +39,8 @@ defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** A provider was chosen in the Sign in menu. */
+  signIn: [provider: SignInProvider];
 }>();
 
 const home = useLandingPath();
@@ -86,10 +88,10 @@ defineExpose({
     />
 
     <MyWinniesButton v-if="owner" />
-    <SignInButton
+    <SignInMenu
       v-else
-      :busy="signingIn"
-      @sign-in="$emit('signIn')"
+      :signing-in-with
+      @sign-in="provider => $emit('signIn', provider)"
     />
   </nav>
 </template>

@@ -1,10 +1,12 @@
 import type { Page } from "@playwright/test";
+import { MOTION_COOKIE } from "../../shared/constants";
 import { expect, test, visit } from "./fixtures";
+import { holdProvider } from "./support/providers";
 import { pickLanguage } from "./support/settings-popover";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
-// next? above them, and a header with Sign in with Discord or "My Winnies". It reads the files this repository
-// ships: `content/releases/*.md` and `content/whats-next.md`.
+// next? above them, and a header with Sign in (a menu with Discord and Twitch) or "My Winnies". It reads the files
+// this repository ships: `content/releases/*.md` and `content/whats-next.md`.
 
 test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
   await visit(page, "/changelog");
@@ -29,25 +31,28 @@ test("lists the releases newest first, under What's next?, with Latest on the fi
   await expect(first.getByText("Latest", { exact: true })).toBeVisible();
 });
 
-test("shows 0.9.0 with its date in English's form in a time element, no name and its notes", async ({ page }) => {
+test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element and its notes", async ({ page }) => {
   await visit(page, "/changelog");
 
   const release = page.getByRole("region", { name: "0.9.0", exact: true });
   await expect(release).toHaveAttribute("id", "0.9.0");
+  await expect(release.getByText("Go Live", { exact: true })).toBeVisible();
   await expect(release.locator("time")).toHaveText("11/09/26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(release.getByText("The first public release.")).toBeVisible();
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.2.0 \"Auf Deutsch\" as Latest above 1.1.4 \"Front door\"", async ({ page }) => {
+test("shows 1.3.0 \"Hello, Twitch\" as Latest above 1.2.1 \"Polish\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 8)).toEqual([
+  expect(versions.slice(0, 10)).toEqual([
+    "1.3.0",
+    "1.2.1",
     "1.2.0",
     "1.1.4",
     "1.1.3",
@@ -58,12 +63,14 @@ test("shows 1.2.0 \"Auf Deutsch\" as Latest above 1.1.4 \"Front door\"", async (
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.2.0", exact: true });
-  await expect(latest.getByText("Auf Deutsch", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.3.0", exact: true });
+  await expect(latest.getByText("Hello, Twitch", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
-  const previous = main.getByRole("region", { name: "1.1.4", exact: true });
-  await expect(previous.getByText("Front door", { exact: true })).toBeVisible();
+  const previous = main.getByRole("region", { name: "1.2.1", exact: true });
+  await expect(previous.getByText("Polish", { exact: true })).toBeVisible();
   await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(main.getByRole("region", { name: "1.2.0", exact: true }).getByText("Auf Deutsch", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.1.4", exact: true }).getByText("Front door", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.3", exact: true }).getByText("Snappy", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.3", exact: true }).getByText("Latest", { exact: true })).toHaveCount(0);
 });
@@ -75,7 +82,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(6, 8)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(8, 10)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
@@ -98,7 +105,7 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Was kommt als Nächstes?");
   await expect(main.getByText("Neueste", { exact: true })).toHaveCount(1);
   await expect(main.getByText("Latest", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s GitHub" })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Fehler gefunden? Sag’s mir auf GitHub" })).toHaveAttribute("target", "_blank");
   const rail = page.getByRole("navigation", { name: "Versionen" });
   await expect(rail.getByRole("link").first()).toHaveText(/^Was kommt als Nächstes\?Demnächst$/);
   await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
@@ -109,7 +116,7 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(release.locator("[data-changelog-notes]")).toHaveAttribute("lang", "en");
   await expect(release.locator("time")).toHaveText("11.09.26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
-  await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.011.09.26");
+  await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
   await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Three things are on the way, without dates.")).toBeVisible();
 
   // The copy link says "Kopiert!" and copies the same address.
@@ -150,11 +157,11 @@ test("never says beta or free", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText(/\bbeta\b|\bfree\b/i);
 });
 
-test("signed out, the header shows Sign in with Discord and the wordmark leads to /", async ({ page }) => {
+test("signed out, the header shows Sign in and the wordmark leads to /", async ({ page }) => {
   await visit(page, "/changelog");
 
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: /^winnies/ })).toHaveAttribute("href", "/");
 });
@@ -164,17 +171,40 @@ test("signed in, the header shows one My Winnies to / and no account menu", asyn
 
   const nav = ownerPage.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "My Winnies" })).toHaveAttribute("href", "/");
-  await expect(nav.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: /^Account/ })).toHaveCount(0);
 
   await nav.getByRole("link", { name: "My Winnies" }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
 });
 
-test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page }) => {
+test("signed out, the header's Sign in opens a menu with both providers, and Twitch leaves for Twitch", async ({ page }) => {
+  const visits = await holdProvider(page, "twitch");
+  await visit(page, "/changelog");
+  const nav = page.getByRole("navigation", { name: "Main" });
+
+  // By keyboard, as the app's other menus (#575): ArrowDown opens it on Discord, ArrowDown again reaches Twitch.
+  await nav.getByRole("button", { name: "Sign in", exact: true }).focus();
+  await page.keyboard.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Sign in" });
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Sign in with Discord",
+    "Sign in with Twitch",
+  ]);
+  await expect(menu.getByRole("menuitem", { name: "Sign in with Discord" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+
+  await expect(nav.getByRole("button", { name: "Redirecting to Twitch…" })).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => visits().length).toBe(1);
+  const address = visits()[0]!;
+  expect(address.origin + address.pathname).toBe("https://id.twitch.tv/oauth2/authorize");
+});
+
+test("Found a bug? Tell me on GitHub opens a new issue in a new tab", async ({ page }) => {
   await visit(page, "/changelog");
 
-  const link = page.getByRole("link", { name: "Found a bug? Tell GitHub" });
+  const link = page.getByRole("link", { name: "Found a bug? Tell me on GitHub" });
   await expect(link).toHaveAttribute("href", "https://github.com/christried/winnies/issues/new/choose");
   await expect(link).toHaveAttribute("target", "_blank");
 });
@@ -182,7 +212,7 @@ test("Found a bug? Tell GitHub opens a new issue in a new tab", async ({ page })
 test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, then Ready again", async ({ page }) => {
   await visit(page, "/changelog");
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in with Discord" }).focus();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Sign in", exact: true }).focus();
   await page.keyboard.press("Tab");
   const boop = page.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await expect(boop).toBeFocused();
@@ -204,7 +234,22 @@ test("Boop Winniebert by keyboard after the header: Enter and Space show Cheer, 
 
 const rail = (page: Page) => page.getByRole("navigation", { name: "Releases" });
 
+/** A desktop window the whole rail fits in. */
+const TALL = { width: 1280, height: 1200 };
+
+/**
+ * A release card's top against the viewport.
+ * @param page the page
+ * @param version the release
+ * @returns the top in px
+ */
+function releaseTop(page: Page, version: string) {
+  return page.evaluate(id => document.getElementById(id)!.getBoundingClientRect().top, version);
+}
+
 test("the rail goes to a release on a press, marks it current and stays in view", async ({ page }) => {
+  // Tall enough for the whole rail: the press needs no scroll to reach its link first.
+  await page.setViewportSize(TALL);
   await visit(page, "/changelog");
 
   const links = rail(page).getByRole("link");
@@ -212,6 +257,8 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 
   await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+  // Smoothly (#571): read at once, the page is on its way, not there yet; then it arrives.
+  expect(await releaseTop(page, "0.9.0")).toBeGreaterThan(page.viewportSize()!.height);
   await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
   await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
   await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
@@ -223,6 +270,28 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 });
+
+for (const by of ["the device", "the Preference"] as const) {
+  test(`under ${by}'s reduced motion a press on the rail jumps to the release`, async ({ page, baseURL }) => {
+    await page.setViewportSize(TALL);
+    if (by === "the device") {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
+    else {
+      await page.context().addCookies([
+        { name: MOTION_COOKIE, value: "true", url: baseURL! },
+      ]);
+    }
+    await visit(page, "/changelog");
+
+    await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
+    // Read once, at once: a jump is there in the press's own task, a smooth scroll is not.
+    const top = await releaseTop(page, "0.9.0");
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(page.viewportSize()!.height);
+    await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
+  });
+}
 
 test("scrolling down to a release moves the rail's current mark to it", async ({ page }) => {
   await visit(page, "/changelog");

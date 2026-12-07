@@ -501,7 +501,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   const theme = phone.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(phone);
-  for (const label of ["Light", "Dark", "Match system"])
+  for (const label of ["Light", "Dark", "System"])
     await expectReachable(theme.getByRole("radio", { name: label }));
   await expectReachable(theme.getByRole("switch", { name: "Reduce motion" }));
   await tap(theme.getByRole("radio", { name: "Dark" }));
@@ -603,12 +603,12 @@ test("the 404 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await visitor.goto("/no-such-page/kitty-vs-the-world-soulsborne-edition");
   await expect(visitor.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
   await expectNoSidewaysScroll(visitor);
-  // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in with Discord.
+  // The signed-out nav in one row (#497): the wordmark, the theme control and Sign in (#575).
   const nav = navOf(visitor);
   await expectOneRow(nav, [
     nav.getByRole("link", { name: "winnies, home" }),
     nav.getByRole("button", { name: "Settings" }),
-    nav.getByRole("button", { name: "Sign in with Discord" }),
+    nav.getByRole("button", { name: "Sign in", exact: true }),
   ]);
   await expectReachable(visitor.getByRole("link", { name: "winnies home" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
@@ -627,7 +627,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
   await expectNoSidewaysScroll(visitor);
   await expectReachable(visitor.getByRole("button", { name: "Try again" }));
   await expectReachable(visitor.getByRole("main").getByRole("link", { name: "Report an issue" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in", exact: true }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
 
   const response = await phone.goto(BROKEN_RENDER_PATH);
@@ -640,7 +640,7 @@ test("the 500 for a visitor and for an Owner", async ({ visitor, phone }) => {
 });
 
 // The Landing's floor (#464, spec #456): a visitor on the phone. From the top of the page to its bottom nothing scrolls
-// sideways; the nav keeps the wordmark, the theme popover and Sign in with Discord; every Sign in, Boop Winniebert, How
+// sideways; the nav keeps the wordmark, the theme popover and Sign in with its menu; every Sign in, Boop Winniebert, How
 // it works' Counter and Won toggle, the example run's toggles, Autoplay and Replay demo are reached and work by a tap.
 // The video frame's one control is reached and plays and pauses the clip by a tap (#472).
 
@@ -755,13 +755,22 @@ test.describe("the Landing", () => {
     await visit(visitor, "/");
     const banner = visitor.getByRole("banner");
     await expectReachable(banner.getByRole("link", { name: "winnies, home" }));
-    await expectReachable(banner.getByRole("button", { name: "Sign in with Discord" }));
+    // Sign in opens its menu of both providers inside the screen (#575).
+    await tap(banner.getByRole("button", { name: "Sign in", exact: true }));
+    const signIn = visitor.getByRole("menu", { name: "Sign in" });
+    // Its entrance (R04) has played.
+    await expect(signIn).toHaveCSS("opacity", "1");
+    await expectInsideWidth(signIn);
+    await expectReachable(signIn.getByRole("menuitem", { name: "Sign in with Discord" }));
+    await expectReachable(signIn.getByRole("menuitem", { name: "Sign in with Twitch" }));
+    await visitor.keyboard.press("Escape");
+    await expect(signIn).toHaveCount(0);
 
     await tap(banner.getByRole("button", { name: "Settings" }));
     const theme = visitor.getByRole("group", { name: "Settings" });
     await expectInsideWidth(theme);
     await expectNoSidewaysScroll(visitor);
-    for (const label of ["Light", "Dark", "Match system"])
+    for (const label of ["Light", "Dark", "System"])
       await expectReachable(theme.getByRole("radio", { name: label }));
     const motion = theme.getByRole("switch", { name: "Reduce motion" });
     await tap(motion);
@@ -783,12 +792,13 @@ test.describe("the Landing", () => {
     await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
 
     const challenge = main.getByRole("article", { name: "A Challenge" });
-    await expectReachable(challenge.getByRole("button", { name: "Decrease All stars" }));
-    await expectReachable(challenge.getByRole("textbox", { name: "All stars count" }));
-    await tap(challenge.getByRole("button", { name: "Increase All stars" }));
-    await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
-    await tap(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }));
-    await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+    await expectReachable(challenge.getByRole("button", { name: "Decrease Ranked Duos" }));
+    await expectReachable(challenge.getByRole("textbox", { name: "Ranked Duos count" }));
+    await expectReachable(challenge.getByRole("switch", { name: "Mark Won, Fortnite" }));
+    // One tap of + from 1 of 2 wins Fortnite.
+    await tap(challenge.getByRole("button", { name: "Increase Ranked Duos" }));
+    await expect(challenge.getByRole("textbox", { name: "Ranked Duos count" })).toHaveValue("2");
+    await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
 
     const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
     await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
@@ -960,7 +970,7 @@ test("the Shared View mid-run: the header's Copy link and theme popover, by a ta
   const theme = visitor.getByRole("group", { name: "Settings" });
   await expectInsideWidth(theme);
   await expectNoSidewaysScroll(visitor);
-  for (const label of ["Light", "Dark", "Match system"])
+  for (const label of ["Light", "Dark", "System"])
     await expectReachable(theme.getByRole("radio", { name: label }));
   const motion = theme.getByRole("switch", { name: "Reduce motion" });
   await tap(motion);
@@ -1091,7 +1101,7 @@ test("the Shared View while Loading: the skeleton fits", async ({ visitor, owner
 
 // The Changelog's floor (#466, spec #456): a signed-out visitor on the phone. The page never scrolls sideways, the rail
 // is a plain list of links above the cards and does not stick, and every action is reached and works by a tap: the
-// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell GitHub.
+// header, Boop Winniebert, each rail link, a release's copy link and Found a bug? Tell me on GitHub.
 
 test("the Changelog: the rail is a plain list above the releases, every action by a tap", async ({ visitor }) => {
   await visit(visitor, "/changelog");
@@ -1106,11 +1116,11 @@ test("the Changelog: the rail is a plain list above the releases, every action b
 
   await expectReachable(navOf(visitor).getByRole("link", { name: /^winnies/ }));
   await expectReachable(navOf(visitor).getByRole("button", { name: "Settings" }));
-  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in with Discord" }));
+  await expectReachable(navOf(visitor).getByRole("button", { name: "Sign in", exact: true }));
   const boop = visitor.getByRole("region", { name: "Changelog" }).getByRole("button", { name: "Boop Winniebert" });
   await tap(boop);
   await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
-  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell GitHub" }));
+  await expectReachable(aside.getByRole("link", { name: "Found a bug? Tell me on GitHub" }));
 
   const releases = visitor.getByRole("navigation", { name: "Releases" });
   for (const link of await releases.getByRole("link").all())

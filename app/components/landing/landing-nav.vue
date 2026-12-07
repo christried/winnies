@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import type { Language, ThemePreference } from "~~/shared/constants";
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { LANDING_SECTIONS, sectionHref } from "~/utils/landing-sections";
 
 // The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home, the section
 // links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the settings
-// cog (theme, Reduce motion, language), and Sign in with Discord. No Beta chip. It only draws and reports: the Landing's container
-// holds the Preference, the sign-in, the section in view and the scroll a link's press asks for. On a phone (#464) the
-// nav keeps one line: no section links, a smaller wordmark and Sign in without "with Discord" in sight.
+// cog (theme, Reduce motion, language), and Sign in, a menu with Discord and Twitch (#575). No Beta chip. It only draws
+// and reports: the Landing's container holds the Preference, the sign-in, the section in view and the scroll a link's
+// press asks for. On a phone (#464) the nav keeps one line: no section links and a smaller wordmark.
 //
 // For a signed-in Owner on `/home` (#533) it takes the Owner: "My Winnies", a link to the Workspace, stands where Sign
 // in was, and the avatar with Sign out comes last. No Winnie picker, Create Winnie or Share: those are the Workspace's.
@@ -19,7 +20,7 @@ withDefaults(defineProps<{
   current: string | null;
   /** The theme preference in force. */
   themePreference: ThemePreference;
-  /** What the system prefers, the theme "Match system" resolves to. */
+  /** What the system prefers, the theme System resolves to. */
   systemTheme: ResolvedTheme;
   /** The Preference's Reduce motion, without the device's. */
   reduceMotion: boolean;
@@ -27,12 +28,13 @@ withDefaults(defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks. */
   language: Language;
-  /** A sign-in is under way. */
-  signingIn: boolean;
+  /** The provider the browser is leaving for, while a sign-in is under way, from the nav or from the page. */
+  signingInWith?: SignInProvider;
   /** The signed-in Owner, for whom the nav shows "My Winnies" and the avatar; `null` for a visitor. */
   user?: NavUser | null;
 }>(), {
   user: null,
+  signingInWith: undefined,
 });
 
 const emit = defineEmits<{
@@ -42,8 +44,8 @@ const emit = defineEmits<{
   motion: [reduceMotion: boolean];
   /** The settings controller chose a language. */
   language: [language: Language];
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** A provider was chosen in the Sign in menu. */
+  signIn: [provider: SignInProvider];
   /** A section link was pressed, with the id of the place it leads to. */
   section: [anchor: string];
   /** Sign out was chosen in the Owner's account menu. */
@@ -110,11 +112,10 @@ function press(event: MouseEvent, anchor: string) {
         <MyWinniesButton class="max-sm:hidden" />
         <AccountControl :user @sign-out="$emit('signOut')" />
       </template>
-      <SignInButton
+      <SignInMenu
         v-else
-        :busy="signingIn"
-        compact
-        @sign-in="$emit('signIn')"
+        :signing-in-with
+        @sign-in="provider => $emit('signIn', provider)"
       />
     </nav>
   </header>

@@ -2,7 +2,7 @@
 
 Track gaming challenges. A **Winnie** is a named list of challenges — each challenge has
 its own stopwatch, and the Winnie has one total timer over all of them. It completes when
-every challenge is won. Sign in with Discord; share any Winnie read-only through a permanent
+every challenge is won. Sign in with Discord or Twitch; share any Winnie read-only through a permanent
 link.
 
 **Live:** [winnies.christried.me](https://winnies.christried.me/)
@@ -10,7 +10,7 @@ link.
 ## Stack
 
 Nuxt 4 · Vue 3 · TypeScript · Tailwind 4 · Drizzle ORM + Neon Postgres ·
-Better Auth (Discord) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
+Better Auth (Discord, Twitch) · Pinia · @nuxtjs/i18n (English and German) · Vitest. Deployed on Vercel.
 
 ## Running locally
 
@@ -37,6 +37,10 @@ repository secret: CI's jobs give it a literal that only has to pass the schema.
 environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
 card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
 
+`TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` belong to the Twitch application behind Sign in with Twitch. To create
+it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
+developer console, your `.env` and the Vercel dashboard. CI gets no secret for them, its jobs use literal placeholders.
+
 The one exception is `TEST_DATABASE_URL`, which only the API and e2e tests read. It is validated by the
 test harness's own schema in [`tests/support/env.ts`](tests/support/env.ts) (the app's schema runs
 at every build, and the app never needs it). It lives in `.env.example`, `.env.test` and every CI job
@@ -61,14 +65,31 @@ and the copies, the service images and `compose.test.yaml` must agree.
 
 `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:api` ·
 `pnpm test:build` · `pnpm test:e2e` · `pnpm test:db:up` · `pnpm test:db:down` · `pnpm db:generate` ·
-`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip`
+`pnpm db:migrate` · `pnpm db:studio` · `pnpm storybook` · `pnpm build-storybook` · `pnpm clip` · `pnpm footage` ·
+`pnpm footage:masters`
 
 `pnpm clip` makes the Landing's hero clip and its poster again (`public/hero/`, record in
-`scripts/hero-clip/clip.json`): run it when the look of the Landing's example run has changed, and commit what it
-writes. It needs Podman and nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg
-(`scripts/hero-clip/Containerfile`), builds the app there with made-up settings and takes about ten minutes. In a
-cloud session: `CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
+`scripts/hero-clip/clip.json`): it films the Example run's Overlay and lays it over a cut of four of the footage masters
+(`scripts/hero-clip/cuts.mjs`), then encodes the videos `app/utils/hero-clip.ts` lists: 1080p for a large screen and
+720p for a phone, each as VP9 WebM and H.264 MP4, each under its budget for the one file a visitor downloads (4.5 MB and
+2.5 MB). Run it when the look of the Overlay or the footage has changed, and commit what it writes. It needs Podman and
+nothing else: the capture runs in the pinned Playwright image of ADR-0004 plus ffmpeg (`scripts/hero-clip/Containerfile`),
+builds the app there with made-up settings and takes about a quarter of an hour. In a cloud session:
+`CONTAINER_ENGINE=docker pnpm clip`. `tests/build/hero-clip.test.ts` holds the committed files to the
 record.
+
+`pnpm footage` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
+`footage.json` beside it) from the footage masters. It reads the masters now, not the originals the committed footage
+was made from, so running it again re-encodes every clip and still: new hashes and a new record. Commit what it writes.
+ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
+`tests/build/footage.test.ts` holds the committed files to the record. `pnpm clip <folder>` and `pnpm footage <folder>` take another folder of clips in place of the masters, one per
+game, named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `scripts/footage/games.mjs`).
+
+The footage masters (`media/footage/`, record in `masters.json` beside it) are the maintainer's original clips at 1080p
+and 30 fps, without their sound and their tags, committed so that `pnpm clip` and `pnpm footage` need nothing outside
+the repository. Nothing serves or bundles them. `pnpm footage:masters <folder>` makes them again from the originals,
+which are not committed (their sound carries the players' voices): the folder holds one per game, named after the game.
+Commit what it writes. `tests/build/footage-masters.test.ts` holds the masters to their record.
 
 `pnpm storybook` serves Storybook on <http://localhost:6006>. Staging serves it too, at `/storybook/` (behind Vercel
 login, like every path there): the non-production Vercel build builds it (§ Deployment), and a production build never
@@ -148,7 +169,7 @@ its check `stories` is green when every variant passed.
     no database, no `.env` and no container. In CI the `stories` job runs it in the pinned image, whose browsers are
     installed there.
   - One story file in one variant: `pnpm test:stories --project workspace-light stories/ui/button.stories.ts`.
-- The one flow automation cannot cover is signing in with Discord.
+- The one flow automation cannot cover is signing in with Discord or Twitch.
 
 ## Deployment
 

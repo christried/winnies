@@ -37,6 +37,10 @@ _Avoid_: idle (it blurs Not started and Paused)
 **Total Timer**:
 The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those.
 
+**Last played**:
+The last moment a Winnie was played: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, or the Winnie becoming Complete. Becoming Complete sets it also when the Total Timer is stopped. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run and that has never become Complete has none. While the Total Timer runs, the Winnie counts as played today.
+_Avoid_: last updated, last used, last opened
+
 **Challenge Timer**:
 A Challenge's own stopwatch, accumulating time across starts and pauses.
 
@@ -71,7 +75,7 @@ The signed-in user who created a Winnie. Only the Owner can change it.
 An Owner running a Winnie in front of an audience, typically with the Overlay on stream. Same account as an Owner; the term names the context, not a role.
 
 **dev Owner**:
-An Owner made by `/api/dev/sign-in` instead of Discord, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
+An Owner made by `/api/dev/sign-in` instead of a provider, on `pnpm dev` and on staging; no production build has the route. Its email ends in `@dev.winnies.invalid`, and `?as=<name>` picks which one, each with its own Winnies and Quota. A dev Owner's data is the only data on staging an agent may change.
 _Avoid_: test user, fake account, throwaway Owner (the API and e2e tests' own sign-in, which lives in test code)
 
 **Viewer**:

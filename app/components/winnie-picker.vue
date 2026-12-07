@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import type { Language } from "~~/shared/constants";
-import { createdMeta } from "~/utils/winnie-picker";
+import { pickerMeta } from "~/utils/winnie-picker";
 
 // The Winnie picker (#395, frame 08a, 03-components.md `winnie-picker`): the nav's trigger with the current Winnie's name
 // and a caret, and a menu headed "Your Winnies" with every Winnie of the Owner, the current one checked, and Create
 // Winnie at the bottom. Spec #384 over the handoff: no count in the heading, "created dd.mm.yy" rather than won
-// progress, a Running marker, no leading list icon. The keys (arrows, Home, End, type-ahead, Esc) are `UiMenu`'s. It only
+// progress, a Running marker, no leading list icon. Spec #564: "played dd.mm.yy" once the Total Timer has run (#569). The keys (arrows, Home, End, type-ahead, Esc) are `UiMenu`'s. It only
 // draws: the nav's container switches on `update:currentWinnie` and opens the Create Winnie modal on `create`.
 const props = defineProps<{
   /** The selected Winnie, shown on the trigger */
@@ -22,6 +22,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const clock = useSurfaceClock();
 
 /**
  * Reports a pick of another Winnie. The menu has closed by itself; the current one switches nothing.
@@ -33,12 +34,13 @@ function selectWinnie(winnie: WinnieRow): void {
 }
 
 /**
- * The item's meta.
- * @param value The `createdAt` off a Winnie as an ISO string.
- * @returns "created dd/mm/yy" ("erstellt dd.mm.yy") in the user's local time.
+ * The item's meta, read when the picker draws it.
+ * @param winnie A Winnie of the Owner's list.
+ * @returns "created dd/mm/yy" ("erstellt dd.mm.yy") until its Total Timer has run, then "played dd/mm/yy" ("gespielt
+ * dd.mm.yy") with the day it was Last played, in the user's local time. "Today" is the surface clock's (ADR-0003).
  */
-function created(value: string) {
-  return createdMeta(t, locale.value as Language, value);
+function meta(winnie: WinnieRow) {
+  return pickerMeta(t, locale.value as Language, winnie, new Date(clock.now.value));
 }
 </script>
 
@@ -66,7 +68,7 @@ function created(value: string) {
       v-for="winnie in winnies"
       :key="winnie.id"
       :name="winnie.name"
-      :meta="created(winnie.createdAt)"
+      :meta="meta(winnie)"
       :running="winnie.totalRunningSince != null"
       :current="winnie.id === currentWinnie.id"
       @click="selectWinnie(winnie)"

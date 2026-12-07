@@ -1,19 +1,28 @@
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
+
 /**
- * A page's Sign in with Discord: the one busy state every Sign in button of the page reads, and the start. The nav of
- * the Workspace, the Changelog and the error page and the Landing's three buttons call it, each once for its page.
+ * A page's sign-in: the one busy state every sign-in button of the page reads, and the start. The nav of the Workspace,
+ * the Changelog and the error page and the Landing call it, each once for its page.
  *
- * @returns `signingIn`, true from the press until the browser has left for Discord, and `signIn`, which starts the
- * sign-in and gives the button back when it could not start (the failed sign-in's toast then shows, `signInWithDiscord`)
+ * @returns `signingInWith`, the provider the browser is leaving for, from the press until it has left, which every
+ * sign-in of the page reads, the nav's Sign in menu too; and `signIn`, which starts the sign-in with a provider and
+ * gives the buttons back when it could not start (the failed sign-in's toast
+ * then shows, `signInWith`). A press while one sign-in is on its way starts no second one.
  */
 export function useSignIn() {
-  const signingIn = ref(false);
+  const signingInWith = ref<SignInProvider>();
 
-  /** Leaves for Discord's sign-in, or gives the button back when the sign-in could not start. */
-  async function signIn() {
-    signingIn.value = true;
-    if (!await signInWithDiscord())
-      signingIn.value = false;
+  /**
+   * Leaves for the provider's sign-in, or gives the buttons back when the sign-in could not start.
+   * @param provider Discord or Twitch
+   */
+  async function signIn(provider: SignInProvider) {
+    if (signingInWith.value)
+      return;
+    signingInWith.value = provider;
+    if (!await signInWith(provider))
+      signingInWith.value = undefined;
   }
 
-  return { signingIn, signIn };
+  return { signingInWith, signIn };
 }

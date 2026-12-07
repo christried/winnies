@@ -4,8 +4,9 @@ import { servedHtml } from "./support/served-html";
 
 // The Landing's example run (#462, spec #456): a script that plays itself on the page's clock, shown by three parts
 // that read one state. The Workspace card shows from the start; the Overlay and the Shared View open one at a time under
-// it (#530). The script's first step comes 3 s after the page is up (Elden Ring is Won), the next one 6 s
-// later (Celeste starts); the waits below are those. Nothing is seeded: the example has no Winnie behind it.
+// it (#530). The script's first step, its first Won, comes 3 s after the page is up (Overwatch is Won), and the next
+// step 6 s after that (Pratfall starts); the waits below are those. Nothing is seeded: the example has no Winnie behind
+// it.
 
 const example = (page: Page) => page.locator("#example-run");
 const part = (page: Page, name: "workspace" | "overlay" | "shared") => example(page).locator(`[data-example-part="${name}"]`);
@@ -14,7 +15,7 @@ const totalTimer = (page: Page) => part(page, "workspace").locator("[data-hero] 
 const rowState = (el: Locator, id: string) => el.locator(`[data-row="${id}"] > [data-state]`);
 const disclosure = (page: Page, name: "Stream Overlay" | "Shared View") => example(page).getByRole("button", { name, exact: true });
 
-/** Waits for the script's first step in the Workspace card: Elden Ring is Won, 4 of 8. */
+/** Waits for the script's first Won in the Workspace card: Overwatch, 4 of 8. */
 async function firstWon(page: Page) {
   await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%", { timeout: 10_000 });
 }
@@ -68,23 +69,55 @@ test("nothing shows under the two buttons until one is pressed; each shows its p
   await expect(part(page, "shared")).toHaveCount(0);
 });
 
-test("the screenshots behind the Overlay keep their order for the page load, however often it is closed and opened", async ({ page }) => {
+test("the footage behind the Overlay keeps its order for the page load, however often it is closed and opened", async ({ page }) => {
   await visit(page, "/");
   const overlay = disclosure(page, "Stream Overlay");
-  // The shown picture and the one loaded after it: two places of the shuffled order, so a new shuffle shows.
-  const pictures = () => part(page, "overlay").locator("[data-example-screenshots] img").evaluateAll(imgs => imgs.map(img => img.getAttribute("src")));
+  const footage = () => part(page, "overlay").locator("[data-example-footage]");
+  // The first clip of the shuffled order, by its still: the still alone before it plays (or where it cannot), the
+  // clip's poster while it plays. Read within its first seconds, so a new shuffle shows.
+  const firstStill = async () => {
+    const first = footage().locator("img[data-footage-still], video[data-clip=\"0\"]").first();
+    await expect(first).toBeAttached();
+    return await first.evaluate(el => el instanceof HTMLVideoElement
+      ? el.getAttribute("poster")
+      : el.getAttribute("src"));
+  };
 
   await overlay.click();
-  await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
-  const first = await pictures();
+  await expect(footage()).toHaveAttribute("aria-hidden", "true");
+  const first = await firstStill();
+  expect(first).toMatch(/\.webp/);
 
   for (let round = 0; round < 3; round++) {
     await overlay.click();
     await expect(part(page, "overlay")).toHaveCount(0);
     await overlay.click();
-    await expect(part(page, "overlay").locator("[data-example-screenshots] img")).toHaveCount(2);
-    expect(await pictures()).toEqual(first);
+    expect(await firstStill()).toBe(first);
   }
+});
+
+test("each clip of the footage plays on from its start and never jumps back while it is shown", async ({ page }) => {
+  await visit(page, "/");
+  await disclosure(page, "Stream Overlay").click();
+  await expect(part(page, "overlay").locator("[data-example-footage] video[data-shown]")).toBeAttached();
+
+  // The shown clip's place and playback position, every 50 ms over 4 s: past several beats of the page's clock, which
+  // restarted the clip on each of them (#577), and short of the shortest clip's end.
+  const samples = await page.evaluate(async () => {
+    const out: { clip: string; at: number }[] = [];
+    const end = performance.now() + 4000;
+    while (performance.now() < end) {
+      const video = document.querySelector<HTMLVideoElement>("[data-example-footage] video[data-shown]");
+      if (video)
+        out.push({ clip: video.dataset.clip!, at: video.currentTime });
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    return out;
+  });
+
+  const back = samples.filter((sample, i) => i > 0 && sample.clip === samples[i - 1]!.clip && sample.at < samples[i - 1]!.at);
+  expect(back).toEqual([]);
+  expect(Math.max(...samples.map(sample => sample.at))).toBeGreaterThan(1.5);
 });
 
 test("the run advances by itself: timers tick, a Challenge becomes Won, the Overlay part stamps it", async ({ page }) => {
@@ -98,19 +131,19 @@ test("the run advances by itself: timers tick, a Challenge becomes Won, the Over
   await expect(page.getByRole("heading", { level: 2, name: "Example run" })).toBeVisible();
   await expect(example(page).getByText(/A Winnie playing itself\. Timers tick/)).toBeVisible();
 
-  // Elden Ring runs in the sample, so the Total Timer ticks.
+  // The Overlay opens before the first Won. Overwatch runs in the sample, so the Total Timer ticks.
+  await disclosure(page, "Stream Overlay").click();
   const before = await totalTimer(page).textContent();
   await expect(totalTimer(page)).not.toHaveText(before!, { timeout: 5_000 });
 
   // The Overlay, open, stamps the Won; the Shared View, opened after it, shows it.
-  await disclosure(page, "Stream Overlay").click();
   await firstWon(page);
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
-  await expect(rowState(part(page, "workspace"), "elden-ring")).toHaveAttribute("data-state", "won");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Overwatch");
+  await expect(rowState(part(page, "workspace"), "overwatch")).toHaveAttribute("data-state", "won");
   await expect(part(page, "overlay").locator("[data-won-pill]")).toHaveText("4 / 8 won");
   await disclosure(page, "Shared View").click();
   await expect(progress(part(page, "shared"))).toHaveText("4 / 8 won · 50%");
-  await expect(rowState(part(page, "shared"), "elden-ring")).toHaveAttribute("data-state", "won");
+  await expect(rowState(part(page, "shared"), "overwatch")).toHaveAttribute("data-state", "won");
   expect(complaints).toEqual([]);
 });
 
@@ -121,23 +154,43 @@ test("Autoplay off stops the run, and on continues it", async ({ page }) => {
   await visit(page, "/");
   const autoplay = example(page).getByRole("switch", { name: "Autoplay" });
   await expect(autoplay).toBeChecked();
-  // The script's first step, 3 s after the page's first beat.
-  await page.clock.runFor(5_000);
+  const pratfall = rowState(part(page, "workspace"), "pratfall");
+  // The script's first Won, 3 s after the page's first beat.
+  await page.clock.runFor(6_000);
   await firstWon(page);
 
   await autoplay.click();
   await expect(autoplay).not.toBeChecked();
-  // The next step, Celeste starting, was due 6 s after the Won. It does not come.
+  // The next step, Pratfall starting, was due 6 s after the Won. It does not come.
   await page.clock.runFor(8_000);
-  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
+  await expect(pratfall).toHaveAttribute("data-state", "open");
   await expect(progress(part(page, "workspace"))).toHaveText("4 / 8 won · 50%");
 
   await autoplay.press("Space");
   await expect(autoplay).toBeChecked();
   // Still waiting until the clock moves on; then the step comes, a second after the next beat.
-  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "open");
+  await expect(pratfall).toHaveAttribute("data-state", "open");
   await page.clock.runFor(3_000);
-  await expect(rowState(part(page, "workspace"), "celeste")).toHaveAttribute("data-state", "running");
+  await expect(pratfall).toHaveAttribute("data-state", "running");
+});
+
+test("the run ends Complete, and the sample comes back after the Complete entrance", async ({ page }) => {
+  // On the test's clock, held still, and under reduced motion, so the reset swaps the sample in at once.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1_000);
+  await visit(page, "/");
+  const card = part(page, "workspace");
+
+  // Dead by Daylight, the last open Challenge, is Won 43 s after the page's first beat.
+  await page.clock.runFor(45_000);
+  await expect(progress(card)).toHaveText("8 / 8 won · 100%");
+  await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "won");
+
+  // 9 s after it the sample is back.
+  await page.clock.runFor(10_000);
+  await expect(progress(card)).toHaveText("3 / 8 won · 38%");
+  await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
 });
 
 test("with reduced motion the data still changes and nothing moves", async ({ page }) => {
@@ -148,7 +201,7 @@ test("with reduced motion the data still changes and nothing moves", async ({ pa
   await disclosure(page, "Stream Overlay").click();
   await expect(part(page, "overlay")).toBeVisible();
   await firstWon(page);
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Elden Ring");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Overwatch");
 
   const moving = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running").length);
   expect(moving).toBe(0);
@@ -195,33 +248,37 @@ test("a toggle in the Workspace card takes the wheel: Autoplay goes off, then Re
   await expect(card.getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
   await expect(card.getByRole("button", { name: /^Drag to reorder/ })).toHaveCount(0);
 
-  // Celeste is Won by keyboard, before the script's first step, with the Overlay open: it stamps the Won. No sentence
-  // beside the switch says what happened (#530).
+  // Dead by Daylight, on the Overlay's first page, is Won by keyboard, before the script's first step, with the Overlay
+  // open: it stamps the Won. No sentence beside the switch says what happened (#530).
   await disclosure(page, "Stream Overlay").click();
-  await card.getByRole("switch", { name: "Mark Won, Celeste" }).press("Space");
+  await card.getByRole("switch", { name: "Mark Won, Dead by Daylight" }).press("Space");
   await expect(autoplay).not.toBeChecked();
   await expect(example(page).getByText(/driving now|Kitty is playing/)).toHaveCount(0);
-  await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "won");
-  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Celeste");
+  await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "won");
+  await expect(part(page, "overlay").locator("[data-won-stamp]")).toContainText("WON · Dead by Daylight");
   await expect(progress(card)).toHaveText("4 / 8 won · 50%");
   // The Shared View, opened after the visitor took over, shows the run where it stands.
   await disclosure(page, "Shared View").click();
-  await expect(rowState(part(page, "shared"), "celeste")).toHaveAttribute("data-state", "won");
+  await expect(rowState(part(page, "shared"), "dead-by-daylight")).toHaveAttribute("data-state", "won");
 
-  // The script stays where it was: Elden Ring, due 3 s in, is not Won.
+  // The script stays where it was: Overwatch, due to be Won 3 s in, runs on.
   await page.clock.runFor(5_000);
-  await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "running");
+  await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
 
   await example(page).getByRole("button", { name: "Replay demo" }).click();
   await expect(progress(card)).toHaveText("3 / 8 won · 38%");
   await expect(progress(part(page, "shared"))).toHaveText("3 / 8 won · 38%");
-  await expect(rowState(card, "celeste")).toHaveAttribute("data-state", "open");
+  await expect(rowState(card, "dead-by-daylight")).toHaveAttribute("data-state", "open");
   await expect(autoplay).toBeChecked();
 
-  // And the sample plays again: its first step, Elden Ring Won, comes once the clock moves on.
+  // And the sample plays again: its first step, Overwatch Won, comes once the clock moves on, and the next, Pratfall
+  // starting, 6 s after it.
+  await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "running");
   await page.clock.runFor(3_000);
+  await expect(rowState(card, "overwatch")).toHaveAttribute("data-state", "won");
   await expect(progress(card)).toHaveText("4 / 8 won · 50%");
-  await expect(rowState(card, "elden-ring")).toHaveAttribute("data-state", "won");
+  await page.clock.runFor(7_000);
+  await expect(rowState(card, "pratfall")).toHaveAttribute("data-state", "running");
 });
 
 /**

@@ -28,6 +28,9 @@ jobs:
       BETTER_AUTH_URL: ${{ secrets.BETTER_AUTH_URL }}
       DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
       DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+      # No secrets: nothing this job builds signs anyone in with Twitch, the build only checks they are set.
+      TWITCH_CLIENT_ID: check-twitch-client-id
+      TWITCH_CLIENT_SECRET: check-twitch-client-secret
       # Not a secret and not meaningful in CI — the build only checks it parses.
       NUXT_PUBLIC_APP_URL: http://localhost:3000
       # Only has to pass the schema: nothing this job builds runs and signs a card. Read at run time, so the build
@@ -104,6 +107,8 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3101
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
+      TWITCH_CLIENT_ID: test-twitch-client-id
+      TWITCH_CLIENT_SECRET: test-twitch-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 
@@ -162,6 +167,8 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3101
       DISCORD_CLIENT_ID: test-discord-client-id
       DISCORD_CLIENT_SECRET: test-discord-client-secret
+      TWITCH_CLIENT_ID: test-twitch-client-id
+      TWITCH_CLIENT_SECRET: test-twitch-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
 

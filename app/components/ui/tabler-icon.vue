@@ -8,8 +8,8 @@ import { ICONS } from "~/utils/icons";
 withDefaults(defineProps<{
   /** Local key from `ICONS` */
   name: IconName;
-  /** Size in px  */
-  size?: number;
+  /** Size in px, or a CSS length such as a token (`var(--icon-sm)`) */
+  size?: number | string;
 }>(), { size: 16 });
 </script>
 

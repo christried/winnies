@@ -52,8 +52,8 @@ test("signed in, the wordmark leads to /home, which shows the Landing with My Wi
   for (const name of [/^Switch Winnie/, "Create Winnie", "Share"])
     await expect(banner.getByRole("button", { name })).toHaveCount(0);
 
-  // My Winnies where a visitor has Sign in with Discord: the nav, the hero and the final call.
-  await expect(ownerPage.getByRole("button", { name: "Sign in with Discord" })).toHaveCount(0);
+  // My Winnies where a visitor has the sign-ins: the nav, the hero and the final call.
+  await expect(ownerPage.getByRole("button", { name: /^Sign in/ })).toHaveCount(0);
   const places = [
     banner,
     main.getByRole("region", { name: "winnies", exact: true }),
@@ -131,7 +131,7 @@ test("signed out, /home lands on /, the visitor's Landing", async ({ page }) => 
   await page.goto("/home");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("main").getByText(HEADLINE)).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "My Winnies" })).toHaveCount(0);
 });
 
@@ -142,5 +142,5 @@ test("signed in, Sign out on /home leaves the visitor's Landing at /", async ({ 
   await ownerPage.getByRole("menuitem", { name: "Sign out" }).click();
 
   await expect(ownerPage).toHaveURL(/\/$/);
-  await expect(ownerPage.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(ownerPage.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });

@@ -35,7 +35,7 @@ export async function servedHtml(page: Page, path: string): Promise<string> {
  * The theme the server rendered on `<html>`.
  *
  * @param html the served HTML
- * @returns the `data-theme` value, or undefined when the server left it off (Match system)
+ * @returns the `data-theme` value, or undefined when the server left it off (System)
  */
 export function servedThemeOf(html: string): string | undefined {
   return openingTag(html, "html").match(/\sdata-theme="([^"]*)"/)?.[1];

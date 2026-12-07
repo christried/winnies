@@ -88,7 +88,7 @@ function checkPage(canvasElement: HTMLElement, heading: string, signedIn: boolea
   }
   else {
     expect(within(nav).getByRole("button", {
-      name: t("account.signInWithDiscord"),
+      name: t("account.signIn"),
     })).toBeVisible();
   }
   const card = canvas.getByRole("region", { name: heading });

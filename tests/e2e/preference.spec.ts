@@ -13,7 +13,7 @@ import { pickTheme } from "./support/settings-popover";
 // the Overlay, respects the Preference as well as the device. What a page is rendered with is read from the
 // served HTML (`request.get`), which is what a browser gets before any script runs: no flash.
 
-/** What the server rendered on <html> for a path: `data-theme` (undefined for Match system) and whether motion is reduced. */
+/** What the server rendered on <html> for a path: `data-theme` (undefined for System) and whether motion is reduced. */
 async function served(page: Page, path: string) {
   const html = await servedHtml(page, path);
   return {
@@ -62,7 +62,7 @@ test("a choice made signed out holds between visits, is replaced by the account'
     data: {},
   })).ok()).toBe(true);
   await visit(page, "/");
-  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(await served(page, "/")).toEqual({ theme: "light", reduced: false });
   expect(await served(page, sharedView)).toEqual({ theme: "light", reduced: false });
 });

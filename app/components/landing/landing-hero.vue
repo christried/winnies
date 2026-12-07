@@ -1,30 +1,34 @@
 <script lang="ts" setup>
+import type { SignInProvider } from "#shared/utils/sign-in-provider";
+import { SIGN_IN_PROVIDERS } from "#shared/utils/sign-in-provider";
+
 // The Landing's hero (frame 19a, the prototype's `data-hero` section; spec #456): the 136px wordmark as the page's
-// heading, the headline and Sign in with Discord on the left, Winniebert at 320px and the clay chips on the right. It
+// heading, the headline and the two sign-ins, Discord and Twitch (#574), on the left, Winniebert at 320px and the clay chips on the right. It
 // only draws, moves and reports: the Landing's container starts the sign-in.
-// Dropped from the prototype (#187, #189, spec #456): the "Now in beta" badge, the Twitch "Soon" button (amends #170)
-// and the "Desktop only for now" line; and the pitch under the headline (#529, spec #518).
+// Dropped from the prototype (#187, #189, spec #456): the "Now in beta" badge and the "Desktop only for now" line; and the pitch under the headline (#529, spec #518).
 //
 // Its motion (frame 19e, #459), all of it the engine's and none of it under reduced motion:
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
 //   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
 //   that every nav's wordmark runs (#511).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
-// - S05 Sign in wiggles every 8 s of the surface clock, unless it is hovered, focused or busy.
+// - S05 the sign-ins wiggle every 8 s of the surface clock, one after the other, Discord first and Twitch when Discord's
+//   wiggle has ended (#574), unless the pair is hovered, focused or busy; Twitch's turn asks again.
 //
-// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where Sign in was. It doesn't wiggle.
+// For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where the sign-ins were. It doesn't wiggle.
 const props = withDefaults(defineProps<{
-  /** A sign-in is under way. */
-  signingIn: boolean;
-  /** An Owner is signed in: "My Winnies" in place of Sign in with Discord. */
+  /** The provider the browser is leaving for, while a sign-in is under way. */
+  signingInWith?: SignInProvider;
+  /** An Owner is signed in: "My Winnies" in place of the sign-ins. */
   owner?: boolean;
 }>(), {
+  signingInWith: undefined,
   owner: false,
 });
 
 defineEmits<{
-  /** Sign in with Discord was pressed. */
-  signIn: [];
+  /** Sign in with Discord or Sign in with Twitch was pressed. */
+  signIn: [provider: SignInProvider];
 }>();
 
 /** S05's period. */
@@ -63,10 +67,25 @@ useBeat((_, now) => {
   if (now - lastNudge < NUDGE_EVERY_MS)
     return;
   lastNudge = now;
-  const el = nudge.value;
-  if (el && !props.signingIn && !el.matches(":hover, :focus-within"))
-    m.signInNudge(el);
+  wiggle(SIGN_IN_PROVIDERS);
 });
+
+/**
+ * Wiggles the sign-ins one after the other: the first of `providers`, then the rest when its wiggle has ended. Each turn
+ * asks again whether the pair is hovered, focused or busy, so a pointer that arrives while Discord wiggles keeps Twitch
+ * still. It stops where the hero is gone or motion is off.
+ *
+ * @param providers whose buttons are left to wiggle, in their order
+ */
+function wiggle(providers: readonly SignInProvider[]) {
+  const box = nudge.value;
+  const [provider, ...rest] = providers;
+  if (!box || !provider || props.signingInWith || box.matches(":hover, :focus-within"))
+    return;
+  const wiggling = m.signInNudge(box.querySelector<HTMLElement>(`[data-provider="${provider}"]`));
+  // A cancelled wiggle (the hero unmounts) rejects `finished` and ends the chain.
+  wiggling?.finished.then(() => wiggle(rest), () => {});
+}
 </script>
 
 <template>
@@ -97,12 +116,12 @@ useBeat((_, now) => {
           v-else
           ref="nudge"
           data-nudge
-          class="inline-flex"
+          class="inline-flex max-w-full"
         >
-          <SignInButton
+          <SignInPair
             size="lg"
-            :busy="signingIn"
-            @sign-in="$emit('signIn')"
+            :signing-in-with
+            @sign-in="$emit('signIn', $event)"
           />
         </span>
       </div>

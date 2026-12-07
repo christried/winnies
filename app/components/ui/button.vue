@@ -4,8 +4,13 @@ import type { MaterialIconName } from "~/utils/material-icons";
 import { CLAY_LIP, CLAY_LIVELY, clayCursor } from "~/utils/clay";
 
 const props = withDefaults(defineProps<{
-  /** The colour: `primary` for the one action of a surface, `secondary` for the rest, `ghost` for a quiet one such as Cancel. */
-  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost";
+  /**
+   * The colour: `primary` for the one action of a surface, `secondary` for the rest, `ghost` for a quiet one such as Cancel.
+   * `avatar` is the nav's account control (#568), icon-only: the slot draws the face, the button is the 48px disc with
+   * its Lilac lip (03-components.md `avatar`), matte, and takes the clay's lift and press.
+   * `discord` and `twitch` are the primary button in a sign-in provider's brand colour (#574): `SignInButton`, and the nav's busy Sign in (#575).
+   */
+  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost" | "avatar" | "discord" | "twitch";
   /** Height: `sm` 38px, `md` 50px, `lg` 62px. */
   size?: "sm" | "md" | "lg";
   /** A leading icon. While `busy` the spinner takes its place. */
@@ -64,6 +69,13 @@ const VARIANT_CLASSES = {
   danger: "bg-danger-surface text-danger-text [--lip:var(--color-danger)]",
   // No lip, no lift: the one variant whose hover and press change the colour instead.
   ghost: "bg-transparent text-text",
+  // The face is the slot's (the picture, or the initial on Lilac); the button draws the lip under it.
+  avatar: "bg-transparent text-on-accent [--lip:var(--color-pinned-lip)]",
+  // A sign-in provider's own colour (#574, `docs/design-deviations.md`), the same in both themes: Discord's Blurple and
+  // Twitch's purple, each on a lip of itself darkened, as the accent's lip is. The label and the mark are white, which
+  // has 4.61:1 on Blurple and 4.64:1 on the purple; black would have 4.56:1 and 4.52:1, the on-accent cocoa under 3:1.
+  discord: "bg-[#5865F2] text-(--p-white) [--lip:color-mix(in_oklab,#5865F2_72%,black)]",
+  twitch: "bg-[#9146FF] text-(--p-white) [--lip:color-mix(in_oklab,#9146FF_72%,black)]",
 } as const satisfies Record<NonNullable<typeof props.variant>, string>;
 
 // The lip, the lift, the press and the cursors are the clay every pressable control shares: `utils/clay.ts`. A ghost
@@ -86,6 +98,17 @@ const ICON_ONLY_CLASSES = {
   md: "size-(--icon-btn) p-0",
   lg: "size-(--icon-btn) p-0",
 } as const satisfies Record<NonNullable<typeof props.size>, string>;
+
+// A variant whose round form has a shape of its own, at any size: the avatar's disc, the nav's 48px (03-components.md
+// `avatar`), on a lip of 5px.
+const ICON_ONLY_VARIANT_CLASSES: Partial<Record<NonNullable<typeof props.variant>, string>> = {
+  avatar: "size-12 p-0 [--btn-lip:5px]",
+};
+
+// The clay's finish: glossy, with the face's highlight, but the avatar's, which is matte, as the Win toggle's is.
+const CLAY_FINISH: Partial<Record<NonNullable<typeof props.variant>, keyof typeof CLAY_LIVELY>> = {
+  avatar: "matte",
+};
 
 // A leading icon takes the left padding in: the reference's 16px at md, 22px at lg (sm is 16px already).
 const LEADING_CLASSES = {
@@ -113,11 +136,16 @@ const inert = computed(() => props.busy || props.disabled);
 const ariaDisabled = computed(() => !!props.href || (props.disabled && props.focusableWhenDisabled));
 const cursor = computed(() => clayCursor(props.disabled, props.busy));
 const clay = computed(() => props.variant !== "ghost");
+const clayFinish = computed(() => CLAY_FINISH[props.variant] ?? "glossy");
+// The box: the text form by size, or the round form, by variant where it has its own, else by size.
+const shape = computed(() => props.iconOnly
+  ? (ICON_ONLY_VARIANT_CLASSES[props.variant] ?? ICON_ONLY_CLASSES[props.size])
+  : SIZE_CLASSES[props.size]);
 // What hover and press do, for a button that is neither busy nor disabled.
 const lively = computed(() => inert.value
   ? ""
   : clay.value
-    ? CLAY_LIVELY.glossy
+    ? CLAY_LIVELY[clayFinish.value]
     : GHOST_LIVELY);
 
 /**
@@ -148,9 +176,9 @@ function onClick(event: MouseEvent) {
     class="relative inline-flex flex-none appearance-none items-center justify-center gap-2 rounded-pill border-0 [font-family:var(--btn-font)] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap no-underline [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover),box-shadow_var(--dur-fast)_var(--ease-spring),background_var(--dur-fast)_var(--ease-standard)] [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
     :class="[
       VARIANT_CLASSES[variant],
-      clay ? (disabled ? CLAY_LIP.disabled : CLAY_LIP.glossy) : '',
+      clay ? (disabled ? CLAY_LIP.disabled : CLAY_LIP[clayFinish]) : '',
       lively,
-      iconOnly ? ICON_ONLY_CLASSES[size] : SIZE_CLASSES[size],
+      shape,
       hasLeading ? LEADING_CLASSES[size] : '',
       cursor,
     ]"

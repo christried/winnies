@@ -1,7 +1,7 @@
 {
   "name": "winnies",
   "type": "module",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "packageManager": "pnpm@11.10.0",
   "engines": {
@@ -28,6 +28,8 @@
     "test:e2e": "playwright test",
     "test:stories": "vitest run -c vitest.storybook.config.ts",
     "clip": "node scripts/hero-clip/make.mjs",
+    "footage": "node scripts/footage/make.mjs",
+    "footage:masters": "node scripts/footage/masters.mjs",
     "test:db:up": "podman compose -f compose.test.yaml up -d",
     "test:db:down": "podman compose -f compose.test.yaml down -v"
   },

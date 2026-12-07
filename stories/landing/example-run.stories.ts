@@ -9,8 +9,8 @@ import { control, startsWith, t } from "../support/words";
 
 // The Landing's example run (#462, spec #456, frame 19a): the section as the Landing shows it, inside the Showcase
 // layout's 1440px frame. It plays itself on the story's clock, which runs three times as fast as a wall clock, so the
-// script's first step (Elden Ring is Won, 3 s in) comes after one second. Showcase whatever the toolbar's Dialect says,
-// in its light and dark: the example run is on no other page.
+// script's first Won (Overwatch, 3 s in) comes after a second. Showcase whatever the toolbar's Dialect says, in its light
+// and dark: the example run is on no other page.
 
 const meta = {
   title: "Landing/Example run",
@@ -55,7 +55,7 @@ function opened(canvasElement: HTMLElement) {
 const token = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
 
 /**
- * Waits until the script's first step shows in the Workspace card and in the Overlay, which is open: Elden Ring is Won,
+ * Waits until the script's first Won shows in the Workspace card and in the Overlay, which is open: Overwatch is Won,
  * which makes 4 of 8.
  * @param canvasElement the story's canvas
  */
@@ -66,9 +66,9 @@ async function firstWonShows(canvasElement: HTMLElement) {
     // The Overlay counts the Won once its stamp is on, and names the game on it.
     const overlay = part(canvasElement, "overlay");
     expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent(t("overlay.wonCount", { won: 4, total: 8 }));
-    expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Elden Ring" }));
+    expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Overwatch" }));
   }, { timeout: 8000 });
-  expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "won");
+  expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won");
 }
 
 export const PlaysItself: Story = {
@@ -130,7 +130,7 @@ export const PlaysItself: Story = {
     expect(canvas.queryByText(/Browser Source/)).toBeNull();
     const shared = part(canvasElement, "shared");
     expect(shared.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
-    expect(shared.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "won");
+    expect(shared.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won");
     expect(shared.querySelector("[data-dialect]")).toHaveAttribute("data-dialect", "broadcast");
 
     // The address is the real Share Link format with the made-up id, and nothing in the example copies or links.
@@ -192,7 +192,7 @@ function controls(workspace: HTMLElement) {
 }
 
 export const TakesTheWheel: Story = {
-  // A wall clock's pace: the script's first step is 3 s away, time enough to take the wheel before it.
+  // A wall clock's pace: the script's first step, Overwatch Won, is 3 s away, time enough to take the wheel before it.
   parameters: {
     motion: { rate: 1 },
   },
@@ -211,48 +211,48 @@ export const TakesTheWheel: Story = {
     })).toBeNull();
     expect(controls(workspace).slice(0, 7)).toEqual([
       `button ${t("workspace.summary.pause")}`,
-      `button ${control("ui.playToggle.pause", "Elden Ring")}`,
-      `switch ${control("ui.winToggle.markWon", "Elden Ring")}`,
-      `button ${t("ui.counter.decreaseFor", { subject: "Super Mario 64" })}`,
+      `button ${control("ui.playToggle.pause", "Overwatch")}`,
+      `switch ${control("ui.winToggle.markWon", "Overwatch")}`,
+      `button ${t("ui.counter.decreaseFor", { subject: "Fortnite" })}`,
       "input",
-      `button ${t("ui.counter.increaseFor", { subject: "Super Mario 64" })}`,
-      `button ${control("ui.playToggle.start", "Super Mario 64")}`,
+      `button ${t("ui.counter.increaseFor", { subject: "Fortnite" })}`,
+      `button ${control("ui.playToggle.start", "Fortnite")}`,
     ]);
 
     // Won by hand with the Overlay open: Autoplay goes off, and the Overlay stamps the Won.
     await userEvent.click(disclosure(canvasElement, t("landing.exampleRun.overlay")));
     await userEvent.click(card.getByRole("switch", {
-      name: control("ui.winToggle.markWon", "Celeste"),
+      name: control("ui.winToggle.markWon", "Pratfall"),
     }));
     expect(autoplay).not.toBeChecked();
-    await waitFor(() => expect(part(canvasElement, "overlay").querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Celeste" })), { timeout: 4000 });
+    await waitFor(() => expect(part(canvasElement, "overlay").querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Pratfall" })), { timeout: 4000 });
     expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
 
     // The Shared View, opened after the visitor took over, shows the run where it stands and follows it from there.
     await userEvent.click(disclosure(canvasElement, t("workspace.share.viewTitle")));
     const shared = part(canvasElement, "shared");
-    expect(shared.querySelector("[data-row=\"celeste\"] > [data-state]")).toHaveAttribute("data-state", "won");
+    expect(shared.querySelector("[data-row=\"pratfall\"] > [data-state]")).toHaveAttribute("data-state", "won");
     expect(shared.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
 
     // By keyboard: Space un-wins, and the toggle's name says its state and its game again; the Counter steps with Enter;
     // Pause Winnie stops the timers.
-    const celeste = card.getByRole("switch", {
-      name: control("ui.winToggle.wonUndo", "Celeste"),
+    const pratfall = card.getByRole("switch", {
+      name: control("ui.winToggle.wonUndo", "Pratfall"),
     });
-    expect(celeste).toBeChecked();
-    celeste.focus();
+    expect(pratfall).toBeChecked();
+    pratfall.focus();
     await userEvent.keyboard(" ");
     await waitFor(() => expect(card.getByRole("switch", {
-      name: control("ui.winToggle.markWon", "Celeste"),
+      name: control("ui.winToggle.markWon", "Pratfall"),
     })).not.toBeChecked());
     card.getByRole("button", {
-      name: t("ui.counter.increaseFor", { subject: "Cuphead" }),
+      name: t("ui.counter.increaseFor", { subject: "Trackmania Nations Forever" }),
     }).focus();
     await userEvent.keyboard("{Enter}");
     expect(card.getByRole("textbox", {
-      name: t("ui.counter.countFor", { subject: "Cuphead" }),
-    })).toHaveValue("13");
-    expect(shared.querySelector("[data-row=\"cuphead\"]")).toHaveTextContent("13");
+      name: t("ui.counter.countFor", { subject: "Trackmania Nations Forever" }),
+    })).toHaveValue("3");
+    expect(shared.querySelector("[data-row=\"trackmania-nations-forever\"]")).toHaveTextContent("3");
     card.getByRole("button", {
       name: t("workspace.summary.pause"),
     }).focus();
@@ -260,13 +260,13 @@ export const TakesTheWheel: Story = {
     expect(card.getByRole("button", {
       name: t("workspace.summary.start"),
     })).toBeVisible();
-    expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "open");
-    expect(shared.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "open");
+    expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "open");
+    expect(shared.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "open");
 
-    // The switch turns it back on, and the script goes on from the state the visitor left: Elden Ring is Won.
+    // The switch turns it back on, and the script goes on from the state the visitor left: Overwatch, paused, is Won.
     await userEvent.click(autoplay);
     expect(autoplay).toBeChecked();
-    await waitFor(() => expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "won"), { timeout: 4000 });
+    await waitFor(() => expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won"), { timeout: 4000 });
 
     // Replay demo: the sample is back in the card and in the open part (S06), and Autoplay with it.
     await userEvent.click(autoplay);
@@ -277,11 +277,11 @@ export const TakesTheWheel: Story = {
       expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }));
       expect(shared.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }));
       expect(card.getByRole("textbox", {
-        name: t("ui.counter.countFor", { subject: "Cuphead" }),
-      })).toHaveValue("12");
+        name: t("ui.counter.countFor", { subject: "Trackmania Nations Forever" }),
+      })).toHaveValue("2");
     });
     await waitFor(() => expect(autoplay).toBeChecked());
-    expect(workspace.querySelector("[data-row=\"elden-ring\"] > [data-state]")).toHaveAttribute("data-state", "running");
+    expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "running");
 
     await finish(canvasElement);
   },
@@ -346,7 +346,7 @@ export const PlaysItselfDeutsch: Story = {
     expect(canvas.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.", { exact: true })).toBeVisible();
     await waitFor(() => {
       expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent("4 / 8 gewonnen");
-      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Elden Ring");
+      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Overwatch");
     }, { timeout: 8000 });
 
     // Zuschauer-Ansicht: the Shared View in German.

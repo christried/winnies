@@ -1,5 +1,4 @@
 import { adjustChallengeCount, setChallengeCounter, setChallengeTarget } from "~~/server/db/queries/challenge";
-import { winChallenge } from "~~/server/db/queries/completion";
 import { challengeBelongsTo } from "~~/server/db/queries/ownership";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -13,7 +12,8 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsChallenge)
     throw apiError("not-your-challenge");
 
-  let updatedChallenge = requestBody.data.op === "step"
+  // Reaching the Target wins the Challenge (and maybe the Winnie) in the same write
+  const updatedChallenge = requestBody.data.op === "step"
     ? await adjustChallengeCount(challengeId, requestBody.data.delta)
     : requestBody.data.op === "set"
       ? await setChallengeCounter(challengeId, requestBody.data.count)
@@ -21,10 +21,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
-
-  // Reaching the target wins the challenge (and maybe the Winnie).
-  if (updatedChallenge.status === "won")
-    updatedChallenge = await winChallenge(challengeId) ?? updatedChallenge;
 
   return updatedChallenge;
 });

@@ -21,21 +21,25 @@ Diese Anwendung wird bei der Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 9178
 
 Anwendungsdaten werden in einer PostgreSQL-Datenbank bei der Neon Inc. (US-Unternehmen) gespeichert. Datenbankstandort: Frankfurt. Gespeichert werden Ihre Kontodaten (siehe Abschnitt 5) sowie die von Ihnen erstellten Inhalte (siehe Abschnitt 8). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und lit. f DSGVO.
 
-## 5. Anmeldung über Discord
+## 5. Anmeldung über Discord oder Twitch
 
-Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst von Discord (Discord Netherlands B.V. / Discord Inc., USA). Dabei werden die Berechtigungen „identify“ und „email“ angefragt. Aus Ihrem Discord-Profil speichern wir: Anzeigename, E-Mail-Adresse, die URL Ihres Profilbilds, Ihre Discord-Benutzerkennung sowie die zur Sitzung gehörenden OAuth-Token. Diese Daten sind erforderlich, um Ihr Nutzerkonto bereitzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Begründung und Durchführung des Nutzungsverhältnisses).
+Die Anmeldung erfolgt ausschließlich über den OAuth-Dienst eines Anbieters, den Sie wählen: Discord (Discord Netherlands B.V. / Discord Inc., USA) oder Twitch (Twitch Interactive, Inc., USA). Bei Discord werden die Berechtigungen „identify“ und „email“ angefragt, bei Twitch „openid“ und „user:read:email“. Aus Ihrem Profil bei dem Anbieter, über den Sie sich anmelden, speichern wir: Anzeigename, E-Mail-Adresse, die URL Ihres Profilbilds, Ihre Benutzerkennung bei diesem Anbieter sowie die zur Anmeldung gehörenden OAuth-Token. Diese Daten sind erforderlich, um Ihr Nutzerkonto bereitzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Begründung und Durchführung des Nutzungsverhältnisses).
 
-## 6. Einbindung des Discord-Profilbilds
+Melden Sie sich über beide Anbieter mit derselben E-Mail-Adresse an und hat jeder Anbieter diese Adresse bestätigt, führen beide Anmeldungen zu demselben Nutzerkonto. Anzeigename und Profilbild bleiben dann die des Anbieters, über den Sie sich zuerst angemeldet haben; vom zweiten Anbieter speichern wir Ihre dortige Benutzerkennung und dessen OAuth-Token.
 
-Im angemeldeten Bereich wird Ihr Discord-Profilbild direkt von den Servern von Discord (cdn.discordapp.com) geladen. Dabei wird Ihre IP-Adresse an Discord übertragen. Dies ist zur Anzeige Ihres Profilbilds erforderlich (Art. 6 Abs. 1 lit. f DSGVO) und geschieht nur im angemeldeten Bereich. Auf der öffentlichen Teilen-Ansicht (Abschnitt 9) wird kein Profilbild geladen.
+## 6. Einbindung des Profilbilds
+
+Im angemeldeten Bereich wird Ihr Profilbild direkt von den Servern des Anbieters geladen, von dem es stammt: von Discord (cdn.discordapp.com) oder von Twitch (static-cdn.jtvnw.net). Dabei wird Ihre IP-Adresse an diesen Anbieter übertragen. Dies ist zur Anzeige Ihres Profilbilds erforderlich (Art. 6 Abs. 1 lit. f DSGVO) und geschieht nur im angemeldeten Bereich. Auf der öffentlichen Teilen-Ansicht (Abschnitt 9) wird kein Profilbild geladen.
 
 ## 7. Sitzung, Cookies und lokaler Speicher
 
-Zur Aufrechterhaltung Ihrer Anmeldung setzen wir technisch notwendige Sitzungs-Cookies (Better Auth): ein Cookie mit dem Sitzungs-Token („\_\_Secure-better-auth.session_token“, Laufzeit 7 Tage, wird bei Nutzung verlängert) und ein Cookie, das die Sitzungs- und Kontodaten für jeweils 5 Minuten zwischenspeichert („\_\_Secure-better-auth.session_data“). Während der Anmeldung über Discord wird außerdem für 5 Minuten ein Cookie gesetzt, das den Anmeldevorgang absichert („\_\_Secure-better-auth.state“). Diese Cookies sind für die von Ihnen ausdrücklich angeforderte Funktion (anmelden und angemeldet bleiben) unbedingt erforderlich und bedürfen daher keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Zusätzlich speichern wir zu jeder Sitzung Ihre IP-Adresse und die Browserkennung (User-Agent) zu Sicherheitszwecken (Art. 6 Abs. 1 lit. f DSGVO). Diese Sitzungsdaten werden mit Ablauf bzw. Beendigung der Sitzung gelöscht.
+Zur Aufrechterhaltung Ihrer Anmeldung setzen wir technisch notwendige Sitzungs-Cookies (Better Auth): ein Cookie mit dem Sitzungs-Token („\_\_Secure-better-auth.session_token“, Laufzeit 7 Tage, wird bei Nutzung verlängert) und ein Cookie, das die Sitzungs- und Kontodaten für jeweils 5 Minuten zwischenspeichert („\_\_Secure-better-auth.session_data“). Während der Anmeldung über Discord oder Twitch wird außerdem für 5 Minuten ein Cookie gesetzt, das den Anmeldevorgang absichert („\_\_Secure-better-auth.state“). Diese Cookies sind für die von Ihnen ausdrücklich angeforderte Funktion (anmelden und angemeldet bleiben) unbedingt erforderlich und bedürfen daher keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Zusätzlich speichern wir zu jeder Sitzung Ihre IP-Adresse und die Browserkennung (User-Agent) zu Sicherheitszwecken (Art. 6 Abs. 1 lit. f DSGVO). Diese Sitzungsdaten werden mit Ablauf bzw. Beendigung der Sitzung gelöscht.
 
 Daneben setzen wir vier Cookies, die Ihre Einstellungen speichern, jeweils mit einer Laufzeit von einem Jahr: das gewählte Farbschema („winnies-color-theme“), die Einstellung „Weniger Bewegung“ („winnies-reduce-motion“), die gewählte Sprache („winnies-language“) und die zuletzt ausgewählte Winnie („winnies:current-id“). Die ersten drei werden gesetzt, sobald Sie die jeweilige Einstellung ändern oder angemeldet sind, die Sprache dabei nur, wenn Sie eine gewählt haben; das vierte nur im angemeldeten Bereich. Sie enthalten ausschließlich die jeweilige Einstellung. Sind Sie angemeldet, werden Farbschema, „Weniger Bewegung“ und die gewählte Sprache zusätzlich in Ihrem Konto gespeichert.
 
 Wechseln Sie innerhalb der Anwendung zum Changelog, zum Impressum oder zu dieser Datenschutzerklärung, legt Ihr Browser die Texte dieser Seiten in seinem lokalen Speicher ab (localStorage, Einträge mit dem Präfix „content_“), damit sie nicht erneut geladen werden müssen. Diese Einträge enthalten keine personenbezogenen Daten und bleiben gespeichert, bis eine neue Fassung sie ersetzt oder Sie sie in Ihrem Browser löschen.
+
+Starten Sie eine Anmeldung, merkt sich Ihr Browser den gewählten Anbieter in seinem Sitzungsspeicher (sessionStorage, Eintrag „winnies:sign-in-provider“), damit eine fehlgeschlagene Anmeldung den Anbieter nennen und erneut gestartet werden kann. Der Eintrag enthält ausschließlich den Namen des Anbieters („discord“ oder „twitch“) und wird gelöscht, wenn Sie den Tab schließen.
 
 ## 8. Von Ihnen erstellte Inhalte
 
@@ -53,7 +57,7 @@ Schriftarten (M PLUS Rounded 1c, Mochiy Pop One, Nunito sowie für Vorschaubilde
 
 ## 11. Übermittlung in Drittländer
 
-Vercel, Discord und Neon sind bzw. gehören zu Unternehmen mit Sitz in den USA. Soweit dabei personenbezogene Daten in die USA übermittelt werden, stützt sich diese Übermittlung auf die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die Bestandteil der jeweiligen Auftragsverarbeitungsverträge sind; einzelne Anbieter sind zusätzlich nach dem EU-US Data Privacy Framework zertifiziert. In den USA kann kein mit der EU vollständig vergleichbares Datenschutzniveau garantiert werden.
+Vercel, Discord, Twitch und Neon sind bzw. gehören zu Unternehmen mit Sitz in den USA. Soweit dabei personenbezogene Daten in die USA übermittelt werden, stützt sich diese Übermittlung auf die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO), die Bestandteil der jeweiligen Auftragsverarbeitungsverträge sind; einzelne Anbieter sind zusätzlich nach dem EU-US Data Privacy Framework zertifiziert. In den USA kann kein mit der EU vollständig vergleichbares Datenschutzniveau garantiert werden.
 
 ## 12. Speicherdauer
 

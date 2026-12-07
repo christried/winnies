@@ -2,17 +2,17 @@ import type { ExampleRunState } from "./example-run";
 import { describe, expect, it } from "vitest";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
-import { translatorFor } from "../../tests/support/translator";
 import {
   EXAMPLE_SCRIPT,
   exampleDisclosureAfter,
+  exampleFootageAt,
+  exampleFootageOrder,
   exampleOverlayCard,
   exampleRunAfter,
   exampleRunAt,
   exampleRunSample,
   exampleRunStep,
-  exampleScreenshotOrder,
-  exampleScreenshotsAt,
+  exampleSampleChallenge,
   exampleShareAddress,
   exampleSharedView,
   exampleWorkspaceCard,
@@ -20,37 +20,70 @@ import {
 import { sharedSummary } from "./shared-view";
 
 // The Landing's example run (#462, spec #456): a script, not a Winnie. Every expected value below is worked out by hand
-// from the handoff's sample (LandingPage.dc.html `DATA`) and the script's own times.
+// from the sample of real runs (spec #565, #576) and the script's own times.
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const challenge = (state: ExampleRunState, id: string) => state.winnie.challenges.find(c => c.id === id)!;
 const wonIds = (state: ExampleRunState) => state.winnie.challenges.filter(c => c.status === "won").map(c => c.id);
 
+/**
+ * A Complete Winnie: the sample with every open Challenge Won 1 s in.
+ * @returns the state, first completed 1 s in
+ */
+function complete(): ExampleRunState {
+  return [
+    "overwatch",
+    "fortnite",
+    "trackmania-nations-forever",
+    "dead-by-daylight",
+    "pratfall",
+  ]
+    .reduce((state, id) => exampleRunAfter(state, { kind: "win", id }, 1_000), exampleRunSample(0));
+}
+
 describe("the sample", () => {
-  it("is the handoff's Winnie: eight Challenges, three Won, Elden Ring running", () => {
+  it("is eight Challenges from real runs: three Won, Overwatch Pinned and running", () => {
     const { winnie, step } = exampleRunSample(0);
 
     expect(step).toBe(0);
     expect(winnie.name).toBe("Kitty vs. the world");
-    expect(winnie.challenges.map(c => c.game)).toEqual([
-      "Elden Ring",
-      "Super Mario 64",
-      "Cuphead",
-      "Celeste",
-      "Dark Souls III",
-      "Hollow Knight",
-      "Hades",
-      "Tetris Effect",
+    expect(winnie.createdAt).toBe("2026-10-03T18:00:00.000Z");
+    expect(winnie.challenges.map(c => [c.game, c.spec])).toEqual([
+      ["Overwatch", "Quick Play Role Queue, two wins back to back"],
+      ["Fortnite", "Ranked Duos"],
+      ["Trackmania Nations Forever", "Beat 5 Fullspeed maps"],
+      ["Dead by Daylight", "Escape with 3+ survivors"],
+      ["Pratfall", "Beat Level 1 and 2"],
+      ["Counter-Strike 2", "Win a Competitive match"],
+      ["Brotato", "Win a run on Danger Nightmare (co-op mod)"],
+      ["Teamfight Tactics", "Top 4 three times, then win a Normal game"],
     ]);
-    expect(wonIds({ winnie, step })).toEqual(["hollow-knight", "hades", "tetris-effect"]);
-    expect(winnie.challenges[0]).toMatchObject({
-      pinned: true,
-      accumulatedSeconds: 11564,
+    expect(wonIds({ winnie, step })).toEqual(["counter-strike-2", "brotato", "teamfight-tactics"]);
+    expect(winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["overwatch"]);
+    expect(winnie.challenges.filter(c => c.pinned).map(c => c.id)).toEqual(["overwatch"]);
+    expect(challenge({ winnie, step }, "overwatch")).toMatchObject({
+      status: "active",
+      accumulatedSeconds: 6139,
       runningSince: iso(0),
     });
-    expect(winnie.challenges[1]).toMatchObject({ count: 87, target: 120, runningSince: null });
+    expect(challenge({ winnie, step }, "fortnite")).toMatchObject({
+      status: "active",
+      count: 1,
+      target: 2,
+      accumulatedSeconds: 8024,
+    });
+    expect(challenge({ winnie, step }, "trackmania-nations-forever")).toMatchObject({
+      status: "active",
+      count: 2,
+      target: 5,
+      accumulatedSeconds: 11112,
+    });
+    expect(challenge({ winnie, step }, "dead-by-daylight")).toMatchObject({ status: "active", target: 0, accumulatedSeconds: 15696 });
+    expect(challenge({ winnie, step }, "pratfall")).toMatchObject({ status: "todo", accumulatedSeconds: 0 });
+    for (const id of ["counter-strike-2", "brotato", "teamfight-tactics"])
+      expect(challenge({ winnie, step }, id).accumulatedSeconds).toBeGreaterThan(0);
     expect(winnie).toMatchObject({
-      totalAccumulatedSeconds: 52327,
+      totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(0),
       firstCompletedAt: null,
     });
@@ -61,7 +94,27 @@ describe("the sample", () => {
     const { winnie } = exampleRunSample(90_000);
 
     expect(winnie.totalRunningSince).toBe(iso(90));
-    expect(winnie.challenges[0]!.runningSince).toBe(iso(90));
+    expect(challenge({ winnie, step: 0 }, "overwatch").runningSince).toBe(iso(90));
+  });
+
+  it("gives one of its Challenges by id, as the sample holds it", () => {
+    expect(exampleSampleChallenge("fortnite")).toMatchObject({
+      game: "Fortnite",
+      spec: "Ranked Duos",
+      count: 1,
+      target: 2,
+      accumulatedSeconds: 8024,
+      status: "active",
+    });
+    expect(exampleSampleChallenge("overwatch")).toMatchObject({
+      game: "Overwatch",
+      accumulatedSeconds: 6139,
+      pinned: true,
+    });
+  });
+
+  it("has no Challenge of an id it does not hold", () => {
+    expect(() => exampleSampleChallenge("minecraft")).toThrow();
   });
 });
 
@@ -70,71 +123,96 @@ describe("each step's state", () => {
     expect(exampleRunAt(0)).toEqual(exampleRunSample(0));
   });
 
-  it("step 1: Elden Ring is Won 3 s in, and with nothing running the Total Timer pauses", () => {
+  it("step 1: Overwatch, Pinned and running, is Won 3 s in, which stops the Total Timer", () => {
     const state = exampleRunAt(1);
 
-    expect(challenge(state, "elden-ring")).toMatchObject({ status: "won", accumulatedSeconds: 11567, runningSince: null });
-    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 52330, totalRunningSince: null });
+    expect(challenge(state, "overwatch")).toMatchObject({ status: "won", accumulatedSeconds: 6142, runningSince: null });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 74983, totalRunningSince: null });
     expect(winnieState(state.winnie)).toBe("paused");
     expect(state.step).toBe(1);
   });
 
-  it("step 2: Celeste starts, and the Total Timer with it", () => {
-    const state = exampleRunAt(2);
-
-    expect(challenge(state, "celeste")).toMatchObject({
+  it("steps 2 and 3: Pratfall starts 6 s after the Won, with the Total Timer, and is Won after 4 s", () => {
+    const started = exampleRunAt(2);
+    expect(challenge(started, "pratfall")).toMatchObject({
       status: "active",
-      accumulatedSeconds: 0,
       runningSince: iso(9),
     });
-    expect(state.winnie.totalRunningSince).toBe(iso(9));
-  });
+    expect(started.winnie).toMatchObject({
+      totalAccumulatedSeconds: 74983,
+      totalRunningSince: iso(9),
+    });
+    expect(winnieState(started.winnie)).toBe("running");
 
-  it("step 3: Celeste is Won after 4 s", () => {
     const state = exampleRunAt(3);
-
-    expect(challenge(state, "celeste")).toMatchObject({ status: "won", accumulatedSeconds: 4, runningSince: null });
-    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 52334, totalRunningSince: null });
+    expect(challenge(state, "pratfall")).toMatchObject({ status: "won", accumulatedSeconds: 4, runningSince: null });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 74987, totalRunningSince: null });
   });
 
-  it("steps 4 to 8: Cuphead starts and its Counter climbs 14, 16, 18 to its Target, which wins it", () => {
-    expect(challenge(exampleRunAt(4), "cuphead")).toMatchObject({
-      count: 12,
+  it("step 4: Fortnite starts 6 s after that, and the Total Timer with it", () => {
+    const state = exampleRunAt(4);
+
+    expect(challenge(state, "fortnite")).toMatchObject({
+      status: "active",
+      count: 1,
+      accumulatedSeconds: 8024,
       runningSince: iso(19),
     });
-    expect([5, 6, 7, 8].map(step => challenge(exampleRunAt(step), "cuphead").count)).toEqual([14, 16, 18, 19]);
-    expect(challenge(exampleRunAt(7), "cuphead").status).toBe("active");
-    expect(challenge(exampleRunAt(8), "cuphead")).toMatchObject({ status: "won", accumulatedSeconds: 6488, runningSince: null });
-    expect(exampleRunAt(8).winnie).toMatchObject({ totalAccumulatedSeconds: 52340, totalRunningSince: null });
+    expect(state.winnie).toMatchObject({
+      totalAccumulatedSeconds: 74987,
+      totalRunningSince: iso(19),
+    });
   });
 
-  it("steps 9 to 13: Super Mario 64 starts and counts 96, 104, 112 to 120, which wins it", () => {
-    expect(challenge(exampleRunAt(9), "super-mario-64").runningSince).toBe(iso(31));
-    expect([10, 11, 12, 13].map(step => challenge(exampleRunAt(step), "super-mario-64").count)).toEqual([96, 104, 112, 120]);
-    expect(challenge(exampleRunAt(13), "super-mario-64")).toMatchObject({ status: "won", accumulatedSeconds: 14476 });
+  it("step 5: Fortnite's Counter reaches 2 of 2 after 3 s, which wins it", () => {
+    const state = exampleRunAt(5);
+
+    expect(challenge(state, "fortnite")).toMatchObject({
+      status: "won",
+      count: 2,
+      accumulatedSeconds: 8027,
+      runningSince: null,
+    });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 74990, totalRunningSince: null });
   });
 
-  it("steps 14 and 15: Dark Souls III starts and is Won, which makes the Winnie Complete", () => {
-    expect(challenge(exampleRunAt(14), "dark-souls-3").runningSince).toBe(iso(43));
-    expect(winnieState(exampleRunAt(14).winnie)).toBe("running");
+  it("steps 6 to 9: Trackmania Nations Forever starts and its Counter climbs 3, 4 to 5, which wins it", () => {
+    expect(challenge(exampleRunAt(6), "trackmania-nations-forever")).toMatchObject({
+      count: 2,
+      runningSince: iso(28),
+    });
+    expect([7, 8, 9].map(step => challenge(exampleRunAt(step), "trackmania-nations-forever").count)).toEqual([3, 4, 5]);
+    expect(challenge(exampleRunAt(8), "trackmania-nations-forever").status).toBe("active");
+    expect(challenge(exampleRunAt(9), "trackmania-nations-forever")).toMatchObject({ status: "won", accumulatedSeconds: 11117, runningSince: null });
+  });
 
-    const state = exampleRunAt(15);
+  it("steps 10 and 11: Dead by Daylight starts and is Won after 4 s, the last open one, so the Winnie is Complete", () => {
+    expect(challenge(exampleRunAt(10), "dead-by-daylight").runningSince).toBe(iso(39));
+    expect(winnieState(exampleRunAt(10).winnie)).toBe("running");
+
+    const state = exampleRunAt(11);
+    expect(challenge(state, "dead-by-daylight")).toMatchObject({ status: "won", accumulatedSeconds: 15700, runningSince: null });
     expect(wonIds(state)).toHaveLength(8);
     expect(winnieState(state.winnie)).toBe("complete");
     expect(state.winnie).toMatchObject({
-      totalAccumulatedSeconds: 52350,
+      totalAccumulatedSeconds: 74999,
       totalRunningSince: null,
-      firstCompletedAt: iso(47),
+      firstCompletedAt: iso(43),
     });
   });
 
-  it("step 16, the last, is the sample again, started 56 s in, with the script at its start", () => {
-    expect(EXAMPLE_SCRIPT).toHaveLength(16);
-    expect(exampleRunAt(16)).toEqual(exampleRunSample(56_000));
+  it("no step before the last Won is Complete", () => {
+    for (let step = 0; step < 11; step++)
+      expect(exampleRunAt(step).winnie.firstCompletedAt).toBeNull();
+  });
+
+  it("step 12, the last, is the sample again, started 52 s in, 9 s after the Complete, with the script at its start", () => {
+    expect(EXAMPLE_SCRIPT).toHaveLength(12);
+    expect(exampleRunAt(12)).toEqual(exampleRunSample(52_000));
   });
 
   it("counts its times from the start it is given", () => {
-    expect(challenge(exampleRunAt(2, 100_000), "celeste").runningSince).toBe(iso(109));
+    expect(challenge(exampleRunAt(2, 100_000), "pratfall").runningSince).toBe(iso(109));
   });
 });
 
@@ -158,8 +236,8 @@ describe("playing the script", () => {
   });
 
   it("goes on from a state the script did not make: a step that no longer applies changes nothing but the step", () => {
-    // Celeste was Won by hand before the script starts it.
-    const byHand = exampleRunAfter(exampleRunAt(1), { kind: "win", id: "celeste" }, 5_000);
+    // Pratfall was Won by hand before the script starts it.
+    const byHand = exampleRunAfter(exampleRunAt(1), { kind: "win", id: "pratfall" }, 5_000);
 
     const played = exampleRunStep(byHand, 9_000);
 
@@ -173,154 +251,165 @@ describe("a change", () => {
     const before = exampleRunSample(0);
     const copy = structuredClone(before);
 
-    exampleRunAfter(before, { kind: "win", id: "elden-ring" }, 3_000);
+    exampleRunAfter(before, { kind: "win", id: "overwatch" }, 3_000);
 
     expect(before).toEqual(copy);
   });
 
   it("keeps the Total Timer running when a Won leaves another Challenge running", () => {
-    const two = exampleRunAfter(exampleRunSample(0), { kind: "start", id: "celeste" }, 2_000);
+    const two = exampleRunAfter(exampleRunSample(0), { kind: "start", id: "pratfall" }, 2_000);
 
-    const state = exampleRunAfter(two, { kind: "win", id: "celeste" }, 5_000);
+    const state = exampleRunAfter(two, { kind: "win", id: "pratfall" }, 5_000);
 
     expect(state.winnie).toMatchObject({
-      totalAccumulatedSeconds: 52327,
+      totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(0),
     });
+  });
+
+  it("stops the Total Timer when a Won leaves nothing running", () => {
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "overwatch" }, 3_000);
+
+    expect(challenge(state, "overwatch")).toMatchObject({ status: "won", accumulatedSeconds: 6142, runningSince: null });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 74983, totalRunningSince: null });
+    expect(winnieState(state.winnie)).toBe("paused");
   });
 
   it("changes nothing for a Challenge that is Won already, or that is not there", () => {
     const state = exampleRunSample(0);
 
-    expect(exampleRunAfter(state, { kind: "start", id: "hades" }, 1_000)).toEqual(state);
-    expect(exampleRunAfter(state, { kind: "win", id: "hades" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "start", id: "counter-strike-2" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "win", id: "counter-strike-2" }, 1_000)).toEqual(state);
     expect(exampleRunAfter(state, { kind: "count", id: "nobody", by: 1 }, 1_000)).toEqual(state);
   });
 });
 
 describe("a toggle pressed by hand (#463)", () => {
   it("pauses a running Challenge Timer, which banks its time, and with nothing running the Total Timer pauses", () => {
-    const state = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "elden-ring" }, 2_000);
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "overwatch" }, 2_000);
 
-    expect(challenge(state, "elden-ring")).toMatchObject({ status: "active", accumulatedSeconds: 11566, runningSince: null });
-    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 52329, totalRunningSince: null });
+    expect(challenge(state, "overwatch")).toMatchObject({ status: "active", accumulatedSeconds: 6141, runningSince: null });
+    expect(state.winnie).toMatchObject({ totalAccumulatedSeconds: 74982, totalRunningSince: null });
     expect(winnieState(state.winnie)).toBe("paused");
   });
 
   it("starts a paused Challenge Timer again, and the Total Timer with it", () => {
-    const paused = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "elden-ring" }, 2_000);
+    const paused = exampleRunAfter(exampleRunSample(0), { kind: "pause", id: "overwatch" }, 2_000);
 
-    const state = exampleRunAfter(paused, { kind: "start", id: "elden-ring" }, 5_000);
+    const state = exampleRunAfter(paused, { kind: "start", id: "overwatch" }, 5_000);
 
-    expect(challenge(state, "elden-ring")).toMatchObject({
-      accumulatedSeconds: 11566,
+    expect(challenge(state, "overwatch")).toMatchObject({
+      accumulatedSeconds: 6141,
       runningSince: iso(5),
     });
     expect(state.winnie).toMatchObject({
-      totalAccumulatedSeconds: 52329,
+      totalAccumulatedSeconds: 74982,
       totalRunningSince: iso(5),
     });
   });
 
   it("wins a Challenge with a Counter, which fills the Counter to its Target", () => {
-    const state = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "cuphead" }, 1_000);
+    const state = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "trackmania-nations-forever" }, 1_000);
 
-    expect(challenge(state, "cuphead")).toMatchObject({ status: "won", count: 19 });
+    expect(challenge(state, "trackmania-nations-forever")).toMatchObject({ status: "won", count: 5 });
   });
 
   it("un-wins a Challenge: Open again with its time kept, its timer not restarted, its Counter one below the Target", () => {
-    const state = exampleRunSample(0);
-
-    expect(challenge(exampleRunAfter(state, { kind: "unwin", id: "hades" }, 1_000), "hades")).toMatchObject({
+    expect(challenge(exampleRunAfter(exampleRunSample(0), { kind: "unwin", id: "counter-strike-2" }, 1_000), "counter-strike-2")).toMatchObject({
       status: "active",
-      accumulatedSeconds: 3160,
+      accumulatedSeconds: 6667,
       runningSince: null,
     });
-    expect(challenge(exampleRunAfter(state, { kind: "unwin", id: "tetris-effect" }, 1_000), "tetris-effect")).toMatchObject({
+    expect(challenge(exampleRunAfter(exampleRunAt(5), { kind: "unwin", id: "fortnite" }, 30_000), "fortnite")).toMatchObject({
       status: "active",
-      count: 149,
+      count: 1,
+      runningSince: null,
     });
   });
 
   it("un-wins a Challenge that was Won with no time on it to not started", () => {
-    const won = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "celeste" }, 1_000);
+    const won = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "pratfall" }, 1_000);
 
-    expect(challenge(exampleRunAfter(won, { kind: "unwin", id: "celeste" }, 2_000), "celeste").status).toBe("todo");
+    expect(challenge(exampleRunAfter(won, { kind: "unwin", id: "pratfall" }, 2_000), "pratfall").status).toBe("todo");
   });
 
   it("un-wins the last Won of a Complete Winnie, which is no longer Complete but keeps its first completion", () => {
-    const complete = exampleRunAt(15);
+    expect(winnieState(complete().winnie)).toBe("complete");
+    expect(complete().winnie.firstCompletedAt).toBe(iso(1));
 
-    const state = exampleRunAfter(complete, { kind: "unwin", id: "dark-souls-3" }, 60_000);
+    const state = exampleRunAfter(complete(), { kind: "unwin", id: "dead-by-daylight" }, 60_000);
 
     expect(winnieState(state.winnie)).toBe("paused");
-    expect(state.winnie.firstCompletedAt).toBe(iso(47));
+    expect(state.winnie.firstCompletedAt).toBe(iso(1));
   });
 
   it("counts down a Won Challenge's Counter, which un-wins it by the Counter's rule", () => {
-    const state = exampleRunAfter(exampleRunSample(0), { kind: "count", id: "tetris-effect", by: -1 }, 1_000);
+    const state = exampleRunAfter(exampleRunAt(5), { kind: "count", id: "fortnite", by: -1 }, 30_000);
 
-    expect(challenge(state, "tetris-effect")).toMatchObject({ status: "todo", count: 149 });
+    expect(challenge(state, "fortnite")).toMatchObject({ status: "todo", count: 1 });
   });
 
   it("pauses the Winnie: every running timer stops, and Start Winnie starts the same ones again", () => {
-    const two = exampleRunAfter(exampleRunSample(0), { kind: "start", id: "celeste" }, 1_000);
+    const two = exampleRunAfter(exampleRunSample(0), { kind: "start", id: "pratfall" }, 1_000);
 
     const paused = exampleRunAfter(two, { kind: "pause-winnie" }, 4_000);
     expect(paused.winnie.challenges.filter(c => c.runningSince)).toHaveLength(0);
-    expect(challenge(paused, "elden-ring").accumulatedSeconds).toBe(11568);
-    expect(challenge(paused, "celeste").accumulatedSeconds).toBe(3);
-    expect(paused.winnie).toMatchObject({ totalAccumulatedSeconds: 52331, totalRunningSince: null });
+    expect(challenge(paused, "overwatch").accumulatedSeconds).toBe(6143);
+    expect(challenge(paused, "pratfall").accumulatedSeconds).toBe(3);
+    expect(paused.winnie).toMatchObject({ totalAccumulatedSeconds: 74984, totalRunningSince: null });
 
     const started = exampleRunAfter(paused, { kind: "start-winnie" }, 10_000);
-    expect(started.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["elden-ring", "celeste"]);
+    expect(started.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["overwatch", "pratfall"]);
     expect(started.winnie.totalRunningSince).toBe(iso(10));
     expect(winnieState(started.winnie)).toBe("running");
   });
 
   it("start Winnie with nothing to start again starts the first open Challenge in the Workspace's order", () => {
-    // Elden Ring, Pinned, is Won at step 1: the first open one is then Super Mario 64.
-    const state = exampleRunAfter(exampleRunAt(1), { kind: "start-winnie" }, 20_000);
+    // Overwatch, Pinned, is Won by hand: the first open one is then Fortnite.
+    const wonOverwatch = exampleRunAfter(exampleRunSample(0), { kind: "win", id: "overwatch" }, 2_000);
 
-    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["super-mario-64"]);
+    const state = exampleRunAfter(wonOverwatch, { kind: "start-winnie" }, 20_000);
+
+    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["fortnite"]);
     expect(state.winnie.totalRunningSince).toBe(iso(20));
   });
 
   it("a Challenge started on its own forgets the Winnie's pause: Start Winnie later starts only what runs", () => {
     const paused = exampleRunAfter(exampleRunSample(0), { kind: "pause-winnie" }, 2_000);
-    const one = exampleRunAfter(paused, { kind: "start", id: "cuphead" }, 3_000);
-    const stopped = exampleRunAfter(one, { kind: "pause", id: "cuphead" }, 4_000);
+    const one = exampleRunAfter(paused, { kind: "start", id: "trackmania-nations-forever" }, 3_000);
+    const stopped = exampleRunAfter(one, { kind: "pause", id: "trackmania-nations-forever" }, 4_000);
 
     const state = exampleRunAfter(stopped, { kind: "start-winnie" }, 5_000);
 
-    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["elden-ring"]);
+    expect(state.winnie.challenges.filter(c => c.runningSince).map(c => c.id)).toEqual(["overwatch"]);
   });
 
   it("a toggle pressed at any step leaves the script where it was, and the script plays on from the state it left", () => {
     for (let step = 0; step < EXAMPLE_SCRIPT.length; step++) {
       const before = exampleRunAt(step);
-      const after = exampleRunAfter(before, { kind: "win", id: "dark-souls-3" }, 100_000);
+      const after = exampleRunAfter(before, { kind: "win", id: "dead-by-daylight" }, 100_000);
 
       expect(after.step).toBe(before.step);
-      expect(challenge(after, "dark-souls-3").status).toBe("won");
+      expect(challenge(after, "dead-by-daylight").status).toBe("won");
       expect(exampleRunStep(after, 101_000).state.step).toBe((step + 1) % EXAMPLE_SCRIPT.length);
     }
   });
 
   it("the reset after a hand's changes is the sample, with the script at its start", () => {
-    const byHand = exampleRunAfter(exampleRunAt(4), { kind: "unwin", id: "elden-ring" }, 30_000);
+    const byHand = exampleRunAfter(exampleRunAt(4), { kind: "unwin", id: "counter-strike-2" }, 30_000);
 
     expect(exampleRunAfter(byHand, { kind: "reset" }, 40_000)).toEqual(exampleRunSample(40_000));
   });
 
   it("changes nothing where a toggle has nothing to do", () => {
     const state = exampleRunSample(0);
+    const paused = exampleRunAfter(state, { kind: "pause", id: "overwatch" }, 2_000);
 
-    expect(exampleRunAfter(state, { kind: "pause", id: "celeste" }, 1_000)).toEqual(state);
-    expect(exampleRunAfter(state, { kind: "unwin", id: "celeste" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "pause", id: "pratfall" }, 1_000)).toEqual(state);
+    expect(exampleRunAfter(state, { kind: "unwin", id: "pratfall" }, 1_000)).toEqual(state);
     expect(exampleRunAfter(state, { kind: "start-winnie" }, 1_000)).toEqual(state);
-    expect(exampleRunAfter(exampleRunAt(15), { kind: "start-winnie" }, 60_000)).toEqual(exampleRunAt(15));
-    expect(exampleRunAfter(exampleRunAt(1), { kind: "pause-winnie" }, 5_000)).toEqual(exampleRunAt(1));
+    expect(exampleRunAfter(complete(), { kind: "start-winnie" }, 60_000)).toEqual(complete());
+    expect(exampleRunAfter(paused, { kind: "pause-winnie" }, 5_000)).toEqual(paused);
   });
 });
 
@@ -335,7 +424,7 @@ describe("the three parts read one state", () => {
     const workspace = exampleWorkspaceCard(state);
     const overlay = exampleOverlayCard(state);
     const shared = exampleSharedView(state);
-    const summary = sharedSummary(translatorFor("en"), shared);
+    const summary = sharedSummary(shared);
 
     // The same Challenges in the same order, each with the same state, count and time.
     const rowOf = (c: { id: string; status: string; count: number; accumulatedSeconds: number; runningSince: string | Date | null }) =>
@@ -367,19 +456,23 @@ describe("the three parts read one state", () => {
       challengeCount: 8,
     });
     expect(exampleWorkspaceCard(exampleRunAt(1))).toMatchObject({ state: "paused", won: 4 });
-    expect(exampleWorkspaceCard(exampleRunAt(15))).toMatchObject({ state: "complete", won: 8 });
+    expect(exampleWorkspaceCard(exampleRunAt(2))).toMatchObject({ state: "running", won: 4 });
+    expect(exampleWorkspaceCard(exampleRunAt(10))).toMatchObject({ state: "running", won: 7 });
+    expect(exampleWorkspaceCard(exampleRunAt(11))).toMatchObject({ state: "complete", won: 8 });
+    expect(exampleWorkspaceCard(complete()).state).toBe("complete");
   });
 
   it("the Workspace card lists the Challenges in the Workspace's order: Pinned, open, Won", () => {
-    expect(exampleWorkspaceCard(exampleRunAt(1)).challenges.map(c => c.id)).toEqual([
-      "super-mario-64",
-      "cuphead",
-      "celeste",
-      "dark-souls-3",
-      "elden-ring",
-      "hollow-knight",
-      "hades",
-      "tetris-effect",
+    // Step 5: Overwatch, Pratfall and Fortnite Won; a Won Pinned Challenge is in the Won Group.
+    expect(exampleWorkspaceCard(exampleRunAt(5)).challenges.map(c => c.id)).toEqual([
+      "trackmania-nations-forever",
+      "dead-by-daylight",
+      "overwatch",
+      "fortnite",
+      "pratfall",
+      "counter-strike-2",
+      "brotato",
+      "teamfight-tactics",
     ]);
   });
 });
@@ -407,59 +500,79 @@ describe("the disclosure under the Workspace card", () => {
   });
 });
 
-describe("the screenshots behind the Overlay (#531)", () => {
-  it("shows the first and preloads the second for the first 10 seconds", () => {
-    expect(exampleScreenshotsAt(0, 7, false)).toEqual({ shown: 0, next: 1 });
-    expect(exampleScreenshotsAt(9_999, 7, false)).toEqual({ shown: 0, next: 1 });
+describe("the game footage behind the Overlay (#577)", () => {
+  // Three clips of 7.3 s, 4.6 s and 8 s, in the order they show: one round is 19.9 s.
+  const DURATIONS = [7_300, 4_600, 8_000];
+
+  it("plays the first for its own length, with the second loaded ahead", () => {
+    expect(exampleFootageAt(0, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(7_299, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
   });
 
-  it("moves on every 10 seconds, the preloaded one becoming the shown one", () => {
-    expect(exampleScreenshotsAt(10_000, 7, false)).toEqual({ shown: 1, next: 2 });
-    expect(exampleScreenshotsAt(25_000, 7, false)).toEqual({ shown: 2, next: 3 });
-    expect(exampleScreenshotsAt(59_999, 7, false)).toEqual({ shown: 5, next: 6 });
+  it("fades the next one in when the one before has played through, each after its own length", () => {
+    expect(exampleFootageAt(7_300, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(11_899, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(11_900, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
+    expect(exampleFootageAt(19_899, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
   });
 
-  it("loops: the last one preloads the first, which comes back after it", () => {
-    expect(exampleScreenshotsAt(60_000, 7, false)).toEqual({ shown: 6, next: 0 });
-    expect(exampleScreenshotsAt(70_000, 7, false)).toEqual({ shown: 0, next: 1 });
-    expect(exampleScreenshotsAt(145_000, 7, false)).toEqual({ shown: 0, next: 1 });
+  it("loops: after the last, the first fades in again, and every round keeps the same times", () => {
+    expect(exampleFootageAt(19_900, DURATIONS, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(27_200, DURATIONS, false)).toEqual({ shown: 1, next: 2 });
+    expect(exampleFootageAt(3 * 19_900 + 12_000, DURATIONS, false)).toEqual({ shown: 2, next: 0 });
   });
 
-  it("holds the first under reduced motion, with nothing preloaded, however long it runs", () => {
-    expect(exampleScreenshotsAt(0, 7, true)).toEqual({ shown: 0, next: null });
-    expect(exampleScreenshotsAt(35_000, 7, true)).toEqual({ shown: 0, next: null });
+  it("follows other lengths too: seven clips of 5 to 8 seconds", () => {
+    const seven = [
+      6_233,
+      4_633,
+      7_300,
+      8_033,
+      7_900,
+      6_567,
+      6_100,
+    ];
+    expect(exampleFootageAt(6_232, seven, false)).toEqual({ shown: 0, next: 1 });
+    expect(exampleFootageAt(10_866, seven, false)).toEqual({ shown: 2, next: 3 });
+    expect(exampleFootageAt(46_765, seven, false)).toEqual({ shown: 6, next: 0 });
+    expect(exampleFootageAt(46_766, seven, false)).toEqual({ shown: 0, next: 1 });
   });
 
-  it("preloads nothing when there is only one", () => {
-    expect(exampleScreenshotsAt(20_000, 1, false)).toEqual({ shown: 0, next: null });
+  it("holds the first, with nothing loaded ahead, however long it runs", () => {
+    expect(exampleFootageAt(0, DURATIONS, true)).toEqual({ shown: 0, next: null });
+    expect(exampleFootageAt(35_000, DURATIONS, true)).toEqual({ shown: 0, next: null });
   });
 
-  it("shuffles the places of the pictures by the random function it is given", () => {
+  it("loads nothing ahead when there is only one", () => {
+    expect(exampleFootageAt(20_000, [7_300], false)).toEqual({ shown: 0, next: null });
+  });
+
+  it("shuffles the places of the clips by the random function it is given", () => {
     // A random function that always answers 0 takes each pick from the front of what is left: the Fisher-Yates walk
     // from the end swaps every place with the first.
-    expect(exampleScreenshotOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
+    expect(exampleFootageOrder(5, () => 0)).toEqual([1, 2, 3, 4, 0]);
     // One that always answers just under 1 keeps every place where it is.
-    expect(exampleScreenshotOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
+    expect(exampleFootageOrder(5, () => 0.999_999)).toEqual([0, 1, 2, 3, 4]);
     // A fixed sequence pins one shuffled order.
     const answers = [0.5, 0.1, 0.9, 0.3, 0.7, 0.2];
     let call = 0;
-    expect(exampleScreenshotOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
+    expect(exampleFootageOrder(7, () => answers[call++ % answers.length]!)).toEqual([6, 5, 2, 1, 4, 0, 3]);
   });
 
-  it("puts every picture in the order once, whatever the random function says", () => {
+  it("puts every clip in the order once, whatever the random function says", () => {
     let seed = 7;
     const random = () => {
       seed = (seed * 16_807) % 2_147_483_647;
       return seed / 2_147_483_647;
     };
     for (let round = 0; round < 50; round++) {
-      const order = exampleScreenshotOrder(7, random);
+      const order = exampleFootageOrder(7, random);
       expect([...order].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     }
   });
 
   it("gives a count of 0 or 1 its only order", () => {
-    expect(exampleScreenshotOrder(0, () => 0.5)).toEqual([]);
-    expect(exampleScreenshotOrder(1, () => 0.5)).toEqual([0]);
+    expect(exampleFootageOrder(0, () => 0.5)).toEqual([]);
+    expect(exampleFootageOrder(1, () => 0.5)).toEqual([0]);
   });
 });

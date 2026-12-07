@@ -19,7 +19,7 @@ const nav = useTemplateRef("nav");
 // The settings popover stays open after a pick, but not across a page change (#397): the router is here, not in the nav.
 const route = useRoute();
 watch(() => route.fullPath, () => nav.value?.closePopovers());
-const { signingIn, signIn } = useSignIn();
+const { signingInWith, signIn } = useSignIn();
 
 // An Owner with no Winnie gets no picker, no Share and no Create Winnie: the welcome creates the first one (#399, #326).
 const form = computed(() => workspaceNavForm(Boolean(user.value), loadState.value, winnies.value.length));
@@ -48,13 +48,13 @@ defineExpose({
       :winnies
       :current-winnie
       :share-url
-      :signing-in
+      :signing-in-with
       @select="winnie => switchWinnie(winnie.id)"
       @create="createWinnie?.open()"
       @theme="setTheme"
       @motion="setReduceMotion"
       @language="setLanguage"
-      @sign-in="signIn()"
+      @sign-in="signIn"
       @sign-out="signOutToLanding()"
     />
     <WorkspaceCreateWinnieModal

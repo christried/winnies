@@ -10,6 +10,12 @@ import { createSurfaceClock } from "./use-surface-clock";
 
 const START = new Date("2026-11-12T12:00:00.000Z").getTime();
 const won = (run: ReturnType<typeof createExampleRun>, id: string) => run.state.value.winnie.challenges.find(c => c.id === id)!.status === "won";
+/**
+ * Whether the script's first step has played: Overwatch is Won.
+ * @param run the player
+ * @returns true once Overwatch is Won
+ */
+const firstStepPlayed = (run: ReturnType<typeof createExampleRun>) => won(run, "overwatch");
 
 /**
  * A started clock and a player on it.
@@ -45,27 +51,27 @@ describe("the example run's waits", () => {
 
     vi.advanceTimersByTime(2_999);
     expect(run.state.value.step).toBe(0);
-    expect(won(run, "elden-ring")).toBe(false);
+    expect(firstStepPlayed(run)).toBe(false);
 
     vi.advanceTimersByTime(1_001);
-    expect(won(run, "elden-ring")).toBe(true);
+    expect(firstStepPlayed(run)).toBe(true);
     clock.stop();
   });
 
   it("after Replay demo, shows the sample a second at least before the script's first step", async () => {
     const { clock, run } = setup();
-    run.drive({ kind: "win", id: "celeste" });
+    run.drive({ kind: "win", id: "pratfall" });
     // Late in a second: the clock's latest reading is almost a second old.
     vi.advanceTimersByTime(4_950);
 
     await run.replay();
     expect(run.autoplay.value).toBe(true);
-    expect(won(run, "celeste")).toBe(false);
+    expect(won(run, "pratfall")).toBe(false);
     vi.advanceTimersByTime(1_000);
-    expect(won(run, "elden-ring")).toBe(false);
+    expect(firstStepPlayed(run)).toBe(false);
 
     vi.advanceTimersByTime(1_000);
-    expect(won(run, "elden-ring")).toBe(true);
+    expect(firstStepPlayed(run)).toBe(true);
     clock.stop();
   });
 
@@ -76,10 +82,10 @@ describe("the example run's waits", () => {
 
     run.setAutoplay(true);
     vi.advanceTimersByTime(1_000);
-    expect(won(run, "elden-ring")).toBe(false);
+    expect(firstStepPlayed(run)).toBe(false);
 
     vi.advanceTimersByTime(1_000);
-    expect(won(run, "elden-ring")).toBe(true);
+    expect(firstStepPlayed(run)).toBe(true);
     clock.stop();
   });
 });

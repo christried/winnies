@@ -35,6 +35,20 @@ export async function settled() {
 }
 
 /**
+ * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
+ *
+ * @param trigger the menu's trigger
+ * @param name the menu's name: the trigger's `aria-label` unless the menu is named otherwise (a button with a visible label has none)
+ * @returns the open menu
+ */
+export async function openMenu(trigger: HTMLElement, name: string = trigger.getAttribute("aria-label")!) {
+  await userEvent.click(trigger);
+  const menu = await within(document.body).findByRole("menu", { name });
+  await settled();
+  return menu;
+}
+
+/**
  * Stops every spinner at its first frame. The spin loop never ends, so a busy button would end its story at any
  * angle: the story ends on the icon, the plays check that it turns. A spinner is the icon of
  * anything that says `aria-busy`: a busy button or link.
@@ -127,4 +141,34 @@ export async function openNameDialog(canvasElement: HTMLElement, trigger: HTMLEl
   const dialog = await within(canvasElement).findByRole("dialog", { name: title });
   await waitFor(() => expect(within(dialog).getByRole("textbox", { name: field })).toHaveFocus());
   return dialog;
+}
+
+/**
+ * The most that any scroll area inside an open popover overflowed its box, in px, on any frame while `open` ran and the
+ * motion played out. More than 0 is a scrollbar drawn for those frames: the flash of #570.
+ *
+ * @param open opens the popover, as a person does
+ * @returns the largest overflow seen, 0 when no scroll area overflowed
+ */
+export async function overflowWhileOpening(open: () => Promise<void>): Promise<number> {
+  let most = 0;
+  let sampling = true;
+  const sample = () => {
+    for (const el of document.querySelectorAll<HTMLElement>(":popover-open, :popover-open *")) {
+      const { overflowY } = getComputedStyle(el);
+      if (overflowY === "auto" || overflowY === "scroll")
+        most = Math.max(most, el.scrollHeight - el.clientHeight);
+    }
+    if (sampling)
+      requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
+  try {
+    await open();
+    await settled();
+  }
+  finally {
+    sampling = false;
+  }
+  return most;
 }

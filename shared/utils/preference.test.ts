@@ -27,7 +27,7 @@ describe("decidePreference", () => {
       .toMatchObject({ theme: "light", reduceMotion: true });
   });
 
-  it("signed out with no cookie, it is Match system with motion on", () => {
+  it("signed out with no cookie, it is System with motion on", () => {
     expect(decidePreference(null, { theme: undefined, reduceMotion: undefined, language: undefined }))
       .toMatchObject({ theme: "system", reduceMotion: false });
   });

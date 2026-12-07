@@ -246,3 +246,76 @@ describe("the Copy dialog after the API refused", () => {
     expect(p.error.value).toBe("Der Name ist zu lang.");
   });
 });
+
+describe("the Copy dialog's sign-in (#492, #574)", () => {
+  /**
+   * A signed-out Viewer's prompt.
+   * @param signIn the sign-in's start
+   * @param t the reader's translate function
+   * @returns the prompt, and the providers the sign-in was started with
+   */
+  function signedOut(signIn: () => Promise<boolean>, t = en) {
+    const started: string[] = [];
+    const p = playMyselfPrompt({
+      t,
+      copy: async () => ({ id: "copy", name: "Copy", challengeCount: 0 }),
+      now: () => 0,
+      account: {
+        signedIn: () => false,
+        signIn: (provider) => {
+          started.push(provider);
+          return signIn();
+        },
+      },
+    });
+    return { p, started };
+  }
+
+  it("leaves for the provider that was pressed, and locks until the page is gone", async () => {
+    const { p, started } = signedOut(async () => true);
+
+    expect(await p.signIn("twitch")).toBe(true);
+
+    expect(started).toEqual(["twitch"]);
+    expect(p.state.value).toEqual({ step: "redirecting", provider: "twitch" });
+    expect(p.locked.value).toBe(true);
+  });
+
+  it("starts no second sign-in while one is on its way", async () => {
+    const { p, started } = signedOut(() => new Promise(() => {}));
+
+    void p.signIn("discord");
+    expect(await p.signIn("twitch")).toBe(false);
+
+    expect(started).toEqual(["discord"]);
+    expect(p.state.value).toEqual({ step: "redirecting", provider: "discord" });
+  });
+
+  it("gives both buttons back when the sign-in could not start, and names the provider that failed", async () => {
+    const { p } = signedOut(async () => false);
+
+    expect(await p.signIn("twitch")).toBe(false);
+    expect(p.state.value).toEqual({ step: "signed-out" });
+    expect(p.signInError.value).toBe("Couldn’t sign you in with Twitch.");
+
+    await p.signIn("discord");
+    expect(p.signInError.value).toBe("Couldn’t sign you in with Discord.");
+  });
+
+  it("names the provider that failed in German", async () => {
+    const { p } = signedOut(async () => false, de);
+
+    await p.signIn("twitch");
+
+    expect(p.signInError.value).toBe("Die Anmeldung mit Twitch hat nicht geklappt.");
+  });
+
+  it("offers the sign-in again when the browser comes back from the provider", async () => {
+    const { p } = signedOut(async () => true);
+    await p.signIn("twitch");
+
+    p.cameBack();
+
+    expect(p.state.value).toEqual({ step: "signed-out" });
+  });
+});

@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, freezeSpinners, openMenu, parkPointer, settled } from "../support/component-checks";
+import { withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
 import { t } from "../support/words";
@@ -36,21 +37,6 @@ function navOf(canvasElement: HTMLElement) {
   return within(canvasElement).getByRole("navigation", {
     name: t("nav.main"),
   });
-}
-
-/**
- * Opens a menu with its trigger, as a person does, and waits for its entrance (R04) to end.
- *
- * @param trigger the menu's trigger
- * @returns the open menu, named after the trigger
- */
-async function openMenu(trigger: HTMLElement) {
-  await userEvent.click(trigger);
-  const menu = await within(document.body).findByRole("menu", {
-    name: trigger.getAttribute("aria-label")!,
-  });
-  await settled();
-  return menu;
 }
 
 /**
@@ -134,16 +120,26 @@ export const SignedOut: Story = {
     const nav = navOf(canvasElement);
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
     expectNoBadgeNoReport(nav);
-    expect(within(nav).getByRole("button", { name: "Sign in with Discord" })).toBeVisible();
+    expect(within(nav).getByRole("button", { name: "Sign in" })).toBeVisible();
     expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
-    // The wordmark, the theme control and Sign in with Discord only (spec #384, user story 72).
+    // The wordmark, the theme control and Sign in only (spec #384, user story 72), Sign in a menu of both (#575).
     expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
     expect(within(nav).getAllByRole("button")).toHaveLength(2);
 
-    await userEvent.click(within(nav).getByRole("button", { name: "Sign in with Discord" }));
+    const signIn = within(nav).getByRole("button", { name: "Sign in" });
+    await userEvent.click(signIn);
+    const menu = await within(document.body).findByRole("menu", { name: "Sign in" });
+    await settled();
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      "Sign in with Discord",
+      "Sign in with Twitch",
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign in with Twitch" }));
     expect(spied(args).onSignIn).toHaveBeenCalledOnce();
+    expect(spied(args).onSignIn).toHaveBeenCalledWith("twitch");
+    expect(signIn).toHaveFocus();
 
     await parkPointer();
     await finish(canvasElement);
@@ -174,7 +170,7 @@ export const Owner: Story = {
     expect(within(nav).getByRole("button", { name: "Share" })).toHaveTextContent("Share");
 
     expect(within(nav).getByRole("button", { name: `Account, ${OWNER.name}` })).toHaveTextContent("K");
-    expect(within(nav).queryByRole("button", { name: "Sign in with Discord" })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: "Sign in" })).toBeNull();
 
     await userEvent.click(within(nav).getByRole("button", { name: "Create Winnie" }));
     expect(spied(args).onCreate).toHaveBeenCalledOnce();
@@ -232,6 +228,77 @@ export const AccountMenu: Story = {
 
     // The picture is the open menu.
     await openMenu(avatar);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * A forced state of a control: the stories' hook class, which the clay's selectors read as they read the real `:hover`
+ * and `:active`, for as long as `fn` runs.
+ *
+ * @param el the control
+ * @param state `is-hover` or `is-active`
+ * @param fn the check
+ */
+async function forced(el: HTMLElement, state: "is-hover" | "is-active", fn: () => Promise<void>) {
+  el.classList.add(state);
+  try {
+    await settled();
+    await fn();
+  }
+  finally {
+    el.classList.remove(state);
+  }
+}
+
+// The cog and the avatar are clay (#568): the cog is the kit's icon button in its default colour and size, as the Winnie
+// card's ⋯ menu is, and the avatar keeps its 48px disc and its Lilac lip and takes the clay lift and press. Under the
+// Workspace's tokens a hover lifts both by 2px (R01) and a press sets them down on their lip (R02); under reduced
+// motion `--hover-lift` is zero, as for every clay control.
+export const ClayControls: Story = {
+  render: args => () => shell("Nav, the cog and the avatar", { ...args, form: "no-winnies", user: OWNER }),
+  async play({ canvasElement }) {
+    const nav = navOf(canvasElement);
+    const cog = within(nav).getByRole("button", { name: "Settings" });
+    const avatar = within(nav).getByRole("button", { name: `Account, ${OWNER.name}` });
+    await settled();
+
+    // At rest the cog is the 52px clay disc with its lip, and the avatar keeps its 48px and its Lilac lip of 5px.
+    expect(cog.getBoundingClientRect().width).toBe(52);
+    expect(getComputedStyle(cog).boxShadow).not.toBe("none");
+    expect([avatar.getBoundingClientRect().width, avatar.getBoundingClientRect().height]).toEqual([48, 48]);
+    const lilacLip = document.createElement("div");
+    lilacLip.style.boxShadow = "0 5px 0 -1px var(--color-pinned-lip)";
+    canvasElement.append(lilacLip);
+    expect(getComputedStyle(avatar).boxShadow).toBe(getComputedStyle(lilacLip).boxShadow);
+    lilacLip.remove();
+
+    await withMotion("reduce", async () => {
+      for (const control of [cog, avatar]) {
+        await forced(control, "is-hover", async () => {
+          expect(getComputedStyle(control).translate).toBe("0px");
+        });
+      }
+    });
+
+    await withMotion("full", async () => {
+      await withDialect(null, async () => {
+        for (const control of [cog, avatar]) {
+          await forced(control, "is-hover", async () => {
+            expect(getComputedStyle(control).translate).toBe("0px -2px");
+          });
+        }
+        // The press sets each down by its lip less 1px: the cog's 6px, the avatar's 5px.
+        await forced(cog, "is-active", async () => {
+          expect(getComputedStyle(cog).translate).toBe("0px 5px");
+        });
+        await forced(avatar, "is-active", async () => {
+          expect(getComputedStyle(avatar).translate).toBe("0px 4px");
+        });
+      });
+    });
+
     await parkPointer();
     await finish(canvasElement);
   },
@@ -451,7 +518,26 @@ export const SignedOutPhone: Story = {
     await expectOneRow(nav, [
       within(nav).getByRole("link", { name: "winnies, home" }),
       within(nav).getByRole("button", { name: "Settings" }),
-      within(nav).getByRole("button", { name: "Sign in with Discord" }),
+      within(nav).getByRole("button", { name: "Sign in" }),
+    ]);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// While a sign-in leaves for its provider (#575), Sign in reads "Redirecting to Twitch…", the longer of the two, and the
+// row still holds.
+export const SignedOutPhoneRedirecting: Story = {
+  parameters: PHONE,
+  render: args => () => shell("Nav, signed out, redirecting, on a phone", { ...args, form: "signed-out", signingInWith: "twitch" }, "16px"),
+  async play({ canvasElement }) {
+    const nav = navOf(canvasElement);
+    freezeSpinners(canvasElement);
+    await expectOneRow(nav, [
+      within(nav).getByRole("link", { name: "winnies, home" }),
+      within(nav).getByRole("button", { name: "Settings" }),
+      within(nav).getByRole("button", { name: "Redirecting to Twitch…" }),
     ]);
 
     await parkPointer();
