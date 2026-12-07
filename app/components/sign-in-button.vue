@@ -8,7 +8,7 @@ import { SIGN_IN_WORDS } from "~/utils/sign-in-words";
 // white (05-assets.md) and, once pressed, the spinner and "Redirecting to Discord…" or "Redirecting to Twitch…" until
 // the page leaves. The hand-off draws it on the accent with the Cocoa mark (`docs/design-deviations.md`). The two
 // purples are close: the mark and the word tell the buttons apart. It only draws and reports: its container starts
-// the sign-in. `SignInPair` draws both side by side; a nav has `SignInMenu` instead.
+// the sign-in. `SignInPair` draws both side by side; a nav has `SignInMenu` instead, whose items show a short label of their own.
 const props = withDefaults(defineProps<{
   /** Whose sign-in it is. */
   provider: SignInProvider;
@@ -18,10 +18,16 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** `md` in a nav and in a dialog, `lg` in the page. */
   size?: "md" | "lg";
+  /**
+   * The visible words, from the caller (#606): a menu under a "Sign in" button says "With Discord". The button's
+   * name stays the whole sentence, which holds them. Without it the button shows the whole sentence.
+   */
+  label?: string;
 }>(), {
   busy: false,
   disabled: false,
   size: "md",
+  label: undefined,
 });
 
 defineEmits<{
@@ -40,6 +46,7 @@ const words = computed(() => SIGN_IN_WORDS[props.provider]);
     :disabled
     :busy-label="$t(words.redirecting)"
     :data-provider="provider"
+    :aria-label="label && !busy ? $t(words.signIn) : undefined"
     @click="$emit('signIn')"
   >
     <svg
@@ -54,6 +61,6 @@ const words = computed(() => SIGN_IN_WORDS[props.provider]);
       <path :d="PROVIDER_MARKS[provider]" />
     </svg>
     <!-- The hook a menu's type-ahead reads, where the nav's Sign in shows this button as an item (#575). -->
-    <span data-menu-label>{{ $t(words.signIn) }}</span>
+    <span data-menu-label>{{ label ?? $t(words.signIn) }}</span>
   </UiButton>
 </template>

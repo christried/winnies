@@ -26,6 +26,8 @@
   "account": {
     "signInWithDiscord": "Sign in with Discord",
     "signInWithTwitch": "Sign in with Twitch",
+    "withDiscord": "With Discord",
+    "withTwitch": "With Twitch",
     "signIn": "Sign in",
     "redirectingToDiscord": "Redirecting to Discord…",
     "redirectingToTwitch": "Redirecting to Twitch…",

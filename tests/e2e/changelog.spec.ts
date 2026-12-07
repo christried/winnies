@@ -192,8 +192,8 @@ test("signed out, the header's Sign in opens a menu with both providers, and Twi
   await page.keyboard.press("ArrowDown");
   const menu = page.getByRole("menu", { name: "Sign in" });
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Sign in with Discord",
-    "Sign in with Twitch",
+    "With Discord",
+    "With Twitch",
   ]);
   await expect(menu.getByRole("menuitem", { name: "Sign in with Discord" })).toBeFocused();
   await page.keyboard.press("ArrowDown");

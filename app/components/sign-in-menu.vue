@@ -6,7 +6,8 @@ import { SIGN_IN_WORDS } from "~/utils/sign-in-words";
 // A nav's sign-in (#575, spec #565): one "Sign in" button that opens the app's menu with Sign in with Discord and Sign
 // in with Twitch, so the nav keeps one row at every width. Each item is the provider's `SignInButton`, the hero's
 // (#574): its brand fill, white mark and word and the clay, full width in the wide panel, one under the other; the
-// menu gives it the `menuitem` role and moves the focus. The Landing's nav, the Changelog's (and the legal pages')
+// menu gives it the `menuitem` role and moves the focus. The items read "With Discord" and "With Twitch", since the
+// button above them says Sign in; each is still named by its whole sentence (#606). The Landing's nav, the Changelog's (and the legal pages')
 // and the app nav's account control show it. While any sign-in of the page is on its way, from this menu or from a
 // pair in the page, the button turns busy with "Redirecting to …" (on a phone the spinner and "Sign in" in sight, the
 // whole sentence its name), wears the brand fill of the provider it redirects to, as the hero's buttons do (the
@@ -68,6 +69,7 @@ function triggerProps(trigger: Record<string, unknown>) {
     >
       <SignInButton
         :provider
+        :label="$t(SIGN_IN_WORDS[provider].menuItem)"
         role="menuitem"
         tabindex="-1"
         class="w-full"

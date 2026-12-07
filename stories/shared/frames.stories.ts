@@ -677,7 +677,7 @@ export const Frame17iCompleteGerman: Story = {
   globals: { locale: "de" },
   render: sharedFrame(SHARED_COMPLETE),
   async play({ canvasElement }) {
-    const card = within(within(canvasElement).getByRole("region", { name: "Winnie komplett" }));
+    const card = within(within(canvasElement).getByRole("region", { name: "Winnie fertig" }));
     expect(card.getByRole("heading", { level: 2, name: "Jede Challenge gewonnen!" })).toBeVisible();
     expect(card.getByText(/^8 Challenges gewonnen\. Der Gesamt-Timer blieb bei [\d:]+ stehen\.$/)).toBeVisible();
     await parkPointer();
