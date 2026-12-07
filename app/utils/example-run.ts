@@ -594,26 +594,23 @@ export function exampleDisclosureAfter(shown: ExampleDisclosure, pressed: Exampl
     : pressed;
 }
 
-/** How long each screenshot behind the example's Overlay shows before the next one fades in (#531). */
-export const EXAMPLE_SCREENSHOT_MS = 10_000;
-
-/** Which screenshot behind the example's Overlay is on show, and which one is loaded ahead of it, by their place. */
-export interface ExampleScreenshots {
+/** Which clip of the game footage behind the example's Overlay is on show, and which one is loaded ahead of it, by their place. */
+export interface ExampleFootage {
   shown: number;
-  /** The one that comes next, loaded while the shown one shows; null when nothing comes next. */
+  /** The one that comes next, loaded while the shown one plays; null when nothing comes next. */
   next: number | null;
 }
 
 /**
- * The order the slideshow shows its pictures in (#531): every picture once, shuffled (Fisher-Yates), so no picture
- * comes twice before all were shown. The slideshow keeps one order per page load and plays it round after round; the
+ * The order the footage plays its clips in (#531, #577): every clip once, shuffled (Fisher-Yates), so no clip comes
+ * twice before all were played. The player keeps one order per page load and plays it round after round; the
  * randomness comes in as an argument so a test can pin it.
  *
- * @param count how many screenshots there are
+ * @param count how many clips there are
  * @param random a function like `Math.random`: a number from 0 up to, not including, 1
- * @returns the pictures' places, in the order they show
+ * @returns the clips' places, in the order they play
  */
-export function exampleScreenshotOrder(count: number, random: () => number): number[] {
+export function exampleFootageOrder(count: number, random: () => number): number[] {
   const order = Array.from({ length: count }, (_, i) => i);
   for (let i = count - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -623,18 +620,26 @@ export function exampleScreenshotOrder(count: number, random: () => number): num
 }
 
 /**
- * The slideshow's rule (#531): one screenshot every 10 seconds, in order and round again, with the next one loaded
- * ahead. Held, as under reduced motion, the first one stays and nothing else is loaded. The places are those of the
- * show's order (`exampleScreenshotOrder`), not of the pictures themselves.
+ * The footage's rule (#577): each clip plays once through, for its recorded length, and when it ends the next one fades
+ * in over it, in order and round again, with the next one loaded ahead. Held, as under reduced motion, the first one
+ * stays and nothing else is loaded. The places are those of the play order (`exampleFootageOrder`), not of the clips
+ * themselves.
  *
- * @param elapsed milliseconds since the slideshow started
- * @param count how many screenshots there are, at least 1
- * @param held true when the slideshow must not move
- * @returns the shown screenshot and the next one
+ * @param elapsed milliseconds since the footage started
+ * @param durations each clip's length in milliseconds, in the play order; at least one
+ * @param held true when the footage must not move
+ * @returns the shown clip and the next one
  */
-export function exampleScreenshotsAt(elapsed: number, count: number, held: boolean): ExampleScreenshots {
+export function exampleFootageAt(elapsed: number, durations: readonly number[], held: boolean): ExampleFootage {
+  const count = durations.length;
   if (held || count < 2)
     return { shown: 0, next: null };
-  const shown = Math.floor(Math.max(elapsed, 0) / EXAMPLE_SCREENSHOT_MS) % count;
+  const round = durations.reduce((sum, duration) => sum + duration, 0);
+  let left = Math.max(elapsed, 0) % round;
+  let shown = 0;
+  while (left >= durations[shown]!) {
+    left -= durations[shown]!;
+    shown++;
+  }
   return { shown, next: (shown + 1) % count };
 }
