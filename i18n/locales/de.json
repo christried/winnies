@@ -508,7 +508,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Bleiben oben",
         "targets": "{count} Zähler-Ziel | {count} Zähler-Ziele",
-        "targetsSub": "Wie 0 / {target}"
+        "targetsSub": "Wie 0 / {target}",
+        "notes": "{count} Notiz | {count} Notizen",
+        "notesSub": "Notizen kommen auch mit."
       },
       "fresh": {
         "heading": "Fängt neu an",

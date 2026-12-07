@@ -508,7 +508,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Still on top",
         "targets": "{count} counter target | {count} counter targets",
-        "targetsSub": "Like 0 / {target}"
+        "targetsSub": "Like 0 / {target}",
+        "notes": "{count} note | {count} notes",
+        "notesSub": "Notes come along too."
       },
       "fresh": {
         "heading": "Starts fresh",

@@ -388,14 +388,15 @@ export interface CopyLine {
   sub: string;
 }
 
-/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned and Target, nothing of their play. */
+/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned, Target and note, nothing of their play. */
 export interface CopySourceFacts {
-  challenges: { pinned: boolean; target: number }[];
+  challenges: { pinned: boolean; target: number; note: string | null }[];
 }
 
 /**
- * The two lists of 04b, trimmed to what a Copy carries today (#486): no Losses, Notes or Players, and no Owner's name.
- * "Comes with you" counts the snapshot's Challenges, Pins and Counter Targets, and leaves out a line whose count is 0.
+ * The two lists of 04b, trimmed to what a Copy carries today (#486, #583): no Losses or Players, and no Owner's name.
+ * "Comes with you" counts the snapshot's Challenges, Pins, Counter Targets and Notes, and leaves out a line whose count is 0.
+ * The Notes' line is where the dialog says "Notes come along too."
  * @param t the reader's translate function
  * @param source the snapshot the Shared View shows
  * @returns the lines of each list, in the prototype's order
@@ -404,6 +405,7 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
   const pins = source.challenges.filter(c => c.pinned).length;
   // A Target of 0 is no Counter
   const targets = source.challenges.map(c => c.target).filter(t => t > 0);
+  const notes = source.challenges.filter(c => c.note !== null).length;
   const keeps: CopyLine[] = [
     {
       icon: "format_list_bulleted",
@@ -428,6 +430,13 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
       icon: "flag",
       label: t("shared.copyDialog.keeps.targets", { count: targets.length }, targets.length),
       sub: t("shared.copyDialog.keeps.targetsSub", { target: targets[0] }),
+    });
+  }
+  if (notes > 0) {
+    keeps.push({
+      icon: "sticky_note_2",
+      label: t("shared.copyDialog.keeps.notes", { count: notes }, notes),
+      sub: t("shared.copyDialog.keeps.notesSub"),
     });
   }
   return {

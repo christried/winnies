@@ -776,3 +776,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #566: story 4 wants the counter and the over-limit message the other fields have; story 22 wants a note's line breaks kept and long words wrapped, which the kit tooltip does not do (centred `text-xs`, no line breaks, 450 ms); story 10 makes the button the preview, the menu the way to the editor (story 3); story 20 opens a note with Enter or Space, not on focus.
 
 **What the handoff needs to take it in.** Frame 09a's note field with the soft counter and the over-limit message, and its label in the other fields' style; WorkspaceP6's note button with the note popover in place of `data-tip` and a click that pins it; and in `03-components.md` `note-button`, a note that focus alone opens nothing. Then this entry goes.
+
+## 2026-12-07 · #583 · The Copy dialog says the notes come along in its "Comes with you" list
+
+**What changed.** The Copy dialog (`app/components/shared/play-myself-prompt.vue`, for Play this myself! and for Duplicate alike) gets a line in "Comes with you" when at least one of the source's Challenges has a note: the filled `sticky_note_2`, the count ("2 notes", "2 Notizen") and under it "Notes come along too." ("Notizen kommen auch mit."), after the Challenges, the order and the Pins and the Counter targets. A source without a note has no such line, like Pins and Counter targets. The hand-off's footnote, "Notes come along too. Players and Discord stay with {Owner}. The original never changes.", is not built: the dialog has had no footnote since #508, it names no Owner (#184), and it has no Players, Discord or Losses to say stay behind. This amends the #489 and #508 entries, whose lists name what a Copy carries. This is a component change, not a token block.
+
+**Why.** Spec #566, story 25: the dialog tells the Viewer that the notes come along, in a form that fits the dialog as it is today, which is a list of what a Copy carries with a count each.
+
+**What the handoff needs to take it in.** In SharedViewP6's `play-myself-prompt`, a "Comes with you" line for the notes beside the Pins and Targets in place of the footnote's first sentence, and the footnote gone, as #508 already asks. Then this entry goes.

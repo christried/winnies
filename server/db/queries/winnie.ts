@@ -60,12 +60,12 @@ export function createWinnie(
  * The Winnie a Copy is made from, with its Challenges: only their definition is read.
  */
 export interface CopySource {
-  challenges: Pick<SelectChallenge, "game" | "spec" | "target" | "pinned" | "position">[];
+  challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
  * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
- * Game, Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
@@ -113,10 +113,11 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(source.challenges.map(({ game, spec, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, spec, note, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
             spec,
+            note,
             target,
             pinned,
             position,
@@ -148,6 +149,7 @@ export function findCopySourceBySlug(shareSlug: string, tx: Tx): Promise<CopySou
         columns: {
           game: true,
           spec: true,
+          note: true,
           target: true,
           pinned: true,
           position: true,
