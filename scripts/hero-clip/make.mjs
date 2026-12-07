@@ -9,7 +9,7 @@
 //
 // Everything runs in the capture's container, the pinned Playwright image of ADR-0004 plus ffmpeg (`Containerfile`),
 // so nothing but Podman is needed on the machine (Docker in a cloud session: `CONTAINER_ENGINE=docker pnpm clip`).
-// The repository is mounted read-only; the container builds its own copy. Takes about ten minutes.
+// The repository is mounted read-only; the container builds its own copy. Takes about a quarter of an hour.
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";

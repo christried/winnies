@@ -79,9 +79,10 @@ builds the app there with made-up settings and takes about a quarter of an hour.
 record.
 
 `pnpm footage` makes the game footage behind the Example run's Overlay again (`app/assets/footage/`, record in
-`footage.json` beside it) from the footage masters. Commit what it writes. ffmpeg runs in the hero clip's image, so it
-needs Podman and nothing else; it takes a few minutes. `tests/build/footage.test.ts` holds the committed files to the
-record. `pnpm clip <folder>` and `pnpm footage <folder>` take another folder of clips in place of the masters, one per
+`footage.json` beside it) from the footage masters. It reads the masters now, not the originals the committed footage
+was made from, so running it again re-encodes every clip and still: new hashes and a new record. Commit what it writes.
+ffmpeg runs in the hero clip's image, so it needs Podman and nothing else; it takes a few minutes.
+`tests/build/footage.test.ts` holds the committed files to the record. `pnpm clip <folder>` and `pnpm footage <folder>` take another folder of clips in place of the masters, one per
 game, named after the game (`fortnite.mp4`, `fall-guys.mp4`, the seven names in `scripts/footage/games.mjs`).
 
 The footage masters (`media/footage/`, record in `masters.json` beside it) are the maintainer's original clips at 1080p

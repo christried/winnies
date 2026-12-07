@@ -1,6 +1,6 @@
 // `pnpm footage:masters <folder>`: makes the footage masters again (#578, spec #565) from the maintainer's original
 // clips, which are not committed: 1080p60 with sound, about 290 MB, and their sound carries the players' voices. The
-// folder holds one original per game of `GAMES` in `make.mjs`, named after the game (`fortnite.mp4` and so on). Commit
+// folder holds one original per game of `GAMES` in `games.mjs`, named after the game (`fortnite.mp4` and so on). Commit
 // what it writes to `media/footage/`: each game's master and `masters.json`, which records what was made and measured.
 //
 // A master is the original at 1920 × 1080 and 30 frames a second, the most any file made from it needs, as H.264 at a

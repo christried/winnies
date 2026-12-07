@@ -1,8 +1,8 @@
 // The hero clip's cuts (#578, spec #565): the Overlay, captured over a transparent background, is laid over a cut of
-// four game clips, each shown from its start for the same 5.5 s and then cut hard to the next. The clips are the
-// maintainer's 1080p60 source clips, the ones `pnpm footage` makes the Example run's footage from, not that committed
-// 720p footage: scaled up and encoded a second time, it looked blocky. Pure, so `cuts.test.ts` drives it: `capture.mjs`
-// films `HERO_FRAMES` frames, and `run.sh` asks this file for ffmpeg's picture
+// four game clips, each shown from its start for the same 5.5 s and then cut hard to the next. The clips are the 1080p30
+// footage masters in `media/footage/` by default, the ones `pnpm footage` makes the Example run's footage from, not that
+// committed 720p footage: scaled up and encoded a second time, it looked blocky. Pure, so `cuts.test.ts` drives it:
+// `capture.mjs` films `HERO_FRAMES` frames, and `run.sh` asks this file for ffmpeg's picture
 // (`node cuts.mjs <folder of source clips> <their lengths as JSON> <frames pattern>`).
 import { readFileSync } from "node:fs";
 import process from "node:process";
