@@ -488,6 +488,20 @@ export function exampleRunAt(step: number, start = 0): ExampleRunState {
   return state;
 }
 
+/**
+ * Whether a change is the round's first Complete, which the Workspace card and an open Shared View part celebrate
+ * (#608): the Winnie had no first completion before it and has one after. A reset gives the sample, which has none, so
+ * every round celebrates once, whether the script's last Won or the visitor's own made the Winnie Complete; a Won
+ * un-won and Won again in the same round keeps the first completion and celebrates nothing.
+ *
+ * @param before the state before the change
+ * @param after the state after it
+ * @returns true when the change made the round's first Complete
+ */
+export function exampleCelebrates(before: ExampleRunState, after: ExampleRunState): boolean {
+  return before.winnie.firstCompletedAt === null && after.winnie.firstCompletedAt !== null;
+}
+
 /** What the Workspace card's summary and rows read of the state. */
 export interface ExampleWorkspaceCard {
   name: string;

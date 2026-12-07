@@ -676,12 +676,12 @@ test.describe("the Landing", () => {
       await expectInsideWidth(section);
     }
     // The example's three parts, each inside the phone: the Workspace card, then the Overlay over the stand-in as one
-    // picture and the Shared View, each opened by its button under the card (#530).
+    // picture and the Shared View, each opened by its tile under the card (#530, #608).
     const example = main.getByRole("region", { name: "Example run" });
     for (const [part, button] of [
       ["workspace", null],
-      ["overlay", "Stream Overlay"],
-      ["shared", "Shared View"],
+      ["overlay", "For chat, Stream Overlay"],
+      ["shared", "For friends, Shared View"],
     ] as const) {
       if (button)
         await tap(example.getByRole("button", { name: button, exact: true }));
@@ -722,8 +722,8 @@ test.describe("the Landing", () => {
     await expectReachable(example.getByRole("button", { name: "Demo neu starten" }));
     for (const [part, button] of [
       ["workspace", null],
-      ["overlay", "Stream-Overlay"],
-      ["shared", "Zuschauer-Ansicht"],
+      ["overlay", "Für Chat, Stream-Overlay"],
+      ["shared", "Für Friends, Zuschauer-Ansicht"],
     ] as const) {
       if (button)
         await tap(example.getByRole("button", { name: button, exact: true }));
@@ -871,8 +871,8 @@ test.describe("the Landing", () => {
     await expect(autoplay).not.toBeChecked();
     await tap(example.getByRole("button", { name: "Replay demo" }));
     await expect(autoplay).toBeChecked();
-    // The disclosure's two buttons, each by a tap.
-    for (const name of ["Stream Overlay", "Shared View"]) {
+    // The disclosure's two tiles, each by a tap.
+    for (const name of ["For friends, Shared View", "For chat, Stream Overlay"]) {
       const button = example.getByRole("button", { name, exact: true });
       await expectReachable(button);
       await tap(button);
