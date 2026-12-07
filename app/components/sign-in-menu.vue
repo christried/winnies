@@ -9,7 +9,8 @@ import { SIGN_IN_WORDS } from "~/utils/sign-in-words";
 // menu gives it the `menuitem` role and moves the focus. The Landing's nav, the Changelog's (and the legal pages')
 // and the app nav's account control show it. While any sign-in of the page is on its way, from this menu or from a
 // pair in the page, the button turns busy with "Redirecting to …" (on a phone the spinner and "Sign in" in sight, the
-// whole sentence its name) and opens nothing. It only draws and reports: its container starts the sign-in.
+// whole sentence its name), wears the brand fill of the provider it redirects to, as the hero's buttons do (the
+// `UiButton` variant of that provider, white label and spinner), and opens nothing. It only draws and reports: its container starts the sign-in.
 const props = defineProps<{
   /** The provider the browser is leaving for, while a sign-in is under way. */
   signingInWith?: SignInProvider;
@@ -39,7 +40,7 @@ function triggerProps(trigger: Record<string, unknown>) {
     <template #trigger="{ trigger }">
       <UiButton
         v-bind="triggerProps(trigger)"
-        variant="primary"
+        :variant="signingInWith ?? 'primary'"
         :busy="!!signingInWith"
         :trailing-icon="signingInWith ? undefined : trigger['aria-expanded'] === 'true' ? 'expand_less' : 'expand_more'"
       >
