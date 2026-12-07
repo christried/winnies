@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import LandingExampleRun from "../../app/components/landing/landing-example-run.vue";
 import { finish } from "../support/component-checks";
-import { animations } from "../support/motion-play";
+import { animations, frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { control, startsWith, t } from "../support/words";
 
@@ -34,12 +34,17 @@ function part(canvasElement: HTMLElement, name: "workspace" | "overlay" | "share
   return canvasElement.querySelector<HTMLElement>(`[data-example-part="${name}"]`)!;
 }
 /**
- * One of the disclosure's two toggle buttons under the Workspace card (#530).
+ * One of the disclosure's two toggle tiles under the Workspace card (#530, #608), named by both of its lines.
  * @param canvasElement the story's canvas
- * @param name its words
- * @returns the button
+ * @param part the part it opens
+ * @returns the tile
  */
-const disclosure = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
+function disclosure(canvasElement: HTMLElement, part: "overlay" | "shared") {
+  const name = part === "overlay"
+    ? `${t("landing.exampleRun.forChat")}, ${t("landing.exampleRun.overlay")}`
+    : `${t("landing.exampleRun.forFriends")}, ${t("landing.exampleRun.shared")}`;
+  return within(canvasElement).getByRole("button", { name });
+}
 /**
  * What the box under the disclosure's buttons shows.
  * @param canvasElement the story's canvas
@@ -75,8 +80,8 @@ export const PlaysItself: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     const workspace = part(canvasElement, "workspace");
-    const overlayButton = disclosure(canvasElement, t("landing.exampleRun.overlay"));
-    const sharedButton = disclosure(canvasElement, t("workspace.share.viewTitle"));
+    const overlayButton = disclosure(canvasElement, "overlay");
+    const sharedButton = disclosure(canvasElement, "shared");
 
     // A plain heading (#528): no pill above it that says the same words again.
     expect(canvas.getByRole("heading", {
@@ -87,12 +92,16 @@ export const PlaysItself: Story = {
     expect(canvas.getByText(t("landing.exampleRun.lead"), { exact: true })).toBeVisible();
     expect(canvasElement.textContent).not.toMatch(/\breal\b|twitch|\bfree\b|\bbeta\b|\bsoon\b/i);
 
-    // The sample in the Workspace card: 3 of 8 Won. Under it the disclosure's two toggle buttons, both off, and nothing
-    // below them (#530).
+    // The sample in the Workspace card: 3 of 8 Won. Under it the line that says what the two views are for, the
+    // disclosure's two toggle tiles, For friends first and both off, and nothing below them (#530, #608).
     expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }));
     expect(within(workspace).getAllByText("Kitty vs. the world").length).toBeGreaterThan(0);
+    expect(canvas.getByText(t("landing.exampleRun.share"), { exact: true })).toBeVisible();
     expect(overlayButton).toHaveAttribute("aria-pressed", "false");
     expect(sharedButton).toHaveAttribute("aria-pressed", "false");
+    expect(sharedButton.compareDocumentPosition(overlayButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(overlayButton.querySelector("[data-live-dot]")).not.toBeNull();
+    expect(sharedButton.querySelector("[data-live-dot]")).toBeNull();
     expect(opened(canvasElement)).toEqual([]);
     expect(canvas.queryByText(/Browser Source/)).toBeNull();
 
@@ -103,7 +112,7 @@ export const PlaysItself: Story = {
     expect(token(workspaceRoot, "--card-radius")).toBe(token(document.documentElement, "--card-radius"));
     expect(token(workspaceRoot, "--card-radius")).not.toBe("64px");
 
-    // Stream Overlay opens the Overlay with its OBS line, and keeps the focus. The part is light and Broadcast, whatever
+    // For chat opens the Overlay with its OBS line, and keeps the focus. The part is light and Broadcast, whatever
     // the page's theme, and shows the run where it stands.
     await userEvent.click(overlayButton);
     expect(overlayButton).toHaveFocus();
@@ -121,7 +130,7 @@ export const PlaysItself: Story = {
     // While it is open, a Won stamps it.
     await firstWonShows(canvasElement);
 
-    // Shared View swaps the box's content: the Shared View shows the run where it stands, the Overlay and its line go.
+    // For friends swaps the box's content: the Shared View shows the run where it stands, the Overlay and its line go.
     await userEvent.click(sharedButton);
     expect(sharedButton).toHaveFocus();
     expect(sharedButton).toHaveAttribute("aria-pressed", "true");
@@ -139,7 +148,7 @@ export const PlaysItself: Story = {
     expect(canvas.queryByRole("link")).toBeNull();
 
     // What a screen reader gets of the example: the switch, Replay demo, the Workspace card's toggles and the
-    // disclosure's buttons. The opened part does not speak, and nothing announces on its own.
+    // disclosure's tiles. The opened part does not speak, and nothing announces on its own.
     for (const role of [
       "button",
       "switch",
@@ -220,7 +229,7 @@ export const TakesTheWheel: Story = {
     ]);
 
     // Won by hand with the Overlay open: Autoplay goes off, and the Overlay stamps the Won.
-    await userEvent.click(disclosure(canvasElement, t("landing.exampleRun.overlay")));
+    await userEvent.click(disclosure(canvasElement, "overlay"));
     await userEvent.click(card.getByRole("switch", {
       name: control("ui.winToggle.markWon", "Pratfall"),
     }));
@@ -229,7 +238,7 @@ export const TakesTheWheel: Story = {
     expect(workspace.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
 
     // The Shared View, opened after the visitor took over, shows the run where it stands and follows it from there.
-    await userEvent.click(disclosure(canvasElement, t("workspace.share.viewTitle")));
+    await userEvent.click(disclosure(canvasElement, "shared"));
     const shared = part(canvasElement, "shared");
     expect(shared.querySelector("[data-row=\"pratfall\"] > [data-state]")).toHaveAttribute("data-state", "won");
     expect(shared.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
@@ -291,11 +300,12 @@ export const ReducedMotion: Story = {
   globals: { dialect: "showcase", motion: "reduce" },
   async play({ canvasElement }) {
     // The box opens without motion, and the data still changes: the Won shows in the card and in the Overlay.
-    await userEvent.click(disclosure(canvasElement, t("landing.exampleRun.overlay")));
+    await userEvent.click(disclosure(canvasElement, "overlay"));
     expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
     await firstWonShows(canvasElement);
 
-    // And nothing moves: no animation runs anywhere, and no part's particle layer holds a particle.
+    // And nothing moves: no animation runs anywhere (the For chat tile's Live dot stands still), and no part's particle
+    // layer holds a particle.
     expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
     for (const layer of canvasElement.querySelectorAll("[data-part-layer]"))
       expect(layer.children).toHaveLength(0);
@@ -308,9 +318,9 @@ export const ReducedMotion: Story = {
     expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
 
     // Swapped and closed without motion too.
-    await userEvent.click(disclosure(canvasElement, t("workspace.share.viewTitle")));
+    await userEvent.click(disclosure(canvasElement, "shared"));
     expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
-    await userEvent.click(disclosure(canvasElement, t("workspace.share.viewTitle")));
+    await userEvent.click(disclosure(canvasElement, "shared"));
     expect(opened(canvasElement)).toEqual([]);
 
     await userEvent.click(within(canvasElement).getByRole("switch", { name: "Autoplay" }));
@@ -337,8 +347,15 @@ export const PlaysItselfDeutsch: Story = {
     expect(within(workspace).getByRole("heading", { level: 3, name: "Kitty vs. the world" })).toBeVisible();
     expect(within(workspace).getByRole("button", { name: "Winnie pausieren" })).toBeVisible();
 
-    // Stream-Overlay: the Overlay in the visitor's language, the stage's chip and the OBS line.
-    const overlayButton = canvas.getByRole("button", { name: "Stream-Overlay" });
+    // The line and the tiles, Für Friends first.
+    expect(canvas.getByText("Teile deine Winnie mit deinen Freund:innen oder deinem Stream.", { exact: true })).toBeVisible();
+    expect(canvas.getAllByRole("button", { name: /^Für / }).map(tile => tile.getAttribute("aria-label"))).toEqual([
+      "Für Friends, Zuschauer-Ansicht",
+      "Für Chat, Stream-Overlay",
+    ]);
+
+    // Für Chat: the Overlay in the visitor's language, the stage's chip and the OBS line.
+    const overlayButton = canvas.getByRole("button", { name: "Für Chat, Stream-Overlay" });
     await userEvent.click(overlayButton);
     expect(overlayButton).toHaveAttribute("aria-pressed", "true");
     const overlay = part(canvasElement, "overlay");
@@ -349,14 +366,122 @@ export const PlaysItselfDeutsch: Story = {
       expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Overwatch");
     }, { timeout: 8000 });
 
-    // Zuschauer-Ansicht: the Shared View in German.
-    await userEvent.click(canvas.getByRole("button", { name: "Zuschauer-Ansicht" }));
+    // Für Friends: the Shared View in German.
+    await userEvent.click(canvas.getByRole("button", { name: "Für Friends, Zuschauer-Ansicht" }));
     expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 gewonnen · 50 %");
 
     // The section's own words; the timers' spoken values are #543's.
     expect(canvasElement.textContent).not.toMatch(/Example run|Replay demo|Browser Source|Shared View/);
 
     await userEvent.click(canvas.getByRole("switch", { name: "Autoplay" }));
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Wins every open Challenge of the sample by hand, as a visitor who took the wheel: Overwatch, Dead by Daylight and
+ * Pratfall by their Win toggles, Fortnite (1 / 2) and Trackmania Nations Forever (2 / 5) by their Counters. The last of
+ * them makes the Winnie Complete.
+ * @param canvasElement the story's canvas
+ */
+async function completeByHand(canvasElement: HTMLElement) {
+  const card = within(part(canvasElement, "workspace"));
+  for (const game of ["Overwatch", "Dead by Daylight", "Pratfall"]) {
+    await userEvent.click(card.getByRole("switch", {
+      name: control("ui.winToggle.markWon", game),
+    }));
+  }
+  const steps = { "Fortnite": 1, "Trackmania Nations Forever": 3 };
+  for (const [subject, times] of Object.entries(steps)) {
+    for (let step = 0; step < times; step++) {
+      await userEvent.click(card.getByRole("button", {
+        name: t("ui.counter.increaseFor", { subject }),
+      }));
+    }
+  }
+  await waitFor(() => expect(part(canvasElement, "workspace").querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 8, total: 8, percent: 100 })));
+}
+
+/**
+ * The particles in a part's own particle layer.
+ * @param canvasElement the story's canvas
+ * @param name the part
+ * @returns how many there are now
+ */
+function particles(canvasElement: HTMLElement, name: "workspace" | "shared") {
+  const root = name === "workspace"
+    ? part(canvasElement, "workspace").closest("[data-dialect]")!
+    : part(canvasElement, "shared");
+  return root.querySelector("[data-part-layer]")!.children.length;
+}
+
+// The round's first Complete (#608): a visitor's own last Won makes the Winnie Complete, and the Workspace card plays the
+// Workspace's celebration (C02) with its confetti, and the open Shared View part its own (C05). Replay demo starts a
+// new round, which celebrates again.
+export const CelebratesTheComplete: Story = {
+  parameters: {
+    motion: { rate: 1 },
+  },
+  async play({ canvasElement }) {
+    await userEvent.click(disclosure(canvasElement, "shared"));
+    await completeByHand(canvasElement);
+    await waitFor(() => {
+      expect(particles(canvasElement, "workspace")).toBeGreaterThan(0);
+      expect(particles(canvasElement, "shared")).toBeGreaterThan(0);
+    }, { timeout: 4000 });
+    expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 8, total: 8, percent: 100 }));
+
+    // A new round, and the visitor's last Won celebrates again once the first confetti is gone. Autoplay goes off
+    // first, so the script's own Won doesn't come first.
+    const autoplay = within(canvasElement).getByRole("switch", { name: "Autoplay" });
+    await userEvent.click(within(canvasElement).getByRole("button", {
+      name: t("landing.exampleRun.replay"),
+    }));
+    await waitFor(() => expect(autoplay).toBeChecked());
+    await userEvent.click(autoplay);
+    expect(part(canvasElement, "workspace").querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }));
+    await waitFor(() => expect(particles(canvasElement, "workspace")).toBe(0), { timeout: 8000 });
+    await completeByHand(canvasElement);
+    await waitFor(() => expect(particles(canvasElement, "workspace")).toBeGreaterThan(0), { timeout: 4000 });
+
+    await finish(canvasElement);
+  },
+};
+
+// Under reduced motion the Complete changes the faces and nothing moves: no confetti, no animation.
+export const CelebratesTheCompleteReducedMotion: Story = {
+  globals: { dialect: "showcase", motion: "reduce" },
+  async play({ canvasElement }) {
+    await userEvent.click(disclosure(canvasElement, "shared"));
+    await completeByHand(canvasElement);
+    await frames(10);
+    expect(particles(canvasElement, "workspace")).toBe(0);
+    expect(particles(canvasElement, "shared")).toBe(0);
+    expect(animations().filter(a => a.playState === "running")).toHaveLength(0);
+    await finish(canvasElement);
+  },
+};
+
+// Each tile pressed, as the page ends: the story run's axe checks the tiles and the open part in both themes, and the
+// German run in German.
+export const ForFriendsPressed: Story = {
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getByRole("switch", { name: "Autoplay" }));
+    const tile = disclosure(canvasElement, "shared");
+    await userEvent.click(tile);
+    expect(tile).toHaveAttribute("aria-pressed", "true");
+    expect(opened(canvasElement)).toEqual(["shared"]);
+    await finish(canvasElement);
+  },
+};
+
+export const ForChatPressed: Story = {
+  async play({ canvasElement }) {
+    await userEvent.click(within(canvasElement).getByRole("switch", { name: "Autoplay" }));
+    const tile = disclosure(canvasElement, "overlay");
+    await userEvent.click(tile);
+    expect(tile).toHaveAttribute("aria-pressed", "true");
+    expect(opened(canvasElement)).toEqual(["overlay"]);
     await finish(canvasElement);
   },
 };
