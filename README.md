@@ -35,7 +35,9 @@ console, or `psql`), with the email of your account:
 UPDATE "user" SET role = 'admin' WHERE email = 'you@example.com';
 ```
 
-It counts at the next request. Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is needed:
+The admin API counts it at the next request. The `/admin` pages and the account menu read the session's cached user,
+which can take up to five minutes to see it (`app/middleware/admin.ts`); signing out and in again shows it at once.
+Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is needed:
 `/api/dev/sign-in?as=admin` signs in as the dev Owner `admin`, who is an Admin. No environment variable is involved.
 
 ### Environment variables
