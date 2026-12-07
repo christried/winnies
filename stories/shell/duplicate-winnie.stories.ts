@@ -54,6 +54,25 @@ const WINNIE_QUOTA = Object.assign(new Error("429"), {
   },
 });
 
+/**
+ * What `$fetch` throws for the Challenge Quota's refusal of the eight Challenges: five of today's 200 left, and the whole
+ * Copy fits in 3 h 12 min (#550).
+ */
+const CHALLENGE_QUOTA = Object.assign(new Error("429"), {
+  name: "FetchError",
+  statusCode: 429,
+  data: {
+    statusCode: 429,
+    data: {
+      code: "challenge-quota",
+      limit: 200,
+      left: 5,
+      asked: 8,
+      retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
+    },
+  },
+});
+
 /** What the harness hands out: the dialog's `open`, and the Copies it made. */
 interface HarnessApi { open: () => void; made: () => string[] }
 
@@ -203,6 +222,43 @@ export const WinnieQuota: Story = {
     ));
     expect(within(dialog).queryByRole("link", { name: "Go to My Winnies" })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Got it" })).toHaveFocus());
+    expect(current?.made()).toEqual([]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ChallengeQuota: Story = {
+  name: "Duplicate dialog, the Challenge Quota refuses",
+  render: () => () => frame(async () => {
+    throw CHALLENGE_QUOTA;
+  }),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
+      `Not enough Challenges left today. Couldn’t duplicate ${NAME}, so nothing was copied. It has 8 Challenges, and you have 5 of today’s 200 left. Try again in 3 h 12 min.`,
+    ));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Got it" })).toHaveFocus());
+    expect(current?.made()).toEqual([]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ChallengeQuotaGerman: Story = {
+  name: "Duplicate dialog, the Challenge Quota refuses, auf Deutsch",
+  globals: { locale: "de" },
+  render: () => () => frame(async () => {
+    throw CHALLENGE_QUOTA;
+  }),
+  async play({ canvasElement }) {
+    const dialog = await openNameDialog(canvasElement, within(canvasElement).getByRole("button", { name: TRIGGER }), "Winnie duplizieren", "Benenne deine Kopie");
+    await holdButton(within(dialog).getByRole("button", { name: /^Duplizieren/ }));
+    await waitFor(() => expect(within(dialog).getByRole("status")).toHaveTextContent(
+      `Heute nicht mehr genug Challenges übrig. ${NAME} ließ sich nicht duplizieren, also wurde nichts kopiert. Sie hat 8 Challenges, und du hast heute noch 5 von 200 übrig. Versuch es in 3 Std. 12 Min. nochmal.`,
+    ));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Alles klar" })).toHaveFocus());
     expect(current?.made()).toEqual([]);
     await parkPointer();
     await finish(canvasElement);

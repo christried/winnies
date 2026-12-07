@@ -91,7 +91,7 @@ const WINNIE_QUOTA = answered(429, {
   retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
 });
 
-/** The Challenge Quota's refusal: two of today's 200 left, for eight. */
+/** The Challenge Quota's refusal: two of today's 200 left, for eight, and the whole Copy fits in an hour (#550). */
 const CHALLENGE_QUOTA = answered(429, {
   code: "challenge-quota",
   limit: 200,
@@ -388,7 +388,7 @@ export const ChallengeQuota: Story = {
   async play({ canvasElement }) {
     await makeCopy(canvasElement);
     const refused = await within(canvasElement).findByRole("dialog", { name: "Not enough Challenges left today" });
-    expect(refused).toHaveTextContent("You can add 200 Challenges per day.It has 8 Challenges, and you have 2 of today’s 200 left.");
+    expect(refused).toHaveTextContent("You can add 200 Challenges per day.It has 8 Challenges, and you have 2 of today’s 200 left. Try again in 1 h.");
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Keep watching" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
@@ -498,6 +498,21 @@ export const WinnieQuotaGerman: Story = {
     const refused = await within(canvasElement).findByRole("dialog", { name: "Das sind 10 für heute" });
     expect(refused).toHaveTextContent("Versuch es in 3 Std. 12 Min. nochmal.");
     expect(within(refused).getByRole("link", { name: "Zu Meine Winnies" })).toHaveAttribute("target", "_blank");
+    await waitFor(() => expect(within(refused).getByRole("button", { name: "Weiter zuschauen" })).toHaveFocus());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ChallengeQuotaGerman: Story = {
+  name: "04i Play this myself!, the Challenge Quota, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame(failing(CHALLENGE_QUOTA)),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM_DE }));
+    const refused = await within(canvasElement).findByRole("dialog", { name: "Heute nicht mehr genug Challenges übrig" });
+    expect(refused).toHaveTextContent("Sie hat 8 Challenges, und du hast heute noch 2 von 200 übrig. Versuch es in 1 Std. nochmal.");
     await waitFor(() => expect(within(refused).getByRole("button", { name: "Weiter zuschauen" })).toHaveFocus());
     await parkPointer();
     await finish(canvasElement);
