@@ -127,6 +127,7 @@
     "winnieNotFound": "That Winnie no longer exists.",
     "challengeNotFound": "Challenge not found.",
     "accountNotFound": "That account no longer exists.",
+    "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
@@ -620,6 +621,35 @@
         "paused": "Paused",
         "complete": "Complete"
       }
+    },
+    "nav": {
+      "label": "Admin panel",
+      "winnies": "Winnies",
+      "owners": "Owners"
+    },
+    "owners": {
+      "heading": "Owners",
+      "summary": "Every Owner, the newest first. Names, emails and accounts are theirs to change.",
+      "empty": "No Owners yet.",
+      "you": "you",
+      "columns": {
+        "name": "Owner",
+        "email": "Email",
+        "joined": "Joined",
+        "winnies": "Winnies",
+        "admin": "Admin",
+        "actions": "Actions"
+      },
+      "adminLabel": "Admin, {name}",
+      "delete": "Delete {name}"
+    },
+    "deleteOwner": {
+      "title": "Delete {name}?",
+      "action": "Delete Owner",
+      "busy": "Deleting…",
+      "body": "They have no Winnies. This cannot be undone. | This also deletes their Winnie and its Challenges. This cannot be undone. | This also deletes their {count} Winnies and their Challenges. This cannot be undone.",
+      "error": "Couldn’t delete this Owner. Nothing was removed. Check your connection and try again.",
+      "deleted": "Deleted {name}."
     }
   }
 }

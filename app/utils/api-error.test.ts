@@ -38,6 +38,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diese Winnie gibt es nicht mehr." },
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
+  "own-account": {
+    en: "Not on your own account: you can’t delete it or take away its role.",
+    de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "invalid": GENERAL,
   "order-mismatch": {

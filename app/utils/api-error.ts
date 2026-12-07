@@ -19,6 +19,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "winnie-not-found": "errors.winnieNotFound",
   "challenge-not-found": "errors.challengeNotFound",
   "account-not-found": "errors.accountNotFound",
+  "own-account": "errors.ownAccount",
   "no-challenges": "errors.noChallenges",
   // Its fields carry the refusal (`serverFieldError`)
   "invalid": null,

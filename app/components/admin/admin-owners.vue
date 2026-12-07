@@ -1,0 +1,141 @@
+<script lang="ts" setup>
+import type { Language, Role } from "#shared/constants";
+import type { AdminOwner } from "#shared/utils/admin-owner";
+import { isAdmin, mayChangeAccount } from "#shared/utils/admin";
+
+// The admin panel's list of Owners (#586, spec #566 stories 44 to 48): every Owner with their name, email, join date,
+// number of Winnies and whether they are an Admin. Name and email are read-only; the role is a switch and the delete a
+// button, on every row but the acting Admin's own. A drawing only: the page fetches and writes. The same card and
+// table as the list of Winnies (`admin-winnies.vue`); the hand-off has no admin panel (`docs/design-deviations.md`).
+defineProps<{
+  /** Every Owner, in the order to show. */
+  owners: readonly AdminOwner[];
+  /** The acting Admin, whose own row offers no role switch and no delete. */
+  adminId: string;
+  /** The Owners whose role is being written: their switch waits. */
+  pending?: readonly string[];
+}>();
+
+const emit = defineEmits<{
+  /** The switch asked for this role. The list changes only once the page has written it. */
+  role: [owner: AdminOwner, role: Role];
+  /** The delete was pressed: the page asks first. */
+  delete: [owner: AdminOwner];
+}>();
+
+const { locale } = useI18n();
+const language = computed(() => locale.value as Language);
+
+const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
+const CELL = "px-4 py-3.5 align-middle text-sm [font-weight:var(--font-weight-strong)] text-text";
+</script>
+
+<template>
+  <section
+    aria-labelledby="admin-owners-heading"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+  >
+    <div class="flex flex-col gap-1.5 px-4">
+      <h1
+        id="admin-owners-heading"
+        class="m-0 [font-family:var(--font-display)] text-[34px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+      >
+        {{ $t("admin.owners.heading") }}
+      </h1>
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+        {{ $t("admin.owners.summary") }}
+      </p>
+    </div>
+
+    <p
+      v-if="owners.length === 0"
+      data-admin-empty
+      class="m-0 rounded-[22px] bg-surface-sunken px-5 py-6 text-center text-sm [font-weight:var(--font-weight-strong)] text-text-muted"
+    >
+      {{ $t("admin.owners.empty") }}
+    </p>
+
+    <!-- As in the list of Winnies: a scroll container the keys reach, for a table wider than the card. -->
+    <div
+      v-else
+      data-admin-scroll
+      role="group"
+      tabindex="0"
+      aria-labelledby="admin-owners-heading"
+      class="overflow-auto rounded-[22px] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+    >
+      <table class="w-full min-w-[820px] border-collapse font-body">
+        <thead>
+          <tr class="border-0 border-b-2 border-solid border-surface-sunken">
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.owners.columns.name") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.owners.columns.email") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.owners.columns.joined") }}
+            </th>
+            <th
+              scope="col"
+              class="text-right"
+              :class="[HEAD]"
+            >
+              {{ $t("admin.owners.columns.winnies") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              {{ $t("admin.owners.columns.admin") }}
+            </th>
+            <th scope="col" :class="HEAD">
+              <span class="sr-only">{{ $t("admin.owners.columns.actions") }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="owner in owners"
+            :key="owner.id"
+            data-admin-owner
+            class="border-0 border-b-2 border-solid border-surface-sunken last:border-b-0"
+          >
+            <th
+              scope="row"
+              class="max-w-[300px] text-left [overflow-wrap:anywhere]"
+              :class="[CELL]"
+            >
+              {{ owner.name }}
+              <span v-if="!mayChangeAccount(adminId, owner.id)" class="text-text-muted">({{ $t("admin.owners.you") }})</span>
+            </th>
+            <td class="max-w-[300px] [overflow-wrap:anywhere]" :class="[CELL]">
+              {{ owner.email }}
+            </td>
+            <td class="whitespace-nowrap tabular-nums" :class="[CELL]">
+              <time :datetime="adminDateIso(owner.createdAt)">{{ adminDateLabel(owner.createdAt, language) }}</time>
+            </td>
+            <td class="text-right tabular-nums" :class="[CELL]">
+              {{ owner.winnieCount }}
+            </td>
+            <td :class="[CELL]">
+              <UiSwitch
+                :model-value="isAdmin(owner)"
+                :label="$t('admin.owners.adminLabel', { name: owner.name })"
+                :disabled="!mayChangeAccount(adminId, owner.id) || pending?.includes(owner.id)"
+                @update:model-value="emit('role', owner, $event ? 'admin' : 'user')"
+              />
+            </td>
+            <td class="text-right" :class="[CELL]">
+              <UiIconButton
+                icon="delete"
+                size="sm"
+                variant="ghost"
+                :label="$t('admin.owners.delete', { name: owner.name })"
+                :disabled="!mayChangeAccount(adminId, owner.id)"
+                @click="emit('delete', owner)"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>
