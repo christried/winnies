@@ -11,11 +11,11 @@ import { createSurfaceClock } from "./use-surface-clock";
 const START = new Date("2026-11-12T12:00:00.000Z").getTime();
 const won = (run: ReturnType<typeof createExampleRun>, id: string) => run.state.value.winnie.challenges.find(c => c.id === id)!.status === "won";
 /**
- * Whether the script's first step has played: Fortnite has started.
+ * Whether the script's first step has played: Overwatch is Won.
  * @param run the player
- * @returns true once Fortnite's timer runs
+ * @returns true once Overwatch is Won
  */
-const firstStepPlayed = (run: ReturnType<typeof createExampleRun>) => run.state.value.winnie.challenges.find(c => c.id === "fortnite")!.runningSince !== null;
+const firstStepPlayed = (run: ReturnType<typeof createExampleRun>) => won(run, "overwatch");
 
 /**
  * A started clock and a player on it.
