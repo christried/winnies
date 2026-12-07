@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { AdminChallengeBody } from "../../app/utils/admin-challenge-form";
-import type { AdminWinnieActions } from "../../app/utils/admin-winnies";
+import type { AdminWinnieActions } from "../../app/utils/admin-winnie-actions";
 import type { AdminWinnieDetail } from "../../shared/utils/admin-winnie";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import AdminWinnieRepair from "../../app/components/admin/admin-winnie-repair.vue";
+import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
@@ -125,15 +126,13 @@ const Harness = defineComponent({
 });
 
 /**
- * The Winnie as the admin layout shows it: inside the page's `main`, at a width.
+ * The Winnie as the admin layout shows it.
  * @param winnie what the admin API answered
  * @param width the page's width
  * @returns the page
  */
-function page(winnie: AdminWinnieDetail, width = "1240px") {
-  return h("main", { style: `box-sizing:border-box;width:100%;max-width:${width};padding:16px` }, [
-    h(Harness, { winnie }),
-  ]);
+function page(winnie: AdminWinnieDetail, width?: string) {
+  return adminPage(h(Harness, { winnie }), width);
 }
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("row").slice(1);

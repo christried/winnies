@@ -11,14 +11,8 @@ definePageMeta({
 });
 
 const { data, error } = await useFetch<AdminOwner[]>("/api/admin/owners");
-if (error.value) {
-  throw createError({
-    statusCode: error.value.statusCode === 404
-      ? 404
-      : 500,
-    fatal: true,
-  });
-}
+if (error.value)
+  throw createError(adminPageFailure(error.value.statusCode));
 
 const { t } = useI18n();
 const owners = ref<AdminOwner[]>(data.value ?? []);

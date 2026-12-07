@@ -680,6 +680,7 @@
       "deleteChallenge": "Delete {game}",
       "saved": "Saved {game}.",
       "deletedChallenge": "Deleted {game}.",
+      "deleted": "Deleted {name}.",
       "edit": {
         "title": "Edit {game}",
         "action": "Save",

@@ -10,14 +10,8 @@ definePageMeta({
 });
 
 const { data: winnies, error } = await useFetch<AdminWinnie[]>("/api/admin/winnies");
-if (error.value) {
-  throw createError({
-    statusCode: error.value.statusCode === 404
-      ? 404
-      : 500,
-    fatal: true,
-  });
-}
+if (error.value)
+  throw createError(adminPageFailure(error.value.statusCode));
 </script>
 
 <template>

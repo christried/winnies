@@ -1,12 +1,15 @@
 import type { Language } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import type { AdminChallengeBody } from "./admin-challenge-form";
 import type { MessageKey } from "./translate";
 import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 
-// The words and dates of the admin panel's list of Winnies (#584), and the writes of its Winnie page (#585).
+// The words and dates of the admin panel's list of Winnies (#584).
 
-/** The word of each Winnie state (`GLOSSARY.md`), as its message key. */
+/**
+ * The word of each Winnie state (`GLOSSARY.md`), as its message key. Its own map on purpose: these are the glossary's
+ * words standing alone ("Not started"), where the Total Timer's (`SPOKEN_STATE` in `total-timer.ts`) are lower case
+ * inside its spoken sentence and know Won too. The summaries' maps give the Total Timer its state, not a word.
+ */
 export const ADMIN_STATE_WORDS: Record<WinnieState, MessageKey> = {
   "not-started": "admin.winnies.state.notStarted",
   "running": "admin.winnies.state.running",
@@ -32,16 +35,4 @@ export function adminDateLabel(createdAt: string | Date, language: Language): st
  */
 export function adminDateIso(createdAt: string | Date): string {
   return new Date(createdAt).toISOString().slice(0, 10);
-}
-
-/**
- * The admin panel's writes on one Winnie (#585), as the Winnie page hands them to its drawing: each resolves once the
- * server took it and throws what `$fetch` throws. The page's send the requests and load the Winnie again; a story's are
- * its own.
- */
-export interface AdminWinnieActions {
-  rename: (name: string) => Promise<void>;
-  deleteWinnie: () => Promise<void>;
-  editChallenge: (challengeId: string, body: AdminChallengeBody) => Promise<void>;
-  deleteChallenge: (challengeId: string) => Promise<void>;
 }

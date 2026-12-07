@@ -3,6 +3,7 @@ import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import { expect, within } from "storybook/test";
 import { h } from "vue";
 import AdminWinnies from "../../app/components/admin/admin-winnies.vue";
+import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
 import { inLanguage, t } from "../support/words";
@@ -73,16 +74,14 @@ const LONG: AdminWinnie[] = [
 ];
 
 /**
- * The list as the admin layout shows it: inside the page's `main`, at a width.
+ * The list as the admin layout shows it.
  *
  * @param winnies what the admin API answered
  * @param width the page's width
  * @returns the page
  */
-function page(winnies: AdminWinnie[], width = "1240px") {
-  return h("main", { style: `box-sizing:border-box;width:100%;max-width:${width};padding:16px` }, [
-    h(AdminWinnies, { winnies }),
-  ]);
+function page(winnies: AdminWinnie[], width?: string) {
+  return adminPage(h(AdminWinnies, { winnies }), width);
 }
 
 const rowsOf = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole("row").slice(1);

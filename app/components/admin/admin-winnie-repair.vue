@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { AdminChallenge, AdminWinnieDetail } from "#shared/utils/admin-winnie";
 import type { AdminChallengeForm } from "~/utils/admin-challenge-form";
-import type { AdminWinnieActions } from "~/utils/admin-winnies";
+import type { AdminWinnieActions } from "~/utils/admin-winnie-actions";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
 import { adminChallengeForm } from "~/utils/admin-challenge-form";
 import { apiErrorMessage, serverFieldError } from "~/utils/api-error";
