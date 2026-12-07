@@ -22,10 +22,23 @@ const state = computed(() => currentWinnie.value
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
-/** R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). */
+// Whether the Challenge had a Note when its card opened: a save that gives it its first one pops the new note button.
+let hadNote = false;
+watch(isEditing, (editing) => {
+  if (editing)
+    hadNote = !!props.challenge.note;
+}, { immediate: true });
+
+/**
+ * R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). A first Note's button pops after it
+ * (WorkspaceP6 `saveEdit`, frame 09a; #581).
+ */
 async function hopName() {
   await nextTick();
-  m.hopText(row.value?.mid?.querySelector<HTMLElement>("[data-name]") ?? null);
+  const mid = row.value?.mid ?? null;
+  m.hopText(mid?.querySelector<HTMLElement>("[data-name]") ?? null);
+  if (!hadNote && props.challenge.note)
+    m.pop(mid?.querySelector<HTMLElement>("[data-note-button]") ?? null, 1.5);
 }
 
 const holdRow = useRowHold();

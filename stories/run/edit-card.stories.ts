@@ -46,14 +46,15 @@ const GAMES = ["Super Mario 64", "Cuphead", "Celeste"];
  * @param title the page's heading
  * @param args the story's args: `onSave` records each request, `onFailed` each failure that is not a field's
  * @param save the server's answer to a Save, by default the Challenge with what was sent
+ * @param rows the Challenges on the page, by default three of the sample Winnie
  * @returns the render function
  */
-function editablePage(title: string, args: unknown, save?: EditCardOptions["save"]) {
+function editablePage(title: string, args: unknown, save?: EditCardOptions["save"], rows: readonly FixtureChallenge[] = GAMES.map(sample)) {
   const spy = spied(args);
   const Rows = defineComponent({
     name: "EditableRows",
     setup() {
-      const challenges = ref<FixtureChallenge[]>(GAMES.map(sample));
+      const challenges = ref<FixtureChallenge[]>([...rows]);
       // The open card: its Challenge and its slot, made once per opening so the form lives as long as the card.
       const open = shallowRef<{ id: string; slot: (props: { mood: FaceMood }) => VNode } | null>(null);
       const close = () => (open.value = null);
@@ -87,6 +88,8 @@ function editablePage(title: string, args: unknown, save?: EditCardOptions["save
           startEdit(id);
         else if (choice === "addCounter")
           startEdit(id, "target");
+        else if (choice === "editNote")
+          startEdit(id, "note");
       };
       return () => challengeList(challenges.value, "running", {
         onMenu,
@@ -117,6 +120,7 @@ function fieldsOf(canvasElement: HTMLElement) {
     game: scope.getByRole("textbox", { name: "Game" }),
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
+    note: scope.getByRole("textbox", { name: "Note (optional)" }) as HTMLTextAreaElement,
     save: scope.getByRole("button", { name: "Save" }),
     cancel: scope.getByRole("button", { name: "Cancel" }),
   };
@@ -203,7 +207,12 @@ export const AddCounter: Story = {
 
     // Enter saves all three fields in one request; the row comes back with its Counter.
     await userEvent.type(f.target, "5{Enter}");
-    await waitFor(() => expect(spied(args).onSave).toHaveBeenCalledWith({ game: "Celeste", spec: "Farewell, golden strawberry", target: 5 }));
+    await waitFor(() => expect(spied(args).onSave).toHaveBeenCalledWith({
+      game: "Celeste",
+      spec: "Farewell, golden strawberry",
+      note: null,
+      target: 5,
+    }));
     expect(spied(args).onSave).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
     expect(canvas.getByRole("textbox", { name: "Celeste count" })).toHaveValue("0");
@@ -253,6 +262,115 @@ export const SaveFails: Story = {
     expect(cardOf(canvasElement)).toBeVisible();
     expect(f.spec).toHaveValue("Expert, no parry");
     await waitFor(() => expect(f.save).not.toHaveAttribute("aria-busy", "true"));
+
+    await picture(canvasElement);
+  },
+};
+
+// The Note (#581, frame 09a): Hollow Knight has one, Celeste and Cuphead none.
+const HOLLOW_NOTE = "Pantheon of Hallownest counts.\nNo charm swaps between bosses.";
+const NOTED_ROWS = [
+  sample("Cuphead"),
+  sample("Celeste"),
+  {
+    ...sample("Hollow Knight"),
+    note: HOLLOW_NOTE,
+  },
+];
+
+/**
+ * The note button of a row, if it has one.
+ * @param canvasElement the story's canvas
+ * @param note the note the button is named after
+ * @returns the button, or null
+ */
+const noteButton = (canvasElement: HTMLElement, note: string) => within(canvasElement).queryByRole("button", { name: `Note: ${note}` });
+
+export const AddNote: Story = {
+  name: "Add note",
+  render: args => editablePage("Edit card, Add note", args, undefined, NOTED_ROWS),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getAllByRole("button", { name: /^Note: / })).toHaveLength(1);
+
+    // Add note opens the card at the empty note field, with its placeholder and its hint.
+    await choose(canvasElement, "Celeste", "Add note");
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.note).toHaveFocus());
+    expect(f.note).toHaveValue("");
+    expect(f.note).toHaveAttribute("placeholder", "Anything chat should know. Shows on the Shared View.");
+    expect(f.note).toHaveAccessibleDescription("Shift+Enter for a new line");
+    expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
+
+    // Shift+Enter starts a new line; Enter saves every field in one request, the note trimmed.
+    await userEvent.type(f.note, "  Golden strawberries only.{Shift>}{Enter}{/Shift}Farewell counts.  ");
+    expect(f.note).toHaveValue("  Golden strawberries only.\nFarewell counts.  ");
+    expect(spied(args).onSave).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    const note = "Golden strawberries only.\nFarewell counts.";
+    await waitFor(() => expect(spied(args).onSave).toHaveBeenCalledWith({
+      game: "Celeste",
+      spec: "Farewell, golden strawberry",
+      note,
+      target: null,
+    }));
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+
+    // The row now has its note button; its menu says Edit note, which opens the card at the note.
+    expect(noteButton(canvasElement, note)).not.toBeNull();
+    await choose(canvasElement, "Celeste", "Edit note");
+    await waitFor(() => expect(fieldsOf(canvasElement).note).toHaveFocus());
+    expect(fieldsOf(canvasElement).note).toHaveValue(note);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+
+    await picture(canvasElement);
+  },
+};
+
+export const RemoveNote: Story = {
+  name: "Remove note",
+  render: args => editablePage("Edit card, remove a note", args, undefined, NOTED_ROWS),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    expect(noteButton(canvasElement, HOLLOW_NOTE)).not.toBeNull();
+
+    // Clearing the note and saving removes it, and its button with it.
+    await choose(canvasElement, "Hollow Knight", "Edit note");
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.note).toHaveFocus());
+    expect(f.note).toHaveValue(HOLLOW_NOTE);
+    await userEvent.clear(f.note);
+    await userEvent.type(f.note, "   ");
+    await userEvent.click(f.save);
+    await waitFor(() => expect(spied(args).onSave).toHaveBeenCalledWith(expect.objectContaining({ game: "Hollow Knight", note: null })));
+    await waitFor(() => expect(canvas.queryByRole("group", { name: "Edit Challenge" })).toBeNull());
+    expect(noteButton(canvasElement, HOLLOW_NOTE)).toBeNull();
+    expect(canvas.queryAllByRole("button", { name: /^Note: / })).toHaveLength(0);
+
+    await picture(canvasElement);
+  },
+};
+
+export const NoteTooLong: Story = {
+  name: "Note too long",
+  render: args => editablePage("Edit card, note too long", args, undefined, NOTED_ROWS),
+  async play({ canvasElement, args }) {
+    await choose(canvasElement, "Cuphead", "Add note");
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.note).toHaveFocus());
+
+    // The counter shows from 190 characters; past 200 the field still takes text and Save is refused on the note.
+    await userEvent.paste("x".repeat(189));
+    expect(within(f.card).queryByText("189 / 200")).toBeNull();
+    await userEvent.paste("x".repeat(16));
+    expect(within(f.card).getByText("205 / 200")).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    const alert = await within(f.card).findByRole("alert");
+    expect(alert).toHaveTextContent("Keep it to 200 characters. This one has 205.");
+    expect(f.note).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(f.note).toHaveFocus());
+    expect(spied(args).onSave).not.toHaveBeenCalled();
 
     await picture(canvasElement);
   },

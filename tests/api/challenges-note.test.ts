@@ -74,8 +74,12 @@ describe("a Challenge's Note", () => {
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight" });
 
-    await editOk(owner, challenge.id, { note: "a".repeat(200) });
-    await expectValidationError(await patchChallenge(owner, challenge.id, { note: "b".repeat(201) }), "note", "note-too-long");
+    await editOk(owner, challenge.id, {
+      note: "a".repeat(200),
+    });
+    await expectValidationError(await patchChallenge(owner, challenge.id, {
+      note: "b".repeat(201),
+    }), "note", "note-too-long");
 
     expect(await noteOf(owner, winnieId, challenge.id)).toBe("a".repeat(200));
   });
@@ -103,10 +107,19 @@ describe("a Challenge's Note", () => {
 
   it("a note stays through reordering, pinning, winning and un-winning", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [first, second] } = await winnieWith(owner, [{ game: "Hollow Knight" }, { game: "Celeste" }]);
+    const { winnie, challenges: [first, second] } = await winnieWith(owner, [
+      { game: "Hollow Knight" },
+      { game: "Celeste" },
+    ]);
     await editOk(owner, first.id, { note: "Steel Soul" });
 
-    const reordered = await api(`/api/winnies/${winnie.id}/reorder`, { as: owner, method: "POST", json: { ids: [second.id, first.id] } });
+    const reordered = await api(`/api/winnies/${winnie.id}/reorder`, {
+      as: owner,
+      method: "POST",
+      json: {
+        ids: [second.id, first.id],
+      },
+    });
     expect(reordered.ok).toBe(true);
     expect(await noteOf(owner, winnie.id, first.id)).toBe("Steel Soul");
 
@@ -133,7 +146,10 @@ describe("a Challenge's Note", () => {
 
   it("the public payload carries each Challenge's note", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [noted, plain] } = await winnieWith(owner, [{ game: "Hollow Knight" }, { game: "Celeste" }]);
+    const { winnie, challenges: [noted, plain] } = await winnieWith(owner, [
+      { game: "Hollow Knight" },
+      { game: "Celeste" },
+    ]);
     await editOk(owner, noted.id, { note: "Steel Soul\nNo charms" });
 
     const response = await api(`/api/share/${winnie.shareSlug}`);

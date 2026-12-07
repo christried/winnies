@@ -2,13 +2,14 @@
 import type { ChallengeRow } from "~/stores/winnies";
 
 // The Challenge's overflow menu (#418, frame 08e): the handoff's `row.menu` on R2's `UiMenu`, in the prototype's order
-// (WinniesWorkspace.dc.html `rowVM`): Edit, Add counter or Remove counter, Pin or Unpin, Reset timer, Duplicate, a rule,
+// (WinniesWorkspace.dc.html `rowVM`; the Note's item from WorkspaceP6 `rowVM`, #581): Edit, Add counter or Remove
+// counter, Add note or Edit note, Pin or Unpin, Reset timer, Duplicate, a rule,
 // Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the stories need no store.
 // `UiMenu` gives the focus back to the trigger when it closes, by a choice, by Esc or by Tab. It keeps the side it opened
 // on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side.
 const props = defineProps<{
-  /** The Challenge the menu acts on: its game names the trigger, its Target and its pin pick the words of the pairs */
-  challenge: Pick<ChallengeRow, "game" | "target" | "pinned">;
+  /** The Challenge the menu acts on: its game names the trigger, its Target, its Note and its pin pick the words of the pairs */
+  challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note">;
 }>();
 
 const emit = defineEmits<{
@@ -18,6 +19,8 @@ const emit = defineEmits<{
   addCounter: [];
   /** Take the Counter away, at once */
   removeCounter: [];
+  /** Open the edit card at the Note */
+  editNote: [];
   /** Pin (`true`) or unpin (`false`) the Challenge */
   pin: [next: boolean];
   /** Stop the Challenge Timer and set it to zero */
@@ -60,6 +63,9 @@ const hasCounter = computed(() => props.challenge.target > 0);
       @click="emit('addCounter')"
     >
       {{ t("workspace.challengeMenu.addCounter") }}
+    </UiMenuItem>
+    <UiMenuItem icon="sticky_note_2" @click="emit('editNote')">
+      {{ challenge.note ? t("workspace.challengeMenu.editNote") : t("workspace.challengeMenu.addNote") }}
     </UiMenuItem>
     <UiMenuItem icon="push_pin" @click="emit('pin', !challenge.pinned)">
       {{ challenge.pinned ? t("workspace.challengeMenu.unpin") : t("workspace.challengeMenu.pin") }}

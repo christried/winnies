@@ -5,7 +5,7 @@ import type { EditFocus } from "~/utils/edit-challenge-form";
 import { editChallengeForm } from "~/utils/edit-challenge-form";
 
 // The Workspace's edit card (#419): the one write and the store around the presentational `ChallengeEditCard`. Save
-// sends Game, Win Condition and Target in one request that stores all or nothing (#411). The answer goes through
+// sends Game, Win Condition, Note (#581) and Target in one request that stores all or nothing (#411). The answer goes through
 // `replaceChallenge` as a Won's does, so a Target that wins or un-wins the Challenge, or completes the Winnie for the
 // first time, shows like any other. A failure that is not a field's is a toast, and the card stays open with its text.
 const props = defineProps<{
