@@ -9,8 +9,8 @@ import { control, startsWith, t } from "../support/words";
 
 // The Landing's example run (#462, spec #456, frame 19a): the section as the Landing shows it, inside the Showcase
 // layout's 1440px frame. It plays itself on the story's clock, which runs three times as fast as a wall clock, so the
-// script's first Won (Fortnite's Counter reaches its Target, 6 s in) comes after two seconds. Showcase whatever the toolbar's Dialect says,
-// in its light and dark: the example run is on no other page.
+// script's first Won (Overwatch, 3 s in) comes after a second. Showcase whatever the toolbar's Dialect says, in its light
+// and dark: the example run is on no other page.
 
 const meta = {
   title: "Landing/Example run",
@@ -55,8 +55,8 @@ function opened(canvasElement: HTMLElement) {
 const token = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
 
 /**
- * Waits until the script's first Won shows in the Workspace card and in the Overlay, which is open: Fortnite's Counter
- * reaches its Target, which makes 4 of 8.
+ * Waits until the script's first Won shows in the Workspace card and in the Overlay, which is open: Overwatch is Won,
+ * which makes 4 of 8.
  * @param canvasElement the story's canvas
  */
 async function firstWonShows(canvasElement: HTMLElement) {
@@ -66,9 +66,9 @@ async function firstWonShows(canvasElement: HTMLElement) {
     // The Overlay counts the Won once its stamp is on, and names the game on it.
     const overlay = part(canvasElement, "overlay");
     expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent(t("overlay.wonCount", { won: 4, total: 8 }));
-    expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Fortnite" }));
+    expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Overwatch" }));
   }, { timeout: 8000 });
-  expect(workspace.querySelector("[data-row=\"fortnite\"] > [data-state]")).toHaveAttribute("data-state", "won");
+  expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won");
 }
 
 export const PlaysItself: Story = {
@@ -130,7 +130,7 @@ export const PlaysItself: Story = {
     expect(canvas.queryByText(/Browser Source/)).toBeNull();
     const shared = part(canvasElement, "shared");
     expect(shared.querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }));
-    expect(shared.querySelector("[data-row=\"fortnite\"] > [data-state]")).toHaveAttribute("data-state", "won");
+    expect(shared.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won");
     expect(shared.querySelector("[data-dialect]")).toHaveAttribute("data-dialect", "broadcast");
 
     // The address is the real Share Link format with the made-up id, and nothing in the example copies or links.
@@ -192,7 +192,7 @@ function controls(workspace: HTMLElement) {
 }
 
 export const TakesTheWheel: Story = {
-  // A wall clock's pace: the script's first step is 3 s away, time enough to take the wheel before it.
+  // A wall clock's pace: the script's first step, Overwatch Won, is 3 s away, time enough to take the wheel before it.
   parameters: {
     motion: { rate: 1 },
   },
@@ -263,10 +263,10 @@ export const TakesTheWheel: Story = {
     expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "open");
     expect(shared.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "open");
 
-    // The switch turns it back on, and the script goes on from the state the visitor left: Fortnite starts.
+    // The switch turns it back on, and the script goes on from the state the visitor left: Overwatch, paused, is Won.
     await userEvent.click(autoplay);
     expect(autoplay).toBeChecked();
-    await waitFor(() => expect(workspace.querySelector("[data-row=\"fortnite\"] > [data-state]")).toHaveAttribute("data-state", "running"), { timeout: 4000 });
+    await waitFor(() => expect(workspace.querySelector("[data-row=\"overwatch\"] > [data-state]")).toHaveAttribute("data-state", "won"), { timeout: 4000 });
 
     // Replay demo: the sample is back in the card and in the open part (S06), and Autoplay with it.
     await userEvent.click(autoplay);
@@ -346,7 +346,7 @@ export const PlaysItselfDeutsch: Story = {
     expect(canvas.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.", { exact: true })).toBeVisible();
     await waitFor(() => {
       expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent("4 / 8 gewonnen");
-      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Fortnite");
+      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Overwatch");
     }, { timeout: 8000 });
 
     // Zuschauer-Ansicht: the Shared View in German.

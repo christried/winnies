@@ -232,7 +232,7 @@ for (const place of ["hero", "final call"] as const) {
 test("the Landing's controls are reached by keyboard in reading order", async ({ page }) => {
   await visit(page, "/");
 
-  const countField = page.getByRole("textbox", { name: "All stars count" });
+  const countField = page.getByRole("textbox", { name: "Ranked Duos count" });
   const howItWorks = page.getByRole("article", { name: "A Challenge" });
   const finalCall = page.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
   /**
@@ -269,10 +269,10 @@ test("the Landing's controls are reached by keyboard in reading order", async ({
     // The video frame's one control (#472): Pause while the clip plays, Play before it has started.
     page.getByRole("region", { name: "Winnies in action, video" }).getByRole("button", { name: /^(?:Pause|Play) video$/ }),
     // How it works: the Challenge's Counter and Won toggle.
-    howItWorks.getByRole("button", { name: "Decrease All stars" }),
+    howItWorks.getByRole("button", { name: "Decrease Ranked Duos" }),
     countField,
-    howItWorks.getByRole("button", { name: "Increase All stars" }),
-    howItWorks.getByRole("switch", { name: "Mark Won, Super Mario 64" }),
+    howItWorks.getByRole("button", { name: "Increase Ranked Duos" }),
+    howItWorks.getByRole("switch", { name: "Mark Won, Fortnite" }),
     // The example run's.
     page.getByRole("main").getByRole("switch", { name: "Autoplay" }),
   ]);
@@ -374,8 +374,10 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
 
   const challenge = main.getByRole("article", { name: "Eine Challenge" });
   await expect(challenge.getByRole("list", { name: "Teile einer Challenge" })).toBeVisible();
-  await challenge.getByRole("button", { name: "Mehr für Alle Sterne" }).click();
-  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Alle Sterne" })).toHaveValue("88");
+  await expect(challenge.getByText("Ranked Duos")).toBeVisible();
+  await challenge.getByRole("button", { name: "Mehr für Ranked Duos" }).click();
+  await expect(challenge.getByRole("textbox", { name: "Zählerstand für Ranked Duos" })).toHaveValue("2");
+  await expect(challenge.getByRole("switch", { name: "Gewonnen · rückgängig, Fortnite" })).toBeChecked();
   const winnie = main.getByRole("article", { name: "Eine Winnie" });
   await expect(winnie.getByText("3 / 8 gewonnen · 38 %")).toBeVisible();
   await expect(winnie.getByText("+ 5 weitere Challenges")).toBeVisible();
@@ -393,14 +395,22 @@ test("choosing Deutsch turns the Landing German in place, and the sample stays a
   expect(page.url()).toBe(address);
 });
 
-test("the Counter in How it works counts and the Won toggle wins", async ({ page }) => {
+test("the Counter in How it works wins Fortnite at 2 of 2, and the Won toggle un-wins and wins it", async ({ page }) => {
   await visit(page, "/");
 
   const challenge = page.getByRole("article", { name: "A Challenge" });
-  await challenge.getByRole("button", { name: "Increase All stars" }).click();
-  await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
-  await challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }).click();
-  await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+  await expect(challenge.getByText("Ranked Duos")).toBeVisible();
+  const count = challenge.getByRole("textbox", { name: "Ranked Duos count" });
+  await expect(count).toHaveValue("1");
+  await challenge.getByRole("button", { name: "Increase Ranked Duos" }).click();
+  await expect(count).toHaveValue("2");
+  const won = challenge.getByRole("switch", { name: "Won · undo, Fortnite" });
+  await expect(won).toBeChecked();
+  await won.click();
+  await expect(count).toHaveValue("1");
+  await challenge.getByRole("switch", { name: "Mark Won, Fortnite" }).click();
+  await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
+  await expect(count).toHaveValue("2");
 });
 
 test("Sign in with Discord in the final call starts the sign-in and shows the redirecting state", async ({ page }) => {

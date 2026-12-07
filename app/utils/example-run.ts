@@ -74,11 +74,24 @@ const AFTER_WON = 6 * SECOND;
 
 /**
  * The script, played in a loop: the story of the handoff's (LandingPage.dc.html `SCRIPT`) and its step timing, told
- * with the sample of real runs (spec #565, #576). Fortnite's and Trackmania Nations Forever's Counters count up to
- * their Targets in steps of the clock, and the last count wins each by the Counter's own rule; then Dead by Daylight is
- * Won, and the sample starts again. Overwatch runs all along.
+ * with the sample of real runs (spec #565, #576). Overwatch, Pinned and running, is Won; Pratfall, Ready, starts and is
+ * Won; Fortnite's and Trackmania Nations Forever's Counters count up to their Targets in steps of the clock, and the
+ * last count wins each by the Counter's own rule; then Dead by Daylight is Won, which makes the Winnie Complete. The
+ * wait after it plays the Complete entrance, and the sample starts again.
  */
 export const EXAMPLE_SCRIPT: readonly ExampleStep[] = [
+  {
+    change: { kind: "win", id: "overwatch" },
+    wait: AFTER_WON,
+  },
+  {
+    change: { kind: "start", id: "pratfall" },
+    wait: 4 * SECOND,
+  },
+  {
+    change: { kind: "win", id: "pratfall" },
+    wait: AFTER_WON,
+  },
   {
     change: { kind: "start", id: "fortnite" },
     wait: 3 * SECOND,
@@ -135,7 +148,7 @@ const SAMPLE: readonly (Pick<ExampleChallenge, "id" | "game" | "spec" | "accumul
   {
     id: "fortnite",
     game: "Fortnite",
-    spec: "Blitz Royale, 6-stack, 2 wins",
+    spec: "Ranked Duos",
     accumulatedSeconds: 8024,
     count: 1,
     target: 2,

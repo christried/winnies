@@ -792,12 +792,13 @@ test.describe("the Landing", () => {
     await expect(boop.locator("[data-winniebert]")).toHaveAttribute("data-mood", "cheer");
 
     const challenge = main.getByRole("article", { name: "A Challenge" });
-    await expectReachable(challenge.getByRole("button", { name: "Decrease All stars" }));
-    await expectReachable(challenge.getByRole("textbox", { name: "All stars count" }));
-    await tap(challenge.getByRole("button", { name: "Increase All stars" }));
-    await expect(challenge.getByRole("textbox", { name: "All stars count" })).toHaveValue("88");
-    await tap(challenge.getByRole("switch", { name: "Mark Won, Super Mario 64" }));
-    await expect(challenge.getByRole("switch", { name: "Won · undo, Super Mario 64" })).toBeChecked();
+    await expectReachable(challenge.getByRole("button", { name: "Decrease Ranked Duos" }));
+    await expectReachable(challenge.getByRole("textbox", { name: "Ranked Duos count" }));
+    await expectReachable(challenge.getByRole("switch", { name: "Mark Won, Fortnite" }));
+    // One tap of + from 1 of 2 wins Fortnite.
+    await tap(challenge.getByRole("button", { name: "Increase Ranked Duos" }));
+    await expect(challenge.getByRole("textbox", { name: "Ranked Duos count" })).toHaveValue("2");
+    await expect(challenge.getByRole("switch", { name: "Won · undo, Fortnite" })).toBeChecked();
 
     const finalCall = main.getByRole("region", { name: "Your first Winnie is 30 seconds away" });
     await expectReachable(finalCall.getByRole("button", { name: "Sign in with Discord" }));
