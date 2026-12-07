@@ -209,8 +209,7 @@
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
       "counterLike": "Zeigt einen Zähler wie 0 / {target}",
       "noteOptional": "Notiz (optional)",
-      "noteHint": "Alles, was der Chat wissen sollte. Erscheint in der Zuschauer-Ansicht.",
-      "noteNewLine": "Umschalt+Enter für neue Zeile",
+      "noteHint": "Alles, was der Chat wissen sollte. Erscheint in der Zuschauer-Ansicht. Umschalt+Enter beginnt eine neue Zeile, Enter speichert.",
       "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
     },
     "add": {

@@ -115,8 +115,9 @@ export const Frame09aEditingANote: Story = {
       name: t("workspace.fields.noteOptional"),
     });
     await waitFor(() => expect(note).toHaveFocus());
-    expect(note).toHaveAttribute("placeholder", t("workspace.fields.noteHint"));
-    expect(note).toHaveAccessibleDescription(t("workspace.fields.noteNewLine"));
+    // The spec's hint (#566 stories 2 and 5) is the field's visible hint, with Shift+Enter and Enter in it; no placeholder.
+    expect(note).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
+    expect(note).not.toHaveAttribute("placeholder");
     await userEvent.type(note, "Golden strawberries only.");
     // The rows with a note show its button, named after it; the others none.
     for (const [game, text] of Object.entries(NOTES)) {

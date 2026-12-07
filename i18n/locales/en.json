@@ -209,8 +209,7 @@
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
       "noteOptional": "Note (optional)",
-      "noteHint": "Anything chat should know. Shows on the Shared View.",
-      "noteNewLine": "Shift+Enter for a new line",
+      "noteHint": "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
