@@ -6,7 +6,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 import { colourOf } from "../support/ui-kit";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
@@ -58,6 +58,8 @@ async function singlePage(canvasElement: HTMLElement) {
   expect(within(rows[1]!).getByText("/ 120")).toBeVisible();
   // One page: no dots.
   expect(canvasElement.querySelector("[data-page-dots]")).toBeNull();
+  // A Winnie that does not track Losses shows none (#620).
+  expect(canvasElement.querySelector("[data-losses-pill]")).toBeNull();
 }
 
 export const Frame18aLoading: Story = {
@@ -140,6 +142,44 @@ export const Frame07aCounterOvershoot: Story = {
     const full = tetris.querySelector<HTMLElement>("[data-counter]")!;
     expect(full.querySelector("[data-over]")).toBeNull();
     expect(getComputedStyle(full).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
+    await picture(canvasElement);
+  },
+};
+
+// Losses on the Overlay (#620; frame 06a draws none there): while the Winnie tracks them every row shows its Challenge's
+// before its Counter, `heart_broken` and the count on the Shared View's danger pill, the word for a screen reader only.
+// Super Mario 64 holds its Losses beside its Overshoot, inside the card.
+export const LossesShown: Story = {
+  name: "06a Losses",
+  render: overlayFrame(LOSSES_OVERLAY_WINNIE),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    const rows = canvas.getAllByRole("listitem");
+    const rowFor = (game: string) => rows.find(row => row.querySelector("[data-game]")?.textContent?.startsWith(game))!;
+    expect(canvasElement.querySelectorAll("[data-losses-pill]")).toHaveLength(rows.length);
+
+    const elden = rowFor("Elden Ring").querySelector<HTMLElement>("[data-losses-pill]")!;
+    expect(elden.querySelector("[data-losses]")).toHaveTextContent(/^31$/);
+    expect(elden).toBeVisible();
+    // "31 losses" to a screen reader: the word is for it only, the stream reads the icon.
+    expect(elden).toHaveTextContent(/^31 losses$/);
+    expect(elden.querySelector("[data-losses-word]")).toHaveClass("sr-only");
+    expect(getComputedStyle(elden).backgroundColor).toBe(colourOf("--color-danger-surface", "backgroundColor"));
+    expect(rowFor("Hades").querySelector("[data-losses]")).toHaveTextContent(/^17$/);
+    expect(rowFor("Cuphead").querySelector("[data-losses]")).toHaveTextContent(/^0$/);
+
+    // The pill and the Overshoot's sticker make the row's right side wider, never the card, and every game still shows
+    // whole within its two lines.
+    const card = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
+    for (const row of rows) {
+      expect(row.getBoundingClientRect().right).toBeLessThanOrEqual(card.right);
+      const game = row.querySelector<HTMLElement>("[data-game]")!;
+      expect(game.scrollHeight).toBeLessThanOrEqual(game.clientHeight);
+    }
+    const mario = rowFor("Super Mario 64");
+    expect(mario.querySelector("[data-over]")).toHaveTextContent("+12");
+    expect(mario.querySelector("[data-losses]")).toHaveTextContent(/^0$/);
     await picture(canvasElement);
   },
 };

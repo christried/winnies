@@ -19,7 +19,7 @@ import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { noteShown } from "../support/note-checks";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_LOSSES, SHARED_LOSSES_OFF, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
@@ -675,6 +675,86 @@ export const Frame07aCounterOvershoot: Story = {
     expect(canvasElement.querySelectorAll("[data-over]")).toHaveLength(1);
     // Nothing is pushed sideways by the sticker.
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 06a on the Shared View (#620, SharedViewP6.dc.html): while the Winnie tracks Losses, every row shows its
+// Challenge's on the danger pill before its Counter, "31 losses", a Won row's and a row's at 0 too. Super Mario 64 holds
+// its Losses beside the sticker of its Overshoot. In the German run the word is the glossary's "Niederlagen".
+export const Frame06aLosses: Story = {
+  name: "06a Losses",
+  render: sharedFrame(SHARED_LOSSES),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_LOSSES.challenges.length));
+
+    expect(canvasElement.querySelectorAll("[data-losses-pill]")).toHaveLength(SHARED_LOSSES.challenges.length);
+    for (const [game, losses] of [
+      ["Elden Ring", 31],
+      ["Celeste", 22],
+      ["Hades", 17],
+      ["Super Mario 64", 0],
+    ] as const) {
+      const pill = rowOf(canvasElement, game).querySelector<HTMLElement>("[data-losses-pill]")!;
+      expect(pill).toHaveTextContent(`${losses} ${t("ui.lossCounter.word", {}, losses)}`);
+      expect(pill).toBeVisible();
+    }
+    const pill = rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-losses-pill]")!;
+    expect(getComputedStyle(pill).backgroundColor).toBe(colourOf("--color-danger-surface", "backgroundColor"));
+    // It shows a count; nothing on it is a control.
+    expect(within(pill).queryByRole("button")).toBeNull();
+    // The Losses and the Overshoot's sticker side by side; nothing is pushed sideways.
+    expect(rowOf(canvasElement, "Super Mario 64").querySelector("[data-over]")).toHaveTextContent("+12");
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Track losses switched off (#620): the counts are kept, and no row shows them.
+export const Frame06aLossesNotTracked: Story = {
+  name: "06a Losses not tracked",
+  render: sharedFrame(SHARED_LOSSES_OFF),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_LOSSES_OFF.challenges.length));
+    expect(canvasElement.querySelector("[data-losses-pill]")).toBeNull();
+    expect(canvas.queryByText(t("ui.lossCounter.word", {}, 31))).toBeNull();
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/** The Losses frame's snapshot, and then the next one. */
+const lossUpdate = shallowRef<SharedWinnie>(SHARED_LOSSES);
+
+// A Loss arrives (#620): a poll brings Elden Ring's new Loss, as any other change, and its row gets the gold ring and the
+// chip "31 → 32 losses". The picture is B01's reduced end state.
+export const LossArrives: Story = {
+  name: "06a A Loss arrives",
+  render: (args) => {
+    lossUpdate.value = SHARED_LOSSES;
+    return sharedFrame(() => lossUpdate.value)(args);
+  },
+  async play({ canvasElement, step }) {
+    await step("the Loss rings its row with the old and new Losses, and only its row", async () => {
+      await withMotion("reduce", async () => {
+        lossUpdate.value = changed(SHARED_LOSSES, "Elden Ring", { losses: 32 });
+        await frames();
+        const row = rowOf(canvasElement, "Elden Ring");
+        await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe(t("shared.highlight.losses", { from: 31, to: 32 }, 32)));
+        expect(row.querySelector("[data-losses]")?.textContent).toBe("32");
+        expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
+      });
+    });
 
     await parkPointer();
     holdStill(canvasElement);
