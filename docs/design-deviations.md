@@ -994,3 +994,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #624 of spec #603 (1.6.0 – Keep score, stories 51 to 60): the spec builds no delivery log, no sticky toast and no tab badge (Out of Scope) and asks for the warning dot in their place; a post names the Challenge Timer and carries the Share Link so that Discord unfolds the Preview Card.
 
 **What the handoff needs to take it in.** A paused state of 02g without the log, the warning dot on the Winnie menu's trigger and on its Winnie settings entry, and the posts' words in `copy/strings-by-surface.md`. Then this entry goes.
+
+## 2026-12-08 · #632 · The info popover: a field's explanation behind an info icon
+
+**What changed.** `UiInfoPopover` (`app/components/ui/info-popover.vue`) is an info icon beside a label whose explanation opens in the handoff's tooltip bubble (R10, `UiTooltip`). A field's text input takes it as `info`, beside its label; the edit card's and the admin's Target use it where the handoff draws the hint "Add a number to count progress" under the field, and the edit card no longer swaps it for "Shows a counter like 0 / {target}". The icon is `info` at `--icon-md` (22px) in `--color-text`, where the field hint's is `--icon-sm` in `--color-text-muted`. Beside hover and the keyboard's focus, a tap toggles the bubble and a press outside closes it (`UiTooltip`'s `pressToggles`), since a touch screen has no hover. This is a component change, not a token block.
+
+**Why.** Spec #629: the hints that explain a field move into a popover next to it, so the forms stay tidy, and the old info icons were too pale to notice. The spec rules out a new design from Claude Design, so the popover is built from the kit's tooltip and tokens.
+
+**What the handoff needs to take it in.** An info-icon component in `03-components.md` (size, colour, focus ring, and the tap behaviour), with the Target's hint drawn behind it in frames 06b and 06c. Then this entry goes.

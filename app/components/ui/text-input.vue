@@ -33,6 +33,11 @@ const props = withDefaults(defineProps<{
   success?: string;
   /** The muted line under the input. Loses to `success` and `error`. */
   hint?: string;
+  /**
+   * What the field is for, in the info popover beside its label (spec #629): for an explanation that would otherwise be
+   * the `hint`. Needs the visible label.
+   */
+  info?: string;
   /** The id of an element outside the field that describes it too, such as a Counter's "12 over target" (#621). */
   describedBy?: string;
   /** The limit the counter counts against: shows `n / limit`, Cherry above it. */
@@ -54,6 +59,7 @@ const props = withDefaults(defineProps<{
   error: undefined,
   success: undefined,
   hint: undefined,
+  info: undefined,
   counter: undefined,
   digits: undefined,
 });
@@ -226,7 +232,14 @@ defineExpose({
     v-bind="rootBindings()"
   >
     <div v-if="!hideLabel" class="mb-1.5 flex items-baseline justify-between gap-3 px-2">
-      <label :for="inputId" class="text-sm leading-[1.4] [font-weight:var(--font-weight-heavy)]">{{ label }}</label>
+      <span class="flex items-center gap-1.5 [&>button]:-my-1">
+        <label :for="inputId" class="text-sm leading-[1.4] [font-weight:var(--font-weight-heavy)]">{{ label }}</label>
+        <UiInfoPopover
+          v-if="info"
+          :label="t('ui.textInput.info', { name: label })"
+          :text="info"
+        />
+      </span>
       <span
         v-if="count"
         :id="counterId"

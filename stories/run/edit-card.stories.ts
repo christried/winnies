@@ -120,6 +120,7 @@ function fieldsOf(canvasElement: HTMLElement) {
     game: scope.getByRole("textbox", { name: "Game" }),
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
+    targetInfo: scope.getByRole("button", { name: "About Target" }),
     note: scope.getByRole("textbox", { name: "Note (optional)" }) as HTMLTextAreaElement,
     save: scope.getByRole("button", { name: "Save" }),
     cancel: scope.getByRole("button", { name: "Cancel" }),
@@ -161,7 +162,9 @@ export const Open: Story = {
     expect(f.spec).toHaveValue("Expert, every boss");
     expect(f.spec).toHaveAttribute("placeholder", "e.g. No deaths");
     expect(f.target).toHaveValue(19);
-    expect(f.target).toHaveAccessibleDescription("Shows a counter like 0 / 19");
+    // The Target's explanation lives in the info popover beside its label, not under the field (spec #629).
+    expect(f.target).not.toHaveAccessibleDescription();
+    expect(f.targetInfo).toHaveAccessibleDescription("Add a number to count progress");
     expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
     // The row being edited has no grip, no toggles and no menu.
     expect(within(f.card).queryByRole("switch")).toBeNull();
@@ -202,7 +205,8 @@ export const AddCounter: Story = {
     await waitFor(() => expect(f.target).toHaveFocus());
     expect(f.target).toHaveValue(null);
     expect(f.target).not.toHaveAttribute("placeholder");
-    expect(f.target).toHaveAccessibleDescription("Add a number to count progress");
+    expect(f.target).not.toHaveAccessibleDescription();
+    expect(f.targetInfo).toHaveAccessibleDescription("Add a number to count progress");
     expect(spied(args).onSave).not.toHaveBeenCalled();
 
     // Enter saves all three fields in one request; the row comes back with its Counter.

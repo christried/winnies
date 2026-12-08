@@ -451,7 +451,8 @@
       "saveCancel": "Enter speichert · Esc bricht ab"
     },
     "textInput": {
-      "overLimit": "über dem Limit"
+      "overLimit": "über dem Limit",
+      "info": "Info zu {name}"
     },
     "timer": {
       "total": "Gesamt-Timer",
