@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import type { WinnieRow } from "../support/rows";
 import { randomUUID } from "node:crypto";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { copyApiPath, goneSharePath, sharePath } from "../support/share-address";
 import { expect, visit } from "./fixtures";
 import { countRequests, hold, holdHint, pressPastHold } from "./support/hold";
 import { makeMyCopy, nameField, PLAY, playButton, promptOf, test } from "./support/play-myself";
@@ -52,17 +53,17 @@ test("the button shows on a Winnie with Challenges, and not on an empty Winnie o
   });
   const empty = await seedWinnie(ownerPage.request, { name: "Nothing yet" });
 
-  await visit(page, `/shared/${full.shareSlug}`);
+  await visit(page, sharePath(full));
   const header = page.getByRole("banner");
   await expect(playButton(page)).toBeVisible();
   // After "View only", before Copy link
   await expect(header.getByRole("button")).toHaveText([PLAY, "Copy link", /.*/]);
 
-  await visit(page, `/shared/${empty.shareSlug}`);
+  await visit(page, sharePath(empty));
   await expect(page.getByRole("heading", { level: 1, name: "Nothing yet" })).toBeVisible();
   await expect(playButton(page)).toHaveCount(0);
 
-  await visit(page, `/shared/${randomUUID()}`);
+  await visit(page, goneSharePath());
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByText("View only")).toHaveCount(0);
   await expect(playButton(page)).toHaveCount(0);
@@ -70,7 +71,7 @@ test("the button shows on a Winnie with Challenges, and not on an empty Winnie o
 
 test("the prompt says what comes along, refuses a bad name as Create Winnie does, and Esc puts the focus back", async ({ viewerPage, ownerPage }) => {
   const winnie = await seedSource(ownerPage);
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
 
   const dialog = await openPrompt(viewerPage);
 
@@ -122,7 +123,7 @@ test("the prompt says what comes along, refuses a bad name as Create Winnie does
 
 test("Make my copy locks the prompt while copying, then the Copy is the Viewer's and Keep watching stays on the Shared View", async ({ viewerPage, ownerPage }) => {
   const winnie = await seedSource(ownerPage);
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
   const dialog = await openPrompt(viewerPage);
 
   // The request waits until the locked state has been seen
@@ -130,7 +131,7 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await viewerPage.route(`**/api/share/${winnie.shareSlug}/copy`, async (route) => {
+  await viewerPage.route(`**${copyApiPath(winnie)}`, async (route) => {
     await held;
     await route.continue();
   });
@@ -170,7 +171,7 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
 
   await ready.getByRole("button", { name: "Keep watching" }).click();
   await expect(ready).toHaveCount(0);
-  await expect(viewerPage).toHaveURL(new RegExp(`/shared/${winnie.shareSlug}$`));
+  await expect(viewerPage).toHaveURL(new RegExp(`${sharePath(winnie)}$`));
   await expect(playButton(viewerPage)).toBeFocused();
 
   // Opened again, the prompt starts over with the original's name
@@ -182,8 +183,8 @@ test("Make my copy locks the prompt while copying, then the Copy is the Viewer's
 
 test("a click on Make my copy makes no Copy and says to hold it, Enter in the field only moves the focus, and Space held copies", async ({ viewerPage, ownerPage }) => {
   const winnie = await seedSource(ownerPage);
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
-  const sent = await countRequests(viewerPage, `**/api/share/${winnie.shareSlug}/copy`);
+  await visit(viewerPage, sharePath(winnie));
+  const sent = await countRequests(viewerPage, `**${copyApiPath(winnie)}`);
   const dialog = await openPrompt(viewerPage);
   const confirm = makeMyCopy(dialog);
 
@@ -246,7 +247,7 @@ test("Open my Winnie opens the Workspace in a new tab with the Copy selected, an
   await visit(viewerPage, "/");
   await expect(viewerPage.getByRole("heading", { level: 1, name: "Mine already" })).toBeVisible();
 
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
   const particles = await countParticles(viewerPage);
   const ready = await makeCopy(viewerPage, "My rematch");
   // 04h's celebration: C01's fountain on the Shared View is 28 pieces
@@ -257,7 +258,7 @@ test("Open my Winnie opens the Workspace in a new tab with the Copy selected, an
   const tab = await opened;
 
   await expect(viewerPage.getByRole("status").filter({ hasText: "Opening My Winnies in a new tab." })).toBeVisible();
-  await expect(viewerPage).toHaveURL(new RegExp(`/shared/${winnie.shareSlug}$`));
+  await expect(viewerPage).toHaveURL(new RegExp(`${sharePath(winnie)}$`));
 
   await expect(tab.getByRole("heading", { level: 1, name: "My rematch", exact: true })).toBeVisible();
   await expect(tab.getByText("0 / 3 won · 0%")).toBeVisible();
@@ -271,7 +272,7 @@ test("Open my Winnie opens the Workspace in a new tab with the Copy selected, an
 test("with reduced motion, 04h shows at rest: no jelly and no fountain", async ({ viewerPage, ownerPage }) => {
   const winnie = await seedSource(ownerPage);
   await viewerPage.emulateMedia({ reducedMotion: "reduce" });
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
   const particles = await countParticles(viewerPage);
   const ready = await makeCopy(viewerPage, "Quiet rematch");
 

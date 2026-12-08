@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
 import { makeMyCopy, nameField, playButton, promptOf, test } from "./support/play-myself";
@@ -31,7 +32,7 @@ async function openPrompt(viewerPage: Page, ownerPage: Page) {
       { game: "Hades" },
     ],
   });
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
   await playButton(viewerPage).click();
   const dialog = promptOf(viewerPage);
   await expect(nameField(dialog)).toBeFocused();

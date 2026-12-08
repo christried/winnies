@@ -1,4 +1,5 @@
 import { setRole } from "../support/owner";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { openingTag } from "./support/served-html";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -60,8 +61,8 @@ test("the Imprint and the Privacy Policy serve Showcase", async ({ page }) => {
 test("the Shared View serves Broadcast, live and gone", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Dialect test Winnie");
 
-  const live = openingTag(await (await page.request.get(`/shared/${winnie.shareSlug}`)).text(), "body");
-  const gone = openingTag(await (await page.request.get("/shared/does-not-exist")).text(), "body");
+  const live = openingTag(await (await page.request.get(sharePath(winnie))).text(), "body");
+  const gone = openingTag(await (await page.request.get("/s/does-not-exist")).text(), "body");
 
   expect(live).toContain("data-dialect=\"broadcast\"");
   expect(gone).toContain("data-dialect=\"broadcast\"");
@@ -70,7 +71,7 @@ test("the Shared View serves Broadcast, live and gone", async ({ page, ownerPage
 test("the Overlay serves Broadcast and keeps its transparent body", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Dialect test Winnie");
 
-  const body = openingTag(await (await page.request.get(`/shared/${winnie.shareSlug}/overlay`)).text(), "body");
+  const body = openingTag(await (await page.request.get(overlayPath(winnie))).text(), "body");
 
   expect(body).toContain("data-dialect=\"broadcast\"");
   expect(body).toMatch(/class="[^"]*\bbg-none\b[^"]*"/);

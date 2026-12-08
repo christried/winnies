@@ -1,5 +1,5 @@
 // What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
-// snapshot carries them, `/api/share/:slug`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
+// snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
 import { COMPLETE_WINNIE, LONG_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";

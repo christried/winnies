@@ -143,7 +143,7 @@ export const PlaysItself: Story = {
     expect(shared.querySelector("[data-dialect]")).toHaveAttribute("data-dialect", "broadcast");
 
     // The address is the real Share Link format with the made-up id, and nothing in the example copies or links.
-    expect(canvas.getByText("winnies.christried.me/shared/4b1d7e52-9c3a…")).toBeVisible();
+    expect(canvas.getByText("winnies.christried.me/s/kitty-vs-the-world-x7k2qp")).toBeVisible();
     expect(canvas.queryByRole("button", { name: /copy/i })).toBeNull();
     expect(canvas.queryByRole("link")).toBeNull();
 

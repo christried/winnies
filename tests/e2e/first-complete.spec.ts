@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { confirmDuplicate, copyNameField, duplicateDialogOf } from "./support/duplicate-winnie";
 import { countRain } from "./support/particles";
@@ -100,7 +101,7 @@ test("Share the win copies the Share Link and says so", async ({ ownerPage }) =>
   await ownerPage.getByRole("button", { name: "Share the win" }).click();
 
   await expect(ownerPage.getByRole("status").filter({ hasText: "Shared View link copied." })).toBeVisible();
-  expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
+  expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}${sharePath(winnie)}`);
 });
 
 test("Run it again opens the Duplicate dialog, selects a copy that is Not started, and its sticky toast copies the copy's Overlay link", async ({ ownerPage }) => {
@@ -127,11 +128,11 @@ test("Run it again opens the Duplicate dialog, selects a copy that is Not starte
   await ownerPage.waitForTimeout(5000);
   await expect(toast).toBeVisible();
 
-  const winnies = await ownerRequest<{ name: string; shareSlug: string }[]>(ownerPage.request, "GET", "/api/winnies");
+  const winnies = await ownerRequest<{ name: string; shareCode: string }[]>(ownerPage.request, "GET", "/api/winnies");
   const copy = winnies.find(w => w.name === `${name} (copy)`)!;
   await toast.getByRole("button", { name: "Copy Overlay link" }).click();
   await expect(ownerPage.getByRole("status").filter({ hasText: "Copied. Paste it into your OBS Browser Source." })).toBeVisible();
-  expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${copy.shareSlug}/overlay`);
+  expect(await ownerPage.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}${overlayPath(copy)}`);
 });
 
 test("a blocked clipboard on Share the win says it could not copy, and claims no selection", async ({ ownerPage }) => {

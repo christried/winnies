@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -70,14 +71,14 @@ test("the Changelog renders one particle layer", async ({ page }) => {
 
 test("the Shared View renders one particle layer", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Particle layer Shared View");
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   await expectOneLayer(page);
 });
 
 test("the Overlay renders one particle layer and stays transparent", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Particle layer Overlay");
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expectOneLayer(page);
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

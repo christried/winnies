@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { LANDING_CARD_PATH } from "../../shared/utils/preview-card";
 import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
+import { goneSharePath, overlayPath, sharePath } from "../support/share-address";
 import { expect, test } from "./fixtures";
 import { servedHtml } from "./support/served-html";
 
@@ -101,14 +101,14 @@ test("a Shared View carries the Winnie's name and won count, and noindex", async
     ],
   });
 
-  const html = await servedHtml(page, `/shared/${winnie.shareSlug}?v=1`);
+  const html = await servedHtml(page, `${sharePath(winnie)}?v=1`);
   const { image, ...tags } = tagsOf(html);
 
   expect(tags).toEqual({
     title: "Text tags Winnie",
     description: "0 / 2 Challenges won",
     siteName: "Winnies",
-    url: new URL(`/shared/${winnie.shareSlug}`, baseURL).href,
+    url: new URL(sharePath(winnie), baseURL).href,
     robots: "noindex, nofollow",
   });
   // Its own card (#471), rendered on request, with #189's alt line.
@@ -120,29 +120,29 @@ test("a Shared View carries the Winnie's name and won count, and noindex", async
 test("an Overlay carries its title, no description, no picture and noindex", async ({ page, ownerPage, baseURL }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: "Text tags Overlay Winnie" });
 
-  const tags = tagsOf(await servedHtml(page, `/shared/${winnie.shareSlug}/overlay?v=1`));
+  const tags = tagsOf(await servedHtml(page, `${overlayPath(winnie)}?v=1`));
 
   expect(tags).toEqual({
     title: "Overlay · Winnies",
     description: undefined,
     siteName: "Winnies",
-    url: new URL(`/shared/${winnie.shareSlug}/overlay`, baseURL).href,
+    url: new URL(overlayPath(winnie), baseURL).href,
     robots: "noindex, nofollow",
     image: undefined,
   });
 });
 
 test("a Gone link carries Gone's tags and the Landing's picture from the server, and noindex", async ({ page, baseURL }) => {
-  const slug = randomUUID();
+  const gone = goneSharePath();
 
-  const html = await servedHtml(page, `/shared/${slug}?v=1`);
+  const html = await servedHtml(page, `${gone}?v=1`);
   const tags = tagsOf(html);
 
   expect(tags).toEqual({
     title: "This Winnie doesn’t exist (anymore).",
     description: "The link may have been deleted by its Owner.",
     siteName: "Winnies",
-    url: new URL(`/shared/${slug}`, baseURL).href,
+    url: new URL(gone, baseURL).href,
     robots: "noindex, nofollow",
     image: new URL(LANDING_CARD_PATH, baseURL).href,
   });

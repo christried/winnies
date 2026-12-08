@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import type { SeededWinnie } from "../support/owner-api";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { shareApiPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { navigateInBrowser } from "./support/navigate";
 
@@ -17,11 +19,11 @@ const BACK_LIVE_WAIT_MS = 5_000;
 /**
  * Blocks the Viewer's poll of a Share Link: every request fails as a network error.
  * @param page the Viewer's page
- * @param slug the Share Link's slug
+ * @param winnie the seeded Winnie
  * @returns lets the poll's requests through again
  */
-async function blockPoll(page: Page, slug: string) {
-  const url = `**/api/share/${slug}`;
+async function blockPoll(page: Page, winnie: SeededWinnie) {
+  const url = `**${shareApiPath(winnie)}`;
   await page.route(url, route => route.abort());
   return () => page.unroute(url);
 }
@@ -29,12 +31,12 @@ async function blockPoll(page: Page, slug: string) {
 /**
  * Waits for the next poll the Viewer's page sends.
  * @param page the Viewer's page
- * @param slug the Share Link's slug
+ * @param winnie the seeded Winnie
  * @param timeout how long to wait for it
  * @returns the request
  */
-function nextPoll(page: Page, slug: string, timeout: number) {
-  return page.waitForRequest(request => request.url().endsWith(`/api/share/${slug}`), { timeout });
+function nextPoll(page: Page, winnie: SeededWinnie, timeout: number) {
+  return page.waitForRequest(request => request.url().endsWith(shareApiPath(winnie)), { timeout });
 }
 
 test("the Viewer sees Reconnecting with the timers counting, Retry now polls at once, and Back live catches up what changed", async ({ page, ownerPage }) => {
@@ -48,7 +50,7 @@ test("the Viewer sees Reconnecting with the timers counting, Retry now polls at 
   });
   await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[1]!}/timer`, { action: "start" });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const stars = page.getByRole("listitem").filter({ hasText: "Collect stars" });
   const speedrun = page.getByRole("listitem").filter({ hasText: "Speedrun" });
   const banner = page.locator("[data-reconnect-banner]");
@@ -56,7 +58,7 @@ test("the Viewer sees Reconnecting with the timers counting, Retry now polls at 
   const liveRegion = page.locator("[data-live-region]");
   await expect(stars).toContainText("0 / 120");
 
-  const allow = await blockPoll(page, winnie.shareSlug);
+  const allow = await blockPoll(page, winnie);
 
   await expect(banner).toContainText("Reconnecting…", { timeout: RECONNECTING_WAIT_MS });
   await expect(banner).toContainText(/Last update \d:\d\d ago/);
@@ -69,7 +71,7 @@ test("the Viewer sees Reconnecting with the timers counting, Retry now polls at 
   await expect(timer).not.toHaveText(counted!, { timeout: 3_000 });
 
   // Retry now polls at once: the backoff would wait 5 s.
-  const retried = nextPoll(page, winnie.shareSlug, 1_000);
+  const retried = nextPoll(page, winnie, 1_000);
   await banner.getByRole("button", { name: "Retry now" }).click();
   await retried;
   await expect(banner).toContainText("Reconnecting…");
@@ -99,11 +101,11 @@ test("Back live with nothing changed meanwhile highlights no row and does not ca
     ],
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const banner = page.locator("[data-reconnect-banner]");
   await expect(page.getByRole("listitem")).toContainText("0 / 120");
 
-  const allow = await blockPoll(page, winnie.shareSlug);
+  const allow = await blockPoll(page, winnie);
   await expect(banner).toContainText("Reconnecting…", { timeout: RECONNECTING_WAIT_MS });
   await allow();
   await banner.getByRole("button", { name: "Retry now" }).click();
@@ -129,7 +131,7 @@ test("a first load that fails with a 500 shows Loading, then Reconnecting, and t
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await visit(page, "/");
-  const url = `**/api/share/${winnie.shareSlug}`;
+  const url = `**${shareApiPath(winnie)}`;
   await page.route(url, route => route.fulfill({
     status: 500,
     json: { statusCode: 500 },
@@ -138,7 +140,7 @@ test("a first load that fails with a 500 shows Loading, then Reconnecting, and t
   const freshness = page.locator("[data-freshness]");
   const gone = page.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
 
-  await navigateInBrowser(page, `/shared/${winnie.shareSlug}`);
+  await navigateInBrowser(page, sharePath(winnie));
 
   // The first failure is retried in silence: Loading, and nothing about the connection yet.
   await expect(page.getByRole("region", { name: "Loading this Winnie" })).toBeVisible();

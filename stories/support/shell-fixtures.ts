@@ -1,3 +1,5 @@
+import { SHARE_CODE_ALPHABET, shareLinks } from "../../shared/utils/share-links";
+
 // The invented data the shell's stories render (#394): an Owner, their Winnies and the version, as the containers
 // (`app-header.vue`, the layouts) would read them from the session, the store and the runtime config. A shell
 // component in a story gets these as props; no story reaches the store, the session or the router. Every name here is
@@ -21,6 +23,7 @@ export interface FixtureWinnie {
   id: string;
   name: string;
   ownerId: string;
+  shareCode: string;
   shareSlug: string;
   playersOn: boolean;
   totalAccumulatedSeconds: number;
@@ -51,6 +54,8 @@ function winnie(n: number, name: string, createdAt: string, play: string | null 
     id: `00000000-0000-4000-8000-${hex}`,
     name,
     ownerId: OWNER_ID,
+    // Made up, in the form of a real one: the number picks the last character.
+    shareCode: `x7k2q${SHARE_CODE_ALPHABET[n % SHARE_CODE_ALPHABET.length]}`,
     shareSlug: `10000000-0000-4000-8000-${hex}`,
     playersOn: false,
     totalAccumulatedSeconds: play === null
@@ -106,8 +111,11 @@ export const LONG_NAME_WINNIE = WINNIES[4]!;
 /** The Winnie the Workspace shows. */
 export const CURRENT_WINNIE = WINNIES[0]!;
 
+/** The origin the stories' Share Links are built from. */
+export const STORY_ORIGIN = "https://winnies.example";
+
 /** The Shared View address of the current Winnie, as the container builds it from the request's origin. */
-export const SHARE_URL = `https://winnies.example/shared/${CURRENT_WINNIE.shareSlug}`;
+export const SHARE_URL = shareLinks(STORY_ORIGIN, CURRENT_WINNIE).view;
 
 /** What the Delete Winnie modal is told about the Winnie it deletes (#400, frames 14a to 14c). */
 export interface DeleteWinnieFixture {

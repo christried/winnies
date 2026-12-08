@@ -29,7 +29,7 @@ function firstLoad(error: FirstLoadError | null | undefined): FirstLoad {
  * Keeps a surface of a Share Link current by polling the endpoint its first load used. A first load that failed is the
  * poll's first failure: the poll retries it by its rules and brings the page its first snapshot, with no reload.
  *
- * @param slug the share slug being watched
+ * @param code the share code of the Winnie being watched
  * @param snapshot the page's data, as the first load left it; each good answer replaces it
  * @param error the first load's error: a 404 is Gone, any other a failure
  * @returns `snapshot`, the current one; `previous`, the one before the last good answer (after Back live the last good
@@ -37,7 +37,7 @@ function firstLoad(error: FirstLoadError | null | undefined): FirstLoad {
  *   `backLiveAt`, the times of the last good answer and of the last Back live, in the server clock's milliseconds;
  *   `catchingUp`, from the tab's hiding until the poll it asks on return answers or fails; and `retryNow`
  */
-export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>, error: Ref<FirstLoadError | null | undefined>) {
+export function useSharedPoll<T>(code: string, snapshot: Ref<T | undefined>, error: Ref<FirstLoadError | null | undefined>) {
   const clock = useServerClock();
   const state = shallowRef<PollState>(pollStart(clock.now(), firstLoad(error.value)));
   // The page's first load is the current snapshot until a poll answers; only the rules' `snapshotsAfter` moves them.
@@ -74,7 +74,7 @@ export function useSharedPoll<T>(slug: string, snapshot: Ref<T | undefined>, err
     let outcome: PollEvent;
     try {
       // No retry of ofetch's own: when a failed poll is asked again is the rules' call.
-      const data = await $fetch<T>(`/api/share/${slug}`, { signal: mine.signal, retry: 0 }) as T;
+      const data = await $fetch<T>(`/api/share/${code}`, { signal: mine.signal, retry: 0 }) as T;
       if (request !== mine)
         return;
 

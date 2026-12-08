@@ -4,13 +4,14 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
+import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { addRowHarness } from "../support/add-row-harness";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, FULL_CHALLENGES, FULL_RUN_WINNIES, FULL_WINNIE, PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
-import { OWNER, VERSION } from "../support/shell-fixtures";
+import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -36,7 +37,7 @@ type Story = StoryObj<typeof meta>;
 
 interface Spied { onCreate: ReturnType<typeof fn> }
 
-const SHARE_URL = `https://winnies.example/shared/${FULL_WINNIE.shareSlug}`;
+const SHARE_URL = shareLinks(STORY_ORIGIN, FULL_WINNIE).view;
 
 /** Frame 09's Winnie with its 50 Challenges in the list's order, Paused as frame 05's, so none runs. */
 const WINNIE: FixtureRunWinnie = {

@@ -45,7 +45,7 @@ export function importsOptions(root: string): Partial<UnimportPluginOptions> {
     // With forward slashes: unimport writes `from` into the import statement as it is, and a Windows path's
     // backslashes are escapes there (`\n` of `\nuxt`), so no story that reaches a stub would load.
     imports: [
-      ...["useState", "useRequestEvent"].map(name => ({
+      ...["useState", "useRequestEvent", "tryUseNuxtApp"].map(name => ({
         name,
         from: path.join(root, ".storybook/nuxt/stubs.ts").replaceAll("\\", "/"),
       })),
