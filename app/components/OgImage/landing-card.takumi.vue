@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { Language } from "#shared/constants";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { materialIconBody } from "~/utils/material-icons";
 import { SITE_HOST } from "~/utils/site-links";
 
@@ -19,7 +20,7 @@ import { SITE_HOST } from "~/utils/site-links";
 const props = withDefaults(defineProps<{
   /** The language of the line. */
   language?: Language;
-}>(), { language: "en" });
+}>(), { language: DEFAULT_LANGUAGE });
 
 // The card's language, which the page that renders the picture may not have loaded.
 useMessagesOf(() => props.language);

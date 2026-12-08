@@ -2,9 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LANGUAGES } from "../constants";
 import { requireReleaseFiles } from "./release-files";
-
-const LANGUAGES = ["en", "de"] as const;
 
 describe("requireReleaseFiles", () => {
   let dir: string;

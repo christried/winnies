@@ -1,6 +1,6 @@
 import type { Translate } from "../../app/utils/translate";
 import type { ChallengeStatus, Language } from "../constants";
-import { LANGUAGES } from "../constants";
+import { DEFAULT_LANGUAGE, LANGUAGES } from "../constants";
 import { sortChallenges } from "./sort-challenge";
 import { elapsedSeconds, formatDuration } from "./timer";
 
@@ -12,15 +12,15 @@ export const PREVIEW_CARD_SIZE = { width: 1200, height: 630 } as const;
 /**
  * The address of the Landing's card in a language (#470, #641): the Landing and Gone name the English one, the
  * Changelog the one in its page's language. nuxt-og-image's static form, `/_og/s/<options>.png`, with the component as
- * its option (`c_`) and, but for English, the card's `language` prop; the size is the module's default. The build
- * prerenders exactly these addresses (`LANDING_CARD_PATHS`, `nitro.prerender.routes`), so each is a file on the host and
- * nothing renders it on request. Not `defineOgImage` on the pages: none of them is prerendered (each is per session or
+ * its option (`c_`) and, but for the default language (`DEFAULT_LANGUAGE`, the card's own default), the card's
+ * `language` prop; the size is the module's default. The build prerenders exactly these addresses (`LANDING_CARD_PATHS`,
+ * `nitro.prerender.routes`), so each is a file on the host and nothing renders it on request. Not `defineOgImage` on the pages: none of them is prerendered (each is per session or
  * per Share Link), and on a server-rendered page the module names an on-request `/_og/d/` address instead.
  * @param language the language the card speaks
  * @returns the card's address on the site
  */
 export function landingCardPath(language: Language): string {
-  return language === "en"
+  return language === DEFAULT_LANGUAGE
     ? "/_og/s/c_LandingCard.png"
     : `/_og/s/c_LandingCard,language_${language}.png`;
 }
