@@ -1,9 +1,9 @@
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
+import type { ProviderSignIn } from "../support/provider-sign-in";
 import { describe, expect, it } from "vitest";
 import { HARNESS_ENV } from "../support/env";
-import { discordPicture, linkThrough, signInThrough } from "../support/provider-sign-in";
+import { linkThrough, signInThrough } from "../support/provider-sign-in";
 import { api } from "./api";
+import { ownerOf, person } from "./helpers";
 
 // An Owner's linked accounts (#615, spec #602): Better Auth's list, link and unlink with the app's own options. The
 // providers' answers are the test's (`tests/support/provider-sign-in.ts`), and so is the link's round trip, which the
@@ -11,26 +11,6 @@ import { api } from "./api";
 
 /** Where the Profile has a link come back to: the page, and the page with the provider it tried. */
 const PATHS = { returnTo: "/profile", errorTo: "/profile?linking=twitch" };
-
-/**
- * Someone as a provider knows them, under an id and an email no other test uses.
- * @param provider where they have the account
- * @param name the display name there
- * @returns the provider's profile
- */
-function person(provider: SignInProvider, name: string): ProviderProfile {
-  const unique = crypto.randomUUID();
-  const id = BigInt(`0x${unique.replaceAll("-", "").slice(0, 15)}`).toString();
-  return {
-    id,
-    email: `${unique}@winnies.test`,
-    emailVerified: true,
-    name,
-    picture: provider === "discord"
-      ? discordPicture(id, "a1b2c3")
-      : `https://static-cdn.jtvnw.net/jtv_user_pictures/${unique}-profile_image-300x300.png`,
-  };
-}
 
 interface ListedAccount {
   id: string;
@@ -43,12 +23,6 @@ async function accountsOf(signedIn: ProviderSignIn): Promise<ListedAccount[]> {
   const response = await api("/api/auth/list-accounts", { as: signedIn });
   expect(response.status).toBe(200);
   return response.json();
-}
-
-async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; name: string; image: string; email: string } | null> {
-  const response = await api("/api/auth/get-session", { as: signedIn });
-  expect(response.status).toBe(200);
-  return (await response.json())?.user ?? null;
 }
 
 /**

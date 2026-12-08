@@ -1,11 +1,9 @@
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { SignedInOwner } from "../support/owner";
-import type { ProviderProfile } from "../support/provider-sign-in";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
-import { discordPicture, signInThrough } from "../support/provider-sign-in";
+import { signInThrough } from "../support/provider-sign-in";
 import { api } from "./api";
-import { afterResponse, expectValidationError } from "./helpers";
+import { afterResponse, expectValidationError, person } from "./helpers";
 
 // An Owner's Display name (#613, spec #602 stories 54 to 57): the Owner's own route writes it, trimmed, 1 to 30
 // characters; a name over 30 from the first sign-in stays until it is changed; a later sign-in or a link never writes it.
@@ -18,27 +16,6 @@ async function nameOf(owner: Pick<SignedInOwner, "headers">): Promise<string> {
 
 function saveName(owner: Pick<SignedInOwner, "headers">, json: unknown) {
   return api("/api/user/name", { as: owner, method: "PUT", json });
-}
-
-/**
- * Someone as a provider knows them, under an id and an email no other test uses.
- * @param provider where they have the account
- * @param name the display name there
- * @param email the email there, when it is someone else's too
- * @returns the provider's profile
- */
-function person(provider: SignInProvider, name: string, email?: string): ProviderProfile {
-  const unique = crypto.randomUUID();
-  const id = BigInt(`0x${unique.replaceAll("-", "").slice(0, 15)}`).toString();
-  return {
-    id,
-    email: email ?? `${unique}@winnies.test`,
-    emailVerified: true,
-    name,
-    picture: provider === "discord"
-      ? discordPicture(id, "a1b2c3")
-      : `https://static-cdn.jtvnw.net/jtv_user_pictures/${unique}-profile_image-300x300.png`,
-  };
 }
 
 describe("the Owner's Display name", () => {

@@ -1,9 +1,12 @@
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
+import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { SignedInOwner } from "../support/owner";
+import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
 import { expect } from "vitest";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
+import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
 
 // A timestamp as JSON carries it: a Date turned into an ISO-8601 string.
@@ -281,4 +284,36 @@ export async function listAdminWinnies(admin: SignedInOwner): Promise<AdminWinni
   const response = await api("/api/admin/winnies", { as: admin });
   expect(response.status).toBe(200);
   return response.json();
+}
+
+/**
+ * Someone as a provider knows them, under an id and an email no other test uses.
+ * @param provider where they have the account
+ * @param name the display name there
+ * @param email the email there, when it is someone else's too
+ * @returns the provider's profile
+ */
+export function person(provider: SignInProvider, name: string, email?: string): ProviderProfile {
+  const unique = crypto.randomUUID();
+  const id = BigInt(`0x${unique.replaceAll("-", "").slice(0, 15)}`).toString();
+  return {
+    id,
+    email: email ?? `${unique}@winnies.test`,
+    emailVerified: true,
+    name,
+    picture: provider === "discord"
+      ? discordPicture(id, "a1b2c3")
+      : `https://static-cdn.jtvnw.net/jtv_user_pictures/${unique}-profile_image-300x300.png`,
+  };
+}
+
+/**
+ * The Owner the server under test sees behind a sign-in's cookies.
+ * @param signedIn how the sign-in ended
+ * @returns the Owner, or null for a browser that is not signed in
+ */
+export async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; name: string; image: string; email: string } | null> {
+  const response = await api("/api/auth/get-session", { as: signedIn });
+  expect(response.status).toBe(200);
+  return (await response.json())?.user ?? null;
 }

@@ -1,45 +1,13 @@
-import type { SignInProvider } from "../../shared/utils/sign-in-provider";
-import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
+import type { ProviderSignIn } from "../support/provider-sign-in";
 import { describe, expect, inject, it } from "vitest";
 import { HARNESS_ENV } from "../support/env";
-import { discordPicture, signInThrough } from "../support/provider-sign-in";
+import { signInThrough } from "../support/provider-sign-in";
 import { api } from "./api";
+import { ownerOf, person } from "./helpers";
 
 // Sign in with Twitch beside Discord, and one Owner per email (#574, spec #565). The providers' answers are the
 // test's (`tests/support/provider-sign-in.ts`); the linking is Better Auth's with the app's own options, and what an
 // Owner sees afterwards is asked of the server under test.
-
-/**
- * Someone as a provider knows them, under an id and an email no other test uses.
- * @param provider where they have the account
- * @param name the display name there
- * @param email the email there, when it is someone else's too
- * @returns the provider's profile
- */
-function person(provider: SignInProvider, name: string, email?: string): ProviderProfile {
-  const unique = crypto.randomUUID();
-  const id = BigInt(`0x${unique.replaceAll("-", "").slice(0, 15)}`).toString();
-  return {
-    id,
-    email: email ?? `${unique}@winnies.test`,
-    emailVerified: true,
-    name,
-    picture: provider === "discord"
-      ? discordPicture(id, "a1b2c3")
-      : `https://static-cdn.jtvnw.net/jtv_user_pictures/${unique}-profile_image-300x300.png`,
-  };
-}
-
-/**
- * The Owner the server under test sees behind a sign-in's cookies.
- * @param signedIn how the sign-in ended
- * @returns the Owner, or null for a browser that is not signed in
- */
-async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; name: string; image: string; email: string } | null> {
-  const response = await api("/api/auth/get-session", { as: signedIn });
-  expect(response.status).toBe(200);
-  return (await response.json())?.user ?? null;
-}
 
 async function winnieNames(signedIn: ProviderSignIn): Promise<string[]> {
   const response = await api("/api/winnies", { as: signedIn });
