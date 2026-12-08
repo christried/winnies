@@ -309,6 +309,15 @@ export const OVERSHOOT_WINNIE: FixtureRunWinnie = {
     : c),
 };
 
+// Frame 06a's Loss counter (#619): the sample Winnie tracks Losses, with the prototype's counts on three Challenges, one
+// of them Won and so locked, and none on the rest.
+const SAMPLE_LOSSES: Record<string, number> = { "Elden Ring": 31, "Celeste": 22, "Hades": 17 };
+export const LOSSES_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  trackLosses: true,
+  challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, losses: SAMPLE_LOSSES[c.game] ?? 0 })),
+};
+
 /** The Owner's Winnies with the sample Winnie on top, as frames 04 to 06a show them in the picker. */
 export const SAMPLE_WINNIES: readonly FixtureWinnie[] = [
   SAMPLE_WINNIE,
