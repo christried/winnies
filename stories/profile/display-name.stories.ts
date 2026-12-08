@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from "vue";
 import ProfileDisplayNameField from "../../app/components/profile/profile-display-name-field.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { t } from "../support/words";
+import { inLanguage, t } from "../support/words";
 
 // The Profile's Display name part (#613, spec #602 stories 54 to 58): the field with the counter and the over-limit
 // message of the other fields, saved with Enter or Save, and the save said under the field. The page's own wiring
@@ -75,6 +75,10 @@ export const Saved: Story = {
   render: args => page("Kitty", args),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);
+    expect(canvas.getByText(inLanguage({
+      en: "How Winnies calls you. Nobody else sees it (yet).",
+      de: "So nennt dich Winnies. Sonst sieht es niemand (noch).",
+    }))).toBeVisible();
     expect(canvas.getByRole("heading", {
       level: 2,
       name: t("profile.displayName.heading"),

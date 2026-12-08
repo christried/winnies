@@ -2,7 +2,7 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import type { CopySourceFacts, PlayMyselfPrompt } from "~/utils/play-myself-prompt";
 import type { MessageKey } from "~/utils/translate";
-import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine, SIGN_IN_STEPS } from "~/utils/play-myself-prompt";
+import { backLine, canSubmit, copyContents, promptAnnouncement, readyLine } from "~/utils/play-myself-prompt";
 
 const props = withDefaults(defineProps<{
   /** The prompt's state and actions: the product's from the container, a story's from fixtures. */
@@ -27,7 +27,7 @@ const emit = defineEmits<{
 // `playMyselfPrompt` (the product's container is `SharedPlayMyselfModal`), so a story renders every state from fixtures.
 // Each frame is one branch on `state.step`; the steps of #490 to #492 add their own branch beside these. It never names
 // the source Owner (#184): the subtitle names the Winnie alone.
-// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account, the three steps and the two sign-ins,
+// Signed out (#492, frames 04c and 04d) the body is why a Copy needs an account and the two sign-ins,
 // Discord and Twitch (#574): the one pressed stays busy while the browser leaves, and the other is dimmed. Back from that sign-in (04e) the form leads with a chip that
 // names the Viewer's own display name; the Shared View's header gets no avatar.
 // It is the Copy dialog of both surfaces (#508): in the Workspace (`kind="duplicate"`, container
@@ -49,20 +49,11 @@ const freshId = useId();
 
 const contents = computed(() => copyContents(t, props.source));
 
-// 04c and 04d are one body: the second is the first with its button busy and "Land back here" lit.
+// 04c and 04d are one body: the second is the first with its button busy.
 const signingIn = computed(() => state.value.step === "signed-out" || state.value.step === "redirecting");
-const redirecting = computed(() => state.value.step === "redirecting");
 const signingInWith = computed(() => state.value.step === "redirecting"
   ? state.value.provider
   : undefined);
-// The prototype's discs: Accent, Ready and Pinned, in the steps' order.
-const STEP_DISCS = ["bg-accent", "bg-ready", "bg-pinned"] as const;
-const steps = computed(() => SIGN_IN_STEPS.map((key, index) => ({
-  label: t(key),
-  disc: STEP_DISCS[index],
-  // The step at hand stands out: the sign-in, and the way back once the browser is leaving.
-  active: index === 0 || (index === 1 && redirecting.value),
-})));
 
 /** What the two Copy dialogs say and offer where they differ (#508). */
 interface KindWords {
@@ -212,24 +203,6 @@ defineExpose({
       <p class="m-0 text-lg leading-[1.55] font-medium text-text">
         {{ $t("shared.copyDialog.signIn.body") }}
       </p>
-      <!-- The prototype's three steps side by side; one under the other on a phone. -->
-      <ol :aria-label="$t('shared.copyDialog.signIn.stepsLabel')" class="m-0 grid list-none grid-cols-3 gap-2.5 p-0 max-sm:grid-cols-1">
-        <li
-          v-for="(step, index) in steps"
-          :key="step.label"
-          class="flex min-h-[58px] items-center gap-2.5 rounded-3xl py-2 pr-3.5 pl-2 text-text"
-          :class="step.active
-            ? 'bg-surface-raised shadow-[0_0_0_3px_var(--color-keyline),0_4px_0_0_var(--color-keyline)]'
-            : 'bg-surface-sunken shadow-[inset_0_0_0_2px_var(--color-border)]'"
-        >
-          <span
-            aria-hidden="true"
-            class="flex size-9 flex-none items-center justify-center rounded-full [font-family:var(--font-display)] text-[15px] leading-none text-on-accent"
-            :class="step.disc"
-          >{{ index + 1 }}</span>
-          <span class="text-[15px] leading-[1.3] font-extrabold">{{ step.label }}</span>
-        </li>
-      </ol>
     </div>
 
     <!-- Enter in the name field sends nothing: the confirm is held (#509), so it moves the focus there. -->
@@ -374,7 +347,7 @@ defineExpose({
         </template>
       </div>
     </template>
-    <!-- 04c has no Cancel: the sign-in and the line under it stand where the actions do, at the card's left. -->
+    <!-- 04c has no Cancel: the sign-in stands where the actions do, at the card's left. -->
     <template v-else-if="signingIn" #actions>
       <div class="flex w-full min-w-0 flex-col items-start gap-4.5">
         <!-- The kit's medium buttons, where the prototype's is 60px: the large one's "Redirecting to Discord…" is wider than
@@ -387,14 +360,6 @@ defineExpose({
         <UiFieldMessage v-if="signInError" variant="error">
           {{ signInError }}
         </UiFieldMessage>
-        <p class="m-0 flex items-center gap-2 text-[15px] leading-[1.45] font-bold text-text-muted">
-          <UiIcon
-            name="visibility"
-            size="md"
-            class="flex-none"
-          />
-          {{ $t("shared.copyDialog.signIn.justWatching") }}
-        </p>
       </div>
     </template>
   </UiModal>

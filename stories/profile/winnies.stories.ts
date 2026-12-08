@@ -142,6 +142,8 @@ export const EveryState: Story = {
       level: 2,
       name: t("profile.winnies.heading"),
     })).toBeVisible();
+    // The subtitle "Last played first." is gone: the list speaks for itself.
+    expect(canvas.queryByText(inLanguage({ en: "Last played first.", de: "Zuletzt gespielt zuerst." }))).toBeNull();
 
     // Last played first, a Running Winnie first of all; then the never-played ones, newest created first.
     const cards = cardsOf(canvasElement);
