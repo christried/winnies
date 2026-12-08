@@ -56,4 +56,4 @@ Rules for the code in Winnies, on top of `GLOSSARY.md` and the ADRs. Rules a too
 
 ## Environment
 
-- A new environment variable lives in the four places the README names (README § Environment variables), in the same PR.
+- A new environment variable lives in the five places the README names (README § Environment variables), in the same PR.

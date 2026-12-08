@@ -42,10 +42,12 @@ Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is n
 
 ### Environment variables
 
-Each variable lives in four places: `.env.example`, the Zod schema in
-[`server/utils/env.ts`](server/utils/env.ts), the `env:` block in
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) plus the repository secrets behind it and
-your hosting provider (Vercel in my case).
+Each variable lives in five places, and is described in this section: `.env.example`, the Zod schema in
+[`server/utils/env.ts`](server/utils/env.ts), the test harness's `HARNESS_ENV` and its schema in
+[`tests/support/env.ts`](tests/support/env.ts), the three `env:` blocks in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`check`, `api-tests` and `e2e`; the last two repeat
+`HARNESS_ENV` and must match it) plus the repository secrets behind them, and your hosting provider (Vercel in my case,
+production and staging each).
 
 `NUXT_APP_SECRET` is Nuxt's own root secret, which Nuxt reads at run time: nuxt-og-image signs the addresses of the
 Shared View's Preview Cards with a key derived from it, and without it every such card answers 500. It needs no
@@ -139,7 +141,7 @@ its check `stories` is green when every variant passed.
 
 - `pnpm test` runs the unit tests. No database needed.
 - `pnpm build`, then `pnpm test:build`: fails if the production build carries `/api/dev/sign-in` or `/storybook`
-  (ADR-0005).
+  (ADR-0005), or the Discord stand-in the API tests post to in place of Discord (#623).
   It reads `.output`, so it needs the build first; CI runs it after `pnpm build`.
   The Storybook token test, `tests/build/storybook-tokens.test.ts`, reads `storybook-static` the same way, so it needs
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).
