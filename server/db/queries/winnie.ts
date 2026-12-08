@@ -177,6 +177,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     return {
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
+      // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
+      discord: null,
     };
   });
 }
