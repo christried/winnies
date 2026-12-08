@@ -1,4 +1,4 @@
-import pkg from "../package.json";
+import pkg from "../package.json" with { type: "json" };
 
 export const COOKIE_MAX_AGE = 5 * 60;
 
