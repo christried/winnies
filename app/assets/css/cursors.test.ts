@@ -37,19 +37,38 @@ function splitTopLevel(list: string): string[] {
   return parts.map(part => part.trim());
 }
 
-/** The stylesheet's rules, without comments and on one line each: each selector of a list, and its declarations. */
-const rules = [
-  ...read("app/assets/css/cursors.css")
-    .replaceAll(/\/\*[\s\S]*?\*\//g, "")
-    .replaceAll(/\s+/g, " ")
-    .replaceAll("( ", "(")
-    .replaceAll(" )", ")")
-    .matchAll(/([^{};]+)\{([^{}]*)\}/g),
-]
-  .map(([, list, body]) => ({
-    selectors: splitTopLevel(list!),
-    declarations: body!.split(";").map(declaration => declaration.trim()).filter(Boolean),
-  }));
+/** The stylesheet without comments, on one line. */
+const sheet = read("app/assets/css/cursors.css")
+  .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+  .replaceAll(/\s+/g, " ")
+  .replaceAll("( ", "(")
+  .replaceAll(" )", ")");
+
+/** Each `@supports` block, in the sheet's order: its condition and the one rule it holds. */
+const supports = [
+  ...sheet.matchAll(/@supports \(([^{]*)\) \{ ([^{}]*\{[^{}]*\}) \}/g),
+].map(([block, condition, body]) => ({ block: block!, condition: condition!, body: body! }));
+
+/**
+ * A stylesheet's rules: each selector of a list, and its declarations.
+ * @param css the stylesheet, on one line
+ * @returns its rules, those inside an at-rule included
+ */
+function rulesOf(css: string) {
+  return [
+    ...css.matchAll(/([^{};]+)\{([^{}]*)\}/g),
+  ]
+    .map(([, list, body]) => ({
+      selectors: splitTopLevel(list!),
+      declarations: body!.split(";").map(declaration => declaration.trim()).filter(Boolean),
+    }));
+}
+
+/** Every rule of the sheet. */
+const rules = rulesOf(sheet);
+
+/** The rules outside the `@supports` blocks: the plain PNGs, and the rules that read the values. */
+const plainRules = rulesOf(supports.reduce((css, { block }) => css.replace(block, ""), sheet));
 
 describe("the clay cursors", () => {
   it("are the export's five", () => {
@@ -62,26 +81,45 @@ describe("the clay cursors", () => {
     ]);
   });
 
-  it.each(exported)("$stem is the export's picture at its hotspot, sharp at 2×, with the system's cursor last", ({ stem, keyword, hotspot }) => {
+  it.each(exported)("$stem is the export's picture at its hotspot, sharp at 2×, with the system's cursor last, written once", ({ stem, keyword, hotspot }) => {
     for (const size of ["", "-2x"])
       expect(bytes(`public/cursors/${stem}${size}.png`).equals(bytes(`docs/design_handoff_winnies/cursors/${stem}${size}.png`))).toBe(true);
 
+    const property = `--clay-${stem}`;
     const png = `url("/cursors/${stem}.png")`;
     const sharp = `${png} 1x, url("/cursors/${stem}-2x.png") 2x`;
-    const using = rules.filter(rule => rule.declarations.some(declaration => declaration.includes(png)));
-    expect(using.length).toBeGreaterThan(0);
-    for (const rule of using) {
-      expect(rule.declarations).toEqual([
-        `cursor: ${png} ${hotspot}, ${keyword}`,
-        `cursor: -webkit-image-set(${sharp}) ${hotspot}, ${keyword}`,
-        `cursor: image-set(${sharp}) ${hotspot}, ${keyword}`,
-      ]);
-    }
+    const defines = (declarations: string[]) => declarations.filter(declaration => declaration.startsWith(`${property}:`));
+
+    // The plain PNG, for every browser.
+    expect(plainRules.flatMap(rule => defines(rule.declarations))).toEqual([
+      `${property}: ${png} ${hotspot}, ${keyword}`,
+    ]);
+    // The sharp forms, each where the browser reads it as a cursor, the standard one last so it wins where both are read.
+    const sharpForms = supports.filter(({ body }) => body.includes(`${property}:`));
+    expect(sharpForms.map(({ condition }) => condition.replace(/\(.*/, ""))).toEqual([
+      "cursor: -webkit-image-set",
+      "cursor: image-set",
+    ]);
+    expect(sharpForms.flatMap(({ body }) => rulesOf(body).flatMap(rule => defines(rule.declarations)))).toEqual([
+      `${property}: -webkit-image-set(${sharp}) ${hotspot}, ${keyword}`,
+      `${property}: image-set(${sharp}) ${hotspot}, ${keyword}`,
+    ]);
+    // Read by at least one rule.
+    expect(rules.some(rule => rule.declarations.includes(`cursor: var(${property})`))).toBe(true);
+  });
+
+  it("set every cursor from those values, never a picture of its own", () => {
+    const cursors = rules.flatMap(rule => rule.declarations).filter(declaration => declaration.startsWith("cursor:"));
+    expect(cursors.length).toBeGreaterThan(0);
+    for (const declaration of cursors)
+      expect(exported.map(({ stem }) => `cursor: var(--clay-${stem})`)).toContain(declaration);
   });
 
   it("are the closed hand on the whole page while a Challenge is dragged", () => {
     const page = rules.find(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
-    expect(page?.declarations.join()).toContain(`url("/cursors/cursor-grabbing.png")`);
+    expect(page?.declarations).toEqual([
+      "cursor: var(--clay-cursor-grabbing)",
+    ]);
   });
 
   it("leave wait, progress and not-allowed to the system", () => {
