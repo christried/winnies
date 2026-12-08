@@ -14,22 +14,21 @@ interface DropOptions {
  * `onMounted` runs. A wordmark that does not drop, or whose drop was had already, is done at once.
  * @param root the wordmark, whose `[data-wordmark-letter]` boxes drop
  * @param flag the `useState` key that says the drop was had
- * @param options read on mount: the drop's scale and sparkles, and whether this wordmark drops at all
- * @param onDrop called when the drop starts, with its settling: what waits for the letters to land (the hero's tagline
- * and buttons, #639). Not called when there is no drop.
+ * @param options read on mount: the drop's scale and sparkles, whether this wordmark drops at all, and `onDrop`, called
+ * when the drop starts with its settling: what waits for the letters to land (the hero's headline and buttons, #639).
+ * `onDrop` is not called when there is no drop.
  * @returns true once the letters rest: the wave may start
  */
 export function useWordmarkDrop(
   root: () => HTMLElement | null | undefined,
   flag: string,
-  options: () => DropOptions & { drop?: boolean } = () => ({}),
-  onDrop?: (landed: Promise<void>) => void,
+  options: () => DropOptions & { drop?: boolean; onDrop?: (landed: Promise<void>) => void } = () => ({}),
 ): Readonly<Ref<boolean>> {
   const m = useWinniesMotion();
   const had = useState(flag, () => false);
   const done = ref(false);
   onMounted(() => {
-    const { drop = true, ...look } = options();
+    const { drop = true, onDrop, ...look } = options();
     if (!drop)
       return;
     const el = root();

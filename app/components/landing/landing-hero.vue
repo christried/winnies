@@ -42,9 +42,11 @@ const wordmark = useTemplateRef<HTMLElement>("wordmark");
 // Once per page load, then the wordmark's wave (#511), also at once when there was no drop to wait for.
 const headline = useTemplateRef<HTMLElement>("headline");
 const actions = useTemplateRef<HTMLElement>("actions");
-const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped", undefined, (landed) => {
-  m.heroRise([headline.value, actions.value].filter((el): el is HTMLElement => !!el), landed);
-});
+const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped", () => ({
+  onDrop: (landed) => {
+    m.heroRise([headline.value, actions.value].filter((el): el is HTMLElement => !!el), landed);
+  },
+}));
 const nudge = useTemplateRef<HTMLElement>("nudge");
 const chips = useTemplateRef<{
   /** Glides the chips toward the pointer, given as -0.5 to 0.5 across and down the hero. */

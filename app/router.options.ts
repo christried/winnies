@@ -1,7 +1,7 @@
 import type { RouterConfig } from "@nuxt/schema";
 import type { RouteLocationNormalized, RouterScrollBehavior } from "vue-router";
 import { START_LOCATION } from "vue-router";
-import { arrivalScroll, pendingArrival } from "~/utils/section-arrival";
+import { arrivalScroll, pendingArrival, samePage } from "~/utils/section-arrival";
 
 // The router's scroll (#639, spec #629), in place of Nuxt's own: an arrival at a section, from outside or within the
 // app, shows the page at its top and then glides to the section once the page has laid out; under Reduce motion it
@@ -45,7 +45,7 @@ const scrollBehavior: RouterScrollBehavior = async (to, from, savedPosition) => 
   });
   if (plan.to === "stay")
     return false;
-  const changesPage = !load && to.path.replace(/\/$/, "") !== from.path.replace(/\/$/, "");
+  const changesPage = !load && !samePage(to, from);
   if (changesPage && !await rendered(to))
     return false;
   if (plan.to === "saved")

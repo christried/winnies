@@ -284,7 +284,7 @@ export interface WinniesMotion {
    */
   wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl, opt?: { scale?: number; sparkles?: boolean }) => Promise<void>;
   /**
-   * The hero's tagline and buttons (#639): held out of sight from the call until `landed` (the wordmark's drop has
+   * The hero's headline and buttons (#639): held out of sight from the call until `landed` (the wordmark's drop has
    * settled), then they rise in one after another, 80ms apart. Plays nothing, and so hides nothing, under reduced motion.
    */
   heroRise: (els: HTMLElement[], landed: Promise<void>) => void;

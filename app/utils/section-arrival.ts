@@ -64,26 +64,19 @@ export function arrivalScroll(to: Address, from: Address | null, { saved, reduce
  * @param b the other
  * @returns true for the same page
  */
-function samePage(a: Address, b: Address): boolean {
+export function samePage(a: Address, b: Address): boolean {
   return a.path.replace(/\/$/, "") === b.path.replace(/\/$/, "");
 }
 
-/** The page load's section, as the inline script in <head> left it (`SECTION_ARRIVAL_SCRIPT`). */
-export interface PendingArrival {
-  /** The path the page loaded at. */
-  path: string;
-  /** The section's hash, with its `#`. */
-  hash: string;
-}
-
 /**
- * The page load's section that still waits, in the browser.
+ * The page load's section that still waits, in the browser, as the inline script in <head> left it
+ * (`SECTION_ARRIVAL_SCRIPT`): the path the page loaded at and the section's hash.
  * @returns it, or undefined when none waits or on the server
  */
-export function pendingArrival(): PendingArrival | undefined {
+export function pendingArrival(): Address | undefined {
   return typeof window === "undefined"
     ? undefined
-    : (window as unknown as Record<string, PendingArrival | undefined>)[SECTION_ARRIVAL_KEY];
+    : (window as unknown as Record<string, Address | undefined>)[SECTION_ARRIVAL_KEY];
 }
 
 /** Forgets the page load's section: it has been arrived at, or the page has moved on. */

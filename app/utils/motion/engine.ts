@@ -1119,7 +1119,7 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     m.cue("hero.drop", "S03", landed);
     return settled;
   };
-  // The tagline and the buttons under the hero's wordmark (#639, spec #629; no moment of the handoff,
+  // The headline and the buttons under the hero's wordmark (#639, spec #629; no moment of the handoff,
   // docs/design-deviations.md): held out of sight at once, they rise in when the wordmark has landed, 80ms apart as the
   // letters drop, with `stagIn`'s keyframes and timing. The hold is an animation of its own, so it ends with the rise
   // and never outlives the page's motion tier.

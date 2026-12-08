@@ -132,22 +132,22 @@ describe("heroRise (#639)", () => {
     { transform: "none", opacity: 1 },
   ];
 
-  it("holds the tagline and the buttons out of sight until the wordmark has landed, then raises them 80ms apart", async () => {
+  it("holds the headline and the buttons out of sight until the wordmark has landed, then raises them 80ms apart", async () => {
     const h = motionHarness({ tokens: SHOWCASE });
     const landed = deferred<void>();
-    const [tagline, buttons] = [
+    const [headline, buttons] = [
       h.el(),
       h.el(),
     ];
-    h.m.heroRise([tagline!, buttons!], landed.promise);
-    expect(h.log.map(c => c.target)).toEqual([tagline, buttons]);
+    h.m.heroRise([headline!, buttons!], landed.promise);
+    expect(h.log.map(c => c.target)).toEqual([headline, buttons]);
     expect(h.log.every(c => c.keyframes.every(k => k.opacity === 0))).toBe(true);
 
     landed.resolve();
     await vi.waitFor(() => expect(h.log).toHaveLength(4));
     expect(h.log.slice(0, 2).every(c => c.animation.cancelled)).toBe(true);
     expect(h.log[2]).toMatchObject({
-      target: tagline,
+      target: headline,
       keyframes: RISE,
       options: {
         duration: 600,
@@ -163,7 +163,7 @@ describe("heroRise (#639)", () => {
     });
   });
 
-  it("hides and plays nothing under reduced motion, so the tagline and the buttons show with the wordmark", async () => {
+  it("hides and plays nothing under reduced motion, so the headline and the buttons show with the wordmark", async () => {
     const h = motionHarness({ tokens: SHOWCASE });
     h.env.changeMedia(true);
     h.m.heroRise([
