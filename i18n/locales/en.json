@@ -750,6 +750,17 @@
         "unlinkFailed": "Couldn’t unlink Twitch."
       }
     },
+    "displayName": {
+      "heading": "Display name",
+      "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
+      "label": "Display name",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Display name saved.",
+      "empty": "Give yourself a name.",
+      "tooLong": "Keep it to {max} characters. This one has {count}.",
+      "saveFailed": "Couldn’t save your Display name."
+    },
     "avatar": {
       "heading": "Avatar",
       "lead": "The picture in your account menu. It shows on no public page.",

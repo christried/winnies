@@ -12,7 +12,8 @@ export interface SignInCredentials {
  * The part of the Better Auth options that says who can sign in and who is the same Owner (#574, spec #565): Discord
  * and Twitch, and one Owner per email. A sign-in whose email matches an existing Owner links to that Owner, when the
  * provider says the email is verified. The first provider's name and picture stay: Better Auth overwrites them only with
- * `updateUserInfoOnLink` or a provider's `overrideUserInfoOnSignIn`, which stay off. Twitch gives the email, whether
+ * `updateUserInfoOnLink` or a provider's `overrideUserInfoOnSignIn`, which stay off: an Owner's Display name is theirs
+ * (#613, pinned by `sign-in-options.test.ts`). Twitch gives the email, whether
  * it is verified, the display name and the picture as claims of its id token (the provider's default scopes and claims).
  *
  * An Owner who is signed in links their other provider on their Profile (#615, spec #602), also when that account's

@@ -27,6 +27,10 @@ export const auth = betterAuth(
     // (#170). `app/plugins/sign-in-failure.client.ts` reads it.
     onAPIError: { errorURL: "/" },
 
+    // Better Auth's own update of the user would write any name, past the Display name's limits (#613): the account's
+    // writes are the app's own routes under `server/api/user/`, each under its schema.
+    disabledPaths: ["/update-user"],
+
     advanced: {
       database: { generateId: "uuid" },
     },

@@ -27,6 +27,8 @@ export type CreationKind = typeof CREATION_KINDS[number];
 // Field limits: Game and Win Condition share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
+// An Owner's Display name (#613)
+export const MAX_DISPLAY_NAME_LENGTH = 30;
 // A Challenge's Note (#581)
 export const MAX_NOTE_LENGTH = 200;
 // A Counter's Target; an empty Target means no Counter
