@@ -2,7 +2,7 @@ import type { db } from "..";
 import type { CreationKind } from "../../../shared/constants";
 import type { FullWinnieRefusal, QuotaRefusal } from "../../../shared/types/quota";
 import { and, asc, count, eq, gt, sql } from "drizzle-orm";
-import { MAX_CHALLENGES_PER_DAY, MAX_CHALLENGES_PER_WINNIE, MAX_WINNIES_PER_DAY } from "../../../shared/constants";
+import { MAX_AVATAR_UPLOADS_PER_DAY, MAX_CHALLENGES_PER_DAY, MAX_CHALLENGES_PER_WINNIE, MAX_WINNIES_PER_DAY } from "../../../shared/constants";
 import { challenge, creation } from "../schema";
 
 /** The open transaction of a creation. */
@@ -17,6 +17,10 @@ const QUOTAS = {
     limit: MAX_CHALLENGES_PER_DAY,
     code: "challenge-quota",
   },
+  avatar: {
+    limit: MAX_AVATAR_UPLOADS_PER_DAY,
+    code: "avatar-quota",
+  },
 } as const;
 
 /**
@@ -30,7 +34,7 @@ export async function lockCreations(tx: Tx, ownerId: string) {
 }
 
 /**
- * One of an Owner's two Quotas at this moment, for a request that asks for some of its creations.
+ * One of an Owner's Quotas at this moment, for a request that asks for some of its creations.
  */
 export interface QuotaState {
   limit: number;
@@ -48,7 +52,7 @@ export interface QuotaState {
  * Reads one Quota of an Owner: creations of the last rolling 24 hours, deleted rows included.
  * @param tx The open transaction.
  * @param ownerId The Owner whose creations are counted.
- * @param kind Which Quota: Winnies or Challenges.
+ * @param kind Which Quota: Winnies, Challenges or Avatar uploads.
  * @param asked How many creations of that Quota the request asks for: one, or a Copy's Challenges.
  * @returns The limit, how many creations are left and when the asked number fits.
  */
@@ -92,22 +96,24 @@ export async function readQuota(tx: Tx, ownerId: string, kind: CreationKind, ask
 }
 
 /**
- * Takes creations out of an Owner's Quotas, or refuses all of them: checks the Winnie Quota, then the
- * Challenge Quota, and records the creations only when both have room. The rows themselves are the
+ * Takes creations out of an Owner's Quotas, or refuses all of them: checks the Winnie Quota, the Challenge
+ * Quota, then the Avatar upload Quota, and records the creations only when each has room. The rows themselves are the
  * caller's to insert, in the same transaction, so a failed insert takes the record back with it.
  * @param tx The open transaction of the creation.
  * @param ownerId The Owner who creates.
- * @param creations How many Winnies and how many Challenges are about to be created.
+ * @param creations How many Winnies, Challenges and Avatar uploads are about to be created.
  * @param creations.winnies The number of Winnies; none unless given.
  * @param creations.challenges The number of Challenges, across all Winnies; none unless given.
+ * @param creations.avatars The number of Avatar uploads (#636); none unless given.
  * @returns Nothing; throws a 429 with a `QuotaRefusal` naming the first Quota that has too few left.
  */
-export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?: number; challenges?: number }) {
+export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?: number; challenges?: number; avatars?: number }) {
   await lockCreations(tx, ownerId);
 
   const asked = [
     ["winnie", creations.winnies ?? 0],
     ["challenge", creations.challenges ?? 0],
+    ["avatar", creations.avatars ?? 0],
   ] as const;
 
   for (const [kind, amount] of asked) {

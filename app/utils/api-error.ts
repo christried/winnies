@@ -38,6 +38,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "order-mismatch": "errors.orderMismatch",
   "winnie-quota": "errors.winnieQuota",
   "challenge-quota": "errors.challengeQuota",
+  "avatar-quota": "errors.avatarQuota",
   "winnie-full": "errors.winnieFull",
   "winnie-not-created": "errors.winnieNotCreated",
   "winnie-not-copied": "errors.winnieNotCopied",

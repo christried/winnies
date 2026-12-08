@@ -22,6 +22,12 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
     asked: 1,
     retryAt: null,
   },
+  "avatar-quota": {
+    limit: 3,
+    left: 0,
+    asked: 1,
+    retryAt: "2026-12-06T10:00:00.000Z",
+  },
   "winnie-full": { limit: 50 },
   "losses-at-most": { limit: 9999 },
 };
@@ -80,6 +86,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   },
   "winnie-quota": { en: "You can create 10 Winnies per day.", de: "Du kannst 10 Winnies pro Tag erstellen." },
   "challenge-quota": { en: "You can add 200 Challenges per day.", de: "Du kannst 200 Challenges pro Tag hinzufügen." },
+  "avatar-quota": {
+    en: "You’ve uploaded 3 pictures today. Try again tomorrow.",
+    de: "Du hast heute schon 3 Bilder hochgeladen. Versuch es morgen wieder.",
+  },
   "winnie-full": { en: "A Winnie can hold 50 Challenges.", de: "In eine Winnie passen 50 Challenges." },
   "winnie-not-created": { en: "The Winnie could not be created.", de: "Die Winnie konnte nicht erstellt werden." },
   "winnie-not-copied": { en: "The Winnie could not be copied.", de: "Die Winnie konnte nicht kopiert werden." },

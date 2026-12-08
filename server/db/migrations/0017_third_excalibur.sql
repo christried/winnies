@@ -1,0 +1,1 @@
+ALTER TYPE "public"."creation_kind" ADD VALUE 'avatar';
