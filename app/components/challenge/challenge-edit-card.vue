@@ -6,7 +6,7 @@ import { MAX_CHALLENGE_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TARGET, MIN_TARGET, TAR
 import { softCounter } from "~/utils/winnie-name";
 
 // The edit card of frames 06b and 06c (#419; WinniesWorkspace.dc.html `data-editcard`, 03-components.md
-// `challenge-row` editing): the row turned into a card with its Face, Game, Win Condition and Target, the hint, Cancel
+// `challenge-row` editing): the row turned into a card with its Face, Game, Win Condition and Target, the Target's info popover (spec #629), Cancel
 // and Save, and under them the Note (#581, frame 09a). Enter in a field saves, Esc cancels; in the Note Shift+Enter starts
 // a new line. It only draws: the form comes in as one prop, an `editChallengeForm`
 // (the product's container is `WorkspaceChallengeEditCard`), so a story renders every state from fixtures. It has no
@@ -67,11 +67,6 @@ function counterOf(value: string, limit = MAX_CHALLENGE_TEXT_LENGTH) {
     ? limit
     : undefined;
 }
-
-// The Target's hint (06-copy `add.placeholders`), until a message takes its place.
-const targetHint = computed(() => target.value === ""
-  ? t("workspace.fields.counterHint")
-  : t("workspace.fields.counterLike", { target: target.value }));
 
 onMounted(() => {
   m.editIn(card.value);
@@ -179,7 +174,7 @@ function onKeydown(event: KeyboardEvent) {
         :max="MAX_TARGET"
         :readonly="pending"
         :error="errors.target"
-        :hint="targetHint"
+        :info="t('workspace.fields.counterHint')"
         @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
       />
       <!-- The Note under Game and Win Condition, as wide as both; the Face's column and the Target's stay empty beside it. -->

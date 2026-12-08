@@ -7,7 +7,7 @@ import { MAX_AVATAR_FILE_BYTES, MAX_AVATAR_UPLOAD_BYTES } from "../../shared/con
 import { finish, parkPointer } from "../support/component-checks";
 import { pickFile, pictureAddress, pictureFile } from "../support/files";
 import { withMotionSurface } from "../support/motion-surface";
-import { t } from "../support/words";
+import { inLanguage, t } from "../support/words";
 
 // The Profile's Avatar picker (#614, spec #602 stories 59 to 66), as its container hands it the session's user: the
 // Avatar on its disc, the choice between the sign-in picture, the uploaded picture and the initial, the preview of a
@@ -109,6 +109,10 @@ export const SignInPicture: Story = {
       name: t("profile.avatar.remove"),
     })).toBeNull();
     expect(canvas.getByText(t("profile.avatar.hint", { megabytes: 5 }))).toBeVisible();
+    expect(canvas.getByText(inLanguage({
+      en: "The picture in your account menu and header. It shows on no public page (yet).",
+      de: "Das Bild in deinem Kontomenü und in der Kopfzeile. Auf keiner öffentlichen Seite ist es zu sehen (noch).",
+    }))).toBeVisible();
 
     // Choosing reports the choice; the container saves it.
     await userEvent.click(canvas.getByRole("radio", {

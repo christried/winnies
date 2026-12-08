@@ -125,7 +125,7 @@ defineExpose({
           :max="MAX_TARGET"
           :readonly="pending"
           :error="errors.target"
-          :hint="t('workspace.fields.counterHint')"
+          :info="t('workspace.fields.counterHint')"
           @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
         />
         <div class="flex min-w-0 flex-1 flex-col gap-2">

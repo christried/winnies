@@ -228,7 +228,7 @@
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
       "counterLike": "Zeigt einen Zähler wie 0 / {target}",
       "noteOptional": "Notiz (optional)",
-      "noteHint": "Alles, was der Chat wissen sollte. Erscheint in der Zuschauer-Ansicht. Umschalt+Enter beginnt eine neue Zeile, Enter speichert.",
+      "noteHint": "Alles, was die anderen wissen sollten.",
       "tooLong": "Maximal {max} Zeichen. Hier sind es {count}."
     },
     "add": {
@@ -452,7 +452,8 @@
       "saveCancel": "Enter speichert · Esc bricht ab"
     },
     "textInput": {
-      "overLimit": "über dem Limit"
+      "overLimit": "über dem Limit",
+      "info": "Info zu {name}"
     },
     "timer": {
       "total": "Gesamt-Timer",
@@ -607,11 +608,7 @@
       "tryAgain": "Nochmal versuchen",
       "nameLabel": "Benenne deine Kopie",
       "signIn": {
-        "body": "Kopien wohnen in deinem eigenen Konto, also melde dich zuerst an. Das dauert ein paar Sekunden, und du landest direkt wieder hier.",
-        "stepsLabel": "Was als Nächstes passiert",
-        "landBack": "Hier wieder landen",
-        "nameCopy": "Kopie benennen",
-        "justWatching": "Nur zuschauen? Dafür brauchst du nie ein Konto."
+        "body": "Kopien wohnen in deinem eigenen Konto, du musst dich also zuerst anmelden."
       },
       "back": "Angemeldet als {name}. Weiter, wo du aufgehört hast.",
       "keeps": {
@@ -809,7 +806,6 @@
     "heading": "Profil",
     "winnies": {
       "heading": "Deine Winnies",
-      "summary": "Zuletzt gespielt zuerst.",
       "won": "{won} / {total} gewonnen",
       "progress": "Fortschritt, {name}",
       "timer": "Gesamt-Timer, {name}",
@@ -857,7 +853,7 @@
     },
     "displayName": {
       "heading": "Anzeigename",
-      "lead": "So nennt dich Winnies, in deinem Kontomenü. Wer deine Share Links öffnet, sieht ihn nicht.",
+      "lead": "So nennt dich Winnies. Sonst sieht es niemand (noch).",
       "label": "Anzeigename",
       "save": "Speichern",
       "saving": "Wird gespeichert…",
@@ -868,7 +864,7 @@
     },
     "avatar": {
       "heading": "Avatar",
-      "lead": "Das Bild in deinem Kontomenü. Auf keiner öffentlichen Seite ist es zu sehen.",
+      "lead": "Das Bild in deinem Kontomenü und in der Kopfzeile. Auf keiner öffentlichen Seite ist es zu sehen (noch).",
       "current": "Dein Avatar",
       "preview": "Vorschau deines neuen Bildes",
       "choice": {
