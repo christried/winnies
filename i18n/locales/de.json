@@ -132,6 +132,9 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
+    "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
+    "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
+    "avatarNotAPicture": "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
@@ -728,6 +731,31 @@
       "empty": "Gib dir einen Namen.",
       "tooLong": "Maximal {max} Zeichen. Dieser hat {count}.",
       "saveFailed": "Dein Anzeigename konnte nicht gespeichert werden."
+    },
+    "avatar": {
+      "heading": "Avatar",
+      "lead": "Das Bild in deinem Kontomenü. Auf keiner öffentlichen Seite ist es zu sehen.",
+      "current": "Dein Avatar",
+      "preview": "Vorschau deines neuen Bildes",
+      "choice": {
+        "label": "Angezeigter Avatar",
+        "signIn": "Anmeldebild",
+        "upload": "Hochgeladenes Bild",
+        "initial": "Initiale"
+      },
+      "upload": "Bild hochladen",
+      "hint": "Ein JPEG, PNG, WebP oder GIF mit höchstens {megabytes} MB. Von einem GIF bleibt das erste Bild.",
+      "save": "Bild speichern",
+      "saving": "Speichert…",
+      "cancel": "Abbrechen",
+      "remove": "Bild entfernen",
+      "saved": "Dein Bild ist gespeichert.",
+      "removed": "Dein Bild ist entfernt.",
+      "refusal": {
+        "wrongType": "Die Datei ist kein JPEG, PNG, WebP oder GIF.",
+        "tooBig": "Die Datei ist größer als {megabytes} MB.",
+        "unreadable": "Das Bild lässt sich nicht lesen. Versuch ein anderes."
+      }
     }
   },
   "previewCard": {

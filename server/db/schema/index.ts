@@ -1,4 +1,5 @@
 export * from "./auth";
+export * from "./avatar";
 export * from "./challenge";
 export * from "./creation";
 export * from "./winnie";

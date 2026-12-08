@@ -34,7 +34,7 @@ async function created() {
 
     <ProfileDisplayName />
 
-    <!-- #614: the Avatar -->
+    <ProfileAvatar />
 
     <!-- #615: the linked accounts -->
 
