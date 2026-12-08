@@ -4,7 +4,7 @@ import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
 import { CHALLENGE_STATUSES, ROLES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
-import { languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
+import { avatarChoiceSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { isShareCode } from "../../shared/utils/share-links";
@@ -111,6 +111,11 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+// The Avatar an Owner chooses on their Profile (#614).
+export const avatarChoiceBodySchema = z.object({
+  avatar: avatarChoiceSchema,
 });
 
 // The admin edit of a Challenge (#585): the Owner's edit's fields under the same rules, and Won. No pin: the panel

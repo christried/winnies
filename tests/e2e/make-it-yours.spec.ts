@@ -1,4 +1,6 @@
+import { Buffer } from "node:buffer";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { plainPicture } from "../support/pictures";
 import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { giveAccount } from "./support/linked-accounts";
@@ -108,4 +110,44 @@ test("the Profile lists Discord and Twitch, says a refused link under its provid
   await expect(twitch).toContainText("Not linked");
   await expect(accounts.getByRole("button", { name: /Unlink/ })).toHaveCount(0);
   await expect(discord).toContainText("Linked since 14/03/26");
+});
+
+test("an Owner uploads a picture on the Profile, sees its round preview, saves it, and the account menu shows it at once", async ({ owner, ownerPage }) => {
+  await visit(ownerPage, "/profile");
+  const avatar = ownerPage.getByRole("navigation", { name: "Main" }).getByRole("button", { name: `Account, ${owner.user.name}` });
+  const part = ownerPage.getByRole("region", { name: "Avatar" });
+  // A new Owner without a sign-in picture: the initial, in the nav and on the Profile.
+  await expect(avatar).toHaveText("T");
+  await expect(part.getByRole("img", { name: "Your Avatar" })).toHaveText("T");
+
+  const picture = await plainPicture("png", "green", 900, 600);
+  const dialog = ownerPage.waitForEvent("filechooser");
+  await part.getByRole("button", { name: "Upload picture" }).click();
+  await (await dialog).setFiles({
+    name: "me.png",
+    mimeType: picture.type,
+    buffer: Buffer.from(picture.bytes),
+  });
+
+  // The preview, before anything is saved: the nav still shows the initial.
+  const preview = part.getByRole("img", { name: "Preview of your new picture" });
+  await expect(preview).toBeVisible();
+  await expect(avatar).toHaveText("T");
+
+  await part.getByRole("button", { name: "Save picture" }).click();
+
+  // The account menu's avatar loads the upload at once, as the server stored it: 256 px square.
+  await expect(ownerPage.getByRole("status").filter({ hasText: "Your picture is saved." })).toBeVisible();
+  const shown = avatar.locator("img");
+  await expect(shown).toHaveAttribute("src", /^\/api\/user\/avatar\/[0-9a-f]{64}$/);
+  await expect.poll(() => shown.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256]);
+  await expect(part.getByRole("radio", { name: "Uploaded picture" })).toHaveAttribute("aria-checked", "true");
+
+  // The initial instead: at once, and still after a reload, since the session carries the choice.
+  await part.getByRole("radio", { name: "Initial" }).click();
+  await expect(avatar).toHaveText("T");
+  await expect(shown).toHaveCount(0);
+  await visit(ownerPage, "/profile");
+  await expect(avatar).toHaveText("T");
+  await expect(part.getByRole("radio", { name: "Initial" })).toHaveAttribute("aria-checked", "true");
 });

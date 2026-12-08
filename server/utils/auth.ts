@@ -1,6 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { LANGUAGES, ROLES, THEME_PREFERENCE } from "../../shared/constants";
+import { AVATAR_CHOICES, LANGUAGES, ROLES, THEME_PREFERENCE } from "../../shared/constants";
 import { COOKIE_MAX_AGE } from "../constants";
 import { db } from "../db";
 import * as schema from "../db/schema";
@@ -56,6 +56,19 @@ export const auth = betterAuth(
           type: [...ROLES],
           required: false,
           defaultValue: "user",
+          input: false,
+        },
+        // The Avatar (#614): which one the Owner chose and their upload's content hash, so every page draws the
+        // Avatar from the session. Only the Owner's own routes (`server/api/user/avatar*`) write them.
+        avatar: {
+          type: [...AVATAR_CHOICES],
+          required: false,
+          defaultValue: "sign-in",
+          input: false,
+        },
+        avatarHash: {
+          type: "string",
+          required: false,
           input: false,
         },
       },
