@@ -47,13 +47,10 @@ test("signed out, the prompt offers the sign-in, and the sign-in is told to come
   await playButton(page).click();
   const dialog = promptOf(page);
   await expect(dialog).toContainText(`Copy “${NAME}”`);
-  await expect(dialog).toContainText("Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.");
-  await expect(dialog.getByRole("list", { name: "What happens next" }).getByRole("listitem")).toHaveText([
-    /Sign in/,
-    /Land back here/,
-    /Name your copy/,
-  ]);
-  await expect(dialog.getByText("Just watching? You never need an account for that.")).toBeVisible();
+  await expect(dialog).toContainText("Copies live in your own account, so you have to sign in first.");
+  // The dialog leads straight to the sign-in: no steps, no "Just watching?" line (spec #629)
+  await expect(dialog.getByRole("list")).toHaveCount(0);
+  await expect(dialog.getByText("Just watching?")).toHaveCount(0);
   await expect(nameField(dialog)).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Make my copy" })).toHaveCount(0);
 

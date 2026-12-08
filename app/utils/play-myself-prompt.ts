@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { MaterialIconName } from "./material-icons";
-import type { MessageKey, Translate } from "./translate";
+import type { Translate } from "./translate";
 import { computed, ref } from "vue";
 import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
@@ -363,13 +363,6 @@ export const PLAY_MARKER = "play";
 export function playReturnPath(sharedViewPath: string): string {
   return `${sharedViewPath}?${PLAY_MARKER}=1`;
 }
-
-/** The three steps of 04c, in order, as message keys. */
-export const SIGN_IN_STEPS: readonly MessageKey[] = [
-  "account.signIn",
-  "shared.copyDialog.signIn.landBack",
-  "shared.copyDialog.signIn.nameCopy",
-];
 
 /**
  * 04e's chip. It names the Viewer's own display name, never anyone else's.

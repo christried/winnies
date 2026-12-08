@@ -35,7 +35,7 @@ defineEmits<{
     :heading="$t('account.signedInAs', { name: user.name })"
   >
     <template #trigger="{ trigger }">
-      <!-- The avatar is the glyph (03-components.md `avatar`, nav 48px): the Owner's Avatar (#614), which is their
+      <!-- The avatar is the glyph (03-components.md `avatar`, the icon button's 52px, #638): the Owner's Avatar (#614), which is their
            uploaded picture, the provider's picture or the initial on Lilac, as they chose.
            The `avatar` button is its disc and Lilac lip, and lifts and presses as the clay does (#568). -->
       <UiIconButton

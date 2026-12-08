@@ -284,6 +284,12 @@ export interface WinniesMotion {
    */
   wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl, opt?: { scale?: number; sparkles?: boolean }) => Promise<void>;
   /**
+   * The hero's headline and buttons (#639): held out of sight from the call until `landed` (the wordmark's drop has
+   * settled), then they rise in one after another, 80ms apart. The hold lasts 3s at most, so they show even if `landed`
+   * never comes. Plays nothing, and so hides nothing, under reduced motion.
+   */
+  heroRise: (els: HTMLElement[], landed: Promise<void>) => void;
+  /**
    * S04: a chip glides toward the pointer by its depth; `x` and `y` are the pointer's place in the hero, -0.5 to 0.5
    * from its middle. Where the Ambient tier is off it puts the chip back at rest and plays nothing.
    */

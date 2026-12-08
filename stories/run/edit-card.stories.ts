@@ -14,6 +14,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { challengeList, sample } from "../support/run-rows";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The edit card (#419, frames 06b and 06c; 03-components.md `challenge-row` editing): a few rows of the sample Winnie
 // that open the card as the Workspace does, by a click on the game, by the menu's Edit, and by Add counter with the
@@ -120,6 +121,11 @@ function fieldsOf(canvasElement: HTMLElement) {
     game: scope.getByRole("textbox", { name: "Game" }),
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
+    targetInfo: scope.getByRole("button", {
+      name: t("ui.textInput.info", {
+        name: t("workspace.fields.target"),
+      }),
+    }),
     note: scope.getByRole("textbox", { name: "Note (optional)" }) as HTMLTextAreaElement,
     save: scope.getByRole("button", { name: "Save" }),
     cancel: scope.getByRole("button", { name: "Cancel" }),
@@ -161,7 +167,9 @@ export const Open: Story = {
     expect(f.spec).toHaveValue("Expert, every boss");
     expect(f.spec).toHaveAttribute("placeholder", "e.g. No deaths");
     expect(f.target).toHaveValue(19);
-    expect(f.target).toHaveAccessibleDescription("Shows a counter like 0 / 19");
+    // The Target's explanation lives in the info popover beside its label, not under the field (spec #629).
+    expect(f.target).not.toHaveAccessibleDescription();
+    expect(f.targetInfo).toHaveAccessibleDescription(t("workspace.fields.counterHint"));
     expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
     // The row being edited has no grip, no toggles and no menu.
     expect(within(f.card).queryByRole("switch")).toBeNull();
@@ -202,7 +210,8 @@ export const AddCounter: Story = {
     await waitFor(() => expect(f.target).toHaveFocus());
     expect(f.target).toHaveValue(null);
     expect(f.target).not.toHaveAttribute("placeholder");
-    expect(f.target).toHaveAccessibleDescription("Add a number to count progress");
+    expect(f.target).not.toHaveAccessibleDescription();
+    expect(f.targetInfo).toHaveAccessibleDescription(t("workspace.fields.counterHint"));
     expect(spied(args).onSave).not.toHaveBeenCalled();
 
     // Enter saves all three fields in one request; the row comes back with its Counter.
@@ -299,7 +308,7 @@ export const AddNote: Story = {
     await waitFor(() => expect(f.note).toHaveFocus());
     expect(f.note).toHaveValue("");
     expect(f.note).not.toHaveAttribute("placeholder");
-    expect(f.note).toHaveAccessibleDescription("Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.");
+    expect(f.note).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
     expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
 
     // Shift+Enter starts a new line; Enter saves every field in one request, the note trimmed.

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
 import { discordMessage } from "./discord";
-import { discordCompletePost, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordLossPost, discordTestMessage, discordWonPost } from "./discord-posts";
 
-// The Discord notifications' posts (#624, spec #603): a Won and the first Complete, in the Owner's language, each with
-// the Share Link on its own line so that Discord unfolds the Preview Card, and with mentions off.
+// The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won, the
+// Celebration and a Loss, in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
+// Preview Card, and with mentions off.
 
 const LINK = "https://winnies.example/s/kitty-vs-the-world-x7k2qp";
 
@@ -18,56 +19,157 @@ const WON = {
   link: LINK,
 };
 
-const COMPLETE = {
+const CELEBRATION = {
   winnie: "Kitty vs. the world",
+  last: { game: "Hades", condition: "" },
   challenges: 8,
   totalSeconds: 14 * 3600 + 32 * 60 + 7,
   link: LINK,
 };
 
+describe("the test message", () => {
+  it("names the Winnie", () => {
+    expect(discordTestMessage(translatorFor("en"), "Kitty vs. the world")).toBe(
+      "Heyhey, quick little test-test for the connection to your Winnie (Kitty vs. the world)",
+    );
+    expect(discordTestMessage(translatorFor("de"), "Kitty vs. the world")).toBe(
+      "Heyhey, kleiner Testitest zur Anbindung an deine Winnie (Kitty vs. the world)",
+    );
+  });
+
+  it("leaves the name out while the Winnie has none yet", () => {
+    expect(discordTestMessage(translatorFor("en"), null)).toBe(
+      "Heyhey, quick little test-test for the connection to your Winnie",
+    );
+    expect(discordTestMessage(translatorFor("de"), null)).toBe(
+      "Heyhey, kleiner Testitest zur Anbindung an deine Winnie",
+    );
+  });
+});
+
 describe("the post of a Won", () => {
-  it("names the Challenge, its Challenge Timer, the progress and the Winnie, with the Share Link", () => {
+  it("names the Challenge, the Winnie, how long it took and the progress, with the Share Link", () => {
     expect(discordWonPost(translatorFor("en"), WON)).toBe(
-      `Hades is Won in Kitty vs. the world! Challenge Timer 0:52:40 · 3 / 8 won.\n${LINK}`,
+      `Hades won in Kitty vs. the world! Only took 0:52:40. 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), WON)).toBe(
+      `Hades gewonnen in Kitty vs. the world! Hat nur 0:52:40 gedauert. Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
     );
   });
 
   it("names the Win Condition with the game when the Challenge has one", () => {
-    expect(discordWonPost(translatorFor("en"), { ...WON, condition: "Heat 16 clear" })).toBe(
-      `Hades (Heat 16 clear) is Won in Kitty vs. the world! Challenge Timer 0:52:40 · 3 / 8 won.\n${LINK}`,
+    const withCondition = { ...WON, condition: "Heat 16 clear" };
+
+    expect(discordWonPost(translatorFor("en"), withCondition)).toBe(
+      `Hades (Heat 16 clear) won in Kitty vs. the world! Only took 0:52:40. 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), withCondition)).toBe(
+      `Hades (Heat 16 clear) gewonnen in Kitty vs. the world! Hat nur 0:52:40 gedauert. Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
     );
   });
 
-  it("speaks German", () => {
-    expect(discordWonPost(translatorFor("de"), { ...WON, condition: "Heat 16 clear" })).toBe(
-      `Hades (Heat 16 clear) ist gewonnen in Kitty vs. the world! Challenge-Timer 0:52:40 · 3 / 8 gewonnen.\n${LINK}`,
-    );
-  });
+  it("leaves the time out when the Challenge Timer never ran", () => {
+    const untimed = { ...WON, condition: "Heat 16 clear", challengeSeconds: 0 };
 
-  it("a Challenge Timer that never ran says 00:00", () => {
-    expect(discordWonPost(translatorFor("en"), { ...WON, challengeSeconds: 0 })).toContain("Challenge Timer 00:00 ·");
+    expect(discordWonPost(translatorFor("en"), untimed)).toBe(
+      `Hades (Heat 16 clear) won in Kitty vs. the world! 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), untimed)).toBe(
+      `Hades (Heat 16 clear) gewonnen in Kitty vs. the world! Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
+    );
   });
 });
 
-describe("the post of the first Complete", () => {
-  it("names the Winnie, how many Challenges it had and its Total Timer, with the Share Link", () => {
-    expect(discordCompletePost(translatorFor("en"), COMPLETE)).toBe(
-      `Kitty vs. the world is Complete! All 8 Challenges Won, Total Timer 14:32:07.\n${LINK}`,
+describe("the Celebration", () => {
+  it("shouts the Winnie, names the last Challenge, how many there were and the Total Timer, with the Share Link", () => {
+    expect(discordCelebrationPost(translatorFor("en"), CELEBRATION)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IS DONE! 🎉🏆🎉\n"
+      + "Hades was the last one – all 8 Challenges won! 🥳🔥 Total Timer: 14:32:07. GG! 👑✨\n"
+      + `${LINK}`,
+    );
+    expect(discordCelebrationPost(translatorFor("de"), CELEBRATION)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IST FERTIG! 🎉🏆🎉\n"
+      + "Hades war die letzte – alle 8 Challenges gewonnen! 🥳🔥 Gesamt-Timer: 14:32:07. GG! 👑✨\n"
+      + `${LINK}`,
     );
   });
 
-  it("says one Challenge as one", () => {
-    expect(discordCompletePost(translatorFor("en"), { ...COMPLETE, challenges: 1, totalSeconds: 125 })).toBe(
-      `Kitty vs. the world is Complete! Its one Challenge is Won, Total Timer 02:05.\n${LINK}`,
+  it("names the last Challenge's Win Condition with its game", () => {
+    const post = discordCelebrationPost(translatorFor("en"), {
+      ...CELEBRATION,
+      last: { game: "Hades", condition: "Heat 16 clear" },
+    });
+
+    expect(post).toContain("\nHades (Heat 16 clear) was the last one – all 8 Challenges won!");
+  });
+
+  it("says a single Challenge as one, never as all 1 Challenges", () => {
+    const single = { ...CELEBRATION, challenges: 1, totalSeconds: 125 };
+
+    expect(discordCelebrationPost(translatorFor("en"), single)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IS DONE! 🎉🏆🎉\n"
+      + "Hades was the only one – and it’s won! 🥳🔥 Total Timer: 02:05. GG! 👑✨\n"
+      + `${LINK}`,
+    );
+    expect(discordCelebrationPost(translatorFor("de"), single)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IST FERTIG! 🎉🏆🎉\n"
+      + "Hades war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: 02:05. GG! 👑✨\n"
+      + `${LINK}`,
     );
   });
 
-  it("speaks German", () => {
-    expect(discordCompletePost(translatorFor("de"), COMPLETE)).toBe(
-      `Kitty vs. the world ist fertig! Alle 8 Challenges gewonnen, Gesamt-Timer 14:32:07.\n${LINK}`,
+  it("names no game when no Challenge was won to complete it, as after deleting the last Open one", () => {
+    const noGame = { ...CELEBRATION, last: null };
+
+    expect(discordCelebrationPost(translatorFor("en"), noGame)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IS DONE! 🎉🏆🎉\n"
+      + "All 8 Challenges won! 🥳🔥 Total Timer: 14:32:07. GG! 👑✨\n"
+      + `${LINK}`,
     );
-    expect(discordCompletePost(translatorFor("de"), { ...COMPLETE, challenges: 1 })).toBe(
-      `Kitty vs. the world ist fertig! Ihre eine Challenge ist gewonnen, Gesamt-Timer 14:32:07.\n${LINK}`,
+    expect(discordCelebrationPost(translatorFor("de"), noGame)).toBe(
+      "🎉🏆🎉 Kitty vs. the world IST FERTIG! 🎉🏆🎉\n"
+      + "Alle 8 Challenges gewonnen! 🥳🔥 Gesamt-Timer: 14:32:07. GG! 👑✨\n"
+      + `${LINK}`,
+    );
+    expect(discordCelebrationPost(translatorFor("en"), { ...noGame, challenges: 1 })).toContain(
+      "\nThe one Challenge is won! 🥳🔥 Total Timer: 14:32:07. GG! 👑✨\n",
+    );
+    expect(discordCelebrationPost(translatorFor("de"), { ...noGame, challenges: 1 })).toContain(
+      "\nDie eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: 14:32:07. GG! 👑✨\n",
+    );
+  });
+});
+
+const LOSS = {
+  game: "Hades",
+  condition: "",
+  losses: 3,
+  winnie: "Kitty vs. the world",
+  link: LINK,
+};
+
+describe("the post of a Loss", () => {
+  it("names the Challenge, the Winnie and the Loss's number, with the Share Link", () => {
+    expect(discordLossPost(translatorFor("en"), LOSS)).toBe(
+      `💀 Hades in Kitty vs. the world: Loss #3. Keep going!
+${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("de"), LOSS)).toBe(
+      `💀 Hades in Kitty vs. the world: Niederlage Nr. 3. Weiter geht’s!
+${LINK}`,
+    );
+  });
+
+  it("names the Win Condition with the game when the Challenge has one", () => {
+    const withCondition = { ...LOSS, condition: "Heat 16 clear", losses: 1 };
+
+    expect(discordLossPost(translatorFor("en"), withCondition)).toBe(
+      `💀 Hades (Heat 16 clear) in Kitty vs. the world: Loss #1. Keep going!
+${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("de"), withCondition)).toBe(
+      `💀 Hades (Heat 16 clear) in Kitty vs. the world: Niederlage Nr. 1. Weiter geht’s!
+${LINK}`,
     );
   });
 });
@@ -80,17 +182,23 @@ describe("mentions", () => {
       winnie: "@here run",
     });
 
-    expect(content).toBe(`@everyone <@118912345678901234> is Won in @here run! Challenge Timer 0:52:40 · 3 / 8 won.\n${LINK}`);
+    expect(content).toBe(`@everyone <@118912345678901234> won in @here run! Only took 0:52:40. 3 / 8 Challenges won so far.\n${LINK}`);
     expect(discordMessage(content)).toEqual({
       content,
       allowed_mentions: { parse: [] },
     });
   });
 
-  it("holds for the Complete's post too", () => {
-    const content = discordCompletePost(translatorFor("de"), { ...COMPLETE, winnie: "@everyone" });
+  it("holds for the Celebration, a Loss and the test message too", () => {
+    const celebration = discordCelebrationPost(translatorFor("de"), { ...CELEBRATION, winnie: "@everyone" });
+    const loss = discordLossPost(translatorFor("en"), { ...LOSS, game: "@everyone" });
+    const test = discordTestMessage(translatorFor("en"), "@here");
 
-    expect(content.startsWith("@everyone ist fertig!")).toBe(true);
-    expect(discordMessage(content).allowed_mentions).toEqual({ parse: [] });
+    expect(celebration.startsWith("🎉🏆🎉 @everyone IST FERTIG!")).toBe(true);
+    expect(test.endsWith("(@here)")).toBe(true);
+    expect(loss.startsWith("💀 @everyone in")).toBe(true);
+    expect(discordMessage(celebration).allowed_mentions).toEqual({ parse: [] });
+    expect(discordMessage(loss).allowed_mentions).toEqual({ parse: [] });
+    expect(discordMessage(test).allowed_mentions).toEqual({ parse: [] });
   });
 });

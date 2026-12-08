@@ -79,11 +79,15 @@ A Winnie's own choices beyond its name and its Challenges: whether it tracks Los
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
-A message Winnies posts to the Discord channel of a Winnie's webhook: each time one of its Challenges is Won, and the first time it becomes Complete. The Owner sets the webhook and picks which of the two post; a Copy never carries it.
+A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner sets the webhook and has three switches, all off at first: a post each time one of its Challenges is Won, the **Celebration**, and a post for each Loss while the Winnie tracks Losses. A Copy never carries the webhook or the switches.
 _Avoid_: alert, ping, Discord message
 
+**Celebration**:
+The one loud Discord notification a Winnie gets the first time it becomes Complete. It takes the place of the Won post of the Challenge that completes it, so the channel gets one message, not two. Becoming Complete again after an un-win gets none.
+_Avoid_: Complete post, completion message
+
 **Quota**:
-How many Winnies and how many Challenges an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back.
+How many Winnies, Challenges and Avatar uploads an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back; removing an Avatar or going back to the sign-in picture creates nothing.
 _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily cap
 
 ### People
@@ -228,7 +232,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
 - An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
-- An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
+- An **Owner**'s **Quota** covers the **Winnies** and the **Challenges** they create, across all their Winnies, and their **Avatar** uploads.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
 - A **Copy** belongs to whoever made it and counts against their **Quota**; the original **Winnie** never changes.

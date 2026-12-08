@@ -15,7 +15,7 @@ export const DISCORD_WEBHOOK_HOSTS = [
 ] as const;
 
 /** Why an address is not taken as a webhook: a field code the client words. */
-export type DiscordWebhookProblem = Extract<FieldErrorCode, "webhook-required" | "webhook-invite" | "webhook-not-discord">;
+export type DiscordWebhookProblem = Extract<FieldErrorCode, "webhook-required" | "webhook-invite" | "webhook-not-discord" | "webhook-invalid">;
 
 /** A webhook as it is kept: its address and the last four characters, all of it the Owner sees again. */
 export interface DiscordWebhook {
@@ -58,17 +58,39 @@ export function readDiscordWebhook(value: string): DiscordWebhook | null {
 }
 
 /**
+ * Whether an address starts as a webhook does: https on one of `DISCORD_WEBHOOK_HOSTS`, with no port and no user, and
+ * the path `/api/webhooks/`. What follows may still be broken.
+ * @param value the address as pasted
+ * @returns true when it starts right
+ */
+function startsAsWebhook(value: string): boolean {
+  try {
+    const address = new URL(value.trim());
+    return address.protocol === "https:"
+      && (DISCORD_WEBHOOK_HOSTS as readonly string[]).includes(address.hostname)
+      && !address.port && !address.username && !address.password
+      && address.pathname.startsWith("/api/webhooks/");
+  }
+  catch {
+    return false;
+  }
+}
+
+/**
  * Why an address is not taken as a webhook, if it is not.
  * @param value the address as pasted
- * @returns null for a webhook; else nothing pasted, an invite link, or any other address
+ * @returns null for a webhook; else nothing pasted, an invite link, an address that starts as a webhook but whose id,
+ * token or end is broken, or any other address
  */
 export function discordWebhookProblem(value: string): DiscordWebhookProblem | null {
   if (value.trim() === "")
     return "webhook-required";
   if (INVITE.test(value.trim()))
     return "webhook-invite";
-  return readDiscordWebhook(value)
-    ? null
+  if (readDiscordWebhook(value))
+    return null;
+  return startsAsWebhook(value)
+    ? "webhook-invalid"
     : "webhook-not-discord";
 }
 

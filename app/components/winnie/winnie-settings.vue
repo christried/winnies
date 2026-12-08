@@ -35,6 +35,7 @@ const emit = defineEmits<{
     <WinnieDiscordSettings
       class="mt-3.5"
       :discord="discord"
+      :track-losses="settings.trackLosses"
       :disabled="disabled"
     />
   </div>

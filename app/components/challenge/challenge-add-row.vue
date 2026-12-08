@@ -16,9 +16,10 @@ import { softCounter } from "~/utils/winnie-name";
 // none. The Challenge Quota never locks the row: its refusal is the row's message under the fields, and the typed text
 // stays.
 //
-// Target (#502): its place is held while the Counter is off (invisible and inert), so switching it on moves nothing. Its
-// well is two digits wide and grows with the number, taking the room from Game and Win Condition: its gaps on both sides
-// stay the row's, and the switch stays put. The gap above the row clears the Winnie card's lip (12px).
+// Target (#502, #638): it is there only while the Counter is on, so with the Counter off Game and Win Condition fill the
+// row up to the switch. Switching the Counter on brings the Target in between Win Condition and the switch, taking its room
+// from them: its well is two digits wide and grows with the number, its gaps on both sides stay the row's, and the switch
+// stays put either way. The gap above the row clears the Winnie card's lip (12px).
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
@@ -141,12 +142,10 @@ defineExpose({ focus });
         @update:model-value="form.input('spec', String($event ?? ''))"
       />
       <UiTextInput
-        v-if="!full"
+        v-if="!full && counter"
         ref="targetField"
         :model-value="target"
         class="flex-none [--message-w:16rem]"
-        :class="!counter && 'invisible'"
-        :inert="!counter"
         variant="number"
         :digits="TARGET_DIGITS"
         :label="t('workspace.fields.target')"

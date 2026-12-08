@@ -67,7 +67,8 @@ describe("an Owner deleting their account", () => {
       user: 1,
       winnies: 2,
       challenges: 2,
-      creations: 4,
+      // Two Winnies, two Challenges and the Avatar upload (#636)
+      creations: 5,
       sessions: 4,
       accounts: 1,
       avatars: 1,

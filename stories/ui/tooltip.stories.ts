@@ -11,6 +11,7 @@ import { chip, headingCss } from "../support/html";
 import { animations, frames, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
+import { expectHidden, expectShown, isShown } from "../support/tooltip";
 import { findButton, labelled, page, sleep } from "../support/ui-kit";
 
 // The app's own UiTooltip (#311): the handoff's cocoa bubble (03-components.md `tooltip`, R10 in 04-motion-and-sound.md;
@@ -67,13 +68,6 @@ type Story = StoryObj<typeof meta>;
 const popoverOf = (trigger: HTMLElement) => trigger.nextElementSibling as HTMLElement;
 /** B, the bubble that looks and animates. */
 const bubbleOf = (trigger: HTMLElement) => popoverOf(trigger).querySelector<HTMLElement>("[data-bubble]")!;
-/** Shown means the popover is open and the bubble has a box. */
-function isShown(trigger: HTMLElement) {
-  const box = bubbleOf(trigger).getBoundingClientRect();
-  return popoverOf(trigger).matches(":popover-open") && box.width > 0 && box.height > 0;
-}
-const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
-const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
 const active = () => document.activeElement as HTMLElement;
 
 /** The part of the runner's real browser `userEvent` that `realPointer` does not name: `Pick` left it out of the type, not out of the object. */

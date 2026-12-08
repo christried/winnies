@@ -6,7 +6,7 @@ import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { copyApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { challengeTimerOk, createChallenge, createWinnie, expectError, patchChallenge, postWinnie, readChallenges, readWinnie } from "./helpers";
+import { challengeTimerOk, createChallenge, createWinnie, expectError, patchChallenge, postWinnie, readChallenges, readWinnie, recordLoss, setTrackLosses, undoLoss } from "./helpers";
 
 // Losses (#619, spec #603): on a Winnie that tracks them, a press records one Loss on a Challenge and the toast's Undo
 // takes one back. Both are refused while the Winnie doesn't track Losses or the Challenge is Won, a record at 9999 and
@@ -14,22 +14,6 @@ import { challengeTimerOk, createChallenge, createWinnie, expectError, patchChal
 
 const { pool, db } = createTestDb();
 afterAll(() => pool.end());
-
-function recordLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "POST" });
-}
-
-function undoLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "DELETE" });
-}
-
-function setTrackLosses(owner: SignedInOwner, winnieId: string, trackLosses: boolean): Promise<Response> {
-  return api(`/api/winnies/${winnieId}`, {
-    as: owner,
-    method: "PATCH",
-    json: { trackLosses },
-  });
-}
 
 /** A Winnie that tracks Losses, with one Challenge on it. */
 async function trackingWith(owner: SignedInOwner, body: { game: string; target?: number } = { game: "Elden Ring" }) {

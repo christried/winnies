@@ -239,6 +239,44 @@ export function setCount(owner: SignedInOwner, challengeId: string, count: numbe
 }
 
 /**
+ * Switches a Winnie's Loss tracking on or off.
+ *
+ * @param owner the Owner whose Winnie it is
+ * @param winnieId the Winnie to switch
+ * @param trackLosses whether it tracks Losses
+ * @returns the raw response
+ */
+export function setTrackLosses(owner: SignedInOwner, winnieId: string, trackLosses: boolean): Promise<Response> {
+  return api(`/api/winnies/${winnieId}`, {
+    as: owner,
+    method: "PATCH",
+    json: { trackLosses },
+  });
+}
+
+/**
+ * Records one Loss on a Challenge.
+ *
+ * @param owner the Owner who records it, or nobody
+ * @param challengeId the Challenge that was lost
+ * @returns the raw response
+ */
+export function recordLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "POST" });
+}
+
+/**
+ * Takes one Loss back, as the toast's Undo does.
+ *
+ * @param owner the Owner who takes it back, or nobody
+ * @param challengeId the Challenge whose Loss it was
+ * @returns the raw response
+ */
+export function undoLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "DELETE" });
+}
+
+/**
  * Deletes a Challenge.
  *
  * @param owner the Owner who deletes it, or nobody

@@ -238,7 +238,12 @@ export const Discord: Story = {
     expect(sent).toEqual({
       name: NAME,
       settings: { trackLosses: false },
-      discord: { webhook: WEBHOOK, notifyWon: true, notifyComplete: false },
+      discord: {
+        webhook: WEBHOOK,
+        notifyWon: true,
+        notifyComplete: false,
+        notifyLoss: false,
+      },
     });
 
     // Opened again, it is gone; kept again, the test message goes out before the Winnie exists. The frame.

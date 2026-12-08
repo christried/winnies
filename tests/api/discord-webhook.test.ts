@@ -19,6 +19,8 @@ const { pool, db } = createTestDb();
 afterAll(() => pool.end());
 
 const INVITE = "https://discord.gg/kittyspeedruns";
+const BROKEN_ID = "https://discord.com/api/webhooks/kitty/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+const NO_TOKEN = "https://discord.com/api/webhooks/118912345678901234";
 const OTHER_HOST = "https://example.com/api/webhooks/118912345678901234/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
 
 function saveWebhook(owner: SignedInOwner | undefined, winnieId: string, webhook: unknown): Promise<Response> {
@@ -41,11 +43,14 @@ function sendTest(owner: SignedInOwner | undefined, winnieId: string): Promise<R
   return api(`/api/winnies/${winnieId}/discord/test`, { as: owner, method: "POST" });
 }
 
-function sendTestAlong(owner: SignedInOwner | undefined, webhook: unknown): Promise<Response> {
+function sendTestAlong(owner: SignedInOwner | undefined, webhook: unknown, winnie?: string): Promise<Response> {
   return api("/api/discord/test", {
     as: owner,
     method: "POST",
-    json: { webhook },
+    json: {
+      webhook,
+      ...(winnie !== undefined && { winnie }),
+    },
   });
 }
 
@@ -64,7 +69,7 @@ function expectNoWebhookIn(text: string, webhook: StandInWebhook) {
 }
 
 describe("saving a webhook", () => {
-  it("answers only its last four characters, with both switches off and nothing paused", async () => {
+  it("answers only its last four characters, with all three switches off and nothing paused", async () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
     const webhook = standInWebhook();
@@ -78,6 +83,7 @@ describe("saving a webhook", () => {
       webhookLastFour: webhook.lastFour,
       notifyWon: false,
       notifyComplete: false,
+      notifyLoss: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -97,6 +103,7 @@ describe("saving a webhook", () => {
       webhookLastFour: webhook.lastFour,
       notifyWon: false,
       notifyComplete: false,
+      notifyLoss: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -126,6 +133,8 @@ describe("saving a webhook", () => {
     ["an invite link", INVITE, "webhook-invite"],
     ["an invite link on discord.com", "https://discord.com/invite/kittyspeedruns", "webhook-invite"],
     ["an address on another host", OTHER_HOST, "webhook-not-discord"],
+    ["the webhook path with a broken id", BROKEN_ID, "webhook-invalid"],
+    ["the webhook path with a missing token", `${NO_TOKEN}/`, "webhook-invalid"],
     ["a channel link", "https://discord.com/channels/118912345678901234/118912345678901235", "webhook-not-discord"],
     ["nothing", "  ", "webhook-required"],
   ] as const)("refuses %s with its own code and saves nothing", async (_case, value, code) => {
@@ -246,10 +255,12 @@ describe("the switches", () => {
     const won = await setSwitches(owner, winnie.id, { notifyWon: true });
 
     expect(won.status).toBe(200);
-    expect(await won.json()).toMatchObject({ notifyWon: true, notifyComplete: false });
+    expect(await won.json()).toMatchObject({ notifyWon: true, notifyComplete: false, notifyLoss: false });
     await setSwitches(owner, winnie.id, { notifyComplete: true });
     await setSwitches(owner, winnie.id, { notifyWon: false });
-    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: true });
+    const loss = await setSwitches(owner, winnie.id, { notifyLoss: true });
+    expect(await loss.json()).toMatchObject({ notifyWon: false, notifyComplete: true, notifyLoss: true });
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: true, notifyLoss: true });
   });
 
   it("are refused while no webhook is saved", async () => {
@@ -266,7 +277,8 @@ describe("the switches", () => {
 
     await expectError(await setSwitches(owner, winnie.id, {}), 422, "invalid");
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyWon: "yes" }), "notifyWon", "invalid");
-    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: false });
+    await expectValidationError(await setSwitches(owner, winnie.id, { notifyLoss: 1 }), "notifyLoss", "invalid");
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: false, notifyLoss: false });
   });
 
   it("are refused on another Owner's Winnie", async () => {
@@ -280,9 +292,9 @@ describe("the switches", () => {
 });
 
 describe("the test message with the saved webhook", () => {
-  it("posts a hello with mentions off and says Discord took it", async () => {
+  it("posts a hello that names the Winnie, with mentions off, and says Discord took it", async () => {
     const owner = await signInAsOwner();
-    const winnie = await createWinnie(owner);
+    const winnie = await createWinnie(owner, "Kitty vs. the world");
     const webhook = standInWebhook();
     await saved(owner, winnie.id, webhook);
 
@@ -295,7 +307,7 @@ describe("the test message with the saved webhook", () => {
     const posts = await postsTo(webhook);
     expect(posts).toHaveLength(1);
     expect(posts[0]!.body).toEqual({
-      content: expect.stringContaining("Winnies"),
+      content: "Heyhey, quick little test-test for the connection to your Winnie (Kitty vs. the world)",
       allowed_mentions: { parse: [] },
     });
   });
@@ -308,14 +320,14 @@ describe("the test message with the saved webhook", () => {
       json: { language: "de" },
     });
     const german = afterResponse(owner, chose);
-    const winnie = await createWinnie(german);
+    const winnie = await createWinnie(german, "Kitty");
     const webhook = standInWebhook();
     await saved(german, winnie.id, webhook);
 
     await sendTest(german, winnie.id);
 
     expect((await postsTo(webhook))[0]!.body).toMatchObject({
-      content: expect.stringContaining("Hallo von Winnies"),
+      content: "Heyhey, kleiner Testitest zur Anbindung an deine Winnie (Kitty)",
     });
   });
 
@@ -342,6 +354,7 @@ describe("the test message with the saved webhook", () => {
         webhookLastFour: webhook.lastFour,
         notifyWon: false,
         notifyComplete: false,
+        notifyLoss: false,
         pausedAt: null,
         lastAnswer: null,
       },
@@ -427,6 +440,19 @@ describe("the test message with a webhook sent along (Create Winnie, before the 
     expect(rows).toEqual([]);
   });
 
+  it("names the Winnie by the name sent along, and leaves it out while there is none", async () => {
+    const owner = await signInAsOwner();
+    const webhook = standInWebhook();
+
+    expect((await sendTestAlong(owner, webhook.url, "  Kitty  ")).status).toBe(200);
+    expect((await sendTestAlong(owner, webhook.url)).status).toBe(200);
+
+    expect((await postsTo(webhook)).map(post => (post.body as { content: string }).content)).toEqual([
+      "Heyhey, quick little test-test for the connection to your Winnie (Kitty)",
+      "Heyhey, quick little test-test for the connection to your Winnie",
+    ]);
+  });
+
   it("says what Discord answered when it refused", async () => {
     const owner = await signInAsOwner();
     const webhook = standInWebhook();
@@ -447,6 +473,7 @@ describe("the test message with a webhook sent along (Create Winnie, before the 
   it.each([
     ["an invite link", INVITE, "webhook-invite"],
     ["an address on another host", OTHER_HOST, "webhook-not-discord"],
+    ["the webhook path with a broken id", BROKEN_ID, "webhook-invalid"],
   ] as const)("refuses %s and posts nothing", async (_case, value, code) => {
     const owner = await signInAsOwner();
 
@@ -469,7 +496,8 @@ describe("creating a Winnie with its Discord notifications", () => {
 
     const response = await postWinnie(owner, {
       name: "Posted",
-      discord: { webhook: webhook.url, notifyWon: true },
+      trackLosses: true,
+      discord: { webhook: webhook.url, notifyWon: true, notifyLoss: true },
     });
 
     expect(response.status).toBe(200);
@@ -480,6 +508,7 @@ describe("creating a Winnie with its Discord notifications", () => {
       webhookLastFour: webhook.lastFour,
       notifyWon: true,
       notifyComplete: false,
+      notifyLoss: true,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -535,10 +564,11 @@ describe("the webhook never leaves the server", () => {
     expect(JSON.stringify(await listAdminWinnies(admin))).not.toContain(webhook.lastFour);
   });
 
-  it("a Duplicate carries no webhook", async () => {
+  it("a Duplicate carries no webhook, and none of its switches", async () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
     await saved(owner, winnie.id, standInWebhook());
+    await setSwitches(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: true });
 
     const response = await api(`/api/winnies/${winnie.id}/duplicate`, { as: owner, method: "POST" });
 
@@ -548,12 +578,13 @@ describe("the webhook never leaves the server", () => {
     expect(await storedDiscordRow(db, copy.id)).toBeUndefined();
   });
 
-  it("a Copy by Play this myself! carries no webhook", async () => {
+  it("a Copy by Play this myself! carries no webhook, and none of its switches", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const winnie = await createWinnie(owner);
     await createChallenge(owner, winnie.id, { game: "Celeste" });
     await saved(owner, winnie.id, standInWebhook());
+    await setSwitches(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: true });
 
     const response = await api(copyApiPath(winnie), {
       as: viewer,

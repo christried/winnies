@@ -402,7 +402,7 @@ async function forced(el: HTMLElement, state: "is-hover" | "is-active", fn: () =
 }
 
 // The cog and the avatar are clay (#568): the cog is the kit's icon button in its default colour and size, as the Winnie
-// card's ⋯ menu is, and the avatar keeps its 48px disc and its Lilac lip and takes the clay lift and press. Under the
+// card's ⋯ menu is, and the avatar takes the same size, lip and clay lift and press, keeping its Lilac lip colour (#638). Under the
 // Workspace's tokens a hover lifts both by 2px (R01) and a press sets them down on their lip (R02); under reduced
 // motion `--hover-lift` is zero, as for every clay control.
 export const ClayControls: Story = {
@@ -413,12 +413,12 @@ export const ClayControls: Story = {
     const avatar = within(nav).getByRole("button", { name: `Account, ${OWNER.name}` });
     await settled();
 
-    // At rest the cog is the 52px clay disc with its lip, and the avatar keeps its 48px and its Lilac lip of 5px.
+    // At rest the cog is the 52px clay disc with its lip, and the avatar is the same size, with the same lip in Lilac.
     expect(cog.getBoundingClientRect().width).toBe(52);
     expect(getComputedStyle(cog).boxShadow).not.toBe("none");
-    expect([avatar.getBoundingClientRect().width, avatar.getBoundingClientRect().height]).toEqual([48, 48]);
+    expect([avatar.getBoundingClientRect().width, avatar.getBoundingClientRect().height]).toEqual([52, 52]);
     const lilacLip = document.createElement("div");
-    lilacLip.style.boxShadow = "0 5px 0 -1px var(--color-pinned-lip)";
+    lilacLip.style.boxShadow = "0 6px 0 -1px var(--color-pinned-lip)";
     canvasElement.append(lilacLip);
     expect(getComputedStyle(avatar).boxShadow).toBe(getComputedStyle(lilacLip).boxShadow);
     lilacLip.remove();
@@ -438,13 +438,12 @@ export const ClayControls: Story = {
             expect(getComputedStyle(control).translate).toBe("0px -2px");
           });
         }
-        // The press sets each down by its lip less 1px: the cog's 6px, the avatar's 5px.
-        await forced(cog, "is-active", async () => {
-          expect(getComputedStyle(cog).translate).toBe("0px 5px");
-        });
-        await forced(avatar, "is-active", async () => {
-          expect(getComputedStyle(avatar).translate).toBe("0px 4px");
-        });
+        // The press sets each down by its lip less 1px, 6px for both.
+        for (const control of [cog, avatar]) {
+          await forced(control, "is-active", async () => {
+            expect(getComputedStyle(control).translate).toBe("0px 5px");
+          });
+        }
       });
     });
 

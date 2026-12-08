@@ -18,7 +18,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   // A webhook that no longer opens (the key changed) gets no answer from Discord, as an unreachable one
   const delivery: DiscordDelivery = saved.url
-    ? await sendDiscordTestMessage(saved.url, owner.language ?? null)
+    ? await sendDiscordTestMessage(saved.url, owner.language ?? null, saved.winnieName)
     : noDiscordAnswer();
 
   const discord = delivery.delivered

@@ -11,7 +11,7 @@ export function tooltipOf(trigger: HTMLElement) {
 }
 
 /** Shown means the popover is open and its bubble has a box. */
-function isShown(trigger: HTMLElement) {
+export function isShown(trigger: HTMLElement) {
   const popover = tooltipOf(trigger);
   const bubble = popover?.querySelector<HTMLElement>("[data-bubble]");
   if (!popover || !bubble)
@@ -20,8 +20,10 @@ function isShown(trigger: HTMLElement) {
   return popover.matches(":popover-open") && box.width > 0 && box.height > 0;
 }
 
-const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
-const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
+/** Waits until the tooltip shows. */
+export const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
+/** Waits until the tooltip is hidden. */
+export const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
 
 /**
  * Under the Broadcast Dialect no tooltip shows (the Overlay has no pointer, #510): longer than the tooltip's delay, the

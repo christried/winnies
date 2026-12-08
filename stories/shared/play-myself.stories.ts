@@ -11,6 +11,7 @@ import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // Play this myself! signed in (#489), frames 04b, 04f, 04g and 04h: the header's button opens the prompt over the Shared
 // View, each story ending in its frame's state, reached the way a Viewer reaches it. The prompt is the product's
@@ -221,12 +222,11 @@ export const SignedOut: Story = {
     const dialog = await openSignedOut(canvasElement);
     await settled();
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
-    expect(dialog).toHaveTextContent("Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.");
-    expect(within(within(dialog).getByRole("list", { name: "What happens next" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Sign in", "2Land back here", "3Name your copy"]);
+    // The steps and the "Just watching?" line are gone: the body is all the dialog says before the two sign-ins
+    expect(dialog.querySelector("[data-play-sign-in]")?.textContent?.trim()).toBe(t("shared.copyDialog.signIn.body"));
+    expect(within(dialog).queryByRole("list")).toBeNull();
     // Both sign-ins, Discord first (#574)
     expect(within(dialog).getByRole("button", { name: "Sign in with Twitch" })).toBeVisible();
-    expect(within(dialog).getByText("Just watching? You never need an account for that.")).toBeVisible();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
     await parkPointer();
@@ -462,9 +462,9 @@ export const SignedOutGerman: Story = {
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Mit Discord anmelden" })).toHaveFocus());
     await settled();
     expect(dialog).toHaveTextContent(`„${NAME}“ kopieren`);
-    expect(within(within(dialog).getByRole("list", { name: "Was als Nächstes passiert" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Anmelden", "2Hier wieder landen", "3Kopie benennen"]);
-    expect(within(dialog).getByText("Nur zuschauen? Dafür brauchst du nie ein Konto.")).toBeVisible();
+    // The steps and the "Nur zuschauen?" line are gone: the body is all the dialog says before the two sign-ins
+    expect(dialog.querySelector("[data-play-sign-in]")?.textContent?.trim()).toBe(t("shared.copyDialog.signIn.body"));
+    expect(within(dialog).queryByRole("list")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
   },

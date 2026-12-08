@@ -27,10 +27,14 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
       });
       return created;
     },
-    // The Create Winnie dialog's test message, before the Winnie exists (#623): the webhook is sent along, never stored
-    testWebhook: webhook => $fetch<{ delivery: DiscordDelivery }>("/api/discord/test", {
+    // The Create Winnie dialog's test message, before the Winnie exists (#623): the webhook is sent along, never stored,
+    // with the name typed so far, which the message says (#633)
+    testWebhook: (webhook, winnie) => $fetch<{ delivery: DiscordDelivery }>("/api/discord/test", {
       method: "POST",
-      body: { webhook },
+      body: {
+        webhook,
+        ...(winnie && { winnie }),
+      },
     }),
     onCreated: (created) => {
       winnieStore.addWinnie(created);

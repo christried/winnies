@@ -145,8 +145,8 @@ export const adminRenameSchema = z.object({
   name: winnieNameSchema,
 });
 
-// A Discord webhook as the Owner pastes it (#623): refused with `webhook-required`, `webhook-invite` or
-// `webhook-not-discord`, read as its address and last four characters otherwise.
+// A Discord webhook as the Owner pastes it (#623): refused with `webhook-required`, `webhook-invite`,
+// `webhook-not-discord` or `webhook-invalid` (the right start, a broken rest), read as its address and last four characters otherwise.
 export const discordWebhookSchema = z.string().transform((value, context) => {
   const problem = discordWebhookProblem(value);
   const webhook = readDiscordWebhook(value);
@@ -162,15 +162,22 @@ export const discordWebhookBodySchema = z.object({
   webhook: discordWebhookSchema,
 });
 
-// The two switches of the Discord notifications: one or both.
+// The test message with a webhook sent along (the Create Winnie dialog): the name typed so far names the Winnie (#633).
+export const discordTestAlongSchema = discordWebhookBodySchema.extend({
+  winnie: winnieNameSchema.optional(),
+});
+
+// The three switches of the Discord notifications: any of them.
 export const discordSwitchesSchema = z.object({
   notifyWon: z.boolean().optional(),
   notifyComplete: z.boolean().optional(),
-}).refine(body => body.notifyWon !== undefined || body.notifyComplete !== undefined, NOTHING_TO_UPDATE);
+  notifyLoss: z.boolean().optional(),
+}).refine(body => body.notifyWon !== undefined || body.notifyComplete !== undefined || body.notifyLoss !== undefined, NOTHING_TO_UPDATE);
 
-// The Discord notifications sent with Create (#623): a webhook and its switches, both off unless sent.
+// The Discord notifications sent with Create (#623): a webhook and its switches, each off unless sent.
 export const createDiscordSchema = z.object({
   webhook: discordWebhookSchema,
   notifyWon: z.boolean().default(false),
   notifyComplete: z.boolean().default(false),
+  notifyLoss: z.boolean().default(false),
 });

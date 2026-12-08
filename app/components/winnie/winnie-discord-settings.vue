@@ -8,12 +8,15 @@ import { PROVIDER_MARKS } from "~/utils/provider-marks";
 // webhook field (empty, refused, an invite link), the saved webhook shown only masked with Send test message, Replace
 // and Remove, the test message's outcome, and the switches of what posts, locked until a webhook is saved. Remove asks
 // first, in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame
-// 02g's banner says since when and what Discord last answered, with Replace and Send test message. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each
+// 02g's banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch
+// (spec #629) shows only while the Winnie tracks Losses; switching tracking off keeps its stored value. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each
 // action in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
 
 const props = defineProps<{
   /** The Discord notifications' state and actions. */
   discord: DiscordSettingsForm;
+  /** Whether the Winnie tracks Losses: only then is there a Loss to post, and its switch shows. */
+  trackLosses: boolean;
   /** Nothing takes a press, e.g. while the Winnie is being created. */
   disabled?: boolean;
 }>();
@@ -37,7 +40,10 @@ const headingId = useId();
 
 const saved = computed(() => summary.value !== null);
 const editing = computed(() => !saved.value || replacing.value);
-const onCount = computed(() => Number(summary.value?.notifyWon ?? false) + Number(summary.value?.notifyComplete ?? false));
+// The switches that post: the Loss switch only while it shows.
+const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
+  + Number(summary.value?.notifyComplete ?? false)
+  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false)));
 const masked = computed(() => `discord.com/api/webhooks/…••••••${summary.value?.webhookLastFour ?? ""}`);
 const testWords = computed(() => test.value && discordTestWords(test.value, t));
 const pausedWords = computed(() => discordPausedWords(summary.value, t, locale.value as Language));
@@ -216,9 +222,6 @@ async function remove() {
             <span class="truncate">{{ masked }}</span>
           </p>
         </div>
-        <p class="m-0 text-xs leading-[1.4] font-semibold text-text-muted">
-          {{ t("workspace.winnieSettings.discord.writeOnly") }}
-        </p>
         <div
           v-if="!confirmingRemove"
           ref="savedActions"
@@ -313,7 +316,8 @@ async function remove() {
             :label="replacing ? t('workspace.winnieSettings.discord.labelNew') : t('workspace.winnieSettings.discord.label')"
             :placeholder="t('workspace.winnieSettings.discord.placeholder')"
             :error="fieldError"
-            :hint="replacing ? t('workspace.winnieSettings.discord.hintReplace') : t('workspace.winnieSettings.discord.hint')"
+            :info="t('workspace.winnieSettings.discord.info')"
+            :hint="replacing ? t('workspace.winnieSettings.discord.hintReplace') : undefined"
             :readonly="disabled || busy === 'save'"
             type="url"
             inputmode="url"
@@ -393,8 +397,14 @@ async function remove() {
         <h4 class="m-0 [font-family:var(--font-display)] text-[17px] leading-[1.4] [font-weight:var(--font-weight-display)] text-text">
           {{ t("workspace.winnieSettings.discord.events.title") }}
         </h4>
-        <span v-if="saved" class="text-xs font-extrabold text-text-muted">
-          {{ t("workspace.winnieSettings.discord.events.count", { count: onCount }) }}
+        <span v-if="saved" class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-text-muted">
+            {{ t("workspace.winnieSettings.discord.events.count", { count: onCount }) }}
+          </span>
+          <UiInfoPopover
+            :label="t('workspace.winnieSettings.discord.events.infoLabel')"
+            :text="t('workspace.winnieSettings.discord.events.info')"
+          />
         </span>
       </div>
       <p
@@ -425,9 +435,15 @@ async function remove() {
         :disabled="disabled || !saved"
         @update:model-value="discord.changeSwitches({ notifyComplete: $event })"
       />
-      <UiFieldMessage v-if="saved && onCount === 0">
-        {{ t("workspace.winnieSettings.discord.events.allOff") }}
-      </UiFieldMessage>
+      <WinnieSettingRow
+        v-if="trackLosses"
+        icon="heart_broken"
+        :title="t('workspace.winnieSettings.discord.events.loss.title')"
+        :description="t('workspace.winnieSettings.discord.events.loss.description')"
+        :model-value="summary?.notifyLoss ?? false"
+        :disabled="disabled || !saved"
+        @update:model-value="discord.changeSwitches({ notifyLoss: $event })"
+      />
     </div>
   </section>
 </template>
