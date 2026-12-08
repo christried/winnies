@@ -951,3 +951,16 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #619 of spec #603 (1.6.0 – Keep score, stories 8 to 15, 19 and 20): the counter is built from the kit, a locked control keeps its focus so its tooltip can say why (#510), a name must hold the text it shows, and a recorded Loss is announced in the Workspace's live region.
 
 **What the handoff needs to take it in.** `03-components.md`'s `loss-counter` as the kit's danger button with its locked state, the names above in `copy/strings-by-surface.md`, and `04-motion-and-sound.md`'s Loss counter row with the counter's shake and without the cue, or a sound for the app. Then this entry goes.
+
+## 2026-12-08 · #620 · Losses on the Shared View and the Overlay
+
+**What changed.** The Shared View's row (`app/components/shared/shared-challenge-row.vue`) and the Overlay's row (`app/components/overlay/overlay-row.vue`) show a Challenge's Losses while its Winnie tracks them. They differ from `SharedViewP6.dc.html` in these points:
+
+- The Shared View's pill is the prototype's (`heart_broken`, the count and its word on `--color-danger-surface` with the 2px `--color-danger` ring inside, before the Counter), but every row shows it while the Winnie tracks Losses, at 0 too: Track losses is the Winnie's switch (spec #603), where the prototype draws it only on the Challenges that track their own. It is read as its text ("31 losses"), not as a `role="img"` with that name, and the row has no `aria-label` to repeat it in.
+- A new Loss rolls the number (R23) and gets the change highlight (B01) with the chip "31 → 32 losses" ("31 → 32 Niederlagen"), as a Counter step gets "87 → 88". The prototype has no Loss change. The live region says nothing about it, as it says nothing about a count.
+- No Overlay frame draws Losses. The Overlay's row shows the Shared View's pill before the Counter, in the Overlay's 21px digits and with less padding, without the visible word: a visually hidden "losses" follows the count, as the card is narrow. A Loss rolls the number there too.
+  This is a component change, not a token block.
+
+**Why.** Ticket #620 of spec #603 (1.6.0 – Keep score, stories 16 and 17): a Viewer and a Streamer see each Challenge's Losses while the Winnie tracks them, and a new one arrives as any other change does.
+
+**What the handoff needs to take it in.** Frame 06a on the Shared View with the pill on every row and its change chip, `copy/strings-by-surface.md` with the chip's words, and an Overlay frame with Losses. Then this entry goes.
