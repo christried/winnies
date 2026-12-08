@@ -1,12 +1,14 @@
 import type { z } from "zod";
+import type { FieldErrorCode } from "../../../shared/utils/api-error";
 import { relations, sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
+import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
 import { challenge } from "./challenge";
+import { winnieDiscord } from "./discord";
 
 export const winnie = pgTable("winnie", {
   id: uuid().primaryKey().defaultRandom(),
@@ -24,6 +26,9 @@ export const winnie = pgTable("winnie", {
   // for players feature (out of scope in version 1)
   playersOn: boolean().notNull().default(false),
 
+  // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
+  trackLosses: boolean().notNull().default(false),
+
   // Timer
   totalAccumulatedSeconds: integer().notNull().default(0),
   totalRunningSince: timestamp({ withTimezone: true }),
@@ -33,6 +38,12 @@ export const winnie = pgTable("winnie", {
 
   // Last played (GLOSSARY.md): set by every write that starts or stops the Total Timer or makes the Winnie Complete, and by nothing else (#569)
   lastPlayedAt: timestamp({ withTimezone: true }),
+
+  // Still running? (GLOSSARY.md, #622). Since when the Total Timer has run with no Challenge Timer running: every write
+  // that starts or stops a timer ends on `followAloneSince`, which sets or clears it.
+  totalAloneSince: timestamp({ withTimezone: true }),
+  // Until when Keep running holds the question. A moment that has passed holds nothing; nothing clears it.
+  keepRunningUntil: timestamp({ withTimezone: true }),
 
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => sql`now()`),
@@ -47,12 +58,16 @@ tableColumns => [
 
 export const winnieRelations = relations(winnie, ({ many, one }) => ({
   challenges: many(challenge),
+  // Its Discord notifications (#623): a row of their own, read only through an allow list of columns.
+  discord: one(winnieDiscord),
   // The Owner, for what a public read may know of them: their language, which the Overlay speaks (#545).
   owner: one(user, {
     fields: [winnie.ownerId],
     references: [user.id],
   }),
 }));
+
+const NAME_REQUIRED: FieldErrorCode = "name-required";
 
 export const insertWinnieSchema = createInsertSchema(winnie,
   // this is just refinement of not-omitted columns
@@ -68,8 +83,24 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   totalRunningSince: true,
   firstCompletedAt: true,
   lastPlayedAt: true,
+  totalAloneSince: true,
+  keepRunningUntil: true,
   createdAt: true,
   updatedAt: true,
+});
+
+/**
+ * The Winnie's own update (#618): a rename, Track losses, or both. Each part may come alone, as the Winnie settings
+ * dialog saves each change on its own; a body with neither is refused on the name, as a rename without one always was.
+ */
+export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
+  if (body.name === undefined && body.trackLosses === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["name"],
+      message: NAME_REQUIRED,
+    });
+  }
 });
 
 // Schema describing a row coming from the DB

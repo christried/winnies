@@ -36,6 +36,8 @@ jobs:
       # Only has to pass the schema: nothing this job builds runs and signs a card. Read at run time, so the build
       # does not carry it.
       NUXT_APP_SECRET: winnies-ci-app-secret-not-a-secret-0123456789
+      # The key the Discord webhooks are encrypted with (#623): the repository secret, like the job's other secrets.
+      DISCORD_WEBHOOK_KEY: ${{ secrets.DISCORD_WEBHOOK_KEY }}
 
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +98,7 @@ jobs:
           - 4444:4444
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
-    # reason as in `check`: `nuxt prepare` runs on install and validates all seven app variables. The six
+    # reason as in `check`: `nuxt prepare` runs on install and validates all ten app variables. The nine
     # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
@@ -111,6 +113,7 @@ jobs:
       TWITCH_CLIENT_SECRET: test-twitch-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
+      DISCORD_WEBHOOK_KEY: d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=
 
     steps:
       - uses: actions/checkout@v4
@@ -171,6 +174,7 @@ jobs:
       TWITCH_CLIENT_SECRET: test-twitch-client-secret
       NUXT_PUBLIC_APP_URL: http://localhost:3101
       NUXT_APP_SECRET: winnies-test-app-secret-not-a-secret-0123456789
+      DISCORD_WEBHOOK_KEY: d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=
 
     steps:
       - uses: actions/checkout@v4

@@ -55,6 +55,7 @@ function challenge(id: string, fields: Partial<ChallengeRow> = {}): ChallengeRow
     position: 0,
     target: 0,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,
@@ -72,10 +73,13 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     shareCode: "x7k2qp",
     shareSlug: "slug",
     playersOn: false,
+    trackLosses: false,
     totalAccumulatedSeconds: 100,
     totalRunningSince: null,
     firstCompletedAt: null,
     lastPlayedAt: null,
+    totalAloneSince: null,
+    keepRunningUntil: null,
     createdAt: MADE,
     updatedAt: MADE,
     challenges,
@@ -576,6 +580,58 @@ describe("a rename", () => {
   });
 });
 
+describe("a Winnie settings change", () => {
+  it("shows at once in the Winnie and the list, sends only what changed, and says the server took it", async () => {
+    const store = storeShowing(winnie([]));
+    const answer = deferred<ReturnType<typeof winnie>>();
+    api.mockReturnValue(answer.promise);
+
+    const saved = store.saveWinnieSettings({ trackLosses: true });
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w", {
+      method: "PATCH",
+      body: { trackLosses: true },
+    });
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.winnies[0]?.trackLosses).toBe(true);
+
+    answer.resolve(winnie([], { trackLosses: true, updatedAt: NOW_ISO }));
+
+    expect(await saved).toBe(true);
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.currentWinnie?.updatedAt).toBe(NOW_ISO);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("that fails switches back, in the Winnie and the list, with one toast", async () => {
+    const store = storeShowing(winnie([], { trackLosses: true }));
+    api.mockRejectedValue(fakeFetchError({
+      response: { status: 500 },
+      data: { statusCode: 500, message: "Server Error" },
+    }));
+
+    expect(await store.saveWinnieSettings({ trackLosses: false })).toBe(false);
+
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.winnies[0]?.trackLosses).toBe(true);
+    expect(toastMessages()).toEqual([
+      ["error", "Something went wrong. Please try again."],
+    ]);
+  });
+
+  it("that fails says so where its caller asks, with no toast", async () => {
+    const store = storeShowing(winnie([]));
+    api.mockRejectedValue(refused());
+    const failed = vi.fn();
+
+    expect(await store.saveWinnieSettings({ trackLosses: true }, failed)).toBe(false);
+
+    expect(store.currentWinnie?.trackLosses).toBe(false);
+    expect(failed).toHaveBeenCalledOnce();
+    expect(toastMessages()).toEqual([]);
+  });
+});
+
 describe("a Delete Challenge", () => {
   it("takes the row out before the request resolves, and the server's answer is taken without a toast", async () => {
     const store = storeShowing(winnie([
@@ -992,5 +1048,225 @@ describe("a write and the Winnie it was made on", () => {
 
     expect(api).not.toHaveBeenCalled();
     expect(toastMessages()).toEqual([]);
+  });
+});
+
+// Still running? (#622): the alone-since moment follows every change the Workspace predicts, and the question's two
+// answers show at once.
+describe("the alone-since moment", () => {
+  const AN_HOUR_AGO = "2026-10-03T17:10:00.000Z";
+  const HALF_AN_HOUR_ON = "2026-10-03T18:40:00.000Z";
+
+  it("is the press of a Won that stops the last running Challenge Timer, and goes with a Won that fails", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+      challenge("b", { position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    const answer = deferred<ChallengeRow>();
+    api.mockReturnValue(answer.promise);
+
+    const pressed = store.toggleWin("a");
+
+    expect(store.currentWinnie?.totalAloneSince).toBe(NOW_ISO);
+    expect(store.winnies[0]?.totalAloneSince).toBe(NOW_ISO);
+
+    answer.reject(refused());
+    await pressed;
+
+    expect(store.currentWinnie?.totalAloneSince).toBeNull();
+    expect(store.winnies[0]?.totalAloneSince).toBeNull();
+  });
+
+  it("is the press of a Reset timer or a Delete Challenge that stops the last running Challenge Timer", async () => {
+    for (const end of ["resetChallengeTimer", "deleteChallenge"] as const) {
+      const store = storeShowing(winnie([
+        challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+        challenge("b", { position: 1 }),
+      ], { totalRunningSince: TEN_SECONDS_AGO }));
+      api.mockReturnValue(deferred().promise);
+
+      void store[end]("a");
+      await nextTick();
+
+      expect(store.currentWinnie?.totalAloneSince).toBe(NOW_ISO);
+    }
+  });
+
+  it("stays none while another Challenge Timer runs, and stays the moment it was through a change that stops no timer", async () => {
+    const busy = storeShowing(winnie([
+      challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+      challenge("b", { status: "active", runningSince: TEN_SECONDS_AGO, position: 1 }),
+    ], { totalRunningSince: TEN_SECONDS_AGO }));
+    api.mockReturnValue(deferred().promise);
+
+    void busy.toggleWin("a");
+
+    expect(busy.currentWinnie?.totalAloneSince).toBeNull();
+
+    setActivePinia(createPinia());
+    const alone = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO }));
+
+    void alone.pinChallenge("a", true);
+
+    expect(alone.currentWinnie?.totalAloneSince).toBe(AN_HOUR_AGO);
+  });
+
+  it("is cleared at once by starting a Challenge Timer, and set at once by stopping the last one", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO }));
+    const started = deferred();
+    api.mockReturnValueOnce(started.promise);
+
+    const start = store.toggleChallengeTimer("a");
+
+    expect(store.currentWinnie?.totalAloneSince).toBeNull();
+
+    started.reject(refused());
+    await start;
+    expect(store.currentWinnie?.totalAloneSince).toBe(AN_HOUR_AGO);
+
+    setActivePinia(createPinia());
+    const running = storeShowing(winnie([
+      challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+    ], { totalRunningSince: AN_HOUR_AGO }));
+    api.mockReturnValueOnce(deferred().promise);
+
+    void running.toggleChallengeTimer("a");
+
+    expect(running.currentWinnie?.totalAloneSince).toBe(NOW_ISO);
+  });
+
+  it("is the start of a Winnie started with no Challenge Timer running, and none once the Winnie is paused", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    api.mockReturnValueOnce(deferred().promise);
+
+    void store.toggleTotalTimer();
+
+    expect(store.currentWinnie).toMatchObject({ totalRunningSince: NOW_ISO, totalAloneSince: NOW_ISO });
+
+    setActivePinia(createPinia());
+    const alone = storeShowing(winnie([
+      challenge("a"),
+    ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO }));
+    const paused = deferred();
+    api.mockReturnValueOnce(paused.promise);
+
+    const pause = alone.toggleTotalTimer();
+
+    expect(alone.currentWinnie).toMatchObject({ totalRunningSince: null, totalAloneSince: null });
+
+    paused.reject(refused());
+    await pause;
+    expect(alone.currentWinnie).toMatchObject({ totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO });
+  });
+
+  describe("pause from Still running?", () => {
+    const TWENTY_MINUTES_IN = "2026-10-03T17:30:00.000Z";
+
+    it("shows the Winnie paused as of the alone-since moment at once, and takes the server's Winnie", async () => {
+      const store = storeShowing(winnie([
+        challenge("a", { status: "active", accumulatedSeconds: 1200 }),
+      ], { totalAccumulatedSeconds: 100, totalRunningSince: AN_HOUR_AGO, totalAloneSince: TWENTY_MINUTES_IN }));
+      const answer = deferred();
+      api.mockReturnValue(answer.promise);
+
+      const pause = store.pauseStillRunning();
+
+      expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w/timer", {
+        method: "POST",
+        body: { action: "stop", aloneSince: TWENTY_MINUTES_IN },
+      });
+      // 100 banked and the 20 minutes until the moment; the 40 minutes it ran alone are taken back
+      expect(store.currentWinnie).toMatchObject({
+        totalAccumulatedSeconds: 1300,
+        totalRunningSince: null,
+        totalAloneSince: null,
+        lastPlayedAt: TWENTY_MINUTES_IN,
+      });
+      expect(store.winnies[0]).toMatchObject({ totalRunningSince: null, lastPlayedAt: TWENTY_MINUTES_IN });
+
+      const served = winnie([
+        challenge("a", { status: "active", accumulatedSeconds: 1200 }),
+      ], { totalAccumulatedSeconds: 1301, lastPlayedAt: TWENTY_MINUTES_IN });
+      answer.resolve({ changed: true, winnie: served, serverNow: NOW_ISO });
+
+      expect(await pause).toBe(true);
+      expect(store.currentWinnie).toEqual(served);
+      expect(toastMessages()).toEqual([]);
+    });
+
+    it("that the server refuses lets the Total Timer run on, says why and loads the Winnie again", async () => {
+      const before = winnie([
+        challenge("a"),
+      ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: TWENTY_MINUTES_IN });
+      const store = storeShowing(structuredClone(before));
+      store.currentWinnieId = "w";
+      api.mockRejectedValue(apiError("not-alone-since"));
+      const moved = winnie([
+        challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+      ], { totalRunningSince: AN_HOUR_AGO });
+      reload.mockResolvedValue(moved);
+
+      expect(await store.pauseStillRunning()).toBe(false);
+      await vi.waitFor(() => expect(store.currentWinnie).toEqual(moved));
+
+      expect(reload).toHaveBeenCalledExactlyOnceWith("/api/winnies/w");
+      expect(toastMessages()).toEqual([
+        ["error", "Your timers have changed in the meantime, so nothing was paused."],
+      ]);
+    });
+
+    it("asks nothing of a Winnie whose Total Timer does not run alone", async () => {
+      const store = storeShowing(winnie([
+        challenge("a", { status: "active", runningSince: TEN_SECONDS_AGO }),
+      ], { totalRunningSince: AN_HOUR_AGO }));
+
+      expect(await store.pauseStillRunning()).toBe(false);
+      expect(api).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("keep running", () => {
+    it("holds the question for 30 minutes at once, and takes the server's hold", async () => {
+      const store = storeShowing(winnie([
+        challenge("a"),
+      ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO }));
+      const answer = deferred();
+      api.mockReturnValue(answer.promise);
+
+      const kept = store.keepRunning();
+
+      expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w/keep-running", { method: "POST" });
+      expect(store.currentWinnie).toMatchObject({ keepRunningUntil: HALF_AN_HOUR_ON, totalRunningSince: AN_HOUR_AGO });
+
+      const served = winnie([
+        challenge("a"),
+      ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO, keepRunningUntil: "2026-10-03T18:40:01.000Z" });
+      answer.resolve({ changed: true, winnie: served, serverNow: NOW_ISO });
+      await kept;
+
+      expect(store.currentWinnie).toEqual(served);
+      expect(toastMessages()).toEqual([]);
+    });
+
+    it("that could not be saved still holds in this tab, without a toast", async () => {
+      const store = storeShowing(winnie([
+        challenge("a"),
+      ], { totalRunningSince: AN_HOUR_AGO, totalAloneSince: AN_HOUR_AGO }));
+      api.mockRejectedValue(fakeFetchError({
+        cause: new TypeError("Failed to fetch"),
+      }));
+
+      await store.keepRunning();
+
+      expect(store.currentWinnie?.keepRunningUntil).toBe(HALF_AN_HOUR_ON);
+      expect(toastMessages()).toEqual([]);
+    });
   });
 });

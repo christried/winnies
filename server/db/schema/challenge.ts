@@ -31,6 +31,9 @@ export const challenge = pgTable("challenge", {
   target: integer().notNull().default(0),
   count: integer().notNull().default(0),
 
+  // Losses (#619): recorded one press at a time while the Winnie tracks them, never touching Won or Complete
+  losses: integer().notNull().default(0),
+
   // Timer
   accumulatedSeconds: integer().notNull().default(0),
   runningSince: timestamp({ withTimezone: true }),
@@ -71,6 +74,7 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     pinned: true,
     position: true,
     count: true,
+    losses: true,
     accumulatedSeconds: true,
     runningSince: true,
     resumeOnStart: true,

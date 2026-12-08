@@ -365,6 +365,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :challenge="row"
             :winnie-state="state"
             :language="language"
+            :track-losses="winnie.trackLosses ?? false"
           />
         </div>
         <p

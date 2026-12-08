@@ -907,3 +907,90 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
 
 **What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.
+
+## 2026-12-08 · #618 · The Winnie settings in two dialogs, and Track losses for the whole Winnie
+
+**What changed.** The Winnie settings live in two dialogs instead of the Settings tab beside Challenges (frames 01a, 01b). "Winnie settings…" in the Winnie's menu (`winnie-overflow-menu.vue`, after Duplicate Winnie, where 01b has "Winnie settings") opens the kit's modal (`app/components/winnie/winnie-settings-modal.vue`) with the settings disc and the title "Winnie settings", the 01a header's line "Only you see these. Changes save on their own." as its subtitle, the settings, and Done as its one action; each change saves on its own, and the kit's field message under the settings says "Saved." or why a change was not saved. The Create Winnie dialog (frames 13a to 13e) gains "Advanced settings" under the name: the kit's ghost button, small, with the expand icon after it, a disclosure collapsed whenever the dialog opens, which shows the same settings (`app/components/winnie/winnie-settings.vue`). A setting is drawn as 01a's Players row of `settings-section` (`winnie-setting-row.vue`: the raised card, the 46px Pinned disc, the title in the display font at 19px, the muted line, the "On"/"Off" word), with the kit's `UiSwitch` where 01a has its 68px switch with an icon in the knob. Track losses is one switch for the whole Winnie, with `heart_broken` on its disc, instead of 06b's "Track losses" / "Stop tracking losses" in each Challenge's menu; its line under the title ("Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default.") is ours, as the hand-off has none. This is a component change, not a token block.
+
+**Why.** Ticket #618 of spec #603 (1.6.0 – Keep score, stories 1 to 7): the run stays the Workspace's only view, so the settings open in dialogs; the maintainer wants one Track losses per run, not one per Challenge. The spec builds the settings from the kit and asks for no new design.
+
+**What the handoff needs to take it in.** Frames of the Winnie settings dialog and of Create Winnie with Advanced settings open, a `settings-section` row for Track losses with its line, and 06b without the Challenge menu's items. Then this entry goes.
+
+## 2026-12-08 · #621 · The Counter past its Target: the frame's Butter well, a popped sticker, the Overshoot as the field's description
+
+**What changed.** The Counter past its Target (`app/components/ui/counter.vue`, `app/components/shared/shared-challenge-row.vue`, `app/components/overlay/overlay-row.vue`) follows frame 07a as its three prototypes draw it (`WorkspaceP6.dc.html`, `SharedViewP6.dc.html`, `OverlayFrameP6.dc.html`), and differs from the rest of the hand-off in these points:
+
+- The well past its Target is Butter (`--color-complete` on `--color-complete-lip`), as the three frames draw it. `03-components.md` (`counter`, "over target: Matcha + gold ring") and the reference CSS (`.w-counter.is-over`) keep the well Matcha with a ring of `--color-highlight-gold`, and the counter card's sticker reads "+3 over" where the frames' reads "+12". The frames win, as for the counter since #319.
+- A step up that lands past the Target pops the sticker (the engine's `pop`, at 1.8 when the sticker first appears and 1.35 after), as the Workspace prototype's `step` does. `04-motion-and-sound.md` asks for the sticker recipe there, which ends tilted 12° on a sticker that rests at 8°. The prototype's gold burst from the sticker (12 particles on the first step past, then 6) and its cues `counter.overflow` and `counter.over` are not built: the sound table has neither cue. The Shared View and the Overlay play nothing for the sticker; a count that changes rolls on the Overlay as before.
+- The Overshoot's words are the description of the count's field on the Workspace ("12 over target", and "At target" at the Target), which stays a typeable field; the prototype's well is a `status` named "Counter: 132 / 120, 12 over target". On the Shared View and the Overlay they are visually hidden text in the well ("12 over target"), where the prototypes write them into the row's `aria-label`; neither row has one.
+- The Landing's two Counters follow the same rule: "Try the Counter" in How it works and the Example run's rows count on past their Targets, with the Butter well and the sticker. No Landing frame shows it.
+- On the Workspace, the step or typed count that reaches the Target plays C01 as Mark Won does (`app/components/challenge/challenge-counter.vue`, `winsByCount` in `app/utils/win-motion.ts`): the row's jelly, the Face's pop, the fountain and Winniebert's Cheer, then R17's travel to the Won Group, beside R24's well jelly. A step past the Target, or any count while the Challenge stays Won, plays no C01. `04-motion-and-sound.md` gives C01 to Mark Won alone and the Counter at its Target only R24, and the prototypes' `step` plays only R24.
+  This is a component change, not a token block.
+
+**Why.** Ticket #621 of spec #603 (1.6.0 – Keep score, stories 21 to 29): a Counter counts on past its Target, with the look of frame 07a on the three surfaces and a spoken value that says how far over it is, and only the step that reaches the Target plays the Won moment (C01, story 26). The Workspace's Counter is typeable (#417), so its words go where a field's go. The Landing's Counters are the app's own component on the shared rules, so they change with them.
+
+**What the handoff needs to take it in.** `03-components.md` and the reference CSS with the Butter well and the "+n" sticker of the frames; `04-motion-and-sound.md` with the pop in place of the sticker recipe, and either the burst and its two cues in the sound table or neither; a Landing frame with a Counter past its Target, or a line that it stops at it; C01's trigger in `04-motion-and-sound.md` as "Mark Won, or the Counter step that reaches the Target". Then this entry goes.
+
+## 2026-12-08 · #622 · Still running?, a question the handoff does not have
+
+**What changed.** The Workspace gains a dialog (`app/components/winnie/still-running-modal.vue`, shown by `app/components/workspace-still-running.vue`), which the hand-off doesn't have. It is the confirm dialog of frames 13 and 14 (`UiModal`): Pinned's disc with the `timer` icon, the title "Still running?" ("Läuft noch?"), the Winnie's name as the muted subtitle, and two lines of body, since when only the Total Timer has run (a time of day, with the day when that was not today) and what Pause does. Its two actions take the place of Cancel and the action: "Keep running" ("Weiterlaufen lassen") as the kit's ghost button, first and with the first focus, and "Pause" ("Pausieren") as its primary button with the `pause` icon, clicked, not held. Esc, the scrim and the close button count as Keep running. It opens by itself once the shown Winnie's Total Timer has run for 30 minutes with no Challenge Timer running, waits while another dialog is open, and closes by itself when the tab learns that the question was answered elsewhere, a Challenge Timer started or the Winnie was paused. This is a component change, not a token block.
+
+**Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
+
+**What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+
+## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
+
+**What changed.** The Loss counter of frame 06a (`app/components/ui/loss-counter.vue`, in the Challenge row's `losses` slot before the Counter) differs from `WorkspaceP6.dc.html` in these points:
+
+- It is the kit's small danger button (`UiButton`, `danger`, `sm`: 38px, `--color-danger-surface` on the `--color-danger` lip) with `heart_broken`, the count and its word. The prototype's button also draws a 2px `--color-danger` ring inside its edge, which the kit's button has not. Locked on a Won Challenge it is the kit's focusable disabled button (#510): dimmed, no lip, a Tab stop whose tooltip "Won. Losses are locked in." describes it; the prototype's is `disabled`, not dimmed, and loses its lip.
+- Its name starts with what it shows, so that the visible text is part of it (axe, `label-content-name-mismatch`): "31 losses. Record a loss for Elden Ring.", and locked "17 losses, Hades", where the prototype's are "Record a loss for Elden Ring. 31 so far." and "17 losses. Won. Losses are locked in.".
+- A recorded Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the counter (R33 at its full amplitude), as the prototype's `recordLoss` shakes the button. `04-motion-and-sound.md` asks for the row's shake at half amplitude, which the engine's R33 cannot play. The prototype's crumbs from the button, the Face's jelly and the cue `loss.record` are not built: the app has no sound. An undone Loss rolls the count down.
+- A recorded Loss is also said in the Workspace's live region ("Loss recorded for Elden Ring. 1 so far."), and so is one the toast's Undo took back ("Loss taken back. Elden Ring is at 0."). The toast is the prototype's.
+  This is a component change, not a token block.
+
+**Why.** Ticket #619 of spec #603 (1.6.0 – Keep score, stories 8 to 15, 19 and 20): the counter is built from the kit, a locked control keeps its focus so its tooltip can say why (#510), a name must hold the text it shows, and a recorded Loss is announced in the Workspace's live region.
+
+**What the handoff needs to take it in.** `03-components.md`'s `loss-counter` as the kit's danger button with its locked state, the names above in `copy/strings-by-surface.md`, and `04-motion-and-sound.md`'s Loss counter row with the counter's shake and without the cue, or a sound for the app. Then this entry goes.
+
+## 2026-12-08 · #620 · Losses on the Shared View and the Overlay
+
+**What changed.** The Shared View's row (`app/components/shared/shared-challenge-row.vue`) and the Overlay's row (`app/components/overlay/overlay-row.vue`) show a Challenge's Losses while its Winnie tracks them. They differ from `SharedViewP6.dc.html` in these points:
+
+- The Shared View's pill is the prototype's (`heart_broken`, the count and its word on `--color-danger-surface` with the 2px `--color-danger` ring inside, before the Counter), but every row shows it while the Winnie tracks Losses, at 0 too: Track losses is the Winnie's switch (spec #603), where the prototype draws it only on the Challenges that track their own. It is read as its text ("31 losses"), not as a `role="img"` with that name, and the row has no `aria-label` to repeat it in.
+- A new Loss rolls the number (R23) and gets the change highlight (B01) with the chip "31 → 32 losses" ("31 → 32 Niederlagen"), as a Counter step gets "87 → 88". The prototype has no Loss change. The live region says nothing about it, as it says nothing about a count.
+- No Overlay frame draws Losses. The Overlay's row shows the Shared View's pill before the Counter, in the Overlay's 21px digits and with less padding, without the visible word: a visually hidden "losses" follows the count, as the card is narrow. A Loss rolls the number there too.
+  This is a component change, not a token block.
+
+**Why.** Ticket #620 of spec #603 (1.6.0 – Keep score, stories 16 and 17): a Viewer and a Streamer see each Challenge's Losses while the Winnie tracks them, and a new one arrives as any other change does.
+
+**What the handoff needs to take it in.** Frame 06a on the Shared View with the pill on every row and its change chip, `copy/strings-by-surface.md` with the chip's words, and an Overlay frame with Losses. Then this entry goes.
+
+## 2026-12-08 · #623 · The Discord notifications in the Winnie settings dialogs
+
+**What changed.** The Discord notifications (frames 02a to 02e, `app/components/winnie/winnie-discord-settings.vue`) sit under Track losses in the Winnie settings (`winnie-settings.vue`), so in both dialogs of #618: the Winnie settings dialog saves each action on its own, and the Create Winnie dialog's Advanced settings keeps the webhook and its switches until Create sends them, its test message sent along before the Winnie exists. The frames' section follows: the Discord mark on its disc, the title, its line and the status chip; the raised card with the webhook's field, its hint and "Where do I find this?"; the saved webhook as the masked well with Send test message, Replace and Remove; the test message's two outcomes; and "Send a message when…" with its switches, locked with their line until a webhook is saved. It differs in these points:
+
+- The saved webhook shows only its last four characters ("discord.com/api/webhooks/…••••••Xk3Q"); 02c also shows the start of the webhook's id. The write-only line has no saved date.
+- Two switches, a Won Challenge and a Complete Winnie, drawn as the Winnie settings' rows (`winnie-setting-row.vue`). 02c's Gauntlet and Confirmation rows, "What gets posted" and "Recent deliveries" are not built.
+- "Where do I find this?" links to Discord's own page on webhooks and stays in the card's corner while the field shows; Replace shows the field again, with "Keep current" beside Save, and Esc in the field keeps the current webhook and leaves the dialog open.
+- Remove asks first in place, in a Cherry box under the masked well ("Remove this webhook? Notifications stop right away."), with the focus on its confirming button; the hand-off has no question.
+- Copy the hand-off has none for is ours: a 404 without Discord's message, any other status, no answer in time, "Removing…", the refusal when no webhook is saved, and the test message's own text. German follows the glossary: "die Winnie", "fertig".
+  This is a component change, not a token block.
+
+**Why.** Ticket #623 of spec #603 (1.6.0 – Keep score): the Winnie settings open in dialogs (#618), so the Discord notifications go there, and only the last four characters of a stored webhook ever leave the server. The spec builds two events; the others have no ticket.
+
+**What the handoff needs to take it in.** Frames 02a to 02e inside the Winnie settings dialog and under Create Winnie's Advanced settings, with the masked well by its last four, the two switches, the remove question and the extra outcomes. Then this entry goes.
+
+## 2026-12-08 · #624 · Discord posts and the pause: a warning dot for the delivery log, the sticky toast and the tab badge
+
+**What changed.** The Discord notifications post each Won and the first Complete (#624). Frames 02d, 02f and 02g draw what an Owner sees of the posts; the app shows less, and differently:
+
+- No delivery log ("Recent deliveries", 02d, 02g). The Discord notifications keep only Discord's last answer to a failed post, and the failures in a row.
+- No sticky toast with Fix it in the Workspace (02f) and no badge on a Settings tab (02f, 02g): the Winnie settings are a dialog, not a tab (#618). In their place, while posting is paused, a warning dot (`--color-danger`, 14px with a 3px `--color-surface` ring) sits on the Winnie's menu button and a smaller one (10px) after "Winnie settings…" in its menu (`winnie-overflow-menu.vue`). A screen reader hears "Discord notifications are paused." with both. The dot shows on the Owner's next read of the Winnie, such as coming back to the tab, since the posts run after the Won's answer.
+- 02g's banner shows only once posting is paused, after 10 failures in a row, not after the first: it says since when, what Discord last answered and how posting goes on ("The last 10 didn't reach Discord, so posting is paused since 08/12/26, 13:20."). It keeps the banner's look, its `sync_problem` disc and its two buttons, Replace webhook and Send test message. The status chip says "Failing" with the hand-off's colours.
+- The posts are plain message text in the Owner's language, with the Share Link on its own line: "Hades is Won in Kitty vs. the world! Challenge Timer 0:52:40 · 3 / 8 won." and "Kitty vs. the world is Complete! All 8 Challenges Won, Total Timer 14:32:07.", where 02d's preview has no Challenge Timer and no link.
+  This is a component change, not a token block.
+
+**Why.** Ticket #624 of spec #603 (1.6.0 – Keep score, stories 51 to 60): the spec builds no delivery log, no sticky toast and no tab badge (Out of Scope) and asks for the warning dot in their place; a post names the Challenge Timer and carries the Share Link so that Discord unfolds the Preview Card.
+
+**What the handoff needs to take it in.** A paused state of 02g without the log, the warning dot on the Winnie menu's trigger and on its Winnie settings entry, and the posts' words in `copy/strings-by-surface.md`. Then this entry goes.

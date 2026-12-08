@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "..";
+import { STILL_RUNNING_MINUTES } from "../../../shared/constants";
 import { challenge, winnie } from "../schema";
 
 // Last played (#569) in a write that starts the Total Timer: now when it was stopped, untouched when it ran already.
@@ -34,6 +35,7 @@ export function startWinnieTimer(winnieId: string) {
       .where(and(eq(challenge.winnieId, winnieId), eq(challenge.resumeOnStart, true), ne(challenge.status, "won")));
 
     await forgetPause(tx, winnieId);
+    await followAloneSince(tx, winnieId);
 
     return started;
   });
@@ -41,6 +43,36 @@ export function startWinnieTimer(winnieId: string) {
 
 // Drizzle does not export a transaction type, so derive it from db.transaction
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Whether one of the Winnie's Challenge Timers runs, in a write on the Winnie's row
+const challengeTimerRuns = sql`exists (select 1 from ${challenge}
+                                       where ${challenge.winnieId} = ${winnie.id}
+                                         and ${challenge.runningSince} is not null)`;
+
+// Whether the Winnie's Total Timer runs alone (Still running?, #622): it runs, there is an alone-since moment, and no
+// Challenge Timer runs, which a moment left by a deployment from before the moments may not know
+const runsAlone = and(isNotNull(winnie.totalRunningSince), isNotNull(winnie.totalAloneSince), sql`not ${challengeTimerRuns}`);
+
+/**
+ * Sets or clears a Winnie's alone-since moment (Still running?, #622) after its timers changed: every write that starts
+ * or stops a timer ends on it, in the write's own transaction. While the Total Timer stands or a Challenge Timer runs
+ * there is none. Otherwise it stays the moment it was, or becomes now, the write's moment. A moment from before the
+ * Total Timer's start is a stale one, left by a deployment from before the column, and gives way to the start.
+ * `aloneSinceAfter` (`shared/utils/still-running.ts`) is the same rule for what the Workspace predicts.
+ * @param tx The open transaction of the write.
+ * @param winnieId The Winnie whose timers the write changed.
+ */
+export async function followAloneSince(tx: Tx, winnieId: string) {
+  await tx.update(winnie)
+    .set({
+      totalAloneSince: sql`case
+        when ${winnie.totalRunningSince} is null then null
+        when ${challengeTimerRuns} then null
+        else greatest(coalesce(${winnie.totalAloneSince}, now()), ${winnie.totalRunningSince})
+      end`,
+    })
+    .where(eq(winnie.id, winnieId));
+}
 
 /**
  * Drops a Winnie's pause memory. Runs whenever its Total Timer starts, by any route.
@@ -73,6 +105,8 @@ export function stopWinnieTimer(winnieId: string) {
       .set({
         totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
         totalRunningSince: null,
+        // A stopped Total Timer does not run alone (#622)
+        totalAloneSince: null,
         // The Total Timer stops here: Last played (#569)
         lastPlayedAt: sql`now()`,
       })
@@ -102,20 +136,28 @@ export async function startChallengeTimer(challengeId: string) {
  * @returns The stopped Challenge rows — empty when it was already stopped.
  */
 export function stopChallengeTimer(challengeId: string) {
-  return db.update(challenge).set(
-    {
-      // now() - runningSice give an interval
-      // extract(epoch from ...) makes it a decimal
-      accumulatedSeconds: sql`${challenge.accumulatedSeconds} + extract(epoch from (now() - ${challenge.runningSince}))::int`,
-      runningSince: null,
-    },
-  ).where(and(
-    eq(
-      challenge.id,
-      challengeId,
-    ),
-    isNotNull(challenge.runningSince),
-  )).returning({ id: challenge.id });
+  return db.transaction(async (tx) => {
+    const stopped = await tx.update(challenge).set(
+      {
+        // now() - runningSice give an interval
+        // extract(epoch from ...) makes it a decimal
+        accumulatedSeconds: sql`${challenge.accumulatedSeconds} + extract(epoch from (now() - ${challenge.runningSince}))::int`,
+        runningSince: null,
+      },
+    ).where(and(
+      eq(
+        challenge.id,
+        challengeId,
+      ),
+      isNotNull(challenge.runningSince),
+    )).returning({ id: challenge.id, winnieId: challenge.winnieId });
+
+    // The last running one leaves the Total Timer alone
+    if (stopped[0])
+      await followAloneSince(tx, stopped[0].winnieId);
+
+    return stopped;
+  });
 }
 
 /**
@@ -140,6 +182,7 @@ export function startChallengeAndWinnieTimers(challengeId: string) {
 
     // Starting a Challenge while Paused starts only that one
     await forgetPause(tx, startedChallenge.winnieId);
+    await followAloneSince(tx, startedChallenge.winnieId);
 
     return [startedChallenge];
   });
@@ -150,11 +193,64 @@ export function startChallengeAndWinnieTimers(challengeId: string) {
  * @param challengeId The challenge being reset.
  * @returns The updated Challenge row, or undefined when no row matched.
  */
-export async function resetChallengeTimer(challengeId: string) {
-  const [resetChallenge] = await db.update(challenge)
-    .set({ accumulatedSeconds: 0, runningSince: null })
-    .where(eq(challenge.id, challengeId))
-    .returning();
+export function resetChallengeTimer(challengeId: string) {
+  return db.transaction(async (tx) => {
+    const [resetChallenge] = await tx.update(challenge)
+      .set({ accumulatedSeconds: 0, runningSince: null })
+      .where(eq(challenge.id, challengeId))
+      .returning();
 
-  return resetChallenge;
+    // A reset stops a running Challenge Timer, which may have been the last one
+    if (resetChallenge)
+      await followAloneSince(tx, resetChallenge.winnieId);
+
+    return resetChallenge;
+  });
+}
+
+/**
+ * Pause from Still running? (#622): pauses a Winnie as of its alone-since moment. The Total Timer banks only up to that
+ * moment and Last played is set to it, so the time it ran alone is taken back. Only the stored moment is taken: the
+ * caller names the moment its question showed, and any other one pauses nothing, so nobody backdates further and a
+ * question the timers have moved on from pauses nothing.
+ * @param winnieId The Winnie being paused.
+ * @param aloneSince The alone-since moment the question showed.
+ * @returns The paused Winnie's row, or undefined when the moment is not the stored one.
+ */
+export function pauseWinnieAsOfAloneSince(winnieId: string, aloneSince: Date) {
+  return db.transaction(async (tx) => {
+    // Locked, so the moment compared is the one the pause banks to. The payload carries it in milliseconds, as read here.
+    const [stored] = await tx.select({ totalAloneSince: winnie.totalAloneSince })
+      .from(winnie)
+      .where(eq(winnie.id, winnieId))
+      .for("update");
+
+    if (stored?.totalAloneSince?.getTime() !== aloneSince.getTime())
+      return undefined;
+
+    // The Total Timer runs alone, so there is no Challenge Timer to stop or to remember
+    const [paused] = await tx.update(winnie)
+      .set({
+        totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (${winnie.totalAloneSince} - ${winnie.totalRunningSince}))::int`,
+        totalRunningSince: null,
+        lastPlayedAt: sql`${winnie.totalAloneSince}`,
+        totalAloneSince: null,
+      })
+      .where(and(eq(winnie.id, winnieId), runsAlone))
+      .returning({ id: winnie.id });
+
+    return paused;
+  });
+}
+
+/**
+ * Keep running (Still running?, #622): holds the question for 30 minutes from now, for every tab and device.
+ * @param winnieId The Winnie whose question was answered.
+ * @returns The touched rows: empty when its Total Timer does not run alone, which has no question to hold.
+ */
+export function holdStillRunning(winnieId: string) {
+  return db.update(winnie)
+    .set({ keepRunningUntil: sql`now() + make_interval(mins => ${STILL_RUNNING_MINUTES}::int)` })
+    .where(and(eq(winnie.id, winnieId), runsAlone))
+    .returning({ id: winnie.id });
 }

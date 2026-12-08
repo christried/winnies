@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { DiscordSettingsForm } from "~/utils/discord-settings";
+import type { WinnieSettings } from "~/utils/winnie-settings";
+
+// The Winnie settings dialog (#618): "Winnie settings…" in the Winnie menu opens it. It is the kit's modal with the Winnie
+// settings in place of the hand-off's Settings tab (frames 01a, 01b; `docs/design-deviations.md`). Each change saves on
+// its own, so its one action is Done; under the settings, the saved feedback says once per save that it went through,
+// or why it did not. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
+defineProps<{
+  /** The shown Winnie's settings. */
+  settings: WinnieSettings;
+  /** The shown Winnie's Discord notifications, each action saved on its own (#623). */
+  discord: DiscordSettingsForm;
+  /** The count of saves that went through: each one says so. */
+  saves: number;
+  /** Why the last change was not saved. */
+  error?: string;
+}>();
+
+const emit = defineEmits<{
+  /** A setting was changed: only what changed. */
+  change: [changes: Partial<WinnieSettings>];
+}>();
+
+const { t } = useI18n();
+const modal = useTemplateRef("modal");
+
+defineExpose({
+  open: () => modal.value?.open(),
+  close: () => modal.value?.close(),
+});
+</script>
+
+<template>
+  <UiModal
+    ref="modal"
+    :title="t('workspace.winnieSettings.title')"
+    :subtitle="t('workspace.winnieSettings.lead')"
+    icon="settings"
+    :action-label="t('workspace.winnieSettings.done')"
+    :busy-label="t('workspace.winnieSettings.done')"
+  >
+    <WinnieSettings
+      :settings="settings"
+      :discord="discord"
+      @change="emit('change', $event)"
+    />
+    <!-- Keyed by the save, so each save is announced again, also with the same words. -->
+    <UiFieldMessage
+      v-if="error"
+      :key="`error-${saves}`"
+      variant="error"
+    >
+      {{ error }}
+    </UiFieldMessage>
+    <UiFieldMessage
+      v-else-if="saves > 0"
+      :key="`saved-${saves}`"
+      variant="success"
+    >
+      {{ t("workspace.winnieSettings.saved") }}
+    </UiFieldMessage>
+    <template #actions>
+      <UiButton
+        variant="primary"
+        icon="check"
+        @click="modal?.close()"
+      >
+        {{ t("workspace.winnieSettings.done") }}
+      </UiButton>
+    </template>
+  </UiModal>
+</template>

@@ -1,10 +1,14 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { LossStep } from "#shared/utils/losses";
+import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
+import type { WinnieSettings } from "~/utils/winnie-settings";
+import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { optimisticWrites } from "~/utils/optimistic-write";
-import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
@@ -20,6 +24,11 @@ export type WinniesLoadState = "unloaded" | "loaded" | "failed";
 
 export interface WinnieWithChallenges extends WinnieRow {
   challenges: ChallengeRow[];
+  /**
+   * What the Owner sees of its Discord notifications (#623): the webhook's last four characters, the switches and since
+   * when posting is paused; null without a webhook. Absent on a Winnie that came without it, such as a new Copy.
+   */
+  discord?: DiscordSummaryRow | null;
 }
 
 /**
@@ -272,6 +281,42 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Saves a change of the shown Winnie's settings on its own (#618, the Winnie settings dialog): it shows at once, in
+   * the Winnie and the list, and goes back if the server refuses it or cannot be reached, with the API error toast or
+   * `failed` in its place.
+   * @param changes the settings that changed, such as `{ trackLosses: true }`
+   * @param failed says the failure in place of the toast: the dialog's scrim would cover it
+   * @returns whether the server took it, for the dialog's saved feedback
+   */
+  function saveWinnieSettings(changes: Partial<WinnieSettings>, failed?: (error: unknown) => void) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: (shown) => {
+        Object.assign(shown, changes);
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
+        method: "PATCH",
+        body: changes,
+      }),
+      commit: replaceWinnie,
+      failed,
+    });
+  }
+
+  /**
+   * Keeps the shown Winnie's Discord notifications in step with what the Winnie settings dialog saved (#623).
+   * @param winnieId the Winnie they were saved for: a Winnie no longer shown is left alone
+   * @param discord the summary the server answered, null once the webhook is removed
+   */
+  function setDiscord(winnieId: string, discord: DiscordSummaryRow | null) {
+    if (currentWinnie.value?.id === winnieId)
+      currentWinnie.value.discord = discord;
+  }
+
+  /**
    * Opens a Challenge's edit card, closing any other one without saving it.
    * @param challengeId the Challenge to edit
    * @param focus the field that takes the focus: Game, Target for Add counter, or the Note for Add note and Edit note
@@ -349,6 +394,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const clock = useServerClock();
     const fallbackSnapshot = {
       totalRunningSince: winnie.totalRunningSince,
+      totalAloneSince: winnie.totalAloneSince,
       challenges: winnie.challenges.map(c => ({ ...c })),
     };
 
@@ -373,6 +419,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         challenge.runningSince = null;
       }
     }
+    winnie.totalAloneSince = aloneSinceAfter(winnie, clock.now());
 
     timerInFlight.value = true;
 
@@ -407,6 +454,84 @@ export const useWinnieStore = defineStore("winnies", () => {
 
     show(updated);
     replaceWinnie(row);
+  }
+
+  // STILL RUNNING? (#622)
+
+  /** What the timer routes and Keep running answer. */
+  interface TimerAnswer {
+    changed: boolean;
+    winnie: WinnieWithChallenges | undefined;
+    serverNow: string;
+  }
+
+  /**
+   * Takes a timer route's answer: the server's Winnie and its clock.
+   * @param answer what the route answered
+   */
+  function takeTimerAnswer(answer: TimerAnswer) {
+    if (answer.winnie)
+      resyncWinnie(answer.winnie);
+    useServerClock().sync(new Date(answer.serverNow).getTime());
+  }
+
+  /**
+   * Pause from Still running?: pauses the shown Winnie as of its alone-since moment. It shows at once: the Total Timer
+   * banked up to that moment, and Last played set to it. The server takes only the moment it stores, so when the timers
+   * have changed elsewhere meanwhile it refuses: the Total Timer runs on, the toast says why, and the Winnie is loaded
+   * again.
+   * @returns whether the server paused the Winnie
+   */
+  async function pauseStillRunning(): Promise<boolean> {
+    const aloneSince = currentWinnie.value?.totalAloneSince;
+    if (!aloneSince)
+      return false;
+    const id = currentWinnie.value?.id;
+
+    return optimistic({
+      apply: (winnie) => {
+        winnie.totalAccumulatedSeconds = elapsedSeconds(
+          { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
+          new Date(aloneSince).getTime(),
+        );
+        winnie.totalRunningSince = null;
+        winnie.lastPlayedAt = aloneSince;
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/timer`, {
+        method: "POST",
+        body: { action: "stop", aloneSince },
+      }),
+      commit: takeTimerAnswer,
+      failed: (error) => {
+        toastApiError(error);
+        void refreshCurrentWinnie().catch(() => {});
+      },
+    });
+  }
+
+  /**
+   * Keep running, and Esc or closing the question: holds Still running? for 30 minutes. The hold shows at once, and the
+   * server's answer carries it to every tab and device. A hold that could not be saved still holds in this tab, and says
+   * nothing: the question would only return at once.
+   */
+  async function keepRunning(): Promise<void> {
+    const id = currentWinnie.value?.id;
+    const until = new Date(useServerClock().now() + STILL_RUNNING_MINUTES * 60_000).toISOString();
+    const hold = (winnie: WinnieWithChallenges) => {
+      winnie.keepRunningUntil = until;
+    };
+
+    await optimistic({
+      apply: hold,
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/keep-running`, { method: "POST" }),
+      commit: takeTimerAnswer,
+      failed: () => {
+        const winnie = currentWinnie.value;
+        if (winnie && winnie.id === id)
+          hold(winnie);
+      },
+    });
   }
 
   // CHALLENGE LEVEL ACTIONS
@@ -523,6 +648,9 @@ export const useWinnieStore = defineStore("winnies", () => {
    * nothing. Writes in flight together stay apart (`optimisticWrites`), and once the last of them was answered the Winnie
    * is reloaded, so the page ends on what the server holds whatever order the answers came in.
    *
+   * The alone-since moment (Still running?, #622) follows every write, as on the server: a write that stops the last
+   * running Challenge Timer sets it, by the rule of `aloneSinceAfter`.
+   *
    * A write that makes the Winnie Complete predicts the stopped timers; once the server took it, the Winnie is reloaded
    * for the server's own. The first completion is never predicted: it comes from the answer (`applyCompletion`).
    * @param write the change, its request, and what follows the answer
@@ -569,6 +697,8 @@ export const useWinnieStore = defineStore("winnies", () => {
         apply: (winnie) => {
           listedBefore = listed && { ...listed };
           write.apply(winnie);
+          // A change that stops the last running Challenge Timer leaves the Total Timer alone (Still running?, #622)
+          winnie.totalAloneSince = aloneSinceAfter(winnie, useServerClock().now());
           showInList();
           listedAfter = listed && { ...listed };
         },
@@ -685,6 +815,48 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Records a Loss on a Challenge (#619): the count goes up at once, and the server's answer replaces the row. A refused
+   * or unsent Loss goes back.
+   * @param challengeId The Challenge the Loss is for.
+   * @param failed says the failure in place of the API error toast: the caller dismisses its Undo toast first
+   * @returns whether the server took the Loss
+   */
+  async function recordLoss(challengeId: string, failed?: (error: unknown) => void) {
+    return stepLoss(challengeId, 1, failed);
+  }
+
+  /**
+   * Takes one Loss back (#619): the Undo of the toast a recorded Loss shows, the one way down.
+   * @param challengeId The Challenge whose Loss goes.
+   * @returns whether the server took it back
+   */
+  async function undoLoss(challengeId: string) {
+    return stepLoss(challengeId, -1);
+  }
+
+  /**
+   * A Loss's write either way, predicted by the Loss rule (`predictLoss`).
+   * @param challengeId The Challenge.
+   * @param step 1 records a Loss, −1 undoes one.
+   * @param failed says the failure in place of the API error toast
+   * @returns whether the server took it
+   */
+  async function stepLoss(challengeId: string, step: LossStep, failed?: (error: unknown) => void) {
+    if (!shownChallenge(challengeId))
+      return false;
+    return optimistic({
+      apply: winnie => predictLoss(winnie, challengeId, step),
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
+        method: step > 0
+          ? "POST"
+          : "DELETE",
+      }),
+      commit: replaceChallenge,
+      failed,
+    });
+  }
+
+  /**
    * Stops a Challenge Timer and sets it to zero (#522): the row shows 0:00 and reads as never started at once, with the
    * "Timer reset" toast. A failure brings the time and the running state back, and the error toast takes that toast's
    * place.
@@ -751,6 +923,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const fallbackSnapshot = {
       challenge: { ...challenge },
       totalRunningSince: winnie.totalRunningSince,
+      totalAloneSince: winnie.totalAloneSince,
     };
 
     const starting = challenge.runningSince === null;
@@ -766,6 +939,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.accumulatedSeconds = elapsedSeconds(challenge, clock.now());
       challenge.runningSince = null;
     }
+    winnie.totalAloneSince = aloneSinceAfter(winnie, clock.now());
 
     timerRequestsInFlight.value.add(challengeId);
 
@@ -785,6 +959,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     catch (error) {
       Object.assign(challenge, fallbackSnapshot.challenge);
       winnie.totalRunningSince = fallbackSnapshot.totalRunningSince;
+      winnie.totalAloneSince = fallbackSnapshot.totalAloneSince;
       toastApiError(error);
     }
     finally {
@@ -810,6 +985,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     removeWinnie,
     replaceWinnie,
     startRename,
+    saveWinnieSettings,
+    setDiscord,
     stopRename,
     rename,
     refreshCurrentWinnie,
@@ -817,6 +994,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     // WINNIE Timer Exports
     timerInFlight,
     toggleTotalTimer,
+    pauseStillRunning,
+    keepRunning,
 
     // CHALLENGE Exports
     challenges,
@@ -839,6 +1018,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     pinChallenge,
     resetChallengeTimer,
     removeCounter,
+    recordLoss,
+    undoLoss,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

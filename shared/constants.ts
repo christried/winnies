@@ -34,8 +34,19 @@ export const MAX_NOTE_LENGTH = 200;
 // A Counter's Target; an empty Target means no Counter
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 9999;
+// A Counter's count goes past its Target (its Overshoot), up to the Target's own maximum (#621)
+export const MAX_COUNT = MAX_TARGET;
+// A Challenge's Losses (#619): pressed once per Loss, up to the Counter's own bound
+export const MAX_LOSSES = MAX_COUNT;
 // The Target's well: two digits wide, growing to the largest Target's
 export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
+
+// Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
+// long Keep running holds the question
+export const STILL_RUNNING_MINUTES = 30;
+
+/** How many failed Discord posts in a row pause a Winnie's webhook (#624, spec #603). */
+export const DISCORD_PAUSE_AFTER = 10;
 
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;

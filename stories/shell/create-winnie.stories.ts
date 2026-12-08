@@ -1,23 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { DiscordDraft } from "../../app/utils/discord-settings";
+import type { WinnieSettings } from "../../app/utils/winnie-settings";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
+import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
 import { useI18n } from "vue-i18n";
-import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
-import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
+import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
+import { WEBHOOK } from "../support/discord-fixtures";
+import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { pageWithoutCaret } from "../support/ui-kit";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
 
-/** What the story's modal hands out. */
-interface ModalApi { open: () => void; close: () => void }
-let current: ModalApi | null = null;
+/** The server's answer to Create: the name, the Winnie settings and the Discord notifications kept for it (#623). */
+type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<CreatedRow>;
 
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
@@ -25,13 +27,16 @@ let current: ModalApi | null = null;
  * @param create the server's answer
  * @returns the component
  */
-function harness(create: (name: string) => Promise<CreatedRow>) {
+function harness(create: Create) {
   return defineComponent({
     name: "CreateWinnieHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
       const form = createWinnieForm<CreatedRow>({
         create,
+        testWebhook: async () => ({
+          delivery: { delivered: true },
+        }),
         onCreated: () => modal?.close(),
         now: () => NOW,
         failureMessage: () => FAILURE,
@@ -61,21 +66,12 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
  * @param trigger the nav button's words, in the story's language
  * @returns the render function
  */
-function frame(title: string, create: (name: string) => Promise<CreatedRow>, trigger = "Create Winnie") {
-  const Harness = harness(create);
-  return () => () => pageWithoutCaret(
-    title,
-    h(UiButton, {
-      variant: "pinned",
-      icon: "add",
-      onClick: () => current?.open(),
-    }, () => trigger),
-    h(Harness, {
-      ref: (instance: unknown) => {
-        current = instance as ModalApi | null;
-      },
-    }),
-  );
+function frame(title: string, create: Create, trigger = "Create Winnie") {
+  return modalFrame(title, {
+    label: () => trigger,
+    icon: "add",
+    variant: "pinned",
+  }, harness(create));
 }
 
 const meta = {
@@ -102,15 +98,6 @@ function open(canvasElement: HTMLElement) {
   return openNameDialog(canvasElement, triggerOf(canvasElement), TITLE, "Winnie name");
 }
 
-/**
- * Waits until the modal is closed and the focus is back on the page's button.
- * @param canvasElement the story's canvas
- */
-async function expectClosed(canvasElement: HTMLElement) {
-  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
-  expect(triggerOf(canvasElement)).toHaveFocus();
-}
-
 export const Default: Story = {
   name: "13a Create Winnie",
   render: frame("Create Winnie", created),
@@ -118,20 +105,20 @@ export const Default: Story = {
     // Esc cancels.
     let dialog = await open(canvasElement);
     await userEvent.keyboard("{Escape}");
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // The pointer's Cancel and the scrim do too.
     dialog = await open(canvasElement);
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     dialog = await open(canvasElement);
     await userEvent.click(scrimOf());
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // Enter submits a name, and the created Winnie closes it.
     dialog = await open(canvasElement);
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // The frame: empty, the placeholder, no counter, no message.
     dialog = await open(canvasElement);
@@ -140,13 +127,128 @@ export const Default: Story = {
     expect(fieldOf(dialog)).toHaveValue("");
     expect(fieldOf(dialog)).toHaveAttribute("placeholder", "e.g. Kitty vs. the world");
     expect(fieldOf(dialog)).not.toHaveAttribute("aria-describedby");
-    // Cancel and Create Winnie, then Close last in the tab order.
+    // Advanced settings, collapsed; Cancel and Create Winnie, then Close last in the tab order.
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Advanced settings",
       "Cancel",
       "Create Winnie",
       "Close",
     ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Advanced settings (#618): a disclosure under the name, collapsed whenever the modal opens. Opened, it shows the Winnie
+// settings, and Create sends them with the name.
+const ADVANCED = "Advanced settings";
+const TRACK_LOSSES = "Track losses";
+
+/** What the stories' server was sent last, by the Advanced settings stories. */
+let sent: { name: string; settings: WinnieSettings; discord: DiscordDraft | null } | null = null;
+
+/**
+ * The server creates the Winnie and the story keeps what it was sent.
+ * @param name the name the form sends
+ * @param settings the Winnie settings the form sends
+ * @param discord the Discord notifications the form sends, null without a webhook
+ * @returns the created row
+ */
+function recorded(name: string, settings: WinnieSettings, discord: DiscordDraft | null): Promise<CreatedRow> {
+  sent = { name, settings, discord };
+  return created(name);
+}
+
+export const AdvancedSettings: Story = {
+  name: "13a Create Winnie, Advanced settings open",
+  render: frame("Create Winnie, Advanced settings open", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    let dialog = await open(canvasElement);
+    let disclosure = within(dialog).getByRole("button", { name: ADVANCED });
+
+    // Collapsed at first: it says so, and the settings are not there.
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+
+    // Opened by keyboard, it says so and shows Track losses, off.
+    disclosure.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    let trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toContainElement(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "false");
+    expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
+
+    // Switched on, Create sends it with the name.
+    await userEvent.click(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: true },
+      discord: null,
+    });
+
+    // Opened again, it is collapsed and the settings are a new Winnie's.
+    dialog = await open(canvasElement);
+    disclosure = within(dialog).getByRole("button", { name: ADVANCED });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(disclosure);
+    trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    expect(trackLosses).toHaveAttribute("aria-checked", "false");
+
+    // Closed again by a press, and opened to the frame: Track losses on.
+    await userEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    fieldOf(dialog).focus();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Discord notifications under Advanced settings (#623): before the Winnie exists, a webhook is checked and kept,
+// its test message sent along, and Create sends it with its switches.
+export const Discord: Story = {
+  name: "13a Create Winnie, Discord webhook",
+  render: frame("Create Winnie, Discord webhook", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    let dialog = await open(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    const won = () => within(dialog).getByRole("switch", { name: "A Challenge is Won" });
+    expect(won()).toBeDisabled();
+
+    // Enter in the webhook's field saves the webhook, not the Winnie: the dialog stays, the webhook shown masked.
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Webhook URL" }), `${WEBHOOK}{Enter}`);
+    expect(await within(dialog).findByText(/••••••Xk3Q$/)).toBeVisible();
+    expect(sent).toBeNull();
+    await userEvent.click(won());
+    expect(won()).toHaveAttribute("aria-checked", "true");
+
+    // Create sends it with its switches.
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: false },
+      discord: { webhook: WEBHOOK, notifyWon: true, notifyComplete: false },
+    });
+
+    // Opened again, it is gone; kept again, the test message goes out before the Winnie exists. The frame.
+    dialog = await open(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    expect(within(dialog).queryByText(/••••••Xk3Q$/)).toBeNull();
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Webhook URL" }), `${WEBHOOK}{Enter}`);
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Send test message" }));
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("Test message sent.");
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },
@@ -239,7 +341,7 @@ export const Quota: Story = {
 
     // By keyboard, Got it closes it; opened again it is the form.
     await userEvent.keyboard("{Enter}");
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     dialog = await open(canvasElement);
 
     // By pointer, again to the frame.
@@ -306,10 +408,34 @@ export const DefaultGerman: Story = {
     expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "z. B. Kitty vs. the world");
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Erweiterte Einstellungen",
       "Abbrechen",
       "Winnie erstellen",
       "Schließen",
     ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const AdvancedSettingsGerman: Story = {
+  name: "13a Create Winnie, Advanced settings open, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Erweiterte Einstellungen offen", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
+    expect(trackLosses).toHaveAccessibleDescription(/^Jede Challenge bekommt einen Zähler für Niederlagen\./);
+    await userEvent.click(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    // The switch's own row: the Discord notifications' switches below say "Aus" (#623).
+    await waitFor(() => expect(within(trackLosses.parentElement!).getByText("An")).toBeVisible());
+    within(dialog).getByRole("textbox", { name: DE_FIELD }).focus();
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },

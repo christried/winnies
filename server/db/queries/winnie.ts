@@ -1,8 +1,11 @@
+import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
 import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
-import { challenge, winnie } from "../schema";
+import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
+import { saveDiscordWebhook } from "./discord";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
@@ -33,7 +36,7 @@ export async function findWinniesByOwner(ownerId: string) {
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns The Winnie and its challenges or undefined if none exists with the param ID.
+ * @returns The Winnie with its challenges and the summary of its Discord notifications, or undefined if none exists with the param ID.
  */
 export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   return within.query.winnie.findFirst({
@@ -41,6 +44,10 @@ export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof d
     with: {
       challenges: {
         orderBy: [challenge.position],
+      },
+      // What the Owner may see of its Discord notifications (#623): an allow list, never the webhook. Null without one.
+      discord: {
+        columns: DISCORD_SUMMARY_COLUMNS,
       },
     },
   });
@@ -73,10 +80,12 @@ async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) 
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
- * @returns The created row including all of the db-generated data such as the ID; throws a 429 when the Quota is used up.
+ * @param inputValues.discord The Discord notifications to store with it, if any (#623): the webhook and its switches.
+ * @returns The created row including all of the db-generated data such as the ID, with the summary of its Discord
+ *   notifications; throws a 429 when the Quota is used up.
  */
 export function createWinnie(
-  inputValues: InsertWinnie & { ownerId: string },
+  { discord, ...inputValues }: InsertWinnie & { ownerId: string; discord?: { webhook: DiscordWebhook } & DiscordSwitches },
 ) {
   return db.transaction(async (tx) => {
     await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
@@ -86,20 +95,27 @@ export function createWinnie(
     if (!newWinnie)
       throw apiError("winnie-not-created");
 
-    return newWinnie;
+    // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
+    const summary = discord
+      ? await saveDiscordWebhook(newWinnie.id, discord.webhook, { notifyWon: discord.notifyWon, notifyComplete: discord.notifyComplete }, tx)
+      : null;
+
+    return { ...newWinnie, discord: summary };
   });
 }
 
 /**
- * The Winnie a Copy is made from, with its Challenges: only their definition is read.
+ * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618), of its Challenges only
+ * their definition.
  */
 export interface CopySource {
+  trackLosses: boolean;
   challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
- * Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
+ * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
@@ -133,6 +149,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
     const copy = await insertWinnie(tx, {
       ownerId,
+      trackLosses: source.trackLosses,
       name: typeof name === "string"
         ? name
         : name(source),
@@ -160,13 +177,15 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     return {
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
+      // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
+      discord: null,
     };
   });
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
- * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
+ * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
@@ -174,7 +193,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   return tx.query.winnie.findFirst({
     where: eq(winnie.shareCode, shareCode),
-    columns: {},
+    columns: { trackLosses: true },
     with: {
       challenges: {
         orderBy: [challenge.position],
@@ -192,23 +211,23 @@ export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<Co
 }
 
 /**
- * Renames a Winnie in the DB.
- * @param winnieId The Winnie being renamed.
- * @param name The validated new name.
- * @returns The updated row as a whole including all of the db-generated data even though that did not change or undefined.
+ * Updates a Winnie in the DB: its name, its Track losses (#618), or both.
+ * @param winnieId The Winnie being updated.
+ * @param changes The validated changes; a part left out stays as it is.
+ * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function renameWinnie(winnieId: string, name: string) {
-  const [renamedWinnie] = await db
+export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses">>) {
+  const [updatedWinnie] = await db
     .update(winnie)
-    .set({ name })
+    .set(changes)
     .where(eq(winnie.id, winnieId))
     .returning();
 
   // Edge case: another tab deleted the winnie midway
-  if (!renamedWinnie)
+  if (!updatedWinnie)
     throw apiError("winnie-not-found");
 
-  return renamedWinnie;
+  return updatedWinnie;
 }
 
 /**
@@ -237,6 +256,8 @@ export async function findWinnieByShareCode(shareCode: string) {
     // Allow list for columns
     columns: {
       name: true,
+      // Whether the Shared View and the Overlay show Losses (#618)
+      trackLosses: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,
@@ -255,6 +276,8 @@ export async function findWinnieByShareCode(shareCode: string) {
           position: true,
           target: true,
           count: true,
+          // Shown while the Winnie tracks Losses; kept while it doesn't (#620)
+          losses: true,
           accumulatedSeconds: true,
           runningSince: true,
         },

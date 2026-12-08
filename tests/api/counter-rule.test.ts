@@ -83,6 +83,26 @@ describe("the Counter's count, shown at once and stored by the server", () => {
       3,
     ],
     [
+      "Open, set past 9999",
+      { target: 3 },
+      10_000,
+    ],
+    [
+      "Won past its Target, set further past it",
+      { target: 3, count: 5 },
+      8,
+    ],
+    [
+      "Won past its Target, set back to its Target",
+      { target: 3, count: 5 },
+      3,
+    ],
+    [
+      "Won past its Target, set below its Target",
+      { target: 3, count: 5 },
+      2,
+    ],
+    [
       "without a Counter",
       { target: 0 },
       4,

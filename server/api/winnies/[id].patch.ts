@@ -1,11 +1,11 @@
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
-import { renameWinnie } from "~~/server/db/queries/winnie";
-import { insertWinnieSchema } from "~~/server/db/schema";
+import { updateWinnie } from "~~/server/db/queries/winnie";
+import { updateWinnieSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: winnieId } = routeParams(event, idParamSchema);
 
-  const requestBody = await readValidatedBody(event, insertWinnieSchema.safeParse);
+  const requestBody = await readValidatedBody(event, updateWinnieSchema.safeParse);
 
   if (!requestBody.success)
     throwValidationError(requestBody.error);
@@ -15,5 +15,6 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
 
-  return renameWinnie(winnieId, requestBody.data.name);
+  // A rename, Track losses (the Winnie settings dialog, #618), or both
+  return updateWinnie(winnieId, requestBody.data);
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "winnie" ADD COLUMN "track_losses" boolean DEFAULT false NOT NULL;

@@ -40,7 +40,7 @@ const STATES: OverlayRowChallenge[] = [
  * @param challenges the rows' Challenges, each read when the row renders
  * @returns the render function
  */
-function rows(challenges: () => OverlayRowChallenge[]) {
+function rows(challenges: () => OverlayRowChallenge[], trackLosses = false) {
   return () => () => h(HoldClock, null, () => h("div", {
     "class": "box-border flex w-(--overlay-card-w) flex-col gap-2.5 bg-(--overlay-card) p-(--overlay-pad)",
     "role": "list",
@@ -50,6 +50,7 @@ function rows(challenges: () => OverlayRowChallenge[]) {
     challenge,
     winnieState: "running",
     language: "en",
+    trackLosses,
   }))));
 }
 
@@ -146,6 +147,38 @@ export const CountRolls: Story = {
       expect(rolling().filter(a => a.playState === "running")).toHaveLength(0);
     }));
     marioCount.value = mario!.count;
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// A Loss a poll brings rolls its number (R23, #620) as a count does, and nothing rolls under reduced motion.
+const eldenLosses = ref(31);
+
+export const LossesRoll: Story = {
+  name: "Losses roll",
+  render: rows(() => [
+    { ...eldenRing!, losses: eldenLosses.value },
+  ], true),
+  async play({ canvasElement, step }) {
+    const losses = canvasElement.querySelector<HTMLElement>("[data-losses]")!;
+    const rolling = () => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === losses);
+    expect(losses).toHaveTextContent("31");
+
+    await step("a new Loss rolls in", () => withMotion("full", async () => {
+      eldenLosses.value++;
+      await waitFor(() => expect(rolling().length).toBeGreaterThan(0));
+      await waitFor(() => expect(losses).toHaveTextContent("32"));
+    }));
+    await step("under reduced motion an undone one changes and does not roll", () => withMotion("reduce", async () => {
+      rolling().forEach(a => a.finish());
+      eldenLosses.value--;
+      await waitFor(() => expect(losses).toHaveTextContent("31"));
+      expect(rolling().filter(a => a.playState === "running")).toHaveLength(0);
+    }));
+    eldenLosses.value = 31;
 
     await parkPointer();
     holdStill(canvasElement);

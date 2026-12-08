@@ -7,6 +7,7 @@ import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
+import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { isShareCode } from "../../shared/utils/share-links";
 import { insertChallengeSchema } from "../db/schema";
 
@@ -63,6 +64,12 @@ export const roleBodySchema = z.object({
 
 export const timerActionSchema = z.object({
   action: z.enum(["start", "stop", "reset"]),
+});
+
+// The Winnie's timer route. With a stop, `aloneSince` makes it the Pause of Still running? (#622): the alone-since
+// moment the question showed, which the server takes only when it is the stored one.
+export const winnieTimerActionSchema = timerActionSchema.extend({
+  aloneSince: z.iso.datetime().optional(),
 });
 
 export const updateChallengeSchema = insertChallengeSchema
@@ -136,4 +143,34 @@ export const adminChallengeEditSchema = insertChallengeSchema
 // The admin rename of a Winnie (#585), under the Owner's rule for a name.
 export const adminRenameSchema = z.object({
   name: winnieNameSchema,
+});
+
+// A Discord webhook as the Owner pastes it (#623): refused with `webhook-required`, `webhook-invite` or
+// `webhook-not-discord`, read as its address and last four characters otherwise.
+export const discordWebhookSchema = z.string().transform((value, context) => {
+  const problem = discordWebhookProblem(value);
+  const webhook = readDiscordWebhook(value);
+  if (problem || !webhook) {
+    context.addIssue({ code: "custom", message: problem ?? "webhook-not-discord" });
+    return z.NEVER;
+  }
+  return webhook;
+});
+
+// Saving or replacing a Winnie's webhook, and the test message with one sent along (the Create Winnie dialog).
+export const discordWebhookBodySchema = z.object({
+  webhook: discordWebhookSchema,
+});
+
+// The two switches of the Discord notifications: one or both.
+export const discordSwitchesSchema = z.object({
+  notifyWon: z.boolean().optional(),
+  notifyComplete: z.boolean().optional(),
+}).refine(body => body.notifyWon !== undefined || body.notifyComplete !== undefined, NOTHING_TO_UPDATE);
+
+// The Discord notifications sent with Create (#623): a webhook and its switches, both off unless sent.
+export const createDiscordSchema = z.object({
+  webhook: discordWebhookSchema,
+  notifyWon: z.boolean().default(false),
+  notifyComplete: z.boolean().default(false),
 });

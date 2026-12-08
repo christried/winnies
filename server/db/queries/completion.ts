@@ -1,6 +1,7 @@
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge, winnie } from "../schema";
+import { followAloneSince } from "./timer";
 
 /**
  * What a write that can complete a Winnie reports about the Winnie's first completed at.
@@ -46,13 +47,15 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
  * @param tx The open transaction of the write that wins the Challenge.
  * @param challengeId The Challenge being won.
  * @param wasWon Whether the Challenge was Won before this write: winning a Won one again completes nothing.
- * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
+ * @returns The won challenge row with the Winnie's first completed at and whether this write won it, or undefined when
+ * no row matched.
  */
 export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolean) {
   const [wonChallenge] = await tx.update(challenge)
     .set({
       status: "won",
-      count: sql`case when ${challenge.target} > 0 then ${challenge.target} else ${challenge.count} end`,
+      // A Counter below its Target stands at it; one at or over it keeps its count, so a Won that stays Won keeps its Overshoot (#621)
+      count: sql`case when ${challenge.target} > 0 then greatest(${challenge.count}, ${challenge.target}) else ${challenge.count} end`,
       accumulatedSeconds: sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`,
       runningSince: null,
       // A Won Challenge is not resumed by Start Winnie
@@ -65,10 +68,14 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
     return undefined;
 
   const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
+  // The Won stopped its Challenge Timer, and a Winnie it completed has no timer left running (#622)
+  await followAloneSince(tx, wonChallenge.winnieId);
 
   return {
     ...wonChallenge,
     ...completion,
+    // A Won that was not Won before, also after an un-win: what the Discord notifications post (#624)
+    wonNow: !wasWon,
   };
 }
 
@@ -119,7 +126,7 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
 
 /**
  * Reopens a Challenge without restarting its timer. Only a Won Challenge's Counter moves: un-winning
- * puts it one below its Target, so a Counter at its Target always means Won. A Challenge that isn't
+ * puts it one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. A Challenge that isn't
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
  * @param challengeId The Challenge being un-won.
@@ -167,6 +174,8 @@ export async function stopEverything(tx: Tx, winnieId: string) {
     .set({
       totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
       totalRunningSince: null,
+      // A stopped Total Timer does not run alone (#622)
+      totalAloneSince: null,
     })
     .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)));
 }

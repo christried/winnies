@@ -23,6 +23,7 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
     retryAt: null,
   },
   "winnie-full": { limit: 50 },
+  "losses-at-most": { limit: 9999 },
 };
 
 const GENERAL = {
@@ -46,6 +47,21 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "admin-account": {
     en: "An Admin can’t delete their own account.",
     de: "Ein Admin kann sein eigenes Konto nicht löschen.",
+  },
+  "losses-not-tracked": {
+    en: "This Winnie doesn’t track Losses. Switch Track losses on in its settings.",
+    de: "Diese Winnie zählt keine Niederlagen. Schalte „Niederlagen zählen“ in ihren Einstellungen ein.",
+  },
+  "losses-locked": { en: "Won. Losses are locked in.", de: "Gewonnen. Niederlagen sind festgeschrieben." },
+  "losses-at-most": { en: "A Challenge can hold 9999 Losses.", de: "Eine Challenge kann 9999 Niederlagen halten." },
+  "no-loss-to-undo": { en: "There’s no Loss left to undo.", de: "Es gibt keine Niederlage mehr zum Zurücknehmen." },
+  "not-alone-since": {
+    en: "Your timers have changed in the meantime, so nothing was paused.",
+    de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
+  },
+  "no-discord-webhook": {
+    en: "This Winnie has no webhook saved. Save one first.",
+    de: "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
   },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "no-avatar-upload": {
@@ -170,6 +186,15 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "nothing-to-update": invalid,
     "nothing-to-reorder": invalid,
     "listed-twice": invalid,
+    "webhook-required": { en: "Paste a webhook URL first.", de: "Füg zuerst eine Webhook-URL ein." },
+    "webhook-invite": {
+      en: "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+      de: "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
+    },
+    "webhook-not-discord": {
+      en: "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
+      de: "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
+    },
   };
 })();
 

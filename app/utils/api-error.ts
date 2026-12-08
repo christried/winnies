@@ -23,6 +23,12 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "avatar-not-found": null,
   "own-account": "errors.ownAccount",
   "admin-account": "errors.adminAccount",
+  "losses-not-tracked": "errors.lossesNotTracked",
+  "losses-locked": "errors.lossesLocked",
+  "losses-at-most": "errors.lossesAtMost",
+  "no-loss-to-undo": "errors.noLossToUndo",
+  "not-alone-since": "errors.notAloneSince",
+  "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",
   "no-avatar-upload": "errors.noAvatarUpload",
   "avatar-too-large": "errors.avatarTooLarge",
@@ -57,6 +63,9 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "nothing-to-update": "errors.fields.invalid",
   "nothing-to-reorder": "errors.fields.invalid",
   "listed-twice": "errors.fields.invalid",
+  "webhook-required": "errors.fields.webhookRequired",
+  "webhook-invite": "errors.fields.webhookInvite",
+  "webhook-not-discord": "errors.fields.webhookNotDiscord",
 };
 
 /** What an answer carries in `data` beside its code: the code's values, or a validation error's fields. */

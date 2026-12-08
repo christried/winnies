@@ -24,6 +24,8 @@ export interface FixtureChallenge {
   position: number;
   target: number;
   count: number;
+  // The Challenge's Losses (#619)
+  losses: number;
   accumulatedSeconds: number;
   runningSince: string | null;
   resumeOnStart: boolean;
@@ -50,6 +52,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   shareCode: "x7k2qg",
   shareSlug: "10000000-0000-4000-8000-000000000006",
   playersOn: false,
+  trackLosses: false,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
   firstCompletedAt: null,
@@ -105,6 +108,7 @@ export function challenge(n: number, winnieId: string, fields: Partial<FixtureCh
     position: n,
     target: 0,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,
@@ -292,6 +296,26 @@ export const PAUSED_WINNIE: FixtureRunWinnie = {
   ...SAMPLE_WINNIE,
   totalRunningSince: null,
   challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, runningSince: null })),
+};
+
+/**
+ * Frame 07a's (`07a-counter-overshoot-*.jpg`, #621): the sample Winnie with Super Mario 64 past its Target, 132 / 120 and
+ * so Won, beside Tetris Effect at its Target, 150 / 150. 4 / 8 Won.
+ */
+export const OVERSHOOT_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  challenges: SAMPLE_CHALLENGES.map(c => c.game === "Super Mario 64"
+    ? { ...c, status: "won", count: 132 }
+    : c),
+};
+
+// Frame 06a's Loss counter (#619): the sample Winnie tracks Losses, with the prototype's counts on three Challenges, one
+// of them Won and so locked, and none on the rest.
+const SAMPLE_LOSSES: Record<string, number> = { "Elden Ring": 31, "Celeste": 22, "Hades": 17 };
+export const LOSSES_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  trackLosses: true,
+  challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, losses: SAMPLE_LOSSES[c.game] ?? 0 })),
 };
 
 /** The Owner's Winnies with the sample Winnie on top, as frames 04 to 06a show them in the picker. */

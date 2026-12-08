@@ -1,9 +1,9 @@
 import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
 import { createI18n } from "vue-i18n";
-import { translateWith } from "../../app/utils/translate";
 import de from "../../i18n/locales/de.json";
 import en from "../../i18n/locales/en.json";
+import { translateWith } from "../../shared/utils/translate-with";
 
 /**
  * The translate function a pure text module takes, for a test: vue-i18n's own over the real message files, so plural

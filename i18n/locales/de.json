@@ -132,10 +132,16 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
+    "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
+    "noDiscordWebhook": "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
     "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
     "avatarNotAPicture": "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
+    "lossesNotTracked": "Diese Winnie zählt keine Niederlagen. Schalte „Niederlagen zählen“ in ihren Einstellungen ein.",
+    "lossesLocked": "Gewonnen. Niederlagen sind festgeschrieben.",
+    "lossesAtMost": "Eine Challenge kann {limit} Niederlagen halten.",
+    "noLossToUndo": "Es gibt keine Niederlage mehr zum Zurücknehmen.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
@@ -158,7 +164,10 @@
       "gameTooLong": "Das Spiel ist zu lang.",
       "specTooLong": "Die Siegbedingung ist zu lang.",
       "noteTooLong": "Die Notiz ist zu lang.",
-      "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}."
+      "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}.",
+      "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
+      "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
+      "webhookNotDiscord": "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/"
     }
   },
   "workspace": {
@@ -192,6 +201,8 @@
       "trigger": "Weitere Winnie-Optionen",
       "rename": "Umbenennen",
       "duplicate": "Winnie duplizieren",
+      "settings": "Winnie-Einstellungen…",
+      "attention": "Discord-Benachrichtigungen sind pausiert.",
       "delete": "Winnie löschen"
     },
     "share": {
@@ -288,7 +299,76 @@
       "lead": "Benenn sie nach der Challenge, die du angehst. Du kannst sie jederzeit umbenennen.",
       "busy": "Wird erstellt…",
       "gotIt": "Alles klar",
-      "created": "{name} ist bereit. Füg deine erste Challenge hinzu."
+      "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
+      "advanced": "Erweiterte Einstellungen"
+    },
+    "winnieSettings": {
+      "title": "Winnie-Einstellungen",
+      "lead": "Nur du siehst das. Änderungen speichern sich von selbst.",
+      "done": "Erledigt",
+      "saved": "Gespeichert.",
+      "on": "An",
+      "off": "Aus",
+      "trackLosses": {
+        "title": "Niederlagen zählen",
+        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+      },
+      "discord": {
+        "title": "Discord-Benachrichtigungen",
+        "description": "Poste in einen Discord-Kanal, wenn in dieser Winnie etwas Großes passiert.",
+        "notSetUp": "Nicht eingerichtet",
+        "configured": "Eingerichtet",
+        "failing": "Fehlerhaft",
+        "label": "Webhook-URL",
+        "labelNew": "Neue Webhook-URL",
+        "help": "Wo finde ich die?",
+        "placeholder": "https://discord.com/api/webhooks/…",
+        "save": "Webhook speichern",
+        "saving": "Wird geprüft…",
+        "keep": "Aktuellen behalten",
+        "hint": "In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
+        "hintReplace": "Füg den neuen Webhook ein. Der aktuelle funktioniert, bis du speicherst.",
+        "masked": "Gespeicherter Webhook, größtenteils verborgen",
+        "writeOnly": "Nur schreibbar: Niemand sieht die ganze URL wieder, nicht mal du.",
+        "test": "Testnachricht senden",
+        "testing": "Wird gesendet…",
+        "replace": "Webhook ersetzen",
+        "remove": "Entfernen",
+        "removeQuestion": "Diesen Webhook entfernen? Benachrichtigungen stoppen sofort.",
+        "removeConfirm": "Webhook entfernen",
+        "removing": "Wird entfernt…",
+        "cancel": "Abbrechen",
+        "testSent": "Testnachricht gesendet. Schau nach, Winnies hat gerade Hallo gesagt.",
+        "testFailed": {
+          "title": "Discord hat die Testnachricht nicht angenommen.",
+          "notFound": "Die Antwort war 404 ({answer}), der Webhook wurde wohl in Discord gelöscht. Ersetz ihn durch einen neuen.",
+          "notFoundBare": "Die Antwort war 404, der Webhook wurde wohl in Discord gelöscht. Ersetz ihn durch einen neuen.",
+          "answered": "Die Antwort war {status} ({answer}).",
+          "answeredBare": "Die Antwort war {status}.",
+          "noAnswer": "Es kam keine Antwort. Versuch es gleich nochmal.",
+          "dismiss": "Schließen"
+        },
+        "paused": {
+          "title": "Benachrichtigungen schlagen fehl",
+          "since": "Die letzten {count} sind nicht bei Discord angekommen, deshalb ist das Posten seit {date}, {time} pausiert.",
+          "noAnswer": "Es kam keine Antwort.",
+          "resume": "Sobald du einen neuen Webhook speicherst oder Discord eine Testnachricht annimmt, geht das Posten weiter."
+        },
+        "events": {
+          "title": "Eine Nachricht senden, wenn…",
+          "locked": "Speichere zuerst einen Webhook und wähl dann, was gepostet wird.",
+          "allOff": "Alles startet aus. Wähl mindestens eins, sonst bleibt Discord still.",
+          "count": "{count} an",
+          "won": {
+            "title": "Eine Challenge gewonnen ist",
+            "description": "Eine Nachricht pro gewonnener Challenge."
+          },
+          "complete": {
+            "title": "Die Winnie fertig ist",
+            "description": "Einmal, wenn jede Challenge gewonnen ist."
+          }
+        }
+      }
     },
     "deleteWinnie": {
       "title": "{name} löschen?",
@@ -313,6 +393,14 @@
       "notCopied": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert.",
       "winnieQuota": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst {limit} Winnies pro Tag erstellen."
     },
+    "stillRunning": {
+      "title": "Läuft noch?",
+      "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "pause": "Pausieren",
+      "keepRunning": "Weiterlaufen lassen"
+    },
     "reorder": {
       "failed": "Die neue Reihenfolge ließ sich nicht speichern. Alles steht wieder, wo es war.",
       "groups": {
@@ -331,11 +419,17 @@
       "started": "Winnie gestartet.",
       "paused": "Winnie pausiert.",
       "complete": "Fertig. Jede Challenge gewonnen!",
-      "won": "{game} gewonnen. {won} / {total} gewonnen."
+      "won": "{game} gewonnen. {won} / {total} gewonnen.",
+      "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
+      "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
       "lastSaved": "Zuletzt gespeichert vor {time}"
+    },
+    "losses": {
+      "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
+      "undo": "Rückgängig"
     }
   },
   "ui": {
@@ -383,7 +477,9 @@
       "takeOne": "Eins weniger",
       "addOne": "Eins mehr",
       "count": "Zähler",
-      "countFor": "Zählerstand für {subject}"
+      "countFor": "Zählerstand für {subject}",
+      "over": "{count} über dem Ziel",
+      "atTarget": "Ziel erreicht"
     },
     "modal": {
       "cancel": "Abbrechen"
@@ -392,7 +488,14 @@
       "hint": "Zum Bestätigen halten",
       "label": "{label}, zum Bestätigen halten"
     },
-    "controlName": "{label}, {game}"
+    "controlName": "{label}, {game}",
+    "lossCounter": {
+      "record": "Niederlage zählen",
+      "recordFor": "{count} Niederlage. Niederlage für {subject} zählen. | {count} Niederlagen. Niederlage für {subject} zählen.",
+      "lockedFor": "{count} Niederlage, {subject} | {count} Niederlagen, {subject}",
+      "locked": "Gewonnen. Niederlagen sind festgeschrieben.",
+      "word": "Niederlage | Niederlagen"
+    }
   },
   "overlay": {
     "loading": "Lädt…",
@@ -471,7 +574,8 @@
       "reset": "Zurückgesetzt",
       "started": "Gestartet",
       "paused": "Pausiert",
-      "new": "Neu"
+      "new": "Neu",
+      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen"
     },
     "live": {
       "won": "{game} gewonnen.",
@@ -816,5 +920,11 @@
       "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
       "none": "Noch keine Challenges"
     }
+  },
+  "discord": {
+    "testMessage": "Hallo von Winnies! Das ist eine Testnachricht: Die Discord-Benachrichtigungen deiner Winnie landen in diesem Kanal.",
+    "won": "{game} ist gewonnen in {winnie}! Challenge-Timer {time} · {won} / {total} gewonnen.\n{link}",
+    "wonWithCondition": "{game} ({condition}) ist gewonnen in {winnie}! Challenge-Timer {time} · {won} / {total} gewonnen.\n{link}",
+    "complete": "{winnie} ist fertig! Ihre eine Challenge ist gewonnen, Gesamt-Timer {time}.\n{link} | {winnie} ist fertig! Alle {count} Challenges gewonnen, Gesamt-Timer {time}.\n{link}"
   }
 }

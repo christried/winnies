@@ -1,3 +1,4 @@
+import type { CountedChallenge } from "../../shared/utils/counter";
 import type { WinniesMotion } from "./motion/types";
 
 /** The recipes C01 calls; a test passes a spy for them. */
@@ -21,4 +22,16 @@ export function playWon(m: WonMotion, mid: HTMLElement | null, face: HTMLElement
   return m.wait(m.on("cel")
     ? m.T().D.jelly * 0.9
     : 0);
+}
+
+/**
+ * Whether a change of a Counter's count wins its Challenge, so that it plays C01 as Mark Won does (spec #603, #621): the
+ * step or the typed count that reaches the Target. A step past it, or any count while the Challenge stays Won, plays
+ * nothing; R24's well jelly is the Counter's own.
+ * @param shown the Challenge as the row shows it before the count
+ * @param next the Challenge as the count rule makes it (`countedChallenge`)
+ * @returns true for the count that turns an Open Challenge Won
+ */
+export function winsByCount(shown: Pick<CountedChallenge, "status">, next: Pick<CountedChallenge, "status">): boolean {
+  return shown.status !== "won" && next.status === "won";
 }

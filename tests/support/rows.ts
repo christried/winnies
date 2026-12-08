@@ -1,4 +1,5 @@
 import type { SelectChallenge } from "../../server/db/schema/challenge";
+import type { DiscordSummary } from "../../server/db/schema/discord";
 import type { SelectWinnie } from "../../server/db/schema/winnie";
 
 // What JSON does to a row: every Date arrives as an ISO string. Derived, so a schema change breaks
@@ -8,8 +9,11 @@ type Json<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date 
 /** A Challenge as the API sends it */
 export type ChallengeRow = Json<SelectChallenge>;
 
-/** A Winnie as the Owner's read sends it, with its Challenges in position order */
-export type WinnieRow = Json<SelectWinnie> & { challenges: ChallengeRow[] };
+/** What the Owner's read sends of a Winnie's Discord notifications (#623): null without a webhook */
+export type DiscordSummaryRow = Json<DiscordSummary>;
+
+/** A Winnie as the Owner's read sends it, with its Challenges in position order and its Discord notifications */
+export type WinnieRow = Json<SelectWinnie> & { challenges: ChallengeRow[]; discord: DiscordSummaryRow | null };
 
 /** What a timer endpoint answers */
 export interface TimerResponse {

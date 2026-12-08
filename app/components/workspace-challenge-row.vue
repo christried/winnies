@@ -3,8 +3,9 @@ import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import { winnieState } from "#shared/utils/winnie-state";
 import { playWon } from "~/utils/win-motion";
 
-// The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is
-// the handoff's (#417), the menu the Workspace's (#418), the editor the edit card (#419), which a click on the game opens.
+// The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
+// shows while the Winnie tracks Losses (#619), the Counter is the handoff's (#417), the menu the Workspace's (#418), the
+// editor the edit card (#419), which a click on the game opens.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -44,6 +45,14 @@ async function hopName() {
 const holdRow = useRowHold();
 
 /**
+ * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
+ * and the Counter's count that reaches the Target both start it, before the row shows the Won.
+ */
+function playWonMoment() {
+  holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null));
+}
+
+/**
  * Wins or un-wins the Challenge. The row changes at once, without waiting for the server (#521). A Won plays C01 on the
  * row and the list holds the row in its Group meanwhile: it travels once the jelly has squashed (#420). An un-win travels
  * at once. A refused change goes back the same way, with the store's toast. A press while one is in flight plays nothing.
@@ -51,7 +60,7 @@ const holdRow = useRowHold();
  */
 function win(next: boolean) {
   void winnieStore.toggleWin(props.challenge.id, next
-    ? () => holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null))
+    ? playWonMoment
     : undefined);
 }
 </script>
@@ -66,8 +75,11 @@ function win(next: boolean) {
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
+    <template v-if="currentWinnie?.trackLosses" #losses>
+      <ChallengeLosses :challenge="challenge" />
+    </template>
     <template v-if="challenge.target > 0" #counter>
-      <ChallengeCounter :challenge="challenge" />
+      <ChallengeCounter :challenge="challenge" @won="playWonMoment" />
     </template>
     <template #menu>
       <WorkspaceChallengeMenu :challenge="challenge" />

@@ -254,6 +254,24 @@ describe("an Admin edits a Challenge", () => {
       expect(stored.firstCompletedAt).not.toBeNull();
     });
 
+    it("a Counter past its Target keeps its count: under a lowered Target, under won, and one below the Target once un-won", async () => {
+      const admin = await signInAsAdmin();
+      const owner = await signInAsOwner();
+      const { winnie, challenges: [challenge] } = await winnieWith(owner, [
+        { game: "Hades", target: 5 },
+      ]);
+      expect((await setCount(owner, challenge.id, 8)).status).toBe(200);
+
+      expect((await adminEdit(admin, challenge.id, { target: 4 })).status).toBe(200);
+      expect((await adminRead(admin, winnie.id)).challenges[0]).toMatchObject({ count: 8, target: 4, won: true });
+
+      expect((await adminEdit(admin, challenge.id, { game: "Hades II", won: true })).status).toBe(200);
+      expect((await adminRead(admin, winnie.id)).challenges[0]).toMatchObject({ count: 8, target: 4, won: true });
+
+      expect((await adminEdit(admin, challenge.id, { won: false })).status).toBe(200);
+      expect((await adminRead(admin, winnie.id)).challenges[0]).toMatchObject({ count: 3, target: 4, won: false });
+    });
+
     it("un-winning puts the Counter one below its Target, and makes a Complete Winnie Paused", async () => {
       const admin = await signInAsAdmin();
       const owner = await signInAsOwner();

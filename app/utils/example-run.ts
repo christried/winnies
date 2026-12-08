@@ -44,7 +44,7 @@ export interface ExampleRunState {
 export type ExampleChange
   /** A Challenge Timer starts, and the Total Timer with it. */
   = | { kind: "start"; id: string }
-  /** A Counter moves by `by`, by the Counter's rule: clamped, and reaching the Target wins the Challenge. */
+  /** A Counter moves by `by`, by the Counter's rule: reaching the Target wins the Challenge, and it counts on past it. */
     | { kind: "count"; id: string; by: number }
   /** A Challenge is Won: its timer stops, its Counter fills, and the Total Timer stops too once nothing runs. */
     | { kind: "win"; id: string }
@@ -229,6 +229,7 @@ export function exampleRunSample(at: number): ExampleRunState {
         position,
         target: 0,
         count: 0,
+        losses: 0,
         // The example run shows no notes (spec #566)
         note: null,
         resumeOnStart: false,
@@ -367,7 +368,7 @@ export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, a
           ...stopped(challenge, at),
           status: "won",
           count: challenge.target > 0
-            ? challenge.target
+            ? Math.max(challenge.count, challenge.target)
             : challenge.count,
           resumeOnStart: false,
         }, at),
@@ -574,6 +575,8 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
   const { winnie } = state;
   return {
     name: winnie.name,
+    // The Example run tracks no Losses (#618)
+    trackLosses: false,
     createdAt: winnie.createdAt,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
