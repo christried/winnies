@@ -81,8 +81,12 @@ test("the Profile lists Discord and Twitch, says a refused link under its provid
   await visit(ownerPage, "/profile?linking=twitch&error=account_already_linked_to_different_user");
 
   const accounts = ownerPage.getByRole("region", { name: "Linked accounts" });
-  const discord = accounts.getByRole("listitem").filter({ has: ownerPage.getByRole("heading", { name: "Discord" }) });
-  const twitch = accounts.getByRole("listitem").filter({ has: ownerPage.getByRole("heading", { name: "Twitch" }) });
+  const discord = accounts.getByRole("listitem").filter({
+    has: ownerPage.getByRole("heading", { name: "Discord" }),
+  });
+  const twitch = accounts.getByRole("listitem").filter({
+    has: ownerPage.getByRole("heading", { name: "Twitch" }),
+  });
   await expect(discord).toContainText("Linked since 14/03/26");
   await expect(twitch).toContainText("Not linked");
   await expect(twitch.getByRole("alert")).toHaveText("This Twitch account already belongs to another Owner, so it wasn’t linked.");
