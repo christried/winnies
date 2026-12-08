@@ -53,6 +53,12 @@ repository secret: CI's jobs give it a literal that only has to pass the schema.
 environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
 card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
 
+`DISCORD_WEBHOOK_KEY` is the key the Discord notifications' webhooks are encrypted with in the database (AES-256-GCM),
+read at run time: 32 random bytes in base64 (`openssl rand -base64 32`), and the server refuses to start without it.
+The `check` job reads it from the repository secret; `api-tests` and `e2e` use the literal of `HARNESS_ENV`. On the
+hosting provider each environment gets its own value. Changing it makes every webhook saved under the old one
+unreadable: their Discord notifications stop until the Owner saves the webhook again.
+
 `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` belong to the Twitch application behind Sign in with Twitch. To create
 it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
 developer console, your `.env` and the Vercel dashboard. CI gets no secret for them, its jobs use literal placeholders.

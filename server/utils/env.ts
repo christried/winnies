@@ -1,6 +1,7 @@
 /* eslint-disable node/no-process-env -- the one place the server reads its run-time environment; stage.ts reads the build's */
 import process from "node:process";
 import { z } from "zod";
+import { isWebhookKey } from "./webhook-cipher";
 
 const envSchema = z.object({
   DATABASE_URL: z.url("DATABASE_URL must be a valid connection URL"),
@@ -15,6 +16,8 @@ const envSchema = z.object({
   // Nuxt's root secret (runtimeConfig.appSecret, read at run time). nuxt-og-image signs the Shared View's card addresses
   // with a key derived from it and answers 500 for every on-request card without it (#471).
   NUXT_APP_SECRET: z.string().min(32, "NUXT_APP_SECRET must be at least 32 characters"),
+  // The key the Discord notifications' webhooks are encrypted with (#623): 32 random bytes in base64. Read at run time.
+  DISCORD_WEBHOOK_KEY: z.string().refine(isWebhookKey, "DISCORD_WEBHOOK_KEY must be 32 bytes in base64 (openssl rand -base64 32)"),
 });
 
 /**
