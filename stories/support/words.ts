@@ -6,7 +6,7 @@
 import type { MessageKey, Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
 import { i18n } from "../../.storybook/i18n";
-import { translateWith } from "../../app/utils/translate";
+import { translateWith } from "../../shared/utils/translate-with";
 
 /**
  * The app's message in the language the toolbar set for the story: the stories' vue-i18n, which the decorator in
