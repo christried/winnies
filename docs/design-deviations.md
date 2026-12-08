@@ -937,3 +937,18 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
 **What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+
+## 2026-12-08 · #623 · The Discord notifications in the Winnie settings dialogs
+
+**What changed.** The Discord notifications (frames 02a to 02e, `app/components/winnie/winnie-discord-settings.vue`) sit under Track losses in the Winnie settings (`winnie-settings.vue`), so in both dialogs of #618: the Winnie settings dialog saves each action on its own, and the Create Winnie dialog's Advanced settings keeps the webhook and its switches until Create sends them, its test message sent along before the Winnie exists. The frames' section follows: the Discord mark on its disc, the title, its line and the status chip; the raised card with the webhook's field, its hint and "Where do I find this?"; the saved webhook as the masked well with Send test message, Replace and Remove; the test message's two outcomes; and "Send a message when…" with its switches, locked with their line until a webhook is saved. It differs in these points:
+
+- The saved webhook shows only its last four characters ("discord.com/api/webhooks/…••••••Xk3Q"); 02c also shows the start of the webhook's id. The write-only line has no saved date.
+- Two switches, a Won Challenge and a Complete Winnie, drawn as the Winnie settings' rows (`winnie-setting-row.vue`). 02c's Gauntlet and Confirmation rows, "What gets posted" and "Recent deliveries" are not built.
+- "Where do I find this?" links to Discord's own page on webhooks and stays in the card's corner while the field shows; Replace shows the field again, with "Keep current" beside Save, and Esc in the field keeps the current webhook and leaves the dialog open.
+- Remove asks first in place, in a Cherry box under the masked well ("Remove this webhook? Notifications stop right away."), with the focus on its confirming button; the hand-off has no question.
+- Copy the hand-off has none for is ours: a 404 without Discord's message, any other status, no answer in time, "Removing…", the refusal when no webhook is saved, and the test message's own text. German follows the glossary: "die Winnie", "fertig".
+  This is a component change, not a token block.
+
+**Why.** Ticket #623 of spec #603 (1.6.0 – Keep score): the Winnie settings open in dialogs (#618), so the Discord notifications go there, and only the last four characters of a stored webhook ever leave the server. The spec builds two events; the others have no ticket.
+
+**What the handoff needs to take it in.** Frames 02a to 02e inside the Winnie settings dialog and under Create Winnie's Advanced settings, with the masked well by its last four, the two switches, the remove question and the extra outcomes. Then this entry goes.
