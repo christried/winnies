@@ -26,6 +26,8 @@ export interface SharedChallenge {
 /** A Winnie as `/api/share/:code` sends it: no Owner, no share code (#184). */
 export interface SharedWinnie {
   name: string;
+  /** Whether the Winnie tracks Losses (#618): the Shared View and the Overlay show them only then. */
+  trackLosses: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   firstCompletedAt: string | null;

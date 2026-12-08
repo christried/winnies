@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import { relations, sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-
-import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import type { FieldErrorCode } from "../../../shared/utils/api-error";
+import { relations, sql } from "drizzle-orm";
+
+import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
@@ -83,8 +83,13 @@ export const insertWinnieSchema = createInsertSchema(winnie,
  * dialog saves each change on its own; a body with neither is refused on the name, as a rename without one always was.
  */
 export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
-  if (body.name === undefined && body.trackLosses === undefined)
-    context.addIssue({ code: "custom", path: ["name"], message: NAME_REQUIRED });
+  if (body.name === undefined && body.trackLosses === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["name"],
+      message: NAME_REQUIRED,
+    });
+  }
 });
 
 // Schema describing a row coming from the DB

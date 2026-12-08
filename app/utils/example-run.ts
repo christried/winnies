@@ -574,6 +574,8 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
   const { winnie } = state;
   return {
     name: winnie.name,
+    // The Example run tracks no Losses (#618)
+    trackLosses: false,
     createdAt: winnie.createdAt,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,

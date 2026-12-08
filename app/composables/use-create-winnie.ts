@@ -15,10 +15,10 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
   const clock = useSurfaceClock();
   const { t } = useI18n();
   return createWinnieForm<WinnieRow>({
-    create: async (name) => {
+    create: async (name, settings) => {
       const created = await $fetch("/api/winnies", {
         method: "POST",
-        body: { name },
+        body: { name, ...settings },
       });
       return created;
     },

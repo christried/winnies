@@ -192,6 +192,7 @@
       "trigger": "More Winnie options",
       "rename": "Rename",
       "duplicate": "Duplicate Winnie",
+      "settings": "Winnie settings…",
       "delete": "Delete Winnie"
     },
     "share": {
@@ -288,7 +289,20 @@
       "lead": "Name it after the challenge you’re taking on. You can rename it any time.",
       "busy": "Creating…",
       "gotIt": "Got it",
-      "created": "{name} is ready. Add your first Challenge."
+      "created": "{name} is ready. Add your first Challenge.",
+      "advanced": "Advanced settings"
+    },
+    "winnieSettings": {
+      "title": "Winnie settings",
+      "lead": "Only you see these. Changes save on their own.",
+      "done": "Done",
+      "saved": "Saved.",
+      "on": "On",
+      "off": "Off",
+      "trackLosses": {
+        "title": "Track losses",
+        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+      }
     },
     "deleteWinnie": {
       "title": "Delete {name}?",

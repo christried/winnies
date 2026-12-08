@@ -50,6 +50,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   shareCode: "x7k2qg",
   shareSlug: "10000000-0000-4000-8000-000000000006",
   playersOn: false,
+  trackLosses: false,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
   firstCompletedAt: null,

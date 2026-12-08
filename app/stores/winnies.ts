@@ -3,6 +3,7 @@ import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
+import type { WinnieSettings } from "~/utils/winnie-settings";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
@@ -268,6 +269,32 @@ export const useWinnieStore = defineStore("winnies", () => {
         renameDraft.value = draft;
         renameError.value = apiErrorMessage(error, useTranslate());
       },
+    });
+  }
+
+  /**
+   * Saves a change of the shown Winnie's settings on its own (#618, the Winnie settings dialog): it shows at once, in
+   * the Winnie and the list, and goes back if the server refuses it or cannot be reached, with the API error toast or
+   * `failed` in its place.
+   * @param changes the settings that changed, such as `{ trackLosses: true }`
+   * @param failed says the failure in place of the toast: the dialog's scrim would cover it
+   * @returns whether the server took it, for the dialog's saved feedback
+   */
+  function saveWinnieSettings(changes: Partial<WinnieSettings>, failed?: (error: unknown) => void) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: (shown) => {
+        Object.assign(shown, changes);
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
+        method: "PATCH",
+        body: changes,
+      }),
+      commit: replaceWinnie,
+      failed,
     });
   }
 
@@ -810,6 +837,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     removeWinnie,
     replaceWinnie,
     startRename,
+    saveWinnieSettings,
     stopRename,
     rename,
     refreshCurrentWinnie,

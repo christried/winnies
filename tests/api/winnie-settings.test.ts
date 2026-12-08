@@ -59,7 +59,7 @@ describe("creating a Winnie with its settings", () => {
 });
 
 describe("changing Track losses afterwards", () => {
-  it("Track losses alone switches it on and off, the name stays, and it holds on the next read", async () => {
+  it("switching Track losses alone turns it on and off, the name stays, and it holds on the next read", async () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Keep my name");
 
@@ -133,7 +133,7 @@ describe("changing Track losses afterwards", () => {
   });
 });
 
-describe("Track losses on the Share Link", () => {
+describe("the Share Link and Track losses", () => {
   it("the public payload says whether the Winnie tracks Losses, and follows a change", async () => {
     const owner = await signInAsOwner();
     const winnie = await createTracking(owner);
@@ -147,7 +147,7 @@ describe("Track losses on the Share Link", () => {
 });
 
 describe("a Copy carries Track losses", () => {
-  it("Duplicate carries it on", async () => {
+  it("a Duplicate carries it on", async () => {
     const owner = await signInAsOwner();
     const winnie = await createTracking(owner);
 
@@ -159,7 +159,7 @@ describe("a Copy carries Track losses", () => {
     expect((await readWinnie(owner, copy.id)).trackLosses).toBe(true);
   });
 
-  it("Duplicate carries it off", async () => {
+  it("a Duplicate carries it off", async () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
 
@@ -168,13 +168,17 @@ describe("a Copy carries Track losses", () => {
     expect(copy.trackLosses).toBe(false);
   });
 
-  it("Play this myself! carries it on to the Viewer's Copy", async () => {
+  it("a Copy by Play this myself! carries it on to the Viewer's Copy", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const winnie = await createTracking(owner);
     await createChallenge(owner, winnie.id, { game: "Hollow Knight" });
 
-    const response = await api(copyApiPath(winnie), { as: viewer, method: "POST", json: { name: "My run" } });
+    const response = await api(copyApiPath(winnie), {
+      as: viewer,
+      method: "POST",
+      json: { name: "My run" },
+    });
 
     expect(response.status).toBe(200);
     const copy = await response.json();
@@ -182,13 +186,17 @@ describe("a Copy carries Track losses", () => {
     expect((await readWinnie(viewer, copy.id)).trackLosses).toBe(true);
   });
 
-  it("Play this myself! carries it off to the Viewer's Copy", async () => {
+  it("a Copy by Play this myself! carries it off to the Viewer's Copy", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const winnie = await createWinnie(owner);
     await createChallenge(owner, winnie.id, { game: "Celeste" });
 
-    const copy = await (await api(copyApiPath(winnie), { as: viewer, method: "POST", json: { name: "My run" } })).json();
+    const copy = await (await api(copyApiPath(winnie), {
+      as: viewer,
+      method: "POST",
+      json: { name: "My run" },
+    })).json();
 
     expect(copy.trackLosses).toBe(false);
   });

@@ -33,6 +33,7 @@ export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
 export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
   return {
     name: w.name,
+    trackLosses: w.trackLosses,
     totalAccumulatedSeconds: w.totalAccumulatedSeconds,
     totalRunningSince: w.totalRunningSince,
     firstCompletedAt: w.firstCompletedAt,

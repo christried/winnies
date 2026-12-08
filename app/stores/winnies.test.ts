@@ -72,6 +72,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     shareCode: "x7k2qp",
     shareSlug: "slug",
     playersOn: false,
+    trackLosses: false,
     totalAccumulatedSeconds: 100,
     totalRunningSince: null,
     firstCompletedAt: null,
@@ -573,6 +574,58 @@ describe("a rename", () => {
     expect(store.winnies[0]?.name).toBe("Souls run");
     expect(store.renaming).toBe(false);
     expect(toastMessages()).toHaveLength(1);
+  });
+});
+
+describe("a Winnie settings change", () => {
+  it("shows at once in the Winnie and the list, sends only what changed, and says the server took it", async () => {
+    const store = storeShowing(winnie([]));
+    const answer = deferred<ReturnType<typeof winnie>>();
+    api.mockReturnValue(answer.promise);
+
+    const saved = store.saveWinnieSettings({ trackLosses: true });
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w", {
+      method: "PATCH",
+      body: { trackLosses: true },
+    });
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.winnies[0]?.trackLosses).toBe(true);
+
+    answer.resolve(winnie([], { trackLosses: true, updatedAt: NOW_ISO }));
+
+    expect(await saved).toBe(true);
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.currentWinnie?.updatedAt).toBe(NOW_ISO);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("that fails switches back, in the Winnie and the list, with one toast", async () => {
+    const store = storeShowing(winnie([], { trackLosses: true }));
+    api.mockRejectedValue(fakeFetchError({
+      response: { status: 500 },
+      data: { statusCode: 500, message: "Server Error" },
+    }));
+
+    expect(await store.saveWinnieSettings({ trackLosses: false })).toBe(false);
+
+    expect(store.currentWinnie?.trackLosses).toBe(true);
+    expect(store.winnies[0]?.trackLosses).toBe(true);
+    expect(toastMessages()).toEqual([
+      ["error", "Something went wrong. Please try again."],
+    ]);
+  });
+
+  it("that fails says so where its caller asks, with no toast", async () => {
+    const store = storeShowing(winnie([]));
+    api.mockRejectedValue(refused());
+    const failed = vi.fn();
+
+    expect(await store.saveWinnieSettings({ trackLosses: true }, failed)).toBe(false);
+
+    expect(store.currentWinnie?.trackLosses).toBe(false);
+    expect(failed).toHaveBeenCalledOnce();
+    expect(toastMessages()).toEqual([]);
   });
 });
 

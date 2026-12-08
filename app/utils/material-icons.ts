@@ -45,6 +45,7 @@ export const MATERIAL_ICON_NAMES = [
   "flag",
   "format_list_bulleted",
   "format_list_numbered",
+  "heart_broken",
   "info",
   "light_mode",
   "link",
