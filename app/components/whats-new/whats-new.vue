@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { unseenReleases } from "#shared/utils/release-seen";
-import { changelogReleases } from "~/utils/changelog";
+import { queryReleases } from "~/utils/release-query";
 import { whatsNewDue } from "~/utils/whats-new";
 
 // The container of What's new (#631, spec #640), on the Workspace and the Profile: it opens the dialog once per page
@@ -28,8 +28,7 @@ const { data: unseen } = await useAsyncData(() => `whats-new-${language.value}`,
   ]).length === 0) {
     return [];
   }
-  const files = await queryCollection("releases").where("path", "LIKE", `/releases/${language.value}/%`).all();
-  return unseenReleases(seen, changelogReleases(files));
+  return unseenReleases(seen, await queryReleases(language.value));
 }, {
   default: () => [],
 });

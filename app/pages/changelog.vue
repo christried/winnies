@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { unseenReleases } from "#shared/utils/release-seen";
 import { changelogTextTags } from "#shared/utils/text-tags";
-import { changelogReleases } from "~/utils/changelog";
+import { queryReleases } from "~/utils/release-query";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
 // shares the Landing's Showcase layout (#458), which leaves the footer to the page. The Releases and What's next? speak
@@ -14,12 +14,12 @@ const { language } = usePreference();
 
 // Keyed by the language, so a choice in the cog fetches the other language's files.
 const { data: changelog, status, refresh } = await useAsyncData(() => `changelog-${language.value}`, async () => {
-  const [files, whatsNext] = await Promise.all([
-    queryCollection("releases").where("path", "LIKE", `/releases/${language.value}/%`).all(),
+  const [releases, whatsNext] = await Promise.all([
+    queryReleases(language.value),
     queryCollection("whatsNext").path(`/whats-next/${language.value}`).first(),
   ]);
   return {
-    releases: changelogReleases(files),
+    releases,
     whatsNext,
   };
 });
