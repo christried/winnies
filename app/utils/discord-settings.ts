@@ -8,17 +8,18 @@ import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/di
 import { fieldErrorMessage, serverFieldError } from "./api-error";
 
 // The Discord notifications of the Winnie settings (#623, spec #603): the webhook field, the saved webhook's masked
-// state, Replace, Remove, the test message and the two switches. One form for both places the settings are set. In the
+// state, Replace, Remove, the test message and the three switches. One form for both places the settings are set. In the
 // Winnie settings dialog each action is a request (`useSavedDiscord`); in the Create Winnie dialog the webhook is only
 // kept until Create sends it, and only the test message is a request (`draftDiscord`). Pure, so the unit tests drive it.
 
 /** What the Owner's payload carries of a Winnie's Discord notifications, as it arrives as JSON; null without one. */
 export type DiscordSummaryRow = Omit<DiscordSummary, "pausedAt"> & { pausedAt: string | null };
 
-/** The switches that change: one or both. */
+/** The switches that change: any of them. */
 export interface DiscordSwitchChanges {
   notifyWon?: boolean;
   notifyComplete?: boolean;
+  notifyLoss?: boolean;
 }
 
 /** What is running: the webhook's save, the test message, the removal, or a switch. */
@@ -32,7 +33,7 @@ export interface DiscordSettingsDeps {
   remove: () => Promise<void>;
   /** Sends the test message; resolves with Discord's answer and, where the server sends it, the summary after it. */
   test: () => Promise<{ delivery: DiscordDelivery; discord?: DiscordSummaryRow | null }>;
-  /** Sets one or both switches; resolves with the summary. */
+  /** Sets any of the switches; resolves with the summary. */
   setSwitches: (changes: DiscordSwitchChanges) => Promise<DiscordSummaryRow>;
   /** After every change that was kept: the container keeps the shown Winnie in step. */
   onChange?: (summary: DiscordSummaryRow | null) => void;
@@ -211,6 +212,7 @@ export interface DiscordDraft {
   webhook: string;
   notifyWon: boolean;
   notifyComplete: boolean;
+  notifyLoss: boolean;
 }
 
 /**
@@ -222,11 +224,12 @@ export interface DiscordDraft {
 export function draftDiscord(testAlong: (webhook: string) => Promise<{ delivery: DiscordDelivery }>) {
   let draft: DiscordDraft | null = null;
 
-  function summaryOf({ webhook, notifyWon, notifyComplete }: DiscordDraft): DiscordSummaryRow {
+  function summaryOf({ webhook, notifyWon, notifyComplete, notifyLoss }: DiscordDraft): DiscordSummaryRow {
     return {
       webhookLastFour: readDiscordWebhook(webhook)?.lastFour ?? "",
       notifyWon,
       notifyComplete,
+      notifyLoss,
       pausedAt: null,
       lastAnswer: null,
     };
@@ -239,6 +242,7 @@ export function draftDiscord(testAlong: (webhook: string) => Promise<{ delivery:
         draft = {
           notifyWon: false,
           notifyComplete: false,
+          notifyLoss: false,
           ...draft,
           webhook,
         };

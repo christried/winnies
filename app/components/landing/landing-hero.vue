@@ -11,6 +11,9 @@ import { SIGN_IN_PROVIDERS } from "#shared/utils/sign-in-provider";
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
 //   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
 //   that every nav's wordmark runs (#511).
+// - The headline and the sign-ins (or My Winnies) wait out of sight until the letters have landed, then rise in 80ms
+//   apart (`m.heroRise`, #639). They wait in their on-load pose (`data-pose="hero-rise"`, main.css) until the recipe
+//   holds them. Without a drop on this mount (one was had already in this page load) they are there at once.
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
 // - S05 the sign-ins wiggle every 8 s of the surface clock, one after the other, Discord first and Twitch when Discord's
 //   wiggle has ended (#574), unless the pair is hovered, focused or busy; Twitch's turn asks again.
@@ -37,7 +40,13 @@ const NUDGE_EVERY_MS = 8000;
 const m = useWinniesMotion();
 const wordmark = useTemplateRef<HTMLElement>("wordmark");
 // Once per page load, then the wordmark's wave (#511), also at once when there was no drop to wait for.
-const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped");
+const headline = useTemplateRef<HTMLElement>("headline");
+const actions = useTemplateRef<HTMLElement>("actions");
+const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped", () => ({
+  onDrop: (landed) => {
+    m.heroRise([headline.value, actions.value].filter((el): el is HTMLElement => !!el), landed);
+  },
+}));
 const nudge = useTemplateRef<HTMLElement>("nudge");
 const chips = useTemplateRef<{
   /** Glides the chips toward the pointer, given as -0.5 to 0.5 across and down the hero. */
@@ -107,10 +116,18 @@ function wiggle(providers: readonly SignInProvider[]) {
           :wave="waving"
         />
       </h1>
-      <p class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]">
+      <p
+        ref="headline"
+        data-pose="hero-rise"
+        class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]"
+      >
         {{ $t("landing.hero.headline") }}
       </p>
-      <div class="mt-1.5 flex flex-wrap items-center gap-3.5">
+      <div
+        ref="actions"
+        data-pose="hero-rise"
+        class="mt-1.5 flex flex-wrap items-center gap-3.5"
+      >
         <MyWinniesButton v-if="owner" size="lg" />
         <span
           v-else

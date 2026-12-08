@@ -16,6 +16,7 @@ function summary(changes: Partial<DiscordSummaryRow> = {}): DiscordSummaryRow {
     webhookLastFour: "Xk3Q",
     notifyWon: false,
     notifyComplete: false,
+    notifyLoss: false,
     pausedAt: null,
     lastAnswer: null,
     ...changes,
@@ -203,9 +204,15 @@ describe("the Create Winnie dialog's keeping", () => {
 
     await f.save(WEBHOOK);
     await f.changeSwitches({ notifyWon: true });
+    await f.changeSwitches({ notifyLoss: true });
 
-    expect(f.summary.value).toEqual(summary({ notifyWon: true }));
-    expect(kept.draft()).toEqual({ webhook: WEBHOOK, notifyWon: true, notifyComplete: false });
+    expect(f.summary.value).toEqual(summary({ notifyWon: true, notifyLoss: true }));
+    expect(kept.draft()).toEqual({
+      webhook: WEBHOOK,
+      notifyWon: true,
+      notifyComplete: false,
+      notifyLoss: true,
+    });
   });
 
   it("a replacement keeps the switches, and Remove leaves nothing for Create", async () => {
@@ -218,7 +225,12 @@ describe("the Create Winnie dialog's keeping", () => {
 
     await f.save(OTHER);
 
-    expect(kept.draft()).toEqual({ webhook: OTHER, notifyWon: false, notifyComplete: true });
+    expect(kept.draft()).toEqual({
+      webhook: OTHER,
+      notifyWon: false,
+      notifyComplete: true,
+      notifyLoss: false,
+    });
     await f.remove();
     expect(kept.draft()).toBeNull();
   });

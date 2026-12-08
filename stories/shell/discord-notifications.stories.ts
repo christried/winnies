@@ -3,17 +3,18 @@ import type { DiscordSummaryRow } from "../../app/utils/discord-settings";
 import type { DiscordDelivery } from "../../server/db/schema/discord";
 import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, ref } from "vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
+import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
-// invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner). The dialog and the form are the product's
+// invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner);
+// the Loss switch, shown only while the Winnie tracks Losses (spec #629). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
 
 /**
@@ -21,17 +22,26 @@ import { t } from "../support/words";
  * requests.
  * @param initial the webhook saved when the dialog opens, null for none
  * @param answer what Discord answers the test message
+ * @param trackLosses whether the Winnie tracks Losses when the dialog opens; Track losses switches it
  * @returns the component
  */
-function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery) {
+function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, trackLosses = false) {
   return defineComponent({
     name: "DiscordNotificationsHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
       const discord = storyDiscord({ initial, answer });
+      const settings = ref({
+        ...defaultWinnieSettings(),
+        trackLosses,
+      });
       expose({
         open: () => {
           discord.reset(initial);
+          settings.value = {
+            ...defaultWinnieSettings(),
+            trackLosses,
+          };
           modal?.open();
         },
       });
@@ -39,9 +49,15 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery) {
         ref: (instance: unknown) => {
           modal = instance as ModalApi | null;
         },
-        settings: defaultWinnieSettings(),
+        settings: settings.value,
         discord,
         saves: 0,
+        onChange: (changes: Partial<typeof settings.value>) => {
+          settings.value = {
+            ...settings.value,
+            ...changes,
+          };
+        },
       });
     },
   });
@@ -52,13 +68,14 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery) {
  * @param title the page's heading
  * @param initial the webhook saved when the dialog opens, null for none
  * @param answer what Discord answers the test message
+ * @param trackLosses whether the Winnie tracks Losses when the dialog opens
  * @returns the render function
  */
-function frame(title: string, initial: DiscordSummaryRow | null = null, answer?: DiscordDelivery) {
+function frame(title: string, initial: DiscordSummaryRow | null = null, answer?: DiscordDelivery, trackLosses = false) {
   return modalFrame(title, {
     label: () => t("workspace.winnieMenu.settings"),
     icon: "settings",
-  }, harness(initial, answer));
+  }, harness(initial, answer, trackLosses));
 }
 
 const meta = {
@@ -111,6 +128,11 @@ function completeSwitch(section: HTMLElement) {
     name: t("workspace.winnieSettings.discord.events.complete.title"),
   });
 }
+function lossSwitch(section: HTMLElement) {
+  return within(section).queryByRole("switch", {
+    name: t("workspace.winnieSettings.discord.events.loss.title"),
+  });
+}
 
 /**
  * Leaves the frame as it should be seen: nothing moving, the pointer parked.
@@ -131,7 +153,13 @@ export const Empty: Story = {
     // No webhook yet: the field with its hint, and both switches off and locked, saying why.
     expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"))).toBeVisible();
     expect(fieldOf(section)).toHaveValue("");
-    expect(fieldOf(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.hint"));
+    // Where to find it sits in the popover next to the label, not under the field: nothing is left under it.
+    expect(await within(section).findByRole("button", {
+      name: t("ui.textInput.info", {
+        name: t("workspace.winnieSettings.discord.label"),
+      }),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.info"));
+    expect(fieldOf(section)).not.toHaveAccessibleDescription();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.locked"))).toBeVisible();
     for (const control of [
       wonSwitch(section),
@@ -172,6 +200,22 @@ export const RefusedAddress: Story = {
   },
 };
 
+export const InvalidAddress: Story = {
+  name: "02b Discord notifications, invalid webhook",
+  render: frame("Discord notifications, invalid webhook"),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+
+    // The right start with a broken id: the message calls the address invalid, not the wrong kind.
+    await userEvent.type(fieldOf(section), `${BROKEN_WEBHOOK}{Enter}`);
+    expect(await within(section).findByRole("alert")).toHaveTextContent(t("errors.fields.webhookInvalid"));
+    expect(fieldOf(section)).toHaveAttribute("aria-invalid", "true");
+    expect(fieldOf(section)).toHaveAccessibleDescription(t("errors.fields.webhookInvalid"));
+    expect(wonSwitch(section)).toBeDisabled();
+    await end(canvasElement);
+  },
+};
+
 export const InviteLink: Story = {
   name: "02b Discord notifications, invite link",
   render: frame("Discord notifications, invite link"),
@@ -203,8 +247,13 @@ export const Saved: Story = {
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     expect(within(section).queryByRole("textbox")).toBeNull();
     expect(wonSwitch(section)).toBeEnabled();
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.allOff"))).toBeVisible();
+    // The Winnie doesn't track Losses, so there is no Loss switch.
+    expect(lossSwitch(section)).toBeNull();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }))).toBeVisible();
+    // What the switches start as is in the popover next to the count.
+    expect(within(section).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.events.infoLabel"),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.info"));
 
     // Each switch saves on its own.
     await userEvent.click(wonSwitch(section));
@@ -255,6 +304,34 @@ export const Saved: Story = {
     // The frame: saved again, both switches off.
     await userEvent.type(fieldOf(section), `${WEBHOOK}{Enter}`);
     await within(section).findByText(/••••••Xk3Q$/);
+    await end(canvasElement);
+  },
+};
+
+export const LossSwitch: Story = {
+  name: "Discord notifications, tracking Losses",
+  render: frame("Discord notifications, tracking Losses", savedDiscord({ notifyWon: true }), undefined, true),
+  async play({ canvasElement }) {
+    const { dialog, section } = await open(canvasElement);
+    const countOf = (count: number) => within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count }));
+
+    // The Winnie tracks Losses: a third switch, off, and the count counts all three.
+    expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
+    expect(countOf(1)).toBeVisible();
+    await userEvent.click(lossSwitch(section)!);
+    await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
+    expect(countOf(2)).toBeVisible();
+
+    // Tracking off hides the switch, and it posts nothing; tracking on again brings it back as it was.
+    const trackLosses = within(dialog).getByRole("switch", {
+      name: t("workspace.winnieSettings.trackLosses.title"),
+    });
+    await userEvent.click(trackLosses);
+    await waitFor(() => expect(lossSwitch(section)).toBeNull());
+    expect(countOf(1)).toBeVisible();
+    await userEvent.click(trackLosses);
+    await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
+    expect(countOf(2)).toBeVisible();
     await end(canvasElement);
   },
 };

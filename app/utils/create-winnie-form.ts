@@ -26,10 +26,11 @@ export interface CreateWinnieFormDeps<T> {
    */
   create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<T>;
   /**
-   * Sends the test message to a webhook sent along, before the Winnie exists (#623). The welcome card, which shows no
-   * Winnie settings, leaves it out.
+   * Sends the test message to a webhook sent along, before the Winnie exists (#623), with the name typed so far, trimmed,
+   * which the message says; null while the name would be refused (#633). The welcome card, which shows no Winnie
+   * settings, leaves it out.
    */
-  testWebhook?: (webhook: string) => Promise<{ delivery: DiscordDelivery }>;
+  testWebhook?: (webhook: string, winnie: string | null) => Promise<{ delivery: DiscordDelivery }>;
   /** After the server created it. */
   onCreated: (created: T) => void;
   /** The surface clock's reading, for the Quota's wait. */
@@ -88,7 +89,9 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
   const quota = ref<CreateWinnieQuota | null>(null);
   const settings = ref<WinnieSettings>(defaultWinnieSettings());
   const kept = draftDiscord(webhook => deps.testWebhook
-    ? deps.testWebhook(webhook)
+    ? deps.testWebhook(webhook, winnieNameProblem(deps.t, name.value)
+        ? null
+        : name.value.trim())
     : Promise.reject(new Error("No test message here")));
   const discord = discordSettingsForm({ ...kept.deps, failureMessage: deps.failureMessage, t: deps.t }, null);
 

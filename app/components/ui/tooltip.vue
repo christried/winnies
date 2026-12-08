@@ -30,10 +30,17 @@ const props = withDefaults(defineProps<{
    * points at on the Shared View, which speaks Broadcast: its header's Play this myself! on a phone (#498).
    */
   inBroadcast?: boolean;
+  /**
+   * A press toggles the bubble too, for a trigger that exists to show it: the info popover's icon (spec #629), which a
+   * touch screen, having no hover, opens by a tap. A mouse's press leaves a shown bubble up, a tap or Enter closes it, and
+   * a press anywhere outside the trigger closes it.
+   */
+  pressToggles?: boolean;
 }>(), {
   describes: true,
   enabled: true,
   inBroadcast: false,
+  pressToggles: false,
 });
 
 /** Where the popover goes when CSS does not place it: `position: fixed` offsets from the viewport's top left. */
@@ -64,6 +71,8 @@ let animation: Animation | null = null;
 // The element the bubble is for, taken from the event that started it: a caller may bind its own `aria-describedby` over
 // the tooltip's, so the trigger is never looked up through the DOM.
 let triggerEl: HTMLElement | null = null;
+// With `pressToggles`: the kind of pointer of the press under way, read by the click that ends it.
+let pressPointer: string | undefined;
 
 const isOpen = () => !!popover.value?.matches(":popover-open");
 
@@ -103,6 +112,8 @@ function show(trigger: HTMLElement) {
     place();
   // Only while shown, and not one listener per button: the Workspace has about 150.
   document.addEventListener("keydown", onKeydown, true);
+  if (props.pressToggles)
+    document.addEventListener("pointerdown", onOutsidePress, true);
   window.addEventListener("scroll", hide, true);
   window.addEventListener("resize", hide);
   // `tipIn` returns null under reduced motion, and the component then starts nothing of its own.
@@ -114,9 +125,11 @@ function hide() {
   clearTimeout(timer);
   timer = undefined;
   triggerEl = null;
+  pressPointer = undefined;
   animation?.cancel();
   animation = null;
   document.removeEventListener("keydown", onKeydown, true);
+  document.removeEventListener("pointerdown", onOutsidePress, true);
   window.removeEventListener("scroll", hide, true);
   window.removeEventListener("resize", hide);
   if (isOpen())
@@ -152,11 +165,64 @@ function onPointerenter(event: PointerEvent) {
 }
 
 /**
+ * The pointer left the trigger. A finger "leaves" as it lifts, before its click: with `pressToggles` only a mouse or a
+ * pen leaving hides the bubble, so a tap's own click decides.
+ * @param event the pointer's exit
+ */
+function onPointerleave(event: PointerEvent) {
+  if (props.pressToggles && event.pointerType !== "mouse" && event.pointerType !== "pen")
+    return;
+  hide();
+}
+
+/**
+ * A press hides the bubble: a menu or a modal is opening. With `pressToggles` the click that follows decides instead.
+ * @param event the press
+ */
+function onPointerdown(event: PointerEvent) {
+  if (props.pressToggles) {
+    pressPointer = event.pointerType;
+    return;
+  }
+  hide();
+}
+
+/**
+ * With `pressToggles`: a mouse's or a pen's click shows the bubble and leaves it up, the pointer still resting on the
+ * trigger; a tap, or Enter and Space on the keyboard, toggles it.
+ * @param event the press that ended on the trigger, or Enter or Space
+ */
+function onClick(event: MouseEvent) {
+  const hovering = pressPointer === "mouse" || pressPointer === "pen";
+  pressPointer = undefined;
+  if (isOpen()) {
+    if (!hovering)
+      hide();
+    return;
+  }
+  clearTimeout(timer);
+  show(event.currentTarget as HTMLElement);
+}
+
+/**
+ * With `pressToggles`: a press anywhere but on the trigger closes the bubble. The bubble takes no pointer, so a tap on it
+ * is a tap on what lies under it.
+ * @param event the press, caught on its way down
+ */
+function onOutsidePress(event: PointerEvent) {
+  if (triggerEl && !triggerEl.contains(event.target as Node))
+    hide();
+}
+
+/**
  * A mouse click's focus is not `:focus-visible`, so a click never shows the bubble; the keyboard's focus does, at once.
  * @param event the focus event, whose `currentTarget` is the trigger
  */
 function onFocus(event: FocusEvent) {
   const trigger = event.currentTarget as HTMLElement | null;
+  // With `pressToggles`, the focus a press brings leaves it to the press's click.
+  if (props.pressToggles && pressPointer !== undefined)
+    return;
   if (trigger?.matches(":focus-visible"))
     show(trigger);
 }
@@ -167,10 +233,13 @@ const triggerBinding = computed((): TooltipTrigger => ({
     : undefined,
   "style": { "anchor-name": anchorName },
   "onPointerenter": onPointerenter,
-  "onPointerleave": hide,
-  "onPointerdown": hide,
+  "onPointerleave": onPointerleave,
+  "onPointerdown": onPointerdown,
   "onFocus": onFocus,
   "onBlur": hide,
+  ...props.pressToggles
+    ? { onClick }
+    : {},
 }));
 
 // A label that changes while the bubble is up (Start timer, Pause timer) changes its size: the fixed path measures again.

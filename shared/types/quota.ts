@@ -3,7 +3,7 @@
  */
 export interface QuotaRefusal {
   /** Which Quota refused. */
-  code: "winnie-quota" | "challenge-quota";
+  code: "winnie-quota" | "challenge-quota" | "avatar-quota";
   /** How many creations that Quota allows in any rolling 24 hours. */
   limit: number;
   /** How many of them the Owner has left; fewer than the request asked for. */

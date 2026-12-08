@@ -83,7 +83,7 @@ test("a German Viewer's Copy dialog asks them to sign in, in German", async ({ p
   const dialog = page.getByRole("dialog", { name: "Selbst spielen!" });
   await expect(dialog).toContainText("„Kitty vs. the world“ kopieren");
   await expect(dialog.getByRole("button", { name: "Mit Discord anmelden" })).toBeVisible();
-  await expect(dialog.getByText("Nur zuschauen? Dafür brauchst du nie ein Konto.")).toBeVisible();
+  await expect(dialog.getByText("Kopien wohnen in deinem eigenen Konto, du musst dich also zuerst anmelden.")).toBeVisible();
 });
 
 test("Gone speaks its Viewer's German", async ({ page, baseURL }) => {

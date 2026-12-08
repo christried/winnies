@@ -83,7 +83,9 @@ async function expectReachable(control: Locator) {
   // the screen. The sideways cut is checked exactly by `expectInsideWidth`.
   await expect(control).toBeInViewport({ ratio: 0.98 });
   await expectInsideWidth(control);
-  const hidden = await control.evaluate((element) => {
+  // Asked again until it holds: an entrance may still hold the control out of sight for a moment (the Landing hero's
+  // buttons rise in once the wordmark has landed, #639), and a control hidden until hovered never shows here.
+  await expect.poll(() => control.evaluate((element) => {
     // `pointer-events` is inherited, and a child may take it back (the Shared View's banner floats in a wrapper that
     // lets taps through): the control's own value is the one that counts.
     if (getComputedStyle(element).pointerEvents === "none")
@@ -94,8 +96,7 @@ async function expectReachable(control: Locator) {
         return `${node.tagName.toLowerCase()}.${node.className}`;
     }
     return null;
-  });
-  expect(hidden, "hidden until hovered").toBeNull();
+  }), { message: "hidden until hovered" }).toBeNull();
   await expect(control).toBeEnabled();
 }
 
@@ -908,10 +909,14 @@ test.describe("the Landing", () => {
     await visitor.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
     await visit(visitor, "/");
     const hero = visitor.getByRole("main").getByRole("region", { name: "winnies", exact: true });
+    const signIn = hero.getByRole("button", { name: "Sign in with Discord" });
+    // The hero's entrance (#639) has played: once the page's animations stand still, a rise under way would hold the
+    // button out of sight for good.
+    await expectReachable(signIn);
     // The redirecting state's longer label brings the hero's button close to the phone's edge, and the press's jelly
     // scales it past it: checked through the whole jelly.
     await expectNoSidewaysScrollWhileMoving(visitor, async () => {
-      await tap(hero.getByRole("button", { name: "Sign in with Discord" }));
+      await tap(signIn);
       await expect(hero.getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
       await expect(visitor.getByRole("banner").getByRole("button", { name: "Redirecting to Discord…" })).toBeVisible();
     });
@@ -1287,9 +1292,7 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
   const dialog = visitor.getByRole("dialog", { name: "Play this myself!" });
   const card = dialog.locator("[data-card]");
   await expectInsideWidth(card);
-  for (const step of await dialog.getByRole("list", { name: "What happens next" }).getByRole("listitem").all())
-    await expectInsideWidth(step);
-  await expectInsideWidth(dialog.getByText("Just watching? You never need an account for that."));
+  await expectInsideWidth(dialog.getByText("Copies live in your own account, so you have to sign in first."));
   const signIn = dialog.getByRole("button", { name: "Sign in with Discord" });
   await expectReachable(signIn);
   await expectInsideWidth(signIn);

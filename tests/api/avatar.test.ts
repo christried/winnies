@@ -4,8 +4,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { avatar, user } from "../../server/db/schema";
 import { MAX_AVATAR_UPLOAD_BYTES } from "../../shared/constants";
+import { ageCreations, holdCreations } from "../support/creations";
 import { createTestDb } from "../support/db";
-import { signInAsOwner } from "../support/owner";
+import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { jpegWithLocation, plainPicture, readPicture, stripes, twoFrameGif } from "../support/pictures";
 import { api } from "./api";
 import { afterResponse, expectError, expectValidationError, NOT_SIGNED_IN } from "./helpers";
@@ -325,6 +326,100 @@ describe("an Owner's Avatar", () => {
       await uploaded(owner, await plainPicture("png"));
 
       await expectError(await load(owner, "0".repeat(64)), 404, "avatar-not-found");
+    });
+  });
+
+  describe("the Avatar Quota", () => {
+    const DAY_MS = 24 * 3_600_000;
+    // The server reads the time from Postgres, on this machine; a little room for the two clocks
+    const CLOCK_SLACK_MS = 5_000;
+
+    /** Uploads three pictures, each taken, and answers when the first one went out. */
+    async function uploadThree(owner: SignedInOwner): Promise<number> {
+      const before = Date.now();
+      for (const color of ["red", "green", "blue"] as const)
+        await uploaded(owner, await plainPicture("png", color));
+      return before;
+    }
+
+    it("takes 3 uploads in 24 hours and refuses the 4th with its code, and when the oldest turns 24 hours old", async () => {
+      const owner = await signInAsOwner();
+      const before = await uploadThree(owner);
+      const after = Date.now();
+      const kept = await sessionAvatar(owner);
+
+      const refused = await upload(owner, await plainPicture("png", "blue"));
+
+      const { data } = await expectError(refused, 429, "avatar-quota") as { data: { retryAt: string } };
+      expect(data).toMatchObject({ limit: 3, left: 0, asked: 1 });
+      const retryAt = Date.parse(data.retryAt);
+      expect(retryAt).toBeGreaterThanOrEqual(before + DAY_MS - CLOCK_SLACK_MS);
+      expect(retryAt).toBeLessThanOrEqual(after + DAY_MS + CLOCK_SLACK_MS);
+      // The refused upload changed nothing
+      expect(await sessionAvatar(owner)).toEqual(kept);
+    });
+
+    it("an upload that turned 24 hours old is counted no more", async () => {
+      const owner = await signInAsOwner();
+      await uploadThree(owner);
+
+      await ageCreations(owner, "avatar", 24, 1);
+
+      await uploaded(owner, await plainPicture("png"));
+    });
+
+    it("a removed upload still counts", async () => {
+      const owner = await signInAsOwner();
+      await uploadThree(owner);
+      expect((await remove(owner)).status).toBe(200);
+
+      await expectError(await upload(owner, await plainPicture("png")), 429, "avatar-quota");
+    });
+
+    it("removing the picture and choosing the sign-in picture count nothing", async () => {
+      const owner = await signInAsOwner();
+      await uploaded(owner, await plainPicture("png", "red"));
+      for (let i = 0; i < 3; i++) {
+        expect((await choose(owner, "sign-in")).status).toBe(200);
+        expect((await choose(owner, "upload")).status).toBe(200);
+      }
+      expect((await remove(owner)).status).toBe(200);
+      expect((await remove(owner)).status).toBe(200);
+
+      await uploaded(owner, await plainPicture("png", "green"));
+      await uploaded(owner, await plainPicture("png", "blue"));
+    });
+
+    it("a refused picture counts nothing", async () => {
+      const owner = await signInAsOwner();
+      for (let i = 0; i < 3; i++)
+        await expectError(await upload(owner, await plainPicture("tiff")), 415, "avatar-not-a-picture");
+
+      await uploadThree(owner);
+    });
+
+    it("gives an Admin no exception", async () => {
+      const admin = await signInAsAdmin();
+      await uploadThree(admin);
+
+      await expectError(await upload(admin, await plainPicture("png")), 429, "avatar-quota");
+    });
+
+    it("lets only one of two racing uploads take the last place", async () => {
+      const owner = await signInAsOwner();
+      await uploaded(owner, await plainPicture("png", "red"));
+      await uploaded(owner, await plainPicture("png", "green"));
+      const hold = await holdCreations(owner);
+
+      const racing = [
+        upload(owner, await plainPicture("png", "blue")),
+        upload(owner, await plainPicture("png", "red")),
+      ];
+      await hold.waiting();
+      await hold.release();
+      const statuses = (await Promise.all(racing)).map(response => response.status).sort();
+
+      expect(statuses).toEqual([200, 429]);
     });
   });
 

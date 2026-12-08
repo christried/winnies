@@ -10,6 +10,8 @@ import { t } from "./words";
 
 /** A webhook address as Discord writes it, made up: its last four characters are "Xk3Q". */
 export const WEBHOOK = "https://discord.com/api/webhooks/118912345678901234/Wq9vLp3mT8wK7Hq2xR9vLp3mT8wAbCdEfGhIjKlMnOpQrStUvWxYz0123456_-Xk3Q";
+/** A webhook address with the right start and a broken id. */
+export const BROKEN_WEBHOOK = "https://discord.com/api/webhooks/kitty/Wq9vLp3mT8wK7Hq2xR9vLp3mT8wAbCdEfGhIjKlMnOpQrStUvWxYz0123456_-Xk3Q";
 /** Frame 02b's invite link. */
 export const INVITE = "https://discord.gg/kittyspeedruns";
 /** An address on another host. */
@@ -49,6 +51,7 @@ export function savedDiscord(changes: Partial<DiscordSummaryRow> = {}): DiscordS
     webhookLastFour: "Xk3Q",
     notifyWon: false,
     notifyComplete: false,
+    notifyLoss: false,
     pausedAt: null,
     lastAnswer: null,
     ...changes,

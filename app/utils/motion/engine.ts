@@ -1119,6 +1119,28 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     m.cue("hero.drop", "S03", landed);
     return settled;
   };
+  // The headline and the buttons under the hero's wordmark (#639, spec #629; no moment of the handoff,
+  // docs/design-deviations.md): held out of sight at once, they rise in when the wordmark has landed, 80ms apart as the
+  // letters drop, with `stagIn`'s keyframes and timing. The hold is an animation of its own that the rise takes over
+  // from, that quieting under reduced motion cancels, and that ends by itself after the on-load poses' safety timeout
+  // (3s, main.css; the letters land after 1.8s): a wordmark that never lands cannot keep the hero empty.
+  m.heroRise = (els, landed) => {
+    const hidden = { transform: "translateY(24px) scale(.96)", opacity: 0 };
+    const holds = els.map(el => m.play("resp", el, [hidden, hidden], { duration: 3000 }));
+    void landed.then(() => {
+      holds.forEach(a => a?.cancel());
+      els.forEach((el, i) => m.play("resp", el, [
+        hidden,
+        { transform: "none", opacity: 1, offset: 0.4 },
+        { transform: "none", opacity: 1 },
+      ], {
+        duration: tk().D.land,
+        delay: i * 80,
+        easing: tk().E.bouncy,
+        fill: "backwards",
+      }));
+    });
+  };
   // S04, the reference's `heroMove()`: there a stylesheet transition over --dur-land eased it, here a recipe of the same
   // timing (CODING_STANDARDS § Motion). Each move starts where the chip is, mid-glide included, and replaces the one
   // before. Toward the pointer, as 04-motion-and-sound.md and the ticket say; the prototype's code moved away from it

@@ -145,6 +145,7 @@
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
+    "avatarQuota": "You’ve uploaded {limit} pictures today. Try again tomorrow.",
     "winnieFull": "A Winnie can hold {limit} Challenges.",
     "winnieNotCreated": "The Winnie could not be created.",
     "winnieNotCopied": "The Winnie could not be copied.",
@@ -167,7 +168,8 @@
       "targetOutOfRange": "Use a whole number from {min} to {max}.",
       "webhookRequired": "Paste a webhook URL first.",
       "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
-      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/"
+      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
+      "webhookInvalid": "This webhook URL isn’t valid."
     }
   },
   "workspace": {
@@ -227,7 +229,7 @@
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
       "noteOptional": "Note (optional)",
-      "noteHint": "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.",
+      "noteHint": "Anything the others should know.",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
@@ -326,10 +328,9 @@
         "save": "Save webhook",
         "saving": "Checking…",
         "keep": "Keep current",
-        "hint": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+        "info": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
         "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
         "masked": "Saved webhook, mostly hidden",
-        "writeOnly": "Write-only: nobody sees the full URL again, not even you.",
         "test": "Send test message",
         "testing": "Sending…",
         "replace": "Replace webhook",
@@ -357,15 +358,20 @@
         "events": {
           "title": "Send a message when…",
           "locked": "Save a webhook first, then pick what gets posted.",
-          "allOff": "Everything starts off. Pick at least one, or Discord stays quiet.",
+          "info": "Default: all messages off",
+          "infoLabel": "About the messages",
           "count": "{count} on",
           "won": {
             "title": "A Challenge is Won",
             "description": "One message per Won Challenge."
           },
           "complete": {
-            "title": "The Winnie is Complete",
+            "title": "Special message when the Winnie is finished",
             "description": "Once, when every Challenge is Won."
+          },
+          "loss": {
+            "title": "A Loss is recorded",
+            "description": "One message per Loss."
           }
         }
       }
@@ -451,7 +457,8 @@
       "saveCancel": "Enter saves · Esc cancels"
     },
     "textInput": {
-      "overLimit": "over the limit"
+      "overLimit": "over the limit",
+      "info": "About {name}"
     },
     "timer": {
       "total": "Total Timer",
@@ -606,11 +613,7 @@
       "tryAgain": "Try again",
       "nameLabel": "Name your copy",
       "signIn": {
-        "body": "Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.",
-        "stepsLabel": "What happens next",
-        "landBack": "Land back here",
-        "nameCopy": "Name your copy",
-        "justWatching": "Just watching? You never need an account for that."
+        "body": "Copies live in your own account, so you have to sign in first."
       },
       "back": "Signed in as {name}. Picking up where you left off.",
       "keeps": {
@@ -808,7 +811,6 @@
     "heading": "Profile",
     "winnies": {
       "heading": "Your Winnies",
-      "summary": "Last played first.",
       "won": "{won} / {total} won",
       "progress": "Progress, {name}",
       "timer": "Total Timer, {name}",
@@ -856,7 +858,7 @@
     },
     "displayName": {
       "heading": "Display name",
-      "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
+      "lead": "How Winnies calls you. Nobody else sees it (yet).",
       "label": "Display name",
       "save": "Save",
       "saving": "Saving…",
@@ -867,7 +869,7 @@
     },
     "avatar": {
       "heading": "Avatar",
-      "lead": "The picture in your account menu. It shows on no public page.",
+      "lead": "The picture in your account menu and header. It shows on no public page (yet).",
       "current": "Your Avatar",
       "preview": "Preview of your new picture",
       "choice": {
@@ -922,9 +924,15 @@
     }
   },
   "discord": {
-    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel.",
-    "won": "{game} is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
-    "wonWithCondition": "{game} ({condition}) is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
-    "complete": "{winnie} is Complete! Its one Challenge is Won, Total Timer {time}.\n{link} | {winnie} is Complete! All {count} Challenges Won, Total Timer {time}.\n{link}"
+    "testMessage": "Heyhey, quick little test-test for the connection to your Winnie ({winnie})",
+    "testMessageUnnamed": "Heyhey, quick little test-test for the connection to your Winnie",
+    "won": "{game} won in {winnie}! Only took {time}. {won} / {total} Challenges won so far.",
+    "wonUntimed": "{game} won in {winnie}! {won} / {total} Challenges won so far.",
+    "celebration": {
+      "title": "🎉🏆🎉 {winnie} IS DONE! 🎉🏆🎉",
+      "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
+      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
+    },
+    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!"
   }
 }
