@@ -44,6 +44,19 @@ async function answerMessage(response: Response): Promise<string | null> {
 }
 
 /**
+ * The body of a post: a plain message whose mentions are all off (`allowed_mentions` parses nothing), so an `@everyone`
+ * or a mention in a name pings no one.
+ * @param content the message's text
+ * @returns the JSON body Discord takes
+ */
+export function discordMessage(content: string): { content: string; allowed_mentions: { parse: never[] } } {
+  return {
+    content,
+    allowed_mentions: { parse: [] },
+  };
+}
+
+/**
  * Posts a plain message to a Discord webhook, with mentions off: an `@everyone` or a mention in the text pings no one.
  * @param webhook the webhook's address, a Discord webhook
  * @param content the message's text
@@ -54,10 +67,7 @@ export async function postToDiscord(webhook: string, content: string): Promise<D
     const response = await globalThis.fetch(discordPostAddress(webhook, import.meta.discordStandIn), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        content,
-        allowed_mentions: { parse: [] },
-      }),
+      body: JSON.stringify(discordMessage(content)),
       redirect: "error",
       signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
     });

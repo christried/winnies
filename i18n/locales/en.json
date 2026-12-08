@@ -914,6 +914,9 @@
     }
   },
   "discord": {
-    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel."
+    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel.",
+    "won": "{game} is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
+    "wonWithCondition": "{game} ({condition}) is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
+    "complete": "{winnie} is Complete! Its one Challenge is Won, Total Timer {time}.\n{link} | {winnie} is Complete! All {count} Challenges Won, Total Timer {time}.\n{link}"
   }
 }

@@ -84,6 +84,7 @@ describe("saving a webhook", () => {
       notifyWon: false,
       notifyComplete: false,
       pausedAt: null,
+      lastAnswer: null,
     });
   });
 
@@ -102,6 +103,7 @@ describe("saving a webhook", () => {
       notifyWon: false,
       notifyComplete: false,
       pausedAt: null,
+      lastAnswer: null,
     });
   });
 
@@ -346,6 +348,7 @@ describe("the test message with the saved webhook", () => {
         notifyWon: false,
         notifyComplete: false,
         pausedAt: null,
+        lastAnswer: null,
       },
     });
     expect(await storedRow(winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null });
@@ -483,6 +486,7 @@ describe("creating a Winnie with its Discord notifications", () => {
       notifyWon: true,
       notifyComplete: false,
       pausedAt: null,
+      lastAnswer: null,
     });
     expect((await readWinnie(owner, created.id)).discord).toEqual(created.discord);
     expectNoWebhookIn(JSON.stringify(await storedRow(created.id)), webhook);

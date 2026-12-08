@@ -47,7 +47,8 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
  * @param tx The open transaction of the write that wins the Challenge.
  * @param challengeId The Challenge being won.
  * @param wasWon Whether the Challenge was Won before this write: winning a Won one again completes nothing.
- * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
+ * @returns The won challenge row with the Winnie's first completed at and whether this write won it, or undefined when
+ * no row matched.
  */
 export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolean) {
   const [wonChallenge] = await tx.update(challenge)
@@ -73,6 +74,8 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
   return {
     ...wonChallenge,
     ...completion,
+    // A Won that was not Won before, also after an un-win: what the Discord notifications post (#624)
+    wonNow: !wasWon,
   };
 }
 

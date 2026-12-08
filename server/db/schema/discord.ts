@@ -49,13 +49,15 @@ export const winnieDiscordRelations = relations(winnieDiscord, ({ one }) => ({
 
 /**
  * What the Owner's Winnie payload carries of its Discord notifications (spec #603, Secrecy): the webhook's last four
- * characters, the two switches and since when posting is paused. Never the webhook.
+ * characters, the two switches, since when posting is paused, and what Discord last answered a failed post, which the
+ * paused warning says (#624). Never the webhook.
  */
 export const DISCORD_SUMMARY_COLUMNS = {
   webhookLastFour: true,
   notifyWon: true,
   notifyComplete: true,
   pausedAt: true,
+  lastAnswer: true,
 } as const;
 
 /** The Discord notifications as the Owner reads them; null when no webhook is saved. */

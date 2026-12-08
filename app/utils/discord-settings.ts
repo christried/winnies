@@ -231,6 +231,7 @@ export function draftDiscord(testAlong: (webhook: string) => Promise<{ delivery:
       notifyWon,
       notifyComplete,
       pausedAt: null,
+      lastAnswer: null,
     };
   }
 

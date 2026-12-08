@@ -17,6 +17,7 @@ function summary(changes: Partial<DiscordSummaryRow> = {}): DiscordSummaryRow {
     notifyWon: false,
     notifyComplete: false,
     pausedAt: null,
+    lastAnswer: null,
     ...changes,
   };
 }

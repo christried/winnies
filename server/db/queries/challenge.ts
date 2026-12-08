@@ -126,7 +126,8 @@ function statusAt(next: SQL, target: SQL) {
 /**
  * Deletes one challenge and reports whether that completed the Winnie.
  * @param challengeId The challenge being deleted.
- * @returns The deleted id, if the Winnie is completed and its first completed at, or undefined when no row matched.
+ * @returns The deleted id, its Winnie's, if the Winnie is completed and its first completed at, or undefined when no row
+ * matched.
  */
 export function deleteChallenge(challengeId: string) {
   return db.transaction(async (tx) => {
@@ -144,7 +145,7 @@ export function deleteChallenge(challengeId: string) {
     // The deleted Challenge's timer may have been the last one running (#622)
     await followAloneSince(tx, deletedChallengeData.winnieId);
 
-    return { id: deletedChallengeData.id, ...completion };
+    return { id: deletedChallengeData.id, winnieId: deletedChallengeData.winnieId, ...completion };
   });
 }
 

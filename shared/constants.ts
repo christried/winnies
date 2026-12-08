@@ -45,6 +45,9 @@ export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 // long Keep running holds the question
 export const STILL_RUNNING_MINUTES = 30;
 
+/** How many failed Discord posts in a row pause a Winnie's webhook (#624, spec #603). */
+export const DISCORD_PAUSE_AFTER = 10;
+
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;
 
