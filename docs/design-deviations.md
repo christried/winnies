@@ -937,3 +937,17 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
 **What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+
+## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
+
+**What changed.** The Loss counter of frame 06a (`app/components/ui/loss-counter.vue`, in the Challenge row's `losses` slot before the Counter) differs from `WorkspaceP6.dc.html` in these points:
+
+- It is the kit's small danger button (`UiButton`, `danger`, `sm`: 38px, `--color-danger-surface` on the `--color-danger` lip) with `heart_broken`, the count and its word. The prototype's button also draws a 2px `--color-danger` ring inside its edge, which the kit's button has not. Locked on a Won Challenge it is the kit's focusable disabled button (#510): dimmed, no lip, a Tab stop whose tooltip "Won. Losses are locked in." describes it; the prototype's is `disabled`, not dimmed, and loses its lip.
+- Its name starts with what it shows, so that the visible text is part of it (axe, `label-content-name-mismatch`): "31 losses. Record a loss for Elden Ring.", and locked "17 losses, Hades", where the prototype's are "Record a loss for Elden Ring. 31 so far." and "17 losses. Won. Losses are locked in.".
+- A recorded Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the counter (R33 at its full amplitude), as the prototype's `recordLoss` shakes the button. `04-motion-and-sound.md` asks for the row's shake at half amplitude, which the engine's R33 cannot play. The prototype's crumbs from the button, the Face's jelly and the cue `loss.record` are not built: the app has no sound. An undone Loss rolls the count down.
+- A recorded Loss is also said in the Workspace's live region ("Loss recorded for Elden Ring. 1 so far."), and so is one the toast's Undo took back ("Loss taken back. Elden Ring is at 0."). The toast is the prototype's.
+  This is a component change, not a token block.
+
+**Why.** Ticket #619 of spec #603 (1.6.0 – Keep score, stories 8 to 15, 19 and 20): the counter is built from the kit, a locked control keeps its focus so its tooltip can say why (#510), a name must hold the text it shows, and a recorded Loss is announced in the Workspace's live region.
+
+**What the handoff needs to take it in.** `03-components.md`'s `loss-counter` as the kit's danger button with its locked state, the names above in `copy/strings-by-surface.md`, and `04-motion-and-sound.md`'s Loss counter row with the counter's shake and without the cue, or a sound for the app. Then this entry goes.

@@ -430,8 +430,8 @@
     "controlName": "{label}, {game}",
     "lossCounter": {
       "record": "Niederlage zählen",
-      "recordFor": "Niederlage für {subject} zählen. Bisher {count}.",
-      "lockedFor": "Niederlagen für {subject}: {count}",
+      "recordFor": "{count} Niederlage. Niederlage für {subject} zählen. | {count} Niederlagen. Niederlage für {subject} zählen.",
+      "lockedFor": "{count} Niederlage, {subject} | {count} Niederlagen, {subject}",
       "locked": "Gewonnen. Niederlagen sind festgeschrieben.",
       "word": "Niederlage | Niederlagen"
     }

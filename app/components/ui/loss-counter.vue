@@ -17,7 +17,7 @@ import { lossCounterView } from "~/utils/loss-counter";
 const props = withDefaults(defineProps<{
   /** The Challenge's Losses. */
   losses: number;
-  /** The Challenge's game, in the name: "Record a loss for Elden Ring. 3 so far." */
+  /** The Challenge's game, in the name: "3 losses. Record a loss for Elden Ring." */
   subject: string;
   /** The Challenge is Won: the counter shows its count and asks nothing. */
   locked?: boolean;
@@ -100,6 +100,8 @@ watch(() => props.losses, (now, before) => {
             class="inline-block"
           >{{ losses }}</span>
         </span>
+        <!-- The space keeps "31 losses" one phrase in the text, which the name starts with; the flex box draws none. -->
+        {{ " " }}
         <span class="font-body text-[12px]/[1] font-[800]">{{ view.word }}</span>
       </UiButton>
     </UiTooltip>

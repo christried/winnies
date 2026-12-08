@@ -3,7 +3,7 @@ import type { Translate } from "./translate";
 
 /** What the Loss counter says for its state (#619). */
 export interface LossCounterView {
-  /** The accessible name, with the count and the Challenge. */
+  /** The accessible name: the count and its word as the counter shows them, then the Challenge. */
   label: string;
   /** The word after the count, "loss" or "losses". */
   word: string;
@@ -24,8 +24,8 @@ export function lossCounterView(t: Translate, counter: { losses: number; subject
   const { losses: count, subject, locked } = counter;
   return {
     label: locked
-      ? t("ui.lossCounter.lockedFor", { subject, count })
-      : t("ui.lossCounter.recordFor", { subject, count }),
+      ? t("ui.lossCounter.lockedFor", { subject, count }, count)
+      : t("ui.lossCounter.recordFor", { subject, count }, count),
     word: t("ui.lossCounter.word", {}, count),
     tooltip: locked
       ? {

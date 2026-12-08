@@ -430,8 +430,8 @@
     "controlName": "{label}, {game}",
     "lossCounter": {
       "record": "Record a loss",
-      "recordFor": "Record a loss for {subject}. {count} so far.",
-      "lockedFor": "Losses for {subject}: {count}",
+      "recordFor": "{count} loss. Record a loss for {subject}. | {count} losses. Record a loss for {subject}.",
+      "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
       "locked": "Won. Losses are locked in.",
       "word": "loss | losses"
     }

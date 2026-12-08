@@ -6,9 +6,9 @@ const en = translatorFor("en");
 const de = translatorFor("de");
 
 describe("lossCounterView", () => {
-  it("names an open counter by its count and its Challenge, and its tooltip only repeats the action", () => {
+  it("names an open counter by its count as shown and its Challenge, and its tooltip only repeats the action", () => {
     expect(lossCounterView(en, { losses: 3, subject: "Elden Ring", locked: false })).toEqual({
-      label: "Record a loss for Elden Ring. 3 so far.",
+      label: "3 losses. Record a loss for Elden Ring.",
       word: "losses",
       tooltip: { text: "Record a loss", describes: false },
     });
@@ -16,7 +16,7 @@ describe("lossCounterView", () => {
 
   it("names a locked counter by its count and its Challenge, and its tooltip says why it does not react", () => {
     expect(lossCounterView(en, { losses: 1, subject: "Elden Ring", locked: true })).toEqual({
-      label: "Losses for Elden Ring: 1",
+      label: "1 loss, Elden Ring",
       word: "loss",
       tooltip: { text: "Won. Losses are locked in.", describes: true },
     });
@@ -24,10 +24,10 @@ describe("lossCounterView", () => {
 
   it("speaks German", () => {
     expect(lossCounterView(de, { losses: 0, subject: "Hades", locked: true })).toEqual({
-      label: "Niederlagen für Hades: 0",
+      label: "0 Niederlagen, Hades",
       word: "Niederlagen",
       tooltip: { text: "Gewonnen. Niederlagen sind festgeschrieben.", describes: true },
     });
-    expect(lossCounterView(de, { losses: 1, subject: "Hades", locked: false }).label).toBe("Niederlage für Hades zählen. Bisher 1.");
+    expect(lossCounterView(de, { losses: 1, subject: "Hades", locked: false }).label).toBe("1 Niederlage. Niederlage für Hades zählen.");
   });
 });
