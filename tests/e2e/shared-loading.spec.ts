@@ -36,10 +36,40 @@ test("a page the server renders never shows Loading", async ({ page, ownerPage }
   await expect(page.getByText(FETCHING)).toHaveCount(0);
 });
 
+/**
+ * Holds the Share Link's next answer until the test lets it through.
+ * @param page the Viewer's page
+ * @param winnie the seeded Winnie
+ * @returns `asked`, settled once the page's request is held; `answer`, which lets it through
+ */
+async function holdShareApi(page: Page, winnie: SeededWinnie) {
+  let asked!: () => void;
+  let answer!: () => void;
+  const held = new Promise<void>(resolve => (answer = resolve));
+  const reached = new Promise<void>(resolve => (asked = resolve));
+  await page.route(`**${shareApiPath(winnie)}`, async (route) => {
+    asked();
+    await held;
+    await route.continue();
+  });
+  return { asked: reached, answer };
+}
+
+/**
+ * Puts the Viewer on the Landing on the test's clock, held still: the 200 ms count the page's own time, which moves only
+ * when the test says, so neither the runner's load nor the server's answer time can make the wait last.
+ * @param page the Viewer's page
+ */
+async function visitOnHeldClock(page: Page) {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1_000);
+  await visit(page, "/");
+}
+
 test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await visit(page, "/");
-  await slowShareApi(page, winnie, 50);
+  await visitOnHeldClock(page);
+  const share = await holdShareApi(page, winnie);
   // Every state the page passes through is looked at: the text of the skeleton must never be on it.
   await page.evaluate((fetching) => {
     const seen = window as unknown as { sawLoading: boolean };
@@ -51,20 +81,30 @@ test("data that arrives within 200 ms shows no skeleton", async ({ page, ownerPa
   }, FETCHING);
 
   await navigateInBrowser(page, sharePath(winnie));
+  await share.asked;
+  // The data arrives 150 ms into the wait.
+  await page.clock.runFor(150);
+  share.answer();
 
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
-  await page.waitForTimeout(500);
+  // Long past the 200 ms: the skeleton the wait would have brought does not come late either.
+  await page.clock.runFor(1_000);
   expect(await page.evaluate(() => (window as unknown as { sawLoading: boolean }).sawLoading)).toBe(false);
 });
 
 test("data that takes longer shows the skeleton with Fetching the latest, then the page", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await visit(page, "/");
-  await slowShareApi(page, winnie, 1500);
+  await visitOnHeldClock(page);
+  const share = await holdShareApi(page, winnie);
 
   await navigateInBrowser(page, sharePath(winnie));
+  await share.asked;
 
   const busy = page.getByRole("region", { name: "Loading this Winnie" });
+  // Not before the 200 ms are up, and once they are.
+  await page.clock.runFor(150);
+  await expect(page.getByText(FETCHING)).toHaveCount(0);
+  await page.clock.runFor(50);
   await expect(busy).toHaveAttribute("aria-busy", "true");
   await expect(page.getByText(FETCHING)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toHaveCount(0);
@@ -74,7 +114,8 @@ test("data that takes longer shows the skeleton with Fetching the latest, then t
   await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(sharePath(winnie));
 
-  await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible({ timeout: 10_000 });
+  share.answer();
+  await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   await expect(busy).toHaveCount(0);
   await expect(page.getByText(FETCHING)).toHaveCount(0);
   await expect(page.getByText("Updated just now")).toBeVisible();
