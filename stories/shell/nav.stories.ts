@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import { finish, freezeSpinners, openMenu, parkPointer, settled } from "../support/component-checks";
+import { pictureAddress } from "../support/files";
 import { withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -301,6 +302,83 @@ export const AccountMenuGerman: Story = {
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profil", "Abmelden"]);
     await parkPointer();
     await finish(canvasElement);
+  },
+};
+
+// The avatar draws the Owner's Avatar (#614, spec #602 story 66): the picture their first sign-in brought, their
+// uploaded picture or their initial, as they chose. `AccountMenu` above is the Owner without any picture, whose avatar
+// is the initial. No story loads an uploaded picture, which only its Owner's session can: the story of the upload
+// checks the address the avatar asks for.
+const AVATAR_HASH = "5f".repeat(32);
+
+/**
+ * The avatar's button in the nav of an Owner without Winnies, at rest.
+ *
+ * @param canvasElement the story's canvas
+ * @returns the button
+ */
+async function avatarAtRest(canvasElement: HTMLElement) {
+  const avatar = within(canvasElement).getByRole("button", {
+    name: t("account.label", { name: OWNER.name }),
+  });
+  await parkPointer();
+  await finish(canvasElement);
+  return avatar;
+}
+
+export const AvatarSignInPicture: Story = {
+  name: "Avatar, the sign-in picture",
+  render: args => () => shell("Nav, the sign-in picture as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "sign-in",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/png/);
+    expect(avatar).not.toHaveTextContent("K");
+  },
+};
+
+export const AvatarUpload: Story = {
+  name: "Avatar, the uploaded picture",
+  render: args => () => shell("Nav, the uploaded picture as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "upload",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")).toHaveAttribute("src", `/api/user/avatar/${AVATAR_HASH}`);
+  },
+};
+
+export const AvatarInitial: Story = {
+  name: "Avatar, the initial",
+  render: args => () => shell("Nav, the initial as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "initial",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")).toBeNull();
+    expect(avatar).toHaveTextContent("K");
   },
 };
 
