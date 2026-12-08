@@ -91,15 +91,17 @@ export function createWinnie(
 }
 
 /**
- * The Winnie a Copy is made from, with its Challenges: only their definition is read.
+ * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618), of its Challenges only
+ * their definition.
  */
 export interface CopySource {
+  trackLosses: boolean;
   challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
- * Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
+ * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
@@ -133,6 +135,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
     const copy = await insertWinnie(tx, {
       ownerId,
+      trackLosses: source.trackLosses,
       name: typeof name === "string"
         ? name
         : name(source),
@@ -165,8 +168,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
- * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
+ * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
@@ -174,7 +177,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   return tx.query.winnie.findFirst({
     where: eq(winnie.shareCode, shareCode),
-    columns: {},
+    columns: { trackLosses: true },
     with: {
       challenges: {
         orderBy: [challenge.position],
@@ -192,23 +195,23 @@ export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<Co
 }
 
 /**
- * Renames a Winnie in the DB.
- * @param winnieId The Winnie being renamed.
- * @param name The validated new name.
- * @returns The updated row as a whole including all of the db-generated data even though that did not change or undefined.
+ * Updates a Winnie in the DB: its name, its Track losses (#618), or both.
+ * @param winnieId The Winnie being updated.
+ * @param changes The validated changes; a part left out stays as it is.
+ * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function renameWinnie(winnieId: string, name: string) {
-  const [renamedWinnie] = await db
+export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses">>) {
+  const [updatedWinnie] = await db
     .update(winnie)
-    .set({ name })
+    .set(changes)
     .where(eq(winnie.id, winnieId))
     .returning();
 
   // Edge case: another tab deleted the winnie midway
-  if (!renamedWinnie)
+  if (!updatedWinnie)
     throw apiError("winnie-not-found");
 
-  return renamedWinnie;
+  return updatedWinnie;
 }
 
 /**
@@ -237,6 +240,8 @@ export async function findWinnieByShareCode(shareCode: string) {
     // Allow list for columns
     columns: {
       name: true,
+      // Whether the Shared View and the Overlay show Losses (#618)
+      trackLosses: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,

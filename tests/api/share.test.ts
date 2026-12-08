@@ -37,6 +37,8 @@ describe("reading a Share Link", () => {
       "name",
       "totalAccumulatedSeconds",
       "totalRunningSince",
+      // Whether the Shared View and the Overlay show Losses (#618)
+      "trackLosses",
     ]);
     expect(body.winnie).toMatchObject({ name: "Share me", totalAccumulatedSeconds: 0, firstCompletedAt: null });
     expect(body.winnie.createdAt).toMatch(ISO);

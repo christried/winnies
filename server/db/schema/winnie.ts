@@ -3,6 +3,7 @@ import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import type { FieldErrorCode } from "../../../shared/utils/api-error";
 import { winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
@@ -23,6 +24,9 @@ export const winnie = pgTable("winnie", {
 
   // for players feature (out of scope in version 1)
   playersOn: boolean().notNull().default(false),
+
+  // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
+  trackLosses: boolean().notNull().default(false),
 
   // Timer
   totalAccumulatedSeconds: integer().notNull().default(0),
@@ -54,6 +58,8 @@ export const winnieRelations = relations(winnie, ({ many, one }) => ({
   }),
 }));
 
+const NAME_REQUIRED: FieldErrorCode = "name-required";
+
 export const insertWinnieSchema = createInsertSchema(winnie,
   // this is just refinement of not-omitted columns
   {
@@ -70,6 +76,15 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   lastPlayedAt: true,
   createdAt: true,
   updatedAt: true,
+});
+
+/**
+ * The Winnie's own update (#618): a rename, Track losses, or both. Each part may come alone, as the Winnie settings
+ * dialog saves each change on its own; a body with neither is refused on the name, as a rename without one always was.
+ */
+export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
+  if (body.name === undefined && body.trackLosses === undefined)
+    context.addIssue({ code: "custom", path: ["name"], message: NAME_REQUIRED });
 });
 
 // Schema describing a row coming from the DB

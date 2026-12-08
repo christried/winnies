@@ -7,6 +7,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!result.success)
     throwValidationError(result.error);
 
-  // The Quota is checked in the creation's own transaction
+  // The name and the Winnie settings (Track losses, #618) are stored together; the Quota is checked in the creation's
+  // own transaction
   return createWinnie({ ...result.data, ownerId: event.context.user.id });
 });
