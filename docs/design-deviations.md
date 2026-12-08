@@ -308,6 +308,8 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 **Why.** #189: a card is a snapshot cached by unfurlers for up to days, so nothing on it claims the present (the timer, the live chip, the running pip), and no public surface names an Owner (#184). Ticket #471 names the count as "N / M won" and the empty state's line. The grain is a texture the renderer does not take from the stylesheet. The fallback fonts are spec #456's: a name's emoji and CJK characters are never empty boxes.
 
+Since #611 the card has the Total Timer's well again, as a still value, and more besides: the #611 entry below says how it differs now; what this entry says of the state chip, the Owner line, the running pip, the "· N%", the grain and the fonts still holds.
+
 **What the handoff needs to take it in.** Frame 19d's Winnie card without the Total Timer, the state chip, the Owner line and the running pip, with "N / M won", a "No Challenges yet" state, and fallback fonts named for a name's characters the display font lacks. Then this entry goes.
 
 ## 2026-12-04 · #467 · The Changelog's failure state: no staged failure, a shorter line, no chip and no GitHub link
@@ -864,3 +866,19 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 54 to 58 and 80): an Owner changes their Display name on the Profile, with the counter and the message the other fields have, saved with Enter or the field's button and announced. The handoff has no Profile, so it is built from the kit.
 
 **What the handoff needs to take it in.** The Display name part in the Profile's frames of `01-screen-index.md`, with its counter, refusal and saved states. Then this entry goes.
+## 2026-12-07 · #611 · The Shared View's Preview Card: Winniebert, three Challenges, the Total Timer, the footer, the Owner's language
+
+**What changed.** The Shared View's Preview Card (`app/components/OgImage/shared-card.takumi.vue`) differs from frame 19d (`19d-og-winnie-*.jpg`, `OGCard.dc.html`'s `winnie` variant) and amends the #471 entry above, as #598 describes it:
+
+- The wordmark's row has no state chip. In its place, at the wordmark's height and 250px in from the right, stand the games of the first three Challenges in the Shared View's order (Pinned, Open, Won, the Owner's order within each Group), one line each at 24px in the display font, cut short with an ellipsis at 460px, then "and more" ("und mehr") at 19px in `--color-text-muted` when the Winnie has more. A Winnie without Challenges has no list.
+- Winniebert stands at the card's right, 190px wide, over the card's top edge: Locked in with the headband, or in Party with the crown once the Winnie is Complete, as the Landing's hero draws him, still. He is one SVG picture with the tokens' values written out (`app/utils/winniebert-picture.ts`), since the renderer reads no stylesheet; it has no grain and no inner shade. The name's lines end 760px from the card's left, short of him.
+- The Total Timer's well is back, smaller than the frame's (96px high, 58px digits, a 58px disc), with the value as it stood when the card was made and no sign of running: the disc is `--p-pink-200` with the timer icon and the digits are in the ink, never the running pink; once Complete the disc is Butter with the trophy and the digits `--color-won-text`, as the frame's Complete card. The pips are 32px and the bar 28px, beside it. A Winnie without Challenges shows "No Challenges yet" beside the well.
+- The Complete stamp sits under Winniebert at the card's right, tilted -6°, 68px high at 36px, where the frame puts it over the wordmark's row at 84px; it reads "Complete!" ("Fertig!").
+- Under the card, centred, a line in `--color-text-muted` at 22px: "Check Winnies for the full run!" ("Für mehr Infos direkt auf Winnies nachschauen!"). The frame has none.
+- The card's words, its alt line and the Shared View's text tags speak the Owner's chosen language, English if they chose none; the frame's are English. The names stay the Owner's own words.
+- Paddings and gaps are tightened to make room: 36px above, 30px below, 14px between the rows, the card's own 28px by 40px.
+  This is a component change, not a token block.
+
+**Why.** Spec #602 (1.5.0 – Make it yours, stories 38 to 46) and #598: the card was thin where people see the link, and said nothing of what Winnies is. The Total Timer as it stood is a fact of the moment the card was made, so it comes back without anything that claims the present, which #189 still rules out (the running ink and icon, the running pip, the live chip). The glossary and ADR 0008, as amended: a Shared View's Preview Card speaks its Owner's language.
+
+**What the handoff needs to take it in.** Frame 19d's Winnie card with the list at the wordmark's height, Winniebert over the card's edge, the still Total Timer, the stamp under him and the footer line, in English and German. Then this entry and the #471 entry go.

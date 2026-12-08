@@ -2,9 +2,10 @@
 import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { sharedCard } from "#shared/utils/preview-card";
 import { shareLinks, sharePath } from "#shared/utils/share-links";
-import { textTags } from "#shared/utils/text-tags";
+import { sharedTextTags, textTags } from "#shared/utils/text-tags";
 import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
@@ -52,21 +53,34 @@ const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPo
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 // Text tags (#469, #189): Gone's from the same 404 the page shows, decided on the server before the HTML goes out; the
-// Winnie's name and won count otherwise. A Share Link's page is kept out of search whatever its first load brought.
+// Winnie's name and won count otherwise, in its Owner's language (#611), whatever the Viewer's is. A Share Link's page
+// is kept out of search whatever its first load brought.
+const ownerLanguage = computed(() => shared.value?.language);
+// The served HTML waits for them; in the browser the tags follow once they are in.
+const ownerMessages = useMessagesOf(() => ownerLanguage.value);
+if (import.meta.server)
+  await ownerMessages;
+const tOwner = useTranslateIn(() => ownerLanguage.value ?? DEFAULT_LANGUAGE);
 useTextTags(() => {
   if (gone.value)
     return textTags({ page: "gone" });
   return winnie.value
-    ? textTags({ page: "shared", winnie: winnie.value })
+    ? sharedTextTags(winnie.value, tOwner)
     : null;
-}, { keepOutOfSearch: true });
-// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471), made
-// of its name and won count. A first load that failed otherwise names none.
+}, {
+  keepOutOfSearch: true,
+  // The card's own address is the Share Link the shared builder makes, with the Winnie's current name.
+  path: () => code && winnie.value
+    ? sharePath({ name: winnie.value.name, shareCode: code })
+    : undefined,
+});
+// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471, #611),
+// made of the share payload as it stood on the first load. A first load that failed otherwise names none.
 usePreviewCard(() => {
   if (gone.value)
     return "landing";
-  return winnie.value
-    ? sharedCard(winnie.value)
+  return shared.value
+    ? sharedCard(shared.value)
     : null;
 });
 

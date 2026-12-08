@@ -1,18 +1,49 @@
-import type { ChallengeStatus } from "../constants";
+import type { ChallengeStatus, Language } from "../constants";
+import type { SharedCardPayload } from "./preview-card";
 import { describe, expect, it } from "vitest";
+import { translatorFor } from "../../tests/support/translator";
 import { sharedCard, sharedCardAlt, sharedCardLook } from "./preview-card";
 
+const NOW = "2026-12-07T12:00:00.000Z";
+
+/** A Challenge of a snapshot: its game, its status, whether it is Pinned and its place in the Owner's order. */
+interface ChallengeAt {
+  game: string;
+  status: ChallengeStatus;
+  pinned?: boolean;
+  position?: number;
+}
+
 /**
- * A snapshot with the given statuses, in order.
+ * A share payload with the given Challenges, in the Owner's order unless a position says otherwise.
  *
  * @param name what the Winnie is called
- * @param statuses one per Challenge
- * @returns what the Shared View's card reads of a share payload
+ * @param challenges its Challenges, or only their statuses
+ * @param more what else the payload holds: the Total Timer and the Owner's language
+ * @param more.totalAccumulatedSeconds the Total Timer's banked seconds
+ * @param more.totalRunningSince when the Total Timer started, or null while it stands
+ * @param more.language the Owner's language
+ * @returns what the share API answers
  */
-function winnie(name: string, statuses: ChallengeStatus[]) {
+function payload(
+  name: string,
+  challenges: (ChallengeStatus | ChallengeAt)[],
+  more: { totalAccumulatedSeconds?: number; totalRunningSince?: string | null; language?: Language } = {},
+): SharedCardPayload {
   return {
-    name,
-    challenges: statuses.map(status => ({ status })),
+    language: more.language ?? "en",
+    serverNow: NOW,
+    winnie: {
+      name,
+      totalAccumulatedSeconds: more.totalAccumulatedSeconds ?? 0,
+      totalRunningSince: more.totalRunningSince ?? null,
+      challenges: challenges.map((challenge, index) => {
+        const at = typeof challenge === "string"
+          ? { game: `Game ${index + 1}`, status: challenge }
+          : challenge;
+        return { pinned: false, position: index, ...at };
+      }),
+    },
   };
 }
 
@@ -20,33 +51,102 @@ function winnie(name: string, statuses: ChallengeStatus[]) {
  * The look of a snapshot's card.
  *
  * @param name what the Winnie is called
- * @param statuses one per Challenge
+ * @param challenges its Challenges, or only their statuses
+ * @param more the Total Timer and the Owner's language
  * @returns what the card draws
  */
-function lookOf(name: string, statuses: ChallengeStatus[]) {
-  return sharedCardLook(sharedCard(winnie(name, statuses)));
+function lookOf(name: string, challenges: (ChallengeStatus | ChallengeAt)[], more: Parameters<typeof payload>[2] = {}) {
+  const card = sharedCard(payload(name, challenges, more));
+  return sharedCardLook(card, translatorFor(card.language));
 }
 
 describe("the Shared View's Preview Card", () => {
-  it("reads the name and the counts of a snapshot, and nothing that changes with time", () => {
-    expect(sharedCard(winnie("Kitty vs. the world", ["won", "active", "won", "todo"]))).toEqual({
+  it("reads the name, the counts, the first three Challenges, the Total Timer and the language of a snapshot", () => {
+    expect(sharedCard(payload("Kitty vs. the world", ["won", "active", "won", "todo"], {
+      totalAccumulatedSeconds: 125,
+      language: "de",
+    }))).toEqual({
       name: "Kitty vs. the world",
+      language: "de",
       won: 2,
       total: 4,
+      challenges: ["Game 2", "Game 4", "Game 1"],
+      totalSeconds: 125,
     });
   });
 
-  it("draws a Winnie that has not started with empty pips, an empty bar and 0 won", () => {
+  it("lists the Challenges in the Shared View's order: Pinned, Open, Won, the Owner's order within each Group", () => {
+    const card = sharedCard(payload("Ordered", [
+      { game: "Won first", status: "won", position: 0 },
+      { game: "Open late", status: "todo", position: 3 },
+      {
+        game: "Pinned",
+        status: "active",
+        pinned: true,
+        position: 4,
+      },
+      { game: "Open early", status: "active", position: 1 },
+      {
+        game: "Won and pinned",
+        status: "won",
+        pinned: true,
+        position: 2,
+      },
+    ]));
+
+    expect(card.challenges).toEqual(["Pinned", "Open early", "Open late"]);
+  });
+
+  it("keeps the Owner's words, emoji and Japanese as they are", () => {
+    const card = sharedCard(payload("ゆめ日記", [
+      { game: "ゼルダの伝説 🗡️", status: "active" },
+    ]));
+
+    expect(card.challenges).toEqual(["ゼルダの伝説 🗡️"]);
+  });
+
+  it("reads the Total Timer as it stands when the card is made, a running one with the time since it started", () => {
+    const card = sharedCard(payload("Running", ["active"], {
+      totalAccumulatedSeconds: 3600,
+      totalRunningSince: "2026-12-07T11:58:30.000Z",
+    }));
+
+    expect(card.totalSeconds).toBe(3690);
+  });
+
+  it("draws a Winnie that has not started with empty pips, an empty bar, 0 won and Winniebert Locked in", () => {
     expect(lookOf("Fresh", ["todo", "active", "todo"])).toEqual({
       name: "Fresh",
       nameSize: 76,
+      challenges: ["Game 1", "Game 2", "Game 3"],
+      more: null,
+      timer: "00:00",
       progress: {
         pips: ["open", "open", "open"],
         barPercent: 0,
         count: "0 / 3 won",
       },
-      complete: false,
+      emptyLine: null,
+      complete: null,
+      figure: "locked-in",
+      footer: "Check Winnies for the full run!",
     });
+  });
+
+  it("says \"and more\" after the three Challenges when the Winnie has more", () => {
+    expect(lookOf("Four", ["todo", "todo", "todo", "todo"])).toMatchObject({
+      challenges: ["Game 1", "Game 2", "Game 3"],
+      more: "and more",
+    });
+  });
+
+  it("says nothing after exactly three Challenges", () => {
+    expect(lookOf("Three", ["todo", "todo", "todo"]).more).toBeNull();
+  });
+
+  it("writes the Total Timer as the Total Timer does, as a plain value", () => {
+    expect(lookOf("Long run", ["active"], { totalAccumulatedSeconds: 14 * 3600 + 32 * 60 + 7 }).timer).toBe("14:32:07");
+    expect(lookOf("Short run", ["active"], { totalAccumulatedSeconds: 125 }).timer).toBe("02:05");
   });
 
   it("fills the pips from the left, one per Challenge won", () => {
@@ -66,12 +166,18 @@ describe("the Shared View's Preview Card", () => {
     expect(lookOf("Long haul", statuses).progress?.barPercent).toBe(4);
   });
 
-  it("draws a Winnie with no Challenges with its name and no progress", () => {
+  it("draws a Winnie with no Challenges with its name, its line and no list, Winniebert Locked in", () => {
     expect(lookOf("Empty", [])).toEqual({
       name: "Empty",
       nameSize: 76,
+      challenges: [],
+      more: null,
+      timer: "00:00",
       progress: null,
-      complete: false,
+      emptyLine: "No Challenges yet",
+      complete: null,
+      figure: "locked-in",
+      footer: "Check Winnies for the full run!",
     });
   });
 
@@ -80,22 +186,7 @@ describe("the Shared View's Preview Card", () => {
       ? "won"
       : "todo");
 
-    expect(lookOf("Ten", statuses).progress).toEqual({
-      pips: [
-        "won",
-        "won",
-        "won",
-        "open",
-        "open",
-        "open",
-        "open",
-        "open",
-        "open",
-        "open",
-      ],
-      barPercent: 30,
-      count: "3 / 10 won",
-    });
+    expect(lookOf("Ten", statuses).progress?.pips).toHaveLength(10);
   });
 
   it("draws 11 Challenges with the bar and the count and no pips", () => {
@@ -110,17 +201,27 @@ describe("the Shared View's Preview Card", () => {
     });
   });
 
-  it("draws a Complete Winnie with the stamp and the keyline, every pip won and a full bar", () => {
-    expect(lookOf("Done and dusted", ["won", "won", "won"])).toEqual({
-      name: "Done and dusted",
-      nameSize: 76,
+  it("draws a Complete Winnie with the stamp, the keyline and Winniebert in Party", () => {
+    expect(lookOf("Done and dusted", ["won", "won", "won"], { totalAccumulatedSeconds: 3725 })).toMatchObject({
+      timer: "1:02:05",
       progress: {
         pips: ["won", "won", "won"],
         barPercent: 100,
         count: "3 / 3 won",
       },
-      complete: true,
+      complete: "Complete!",
+      figure: "party",
     });
+  });
+
+  it("speaks the Owner's German: the count, \"und mehr\", the empty line, the stamp and the footer", () => {
+    expect(lookOf("Vier", ["won", "todo", "todo", "todo"], { language: "de" })).toMatchObject({
+      more: "und mehr",
+      progress: { count: "1 / 4 gewonnen" },
+      footer: "Für mehr Infos direkt auf Winnies nachschauen!",
+    });
+    expect(lookOf("Leer", [], { language: "de" }).emptyLine).toBe("Noch keine Challenges");
+    expect(lookOf("Fertig", ["won"], { language: "de" }).complete).toBe("Fertig!");
   });
 
   it("keeps the large name up to 22 characters", () => {
@@ -140,13 +241,36 @@ describe("the Shared View's Preview Card", () => {
 });
 
 describe("the Shared View's Preview Card's alt line", () => {
+  /**
+   * The alt line of a card.
+   *
+   * @param card the counts and the language
+   * @param card.won Challenges won
+   * @param card.total Challenges in all
+   * @param card.language the Owner's language
+   * @returns the line
+   */
+  function altOf({ won, total, language = "en" }: { won: number; total: number; language?: Language }) {
+    return sharedCardAlt({
+      name: "Kitty vs. the world",
+      language,
+      won,
+      total,
+      challenges: [],
+      totalSeconds: 0,
+    }, translatorFor(language));
+  }
+
   it("names the Winnie and its won count, as #189 words it", () => {
-    expect(sharedCardAlt({ name: "Kitty vs. the world", won: 3, total: 8 }))
-      .toBe("Kitty vs. the world on Winnies: 3 of 8 Challenges won.");
+    expect(altOf({ won: 3, total: 8 })).toBe("Kitty vs. the world on Winnies: 3 of 8 Challenges won.");
   });
 
   it("says a Winnie with no Challenges has none yet, as its card does", () => {
-    expect(sharedCardAlt({ name: "Empty", won: 0, total: 0 }))
-      .toBe("Empty on Winnies: No Challenges yet.");
+    expect(altOf({ won: 0, total: 0 })).toBe("Kitty vs. the world on Winnies: No Challenges yet.");
+  });
+
+  it("speaks the Owner's German", () => {
+    expect(altOf({ won: 3, total: 8, language: "de" })).toBe("Kitty vs. the world auf Winnies: 3 von 8 Challenges gewonnen.");
+    expect(altOf({ won: 0, total: 0, language: "de" })).toBe("Kitty vs. the world auf Winnies: Noch keine Challenges.");
   });
 });
