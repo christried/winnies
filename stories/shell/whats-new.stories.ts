@@ -12,7 +12,7 @@ import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { inLanguage, t } from "../support/words";
 
-// What's new (#631, spec #640), which the hand-off doesn't have: the app's dialog with Winniebert and one card per Release
+// What's new (#631, spec #640), which the handoff doesn't have: the app's dialog with Winniebert and one card per Release
 // the Owner hasn't seen, newest first, each with its version, name, date and notes. The dialog is presentational: the
 // Workspace's and the Profile's container decides when it opens and marks the newest Release it showed as seen. Here a
 // small harness plays that container, opens it as a page load does, and counts how it was closed. The Releases are the

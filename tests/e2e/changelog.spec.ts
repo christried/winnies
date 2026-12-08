@@ -105,8 +105,8 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
 });
 
 // Deutsch (spec #483, #547, #641): the frame, the release notes and What's next? speak the reader's language, the
-// Releases' names stay English, and the dates take German's form.
-test("choosing Deutsch turns the Changelog German in place, its notes and What's next? too, the names English", async ({ page }) => {
+// Releases' names stay as they are, never translated, and the dates take German's form.
+test("choosing Deutsch turns the Changelog German in place, its notes and What's next? too, the names untranslated", async ({ page }) => {
   await visit(page, "/changelog");
   await pickLanguage(page, "Deutsch");
 
@@ -121,7 +121,7 @@ test("choosing Deutsch turns the Changelog German in place, its notes and What's
   await expect(rail.getByRole("link").first()).toHaveText(/^Was kommt als Nächstes\?Demnächst$/);
   await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
 
-  // The notes and What's next? in German, in the page's language; the names stay English; the dates follow the language.
+  // The notes and What's next? in German, in the page's language; the names stay untranslated; the dates follow the language.
   const release = main.getByRole("region", { name: "0.9.0", exact: true });
   await expect(release.getByText("Das erste öffentliche Release.")).toBeVisible();
   await expect(release.getByText("The first public release.")).toHaveCount(0);

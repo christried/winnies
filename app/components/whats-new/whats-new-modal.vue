@@ -4,7 +4,7 @@ import type { ChangelogRelease } from "~/utils/changelog";
 import { releaseDateLabel } from "~/utils/changelog";
 
 // What's new (GLOSSARY.md, #631, spec #640): a signed-in Owner's dialog with each Release they haven't seen yet. The
-// hand-off has no such dialog (`docs/design-deviations.md`): it is the app's dialog (`UiModal`, 660px), with Winniebert
+// handoff has no such dialog (`docs/design-deviations.md`): it is the app's dialog (`UiModal`, 660px), with Winniebert
 // above one card per Release, newest first, each with its version, name and date and its notes, then "Full changelog"
 // and "Got it". The list scrolls on its own, so the two actions stay in view. Presentational: the container (`WhatsNew`)
 // decides when it opens, passes each Release's notes in through the slot, and marks the Releases as seen however the

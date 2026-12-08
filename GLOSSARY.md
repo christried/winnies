@@ -159,7 +159,7 @@ The public page at `/changelog` that lists each release, newest first, and what 
 _Avoid_: release notes page, news
 
 **Release**:
-A version of Winnies that reaches production: a number, a name, a date and its notes, written in every language Winnies speaks. Its name stays English in both.
+A version of Winnies that reaches production: a number, a name, a date and its notes, written in every language Winnies speaks. Its name is the same in every language, never translated.
 _Avoid_: update, version (the number alone), patch
 
 **What's new**:
