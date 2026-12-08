@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { DiscordDelivery, DiscordSummaryRow } from "../../app/utils/discord-settings";
+import type { DiscordSummaryRow } from "../../app/utils/discord-settings";
+import type { DiscordDelivery } from "../../server/db/schema/discord";
 import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";

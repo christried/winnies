@@ -4,7 +4,7 @@ import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostTarget, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
-import { postToDiscord } from "./discord";
+import { noDiscordAnswer, postToDiscord } from "./discord";
 import { discordCompletePost, discordWonPost } from "./discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
@@ -71,10 +71,7 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
       // A webhook that no longer opens gets no answer, as an unreachable one
       const delivery = target.url
         ? await postToDiscord(target.url, content)
-        : {
-            delivered: false as const,
-            answer: { status: null, message: null },
-          };
+        : noDiscordAnswer();
       if (await recordDiscordDelivery(winnieId, target.sealed, delivery))
         return;
     }

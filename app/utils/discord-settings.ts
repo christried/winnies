@@ -1,5 +1,5 @@
 import type { Ref } from "vue";
-import type { DiscordAnswer, DiscordSummary } from "../../server/db/schema/discord";
+import type { DiscordAnswer, DiscordDelivery, DiscordSummary } from "../../server/db/schema/discord";
 import type { Language } from "../../shared/constants";
 import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
@@ -14,11 +14,6 @@ import { fieldErrorMessage, serverFieldError } from "./api-error";
 
 /** What the Owner's payload carries of a Winnie's Discord notifications, as it arrives as JSON; null without one. */
 export type DiscordSummaryRow = Omit<DiscordSummary, "pausedAt"> & { pausedAt: string | null };
-
-/** Whether Discord took a post, and if not, what it answered (`server/utils/discord.ts`). */
-export type DiscordDelivery
-  = | { delivered: true }
-    | { delivered: false; answer: DiscordAnswer };
 
 /** The switches that change: one or both. */
 export interface DiscordSwitchChanges {

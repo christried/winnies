@@ -1,4 +1,5 @@
-import type { DiscordDelivery, DiscordSettingsForm, DiscordSummaryRow } from "~/utils/discord-settings";
+import type { DiscordDelivery } from "~~/server/db/schema/discord";
+import type { DiscordSettingsForm, DiscordSummaryRow } from "~/utils/discord-settings";
 import { useWinnieStore } from "~/stores/winnies";
 import { apiErrorMessage } from "~/utils/api-error";
 import { discordSettingsForm } from "~/utils/discord-settings";

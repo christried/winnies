@@ -1,6 +1,6 @@
+import type { DiscordDelivery } from "~~/server/db/schema/discord";
 import type { WinnieRow } from "~/stores/winnies";
 import type { CreateWinnieForm } from "~/utils/create-winnie-form";
-import type { DiscordDelivery } from "~/utils/discord-settings";
 import { useWinnieStore } from "~/stores/winnies";
 import { createWinnieForm } from "~/utils/create-winnie-form";
 

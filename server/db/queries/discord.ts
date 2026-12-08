@@ -1,8 +1,8 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { DiscordDelivery } from "../../utils/discord";
 import type { DISCORD_SUMMARY_COLUMNS, DiscordSummary } from "../schema";
+import type { DiscordDelivery } from "../schema/discord";
 import type { Tx } from "./quota";
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { DISCORD_PAUSE_AFTER } from "../../../shared/constants";
 import env from "../../utils/env";
@@ -115,20 +115,39 @@ export async function liftDiscordPause(winnieId: string): Promise<DiscordSummary
   return updated ?? null;
 }
 
+/** A Winnie's webhook as the Discord module uses it: for posting only, never for an answer or a log. */
+export interface OpenedDiscordWebhook {
+  /** The webhook's address, or null when it no longer opens (DISCORD_WEBHOOK_KEY changed since it was saved). */
+  url: string | null;
+  /** The sealed webhook as read: a delivery is recorded on it only, never on one saved meanwhile. */
+  sealed: string;
+  notifyWon: boolean;
+  notifyComplete: boolean;
+  /** Whether posting is paused (#624): the test message still posts, the posts of a Won or a Complete do not. */
+  paused: boolean;
+}
+
 /**
- * Reads a Winnie's webhook to post to it: for the Discord module only, never for an answer or a log.
+ * Reads and opens a Winnie's webhook, with its switches and whether it is paused: the one read of the sealed webhook.
  * @param winnieId the id of the Winnie whose notifications they are
- * @returns null when no webhook is saved; else its address, which is null when it no longer opens (DISCORD_WEBHOOK_KEY
- *   changed since it was saved)
+ * @returns null when no webhook is saved
  */
-export async function openDiscordWebhook(winnieId: string): Promise<{ url: string | null } | null> {
-  const [row] = await db.select({ sealed: winnieDiscord.webhookSealed })
+export async function openDiscordWebhook(winnieId: string): Promise<OpenedDiscordWebhook | null> {
+  const [row] = await db.select({
+    sealed: winnieDiscord.webhookSealed,
+    notifyWon: winnieDiscord.notifyWon,
+    notifyComplete: winnieDiscord.notifyComplete,
+    pausedAt: winnieDiscord.pausedAt,
+  })
     .from(winnieDiscord)
     .where(eq(winnieDiscord.winnieId, winnieId));
   if (!row)
     return null;
+  const { pausedAt, ...webhook } = row;
   return {
+    ...webhook,
     url: openSealed(row.sealed, winnieId),
+    paused: pausedAt !== null,
   };
 }
 
@@ -147,35 +166,16 @@ function openSealed(sealed: string, winnieId: string): string | null {
   }
 }
 
-/** Where a Winnie's posts go and which of them post (#624): for the Discord module only, never for an answer or a log. */
-export interface DiscordPostTarget {
-  /** The webhook's address, or null when it no longer opens (DISCORD_WEBHOOK_KEY changed since it was saved). */
-  url: string | null;
-  /** The sealed webhook as read: a delivery is recorded on it only, never on one saved meanwhile. */
-  sealed: string;
-  notifyWon: boolean;
-  notifyComplete: boolean;
-}
-
 /**
- * Reads where a Winnie's posts go, unless nothing may post: no webhook, or one that is paused.
+ * Where a Winnie's posts go (#624), unless nothing may post: no webhook, or one that is paused.
  * @param winnieId the id of the Winnie whose notifications they are
  * @returns the webhook and its switches, or null when nothing posts
  */
-export async function findDiscordPostTarget(winnieId: string): Promise<DiscordPostTarget | null> {
-  const [row] = await db.select({
-    sealed: winnieDiscord.webhookSealed,
-    notifyWon: winnieDiscord.notifyWon,
-    notifyComplete: winnieDiscord.notifyComplete,
-  })
-    .from(winnieDiscord)
-    .where(and(eq(winnieDiscord.winnieId, winnieId), isNull(winnieDiscord.pausedAt)));
-  if (!row)
-    return null;
-  return {
-    ...row,
-    url: openSealed(row.sealed, winnieId),
-  };
+export async function findDiscordPostTarget(winnieId: string): Promise<OpenedDiscordWebhook | null> {
+  const webhook = await openDiscordWebhook(winnieId);
+  return webhook && !webhook.paused
+    ? webhook
+    : null;
 }
 
 /**

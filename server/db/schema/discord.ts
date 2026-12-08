@@ -13,6 +13,14 @@ export interface DiscordAnswer {
   message: string | null;
 }
 
+/**
+ * Whether Discord took a post, and if not, what it answered (`server/utils/discord.ts`): the server's answer to a test
+ * message, which the client reads too (`app/utils/discord-settings.ts`).
+ */
+export type DiscordDelivery
+  = | { delivered: true }
+    | { delivered: false; answer: DiscordAnswer };
+
 // The Discord notifications of a Winnie (GLOSSARY.md, spec #603): at most one row per Winnie, deleted with it. A table
 // of its own, so no read of the Winnie's whole row carries the webhook. The webhook is kept only encrypted
 // (`server/utils/webhook-cipher.ts`); its last four characters are all of it that is ever read out again.

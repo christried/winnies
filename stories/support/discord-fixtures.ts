@@ -2,7 +2,8 @@
 // (`discordSettingsForm`) over requests that answer as Discord would, invented. For the Discord stories and the Winnie
 // settings dialog's.
 
-import type { DiscordDelivery, DiscordSettingsForm, DiscordSummaryRow } from "../../app/utils/discord-settings";
+import type { DiscordSettingsForm, DiscordSummaryRow } from "../../app/utils/discord-settings";
+import type { DiscordDelivery } from "../../server/db/schema/discord";
 import { discordSettingsForm } from "../../app/utils/discord-settings";
 import { readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { t } from "./words";

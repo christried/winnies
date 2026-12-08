@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import { randomBytes, randomInt } from "node:crypto";
 import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
+import { DISCORD_WEBHOOK_PATH } from "../../shared/utils/discord-webhook";
 
 // A small local stand-in for Discord (#623, spec #603): the server under test posts here instead of to Discord, so no
 // test ever reaches Discord. The test build points the Discord module at it (`tests/support/test-build.ts`); the API
@@ -49,7 +50,6 @@ export interface StandInWebhook {
   lastFour: string;
 }
 
-const WEBHOOK_POST = /^\/api\/webhooks\/(\d+)\/([\w-]+)$/;
 const ANSWER = /^\/stand-in\/answer\/(\d+)$/;
 const RECEIVED = /^\/stand-in\/received\/(\d+)$/;
 
@@ -75,7 +75,8 @@ export async function startDiscordStandIn(): Promise<{ stop: () => Promise<void>
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
     const path = request.url ?? "";
-    const post = WEBHOOK_POST.exec(path);
+    // A post to a webhook, at the path Discord has it (the test build swaps only the origin)
+    const post = DISCORD_WEBHOOK_PATH.exec(path);
     if (post && request.method === "POST") {
       const [, id, token] = post as unknown as [string, string, string];
       const text = await readBody(request);

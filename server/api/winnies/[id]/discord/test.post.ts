@@ -1,3 +1,4 @@
+import type { DiscordDelivery } from "~~/server/db/schema/discord";
 import { findDiscordSummary, liftDiscordPause, openDiscordWebhook } from "~~/server/db/queries/discord";
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
 
@@ -18,10 +19,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   // A webhook that no longer opens (the key changed) gets no answer from Discord, as an unreachable one
   const delivery: DiscordDelivery = saved.url
     ? await sendDiscordTestMessage(saved.url, owner.language ?? null)
-    : {
-        delivered: false,
-        answer: { status: null, message: null },
-      };
+    : noDiscordAnswer();
 
   const discord = delivery.delivered
     ? await liftDiscordPause(winnieId)

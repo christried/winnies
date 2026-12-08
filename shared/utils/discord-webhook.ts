@@ -27,8 +27,8 @@ export interface DiscordWebhook {
 
 // An invite link, with or without the scheme: discord.gg/<code>, or /invite/<code> on Discord's domains.
 const INVITE = /^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)/i;
-// The path of a webhook: its id (a snowflake) and its token.
-const WEBHOOK_PATH = /^\/api\/webhooks\/(\d+)\/([\w-]+)$/;
+/** The path of a webhook: its id (a snowflake) and its token, the two groups. */
+export const DISCORD_WEBHOOK_PATH = /^\/api\/webhooks\/(\d+)\/([\w-]+)$/;
 
 /**
  * Reads an address as a Discord webhook: https on one of `DISCORD_WEBHOOK_HOSTS`, with no port, no user, no query and
@@ -44,7 +44,7 @@ export function readDiscordWebhook(value: string): DiscordWebhook | null {
   catch {
     return null;
   }
-  const path = WEBHOOK_PATH.exec(address.pathname);
+  const path = DISCORD_WEBHOOK_PATH.exec(address.pathname);
   const onDiscord = (DISCORD_WEBHOOK_HOSTS as readonly string[]).includes(address.hostname);
   if (address.protocol !== "https:" || !onDiscord || address.port || address.username || address.password
     || address.search || address.hash || !path) {

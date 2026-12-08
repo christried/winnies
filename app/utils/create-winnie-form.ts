@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
-import type { DiscordDelivery, DiscordDraft, DiscordSettingsForm } from "./discord-settings";
+import type { DiscordDelivery } from "../../server/db/schema/discord";
+import type { DiscordDraft, DiscordSettingsForm } from "./discord-settings";
 import type { Translate } from "./translate";
 import type { WinnieSettings } from "./winnie-settings";
 import { nextTick, ref, watch } from "vue";

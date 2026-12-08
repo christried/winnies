@@ -1,5 +1,5 @@
 import type { Language } from "../../shared/constants";
-import type { DiscordAnswer } from "../db/schema/discord";
+import type { DiscordDelivery } from "../db/schema/discord";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { discordPostAddress } from "../../shared/utils/discord-webhook";
 import { serverWords } from "./server-words";
@@ -19,10 +19,17 @@ export const DISCORD_TIMEOUT_MS = 5_000;
 // The longest message of Discord's error body that is kept: a sentence, never a page.
 const MAX_ANSWER_MESSAGE = 120;
 
-/** Whether Discord took a post, and if not, what it answered. */
-export type DiscordDelivery
-  = | { delivered: true }
-    | { delivered: false; answer: DiscordAnswer };
+/**
+ * A post that got no answer: none in time, no connection, or a webhook that could not be posted to (one that no longer
+ * opens, or an address that is no webhook). Nothing of why is passed on, the address least.
+ * @returns not delivered, with neither a status nor a message
+ */
+export function noDiscordAnswer(): DiscordDelivery {
+  return {
+    delivered: false,
+    answer: { status: null, message: null },
+  };
+}
 
 /**
  * Reads the `message` of Discord's error body, e.g. `{ "message": "Unknown Webhook", "code": 10015 }`.
@@ -79,11 +86,8 @@ export async function postToDiscord(webhook: string, content: string): Promise<D
     };
   }
   catch {
-    // No answer in time, no connection, or an address that is no webhook: nothing of it is passed on, the address least
-    return {
-      delivered: false,
-      answer: { status: null, message: null },
-    };
+    // No answer in time, no connection, a redirect, or an address that is no webhook
+    return noDiscordAnswer();
   }
 }
 
