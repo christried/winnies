@@ -86,7 +86,11 @@ test("an Owner uploads a picture on the Profile, sees its round preview, saves i
   const picture = await plainPicture("png", "green", 900, 600);
   const dialog = ownerPage.waitForEvent("filechooser");
   await part.getByRole("button", { name: "Upload picture" }).click();
-  await (await dialog).setFiles({ name: "me.png", mimeType: picture.type, buffer: Buffer.from(picture.bytes) });
+  await (await dialog).setFiles({
+    name: "me.png",
+    mimeType: picture.type,
+    buffer: Buffer.from(picture.bytes),
+  });
 
   // The preview, before anything is saved: the nav still shows the initial.
   const preview = part.getByRole("img", { name: "Preview of your new picture" });

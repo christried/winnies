@@ -866,6 +866,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #614 of spec #602 (1.5.0 – Make it yours, stories 59 to 66): an Owner picks their Avatar on their Profile. The spec builds the Profile from the kit and asks for no new design; the hand-off has no control to pick a file with and no radiogroup beside the theme switch.
 
 **What the handoff needs to take it in.** A Profile frame with the Avatar part in its states (each choice, the preview, a refusal), a choice group and a file button in `03-components.md`, and `avatar` there with the uploaded picture. Then this entry goes.
+
 ## 2026-12-07 · #611 · The Shared View's Preview Card: Winniebert, three Challenges, the Total Timer, the footer, the Owner's language
 
 **What changed.** The Shared View's Preview Card (`app/components/OgImage/shared-card.takumi.vue`) differs from frame 19d (`19d-og-winnie-*.jpg`, `OGCard.dc.html`'s `winnie` variant) and amends the #471 entry above, as #598 describes it:
