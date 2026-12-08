@@ -246,3 +246,28 @@ export const Frame08dWinnieMenu: Story = {
     await finish(canvasElement);
   },
 };
+
+export const WinnieMenuDiscordPaused: Story = {
+  name: "Winnie menu, Discord notifications paused",
+  render: () => workspaceFrame(SAMPLE_WINNIE, {}, { attention: true }),
+  async play({ canvasElement }) {
+    // The warning dot sits on the menu's trigger, and a screen reader hears why (#624).
+    const trigger = summaryOf(canvasElement).getByRole("button", {
+      name: t("workspace.winnieMenu.trigger"),
+    });
+    expect(trigger).toHaveAccessibleDescription(t("workspace.winnieMenu.attention"));
+    expect(trigger.parentElement?.querySelector("[data-attention-dot]")).toBeVisible();
+
+    // And on Winnie settings…, whose name says it too.
+    const menu = await openWinnieMenu(canvasElement);
+    const settings = within(menu).getByRole("menuitem", {
+      name: `${t("workspace.winnieMenu.settings")} ${t("workspace.winnieMenu.attention")}`,
+    });
+    expect(settings.querySelector("[data-attention-dot]")).toBeVisible();
+    expect(within(menu).getAllByRole("menuitem").filter(item => item.querySelector("[data-attention-dot]"))).toEqual([settings]);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};

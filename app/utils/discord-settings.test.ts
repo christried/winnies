@@ -2,7 +2,7 @@ import type { DiscordSettingsDeps, DiscordSummaryRow } from "./discord-settings"
 import { describe, expect, it, vi } from "vitest";
 import { apiErrorBody, fakeFetchError } from "../../tests/support/fetch-error";
 import { translatorFor } from "../../tests/support/translator";
-import { discordSettingsForm, discordTestWords, draftDiscord } from "./discord-settings";
+import { discordPausedWords, discordSettingsForm, discordTestWords, draftDiscord } from "./discord-settings";
 
 // The Discord notifications of the Winnie settings (#623): what the Owner sees after saving, replacing, removing,
 // testing and switching. The requests are the test's own; their answers are the shapes the routes send.
@@ -313,5 +313,52 @@ describe("discordTestWords", () => {
     ],
   ] as const)("words %s", (_case, delivery, language, words) => {
     expect(discordTestWords(delivery, translatorFor(language))).toEqual(words);
+  });
+});
+
+describe("discordPausedWords", () => {
+  const PAUSED_AT = "2026-12-08T12:20:00.000Z";
+
+  it("says nothing while posting is not paused", () => {
+    expect(discordPausedWords(summary(), en, "en", "UTC")).toBeNull();
+  });
+
+  it.each([
+    [
+      "en",
+      { status: 404, message: "Unknown Webhook" },
+      {
+        title: "Notifications are failing",
+        since: "The last 10 didn’t reach Discord, so posting is paused since 08/12/26, 12:20.",
+        answer: "It answered 404 (Unknown Webhook), so the webhook was probably deleted on Discord’s side. Replace it with a fresh one.",
+        resume: "Once you save a new webhook, or Discord takes a test message, posting goes on.",
+      },
+    ],
+    [
+      "en",
+      { status: 429, message: null },
+      expect.objectContaining({ answer: "It answered 429." }),
+    ],
+    [
+      "en",
+      { status: null, message: null },
+      expect.objectContaining({ answer: "It didn’t answer in time." }),
+    ],
+    [
+      "de",
+      { status: 500, message: "Internal Server Error" },
+      {
+        title: "Benachrichtigungen schlagen fehl",
+        since: "Die letzten 10 sind nicht bei Discord angekommen, deshalb ist das Posten seit 08.12.26, 12:20 pausiert.",
+        answer: "Die Antwort war 500 (Internal Server Error).",
+        resume: "Sobald du einen neuen Webhook speicherst oder Discord eine Testnachricht annimmt, geht das Posten weiter.",
+      },
+    ],
+  ] as const)("says in %s since when it is paused and what Discord last answered", (language, lastAnswer, words) => {
+    expect(discordPausedWords(summary({ pausedAt: PAUSED_AT, lastAnswer }), translatorFor(language), language, "UTC")).toEqual(words);
+  });
+
+  it("says no answer when none was kept", () => {
+    expect(discordPausedWords(summary({ pausedAt: PAUSED_AT }), en, "en", "UTC")?.answer).toBe("It didn’t answer in time.");
   });
 });

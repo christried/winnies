@@ -20,6 +20,24 @@ export const UNKNOWN_WEBHOOK: DiscordDelivery = {
   answer: { status: 404, message: "Unknown Webhook" },
 };
 
+/** When the stories' webhook paused: 13:20 on the stories' day, in the reader's time zone. */
+export const PAUSED_AT = new Date(2026, 11, 8, 13, 20).toISOString();
+
+/**
+ * A webhook paused after 10 failures in a row, frame 02g: Discord last answered that it was deleted (#624).
+ * @param changes the switches, where they differ from both on
+ * @returns the summary
+ */
+export function pausedDiscord(changes: Partial<DiscordSummaryRow> = {}): DiscordSummaryRow {
+  return savedDiscord({
+    notifyWon: true,
+    notifyComplete: true,
+    pausedAt: PAUSED_AT,
+    lastAnswer: { status: 404, message: "Unknown Webhook" },
+    ...changes,
+  });
+}
+
 /**
  * A saved webhook's summary, as the Owner's payload carries it.
  * @param changes the switches or the pause, where they differ from a new webhook's
@@ -55,13 +73,22 @@ export function storyDiscord({ initial = null, answer = { delivered: true } }: {
         ...savedDiscord(),
         ...current,
         webhookLastFour: readDiscordWebhook(webhook)?.lastFour ?? "",
+        // A saved webhook posts afresh, as the server's does (#624)
+        pausedAt: null,
+        lastAnswer: null,
       };
       return current;
     },
     remove: async () => {
       current = null;
     },
-    test: async () => ({ delivery: answer }),
+    // A test Discord takes lifts a pause, as the server's does (#624)
+    test: async () => {
+      if (!answer.delivered || !current)
+        return { delivery: answer };
+      current = { ...current, pausedAt: null, lastAnswer: null };
+      return { delivery: answer, discord: current };
+    },
     setSwitches: async (changes) => {
       current = {
         ...savedDiscord(),

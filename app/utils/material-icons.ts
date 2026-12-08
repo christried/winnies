@@ -81,6 +81,7 @@ export const MATERIAL_ICON_NAMES = [
   "sticky_note_2",
   "swap_horiz",
   "swap_vert",
+  "sync_problem",
   "timer",
   "undo",
   "videocam",

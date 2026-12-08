@@ -6,13 +6,13 @@ import UiButton from "../../app/components/ui/button.vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { INVITE, OTHER_ADDRESS, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
+import { INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { withMotionSurface } from "../support/motion-surface";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
-// invite link, a saved webhook, the test message sent and failed. The dialog and the form are the product's
+// invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
 
 /** What the story's modal hands out. */
@@ -311,6 +311,67 @@ export const TestFailed: Story = {
       name: t("workspace.winnieSettings.discord.test"),
     }));
     await within(section).findByRole("alert");
+    await end(canvasElement);
+  },
+};
+
+export const Paused: Story = {
+  name: "02g Discord notifications, paused",
+  render: frame("Discord notifications, paused", pausedDiscord()),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+
+    // The status says Failing; the banner says since when, and what Discord last answered.
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.failing"))).toBeVisible();
+    const banner = within(section).getByRole("alert");
+    expect(banner).toHaveTextContent(t("workspace.winnieSettings.discord.paused.title"));
+    expect(banner).toHaveTextContent(t("workspace.winnieSettings.discord.testFailed.notFound", { answer: "Unknown Webhook" }));
+    expect(banner).toHaveTextContent(t("workspace.winnieSettings.discord.paused.resume"));
+    expect(within(banner).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.replace"),
+    })).toBeEnabled();
+    expect(within(banner).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.test"),
+    })).toBeEnabled();
+    await end(canvasElement);
+  },
+};
+
+export const PausedLiftedByTest: Story = {
+  name: "02g Discord notifications, paused, lifted by a test Discord takes",
+  render: frame("Discord notifications, paused and lifted", pausedDiscord()),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+    const banner = within(section).getByRole("alert");
+
+    await userEvent.click(within(banner).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.test"),
+    }));
+
+    expect(await within(section).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.discord.testSent"));
+    expect(within(section).queryByRole("alert")).toBeNull();
+    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"))).toBeNull();
+    expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
+    await end(canvasElement);
+  },
+};
+
+export const PausedReplace: Story = {
+  name: "02g Discord notifications, paused, Replace from the banner",
+  render: frame("Discord notifications, paused, replacing", pausedDiscord()),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+
+    // Replace opens the field for the new webhook; once saved, the pause is gone with the old one.
+    await userEvent.click(within(within(section).getByRole("alert")).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.replace"),
+    }));
+    const field = within(section).getByRole("textbox", {
+      name: t("workspace.winnieSettings.discord.labelNew"),
+    });
+    await userEvent.type(field, `${WEBHOOK}{Enter}`);
+    await waitFor(() => expect(within(section).queryByRole("alert")).toBeNull());
+    expect(within(section).queryByText(t("workspace.winnieSettings.discord.failing"))).toBeNull();
     await end(canvasElement);
   },
 };

@@ -1,7 +1,9 @@
 import type { Ref } from "vue";
 import type { DiscordAnswer, DiscordSummary } from "../../server/db/schema/discord";
-import type { Translate } from "./translate";
+import type { Language } from "../../shared/constants";
+import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
+import { DATE_FORMAT, DATE_LOCALES, DISCORD_PAUSE_AFTER } from "../../shared/constants";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
 import { fieldErrorMessage, serverFieldError } from "./api-error";
 
@@ -294,9 +296,25 @@ export function discordTestWords(delivery: DiscordDelivery, t: Translate): Disco
       text: t("workspace.winnieSettings.discord.testSent"),
     };
   }
-  const { status, message } = delivery.answer;
-  const detail = status === null
-    ? t("workspace.winnieSettings.discord.testFailed.noAnswer")
+  return {
+    delivered: false,
+    title: t("workspace.winnieSettings.discord.testFailed.title"),
+    detail: answerWords(delivery.answer, t, "workspace.winnieSettings.discord.testFailed.noAnswer"),
+  };
+}
+
+/**
+ * Words what Discord answered: a 404 says the webhook was probably deleted, any other status says what Discord answered.
+ * @param answer Discord's answer
+ * @param answer.status its HTTP status, null for no answer in time
+ * @param answer.message the message of its error body, null for none
+ * @param t the reader's translate function
+ * @param noAnswer the sentence for no answer in time
+ * @returns the sentence
+ */
+function answerWords({ status, message }: DiscordAnswer, t: Translate, noAnswer: MessageKey): string {
+  return status === null
+    ? t(noAnswer)
     : status === 404
       ? message
         ? t("workspace.winnieSettings.discord.testFailed.notFound", { answer: message })
@@ -304,9 +322,39 @@ export function discordTestWords(delivery: DiscordDelivery, t: Translate): Disco
       : message
         ? t("workspace.winnieSettings.discord.testFailed.answered", { status, answer: message })
         : t("workspace.winnieSettings.discord.testFailed.answeredBare", { status });
+}
+
+/** What the paused warning says (#624): its title, since when posting is paused, Discord's last answer, how it goes on. */
+export interface DiscordPausedWords {
+  title: string;
+  since: string;
+  answer: string;
+  resume: string;
+}
+
+const PAUSED_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+
+/**
+ * Words the paused warning (#624, frame 02g's banner): posting paused after too many failures in a row, since when, and
+ * what Discord last answered.
+ * @param summary the Winnie's Discord notifications
+ * @param t the reader's translate function
+ * @param language the reader's language, which writes the moment
+ * @param timeZone the time zone the moment is read in; the reader's own unless given
+ * @returns the warning's words, or null while posting is not paused
+ */
+export function discordPausedWords(summary: DiscordSummaryRow | null, t: Translate, language: Language, timeZone?: string): DiscordPausedWords | null {
+  if (!summary?.pausedAt)
+    return null;
+  const moment = new Date(summary.pausedAt);
   return {
-    delivered: false,
-    title: t("workspace.winnieSettings.discord.testFailed.title"),
-    detail,
+    title: t("workspace.winnieSettings.discord.paused.title"),
+    since: t("workspace.winnieSettings.discord.paused.since", {
+      count: DISCORD_PAUSE_AFTER,
+      date: moment.toLocaleDateString(DATE_LOCALES[language], { ...DATE_FORMAT, timeZone }),
+      time: moment.toLocaleTimeString(DATE_LOCALES[language], { ...PAUSED_TIME_FORMAT, timeZone }),
+    }),
+    answer: answerWords(summary.lastAnswer ?? { status: null, message: null }, t, "workspace.winnieSettings.discord.paused.noAnswer"),
+    resume: t("workspace.winnieSettings.discord.paused.resume"),
   };
 }

@@ -25,6 +25,8 @@ export interface WorkspaceFrameOptions {
   rows?: Component;
   /** The summary's rename starts open (frame 06a) */
   renaming?: boolean;
+  /** The Winnie's Discord notifications are paused: the menu's warning dot shows (#624) */
+  attention?: boolean;
 }
 
 /**
@@ -35,8 +37,8 @@ export interface WorkspaceFrameOptions {
  * @returns the render function
  */
 export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, options: WorkspaceFrameOptions = {}): () => VNode {
-  const { rows, renaming = false } = options;
-  const Summary = summaryHarness(winnie, { renaming });
+  const { rows, renaming = false, attention = false } = options;
+  const Summary = summaryHarness(winnie, { renaming, attention });
   const AddRow = addRowHarness(added, { empty: false });
   return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [

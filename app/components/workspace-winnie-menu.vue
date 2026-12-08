@@ -13,6 +13,7 @@ const winnieSettings = useTemplateRef("winnieSettings");
 
 <template>
   <WinnieOverflowMenu
+    :attention="Boolean(winnieStore.currentWinnie?.discord?.pausedAt)"
     @rename="winnieStore.startRename()"
     @duplicate="duplicateWinnie?.open()"
     @settings="winnieSettings?.open()"

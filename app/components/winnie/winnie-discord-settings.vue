@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import type { Language } from "~~/shared/constants";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
-import { discordTestWords } from "~/utils/discord-settings";
+import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
 import { PROVIDER_MARKS } from "~/utils/provider-marks";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), as frames 02a to 02e draw their section: the
 // webhook field (empty, refused, an invite link), the saved webhook shown only masked with Send test message, Replace
 // and Remove, the test message's outcome, and the switches of what posts, locked until a webhook is saved. Remove asks
-// first, in place. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each
+// first, in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame
+// 02g's banner says since when and what Discord last answered, with Replace and Send test message. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each
 // action in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
 
 const props = defineProps<{
@@ -19,7 +21,7 @@ const props = defineProps<{
 // One form for the component's whole life, so its refs are read once.
 const { summary, fieldError, refusals, busy, test, failure } = props.discord;
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 // Discord's own page on webhooks, where the Owner finds the address ("Where do I find this?").
 const HELP_URL = "https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks";
@@ -38,6 +40,7 @@ const editing = computed(() => !saved.value || replacing.value);
 const onCount = computed(() => Number(summary.value?.notifyWon ?? false) + Number(summary.value?.notifyComplete ?? false));
 const masked = computed(() => `discord.com/api/webhooks/…••••••${summary.value?.webhookLastFour ?? ""}`);
 const testWords = computed(() => test.value && discordTestWords(test.value, t));
+const pausedWords = computed(() => discordPausedWords(summary.value, t, locale.value as Language));
 
 // A refusal with the message already shown shakes the field once more; a new message shakes it by itself.
 watch(() => [refusals.value, fieldError.value] as const, ([count, error], [before, previous]) => {
@@ -134,18 +137,62 @@ async function remove() {
       <span
         data-discord-status
         class="flex h-9 flex-none items-center gap-1.5 rounded-full pr-[15px] pl-2.5 text-sm font-extrabold"
-        :class="saved
-          ? 'bg-won text-on-accent shadow-[0_3px_0_-1px_var(--color-won-lip)]'
-          : 'bg-surface-sunken text-text shadow-[inset_0_0_0_2px_var(--color-border)]'"
+        :class="pausedWords
+          ? 'bg-danger-surface text-danger-text shadow-[0_0_0_2px_var(--color-danger)]'
+          : saved
+            ? 'bg-won text-on-accent shadow-[0_3px_0_-1px_var(--color-won-lip)]'
+            : 'bg-surface-sunken text-text shadow-[inset_0_0_0_2px_var(--color-border)]'"
       >
         <UiIcon
-          :name="saved ? 'check_circle' : 'link_off'"
+          :name="pausedWords ? 'error' : saved ? 'check_circle' : 'link_off'"
           size="sm"
           fill
         />
-        {{ saved ? t("workspace.winnieSettings.discord.configured") : t("workspace.winnieSettings.discord.notSetUp") }}
+        {{ pausedWords
+          ? t("workspace.winnieSettings.discord.failing")
+          : saved ? t("workspace.winnieSettings.discord.configured") : t("workspace.winnieSettings.discord.notSetUp") }}
       </span>
     </header>
+
+    <div
+      v-if="pausedWords"
+      data-discord-paused
+      role="alert"
+      class="flex items-start gap-3.5 rounded-[28px] bg-danger-surface px-[18px] py-4 shadow-[0_0_0_3px_var(--color-danger)]"
+    >
+      <span aria-hidden="true" class="flex size-10 flex-none items-center justify-center rounded-full bg-danger text-on-accent">
+        <UiIcon name="sync_problem" fill />
+      </span>
+      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p class="m-0 text-[17px] leading-[1.4] font-extrabold text-danger-text">
+          {{ pausedWords.title }}
+        </p>
+        <p class="m-0 text-[15px] leading-normal font-semibold [text-wrap:pretty] text-text">
+          {{ pausedWords.since }} {{ pausedWords.answer }} {{ pausedWords.resume }}
+        </p>
+        <div v-if="!replacing" class="mt-1 flex flex-wrap gap-2.5">
+          <UiButton
+            variant="primary"
+            size="sm"
+            icon="swap_horiz"
+            :disabled="disabled || busy !== null"
+            @click="replacing = true"
+          >
+            {{ t("workspace.winnieSettings.discord.replace") }}
+          </UiButton>
+          <UiButton
+            size="sm"
+            icon="send"
+            :busy="busy === 'test'"
+            :busy-label="t('workspace.winnieSettings.discord.testing')"
+            :disabled="disabled || (busy !== null && busy !== 'test')"
+            @click="discord.sendTest()"
+          >
+            {{ t("workspace.winnieSettings.discord.test") }}
+          </UiButton>
+        </div>
+      </div>
+    </div>
 
     <div class="relative flex flex-col gap-3 rounded-[26px] bg-surface-raised p-4 shadow-[0_4px_0_-1px_var(--color-lip)]">
       <template v-if="saved && !replacing">

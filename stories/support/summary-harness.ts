@@ -31,12 +31,14 @@ export interface SummaryHarnessOptions {
   renaming?: boolean;
   /** Called with every press of Start or Pause Winnie. */
   onToggle?: () => void;
+  /** The Winnie's Discord notifications are paused: the menu's warning dot shows (#624). */
+  attention?: boolean;
 }
 
 /**
  * The summary of one fixture Winnie, as the Workspace's container draws it.
  * @param winnie the Winnie, read at the surface clock's time
- * @param options the rename's answer, whether it starts open, and a spy for Start or Pause Winnie
+ * @param options the rename's answer, whether it starts open, a spy for Start or Pause Winnie, and the menu's warning dot
  * @returns the component
  */
 export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarnessOptions = {}) {
@@ -94,6 +96,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
         "onToggle": () => options.onToggle?.(),
       }, {
         menu: () => h(WinnieOverflowMenu, {
+          attention: options.attention ?? false,
           onRename: () => {
             renaming.value = true;
           },

@@ -202,6 +202,7 @@
       "rename": "Rename",
       "duplicate": "Duplicate Winnie",
       "settings": "Winnie settings…",
+      "attention": "Discord notifications are paused.",
       "delete": "Delete Winnie"
     },
     "share": {
@@ -317,6 +318,7 @@
         "description": "Post to one Discord channel when something big happens in this Winnie.",
         "notSetUp": "Not set up",
         "configured": "Configured",
+        "failing": "Failing",
         "label": "Webhook URL",
         "labelNew": "New webhook URL",
         "help": "Where do I find this?",
@@ -345,6 +347,12 @@
           "answeredBare": "It answered {status}.",
           "noAnswer": "It didn’t answer in time. Try again in a moment.",
           "dismiss": "Dismiss"
+        },
+        "paused": {
+          "title": "Notifications are failing",
+          "since": "The last {count} didn’t reach Discord, so posting is paused since {date}, {time}.",
+          "noAnswer": "It didn’t answer in time.",
+          "resume": "Once you save a new webhook, or Discord takes a test message, posting goes on."
         },
         "events": {
           "title": "Send a message when…",
