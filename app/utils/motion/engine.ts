@@ -1125,37 +1125,32 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   // `drop` is S03's fall, squash and bounce for a block, on S03's timing; the others ride the bouncy spring from two
   // keyframes, so the spring carries the part past its rest and back. Every one starts out of sight and is held there
   // through its delay (`fill: "backwards"`), which takes over from the on-load pose or the entrance's wait.
-  const entrance = (kind: EntranceKind): [Keyframe[], KeyframeAnimationOptions] => {
-    const springy = (from: string): [Keyframe[], KeyframeAnimationOptions] => [
+  type Entrance = () => [Keyframe[], KeyframeAnimationOptions];
+  const springy = (from: string): Entrance => () => [
+    [
+      { transform: from, opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    { duration: tk().D.stamp, easing: tk().E.bouncy },
+  ];
+  // One recipe per kind of `ENTRANCE_KINDS`: the record's type asks for every one.
+  const entrances: Record<EntranceKind, Entrance> = {
+    drop: () => [
       [
-        { transform: from, opacity: 0 },
+        { transform: "translateY(-120px) scale(.94,1.1)", opacity: 0 },
+        { transform: "translateY(0) scale(1.06,.9)", opacity: 1, offset: 0.55 },
+        { transform: "translateY(-12px) scale(.98,1.03)", offset: 0.76 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: tk().D.stamp, easing: tk().E.bouncy },
-    ];
-    switch (kind) {
-      case "drop":
-        return [
-          [
-            { transform: "translateY(-120px) scale(.94,1.1)", opacity: 0 },
-            { transform: "translateY(0) scale(1.06,.9)", opacity: 1, offset: 0.55 },
-            { transform: "translateY(-12px) scale(.98,1.03)", offset: 0.76 },
-            { transform: "none", opacity: 1 },
-          ],
-          { duration: tk().D.stamp, easing: tk().E.out },
-        ];
-      case "rise":
-        return springy("translateY(64px) scale(.94)");
-      case "left":
-        return springy("translateX(-120px) rotate(-5deg)");
-      case "right":
-        return springy("translateX(120px) rotate(5deg)");
-      case "arrive":
-        return springy("translateX(70%) rotate(8deg)");
-    }
+      { duration: tk().D.stamp, easing: tk().E.out },
+    ],
+    rise: springy("translateY(64px) scale(.94)"),
+    left: springy("translateX(-120px) rotate(-5deg)"),
+    right: springy("translateX(120px) rotate(5deg)"),
+    arrive: springy("translateX(70%) rotate(8deg)"),
   };
   m.landingEnter = (el, kind, delay = 0) => {
-    const [keyframes, timing] = entrance(kind);
+    const [keyframes, timing] = entrances[kind]();
     return m.play("resp", el, keyframes, { ...timing, delay, fill: "backwards" });
   };
   // The hero's part of it, in the order of HERO_ENTRANCE: called with the wordmark's drop, so the delays count from it.

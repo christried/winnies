@@ -1,4 +1,5 @@
 import type { EntranceKind, WinniesMotion } from "./types";
+import { ENTRANCE_KINDS } from "./types";
 // The Landing's entrance (#650, docs/design-deviations.md): the page arrives one piece after another, and the parts
 // below the hero as they scroll into view. The pieces' recipe is the engine's `m.landingEnter`; this module holds the
 // order and when each piece comes in.
@@ -70,16 +71,8 @@ export function browserEntranceEnv(): EntranceEnv {
   };
 }
 
-const KINDS: readonly EntranceKind[] = [
-  "drop",
-  "rise",
-  "left",
-  "right",
-  "arrive",
-];
-
 function isEntranceKind(value: string | undefined): value is EntranceKind {
-  return KINDS.includes(value as EntranceKind);
+  return (ENTRANCE_KINDS as readonly (string | undefined)[]).includes(value);
 }
 
 /**

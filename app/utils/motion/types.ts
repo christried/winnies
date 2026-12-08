@@ -168,9 +168,19 @@ export interface LoopOptions {
 
 /**
  * How a part of the Landing comes in (#650): it drops as S03's letters do, rises from below, slides in from the left
- * or the right, or arrives from far right (Winniebert with his chips).
+ * or the right, or arrives from far right (Winniebert with his chips). The one list of them: `EntranceKind`, the
+ * `data-entrance` values `startEntrance` knows and the engine's recipes (a record keyed by it) all follow it.
  */
-export type EntranceKind = "drop" | "rise" | "left" | "right" | "arrive";
+export const ENTRANCE_KINDS = [
+  "drop",
+  "rise",
+  "left",
+  "right",
+  "arrive",
+] as const;
+
+/** One of `ENTRANCE_KINDS`. */
+export type EntranceKind = typeof ENTRANCE_KINDS[number];
 
 /** What `subscribe` callbacks are told. */
 export interface MotionState {
