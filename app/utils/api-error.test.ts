@@ -195,6 +195,7 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
       en: "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
       de: "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
     },
+    "webhook-invalid": { en: "This webhook URL isn’t valid.", de: "Diese Webhook-URL ist ungültig." },
   };
 })();
 

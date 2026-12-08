@@ -95,6 +95,7 @@ export const FIELD_ERROR_CODES = [
   "webhook-required",
   "webhook-invite",
   "webhook-not-discord",
+  "webhook-invalid",
 ] as const;
 
 /** A code a field is refused with. */

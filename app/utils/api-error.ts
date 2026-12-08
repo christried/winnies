@@ -66,6 +66,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "webhook-required": "errors.fields.webhookRequired",
   "webhook-invite": "errors.fields.webhookInvite",
   "webhook-not-discord": "errors.fields.webhookNotDiscord",
+  "webhook-invalid": "errors.fields.webhookInvalid",
 };
 
 /** What an answer carries in `data` beside its code: the code's values, or a validation error's fields. */

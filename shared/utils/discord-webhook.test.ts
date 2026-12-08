@@ -47,15 +47,27 @@ describe("discordWebhookProblem", () => {
     ["a port", `https://discord.com:8443/api/webhooks/118912345678901234/${TOKEN}`],
     ["a user in the address", `https://me@discord.com/api/webhooks/118912345678901234/${TOKEN}`],
     ["a channel link", "https://discord.com/channels/118912345678901234/118912345678901235"],
-    ["a webhook without its token", "https://discord.com/api/webhooks/118912345678901234"],
-    ["an id that is no number", `https://discord.com/api/webhooks/kitty/${TOKEN}`],
-    ["a path past the token", `https://discord.com/api/webhooks/118912345678901234/${TOKEN}/slack`],
-    ["a query", `${WEBHOOK}?wait=true`],
-    ["a fragment", `${WEBHOOK}#x`],
+    ["the webhook path without its trailing slash", "https://discord.com/api/webhooks"],
+    ["plain http on the right path", `http://discord.com/api/webhooks/kitty/${TOKEN}`],
+    ["another host with a broken id", `https://example.com/api/webhooks/kitty/${TOKEN}`],
     ["no address at all", "my webhook"],
     ["the scheme only", "https://"],
   ])("refuses %s", (_case, value) => {
     expect(discordWebhookProblem(value)).toBe("webhook-not-discord");
+  });
+
+  it.each([
+    ["a webhook without its token", "https://discord.com/api/webhooks/118912345678901234/"],
+    ["a webhook with nothing after the path", "https://discord.com/api/webhooks/"],
+    ["an id that is no number", `https://discord.com/api/webhooks/kitty/${TOKEN}`],
+    ["a token with a character no token has", "https://discord.com/api/webhooks/118912345678901234/to ken!"],
+    ["a path past the token", `https://discord.com/api/webhooks/118912345678901234/${TOKEN}/slack`],
+    ["a query", `${WEBHOOK}?wait=true`],
+    ["a fragment", `${WEBHOOK}#x`],
+    ["a ptb address with a broken id", `https://ptb.discord.com/api/webhooks/12ab/${TOKEN}`],
+    ["a discordapp.com address with a broken token", "https://discordapp.com/api/webhooks/118912345678901234/%%"],
+  ])("calls %s invalid: the start is right, the rest is not", (_case, value) => {
+    expect(discordWebhookProblem(value)).toBe("webhook-invalid");
   });
 });
 

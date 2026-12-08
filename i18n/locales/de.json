@@ -167,7 +167,8 @@
       "targetOutOfRange": "Nimm eine ganze Zahl von {min} bis {max}.",
       "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
       "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
-      "webhookNotDiscord": "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/"
+      "webhookNotDiscord": "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
+      "webhookInvalid": "Diese Webhook-URL ist ungültig."
     }
   },
   "workspace": {
@@ -326,10 +327,9 @@
         "save": "Webhook speichern",
         "saving": "Wird geprüft…",
         "keep": "Aktuellen behalten",
-        "hint": "In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
+        "info": "In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
         "hintReplace": "Füg den neuen Webhook ein. Der aktuelle funktioniert, bis du speicherst.",
         "masked": "Gespeicherter Webhook, größtenteils verborgen",
-        "writeOnly": "Nur schreibbar: Niemand sieht die ganze URL wieder, nicht mal du.",
         "test": "Testnachricht senden",
         "testing": "Wird gesendet…",
         "replace": "Webhook ersetzen",
@@ -357,7 +357,8 @@
         "events": {
           "title": "Eine Nachricht senden, wenn…",
           "locked": "Speichere zuerst einen Webhook und wähl dann, was gepostet wird.",
-          "allOff": "Alles startet aus. Wähl mindestens eins, sonst bleibt Discord still.",
+          "info": "Standard: Alle Nachrichten aus",
+          "infoLabel": "Info zu den Nachrichten",
           "count": "{count} an",
           "won": {
             "title": "Eine Challenge gewonnen ist",
