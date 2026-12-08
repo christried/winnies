@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { challengeAt, RETARGET_CASES } from "../../tests/support/rule-cases";
-import { countedChallenge, isWonByCounter, nextCount, retargetedChallenge } from "./counter";
+import { countedChallenge, isWonByCounter, nextCount, overshoot, retargetedChallenge } from "./counter";
 
 describe("isWonByCounter", () => {
   it("never wins a challenge that has no counter", () => {
@@ -24,6 +24,18 @@ describe("isWonByCounter", () => {
   });
 });
 
+describe("overshoot", () => {
+  it("is how far the count is over the Target", () => {
+    expect(overshoot({ count: 132, target: 120 })).toBe(12);
+  });
+
+  it("is 0 at the Target, below it and without a Counter", () => {
+    expect(overshoot({ count: 120, target: 120 })).toBe(0);
+    expect(overshoot({ count: 87, target: 120 })).toBe(0);
+    expect(overshoot({ count: 5, target: 0 })).toBe(0);
+  });
+});
+
 describe("nextCount", () => {
   it("ignores an increment on a challenge with no counter", () => {
     const counterStatus = { count: 5, target: 0 };
@@ -43,10 +55,19 @@ describe("nextCount", () => {
     expect(nextCount(counterStatus, delta)).toBe(0);
   });
 
-  it("clamps back to the target when the count is already past it", () => {
-    const counterStatus = { count: 5, target: 3 };
-    const delta = 1;
-    expect(nextCount(counterStatus, delta)).toBe(3);
+  it("counts on past the target", () => {
+    expect(nextCount({ count: 3, target: 3 }, 1)).toBe(4);
+    expect(nextCount({ count: 131, target: 120 }, 1)).toBe(132);
+  });
+
+  it("counts back down from past the target", () => {
+    expect(nextCount({ count: 132, target: 120 }, -1)).toBe(131);
+  });
+
+  it("never counts past 9999, the Target's own maximum", () => {
+    expect(nextCount({ count: 9998, target: 120 }, 1)).toBe(9999);
+    expect(nextCount({ count: 9999, target: 120 }, 1)).toBe(9999);
+    expect(nextCount({ count: 9999, target: 9999 }, 1)).toBe(9999);
   });
 
   it("counts one step down from the target if target was met", () => {
@@ -85,8 +106,25 @@ describe("countedChallenge", () => {
     expect(countedChallenge(open, 3)).toEqual({ count: 3, status: "won" });
   });
 
-  it("clamps a count past the Target to the Target, which wins", () => {
-    expect(countedChallenge(open, 999)).toEqual({ count: 3, status: "won" });
+  it("takes a count past the Target, which wins", () => {
+    expect(countedChallenge(open, 999)).toEqual({ count: 999, status: "won" });
+  });
+
+  it("clamps a count past 9999 to 9999", () => {
+    expect(countedChallenge(open, 10_000)).toEqual({ count: 9999, status: "won" });
+  });
+
+  it("keeps a Won Challenge Won while its count is at or over the Target", () => {
+    const over = {
+      count: 5,
+      target: 3,
+      status: "won" as const,
+      runningSince: null,
+    };
+    expect(countedChallenge(over, 6)).toEqual({ count: 6, status: "won" });
+    expect(countedChallenge(over, 4)).toEqual({ count: 4, status: "won" });
+    expect(countedChallenge(over, 3)).toEqual({ count: 3, status: "won" });
+    expect(countedChallenge(over, 2)).toEqual({ count: 2, status: "todo" });
   });
 
   it("clamps a count below 0 to 0", () => {
@@ -146,14 +184,21 @@ describe("retargetedChallenge", () => {
       .toEqual({ target: 0, count: 3, status: "active" });
   });
 
-  it("clamps the count to a lower Target, which wins", () => {
+  it("keeps the count under a lower Target, which wins", () => {
     const open = {
       ...won,
       count: 4,
       target: 6,
       status: "active" as const,
     };
-    expect(retargetedChallenge(open, 2)).toEqual({ target: 2, count: 2, status: "won" });
+    expect(retargetedChallenge(open, 2)).toEqual({ target: 2, count: 4, status: "won" });
+  });
+
+  it("keeps a Won Challenge Won, and its count, while the count is at or over the new Target", () => {
+    const over = { ...won, count: 132, target: 120 };
+    expect(retargetedChallenge(over, 100)).toEqual({ target: 100, count: 132, status: "won" });
+    expect(retargetedChallenge(over, 132)).toEqual({ target: 132, count: 132, status: "won" });
+    expect(retargetedChallenge(over, 133)).toEqual({ target: 133, count: 132, status: "todo" });
   });
 
   it("un-wins a Won Challenge whose Target is raised past its count", () => {
