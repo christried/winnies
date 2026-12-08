@@ -133,6 +133,7 @@
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
+    "noDiscordWebhook": "This Winnie has no webhook saved. Save one first.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "noAvatarUpload": "You have no uploaded picture to choose.",
     "avatarTooLarge": "That picture is too big to save.",
@@ -159,7 +160,10 @@
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
       "noteTooLong": "Note is too long.",
-      "targetOutOfRange": "Use a whole number from {min} to {max}."
+      "targetOutOfRange": "Use a whole number from {min} to {max}.",
+      "webhookRequired": "Paste a webhook URL first.",
+      "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/"
     }
   },
   "workspace": {
@@ -303,6 +307,55 @@
       "trackLosses": {
         "title": "Track losses",
         "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+      },
+      "discord": {
+        "title": "Discord notifications",
+        "description": "Post to one Discord channel when something big happens in this Winnie.",
+        "notSetUp": "Not set up",
+        "configured": "Configured",
+        "label": "Webhook URL",
+        "labelNew": "New webhook URL",
+        "help": "Where do I find this?",
+        "placeholder": "https://discord.com/api/webhooks/…",
+        "save": "Save webhook",
+        "saving": "Checking…",
+        "keep": "Keep current",
+        "hint": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+        "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
+        "masked": "Saved webhook, mostly hidden",
+        "writeOnly": "Write-only: nobody sees the full URL again, not even you.",
+        "test": "Send test message",
+        "testing": "Sending…",
+        "replace": "Replace webhook",
+        "remove": "Remove",
+        "removeQuestion": "Remove this webhook? Notifications stop right away.",
+        "removeConfirm": "Remove webhook",
+        "removing": "Removing…",
+        "cancel": "Cancel",
+        "testSent": "Test message sent. Go look, Winnies just said hi in your channel.",
+        "testFailed": {
+          "title": "Discord didn’t take the test message.",
+          "notFound": "It answered 404 ({answer}), so the webhook was probably deleted on Discord’s side. Replace it with a fresh one.",
+          "notFoundBare": "It answered 404, so the webhook was probably deleted on Discord’s side. Replace it with a fresh one.",
+          "answered": "It answered {status} ({answer}).",
+          "answeredBare": "It answered {status}.",
+          "noAnswer": "It didn’t answer in time. Try again in a moment.",
+          "dismiss": "Dismiss"
+        },
+        "events": {
+          "title": "Send a message when…",
+          "locked": "Save a webhook first, then pick what gets posted.",
+          "allOff": "Everything starts off. Pick at least one, or Discord stays quiet.",
+          "count": "{count} on",
+          "won": {
+            "title": "A Challenge is Won",
+            "description": "One message per Won Challenge."
+          },
+          "complete": {
+            "title": "The Winnie is Complete",
+            "description": "Once, when every Challenge is Won."
+          }
+        }
       }
     },
     "deleteWinnie": {
@@ -841,5 +894,8 @@
       "complete": "The one Challenge won. | All {total} Challenges won.",
       "none": "No Challenges yet"
     }
+  },
+  "discord": {
+    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel."
   }
 }

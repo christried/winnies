@@ -1,0 +1,88 @@
+import type { Language } from "../../shared/constants";
+import type { DiscordAnswer } from "../db/schema/discord";
+import { DEFAULT_LANGUAGE } from "../../shared/constants";
+import { discordPostAddress } from "../../shared/utils/discord-webhook";
+import { serverWords } from "./server-words";
+
+// The Discord module (#623, spec #603): everything Winnies sends to Discord goes through `postToDiscord`, the test
+// message here and the posts of #624. A plain message, mentions always off. It never throws and never names the webhook
+// in what it returns or logs: a failure is Discord's answer, or no answer.
+//
+// It posts to the webhook itself, which `discordPostAddress` holds to Discord's hosts. Only the test build points it
+// elsewhere: `tests/support/test-build.ts` has its build replace `import.meta.discordStandIn` with the stand-in's
+// origin (`tests/support/discord-stand-in.ts`). Every other build replaces it with undefined (`nuxt.config.ts`), and
+// `tests/build/discord-stand-in.test.ts` checks the production build carries no stand-in.
+
+/** How long a post waits for Discord's answer before it counts as no answer. */
+export const DISCORD_TIMEOUT_MS = 5_000;
+
+// The longest message of Discord's error body that is kept: a sentence, never a page.
+const MAX_ANSWER_MESSAGE = 120;
+
+/** Whether Discord took a post, and if not, what it answered. */
+export type DiscordDelivery
+  = | { delivered: true }
+    | { delivered: false; answer: DiscordAnswer };
+
+/**
+ * Reads the `message` of Discord's error body, e.g. `{ "message": "Unknown Webhook", "code": 10015 }`.
+ * @param response Discord's answer
+ * @returns the message on one line, or null when the body has none
+ */
+async function answerMessage(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = JSON.parse(await response.text());
+    const message = (body as { message?: unknown } | null)?.message;
+    if (typeof message !== "string")
+      return null;
+    const line = message.replace(/\s+/g, " ").trim().slice(0, MAX_ANSWER_MESSAGE);
+    return line || null;
+  }
+  catch {
+    return null;
+  }
+}
+
+/**
+ * Posts a plain message to a Discord webhook, with mentions off: an `@everyone` or a mention in the text pings no one.
+ * @param webhook the webhook's address, a Discord webhook
+ * @param content the message's text
+ * @returns delivered when Discord took it; else Discord's answer, or no status when no answer came in time
+ */
+export async function postToDiscord(webhook: string, content: string): Promise<DiscordDelivery> {
+  try {
+    const response = await globalThis.fetch(discordPostAddress(webhook, import.meta.discordStandIn), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        content,
+        allowed_mentions: { parse: [] },
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+    });
+    if (response.ok)
+      return { delivered: true };
+    return {
+      delivered: false,
+      answer: { status: response.status, message: await answerMessage(response) },
+    };
+  }
+  catch {
+    // No answer in time, no connection, or an address that is no webhook: nothing of it is passed on, the address least
+    return {
+      delivered: false,
+      answer: { status: null, message: null },
+    };
+  }
+}
+
+/**
+ * Sends the test message: a hello in the Owner's language, so they see their webhook works.
+ * @param webhook the webhook's address
+ * @param language the Owner's language, English when they chose none
+ * @returns whether Discord took it, and if not, what it answered
+ */
+export function sendDiscordTestMessage(webhook: string, language: Language | null): Promise<DiscordDelivery> {
+  return postToDiscord(webhook, serverWords(language ?? DEFAULT_LANGUAGE)("discord.testMessage"));
+}

@@ -8,6 +8,7 @@ import { winnieNameSchema } from "../../../shared/schemas/winnie";
 
 import { user } from "./auth";
 import { challenge } from "./challenge";
+import { winnieDiscord } from "./discord";
 
 export const winnie = pgTable("winnie", {
   id: uuid().primaryKey().defaultRandom(),
@@ -57,6 +58,8 @@ tableColumns => [
 
 export const winnieRelations = relations(winnie, ({ many, one }) => ({
   challenges: many(challenge),
+  // Its Discord notifications (#623): a row of their own, read only through an allow list of columns.
+  discord: one(winnieDiscord),
   // The Owner, for what a public read may know of them: their language, which the Overlay speaks (#545).
   owner: one(user, {
     fields: [winnie.ownerId],

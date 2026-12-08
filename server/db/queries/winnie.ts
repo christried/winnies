@@ -1,8 +1,11 @@
+import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
 import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
-import { challenge, winnie } from "../schema";
+import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
+import { saveDiscordWebhook } from "./discord";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
@@ -33,7 +36,7 @@ export async function findWinniesByOwner(ownerId: string) {
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns The Winnie and its challenges or undefined if none exists with the param ID.
+ * @returns The Winnie with its challenges and the summary of its Discord notifications, or undefined if none exists with the param ID.
  */
 export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   return within.query.winnie.findFirst({
@@ -41,6 +44,10 @@ export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof d
     with: {
       challenges: {
         orderBy: [challenge.position],
+      },
+      // What the Owner may see of its Discord notifications (#623): an allow list, never the webhook. Null without one.
+      discord: {
+        columns: DISCORD_SUMMARY_COLUMNS,
       },
     },
   });
@@ -73,10 +80,12 @@ async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) 
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
- * @returns The created row including all of the db-generated data such as the ID; throws a 429 when the Quota is used up.
+ * @param inputValues.discord The Discord notifications to store with it, if any (#623): the webhook and its switches.
+ * @returns The created row including all of the db-generated data such as the ID, with the summary of its Discord
+ *   notifications; throws a 429 when the Quota is used up.
  */
 export function createWinnie(
-  inputValues: InsertWinnie & { ownerId: string },
+  { discord, ...inputValues }: InsertWinnie & { ownerId: string; discord?: { webhook: DiscordWebhook } & DiscordSwitches },
 ) {
   return db.transaction(async (tx) => {
     await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
@@ -86,7 +95,12 @@ export function createWinnie(
     if (!newWinnie)
       throw apiError("winnie-not-created");
 
-    return newWinnie;
+    // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
+    const summary = discord
+      ? await saveDiscordWebhook(newWinnie.id, discord.webhook, { notifyWon: discord.notifyWon, notifyComplete: discord.notifyComplete }, tx)
+      : null;
+
+    return { ...newWinnie, discord: summary };
   });
 }
 
