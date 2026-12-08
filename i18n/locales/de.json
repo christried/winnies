@@ -722,6 +722,35 @@
         "body": "Erstell eine, dann steht sie hier."
       }
     },
+    "accounts": {
+      "heading": "Verknüpfte Konten",
+      "summary": "Melde dich mit jedem Konto an, das du hier verknüpft hast. Jedes führt zu deinen Winnies.",
+      "linkedSince": "Verknüpft seit {date}",
+      "notLinked": "Nicht verknüpft",
+      "link": "Verknüpfen",
+      "unlink": "Trennen",
+      "keepOne": "Um ein Konto zu trennen, verknüpfe zuerst das andere: Eins bleibt immer, damit du dich anmelden kannst.",
+      "lastAccount": "Dein einziges Konto kannst du nicht trennen.",
+      "signInAgain": "Melde dich ab und wieder an und trenne dann: Dafür muss deine Anmeldung aus den letzten 24 Stunden sein.",
+      "discord": {
+        "name": "Discord",
+        "link": "Discord verknüpfen",
+        "unlink": "Discord trennen",
+        "unlinked": "Discord ist getrennt.",
+        "otherOwner": "Dieses Discord-Konto gehört schon zu einem anderen Owner und wurde deshalb nicht verknüpft.",
+        "linkFailed": "Das Verknüpfen mit Discord hat nicht geklappt.",
+        "unlinkFailed": "Das Trennen von Discord hat nicht geklappt."
+      },
+      "twitch": {
+        "name": "Twitch",
+        "link": "Twitch verknüpfen",
+        "unlink": "Twitch trennen",
+        "unlinked": "Twitch ist getrennt.",
+        "otherOwner": "Dieses Twitch-Konto gehört schon zu einem anderen Owner und wurde deshalb nicht verknüpft.",
+        "linkFailed": "Das Verknüpfen mit Twitch hat nicht geklappt.",
+        "unlinkFailed": "Das Trennen von Twitch hat nicht geklappt."
+      }
+    },
     "displayName": {
       "heading": "Anzeigename",
       "lead": "So nennt dich Winnies, in deinem Kontomenü. Wer deine Share Links öffnet, sieht ihn nicht.",

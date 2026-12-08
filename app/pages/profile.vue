@@ -36,7 +36,7 @@ async function created() {
 
     <ProfileAvatar />
 
-    <!-- #615: the linked accounts -->
+    <ProfileLinkedAccounts />
 
     <ProfileDeleteAccount :winnie-count="winnies.length" />
 

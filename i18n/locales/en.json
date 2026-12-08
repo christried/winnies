@@ -722,6 +722,35 @@
         "body": "Create one and it shows up here."
       }
     },
+    "accounts": {
+      "heading": "Linked accounts",
+      "summary": "Sign in with any account you’ve linked here. Each one opens your Winnies.",
+      "linkedSince": "Linked since {date}",
+      "notLinked": "Not linked",
+      "link": "Link",
+      "unlink": "Unlink",
+      "keepOne": "To unlink an account, link the other one first: one always stays, so you can sign in.",
+      "lastAccount": "You can’t unlink your only account.",
+      "signInAgain": "Sign out and in again, then unlink: this needs a sign-in from the last 24 hours.",
+      "discord": {
+        "name": "Discord",
+        "link": "Link Discord",
+        "unlink": "Unlink Discord",
+        "unlinked": "Discord is unlinked.",
+        "otherOwner": "This Discord account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Discord.",
+        "unlinkFailed": "Couldn’t unlink Discord."
+      },
+      "twitch": {
+        "name": "Twitch",
+        "link": "Link Twitch",
+        "unlink": "Unlink Twitch",
+        "unlinked": "Twitch is unlinked.",
+        "otherOwner": "This Twitch account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Twitch.",
+        "unlinkFailed": "Couldn’t unlink Twitch."
+      }
+    },
     "displayName": {
       "heading": "Display name",
       "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
