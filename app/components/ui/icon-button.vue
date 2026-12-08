@@ -20,7 +20,7 @@ withDefaults(defineProps<{
   label: string;
   /** The colour: `default` for a control, `primary` for the one action of a surface, `ghost` for a quiet one such as a menu trigger, `won` for an action that just worked (a copied link), `pinned` for the nav's Create Winnie and the Shared View's Play this myself! on a phone, `avatar` for the nav's account control, whose slot draws the face (#568). */
   variant?: "default" | "primary" | "ghost" | "won" | "pinned" | "avatar";
-  /** Diameter: `default` 52px, `sm` 38px. `avatar` is 48px at either. */
+  /** Diameter: `default` 52px, `sm` 38px. `avatar` has the same two sizes. */
   size?: "default" | "sm";
   /** A toggle: sets `aria-pressed` and holds the press-down look. Absent means the button is not a toggle. */
   pressed?: boolean;

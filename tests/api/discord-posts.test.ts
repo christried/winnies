@@ -10,8 +10,9 @@ import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { afterResponse, deleteChallenge, patchChallenge, readWinnie, storedDiscordRow, winnieWith } from "./helpers";
 
-// The Discord notifications' posts (#624, spec #603): each Won and the first Complete of the Owner's own writes post to
-// the Winnie's webhook, as far as its switches let them, after the answer. Every post goes to the Discord stand-in,
+// The Discord notifications' posts (#624, spec #603; the Celebration of spec #629): each Won and the first Complete of
+// the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
+// makes the Winnie Complete for the first time posts the Celebration instead of its Won, while the Celebration is on. Every post goes to the Discord stand-in,
 // never to Discord (`tests/support/discord-stand-in.ts`). The posts run after the answer, so a test waits for them.
 
 const { pool, db } = createTestDb();
@@ -84,7 +85,7 @@ describe("a Won", () => {
 
     const [post] = await postsOnceThere(webhook, 1);
     expect(post!.body).toEqual({
-      content: expect.stringMatching(/^Hades \(Heat 16 clear\) is Won in Kitty vs\. the world! Challenge Timer 00:00 · 1 \/ 2 won\.\nhttps?:\/\/[^/]+\/s\/kitty-vs-the-world-[a-z2-9]{6}$/),
+      content: expect.stringMatching(/^Hades \(Heat 16 clear\) won in Kitty vs\. the world! 1 \/ 2 Challenges won so far\.\nhttps?:\/\/[^/]+\/s\/kitty-vs-the-world-[a-z2-9]{6}$/),
       allowed_mentions: { parse: [] },
     });
     expect((post!.body as { content: string }).content).toContain(`-${winnie.shareCode}`);
@@ -117,8 +118,8 @@ describe("a Won", () => {
     await win(owner, hades.id);
 
     expect(contents(await postsOnceThere(webhook, 2))).toEqual([
-      expect.stringMatching(/^Hades is Won/),
-      expect.stringMatching(/^Hades is Won/),
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/^Hades won/),
     ]);
   });
 
@@ -136,8 +137,8 @@ describe("a Won", () => {
     await win(owner, celeste.id);
 
     expect(contents(await postsOnceThere(webhook, 2)).sort()).toEqual([
-      expect.stringMatching(/^Celeste is Won in Test Winnie! .* 2 \/ 2 won\./),
-      expect.stringMatching(/^Super Mario 64 is Won in Test Winnie! .* 1 \/ 2 won\./),
+      expect.stringMatching(/^Celeste won in Test Winnie! 2 \/ 2 Challenges won so far\./),
+      expect.stringMatching(/^Super Mario 64 won in Test Winnie! 1 \/ 2 Challenges won so far\./),
     ]);
     // Nothing more arrives
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -161,12 +162,12 @@ describe("a Won", () => {
   });
 });
 
-describe("the first Complete", () => {
-  it("posts once, after the Won that made it, with how many Challenges it had and its Total Timer", async () => {
+describe("the Won that completes the Winnie", () => {
+  it("posts only the Celebration while Won and the Celebration are on: the last Challenge, how many and the Total Timer", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [hades, celeste] } = await winnieWith(owner, [
       { game: "Hades" },
-      { game: "Celeste" },
+      { game: "Celeste", spec: "Chapter 9" },
     ]);
     const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
 
@@ -174,14 +175,63 @@ describe("the first Complete", () => {
     await postsOnceThere(webhook, 1);
     await win(owner, celeste.id);
 
-    expect(contents(await postsOnceThere(webhook, 3))).toEqual([
-      expect.stringMatching(/^Hades is Won/),
-      expect.stringMatching(/^Celeste is Won .* 2 \/ 2 won\./),
-      expect.stringMatching(/^Test Winnie is Complete! All 2 Challenges Won, Total Timer 00:00\.\nhttp.*\/s\/test-winnie-[a-z2-9]{6}$/),
+    expect(contents(await postsOnceThere(webhook, 2))).toEqual([
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/^🎉🏆🎉 Test Winnie IS DONE! 🎉🏆🎉\nCeleste \(Chapter 9\) was the last one – all 2 Challenges won! 🥳🔥 Total Timer: 00:00\. GG! 👑✨\nhttp.*\/s\/test-winnie-[a-z2-9]{6}$/),
+    ]);
+    // No Won post follows it
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(await postsTo(webhook)).toHaveLength(2);
+  });
+
+  it("posts nothing before it while only the Celebration is on, then the Celebration", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste] } = await winnieWith(owner, [
+      { game: "Hades" },
+      { game: "Celeste" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: false, notifyComplete: true });
+
+    await win(owner, hades.id);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(await postsTo(webhook)).toEqual([]);
+    await win(owner, celeste.id);
+
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^🎉🏆🎉 Test Winnie IS DONE! 🎉🏆🎉\nCeleste was the last one/),
     ]);
   });
 
-  it("posts only the first time: a Complete again after an un-win posts no second one", async () => {
+  it("posts a normal Won while only Won is on", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await winnieWith(owner, [
+      { game: "Hades" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: false });
+
+    await win(owner, hades.id);
+
+    await postsOnceThere(webhook, 1);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(contents(await postsTo(webhook))).toEqual([
+      expect.stringMatching(/^Hades won in Test Winnie! 1 \/ 1 Challenges won so far\./),
+    ]);
+  });
+
+  it("posts nothing while both are off", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await winnieWith(owner, [
+      { game: "Hades" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: false, notifyComplete: false });
+
+    await win(owner, hades.id);
+
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toEqual([]);
+  });
+
+  it("celebrates only the first time: a Complete again after an un-win posts a normal Won", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [hades] } = await winnieWith(owner, [
       { game: "Hades" },
@@ -189,18 +239,35 @@ describe("the first Complete", () => {
     const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
 
     await win(owner, hades.id);
-    await postsOnceThere(webhook, 2);
+    await postsOnceThere(webhook, 1);
     await unwin(owner, hades.id);
     await win(owner, hades.id);
 
-    expect(contents(await postsOnceThere(webhook, 3))).toEqual([
-      expect.stringMatching(/^Hades is Won/),
-      expect.stringMatching(/^Test Winnie is Complete! Its one Challenge is Won/),
-      expect.stringMatching(/^Hades is Won/),
+    expect(contents(await postsOnceThere(webhook, 2))).toEqual([
+      expect.stringMatching(/^🎉🏆🎉 Test Winnie IS DONE! 🎉🏆🎉\nHades was the only one – and it’s won!/),
+      expect.stringMatching(/^Hades won in Test Winnie! 1 \/ 1 Challenges won so far\./),
     ]);
   });
 
-  it("posts when deleting the last Open Challenge makes it Complete", async () => {
+  it("celebrates no second time while only the Celebration is on: a Complete again after an un-win posts nothing", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await winnieWith(owner, [
+      { game: "Hades" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyComplete: true });
+
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await unwin(owner, hades.id);
+    await win(owner, hades.id);
+
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toHaveLength(1);
+  });
+});
+
+describe("a first Complete without a Won", () => {
+  it("posts the Celebration without a game when deleting the last Open Challenge makes it Complete", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenges: [hades, celeste] } = await winnieWith(owner, [
       { game: "Hades" },
@@ -219,23 +286,7 @@ describe("the first Complete", () => {
       firstCompletedNow: true,
     });
     expect(contents(await postsOnceThere(webhook, 1))).toEqual([
-      expect.stringMatching(/^Test Winnie is Complete! Its one Challenge is Won/),
-    ]);
-  });
-
-  it("posts nothing while its switch is off", async () => {
-    const owner = await signInAsOwner();
-    const { winnie, challenges: [hades] } = await winnieWith(owner, [
-      { game: "Hades" },
-    ]);
-    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: false });
-
-    await win(owner, hades.id);
-
-    await postsOnceThere(webhook, 1);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    expect(contents(await postsTo(webhook))).toEqual([
-      expect.stringMatching(/^Hades is Won/),
+      expect.stringMatching(/^🎉🏆🎉 Test Winnie IS DONE! 🎉🏆🎉\nThe one Challenge is won! 🥳🔥 Total Timer: 00:00\. GG! 👑✨\nhttp/),
     ]);
   });
 });
@@ -249,36 +300,42 @@ describe("the posts' words", () => {
       json: { language: "de" },
     });
     const german = afterResponse(owner, chose);
-    const { winnie, challenges: [hades] } = await winnieWith(german, [
+    const { winnie, challenges: [hades, celeste] } = await winnieWith(german, [
       { game: "Hades" },
+      { game: "Celeste" },
     ], "Kitty");
     const webhook = await withWebhook(german, winnie.id, { notifyWon: true, notifyComplete: true });
 
     await win(german, hades.id);
+    await postsOnceThere(webhook, 1);
+    await win(german, celeste.id);
 
     expect(contents(await postsOnceThere(webhook, 2))).toEqual([
-      expect.stringMatching(/^Hades ist gewonnen in Kitty! Challenge-Timer 00:00 · 1 \/ 1 gewonnen\./),
-      expect.stringMatching(/^Kitty ist fertig! Ihre eine Challenge ist gewonnen, Gesamt-Timer 00:00\./),
+      expect.stringMatching(/^Hades gewonnen in Kitty! Bisher 1 \/ 2 Challenges gewonnen\./),
+      expect.stringMatching(/^🎉🏆🎉 Kitty IST FERTIG! 🎉🏆🎉\nCeleste war die letzte – alle 2 Challenges gewonnen! 🥳🔥 Gesamt-Timer: 00:00\. GG! 👑✨\n/),
     ]);
   });
 
   it("carry a name with @everyone as written, with mentions off, so it pings nobody", async () => {
     const owner = await signInAsOwner();
-    const { winnie, challenges: [game] } = await winnieWith(owner, [
+    const { winnie, challenges: [game, celeste] } = await winnieWith(owner, [
       { game: "@everyone" },
+      { game: "Celeste" },
     ], "@here run");
     const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
 
     await win(owner, game.id);
+    await postsOnceThere(webhook, 1);
+    await win(owner, celeste.id);
 
     const posts = await postsOnceThere(webhook, 2);
     expect(posts.map(post => post.body)).toEqual([
       {
-        content: expect.stringMatching(/^@everyone is Won in @here run!/),
+        content: expect.stringMatching(/^@everyone won in @here run!/),
         allowed_mentions: { parse: [] },
       },
       {
-        content: expect.stringMatching(/^@here run is Complete!/),
+        content: expect.stringMatching(/^🎉🏆🎉 @here run IS DONE!/),
         allowed_mentions: { parse: [] },
       },
     ]);
@@ -470,8 +527,8 @@ describe("failures", () => {
     await win(owner, hades.id);
 
     expect(contents(await postsOnceThere(webhook, 2))).toEqual([
-      expect.stringMatching(/Winnies/),
-      expect.stringMatching(/^Hades is Won/),
+      expect.stringMatching(/^Heyhey, quick little test-test for the connection to your Winnie \(Test Winnie\)$/),
+      expect.stringMatching(/^Hades won/),
     ]);
   });
 
@@ -500,7 +557,7 @@ describe("failures", () => {
     await win(owner, hades.id);
 
     expect(contents(await postsOnceThere(fresh, 1))).toEqual([
-      expect.stringMatching(/^Hades is Won/),
+      expect.stringMatching(/^Hades won/),
     ]);
   });
 });

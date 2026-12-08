@@ -1,3 +1,4 @@
+import type { CreateWinnieFormDeps } from "./create-winnie-form";
 import type { DiscordDraft } from "./discord-settings";
 import type { WinnieSettings } from "./winnie-settings";
 import { describe, expect, it, vi } from "vitest";
@@ -25,10 +26,15 @@ function fetchError(status: number, body: unknown) {
   });
 }
 
-function form(create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<Row>, language: "en" | "de" = "en") {
+function form(
+  create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<Row>,
+  language: "en" | "de" = "en",
+  testWebhook?: CreateWinnieFormDeps<Row>["testWebhook"],
+) {
   const onCreated = vi.fn();
   const f = createWinnieForm<Row>({
     create,
+    testWebhook,
     onCreated,
     now: () => NOW,
     failureMessage: thrown => (thrown as { data?: { message?: string } }).data?.message ?? "Something went wrong.",
@@ -78,6 +84,28 @@ describe("createWinnieForm", () => {
     f.name.value = "Again";
     await f.submit();
     expect(create).toHaveBeenLastCalledWith("Again", { trackLosses: false }, null);
+  });
+
+  it("sends the test message with the name typed so far, and none while the name is empty or too long (#633)", async () => {
+    const testWebhook = vi.fn(async () => ({
+      delivery: { delivered: true as const },
+    }));
+    const { f } = form(vi.fn(), "en", testWebhook);
+    const webhook = "https://discord.com/api/webhooks/118912345678901234/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-Xk3Q";
+    await f.discord.save(webhook);
+
+    f.input("  Kitty  ");
+    await f.discord.sendTest();
+    f.input("   ");
+    await f.discord.sendTest();
+    f.input("x".repeat(31));
+    await f.discord.sendTest();
+
+    expect(testWebhook.mock.calls).toEqual([
+      [webhook, "Kitty"],
+      [webhook, null],
+      [webhook, null],
+    ]);
   });
 
   it("is busy while the request runs and ignores a second submit", async () => {
