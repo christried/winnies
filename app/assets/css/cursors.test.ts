@@ -115,6 +115,17 @@ describe("the clay cursors", () => {
       expect(exported.map(({ stem }) => `cursor: var(--clay-${stem})`)).toContain(declaration);
   });
 
+  it("are the pointing hand over links and over enabled buttons and button-like controls, not disabled ones", () => {
+    const pointing = rules.find(rule => rule.declarations.includes("cursor: var(--clay-cursor-pointer)")
+      && rule.selectors.some(selector => selector.includes("button")));
+    const selector = pointing?.selectors.join(", ") ?? "";
+    for (const control of ["button", "summary", "select", "[role=\"button\"]", "[role=\"switch\"]", "[role=\"radio\"]", "[role=\"checkbox\"]", "[role=\"menuitem\"]", "[role=\"tab\"]", "[type=\"submit\"]", "[type=\"checkbox\"]"])
+      expect(selector).toContain(control);
+    expect(selector).toMatch(/:not\(:disabled, ?\[aria-disabled="true"\]\)$/);
+    expect(rules.some(rule => rule.declarations.includes("cursor: var(--clay-cursor-pointer)")
+      && rule.selectors.some(s => s.endsWith(":where(a[href])")))).toBe(true);
+  });
+
   it("are the closed hand on the whole page while a Challenge is dragged", () => {
     const page = rules.find(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
     expect(page?.declarations).toEqual([

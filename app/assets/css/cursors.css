@@ -15,12 +15,13 @@
    The Overlay keeps the system's cursor: its page sets `data-cursor="system"` on <html>, and every rule here stops
    there (cursors.test.ts).
 
-   Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links, the text
-   bar in text fields. Tailwind's utilities sit above the base layer, so a control's `cursor-not-allowed` or `cursor-progress` still wins.
-   The utilities', unlayered so they sit above Tailwind's: the app's `cursor-default`, `cursor-pointer`, `cursor-text`,
-   `cursor-grab` (the drag handle) and `cursor-grabbing` (its row is dragged) take the clay picture of their keyword. No
-   element carries one of them together with another cursor class. And while a Challenge is dragged, the closed hand
-   on the whole page, since the pointer leaves the handle (`data-dragging` on <html>, `useReorder`). */
+   Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links and
+   enabled buttons, the text bar in text fields. Tailwind's utilities sit above the base layer, so a control's
+   `cursor-not-allowed` or `cursor-progress` still wins. The utilities', unlayered so they sit above Tailwind's: the
+   app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-grab` (the drag handle) and `cursor-grabbing`
+   (its row is dragged) take the clay picture of their keyword. No element carries one of them together with another
+   cursor class. And while a Challenge is dragged, the closed hand on the whole page, since the pointer leaves the
+   handle (`data-dragging` on <html>, `useReorder`). */
 
 :root:not([data-cursor="system"]) {
   --clay-cursor-arrow: url("/cursors/cursor-arrow.png") 3 2, auto;
@@ -73,6 +74,37 @@
   }
 
   :root:not([data-cursor="system"]) :where(a[href]) {
+    cursor: var(--clay-cursor-pointer);
+  }
+
+  /* The pointing hand over buttons too, as over links (#630, cursors.md "links and buttons"): every enabled button and
+     control that acts like one, with or without the app's `cursor-pointer`. A disabled one keeps the arrow, or the
+     not-allowed its own class sets. */
+  :root:not([data-cursor="system"])
+    :where(
+      button,
+      select,
+      summary,
+      input:is(
+        [type="checkbox"],
+        [type="radio"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+      ),
+      [role="button"],
+      [role="switch"],
+      [role="radio"],
+      [role="checkbox"],
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="option"],
+      [role="tab"]
+    ):not(:disabled, [aria-disabled="true"]) {
     cursor: var(--clay-cursor-pointer);
   }
 
