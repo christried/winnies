@@ -23,3 +23,15 @@ export function isAdmin(user: { role?: unknown } | null | undefined): boolean {
 export function mayChangeAccount(adminId: string, ownerId: string): boolean {
   return adminId.toLowerCase() !== ownerId.toLowerCase();
 }
+
+/**
+ * Whether an Owner may delete their own account on the Profile (#616, spec #602 story 77): anyone but an Admin, so that
+ * the admin panel never loses its last Admin. The route asks this first; the delete's own statement checks the role
+ * again, so a role given between the two counts too.
+ * @param user the Owner
+ * @param user.role their role as the database holds it now
+ * @returns false for an Admin
+ */
+export function mayDeleteOwnAccount(user: { role?: unknown }): boolean {
+  return !isAdmin(user);
+}

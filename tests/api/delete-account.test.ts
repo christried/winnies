@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { account, avatar, challenge, creation, session, user, winnie } from "../../server/db/schema";
 import { createTestDb } from "../support/db";
-import { signInAgain, signInAsAdmin, signInAsOwner } from "../support/owner";
+import { setRole, signInAgain, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { plainPicture } from "../support/pictures";
 import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
@@ -121,6 +121,27 @@ describe("an Owner deleting their account", () => {
 
     expect(await rowsOf(admin.user.id)).toMatchObject({ user: 1, winnies: 1, sessions: 2 });
     expect((await api("/api/winnies", { as: admin })).status).toBe(200);
+  });
+
+  it("counts a role given a moment ago, while the session's cookie cache still says Owner", async () => {
+    const owner = await signInAsOwner();
+    // The session's cookie cache now holds the Owner (server/utils/auth.ts, five minutes).
+    const cached = afterResponse(owner, await api("/api/auth/get-session", { as: owner }));
+    await setRole(owner, "admin");
+
+    await expectError(await deleteAccount(cached), 409, "admin-account");
+
+    expect(await rowsOf(owner.user.id)).toMatchObject({ user: 1 });
+  });
+
+  it("counts a role taken away a moment ago, while the session's cookie cache still says Admin", async () => {
+    const admin = await signInAsAdmin();
+    const cached = afterResponse(admin, await api("/api/auth/get-session", { as: admin }));
+    await setRole(admin, "user");
+
+    expect((await deleteAccount(cached)).status).toBe(204);
+
+    expect(await rowsOf(admin.user.id)).toMatchObject({ user: 0 });
   });
 
   it("refuses someone signed out", async () => {
