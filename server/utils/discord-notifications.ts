@@ -1,18 +1,21 @@
 import type { H3Event } from "h3";
+import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
+import type { DiscordPostWinnie, DiscordSwitches } from "../db/queries/discord";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostTarget, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
-import { discordCompletePost, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordWonPost } from "./discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
 
-// The Discord notifications' posts (#624, spec #603): a Won and the first Complete of the Owner's own writes, never of
-// the admin panel's. A route hands what its write did to `postToDiscordAfter` once the write has committed; the posts
-// then run on the request's `waitUntil`, so the Owner's answer never waits for Discord and a Won stands however Discord
-// answers. Each post counts as a success or a failure on the webhook; the tenth failure in a row pauses it.
+// The Discord notifications' posts (#624, spec #603; the Celebration of spec #629): a Won and the Celebration of the
+// Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
+// write has committed; the posts then run on the request's `waitUntil`, so the Owner's answer never waits for Discord
+// and a Won stands however Discord answers. Each post counts as a success or a failure on the webhook; the tenth failure
+// in a row pauses it.
 
 /** What an Owner's write did that may post. */
 export interface DiscordEvents {
@@ -22,9 +25,79 @@ export interface DiscordEvents {
   firstCompleted: boolean;
 }
 
+/** A post a write makes, as the switches pick it from what the write did. */
+export type DiscordPost
+  = | { kind: "won"; challengeId: string }
+    /** The Challenge whose Won completed the Winnie; null when none did, as when deleting the last Open one did. */
+    | { kind: "celebration"; challengeId: string | null };
+
 /**
- * Posts what a write did to its Winnie's Discord channel, as far as its switches let it: first the Won, then the first
- * Complete. Nothing while no webhook is saved or it is paused; nothing more once a failure pauses it. Never throws.
+ * Picks the posts of a write (spec #629, Post selection): the first Complete, while the Celebration is on, posts only
+ * the Celebration, in place of the Won that made it; any other Won posts its Won while Won is on. A Complete again
+ * after an un-win is no first Complete, so its Won posts as any other.
+ * @param events what the write did
+ * @param switches the webhook's switches
+ * @returns the posts, in the order they go out
+ */
+export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches): DiscordPost[] {
+  if (events.firstCompleted && switches.notifyComplete) {
+    return [
+      { kind: "celebration", challengeId: events.wonChallengeId ?? null },
+    ];
+  }
+  if (events.wonChallengeId && switches.notifyWon) {
+    return [
+      { kind: "won", challengeId: events.wonChallengeId },
+    ];
+  }
+  return [];
+}
+
+/**
+ * The words of one post, read as the Winnie and its Challenge stand after the write.
+ * @param post which post, and of which Challenge
+ * @param found the Winnie as it stands
+ * @param t the Owner's translate function
+ * @param link the Winnie's Share Link
+ * @returns the message's text, or null when its Challenge is gone or no longer Won
+ */
+async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Translate, link: string): Promise<string | null> {
+  const now = Date.now();
+  switch (post.kind) {
+    case "won": {
+      const won = await findDiscordPostChallenge(post.challengeId);
+      return won
+        ? discordWonPost(t, {
+            game: won.game,
+            condition: won.spec,
+            challengeSeconds: elapsedSeconds(won, now),
+            won: found.won,
+            total: found.total,
+            winnie: found.name,
+            link,
+          })
+        : null;
+    }
+    case "celebration": {
+      const last = post.challengeId
+        ? await findDiscordPostChallenge(post.challengeId)
+        : undefined;
+      return discordCelebrationPost(t, {
+        winnie: found.name,
+        last: last
+          ? { game: last.game, condition: last.spec }
+          : null,
+        challenges: found.total,
+        totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
+        link,
+      });
+    }
+  }
+}
+
+/**
+ * Posts what a write did to its Winnie's Discord channel, as far as its switches let it (`discordPostsFor`). Nothing
+ * while no webhook is saved or it is paused; nothing more once a failure pauses it. Never throws.
  * @param winnieId the Winnie the write touched
  * @param language the Owner's chosen language, null for none: the posts' words
  * @param events what the write did
@@ -34,9 +107,8 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
     const target = await findDiscordPostTarget(winnieId);
     if (!target)
       return;
-    const postWon = Boolean(events.wonChallengeId) && target.notifyWon;
-    const postComplete = events.firstCompleted && target.notifyComplete;
-    if (!postWon && !postComplete)
+    const posts = discordPostsFor(events, target);
+    if (posts.length === 0)
       return;
 
     const found = await findDiscordPostWinnie(winnieId);
@@ -45,29 +117,10 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
     const t = serverWords(language ?? DEFAULT_LANGUAGE);
     const link = shareLinks(env.NUXT_PUBLIC_APP_URL.replace(/\/$/, ""), found).view;
 
-    const posts: string[] = [];
-    const won = postWon && await findDiscordPostChallenge(events.wonChallengeId!);
-    if (won) {
-      posts.push(discordWonPost(t, {
-        game: won.game,
-        condition: won.spec,
-        challengeSeconds: elapsedSeconds(won, Date.now()),
-        won: found.won,
-        total: found.total,
-        winnie: found.name,
-        link,
-      }));
-    }
-    if (postComplete) {
-      posts.push(discordCompletePost(t, {
-        winnie: found.name,
-        challenges: found.total,
-        totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, Date.now()),
-        link,
-      }));
-    }
-
-    for (const content of posts) {
+    for (const post of posts) {
+      const content = await postContent(post, found, t, link);
+      if (!content)
+        continue;
       // A webhook that no longer opens gets no answer, as an unreachable one
       const delivery = target.url
         ? await postToDiscord(target.url, content)

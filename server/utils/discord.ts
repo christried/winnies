@@ -2,6 +2,7 @@ import type { Language } from "../../shared/constants";
 import type { DiscordDelivery } from "../db/schema/discord";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { discordPostAddress } from "../../shared/utils/discord-webhook";
+import { discordTestMessage } from "./discord-posts";
 import { serverWords } from "./server-words";
 
 // The Discord module (#623, spec #603): everything Winnies sends to Discord goes through `postToDiscord`, the test
@@ -92,11 +93,12 @@ export async function postToDiscord(webhook: string, content: string): Promise<D
 }
 
 /**
- * Sends the test message: a hello in the Owner's language, so they see their webhook works.
+ * Sends the test message: a hello in the Owner's language that names the Winnie, so they see their webhook works.
  * @param webhook the webhook's address
  * @param language the Owner's language, English when they chose none
+ * @param winnie the Winnie's name; null while it has none, before the Create Winnie dialog has one
  * @returns whether Discord took it, and if not, what it answered
  */
-export function sendDiscordTestMessage(webhook: string, language: Language | null): Promise<DiscordDelivery> {
-  return postToDiscord(webhook, serverWords(language ?? DEFAULT_LANGUAGE)("discord.testMessage"));
+export function sendDiscordTestMessage(webhook: string, language: Language | null, winnie: string | null): Promise<DiscordDelivery> {
+  return postToDiscord(webhook, discordTestMessage(serverWords(language ?? DEFAULT_LANGUAGE), winnie));
 }

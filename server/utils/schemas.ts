@@ -162,6 +162,11 @@ export const discordWebhookBodySchema = z.object({
   webhook: discordWebhookSchema,
 });
 
+// The test message with a webhook sent along (the Create Winnie dialog): the name typed so far names the Winnie (#633).
+export const discordTestAlongSchema = discordWebhookBodySchema.extend({
+  winnie: winnieNameSchema.optional(),
+});
+
 // The two switches of the Discord notifications: one or both.
 export const discordSwitchesSchema = z.object({
   notifyWon: z.boolean().optional(),

@@ -79,8 +79,12 @@ A Winnie's own choices beyond its name and its Challenges: whether it tracks Los
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
-A message Winnies posts to the Discord channel of a Winnie's webhook: each time one of its Challenges is Won, and the first time it becomes Complete. The Owner sets the webhook and picks which of the two post; a Copy never carries it.
+A message Winnies posts to the Discord channel of a Winnie's webhook: each time one of its Challenges is Won, and the **Celebration** the first time it becomes Complete. The Owner sets the webhook and switches on which of them post; a Copy never carries it.
 _Avoid_: alert, ping, Discord message
+
+**Celebration**:
+The Discord notification of a Winnie becoming Complete for the first time. It takes the place of the Won post of the Challenge that completed it, so the channel gets one message, not two. Becoming Complete again after an un-win gets none.
+_Avoid_: Complete post
 
 **Quota**:
 How many Winnies and how many Challenges an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back.
