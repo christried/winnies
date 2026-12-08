@@ -10,7 +10,7 @@ August-Thyssen-Str. 16\
 
 ## Contact
 
-**Email:** [foodieflip.dev@gmail.com](mailto:foodieflip.dev@gmail.com)
+**Email:** [winnies@christried.me](mailto:winnies@christried.me)
 
 ## Editorial responsibility
 

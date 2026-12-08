@@ -36,6 +36,8 @@ useHead({
     // Device only (spec #432): the Preference's attribute, which the preference plugin writes on every page, is dropped
     // here, so CSS and the engine read the media query alone.
     "data-motion": null,
+    // The system's cursor (#630): the clay cursors of `cursors.css` stop at this attribute.
+    "data-cursor": "system",
   },
   bodyAttrs: {
     // A transparent page for OBS (spec #257 § 4): bg-none clears the backdrop's gradients, bg-transparent the
