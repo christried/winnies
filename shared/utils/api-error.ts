@@ -16,6 +16,14 @@ export const API_ERROR_STATUS = {
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
   "admin-account": 409,
+  /** A Loss recorded or undone on a Winnie that does not track Losses (#619). */
+  "losses-not-tracked": 409,
+  /** A Loss recorded or undone on a Won Challenge: its Losses are locked in until it is un-won (#619). */
+  "losses-locked": 409,
+  /** A Loss recorded on a Challenge at `MAX_LOSSES` (#619). */
+  "losses-at-most": 409,
+  /** An undo on a Challenge without a Loss (#619). */
+  "no-loss-to-undo": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
   /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */
