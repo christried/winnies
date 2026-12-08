@@ -218,9 +218,14 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
 
   await expect(count).toHaveValue("2");
   await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
-  // At the Target "+" stays a button: it shakes the Counter and changes nothing.
-  await increase.click();
-  await expect(count).toHaveValue("2");
+  // At the Target "+" counts on (#621): the Challenge stays Won, and the Winnie's progress stays where it is.
+  await Promise.all([
+    savedCount(3),
+    increase.click(),
+  ]);
+  await expect(count).toHaveValue("3");
+  await expect(count).toHaveAccessibleDescription("1 over target");
+  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
   // Anchored: the live region also says "1 / 2 won." after the Won it announces.
   await expect(ownerPage.getByText(/^1 \/ 2 won/)).toBeVisible();
   // The timer Challenge is still open.
