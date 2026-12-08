@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiCounter from "../../app/components/ui/counter.vue";
+import { MAX_COUNT } from "../../shared/constants";
 import { isWonByCounter, nextCount } from "../../shared/utils/counter";
 import { expectQuietAfter, finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { animations, frames, particleCount, withDialect, withMotion } from "../support/motion-play";
@@ -105,6 +106,68 @@ export const AtTarget: Story = {
     const increase = await findButton(canvasElement, "Increase");
     const decrease = await findButton(canvasElement, "Decrease");
     expect(getComputedStyle(wellOf(canvasElement)).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
+    // At its Target the field says so, and there is no Overshoot to show.
+    expect(await findInput(canvasElement)).toHaveAccessibleDescription("At target");
+    expect(canvasElement.querySelector("[data-over]")).toBeNull();
+    // The Target is no bound (#621): + asks for a step past it.
+    await userEvent.click(increase);
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onStep).toHaveBeenLastCalledWith(1);
+    await userEvent.click(decrease);
+    expect(onStep).toHaveBeenCalledTimes(2);
+    expect(onStep).toHaveBeenLastCalledWith(-1);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Frame 07a's counter (#621): past its Target the well is Butter, so it never reads as "at target", and a gold sticker
+// carries the Overshoot. The field's description says how far over it is.
+export const PastTarget: Story = {
+  render: args => () => page("Counter past its Target", labelled("value 132, target 120", counter(spied(args), { value: 132, target: 120 }))),
+  async play({ canvasElement, args }) {
+    const { onStep } = spied(args);
+    onStep.mockClear();
+    await frames(3);
+    // Nothing animates at load: the end state is drawn.
+    expect(animations()).toHaveLength(0);
+    const input = await findInput(canvasElement);
+    const increase = await findButton(canvasElement, "Increase");
+    const decrease = await findButton(canvasElement, "Decrease");
+    expect(input).toHaveValue("132");
+    expect(within(canvasElement).getByText("/ 120")).toBeVisible();
+    expect(input).toHaveAccessibleDescription("12 over target");
+    const sticker = canvasElement.querySelector<HTMLElement>("[data-over]")!;
+    expect(sticker).toHaveTextContent("+12");
+    expect(sticker).toBeVisible();
+    expect(sticker).toHaveAttribute("aria-hidden", "true");
+    const well = getComputedStyle(wellOf(canvasElement)).backgroundColor;
+    expect(well).toBe(colourOf("--color-complete", "backgroundColor"));
+    expect(well).not.toBe(colourOf("--color-won", "backgroundColor"));
+
+    // Both buttons ask: it counts on, and back down.
+    await userEvent.click(increase);
+    await userEvent.click(decrease);
+    expect(onStep).toHaveBeenCalledTimes(2);
+    expect(onStep).toHaveBeenNthCalledWith(1, 1);
+    expect(onStep).toHaveBeenNthCalledWith(2, -1);
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The count's own bound (#621): 9999, the Target's maximum, whatever the Target is.
+export const AtMaximum: Story = {
+  render: args => () => page("Counter at 9999", labelled("value 9999, target 120", counter(spied(args), { value: 9999, target: 120 }))),
+  async play({ canvasElement, args }) {
+    const { onStep } = spied(args);
+    onStep.mockClear();
+    const increase = await findButton(canvasElement, "Increase");
+    const decrease = await findButton(canvasElement, "Decrease");
+    expect(await findInput(canvasElement)).toHaveAccessibleDescription("9879 over target");
+    expect(canvasElement.querySelector("[data-over]")).toHaveTextContent("+9879");
     // At its bound a button stays a button (#417): it asks nothing and the well shakes instead.
     expect(increase).toBeEnabled();
 
@@ -273,22 +336,29 @@ export const Edges: Story = {
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(onStep).toHaveBeenLastCalledWith(1);
 
-    // At the Target, however it got there, nothing more can be added; one can still take away. Every button stays a
-    // button: one at its bound shakes the well instead.
-    for (const id of [
-      "1 of 1",
-      "2 of 2",
-      "9999 of 9999",
-      "7 of 5",
-    ]) {
+    // The Target is no bound (#621): at it and past it + still asks, and − too. Only 9999 is one: the button stays a
+    // button, and at its bound it shakes the well instead.
+    const matcha = colourOf("--color-won", "backgroundColor");
+    const butter = colourOf("--color-complete", "backgroundColor");
+    for (const [id, asks, well] of [
+      ["1 of 1", true, matcha],
+      ["2 of 2", true, matcha],
+      ["9999 of 9999", false, matcha],
+      ["7 of 5", true, butter],
+    ] as const) {
+      onStep.mockClear();
       const box = caseOf(canvasElement, id);
       await userEvent.click(await findButton(box, "Increase"));
-      expect(onStep, id).toHaveBeenCalledTimes(1);
+      expect(onStep, id).toHaveBeenCalledTimes(asks
+        ? 1
+        : 0);
       expect(await findButton(box, "Decrease")).toBeEnabled();
-      expect(getComputedStyle(wellOf(box)).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
+      expect(getComputedStyle(wellOf(box)).backgroundColor, id).toBe(well);
     }
-    expect(await findInput(caseOf(canvasElement, "7 of 5"))).toHaveValue("7");
-    expect(getComputedStyle(wellOf(zero)).backgroundColor).not.toBe(colourOf("--color-won", "backgroundColor"));
+    const past = caseOf(canvasElement, "7 of 5");
+    expect(await findInput(past)).toHaveValue("7");
+    expect(past.querySelector("[data-over]")).toHaveTextContent("+2");
+    expect(getComputedStyle(wellOf(zero)).backgroundColor).not.toBe(matcha);
 
     // The longest count: the well grows past its minimum and nothing clips, scrolls or runs past the page.
     const longest = caseOf(canvasElement, "9999 of 9999");
@@ -321,7 +391,7 @@ export const Wired: Story = {
       won.value = isWonByCounter({ count: next, target: target.value });
     };
     const onStep = (delta: 1 | -1) => apply(nextCount({ count: count.value, target: target.value }, delta));
-    const onSet = (n: number) => apply(Math.min(Math.max(n, 0), target.value));
+    const onSet = (n: number) => apply(Math.min(Math.max(n, 0), MAX_COUNT));
     return () => page("Counter wired", labelled("rules of today's counter", h("span", { "data-status": "" }, won.value ? "Won" : "Open"), h(UiCounter, {
       value: count.value,
       target: target.value,
@@ -335,6 +405,8 @@ export const Wired: Story = {
     const increase = await findButton(canvasElement, "Increase");
     const well = wellOf(canvasElement);
     const matcha = colourOf("--color-won", "backgroundColor");
+    const butter = colourOf("--color-complete", "backgroundColor");
+    const stickerOf = () => canvasElement.querySelector<HTMLElement>("[data-over]");
     const status = () => canvasElement.querySelector("[data-status]")!;
     const firstKeyframe = (a: Animation) => (a.effect as KeyframeEffect).getKeyframes()[0]!.transform;
     const rolling = () => animations().find(a => (a.effect as KeyframeEffect).target === countOf(canvasElement));
@@ -348,13 +420,25 @@ export const Wired: Story = {
       await waitFor(() => expect(input).toHaveValue("3"));
       expect(status()).toHaveTextContent("Won");
       expect(getComputedStyle(well).backgroundColor).toBe(matcha);
-      // At the Target, Increase asks nothing more.
+      expect(input).toHaveAccessibleDescription("At target");
+      // Past the Target it counts on (#621): still Won, the well Butter, the sticker with the Overshoot.
       await userEvent.click(increase);
-      expect(input).toHaveValue("3");
+      await waitFor(() => expect(input).toHaveValue("4"));
+      expect(status()).toHaveTextContent("Won");
+      expect(getComputedStyle(well).backgroundColor).toBe(butter);
+      expect(stickerOf()).toHaveTextContent("+1");
+      expect(input).toHaveAccessibleDescription("1 over target");
 
+      // Back down: Won down to the Target, Open below it.
+      await userEvent.click(decrease);
+      await waitFor(() => expect(input).toHaveValue("3"));
+      expect(status()).toHaveTextContent("Won");
+      expect(getComputedStyle(well).backgroundColor).toBe(matcha);
+      expect(stickerOf()).toBeNull();
       await userEvent.click(decrease);
       await waitFor(() => expect(input).toHaveValue("2"));
       expect(status()).toHaveTextContent("Open");
+      expect(input).toHaveAccessibleDescription("");
       await userEvent.click(decrease);
       await waitFor(() => expect(input).toHaveValue("1"));
     });
@@ -382,6 +466,23 @@ export const Wired: Story = {
         await waitFor(() => expect(particleCount()).toBe(0), { timeout: 4000 });
         await settled();
 
+        // A step past the Target is no second R24 (#621): the well does not jelly and nothing sparks. The sticker pops.
+        const beforePast = new Set(animations());
+        await userEvent.click(increase);
+        await waitFor(() => expect(input).toHaveValue("4"));
+        await waitFor(() => expect(animations().some(a => !beforePast.has(a) && stickerOf()?.contains((a.effect as KeyframeEffect).target as Node))).toBe(true));
+        expect(animations().some(a => !beforePast.has(a) && (a.effect as KeyframeEffect).target === well)).toBe(false);
+        expect(particleCount()).toBe(0);
+        await settled();
+        // Back down to the Target is no R24 either: it is reached from above.
+        const beforeBack = new Set(animations());
+        await userEvent.click(decrease);
+        await waitFor(() => expect(input).toHaveValue("3"));
+        await frames(3);
+        expect(animations().some(a => !beforeBack.has(a) && (a.effect as KeyframeEffect).target === well)).toBe(false);
+        expect(particleCount()).toBe(0);
+        await settled();
+
         // Taking one away rolls down and un-wins: no jelly, no spark.
         await userEvent.click(decrease);
         await waitFor(() => {
@@ -398,11 +499,16 @@ export const Wired: Story = {
       });
     });
 
-    // Typed counts go through the caller's rules too: above the Target is clamped, below nothing is clamped to 0.
+    // Typed counts go through the caller's rules too: above the Target is taken, above 9999 is clamped to it, and below
+    // nothing is clamped to 0.
     await userEvent.clear(input);
     await userEvent.type(input, "999{Enter}");
-    await waitFor(() => expect(input).toHaveValue("3"));
+    await waitFor(() => expect(input).toHaveValue("999"));
     expect(status()).toHaveTextContent("Won");
+    expect(stickerOf()).toHaveTextContent("+996");
+    await userEvent.clear(input);
+    await userEvent.type(input, "12345{Enter}");
+    await waitFor(() => expect(input).toHaveValue("9999"));
 
     await userEvent.clear(input);
     await userEvent.type(input, "0{Enter}");

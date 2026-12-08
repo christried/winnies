@@ -2,7 +2,7 @@
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
-import { COMPLETE_WINNIE, LONG_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { COMPLETE_WINNIE, LONG_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -48,6 +48,9 @@ export const SHARED_SAMPLE = sharedWinnie(SAMPLE_WINNIE);
 export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
 /** The sample Winnie Complete. */
 export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
+/** Frame 07a on the Shared View (#621): Super Mario 64 past its Target, Tetris Effect at its Target. */
+export const SHARED_OVERSHOOT = sharedWinnie(OVERSHOOT_WINNIE);
+
 /** Frame 17h's Winnie: made the same day as the sample, never started, with no Challenges. */
 export const SHARED_EMPTY: SharedWinnie = {
   ...SHARED_SAMPLE,

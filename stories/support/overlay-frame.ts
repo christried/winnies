@@ -18,7 +18,7 @@ import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue"
 import { gameplay } from "../../app/utils/gameplay";
 import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
-import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
+import { OVERSHOOT_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
 
 /** The globals of every Overlay story: the source's size, light, Broadcast. */
@@ -40,6 +40,15 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
+};
+
+/**
+ * Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): the single page with Super Mario 64 past its Target, 132 / 120
+ * and so Won, and Tetris Effect at its Target. 4 / 5 Won, Elden Ring running.
+ */
+export const OVERSHOOT_OVERLAY_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  challenges: [0, 1, 5, 6, 7].map(i => OVERSHOOT_WINNIE.challenges[i]!),
 };
 
 /** Frame 18c's Winnie (OverlayFrame.dc.html `pages`): the sample's eight Challenges, 3 / 8 Won, on two pages. */

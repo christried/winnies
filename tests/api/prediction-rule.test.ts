@@ -31,8 +31,8 @@ async function challengeAt(owner: SignedInOwner, start: RuleStart): Promise<{ wi
   const challenge = await createChallenge(owner, winnieId, start.target > 0
     ? { game: "Hollow Knight", target: start.target }
     : { game: "Hollow Knight" });
-  // A Won puts the Counter at its Target itself.
-  if (!won && start.count > 0)
+  // A Won puts the Counter at its Target itself; a count past the Target is counted, which wins by the Counter.
+  if (start.count > 0 && (!won || start.count > start.target))
     expect((await counter(owner, challenge.id, { op: "set", count: start.count })).status).toBe(200);
   if (start.ran) {
     await challengeTimerOk(owner, challenge.id, "start");

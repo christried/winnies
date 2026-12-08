@@ -52,21 +52,69 @@ describe("raising the Counter", () => {
     await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 2 }), { count: 2, status: "todo" });
   });
 
-  it("a Counter above its Target stays at the Target", async () => {
+  it("a Counter set above its Target takes the count, and the Challenge is Won", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
 
-    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 9 }), { count: 5, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 9 }), { count: 9, status: "won" });
   });
 
-  it("stepping up from the Target stays at the Target", async () => {
+  it("stepping up from the Target counts on past it, and the Challenge stays Won", async () => {
     const owner = await signInAsOwner();
     const { id: winnieId } = await createWinnie(owner);
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 2 });
     await counter(owner, challenge.id, { op: "set", count: 2 });
 
-    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 2, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 3, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 4, status: "won" });
+  });
+
+  it("a step past the Target on a Challenge the Win toggle won counts on from the Target", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 2 });
+    await expectState(owner, winnieId, await patchStatus(owner, challenge.id, "won"), { count: 2, status: "won" });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 3, status: "won" });
+  });
+
+  it("a step at 9999 is refused as at a bound: the count stays, also at a Target of 9999", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 120 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 9998 }), { count: 9998, status: "won" });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 9999, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 9999, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 9999 }), { count: 9999, status: "won", target: 9999 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: 1 }), { count: 9999, status: "won" });
+  });
+
+  it("a count set above 9999 stops at 9999", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 10_000 }), { count: 9999, status: "won" });
+  });
+
+  it("a Won that stays Won completes nothing again: a step past the Target leaves the Winnie's first completed at", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 2 });
+    const reached = await counter(owner, challenge.id, { op: "set", count: 2 });
+    const { firstCompletedAt } = await reached.json() as { firstCompletedAt: string };
+    expect(firstCompletedAt).toEqual(expect.any(String));
+
+    const past = await counter(owner, challenge.id, { op: "step", delta: 1 });
+
+    expect(await past.json()).toMatchObject({
+      count: 3,
+      status: "won",
+      firstCompletedAt,
+      firstCompletedNow: false,
+    });
   });
 });
 
@@ -77,6 +125,17 @@ describe("lowering the Counter", () => {
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 3 });
     await patchStatus(owner, challenge.id, "won");
 
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: -1 }), { count: 2, status: "todo" });
+  });
+
+  it("stepping down from past the Target stays Won down to the Target, and un-wins below it", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 3 });
+    await counter(owner, challenge.id, { op: "set", count: 5 });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: -1 }), { count: 4, status: "won" });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: -1 }), { count: 3, status: "won" });
     await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "step", delta: -1 }), { count: 2, status: "todo" });
   });
 
@@ -99,6 +158,16 @@ describe("un-winning a Challenge with a Counter", () => {
 
     await expectState(owner, winnieId, await patchStatus(owner, challenge.id, "won"), { count: 5, status: "won", target: 5 });
     await expectState(owner, winnieId, await patchStatus(owner, challenge.id, "todo"), { count: 4, status: "todo", target: 5 });
+  });
+
+  it("un-winning a Challenge past its Target puts the Counter one below its Target, the Overshoot gone, and winning it again puts it at the Target", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 3 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "set", count: 7 }), { count: 7, status: "won" });
+
+    await expectState(owner, winnieId, await patchStatus(owner, challenge.id, "todo"), { count: 2, status: "todo" });
+    await expectState(owner, winnieId, await patchStatus(owner, challenge.id, "won"), { count: 3, status: "won" });
   });
 
   it("a Counter with a Target of 1 goes to 0 when un-won", async () => {
@@ -159,7 +228,19 @@ describe("changing the Target", () => {
     const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 5 });
     await counter(owner, challenge.id, { op: "set", count: 4 });
 
-    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 3 }), { count: 3, status: "won", target: 3 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 3 }), { count: 4, status: "won", target: 3 });
+  });
+
+  // Spec #603, story 27: a Target edit does not lower the count.
+  it("a Won Challenge past its Target keeps its count and stays Won while the count is at or over the new Target", async () => {
+    const owner = await signInAsOwner();
+    const { id: winnieId } = await createWinnie(owner);
+    const challenge = await createChallenge(owner, winnieId, { game: "Hollow Knight", target: 120 });
+    await counter(owner, challenge.id, { op: "set", count: 132 });
+
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 100 }), { count: 132, status: "won", target: 100 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 132 }), { count: 132, status: "won", target: 132 });
+    await expectState(owner, winnieId, await counter(owner, challenge.id, { op: "target", target: 133 }), { count: 132, status: "todo", target: 133 });
   });
 
   it("raising the Target of a Won Challenge gives todo", async () => {

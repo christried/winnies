@@ -280,7 +280,7 @@ describe("editing a Challenge in one write", () => {
     expect(await editOk(owner, winnie.id, belowTheCount.id, { target: 2 }))
       .toMatchObject({
         target: 2,
-        count: 2,
+        count: 4,
         status: "won",
         firstCompletedAt: null,
         firstCompletedNow: false,
@@ -368,7 +368,7 @@ describe("editing a Challenge in one write", () => {
     expect(await editOk(owner, winnie.id, last.id, { target: 1 }))
       .toMatchObject({
         status: "won",
-        count: 1,
+        count: 2,
         firstCompletedAt: winning.firstCompletedAt,
         firstCompletedNow: false,
       });

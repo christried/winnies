@@ -52,7 +52,8 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
   const [wonChallenge] = await tx.update(challenge)
     .set({
       status: "won",
-      count: sql`case when ${challenge.target} > 0 then ${challenge.target} else ${challenge.count} end`,
+      // A Counter below its Target stands at it; one at or over it keeps its count, so a Won that stays Won keeps its Overshoot (#621)
+      count: sql`case when ${challenge.target} > 0 then greatest(${challenge.count}, ${challenge.target}) else ${challenge.count} end`,
       accumulatedSeconds: sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`,
       runningSince: null,
       // A Won Challenge is not resumed by Start Winnie
@@ -119,7 +120,7 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
 
 /**
  * Reopens a Challenge without restarting its timer. Only a Won Challenge's Counter moves: un-winning
- * puts it one below its Target, so a Counter at its Target always means Won. A Challenge that isn't
+ * puts it one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. A Challenge that isn't
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
  * @param challengeId The Challenge being un-won.

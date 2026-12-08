@@ -397,7 +397,9 @@
       "takeOne": "Take one off",
       "addOne": "Add one",
       "count": "Counter",
-      "countFor": "{subject} count"
+      "countFor": "{subject} count",
+      "over": "{count} over target",
+      "atTarget": "At target"
     },
     "modal": {
       "cancel": "Cancel"

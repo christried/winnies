@@ -295,6 +295,17 @@ export const PAUSED_WINNIE: FixtureRunWinnie = {
   challenges: SAMPLE_CHALLENGES.map(c => ({ ...c, runningSince: null })),
 };
 
+/**
+ * Frame 07a's (`07a-counter-overshoot-*.jpg`, #621): the sample Winnie with Super Mario 64 past its Target, 132 / 120 and
+ * so Won, beside Tetris Effect at its Target, 150 / 150. 4 / 8 Won.
+ */
+export const OVERSHOOT_WINNIE: FixtureRunWinnie = {
+  ...SAMPLE_WINNIE,
+  challenges: SAMPLE_CHALLENGES.map(c => c.game === "Super Mario 64"
+    ? { ...c, status: "won", count: 132 }
+    : c),
+};
+
 /** The Owner's Winnies with the sample Winnie on top, as frames 04 to 06a show them in the picker. */
 export const SAMPLE_WINNIES: readonly FixtureWinnie[] = [
   SAMPLE_WINNIE,
