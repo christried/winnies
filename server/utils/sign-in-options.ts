@@ -20,11 +20,14 @@ export interface SignInCredentials {
  * email differs from their own: they have proved both accounts are theirs. That changes nothing for a sign-in, which
  * still finds its Owner by the account or by a verified email. An account that belongs to another Owner is never
  * linked, and the last account is never unlinked: both are Better Auth's own refusals, which no option here lifts.
+ * Unlink asks no fresh sign-in (`session.freshAge: 0`): Better Auth would refuse it from a session older than a day.
+ * Of the other endpoints that check one, `/list-sessions` is one the app never calls and `/delete-user` is off
+ * (Delete account is the app's own route, #616).
  *
  * A pure module, so the API tests sign in through the same options without the providers (`tests/support/provider-sign-in.ts`).
  *
  * @param credentials the two applications' ids and secrets
- * @returns `socialProviders` and `account` for `betterAuth`
+ * @returns `socialProviders`, `account` and the session's `freshAge` for `betterAuth`
  */
 export function signInOptions(credentials: SignInCredentials) {
   return {
@@ -48,5 +51,8 @@ export function signInOptions(credentials: SignInCredentials) {
         allowDifferentEmails: true,
       },
     },
-  } satisfies Pick<BetterAuthOptions, "socialProviders" | "account">;
+    session: {
+      freshAge: 0,
+    },
+  } satisfies Pick<BetterAuthOptions, "socialProviders" | "account" | "session">;
 }

@@ -49,3 +49,12 @@ describe("the sign-in options leave a chosen Display name alone", () => {
     expect(options.account.accountLinking).not.toHaveProperty("updateUserInfoOnLink");
   });
 });
+
+// Unlink is Better Auth's own (#615, spec #602 story 72), which refuses a session older than its `freshAge` (a day by
+// default). With 0 it asks no fresh sign-in: of the endpoints that check one, the app uses only Unlink; it calls no
+// `/list-sessions`, and `/delete-user` is off (Delete account is the app's own route, #616).
+describe("the sign-in options let an Owner unlink whenever they signed in", () => {
+  it("asks no fresh session", () => {
+    expect(signInOptions(CREDENTIALS).session.freshAge).toBe(0);
+  });
+});

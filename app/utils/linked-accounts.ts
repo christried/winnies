@@ -79,8 +79,6 @@ export type AccountRefusalReason
     | "link-failed"
   /** The server refused to unlink the Owner's last account. */
     | "last-account"
-  /** The server unlinks only for a sign-in of the last day (Better Auth's fresh session). */
-    | "sign-in-again"
   /** The unlink failed for any other reason. */
     | "unlink-failed";
 
@@ -149,14 +147,13 @@ export function withoutLinkResult<T extends Record<string, unknown>>(query: T): 
 /** Better Auth's error codes for the unlinks it refuses on purpose. */
 const UNLINK_REASONS = new Map<string, AccountRefusalReason>([
   ["FAILED_TO_UNLINK_LAST_ACCOUNT", "last-account"],
-  ["SESSION_NOT_FRESH", "sign-in-again"],
 ]);
 
 /**
  * Why the server refused an unlink, from Better Auth's error code.
  * @param provider the provider the unlink was about
  * @param code the error's code, if the answer had one
- * @returns the provider with the reason: the last account, a sign-in that is too old, or a failure
+ * @returns the provider with the reason: the last account, or a failure
  */
 export function unlinkRefusal(provider: SignInProvider, code: string | undefined): AccountRefusal {
   return { provider, reason: UNLINK_REASONS.get(code ?? "") ?? "unlink-failed" };
@@ -190,7 +187,6 @@ export const ACCOUNT_WORDS: Record<SignInProvider, AccountWords> = {
       "other-owner": "profile.accounts.discord.otherOwner",
       "link-failed": "profile.accounts.discord.linkFailed",
       "last-account": "profile.accounts.lastAccount",
-      "sign-in-again": "profile.accounts.signInAgain",
       "unlink-failed": "profile.accounts.discord.unlinkFailed",
     },
   },
@@ -204,7 +200,6 @@ export const ACCOUNT_WORDS: Record<SignInProvider, AccountWords> = {
       "other-owner": "profile.accounts.twitch.otherOwner",
       "link-failed": "profile.accounts.twitch.linkFailed",
       "last-account": "profile.accounts.lastAccount",
-      "sign-in-again": "profile.accounts.signInAgain",
       "unlink-failed": "profile.accounts.twitch.unlinkFailed",
     },
   },

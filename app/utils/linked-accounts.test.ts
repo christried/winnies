@@ -131,10 +131,6 @@ describe("unlinkRefusal", () => {
     expect(unlinkRefusal("discord", "FAILED_TO_UNLINK_LAST_ACCOUNT")).toEqual({ provider: "discord", reason: "last-account" });
   });
 
-  it("reads a sign-in that is too old", () => {
-    expect(unlinkRefusal("twitch", "SESSION_NOT_FRESH")).toEqual({ provider: "twitch", reason: "sign-in-again" });
-  });
-
   it("reads anything else as a failed unlink", () => {
     expect(unlinkRefusal("twitch", "ACCOUNT_NOT_FOUND").reason).toBe("unlink-failed");
     expect(unlinkRefusal("twitch", undefined).reason).toBe("unlink-failed");

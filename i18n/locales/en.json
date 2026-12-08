@@ -731,7 +731,6 @@
       "unlink": "Unlink",
       "keepOne": "To unlink an account, link the other one first: one always stays, so you can sign in.",
       "lastAccount": "You can’t unlink your only account.",
-      "signInAgain": "Sign out and in again, then unlink: this needs a sign-in from the last 24 hours.",
       "discord": {
         "name": "Discord",
         "link": "Link Discord",

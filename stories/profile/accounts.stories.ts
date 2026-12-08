@@ -180,15 +180,15 @@ export const Refused: Story = {
   },
 };
 
-/** The server refused an unlink: the sign-in is older than a day. */
+/** The server refused an unlink for no reason the Profile names. */
 export const UnlinkRefused: Story = {
   render: args => () => page({
     accounts: linkedAccounts([DISCORD, TWITCH]),
-    refusal: { provider: "discord", reason: "sign-in-again" },
+    refusal: { provider: "discord", reason: "unlink-failed" },
   }, args),
   async play({ canvasElement }) {
     const discord = rowOf(canvasElement, "discord");
-    expect(within(discord).getByRole("alert")).toHaveTextContent(t("profile.accounts.signInAgain"));
+    expect(within(discord).getByRole("alert")).toHaveTextContent(t("profile.accounts.discord.unlinkFailed"));
     expect(within(discord).getByRole("button", {
       name: t("profile.accounts.discord.unlink"),
     })).toBeEnabled();

@@ -1,5 +1,8 @@
 import type { ProviderSignIn } from "../support/provider-sign-in";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { session } from "../../server/db/schema";
+import { createTestDb } from "../support/db";
 import { HARNESS_ENV } from "../support/env";
 import { linkThrough, signInThrough } from "../support/provider-sign-in";
 import { api } from "./api";
@@ -31,7 +34,7 @@ async function accountsOf(signedIn: ProviderSignIn): Promise<ListedAccount[]> {
  * @param accountId the account row's id, from the list
  * @returns the raw response
  */
-function unlink(signedIn: ProviderSignIn, accountId: string): Promise<Response> {
+function unlink(signedIn: Pick<ProviderSignIn, "headers">, accountId: string): Promise<Response> {
   const headers = new Headers(signedIn.headers);
   headers.set("origin", HARNESS_ENV.BETTER_AUTH_URL);
   return api("/api/auth/unlink-account", {
@@ -39,6 +42,25 @@ function unlink(signedIn: ProviderSignIn, accountId: string): Promise<Response> 
     method: "POST",
     json: { accountId },
   });
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Moves every session of an Owner back in time, as if they had signed in that long ago.
+ * @param userId the Owner
+ * @param ms how long ago
+ */
+async function ageSessionsOf(userId: string, ms: number) {
+  const { db, pool } = createTestDb();
+  try {
+    await db.update(session).set({
+      createdAt: new Date(Date.now() - ms),
+    }).where(eq(session.userId, userId));
+  }
+  finally {
+    await pool.end();
+  }
 }
 
 describe("an Owner's linked accounts", () => {
@@ -149,6 +171,26 @@ describe("an Owner's linked accounts", () => {
     expect(await ownerOf(await signInThrough("twitch", onTwitch))).toEqual(owner);
     // And now Twitch is the last one
     expect((await unlink(signedIn, left[0]!.id)).status).toBe(400);
+  });
+
+  it("an Owner signed in for longer than a day unlinks one of two", async () => {
+    const signedIn = await signInThrough("discord", person("discord", "Kitty"));
+    const owner = await ownerOf(signedIn);
+    await linkThrough("twitch", person("twitch", "KittyOnTwitch"), signedIn, PATHS);
+    const twitch = (await accountsOf(signedIn)).find(account => account.providerId === "twitch")!;
+    // The session as the database holds it, started two days ago, without the cookie that caches it for five minutes.
+    await ageSessionsOf(owner!.id, 2 * DAY);
+    const cookies = signedIn.headers.get("cookie")!.split("; ").filter(pair => !pair.split("=")[0]!.endsWith("session_data"));
+    const onlyToken = {
+      headers: new Headers({
+        cookie: cookies.join("; "),
+      }),
+    };
+
+    const unlinked = await unlink(onlyToken, twitch.id);
+
+    expect(unlinked.status).toBe(200);
+    expect((await accountsOf(signedIn)).map(account => account.providerId)).toEqual(["discord"]);
   });
 
   it("nobody unlinks another Owner's account", async () => {
