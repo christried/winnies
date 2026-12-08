@@ -79,8 +79,10 @@ export interface TooltipTrigger {
   /** The name the bubble anchors to. A caller that has its own `anchor-name` joins the two with `joinAnchorNames`. */
   "style": { "anchor-name": string };
   "onPointerenter": (event: PointerEvent) => void;
-  "onPointerleave": () => void;
-  "onPointerdown": () => void;
+  "onPointerleave": (event: PointerEvent) => void;
+  "onPointerdown": (event: PointerEvent) => void;
   "onFocus": (event: FocusEvent) => void;
   "onBlur": () => void;
+  /** Only with `pressToggles`: the click that toggles the bubble. */
+  "onClick"?: (event: MouseEvent) => void;
 }

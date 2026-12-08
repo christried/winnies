@@ -451,7 +451,8 @@
       "saveCancel": "Enter saves · Esc cancels"
     },
     "textInput": {
-      "overLimit": "over the limit"
+      "overLimit": "over the limit",
+      "info": "About {name}"
     },
     "timer": {
       "total": "Total Timer",
