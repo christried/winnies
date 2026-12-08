@@ -38,6 +38,12 @@ export const winnie = pgTable("winnie", {
   // Last played (GLOSSARY.md): set by every write that starts or stops the Total Timer or makes the Winnie Complete, and by nothing else (#569)
   lastPlayedAt: timestamp({ withTimezone: true }),
 
+  // Still running? (GLOSSARY.md, #622). Since when the Total Timer has run with no Challenge Timer running: every write
+  // that starts or stops a timer ends on `followAloneSince`, which sets or clears it.
+  totalAloneSince: timestamp({ withTimezone: true }),
+  // Until when Keep running holds the question. A moment that has passed holds nothing; nothing clears it.
+  keepRunningUntil: timestamp({ withTimezone: true }),
+
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => sql`now()`),
 
@@ -74,6 +80,8 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   totalRunningSince: true,
   firstCompletedAt: true,
   lastPlayedAt: true,
+  totalAloneSince: true,
+  keepRunningUntil: true,
   createdAt: true,
   updatedAt: true,
 });

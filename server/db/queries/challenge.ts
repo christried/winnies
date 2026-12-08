@@ -7,6 +7,7 @@ import { MAX_COUNT } from "../../../shared/constants";
 import { challenge } from "../schema";
 import { completeIfAllWon, winChallengeIn, winWhenReached } from "./completion";
 import { claimChallengeOn } from "./quota";
+import { followAloneSince } from "./timer";
 
 /**
  * Appends a Challenge to the end of a Winnie's Challenge list and takes it out of the Owner's Challenge Quota.
@@ -140,6 +141,8 @@ export function deleteChallenge(challengeId: string) {
     // deleting the last challenge must not
     // Only deleting an Open Challenge can leave the Winnie Complete
     const completion = await completeIfAllWon(tx, deletedChallengeData.winnieId, deletedChallengeData.status !== "won");
+    // The deleted Challenge's timer may have been the last one running (#622)
+    await followAloneSince(tx, deletedChallengeData.winnieId);
 
     return { id: deletedChallengeData.id, ...completion };
   });

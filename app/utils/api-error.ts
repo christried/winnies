@@ -27,6 +27,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "losses-locked": "errors.lossesLocked",
   "losses-at-most": "errors.lossesAtMost",
   "no-loss-to-undo": "errors.noLossToUndo",
+  "not-alone-since": "errors.notAloneSince",
   "no-challenges": "errors.noChallenges",
   "no-avatar-upload": "errors.noAvatarUpload",
   "avatar-too-large": "errors.avatarTooLarge",

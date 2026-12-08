@@ -24,6 +24,11 @@ export const API_ERROR_STATUS = {
   "losses-at-most": 409,
   /** An undo on a Challenge without a Loss (#619). */
   "no-loss-to-undo": 409,
+  /**
+   * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
+   * later one, or the timers have changed since the question showed.
+   */
+  "not-alone-since": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
   /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */

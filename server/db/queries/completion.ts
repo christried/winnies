@@ -1,6 +1,7 @@
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "..";
 import { challenge, winnie } from "../schema";
+import { followAloneSince } from "./timer";
 
 /**
  * What a write that can complete a Winnie reports about the Winnie's first completed at.
@@ -66,6 +67,8 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
     return undefined;
 
   const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
+  // The Won stopped its Challenge Timer, and a Winnie it completed has no timer left running (#622)
+  await followAloneSince(tx, wonChallenge.winnieId);
 
   return {
     ...wonChallenge,
@@ -168,6 +171,8 @@ export async function stopEverything(tx: Tx, winnieId: string) {
     .set({
       totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (now() - ${winnie.totalRunningSince}))::int`,
       totalRunningSince: null,
+      // A stopped Total Timer does not run alone (#622)
+      totalAloneSince: null,
     })
     .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)));
 }

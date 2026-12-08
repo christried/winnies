@@ -132,6 +132,7 @@
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
+    "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
     "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
@@ -330,6 +331,14 @@
       "done": "Dupliziert. Frische Timer, gleiche Challenges.",
       "notCopied": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert.",
       "winnieQuota": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst {limit} Winnies pro Tag erstellen."
+    },
+    "stillRunning": {
+      "title": "Läuft noch?",
+      "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "pause": "Pausieren",
+      "keepRunning": "Weiterlaufen lassen"
     },
     "reorder": {
       "failed": "Die neue Reihenfolge ließ sich nicht speichern. Alles steht wieder, wo es war.",
