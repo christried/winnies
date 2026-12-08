@@ -44,6 +44,15 @@ export function startWinnieTimer(winnieId: string) {
 // Drizzle does not export a transaction type, so derive it from db.transaction
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+// Whether one of the Winnie's Challenge Timers runs, in a write on the Winnie's row
+const challengeTimerRuns = sql`exists (select 1 from ${challenge}
+                                       where ${challenge.winnieId} = ${winnie.id}
+                                         and ${challenge.runningSince} is not null)`;
+
+// Whether the Winnie's Total Timer runs alone (Still running?, #622): it runs, there is an alone-since moment, and no
+// Challenge Timer runs, which a moment left by a deployment from before the moments may not know
+const runsAlone = and(isNotNull(winnie.totalRunningSince), isNotNull(winnie.totalAloneSince), sql`not ${challengeTimerRuns}`);
+
 /**
  * Sets or clears a Winnie's alone-since moment (Still running?, #622) after its timers changed: every write that starts
  * or stops a timer ends on it, in the write's own transaction. While the Total Timer stands or a Challenge Timer runs
@@ -58,9 +67,7 @@ export async function followAloneSince(tx: Tx, winnieId: string) {
     .set({
       totalAloneSince: sql`case
         when ${winnie.totalRunningSince} is null then null
-        when exists (select 1 from ${challenge}
-                     where ${challenge.winnieId} = ${winnie.id}
-                       and ${challenge.runningSince} is not null) then null
+        when ${challengeTimerRuns} then null
         else greatest(coalesce(${winnie.totalAloneSince}, now()), ${winnie.totalRunningSince})
       end`,
     })
@@ -221,7 +228,7 @@ export function pauseWinnieAsOfAloneSince(winnieId: string, aloneSince: Date) {
     if (stored?.totalAloneSince?.getTime() !== aloneSince.getTime())
       return undefined;
 
-    // No Challenge Timer runs while there is an alone-since moment, so there is none to stop or to remember
+    // The Total Timer runs alone, so there is no Challenge Timer to stop or to remember
     const [paused] = await tx.update(winnie)
       .set({
         totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + extract(epoch from (${winnie.totalAloneSince} - ${winnie.totalRunningSince}))::int`,
@@ -229,7 +236,7 @@ export function pauseWinnieAsOfAloneSince(winnieId: string, aloneSince: Date) {
         lastPlayedAt: sql`${winnie.totalAloneSince}`,
         totalAloneSince: null,
       })
-      .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince), isNotNull(winnie.totalAloneSince)))
+      .where(and(eq(winnie.id, winnieId), runsAlone))
       .returning({ id: winnie.id });
 
     return paused;
@@ -244,6 +251,6 @@ export function pauseWinnieAsOfAloneSince(winnieId: string, aloneSince: Date) {
 export function holdStillRunning(winnieId: string) {
   return db.update(winnie)
     .set({ keepRunningUntil: sql`now() + make_interval(mins => ${STILL_RUNNING_MINUTES}::int)` })
-    .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince), isNotNull(winnie.totalAloneSince)))
+    .where(and(eq(winnie.id, winnieId), runsAlone))
     .returning({ id: winnie.id });
 }

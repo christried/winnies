@@ -21,6 +21,7 @@ describe("asking Still running?", () => {
       totalRunningSince: ago(90),
       totalAloneSince: ago(30),
       keepRunningUntil: null,
+      challenges: [],
     };
 
     expect(asksStillRunning(winnie, NOW)).toBe(true);
@@ -32,16 +33,38 @@ describe("asking Still running?", () => {
       totalRunningSince: ago(90),
       totalAloneSince: null,
       keepRunningUntil: null,
+      challenges: [],
+    }, NOW)).toBe(false);
+  });
+
+  it("does not ask while a Challenge Timer runs, even with a stale alone-since moment", () => {
+    // A deployment from before the moments started a Challenge Timer without clearing the moment (#622)
+    expect(asksStillRunning({
+      totalRunningSince: ago(90),
+      totalAloneSince: ago(45),
+      keepRunningUntil: null,
+      challenges: [
+        { runningSince: null },
+        {
+          runningSince: ago(40),
+        },
+      ],
     }, NOW)).toBe(false);
   });
 
   it("does not ask a Winnie whose Total Timer stands", () => {
-    expect(asksStillRunning({ totalRunningSince: null, totalAloneSince: null, keepRunningUntil: null }, NOW)).toBe(false);
+    expect(asksStillRunning({
+      totalRunningSince: null,
+      totalAloneSince: null,
+      keepRunningUntil: null,
+      challenges: [],
+    }, NOW)).toBe(false);
     // A stopped Total Timer never asks, whatever a stale payload still carries
     expect(asksStillRunning({
       totalRunningSince: null,
       totalAloneSince: ago(45),
       keepRunningUntil: null,
+      challenges: [],
     }, NOW)).toBe(false);
   });
 
@@ -50,6 +73,7 @@ describe("asking Still running?", () => {
       totalRunningSince: ago(90),
       totalAloneSince: ago(45),
       keepRunningUntil: new Date(NOW + 15 * MINUTE).toISOString(),
+      challenges: [],
     };
 
     expect(asksStillRunning(held, NOW)).toBe(false);
@@ -62,6 +86,7 @@ describe("asking Still running?", () => {
       totalRunningSince: new Date(NOW - 90 * MINUTE),
       totalAloneSince: new Date(NOW - 31 * MINUTE),
       keepRunningUntil: null,
+      challenges: [],
     };
 
     expect(asksStillRunning(winnie, NOW)).toBe(true);

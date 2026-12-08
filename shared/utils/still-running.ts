@@ -16,16 +16,22 @@ export interface StillRunningWinnie {
   totalAloneSince: Moment;
   /** Until when Keep running holds the question. */
   keepRunningUntil: Moment;
+  /** Its Challenges' timers: while one runs, the Total Timer does not run alone, whatever moment is stored. */
+  challenges: { runningSince: Moment }[];
 }
 
 /**
  * Whether the Workspace asks Still running? of a Winnie.
  * @param winnie the shown Winnie's Total Timer and its two moments
  * @param now the surface clock's reading
- * @returns true when the Total Timer runs, has run alone for at least 30 minutes, and Keep running does not hold
+ * @returns true when the Total Timer runs, has run alone for at least 30 minutes with no Challenge Timer running, and
+ * Keep running does not hold
  */
 export function asksStillRunning(winnie: StillRunningWinnie, now: number): boolean {
   if (winnie.totalRunningSince === null || winnie.totalAloneSince === null)
+    return false;
+  // A moment left by a deployment from before it was kept, with a Challenge Timer started since, asks nothing
+  if (winnie.challenges.some(challenge => challenge.runningSince !== null))
     return false;
   if (now - new Date(winnie.totalAloneSince).getTime() < STILL_RUNNING_MS)
     return false;

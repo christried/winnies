@@ -1,7 +1,10 @@
 import type { SignedInOwner } from "../support/owner";
 import type { TimerResponse, WinnieRow } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { winnie as winnieTable } from "../../server/db/schema";
+import { createTestDb } from "../support/db";
 import { signInAgain, signInAsAdmin, signInAsOwner } from "../support/owner";
 import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
@@ -46,6 +49,24 @@ function pauseAsOf(owner: SignedInOwner | undefined, winnieId: string, moment: u
  */
 function keepRunning(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
   return api(`/api/winnies/${winnieId}/keep-running`, { as: owner, method: "POST" });
+}
+
+/**
+ * Stores an alone-since moment as a deployment from before the moments left it: by hand, past the app's own writes.
+ *
+ * @param winnieId the Winnie
+ * @param moment the moment left behind
+ */
+async function leaveMoment(winnieId: string, moment: string): Promise<void> {
+  const { db, pool } = createTestDb();
+  try {
+    await db.update(winnieTable).set({
+      totalAloneSince: new Date(moment),
+    }).where(eq(winnieTable.id, winnieId));
+  }
+  finally {
+    await pool.end();
+  }
 }
 
 describe("the alone-since moment", () => {
@@ -282,6 +303,35 @@ describe("pause from Still running?", () => {
     expect(await readWinnie(owner, winnie.id)).toMatchObject({
       totalAccumulatedSeconds: paused.totalAccumulatedSeconds,
       lastPlayedAt: paused.lastPlayedAt,
+    });
+  });
+
+  it("refuses a stale moment while a Challenge Timer runs, and stops nothing", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [c1] } = await winnieWith(owner, [
+      { game: "One" },
+    ]);
+    const started: TimerResponse = await (await winnieTimer(owner, winnie.id, "start")).json();
+    const moment = started.winnie.totalAloneSince!;
+    await challengeTimerOk(owner, c1.id, "start");
+    // A deployment from before the moments started the Challenge Timer and left the moment behind
+    await leaveMoment(winnie.id, moment);
+
+    await expectError(await pauseAsOf(owner, winnie.id, moment), 409, "not-alone-since");
+    const held: TimerResponse = await (await keepRunning(owner, winnie.id)).json();
+
+    expect(held).toMatchObject({
+      changed: false,
+      winnie: { keepRunningUntil: null },
+    });
+    expect(await readWinnie(owner, winnie.id)).toMatchObject({
+      totalRunningSince: started.winnie.totalRunningSince,
+      totalAccumulatedSeconds: 0,
+      challenges: [
+        {
+          runningSince: expect.stringMatching(ISO),
+        },
+      ],
     });
   });
 
