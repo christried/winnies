@@ -27,7 +27,9 @@ export type StandInAnswer
   /** Takes it after a wait. */
     | { kind: "slow"; ms: number }
   /** Closes the connection without an answer. */
-    | { kind: "no-answer" };
+    | { kind: "no-answer" }
+  /** Answers 307 to another address, where a followed redirect would post the same message again. */
+    | { kind: "redirect"; to: string };
 
 /** A post the stand-in received. */
 export interface StandInPost {
@@ -94,6 +96,10 @@ export async function startDiscordStandIn(): Promise<{ stop: () => Promise<void>
       }
       if (answer.kind === "status") {
         sendJson(response, answer.status, answer.body ?? {});
+        return;
+      }
+      if (answer.kind === "redirect") {
+        response.writeHead(307, { location: answer.to }).end();
         return;
       }
       if (answer.kind === "slow")

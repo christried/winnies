@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { winnieDiscord } from "../../server/db/schema";
 import { DISCORD_PAUSE_AFTER } from "../../shared/constants";
 import { createTestDb } from "../support/db";
-import { answerAs, postsTo, standInWebhook } from "../support/discord-stand-in";
+import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { afterResponse, deleteChallenge, patchChallenge, readWinnie, winnieWith } from "./helpers";
@@ -393,6 +393,30 @@ describe("failures", () => {
     await win(owner, hades.id);
     await failuresReach(winnie.id, 0);
     expect(await storedRow(winnie.id)).toMatchObject({ pausedAt: null, lastAnswer: null });
+  });
+
+  it("a post that Discord's host redirects elsewhere is not followed: it counts one, with no answer", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await winnieWith(owner, [
+      { game: "Hades" },
+      { game: "Celeste" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true });
+    // Where the redirect leads: another webhook on the stand-in, which a followed redirect would post to.
+    const elsewhere = standInWebhook();
+    await answerAs(webhook, {
+      kind: "redirect",
+      to: `${DISCORD_STAND_IN_ORIGIN}${new URL(elsewhere.url).pathname}`,
+    });
+
+    await win(owner, hades.id);
+    await failuresReach(winnie.id, 1);
+
+    expect(await storedRow(winnie.id)).toMatchObject({
+      lastAnswer: { status: null, message: null },
+    });
+    expect(await postsTo(webhook)).toHaveLength(1);
+    expect(await postsTo(elsewhere)).toEqual([]);
   });
 
   it(`${DISCORD_PAUSE_AFTER} in a row pause the webhook: the Owner reads since when and Discord's answer, and nothing posts while it is paused`, async () => {
