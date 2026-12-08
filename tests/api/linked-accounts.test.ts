@@ -60,7 +60,11 @@ async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; name: st
 function unlink(signedIn: ProviderSignIn, accountId: string): Promise<Response> {
   const headers = new Headers(signedIn.headers);
   headers.set("origin", HARNESS_ENV.BETTER_AUTH_URL);
-  return api("/api/auth/unlink-account", { as: { headers }, method: "POST", json: { accountId } });
+  return api("/api/auth/unlink-account", {
+    as: { headers },
+    method: "POST",
+    json: { accountId },
+  });
 }
 
 describe("an Owner's linked accounts", () => {
@@ -102,7 +106,11 @@ describe("an Owner's linked accounts", () => {
     const onTwitch = person("twitch", "SomeoneElse");
     const other = await signInThrough("twitch", onTwitch);
     const otherOwner = await ownerOf(other);
-    expect((await api("/api/winnies", { as: other, method: "POST", json: { name: "Theirs" } })).status).toBe(200);
+    expect((await api("/api/winnies", {
+      as: other,
+      method: "POST",
+      json: { name: "Theirs" },
+    })).status).toBe(200);
     const signedIn = await signInThrough("discord", person("discord", "Kitty"));
     const owner = await ownerOf(signedIn);
 
@@ -125,7 +133,10 @@ describe("an Owner's linked accounts", () => {
 
   it("an account whose email the provider has not verified is refused", async () => {
     const signedIn = await signInThrough("discord", person("discord", "Kitty"));
-    const unverified = { ...person("twitch", "KittyOnTwitch"), emailVerified: false };
+    const unverified = {
+      ...person("twitch", "KittyOnTwitch"),
+      emailVerified: false,
+    };
 
     const location = new URL(await linkThrough("twitch", unverified, signedIn, PATHS), HARNESS_ENV.BETTER_AUTH_URL);
 

@@ -1,5 +1,6 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { giveAccount } from "./support/linked-accounts";
 
 // 1.5.0 – Make it yours (spec #602), kept small: what only a browser on the real app shows.
 
@@ -51,4 +52,36 @@ test("signed out, /profile lands on /, the visitor's Landing", async ({ page }) 
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+});
+
+test("the Profile lists Discord and Twitch, says a refused link under its provider, and unlinks one of two", async ({ owner, ownerPage }) => {
+  await giveAccount(owner, "discord", new Date("2026-03-14T12:00:00.000Z"));
+
+  // As a link comes back that the server refused: Twitch belongs to another Owner.
+  await visit(ownerPage, "/profile?linking=twitch&error=account_already_linked_to_different_user");
+
+  const accounts = ownerPage.getByRole("region", { name: "Linked accounts" });
+  const discord = accounts.getByRole("listitem").filter({ has: ownerPage.getByRole("heading", { name: "Discord" }) });
+  const twitch = accounts.getByRole("listitem").filter({ has: ownerPage.getByRole("heading", { name: "Twitch" }) });
+  await expect(discord).toContainText("Linked since 14/03/26");
+  await expect(twitch).toContainText("Not linked");
+  await expect(twitch.getByRole("alert")).toHaveText("This Twitch account already belongs to another Owner, so it wasn’t linked.");
+  // Read once: the address is the Profile's again, so a reload does not say it a second time.
+  await expect(ownerPage).toHaveURL(/\/profile$/);
+  // With one linked there is no Unlink, and Twitch offers Link.
+  await expect(accounts.getByRole("button", { name: /Unlink/ })).toHaveCount(0);
+  await expect(twitch.getByRole("button", { name: "Link Twitch" })).toBeVisible();
+
+  await giveAccount(owner, "twitch", new Date("2026-12-05T12:00:00.000Z"));
+  await visit(ownerPage, "/profile");
+  await expect(twitch).toContainText("Linked since 05/12/26");
+  await expect(twitch.getByRole("alert")).toHaveCount(0);
+  await expect(discord.getByRole("button", { name: "Unlink Discord" })).toBeVisible();
+
+  await twitch.getByRole("button", { name: "Unlink Twitch" }).click();
+
+  await expect(ownerPage.getByText("Twitch is unlinked.")).toBeVisible();
+  await expect(twitch).toContainText("Not linked");
+  await expect(accounts.getByRole("button", { name: /Unlink/ })).toHaveCount(0);
+  await expect(discord).toContainText("Linked since 14/03/26");
 });

@@ -198,7 +198,10 @@ export async function linkThrough(
       headers: {
         // The start's own cookies first: where both carry a cookie of one name, a browser holds the newer one, and
         // the first of a name is the one that counts here.
-        cookie: [cookieHeader(start), session].filter(Boolean).join("; "),
+        cookie: [
+          cookieHeader(start),
+          session,
+        ].filter(Boolean).join("; "),
       },
     }));
     return back.headers.get("location") ?? "";
