@@ -51,7 +51,8 @@ watch(() => props.current, () => {
 }, { flush: "post" });
 
 // Once the page runs, the page scrolls smoothly to an anchor while the rail is on it (`main.css`), and jumps under
-// Reduce motion. Not before: a page opened at a release's address lands on it at once.
+// Reduce motion. A page opened at a release's address starts at its top and glides there through the router's scroll
+// (#639, `router.options.ts`), whatever this sets.
 const scrollsSmoothly = ref(false);
 onMounted(() => {
   scrollsSmoothly.value = true;

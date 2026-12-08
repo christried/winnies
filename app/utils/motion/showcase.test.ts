@@ -1,5 +1,6 @@
 import type { FakeElement } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/support/deferred";
 import { EASE, motionHarness, SHOWCASE } from "../../../tests/support/fake-motion";
 
 // The Landing hero's three moments (#459, spec #456, frame 19e): S03 the wordmark drop, S04 the parallax chips, S05 the
@@ -121,6 +122,69 @@ describe("wordmarkDrop (S03)", () => {
     h.env.setAttr("data-motion", "reduce");
     vi.runAllTimers();
     expect(h.layer.children).toHaveLength(0);
+  });
+});
+
+describe("heroRise (#639)", () => {
+  const RISE = [
+    { transform: "translateY(24px) scale(.96)", opacity: 0 },
+    { transform: "none", opacity: 1, offset: 0.4 },
+    { transform: "none", opacity: 1 },
+  ];
+
+  it("holds the tagline and the buttons out of sight until the wordmark has landed, then raises them 80ms apart", async () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const landed = deferred<void>();
+    const [tagline, buttons] = [
+      h.el(),
+      h.el(),
+    ];
+    h.m.heroRise([tagline!, buttons!], landed.promise);
+    expect(h.log.map(c => c.target)).toEqual([tagline, buttons]);
+    expect(h.log.every(c => c.keyframes.every(k => k.opacity === 0))).toBe(true);
+
+    landed.resolve();
+    await vi.waitFor(() => expect(h.log).toHaveLength(4));
+    expect(h.log.slice(0, 2).every(c => c.animation.cancelled)).toBe(true);
+    expect(h.log[2]).toMatchObject({
+      target: tagline,
+      keyframes: RISE,
+      options: {
+        duration: 600,
+        delay: 0,
+        easing: EASE.bouncy,
+        fill: "backwards",
+      },
+    });
+    expect(h.log[3]).toMatchObject({
+      target: buttons,
+      keyframes: RISE,
+      options: { delay: 80 },
+    });
+  });
+
+  it("hides and plays nothing under reduced motion, so the tagline and the buttons show with the wordmark", async () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.env.changeMedia(true);
+    h.m.heroRise([
+      h.el(),
+      h.el(),
+    ], Promise.resolve());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.log).toHaveLength(0);
+  });
+
+  it("shows them at once, without the rise, when reduced motion comes on before the wordmark lands", async () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const landed = deferred<void>();
+    h.m.heroRise([
+      h.el(),
+    ], landed.promise);
+    h.env.setAttr("data-motion", "reduce");
+    landed.resolve();
+    await vi.waitFor(() => expect(h.log[0]?.animation.cancelled).toBe(true));
+    expect(h.log).toHaveLength(1);
   });
 });
 

@@ -1002,3 +1002,16 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #629: the hints that explain a field move into a popover next to it, so the forms stay tidy, and the old info icons were too pale to notice. The spec rules out a new design from Claude Design, so the popover is built from the kit's tooltip and tokens.
 
 **What the handoff needs to take it in.** An info-icon component in `03-components.md` (size, colour, focus ring, and the tap behaviour), with the Target's hint drawn behind it in frames 06b and 06c. Then this entry goes.
+
+## 2026-12-08 · #639 · The hero's headline and buttons rise in after the wordmark, and an arrival at a section glides there from the top
+
+**What changed.** Two moments the handoff doesn't have:
+
+- On the Landing (`app/components/landing/landing-hero.vue`), the headline ("Challenge-Runs, aber als Party.") and the sign-ins under it, or My Winnies, are out of sight until S03's letters have landed, then rise in one after the other, 80ms apart, with `stagIn`'s keyframes and timing (`--dur-land`, `--ease-bouncy`): the engine's recipe `m.heroRise`, held from the first paint by the on-load pose `[data-pose="hero-rise"]` (`main.css`). The handoff's S03 shows them from the start. Under Reduce motion, and on a later visit of the Landing in the same page load, when the wordmark doesn't drop, they are there at once.
+- An arrival at an address with a section, from outside (a link, a reload) or from within the app (the Changelog's releases, the Landing's sections), shows the page at its top and then scrolls smoothly to the section once the page has laid out; under Reduce motion it jumps straight there. On a page load an inline script in <head> takes the hash out of the address before the browser can jump (`SECTION_ARRIVAL_SCRIPT`), and puts it back through the router once the page has loaded (`plugins/section-arrival.client.ts`); the router's scroll (`app/router.options.ts`, `utils/section-arrival.ts`) does the rest. A section of the page already open glides from where the page is, Back and Forward keep their place. It amends the #571 entry, whose page opened at a release's address landed there at once.
+
+This is an engine and component change, not a token block.
+
+**Why.** Ticket #639 of spec #629 (1.6.1 – Feinschliff, stories 11 to 13, 25 and 26): the headline and the buttons sat there before the wordmark had arrived, and a link to a section landed on it without the page ever being at the top, so the reader didn't see where on the page they were.
+
+**What the handoff needs to take it in.** The headline and buttons' entrance after S03 in `04-motion-and-sound.md` (a moment of its own or a part of S03), and the arrival at a section as a written rule. Then this entry goes.

@@ -1287,9 +1287,7 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
   const dialog = visitor.getByRole("dialog", { name: "Play this myself!" });
   const card = dialog.locator("[data-card]");
   await expectInsideWidth(card);
-  for (const step of await dialog.getByRole("list", { name: "What happens next" }).getByRole("listitem").all())
-    await expectInsideWidth(step);
-  await expectInsideWidth(dialog.getByText("Just watching? You never need an account for that."));
+  await expectInsideWidth(dialog.getByText("Copies live in your own account, so you have to sign in first."));
   const signIn = dialog.getByRole("button", { name: "Sign in with Discord" });
   await expectReachable(signIn);
   await expectInsideWidth(signIn);
