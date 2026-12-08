@@ -1,5 +1,5 @@
 {
-  "id": "95ff208b-873c-4bc4-b5fe-63477d2bc321",
+  "id": "8162c9ec-4d29-42dc-8fbb-52aec42c3a14",
   "prevId": "630afd32-dd6e-469a-a0ee-25e9aaa1251f",
   "version": "7",
   "dialect": "postgresql",
@@ -526,6 +526,13 @@
           "notNull": true,
           "default": 0
         },
+        "losses": {
+          "name": "losses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "accumulated_seconds": {
           "name": "accumulated_seconds",
           "type": "integer",
@@ -667,98 +674,6 @@
           "tableTo": "user",
           "columnsFrom": [
             "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.winnie_discord": {
-      "name": "winnie_discord",
-      "schema": "",
-      "columns": {
-        "winnie_id": {
-          "name": "winnie_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "webhook_sealed": {
-          "name": "webhook_sealed",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "webhook_last_four": {
-          "name": "webhook_last_four",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notify_won": {
-          "name": "notify_won",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "notify_complete": {
-          "name": "notify_complete",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "failures_in_a_row": {
-          "name": "failures_in_a_row",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "paused_at": {
-          "name": "paused_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_answer": {
-          "name": "last_answer",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "winnie_discord_winnie_id_winnie_id_fk": {
-          "name": "winnie_discord_winnie_id_winnie_id_fk",
-          "tableFrom": "winnie_discord",
-          "tableTo": "winnie",
-          "columnsFrom": [
-            "winnie_id"
           ],
           "columnsTo": [
             "id"

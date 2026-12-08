@@ -229,6 +229,7 @@ export function exampleRunSample(at: number): ExampleRunState {
         position,
         target: 0,
         count: 0,
+        losses: 0,
         // The example run shows no notes (spec #566)
         note: null,
         resumeOnStart: false,

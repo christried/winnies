@@ -138,6 +138,10 @@
     "noAvatarUpload": "You have no uploaded picture to choose.",
     "avatarTooLarge": "That picture is too big to save.",
     "avatarNotAPicture": "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
+    "lossesNotTracked": "This Winnie doesn’t track Losses. Switch Track losses on in its settings.",
+    "lossesLocked": "Won. Losses are locked in.",
+    "lossesAtMost": "A Challenge can hold {limit} Losses.",
+    "noLossToUndo": "There’s no Loss left to undo.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
@@ -407,11 +411,17 @@
       "started": "Winnie started.",
       "paused": "Winnie paused.",
       "complete": "Complete. Every Challenge Won!",
-      "won": "{game} Won. {won} / {total} won."
+      "won": "{game} Won. {won} / {total} won.",
+      "lossRecorded": "Loss recorded for {game}. {count} so far.",
+      "lossUndone": "Loss taken back. {game} is at {count}."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",
       "lastSaved": "Last saved {time} ago"
+    },
+    "losses": {
+      "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "undo": "Undo"
     }
   },
   "ui": {
@@ -470,7 +480,14 @@
       "hint": "Hold to confirm",
       "label": "{label}, hold to confirm"
     },
-    "controlName": "{label}, {game}"
+    "controlName": "{label}, {game}",
+    "lossCounter": {
+      "record": "Record a loss",
+      "recordFor": "{count} loss. Record a loss for {subject}. | {count} losses. Record a loss for {subject}.",
+      "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
+      "locked": "Won. Losses are locked in.",
+      "word": "loss | losses"
+    }
   },
   "overlay": {
     "loading": "Loading…",
@@ -549,7 +566,8 @@
       "reset": "Reset",
       "started": "Started",
       "paused": "Paused",
-      "new": "New"
+      "new": "New",
+      "losses": "{from} → {to} loss | {from} → {to} losses"
     },
     "live": {
       "won": "{game} won.",

@@ -18,6 +18,8 @@ export interface SnapshotChallenge {
   position: number;
   target: number;
   count: number;
+  /** Its Losses (#620), changed only while its Winnie tracks them. */
+  losses: number;
   accumulatedSeconds: number;
   runningSince: string | Date | null;
 }
@@ -37,6 +39,7 @@ export type SnapshotChange
   = | { kind: "won" }
     | { kind: "open" }
     | { kind: "count"; from: number; to: number }
+    | { kind: "losses"; from: number; to: number }
     | { kind: "reset" }
     | { kind: "started" }
     | { kind: "paused" }
@@ -114,6 +117,10 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
 
   if (was.count !== now.count)
     changes.push({ kind: "count", from: was.count, to: now.count });
+
+  // A Loss recorded or undone (#620): after the count, as the row shows it, before the timer.
+  if (was.losses !== now.losses)
+    changes.push({ kind: "losses", from: was.losses, to: now.losses });
 
   if (wasReset(was, now))
     changes.push({ kind: "reset" });

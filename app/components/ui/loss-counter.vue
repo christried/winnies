@@ -1,0 +1,109 @@
+<!-- app/components/ui/loss-counter.vue -->
+<script setup lang="ts">
+import { MAX_LOSSES } from "#shared/constants";
+import { lossCounterView } from "~/utils/loss-counter";
+
+// The handoff's `loss-counter` (03-components.md; frame 06a, WorkspaceP6.dc.html): `heart_broken`, the count and its
+// word on the kit's small danger button. A press asks for one Loss; the parent records it and shows the toast whose Undo
+// is the one way down (#619). Controlled like `UiCounter`: the count it shows is always `losses`.
+//
+// Locked (a Won Challenge) it shows its count, keeps its focus and says why it does not react in its tooltip ("Won.
+// Losses are locked in."), as the play toggle does (#510). At 9999 a press asks nothing and shakes the counter, as a
+// Counter's button at its bound does.
+//
+// Motion (04-motion-and-sound.md, "Loss counter"): a Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the
+// counter (R33); an undone one rolls the count down. They follow the prop, not the click, so a refused Loss that goes back
+// only rolls back. Every recipe returns null under reduced motion: the number changes without its motion.
+const props = withDefaults(defineProps<{
+  /** The Challenge's Losses. */
+  losses: number;
+  /** The Challenge's game, in the name: "3 losses. Record a loss for Elden Ring." */
+  subject: string;
+  /** The Challenge is Won: the counter shows its count and asks nothing. */
+  locked?: boolean;
+}>(), {
+  locked: false,
+});
+
+const emit = defineEmits<{
+  /** A press asked for one Loss: never while locked, never at 9999. Asked for, not done. */
+  record: [];
+}>();
+
+const { t } = useI18n();
+const m = useWinniesMotion();
+const frame = useTemplateRef<HTMLElement>("frame");
+const icon = useTemplateRef<HTMLElement>("icon");
+const count = useTemplateRef<HTMLElement>("count");
+
+const view = computed(() => lossCounterView(t, props));
+
+/**
+ * A press. `UiButton` swallows it while locked; at 9999 the counter shakes and asks nothing.
+ */
+function press() {
+  if (props.losses >= MAX_LOSSES) {
+    m.shake(frame.value);
+    return;
+  }
+  emit("record");
+}
+
+// Not immediate: a first render draws its end state.
+watch(() => props.losses, (now, before) => {
+  if (now === before)
+    return;
+  m.roll(count.value, Math.sign(now - before));
+  if (now > before) {
+    m.pop(icon.value, 1.4);
+    m.shake(frame.value);
+  }
+});
+</script>
+
+<template>
+  <span
+    ref="frame"
+    data-loss-counter
+    class="inline-flex"
+  >
+    <UiTooltip
+      v-slot="{ trigger }"
+      :text="view.tooltip.text"
+      :describes="view.tooltip.describes"
+    >
+      <UiButton
+        v-bind="trigger"
+        variant="danger"
+        size="sm"
+        :disabled="locked"
+        focusable-when-disabled
+        :aria-label="view.label"
+        class="gap-1.5! pr-[13px]! pl-[9px]!"
+        @click="press"
+      >
+        <span
+          ref="icon"
+          class="inline-flex"
+        >
+          <UiIcon
+            name="heart_broken"
+            size="md"
+            fill
+          />
+        </span>
+        <!-- The window clips the roll (R23). -->
+        <span class="inline-flex h-5 items-center overflow-hidden">
+          <span
+            ref="count"
+            data-losses
+            class="inline-block"
+          >{{ losses }}</span>
+        </span>
+        <!-- The space keeps "31 losses" one phrase in the text, which the name starts with; the flex box draws none. -->
+        {{ " " }}
+        <span class="font-body text-[12px]/[1] font-[800]">{{ view.word }}</span>
+      </UiButton>
+    </UiTooltip>
+  </span>
+</template>

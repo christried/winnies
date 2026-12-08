@@ -25,6 +25,7 @@ function challenge(id: string, position: number, fields: Partial<SnapshotChallen
     position,
     target: 10,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     ...fields,
@@ -76,6 +77,18 @@ describe("compareSnapshots", () => {
         { count: 4 },
         { count: 3 },
         { kind: "count", from: 3, to: 4 },
+      ],
+      [
+        "a Loss recorded (#620)",
+        { losses: 32 },
+        { losses: 31 },
+        { kind: "losses", from: 31, to: 32 },
+      ],
+      [
+        "a Loss undone",
+        { losses: 30 },
+        { losses: 31 },
+        { kind: "losses", from: 31, to: 30 },
       ],
       [
         "Started",
@@ -260,6 +273,38 @@ describe("compareSnapshots", () => {
       ]);
 
       expect(compareSnapshots(before, after).challenges[0]?.chip).toEqual({ kind: "open" });
+    });
+
+    it("is the count over a Loss, and a Loss over Started", () => {
+      const before = snapshot([
+        challenge("a", 0, { count: 2 }),
+        challenge("b", 1),
+      ]);
+      const after = snapshot([
+        challenge("a", 0, { count: 3, losses: 1 }),
+        challenge("b", 1, { status: "active", losses: 1, runningSince: RUNNING }),
+      ]);
+
+      expect(compareSnapshots(before, after).challenges).toEqual([
+        {
+          id: "a",
+          kind: "changed",
+          changes: [
+            { kind: "count", from: 2, to: 3 },
+            { kind: "losses", from: 0, to: 1 },
+          ],
+          chip: { kind: "count", from: 2, to: 3 },
+        },
+        {
+          id: "b",
+          kind: "changed",
+          changes: [
+            { kind: "losses", from: 0, to: 1 },
+            { kind: "started" },
+          ],
+          chip: { kind: "losses", from: 0, to: 1 },
+        },
+      ]);
     });
 
     it("is the count over Started", () => {

@@ -59,7 +59,7 @@ function changedSlots(root: Element, before: Map<string, string>): HTMLElement[]
 
 /**
  * Plays what a new snapshot changed on the Shared View (B01, #438, spec #432; SharedView.dc.html `applyChange`). Every
- * changed and every new row gets the gold ring and its chip (`rowHighlights`); a changed count rolls (R23) and the
+ * changed and every new row gets the gold ring and its chip (`rowHighlights`); a changed count or Losses roll (R23) and the
  * changed digits of its Challenge Timer and of the Total Timer hop as at a minute (T03). The rows travel with R3b's row
  * travel (`travelRows`): a Won row carries its "Won" chip down to the Won Group and lands with its sticker (R17), an
  * un-won one carries "Open" back up (R18, #439), a reordered, pinned or unpinned row travels with no ring, the rows below a deleted one close
@@ -129,6 +129,10 @@ export function useSharedChanges(o: SharedChangesList) {
         const count = change.changes.find(c => c.kind === "count");
         if (count?.kind === "count")
           m.roll(root.querySelector<HTMLElement>(`[data-row="${change.id}"] [data-count]`), Math.sign(count.to - count.from));
+        // A Loss rolls its number as a count does (#620).
+        const losses = change.changes.find(c => c.kind === "losses");
+        if (losses?.kind === "losses")
+          m.roll(root.querySelector<HTMLElement>(`[data-row="${change.id}"] [data-losses]`), Math.sign(losses.to - losses.from));
       }
 
       for (const { el, kind, slots } of timers) {

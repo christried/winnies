@@ -19,6 +19,8 @@ export interface SharedChallenge {
   position: number;
   target: number;
   count: number;
+  /** Its Losses (#620), shown only while its Winnie tracks them */
+  losses: number;
   accumulatedSeconds: number;
   runningSince: string | null;
 }

@@ -952,3 +952,29 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #623 of spec #603 (1.6.0 – Keep score): the Winnie settings open in dialogs (#618), so the Discord notifications go there, and only the last four characters of a stored webhook ever leave the server. The spec builds two events; the others have no ticket.
 
 **What the handoff needs to take it in.** Frames 02a to 02e inside the Winnie settings dialog and under Create Winnie's Advanced settings, with the masked well by its last four, the two switches, the remove question and the extra outcomes. Then this entry goes.
+## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
+
+**What changed.** The Loss counter of frame 06a (`app/components/ui/loss-counter.vue`, in the Challenge row's `losses` slot before the Counter) differs from `WorkspaceP6.dc.html` in these points:
+
+- It is the kit's small danger button (`UiButton`, `danger`, `sm`: 38px, `--color-danger-surface` on the `--color-danger` lip) with `heart_broken`, the count and its word. The prototype's button also draws a 2px `--color-danger` ring inside its edge, which the kit's button has not. Locked on a Won Challenge it is the kit's focusable disabled button (#510): dimmed, no lip, a Tab stop whose tooltip "Won. Losses are locked in." describes it; the prototype's is `disabled`, not dimmed, and loses its lip.
+- Its name starts with what it shows, so that the visible text is part of it (axe, `label-content-name-mismatch`): "31 losses. Record a loss for Elden Ring.", and locked "17 losses, Hades", where the prototype's are "Record a loss for Elden Ring. 31 so far." and "17 losses. Won. Losses are locked in.".
+- A recorded Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the counter (R33 at its full amplitude), as the prototype's `recordLoss` shakes the button. `04-motion-and-sound.md` asks for the row's shake at half amplitude, which the engine's R33 cannot play. The prototype's crumbs from the button, the Face's jelly and the cue `loss.record` are not built: the app has no sound. An undone Loss rolls the count down.
+- A recorded Loss is also said in the Workspace's live region ("Loss recorded for Elden Ring. 1 so far."), and so is one the toast's Undo took back ("Loss taken back. Elden Ring is at 0."). The toast is the prototype's.
+  This is a component change, not a token block.
+
+**Why.** Ticket #619 of spec #603 (1.6.0 – Keep score, stories 8 to 15, 19 and 20): the counter is built from the kit, a locked control keeps its focus so its tooltip can say why (#510), a name must hold the text it shows, and a recorded Loss is announced in the Workspace's live region.
+
+**What the handoff needs to take it in.** `03-components.md`'s `loss-counter` as the kit's danger button with its locked state, the names above in `copy/strings-by-surface.md`, and `04-motion-and-sound.md`'s Loss counter row with the counter's shake and without the cue, or a sound for the app. Then this entry goes.
+
+## 2026-12-08 · #620 · Losses on the Shared View and the Overlay
+
+**What changed.** The Shared View's row (`app/components/shared/shared-challenge-row.vue`) and the Overlay's row (`app/components/overlay/overlay-row.vue`) show a Challenge's Losses while its Winnie tracks them. They differ from `SharedViewP6.dc.html` in these points:
+
+- The Shared View's pill is the prototype's (`heart_broken`, the count and its word on `--color-danger-surface` with the 2px `--color-danger` ring inside, before the Counter), but every row shows it while the Winnie tracks Losses, at 0 too: Track losses is the Winnie's switch (spec #603), where the prototype draws it only on the Challenges that track their own. It is read as its text ("31 losses"), not as a `role="img"` with that name, and the row has no `aria-label` to repeat it in.
+- A new Loss rolls the number (R23) and gets the change highlight (B01) with the chip "31 → 32 losses" ("31 → 32 Niederlagen"), as a Counter step gets "87 → 88". The prototype has no Loss change. The live region says nothing about it, as it says nothing about a count.
+- No Overlay frame draws Losses. The Overlay's row shows the Shared View's pill before the Counter, in the Overlay's 21px digits and with less padding, without the visible word: a visually hidden "losses" follows the count, as the card is narrow. A Loss rolls the number there too.
+  This is a component change, not a token block.
+
+**Why.** Ticket #620 of spec #603 (1.6.0 – Keep score, stories 16 and 17): a Viewer and a Streamer see each Challenge's Losses while the Winnie tracks them, and a new one arrives as any other change does.
+
+**What the handoff needs to take it in.** Frame 06a on the Shared View with the pill on every row and its change chip, `copy/strings-by-surface.md` with the chip's words, and an Overlay frame with Losses. Then this entry goes.

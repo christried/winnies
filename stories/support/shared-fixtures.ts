@@ -2,7 +2,7 @@
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
-import { COMPLETE_WINNIE, LONG_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { COMPLETE_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -20,6 +20,7 @@ export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
     position: c.position,
     target: c.target,
     count: c.count,
+    losses: c.losses,
     accumulatedSeconds: c.accumulatedSeconds,
     runningSince: c.runningSince,
   };
@@ -90,3 +91,12 @@ export const SHARED_NOTES: SharedWinnie = changed(
   "Super Mario 64",
   { note: "BLJs allowed. Save-state cheese is not." },
 );
+
+/**
+ * Frame 06a on the Shared View (#620, SharedViewP6.dc.html): the sample tracks Losses, 31 on Elden Ring, 22 on Celeste
+ * and 17 on Hades, 0 on the rest, with Super Mario 64 past its Target (132 / 120), so one row holds its Losses beside an
+ * Overshoot.
+ */
+export const SHARED_LOSSES: SharedWinnie = changed(sharedWinnie(LOSSES_WINNIE), "Super Mario 64", { status: "won", count: 132 });
+/** The same Winnie with Track losses switched off: its counts are kept, and nothing shows them. */
+export const SHARED_LOSSES_OFF: SharedWinnie = { ...SHARED_LOSSES, trackLosses: false };

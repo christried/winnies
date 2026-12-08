@@ -1,6 +1,6 @@
 import type { PredictedWinnie } from "./win-prediction";
 import { describe, expect, it } from "vitest";
-import { predictWin } from "./win-prediction";
+import { predictLoss, predictWin } from "./win-prediction";
 
 // What the Workspace shows of a Won or an un-win before the server answered (#521): the Challenge by the shared rules,
 // and every timer stopped by a Won that makes the Winnie Complete.
@@ -88,5 +88,52 @@ describe("predictWin", () => {
     expect(run).toEqual(winnie([
       challenge("a"),
     ]));
+  });
+});
+
+describe("predictLoss", () => {
+  const winnieWith = (trackLosses: boolean, status: string, losses: number) => ({
+    trackLosses,
+    challenges: [
+      { id: "a", status, losses },
+      { id: "b", status: "todo", losses: 4 },
+    ],
+  });
+
+  it("records a Loss and takes one back on that Challenge only", () => {
+    const winnie = winnieWith(true, "active", 2);
+
+    predictLoss(winnie, "a", 1);
+    expect(winnie.challenges.map(c => c.losses)).toEqual([3, 4]);
+
+    predictLoss(winnie, "a", -1);
+    expect(winnie.challenges.map(c => c.losses)).toEqual([2, 4]);
+  });
+
+  it("changes nothing where the server refuses: not tracking, Won, 9999 and 0", () => {
+    const cases = [
+      [
+        winnieWith(false, "todo", 2),
+        1,
+      ],
+      [
+        winnieWith(true, "won", 2),
+        1,
+      ],
+      [
+        winnieWith(true, "todo", 9999),
+        1,
+      ],
+      [
+        winnieWith(true, "todo", 0),
+        -1,
+      ],
+    ] as const;
+
+    for (const [winnie, step] of cases) {
+      const before = winnie.challenges[0]!.losses;
+      predictLoss(winnie, "a", step);
+      expect(winnie.challenges[0]!.losses).toBe(before);
+    }
   });
 });

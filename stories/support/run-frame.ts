@@ -56,7 +56,7 @@ export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, 
         h(ChallengeHeading),
         rows
           ? h(rows)
-          : challengeList(winnie.challenges, winnieState(winnie), on),
+          : challengeList(winnie.challenges, winnieState(winnie), { trackLosses: winnie.trackLosses, ...on }),
       ]),
       h(AppFooter, { version: VERSION }),
     ]),

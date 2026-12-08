@@ -16,6 +16,14 @@ export const API_ERROR_STATUS = {
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
   "admin-account": 409,
+  /** A Loss recorded or undone on a Winnie that does not track Losses (#619). */
+  "losses-not-tracked": 409,
+  /** A Loss recorded or undone on a Won Challenge: its Losses are locked in until it is un-won (#619). */
+  "losses-locked": 409,
+  /** A Loss recorded on a Challenge at `MAX_LOSSES` (#619). */
+  "losses-at-most": 409,
+  /** An undo on a Challenge without a Loss (#619). */
+  "no-loss-to-undo": 409,
   /**
    * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
    * later one, or the timers have changed since the question showed.

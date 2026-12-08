@@ -1,5 +1,6 @@
 // The Challenge rows of the run's stories (#416): the app's presentational `ChallengeRow` with its slots filled as the
-// Workspace fills them, without the store. The Counter is the app's `UiCounter`, which asks the story for a count. The
+// Workspace fills them, without the store. The Loss counter is the app's `UiLossCounter` on a Winnie that tracks Losses
+// (#619). The Counter is the app's `UiCounter`, which asks the story for a count. The
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
 // trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box).
 import type { VNode } from "vue";
@@ -13,6 +14,7 @@ import ChallengeOverflowMenu from "../../app/components/challenge/challenge-over
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
 import UiCounter from "../../app/components/ui/counter.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
+import UiLossCounter from "../../app/components/ui/loss-counter.vue";
 import { nextCount } from "../../shared/utils/counter";
 import { realPointer } from "./real-pointer";
 import { SAMPLE_CHALLENGES } from "./run-fixtures";
@@ -27,6 +29,10 @@ export interface RowListeners {
   /** A count asked for by the Counter's step (already by `nextCount`) or typed (not clamped); the story applies the rule. */
   onCount?: (id: string, count: number) => void;
   onMenu?: (id: string, choice: MenuChoice) => void;
+  /** The Winnie tracks Losses (#619): every row has its Loss counter */
+  trackLosses?: boolean;
+  /** A press on a Loss counter asked for one Loss; the story records it */
+  onLoss?: (id: string) => void;
   /** A click on the row's game, which opens the edit card (#419) */
   onEdit?: (id: string) => void;
   /** The edit card a row draws in place of itself (#419; `editCardSlot`), or undefined for the plain row. */
@@ -62,6 +68,9 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),
   }, {
+    losses: on.trackLosses
+      ? rowLosses(challenge, on.onLoss)
+      : undefined,
     counter: rowCounter(challenge, on.onCount),
     menu: () => on.onMenu
       ? h(ChallengeOverflowMenu, {
@@ -84,6 +93,22 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           size: "sm",
         }),
     editor: on.editor?.(challenge),
+  });
+}
+
+/**
+ * A row's Loss counter as the Workspace fills the `losses` slot (#619): the app's `UiLossCounter` named after the game,
+ * locked while the Challenge is Won.
+ * @param challenge the Challenge
+ * @param onLoss hears a press that asks for one Loss
+ * @returns the slot
+ */
+export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["onLoss"]): () => VNode {
+  return () => h(UiLossCounter, {
+    losses: challenge.losses,
+    subject: challenge.game,
+    locked: challenge.status === "won",
+    onRecord: () => onLoss?.(challenge.id),
   });
 }
 

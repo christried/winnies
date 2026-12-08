@@ -24,6 +24,7 @@ function challenge(id: string, position: number, fields: Partial<SnapshotChallen
     position,
     target: 120,
     count: 87,
+    losses: 31,
     accumulatedSeconds: 0,
     runningSince: null,
     ...fields,
@@ -53,6 +54,23 @@ describe("rowHighlights", () => {
     ]))
       .toEqual([
         { id: "a", chip: "87 → 88" },
+      ]);
+  });
+
+  it("highlights a recorded and an undone Loss with the old and new Losses (#620)", () => {
+    expect(highlights([
+      challenge("a", 0),
+      challenge("b", 1),
+      challenge("c", 2, { losses: 0 }),
+    ], [
+      challenge("a", 0, { losses: 32 }),
+      challenge("b", 1, { losses: 30 }),
+      challenge("c", 2, { losses: 1 }),
+    ]))
+      .toEqual([
+        { id: "a", chip: "31 → 32 losses" },
+        { id: "b", chip: "31 → 30 losses" },
+        { id: "c", chip: "0 → 1 loss" },
       ]);
   });
 
@@ -194,16 +212,22 @@ describe("rowHighlights", () => {
       challenge("a", 0, { runningSince: RUNNING }),
       challenge("b", 1),
       challenge("c", 2, { status: "won", count: 120 }),
+      challenge("e", 4),
+      challenge("f", 5, { losses: 0 }),
     ], [
       challenge("a", 0, { status: "won", count: 120, accumulatedSeconds: 60 }),
       challenge("b", 1, { count: 88 }),
       challenge("c", 2, { count: 119 }),
       challenge("d", 3),
+      challenge("e", 4, { losses: 32 }),
+      challenge("f", 5, { losses: 1 }),
     ], "de"))
       .toEqual([
         { id: "b", chip: "87 → 88" },
         { id: "c", chip: "Offen" },
         { id: "d", chip: "Neu" },
+        { id: "e", chip: "31 → 32 Niederlagen" },
+        { id: "f", chip: "0 → 1 Niederlage" },
         { id: "a", chip: "Gewonnen" },
       ]);
   });

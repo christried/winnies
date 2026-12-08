@@ -175,6 +175,7 @@ defineExpose({
           <SharedChallengeRow
             :challenge="challenge"
             :winnie-state="summary.state"
+            :track-losses="winnie.trackLosses"
           >
             <template #highlight>
               <slot :id="challenge.id" name="highlight">

@@ -1,0 +1,1 @@
+ALTER TABLE "challenge" ADD COLUMN "losses" integer DEFAULT 0 NOT NULL;

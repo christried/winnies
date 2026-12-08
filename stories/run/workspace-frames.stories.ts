@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { rowOf } from "../support/run-rows";
 import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { control, endsWith, startsWith, t } from "../support/words";
 
-// Frames 04, 05, 06a and 08d of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
+// Frames 04, 05, 06a (rename and Loss counter), 07a and 08d of the Workspace (`04-mid-run-*.jpg`, `05-everything-paused-*.jpg`,
 // `06a-inline-edit-rename-winnie-*.jpg`, `08d-menu-winnie-overflow-*.jpg`): the handoff's sample Winnie between the nav and the footer, as
 // `app/pages/index.vue` lays it out (`workspaceFrame`): the summary (#412), the add row (#414), the list's heading and the eight Challenge
 // rows (#416). The clock stands still at the fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's
@@ -132,6 +132,38 @@ export const Frame07aCounterOvershoot: Story = {
       name: t("ui.counter.countFor", { subject: "Cuphead" }),
     })).toHaveAccessibleDescription("");
     expect(canvasElement.querySelectorAll("[data-over]")).toHaveLength(1);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 06a's Loss counter (`06a-loss-counter-*.jpg`, #619): the Winnie tracks Losses, so every row has its Loss counter
+// beside its Counter, named by its count and its game. Hades is Won: its counter shows its count, locked.
+export const Frame06aLossCounter: Story = {
+  name: "06a Loss counter",
+  render: () => workspaceFrame(LOSSES_WINNIE),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(LOSSES_WINNIE.challenges.length));
+    expect(canvasElement.querySelectorAll("[data-loss-counter]")).toHaveLength(LOSSES_WINNIE.challenges.length);
+
+    const record = (subject: string, count: number) => t("ui.lossCounter.recordFor", { subject, count }, count);
+    expect(within(rowOf(canvasElement, "Elden Ring")).getByRole("button", {
+      name: record("Elden Ring", 31),
+    })).toBeEnabled();
+    expect(within(rowOf(canvasElement, "Celeste")).getByRole("button", {
+      name: record("Celeste", 22),
+    })).toBeEnabled();
+    expect(within(rowOf(canvasElement, "Cuphead")).getByRole("button", {
+      name: record("Cuphead", 0),
+    })).toBeEnabled();
+    const hades = within(rowOf(canvasElement, "Hades")).getByRole("button", {
+      name: t("ui.lossCounter.lockedFor", { subject: "Hades", count: 17 }, 17),
+    });
+    expect(hades).toHaveAttribute("aria-disabled", "true");
+    expect(hades).toHaveAccessibleDescription(t("ui.lossCounter.locked"));
 
     await parkPointer();
     holdStill(canvasElement);
