@@ -11,6 +11,7 @@ import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // Play this myself! signed in (#489), frames 04b, 04f, 04g and 04h: the header's button opens the prompt over the Shared
 // View, each story ending in its frame's state, reached the way a Viewer reaches it. The prompt is the product's
@@ -221,10 +222,9 @@ export const SignedOut: Story = {
     const dialog = await openSignedOut(canvasElement);
     await settled();
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
-    expect(dialog).toHaveTextContent("Copies live in your own account, so you have to sign in first.");
-    // The steps and the "Just watching?" line are gone: the dialog leads straight to the two sign-ins
-    expect(within(dialog).queryByRole("list", { name: "What happens next" })).toBeNull();
-    expect(within(dialog).queryByText(/Just watching\?/)).toBeNull();
+    // The steps and the "Just watching?" line are gone: the body is all the dialog says before the two sign-ins
+    expect(dialog.querySelector("[data-play-sign-in]")?.textContent?.trim()).toBe(t("shared.copyDialog.signIn.body"));
+    expect(within(dialog).queryByRole("list")).toBeNull();
     // Both sign-ins, Discord first (#574)
     expect(within(dialog).getByRole("button", { name: "Sign in with Twitch" })).toBeVisible();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
@@ -462,10 +462,9 @@ export const SignedOutGerman: Story = {
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Mit Discord anmelden" })).toHaveFocus());
     await settled();
     expect(dialog).toHaveTextContent(`„${NAME}“ kopieren`);
-    expect(dialog).toHaveTextContent("Kopien wohnen in deinem eigenen Konto, du musst dich also zuerst anmelden.");
-    // The steps and the "Nur zuschauen?" line are gone: the dialog leads straight to the two sign-ins
-    expect(within(dialog).queryByRole("list", { name: "Was als Nächstes passiert" })).toBeNull();
-    expect(within(dialog).queryByText(/Nur zuschauen\?/)).toBeNull();
+    // The steps and the "Nur zuschauen?" line are gone: the body is all the dialog says before the two sign-ins
+    expect(dialog.querySelector("[data-play-sign-in]")?.textContent?.trim()).toBe(t("shared.copyDialog.signIn.body"));
+    expect(within(dialog).queryByRole("list")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
   },

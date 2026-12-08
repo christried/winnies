@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { h } from "vue";
 import UiInfoPopover from "../../app/components/ui/info-popover.vue";
 import { parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { tooltipOf } from "../support/tooltip";
+import { expectHidden, expectShown, isShown, tooltipOf } from "../support/tooltip";
 import { colourOf, findButton, labelled, page } from "../support/ui-kit";
 
 // The app's own UiInfoPopover (spec #629, #632): the info icon beside a field's label, whose explanation opens on a
@@ -22,15 +22,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/** Shown means the popover is open and its bubble has a box. */
-function isShown(trigger: HTMLElement) {
-  const popover = tooltipOf(trigger);
-  const box = popover?.querySelector("[data-bubble]")?.getBoundingClientRect();
-  return !!popover?.matches(":popover-open") && !!box && box.width > 0 && box.height > 0;
-}
-const expectShown = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(true), { timeout: 2000 });
-const expectHidden = (trigger: HTMLElement) => waitFor(() => expect(isShown(trigger)).toBe(false), { timeout: 2000 });
 
 /**
  * A tap on a touch screen: down and up of a finger, which a phone follows with a click.
