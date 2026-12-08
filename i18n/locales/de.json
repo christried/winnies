@@ -513,7 +513,8 @@
       "reset": "Zurückgesetzt",
       "started": "Gestartet",
       "paused": "Pausiert",
-      "new": "Neu"
+      "new": "Neu",
+      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen"
     },
     "live": {
       "won": "{game} gewonnen.",

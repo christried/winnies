@@ -513,7 +513,8 @@
       "reset": "Reset",
       "started": "Started",
       "paused": "Paused",
-      "new": "New"
+      "new": "New",
+      "losses": "{from} → {to} loss | {from} → {to} losses"
     },
     "live": {
       "won": "{game} won.",
