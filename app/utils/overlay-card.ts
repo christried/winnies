@@ -2,6 +2,7 @@ import type { ChallengeStatus } from "../../shared/constants";
 import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
 import type { TimerState } from "./total-timer";
 import type { Translate } from "./translate";
+import { overshoot } from "../../shared/utils/counter";
 // The pure side of the Overlay's corner card (#447, #184): what its pill says, how its Total Timer reads, and a row's
 // Counter, and the shapes of the payload the card and its rows read. Nothing here reads a clock or the DOM.
 
@@ -71,8 +72,10 @@ export function overlayTimerState(state: WinnieState): TimerState {
 export interface OverlayCounter {
   count: number;
   target: number;
-  /** The count has reached its Target: the well turns Matcha. */
+  /** The count is at its Target or over it: the well turns Matcha, and Butter once it is over. */
   full: boolean;
+  /** The Overshoot: how far the count is over its Target, 0 at it and below (#621). */
+  over: number;
 }
 
 /**
@@ -89,5 +92,6 @@ export function overlayCounter(challenge: { count: number; target: number }): Ov
     count: challenge.count,
     target: challenge.target,
     full: challenge.count >= challenge.target,
+    over: overshoot(challenge),
   };
 }

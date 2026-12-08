@@ -34,6 +34,8 @@ export const MAX_NOTE_LENGTH = 200;
 // A Counter's Target; an empty Target means no Counter
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 9999;
+// A Counter's count goes past its Target (its Overshoot), up to the Target's own maximum (#621)
+export const MAX_COUNT = MAX_TARGET;
 // The Target's well: two digits wide, growing to the largest Target's
 export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 

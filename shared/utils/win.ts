@@ -29,8 +29,8 @@ export function stoppedTimer(timer: TimerStatus, now: number): { accumulatedSeco
 }
 
 /**
- * What a Won sets on its Challenge: it is Won, a Counter stands at its Target, its Challenge Timer stops, and Start
- * Winnie no longer resumes it.
+ * What a Won sets on its Challenge: it is Won, a Counter below its Target stands at it (one past it keeps its
+ * Overshoot), its Challenge Timer stops, and Start Winnie no longer resumes it.
  * @param challenge the Challenge before the Won
  * @param now the moment of the Won
  * @returns the fields a Won changes
@@ -39,7 +39,7 @@ export function wonChallenge(challenge: WinnableChallenge, now: number) {
   return {
     status: "won" as const,
     count: challenge.target > 0
-      ? challenge.target
+      ? Math.max(challenge.count, challenge.target)
       : challenge.count,
     ...stoppedTimer(challenge, now),
     resumeOnStart: false,
@@ -48,7 +48,7 @@ export function wonChallenge(challenge: WinnableChallenge, now: number) {
 
 /**
  * What an un-win sets on its Challenge: it is Open again, active once its timer has run, and a Won Challenge's Counter
- * goes one below its Target, so a Counter at its Target always means Won. Its timer is not restarted.
+ * goes one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. Its timer is not restarted.
  * @param challenge the Challenge before the un-win
  * @returns the fields an un-win changes
  */

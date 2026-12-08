@@ -19,10 +19,11 @@ import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { noteShown } from "../support/note-checks";
 import { moodOf, rowOf } from "../support/run-rows";
-import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_NOTES, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
+import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { endsWith, startsWith, t } from "../support/words";
 
@@ -643,6 +644,40 @@ export const Frame17eReconnecting: Story = {
       mute.commitStyles();
       mute.cancel();
     }
+    await finish(canvasElement);
+  },
+};
+
+// Frame 07a on the Shared View (#621, SharedViewP6.dc.html): Super Mario 64 past its Target, 132 / 120, with a Butter
+// well and the gold sticker of its Overshoot; Tetris Effect at its Target, Matcha and no sticker.
+export const Frame07aCounterOvershoot: Story = {
+  name: "07a Counter past its Target",
+  render: sharedFrame(SHARED_OVERSHOOT),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(SHARED_OVERSHOOT.challenges.length));
+
+    const mario = rowOf(canvasElement, "Super Mario 64");
+    const well = mario.querySelector<HTMLElement>("[data-counter]")!;
+    expect(well).toHaveTextContent(/^132 \/ 120/);
+    // A screen reader hears how far over it is; the sticker is for the eye.
+    const spoken = within(well).getByText(t("ui.counter.over", { count: 12 }));
+    expect(spoken).toHaveClass("sr-only");
+    const sticker = mario.querySelector<HTMLElement>("[data-over]")!;
+    expect(sticker).toHaveTextContent("+12");
+    expect(sticker).toBeVisible();
+    expect(sticker).toHaveAttribute("aria-hidden", "true");
+    expect(getComputedStyle(well).backgroundColor).toBe(colourOf("--color-complete", "backgroundColor"));
+
+    const tetris = rowOf(canvasElement, "Tetris Effect");
+    expect(tetris.querySelector("[data-counter]")).toHaveTextContent(/^150 \/ 150$/);
+    expect(getComputedStyle(tetris.querySelector("[data-counter]")!).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
+    expect(canvasElement.querySelectorAll("[data-over]")).toHaveLength(1);
+    // Nothing is pushed sideways by the sticker.
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+
+    await parkPointer();
+    holdStill(canvasElement);
     await finish(canvasElement);
   },
 };

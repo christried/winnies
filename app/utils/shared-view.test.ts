@@ -31,6 +31,7 @@ function challenge(fields: Partial<SharedChallenge> = {}): SharedChallenge {
 function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
   return {
     name: "Kitty vs. the world",
+    trackLosses: false,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
     firstCompletedAt: null,

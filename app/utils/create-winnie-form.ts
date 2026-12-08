@@ -1,9 +1,11 @@
 import type { Ref } from "vue";
 import type { Translate } from "./translate";
+import type { WinnieSettings } from "./winnie-settings";
 import { nextTick, ref, watch } from "vue";
 import { apiErrorCode, apiErrorData, apiErrorMessage, serverFieldError } from "./api-error";
 import { retryMessage } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
+import { defaultWinnieSettings } from "./winnie-settings";
 
 /** What the Quota state shows in place of the form (#172): the Quota's sentence, then when to try again. */
 export interface CreateWinnieQuota {
@@ -15,8 +17,11 @@ export interface CreateWinnieQuota {
 
 /** What the form is built from. The product's are in `useCreateWinnie`. */
 export interface CreateWinnieFormDeps<T> {
-  /** Sends the name, trimmed; resolves with the created Winnie or throws what `$fetch` throws. */
-  create: (name: string) => Promise<T>;
+  /**
+   * Sends the name, trimmed, with the Winnie settings (#618); resolves with the created Winnie or throws what `$fetch`
+   * throws.
+   */
+  create: (name: string, settings: WinnieSettings) => Promise<T>;
   /** After the server created it. */
   onCreated: (created: T) => void;
   /** The surface clock's reading, for the Quota's wait. */
@@ -40,6 +45,13 @@ export interface CreateWinnieForm {
   pending: Ref<boolean>;
   /** Set when the Winnie Quota refused: the form is replaced. */
   quota: Ref<CreateWinnieQuota | null>;
+  /**
+   * The Winnie settings sent with the name (#618): the dialog's Advanced settings change them, the welcome card leaves
+   * them as a new Winnie's are.
+   */
+  settings: Ref<WinnieSettings>;
+  /** Takes a change of the Winnie settings. */
+  changeSettings: (changes: Partial<WinnieSettings>) => void;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
   /** Checks the name and sends it. Resolves true once the Winnie is created. */
@@ -61,10 +73,18 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
   const formError = ref<string>();
   const pending = ref(false);
   const quota = ref<CreateWinnieQuota | null>(null);
+  const settings = ref<WinnieSettings>(defaultWinnieSettings());
 
   function refuse(message: string) {
     error.value = message;
     refusals.value++;
+  }
+
+  function changeSettings(changes: Partial<WinnieSettings>) {
+    settings.value = {
+      ...settings.value,
+      ...changes,
+    };
   }
 
   function input(value: string) {
@@ -84,7 +104,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     error.value = undefined;
     pending.value = true;
     try {
-      deps.onCreated(await deps.create(name.value.trim()));
+      deps.onCreated(await deps.create(name.value.trim(), settings.value));
       return true;
     }
     catch (thrown) {
@@ -116,6 +136,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     error.value = undefined;
     formError.value = undefined;
     quota.value = null;
+    settings.value = defaultWinnieSettings();
   }
 
   return {
@@ -125,6 +146,8 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     formError,
     pending,
     quota,
+    settings,
+    changeSettings,
     input,
     submit,
     reset,

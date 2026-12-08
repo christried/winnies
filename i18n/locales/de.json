@@ -193,6 +193,7 @@
       "trigger": "Weitere Winnie-Optionen",
       "rename": "Umbenennen",
       "duplicate": "Winnie duplizieren",
+      "settings": "Winnie-Einstellungen…",
       "delete": "Winnie löschen"
     },
     "share": {
@@ -289,7 +290,20 @@
       "lead": "Benenn sie nach der Challenge, die du angehst. Du kannst sie jederzeit umbenennen.",
       "busy": "Wird erstellt…",
       "gotIt": "Alles klar",
-      "created": "{name} ist bereit. Füg deine erste Challenge hinzu."
+      "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
+      "advanced": "Erweiterte Einstellungen"
+    },
+    "winnieSettings": {
+      "title": "Winnie-Einstellungen",
+      "lead": "Nur du siehst das. Änderungen speichern sich von selbst.",
+      "done": "Erledigt",
+      "saved": "Gespeichert.",
+      "on": "An",
+      "off": "Aus",
+      "trackLosses": {
+        "title": "Niederlagen zählen",
+        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+      }
     },
     "deleteWinnie": {
       "title": "{name} löschen?",
@@ -392,7 +406,9 @@
       "takeOne": "Eins weniger",
       "addOne": "Eins mehr",
       "count": "Zähler",
-      "countFor": "Zählerstand für {subject}"
+      "countFor": "Zählerstand für {subject}",
+      "over": "{count} über dem Ziel",
+      "atTarget": "Ziel erreicht"
     },
     "modal": {
       "cancel": "Abbrechen"

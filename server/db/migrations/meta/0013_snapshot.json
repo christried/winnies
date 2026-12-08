@@ -1,5 +1,5 @@
 {
-  "id": "b4f431a0-10bb-4e02-b681-42bf6d19630e",
+  "id": "ceb36fb1-19ed-47ef-983a-1645421f129d",
   "prevId": "eff8945a-c179-4341-99dc-bcccfc098a19",
   "version": "7",
   "dialect": "postgresql",
@@ -725,6 +725,13 @@
           "notNull": true,
           "default": false
         },
+        "track_losses": {
+          "name": "track_losses",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "total_accumulated_seconds": {
           "name": "total_accumulated_seconds",
           "type": "integer",
@@ -746,18 +753,6 @@
         },
         "last_played_at": {
           "name": "last_played_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "total_alone_since": {
-          "name": "total_alone_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "keep_running_until": {
-          "name": "keep_running_until",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

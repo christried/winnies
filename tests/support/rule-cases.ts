@@ -89,7 +89,7 @@ export const RETARGET_CASES: readonly RetargetCase[] = [
     name: "Open, its Target lowered below its count",
     before: { status: "todo", target: 6, count: 4 },
     target: 2,
-    after: { target: 2, count: 2, status: "won" },
+    after: { target: 2, count: 4, status: "won" },
   },
   {
     name: "Open, its Target raised",
@@ -114,6 +114,30 @@ export const RETARGET_CASES: readonly RetargetCase[] = [
     },
     target: 5,
     after: { target: 5, count: 3, status: "todo" },
+  },
+  {
+    name: "Won past its Target, its Target lowered",
+    before: { status: "won", target: 5, count: 8 },
+    target: 2,
+    after: { target: 2, count: 8, status: "won" },
+  },
+  {
+    name: "Won past its Target, its Target raised to its count",
+    before: { status: "won", target: 5, count: 8 },
+    target: 8,
+    after: { target: 8, count: 8, status: "won" },
+  },
+  {
+    name: "Won past its Target, its Target raised past its count",
+    before: { status: "won", target: 5, count: 8 },
+    target: 9,
+    after: { target: 9, count: 8, status: "todo" },
+  },
+  {
+    name: "Won past its Target, its Counter taken away",
+    before: { status: "won", target: 5, count: 8 },
+    target: 0,
+    after: { target: 0, count: 8, status: "todo" },
   },
 ];
 
@@ -176,6 +200,17 @@ export const WIN_CASES: readonly WinCase[] = [
     },
     banks: false,
   },
+  {
+    name: "Won already, past its Target",
+    before: { status: "won", target: 3, count: 5 },
+    after: {
+      status: "won",
+      count: 5,
+      runningSince: null,
+      resumeOnStart: false,
+    },
+    banks: false,
+  },
 ];
 
 /** An un-win. */
@@ -189,6 +224,11 @@ export const UNWIN_CASES: readonly UnwinCase[] = [
   {
     name: "Won at its Target",
     before: { status: "won", target: 3, count: 3 },
+    after: { status: "todo", count: 2 },
+  },
+  {
+    name: "Won past its Target, its Overshoot gone",
+    before: { status: "won", target: 3, count: 5 },
     after: { status: "todo", count: 2 },
   },
   {

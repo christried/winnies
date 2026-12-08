@@ -6,7 +6,8 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { colourOf } from "../support/ui-kit";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
@@ -104,6 +105,41 @@ export const Frame18bSinglePageDark: Story = {
   render: overlayFrame(SINGLE_PAGE_WINNIE, "dark"),
   async play({ canvasElement }) {
     await singlePage(canvasElement);
+    await picture(canvasElement);
+  },
+};
+
+// Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): Super Mario 64 past its Target, 132 / 120, a Butter well with
+// the gold sticker of its Overshoot inside it; Tetris Effect at its Target, Matcha and no sticker.
+export const Frame07aCounterOvershoot: Story = {
+  name: "07a Counter past its Target",
+  render: overlayFrame(OVERSHOOT_OVERLAY_WINNIE),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    expect(canvas.getByText("4 / 5 won")).toBeVisible();
+    const rows = canvas.getAllByRole("listitem");
+    const mario = rows.find(row => row.querySelector("[data-game]")?.textContent?.startsWith("Super Mario 64"))!;
+    const tetris = rows.find(row => row.querySelector("[data-game]")?.textContent?.startsWith("Tetris Effect"))!;
+
+    const well = mario.querySelector<HTMLElement>("[data-counter]")!;
+    expect(well).toHaveTextContent(/^132\s*\/ 120/);
+    const sticker = well.querySelector<HTMLElement>("[data-over]")!;
+    expect(sticker).toHaveTextContent("+12");
+    expect(sticker).toBeVisible();
+    expect(sticker).toHaveAttribute("aria-hidden", "true");
+    // The Overshoot's words are for a screen reader: the stream reads the sticker.
+    expect(within(well).getByText("12 over target")).toHaveClass("sr-only");
+    expect(getComputedStyle(well).backgroundColor).toBe(colourOf("--color-complete", "backgroundColor"));
+    expect(mario).toHaveAttribute("data-state", "won");
+    // The sticker makes the well wider, never the card: the row stays inside it and the game keeps its column.
+    const card = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
+    expect(mario.getBoundingClientRect().right).toBeLessThanOrEqual(card.right);
+    expect(well.scrollWidth).toBeLessThanOrEqual(well.clientWidth);
+
+    const full = tetris.querySelector<HTMLElement>("[data-counter]")!;
+    expect(full.querySelector("[data-over]")).toBeNull();
+    expect(getComputedStyle(full).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
     await picture(canvasElement);
   },
 };

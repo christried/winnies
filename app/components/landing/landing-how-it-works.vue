@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { MessageKey } from "~/utils/translate";
+import { MAX_COUNT } from "#shared/constants";
 import { nextCount } from "#shared/utils/counter";
 import { fatigueStage } from "#shared/utils/mood";
 import { formatChallengeDuration } from "#shared/utils/timer";
@@ -40,11 +41,11 @@ function step(delta: 1 | -1) {
 }
 
 /**
- * Takes a typed count, clamped to 0 and the Target.
+ * Takes a typed count, clamped to 0 and 9999: it may go past the Target, as the Workspace's Counter does (#621).
  * @param typed the whole number typed
  */
 function setCount(typed: number) {
-  count.value = Math.min(TARGET, Math.max(0, typed));
+  count.value = Math.min(MAX_COUNT, Math.max(0, typed));
   won.value = count.value >= TARGET;
 }
 

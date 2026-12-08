@@ -33,6 +33,8 @@ const props = withDefaults(defineProps<{
   success?: string;
   /** The muted line under the input. Loses to `success` and `error`. */
   hint?: string;
+  /** The id of an element outside the field that describes it too, such as a Counter's "12 over target" (#621). */
+  describedBy?: string;
   /** The limit the counter counts against: shows `n / limit`, Cherry above it. */
   counter?: number;
   /**
@@ -126,6 +128,7 @@ const count = computed(() => props.counter === undefined
 const describedBy = computed(() => [
   message.value ? messageId : null,
   count.value ? counterId : null,
+  props.describedBy,
 ]
   .filter(Boolean)
   .join(" ") || undefined);

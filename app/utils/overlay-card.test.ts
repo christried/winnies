@@ -47,10 +47,29 @@ describe("overlayCounter", () => {
   });
 
   it("shows the count and the Target", () => {
-    expect(overlayCounter({ count: 87, target: 120 })).toEqual({ count: 87, target: 120, full: false });
+    expect(overlayCounter({ count: 87, target: 120 })).toEqual({
+      count: 87,
+      target: 120,
+      full: false,
+      over: 0,
+    });
   });
 
   it("is full once the count reaches its Target", () => {
-    expect(overlayCounter({ count: 150, target: 150 })).toEqual({ count: 150, target: 150, full: true });
+    expect(overlayCounter({ count: 150, target: 150 })).toEqual({
+      count: 150,
+      target: 150,
+      full: true,
+      over: 0,
+    });
+  });
+
+  it("carries the Overshoot of a count past its Target", () => {
+    expect(overlayCounter({ count: 132, target: 120 })).toEqual({
+      count: 132,
+      target: 120,
+      full: true,
+      over: 12,
+    });
   });
 });

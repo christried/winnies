@@ -13,7 +13,7 @@ import { colourOf, page } from "../support/ui-kit";
 
 // The Counter on the Challenge row (#417): the app's `UiCounter` in the row's `counter` slot, named after the row's game.
 // The story holds the Challenge and applies the app's own rule to every count the Counter asks for (`countedChallenge`,
-// the rule the Workspace shows before the server answers): clamped to 0 and the Target, reaching the Target wins,
+// the rule the Workspace shows before the server answers): between 0 and 9999, at or over the Target it is Won,
 // dropping below it un-wins.
 
 const meta = {
@@ -81,10 +81,17 @@ export const Counting: Story = {
       expect(getComputedStyle(well).backgroundColor).toBe(matcha);
     });
 
-    await step("+ at the Target asks nothing; − un-wins", async () => {
+    await step("+ at the Target counts on past it and the Challenge stays Won (#621); − un-wins below the Target", async () => {
       await userEvent.click(increase);
-      expect(count).toHaveValue("3");
+      await waitFor(() => expect(count).toHaveValue("4"));
       expect(won()).not.toBeNull();
+      expect(canvasElement.querySelector("[data-over]")).toHaveTextContent("+1");
+      expect(count).toHaveAccessibleDescription("1 over target");
+      expect(getComputedStyle(well).backgroundColor).toBe(colourOf("--color-complete", "backgroundColor"));
+      await userEvent.click(decrease);
+      await waitFor(() => expect(count).toHaveValue("3"));
+      expect(won()).not.toBeNull();
+      expect(canvasElement.querySelector("[data-over]")).toBeNull();
       await userEvent.click(decrease);
       await waitFor(() => expect(count).toHaveValue("2"));
       await waitFor(() => expect(open()).not.toBeNull());
@@ -92,7 +99,7 @@ export const Counting: Story = {
       expect(getComputedStyle(well).backgroundColor).not.toBe(matcha);
     });
 
-    await step("a typed count is taken, clamped to 0 and the Target", async () => {
+    await step("a typed count is taken, also past the Target", async () => {
       await userEvent.clear(count);
       await userEvent.type(count, "0{Enter}");
       await waitFor(() => expect(count).toHaveValue("0"));
@@ -100,8 +107,9 @@ export const Counting: Story = {
       expect(count).toHaveValue("0");
       await userEvent.clear(count);
       await userEvent.type(count, "99{Enter}");
-      await waitFor(() => expect(count).toHaveValue("3"));
+      await waitFor(() => expect(count).toHaveValue("99"));
       await waitFor(() => expect(won()).not.toBeNull());
+      expect(canvasElement.querySelector("[data-over]")).toHaveTextContent("+96");
     });
 
     // The picture: the Won row with its full Counter, the pointer on the heading, away from the row's hover.

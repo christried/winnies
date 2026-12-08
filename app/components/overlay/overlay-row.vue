@@ -17,6 +17,8 @@ import { overlayCounter } from "~/utils/overlay-card";
 // Long content (18i): the game wraps to two lines and is then cut with an ellipsis, with no tooltip. The Counter's and
 // the timer's columns are `auto` and never shrink; only the game's `minmax(0, 1fr)` does.
 //
+// A Counter past its Target (#621) has a Butter well and the gold sticker of its Overshoot in it.
+//
 // Motion: a started row gets its ring, which breathes (A06, `v-loop`); a count that changes rolls (R23); the Face plays
 // its own change of Mood and beats on the clock (T07); the Challenge Timer ticks as T06. Nothing else moves here: the
 // Won moment with its stamp is #449's, and it finds the row by `data-row`.
@@ -130,9 +132,11 @@ watch(() => props.challenge.count, (now, before) => {
         v-if="counter"
         data-counter
         class="flex h-10 shrink-0 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap"
-        :class="counter.full
-          ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
-          : 'bg-surface-sunken text-text shadow-well'"
+        :class="counter.over > 0
+          ? 'bg-complete text-on-accent [box-shadow:0_3px_0_-1px_var(--color-complete-lip)]'
+          : counter.full
+            ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
+            : 'bg-surface-sunken text-text shadow-well'"
       >
         <span
           ref="count"
@@ -140,6 +144,15 @@ watch(() => props.challenge.count, (now, before) => {
           class="inline-block"
         >{{ counter.count }}</span>
         <span>/ {{ counter.target }}</span>
+        <!-- The Overshoot (#621, 07a): the gold sticker inside the well, as OverlayFrameP6 draws it, and its words for a screen reader. -->
+        <template v-if="counter.over > 0">
+          <span
+            data-over
+            aria-hidden="true"
+            class="ml-1.5 flex h-[26px] items-center rounded-[13px] bg-highlight-gold px-[9px] text-[16px] leading-none text-(--p-cocoa-900) [box-shadow:0_0_0_2px_var(--color-keyline)]"
+          >+{{ counter.over }}</span>
+          <span class="sr-only">{{ t("ui.counter.over", { count: counter.over }) }}</span>
+        </template>
       </span>
     </div>
 

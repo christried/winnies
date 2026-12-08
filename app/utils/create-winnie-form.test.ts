@@ -1,3 +1,4 @@
+import type { WinnieSettings } from "./winnie-settings";
 import { describe, expect, it, vi } from "vitest";
 import { apiError, fakeFetchError } from "../../tests/support/fetch-error";
 import { translatorFor } from "../../tests/support/translator";
@@ -23,7 +24,7 @@ function fetchError(status: number, body: unknown) {
   });
 }
 
-function form(create: (name: string) => Promise<Row>, language: "en" | "de" = "en") {
+function form(create: (name: string, settings: WinnieSettings) => Promise<Row>, language: "en" | "de" = "en") {
   const onCreated = vi.fn();
   const f = createWinnieForm<Row>({
     create,
@@ -43,9 +44,21 @@ describe("createWinnieForm", () => {
     f.name.value = "  Kitty vs. the world ";
     expect(await f.submit()).toBe(true);
 
-    expect(create).toHaveBeenCalledWith("Kitty vs. the world");
+    expect(create).toHaveBeenCalledWith("Kitty vs. the world", { trackLosses: false });
     expect(onCreated).toHaveBeenCalledWith({ id: "w1", name: "Kitty vs. the world" });
     expect(f.pending.value).toBe(false);
+  });
+
+  it("sends the Winnie settings set under Advanced settings with the name", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    f.changeSettings({ trackLosses: true });
+    expect(f.settings.value).toEqual({ trackLosses: true });
+    await f.submit();
+
+    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: true });
   });
 
   it("is busy while the request runs and ignores a second submit", async () => {
@@ -168,6 +181,7 @@ describe("createWinnieForm", () => {
     await f.submit();
     f.name.value = "";
     await f.submit();
+    f.changeSettings({ trackLosses: true });
 
     f.reset();
 
@@ -176,6 +190,13 @@ describe("createWinnieForm", () => {
       f.error.value,
       f.formError.value,
       f.quota.value,
-    ]).toEqual(["", undefined, undefined, null]);
+      f.settings.value,
+    ]).toEqual([
+      "",
+      undefined,
+      undefined,
+      null,
+      { trackLosses: false },
+    ]);
   });
 });
