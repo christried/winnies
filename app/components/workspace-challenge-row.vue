@@ -45,6 +45,14 @@ async function hopName() {
 const holdRow = useRowHold();
 
 /**
+ * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
+ * and the Counter's count that reaches the Target both start it, before the row shows the Won.
+ */
+function playWonMoment() {
+  holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null));
+}
+
+/**
  * Wins or un-wins the Challenge. The row changes at once, without waiting for the server (#521). A Won plays C01 on the
  * row and the list holds the row in its Group meanwhile: it travels once the jelly has squashed (#420). An un-win travels
  * at once. A refused change goes back the same way, with the store's toast. A press while one is in flight plays nothing.
@@ -52,7 +60,7 @@ const holdRow = useRowHold();
  */
 function win(next: boolean) {
   void winnieStore.toggleWin(props.challenge.id, next
-    ? () => holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null))
+    ? playWonMoment
     : undefined);
 }
 </script>
@@ -71,7 +79,7 @@ function win(next: boolean) {
       <ChallengeLosses :challenge="challenge" />
     </template>
     <template v-if="challenge.target > 0" #counter>
-      <ChallengeCounter :challenge="challenge" />
+      <ChallengeCounter :challenge="challenge" @won="playWonMoment" />
     </template>
     <template #menu>
       <WorkspaceChallengeMenu :challenge="challenge" />
