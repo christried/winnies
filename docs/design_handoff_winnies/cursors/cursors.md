@@ -1,13 +1,33 @@
 # Cursors
 
-The Claude Design export of #642: one set for both themes. On light grounds the Cocoa outline draws the shape; on the cocoa night the outline sinks into the page and the pastel clay takes over. Each cursor is a 32 × 32 SVG; the hotspot is x, y in that grid.
+One set for light and dark. Hotspots are x, y in the 32 × 32 grid, counted from the top left.
 
-| Cursor | File | Where | Hotspot |
-| --- | --- | --- | --- |
-| Arrow | `cursor-arrow.svg` | Everywhere | 3, 2 |
-| Pointer hand | `cursor-pointer.svg` | Links and buttons | 13, 2 |
-| Text bar | `cursor-text.svg` | Text fields | 16, 16 |
-| Grab | `cursor-grab.svg` | Drag handle | 16, 18 |
-| Grabbing | `cursor-grabbing.svg` | While dragging | 16, 18 |
+| File | Where | CSS fallback | Hotspot | Point |
+|---|---|---|---|---|
+| `cursor-arrow` | default, everywhere | `auto` | **3, 2** | tip of the arrow |
+| `cursor-pointer` | links and buttons | `pointer` | **13, 2** | top of the fingertip |
+| `cursor-text` | text fields | `text` | **16, 16** | middle of the bar |
+| `cursor-grab` | drag handle | `grab` | **16, 18** | palm |
+| `cursor-grabbing` | while dragging | `grabbing` | **16, 18** | fist, same point so nothing jumps |
 
-Only the SVGs reached the repository; the export's PNGs at 32 and 64 and its board (all five on the light page, a light surface and the dark page, at 1× and 2×) did not. The hotspots are read off that board.
+Each comes as `.svg` (32 × 32), `.png` (32 × 32) and `-2x.png` (64 × 64).
+
+## Use
+
+The hotspot stays in 32-grid units for both PNG sizes. Always end with the system keyword.
+
+```css
+cursor: url("cursor-arrow.png") 3 2, auto;
+cursor: image-set(url("cursor-arrow.png") 1x, url("cursor-arrow-2x.png") 2x) 3 2, auto;
+```
+
+- While a Challenge is being dragged, set `cursor-grabbing` on the whole page, not only on the handle: the mouse leaves the handle during the drag.
+- Wait and not-allowed stay the system's (`progress`, `not-allowed`).
+
+## Colours
+
+| Part | Token | Hex |
+|---|---|---|
+| Outline | `--p-cocoa-900` | #4A2B3A |
+| Arrow and text bar / lip | `--p-pink-500` / `--p-pink-600` | #FF6FAE / #D9478A |
+| Hands / lip | `--p-pink-50` / `--p-pink-400` | #FFF8FB / #FF9FC8 |
