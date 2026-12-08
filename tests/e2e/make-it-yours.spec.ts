@@ -3,6 +3,7 @@ import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { plainPicture } from "../support/pictures";
 import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
 // 1.5.0 – Make it yours (spec #602), kept small: what only a browser on the real app shows.
@@ -113,4 +114,31 @@ test("an Owner uploads a picture on the Profile, sees its round preview, saves i
   await visit(ownerPage, "/profile");
   await expect(avatar).toHaveText("T");
   await expect(part.getByRole("radio", { name: "Initial" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("an Owner deletes their account on the Profile and lands signed out on the Landing, where their Share Link shows Gone", async ({ page, ownerPage }) => {
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: "Mine",
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await seedWinnie(ownerPage.request, { name: "Also mine" });
+  await visit(ownerPage, "/profile");
+
+  await ownerPage.getByRole("region", { name: "Delete account" }).getByRole("button", { name: "Delete account" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: "Delete your account?" });
+  await expect(dialog).toContainText("This also deletes your 2 Winnies and their Challenges.");
+  await hold(dialog.getByRole("button", { name: /Delete account/ }));
+
+  await expect(ownerPage).toHaveURL(/\/$/);
+  await expect(ownerPage.getByRole("status").filter({ hasText: "Your account is deleted." })).toBeVisible();
+  await expect(ownerPage.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  // Still signed out after a reload, and the toast does not come back.
+  await ownerPage.reload();
+  await expect(ownerPage.getByRole("banner").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(ownerPage.getByText("Your account is deleted.")).toHaveCount(0);
+
+  await visit(page, sharePath(winnie));
+  await expect(page.getByRole("heading", { name: "This Winnie doesn’t exist (anymore)." })).toBeVisible();
 });

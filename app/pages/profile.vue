@@ -38,7 +38,7 @@ async function created() {
 
     <!-- #615: the linked accounts -->
 
-    <!-- #616: Delete account -->
+    <ProfileDeleteAccount :winnie-count="winnies.length" />
 
     <WorkspaceCreateWinnieModal ref="createWinnie" @created="created" />
   </div>
