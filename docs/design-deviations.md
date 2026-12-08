@@ -907,3 +907,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
 
 **What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.
+
+## 2026-12-08 · #622 · Still running?, a question the handoff does not have
+
+**What changed.** The Workspace gains a dialog (`app/components/winnie/still-running-modal.vue`, shown by `app/components/workspace-still-running.vue`), which the hand-off doesn't have. It is the confirm dialog of frames 13 and 14 (`UiModal`): Pinned's disc with the `timer` icon, the title "Still running?" ("Läuft noch?"), the Winnie's name as the muted subtitle, and two lines of body, since when only the Total Timer has run (a time of day, with the day when that was not today) and what Pause does. Its two actions take the place of Cancel and the action: "Keep running" ("Weiterlaufen lassen") as the kit's ghost button, first and with the first focus, and "Pause" ("Pausieren") as its primary button with the `pause` icon, clicked, not held. Esc, the scrim and the close button count as Keep running. It opens by itself once the shown Winnie's Total Timer has run for 30 minutes with no Challenge Timer running, waits while another dialog is open, and closes by itself when the tab learns that the question was answered elsewhere, a Challenge Timer started or the Winnie was paused. This is a component change, not a token block.
+
+**Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
+
+**What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.

@@ -146,12 +146,12 @@ describe("content/whats-next.md", () => {
   const text = readFileSync(join(ROOT, "content/whats-next.md"), "utf8");
   const items = text.split("\n").filter(line => line.startsWith("- "));
 
-  it("lists Overlay settings, \"Still running?\" and the Game Modes, no longer Play this myself!", () => {
-    expect(items).toHaveLength(3);
+  it("lists Overlay settings and the Game Modes, no longer Play this myself! or Still running?, which shipped", () => {
+    expect(items).toHaveLength(2);
     expect(items[0]).toMatch(/^- \*\*Overlay settings\.\*\*/);
-    expect(items[1]).toMatch(/^- \*\*"Still running\?"\*\*/);
-    expect(items[2]).toMatch(/^- \*\*Game Modes\.\*\*/);
+    expect(items[1]).toMatch(/^- \*\*Game Modes\.\*\*/);
     expect(text).not.toMatch(/Play this myself/);
+    expect(text).not.toMatch(/Still running/);
   });
 
   it("names the four Game Modes as ideas", () => {
@@ -161,10 +161,10 @@ describe("content/whats-next.md", () => {
       "Timeboxed",
       "Cursed",
     ])
-      expect(items[2]).toContain(mode);
+      expect(items[1]).toContain(mode);
   });
 
-  it("leads with a line that counts three items", () => {
-    expect(text).toMatch(/^Three things are on the way, without dates\./);
+  it("leads with a line that counts two items", () => {
+    expect(text).toMatch(/^Two things are on the way, without dates\./);
   });
 });
