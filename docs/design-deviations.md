@@ -915,6 +915,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #618 of spec #603 (1.6.0 – Keep score, stories 1 to 7): the run stays the Workspace's only view, so the settings open in dialogs; the maintainer wants one Track losses per run, not one per Challenge. The spec builds the settings from the kit and asks for no new design.
 
 **What the handoff needs to take it in.** Frames of the Winnie settings dialog and of Create Winnie with Advanced settings open, a `settings-section` row for Track losses with its line, and 06b without the Challenge menu's items. Then this entry goes.
+
 ## 2026-12-08 · #621 · The Counter past its Target: the frame's Butter well, a popped sticker, the Overshoot as the field's description
 
 **What changed.** The Counter past its Target (`app/components/ui/counter.vue`, `app/components/shared/shared-challenge-row.vue`, `app/components/overlay/overlay-row.vue`) follows frame 07a as its three prototypes draw it (`WorkspaceP6.dc.html`, `SharedViewP6.dc.html`, `OverlayFrameP6.dc.html`), and differs from the rest of the hand-off in these points:
