@@ -260,6 +260,8 @@ export async function findWinnieByShareCode(shareCode: string) {
           position: true,
           target: true,
           count: true,
+          // Shown while the Winnie tracks Losses; kept while it doesn't (#620)
+          losses: true,
           accumulatedSeconds: true,
           runningSince: true,
         },

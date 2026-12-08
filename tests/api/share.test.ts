@@ -49,6 +49,8 @@ describe("reading a Share Link", () => {
       "count",
       "game",
       "id",
+      // The Shared View and the Overlay show them while the Winnie tracks Losses (#620)
+      "losses",
       // A Challenge's Note is public on purpose (#581)
       "note",
       "pinned",

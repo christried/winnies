@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { challenge as challengeTable } from "../../server/db/schema";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
-import { copyApiPath } from "../support/share-address";
+import { copyApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, createWinnie, expectError, patchChallenge, postWinnie, readChallenges, readWinnie } from "./helpers";
 
@@ -199,6 +199,41 @@ describe("losses touch nothing else", () => {
       totalRunningSince: before.totalRunningSince,
       totalAccumulatedSeconds: before.totalAccumulatedSeconds,
     });
+  });
+});
+
+describe("the Share Link carries the Losses (#620)", () => {
+  async function shared(winnie: { shareCode: string }) {
+    const response = await api(shareApiPath(winnie));
+    expect(response.status).toBe(200);
+    return (await response.json()).winnie as { trackLosses: boolean; challenges: { losses: number }[] };
+  }
+
+  it("a Viewer reads Track losses and each Challenge's Losses, and the next read follows a record and an undo", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge } = await trackingWith(owner);
+    await createChallenge(owner, winnie.id, { game: "Hades" });
+    await recordLoss(owner, challenge.id);
+    await recordLoss(owner, challenge.id);
+
+    const first = await shared(winnie);
+    expect(first.trackLosses).toBe(true);
+    expect(first.challenges.map(c => c.losses)).toEqual([2, 0]);
+
+    await undoLoss(owner, challenge.id);
+    expect((await shared(winnie)).challenges.map(c => c.losses)).toEqual([1, 0]);
+  });
+
+  it("with Track losses off the Share Link says so, and the kept count is still there for when it is on again", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge } = await trackingWith(owner);
+    await recordLoss(owner, challenge.id);
+
+    await setTrackLosses(owner, winnie.id, false);
+
+    const read = await shared(winnie);
+    expect(read.trackLosses).toBe(false);
+    expect(read.challenges.map(c => c.losses)).toEqual([1]);
   });
 });
 
