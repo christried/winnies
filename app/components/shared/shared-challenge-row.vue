@@ -22,6 +22,9 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // A Counter past its Target (#621, frame 07a) has a Butter well and the gold sticker of its Overshoot; a visually
 // hidden "12 over target" says it.
 //
+// While its Winnie tracks Losses (#620, frame 06a's SharedViewP6), the row shows the Challenge's Losses before its Counter:
+// `heart_broken`, the count and its word on a danger pill, read as text ("31 losses"). It is no control.
+//
 // Long content (spec #432): the game and the Win Condition wrap to two lines each and are then cut with an ellipsis,
 // with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
 //
@@ -34,6 +37,8 @@ const props = defineProps<{
   challenge: SharedChallenge;
   /** Where its Winnie stands: every Face is Party while the Winnie is Complete */
   winnieState: WinnieState;
+  /** Its Winnie tracks Losses (#620): the row shows the Challenge's */
+  trackLosses?: boolean;
 }>();
 
 defineSlots<{
@@ -153,7 +158,23 @@ defineExpose({
           >{{ challenge.spec }}</span>
         </div>
 
-        <div class="flex justify-end max-sm:empty:hidden">
+        <div class="flex items-center justify-end gap-2.5 max-sm:empty:hidden">
+          <span
+            v-if="trackLosses"
+            data-losses-pill
+            class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
+          >
+            <UiIcon
+              name="heart_broken"
+              fill
+              style="font-size: 20px"
+            />
+            <!-- The window clips the roll of a Loss the poll brought (R23). -->
+            <span class="inline-flex h-5 items-center overflow-hidden"><span data-losses class="inline-block">{{ challenge.losses }}</span></span>
+            <!-- The space keeps "31 losses" one phrase in the text; the flex box draws none. -->
+            {{ " " }}
+            <span class="font-body text-[13px] font-[800]">{{ t("ui.lossCounter.word", {}, challenge.losses) }}</span>
+          </span>
           <!-- The well clips its count, so the sticker of the Overshoot (#621, 07a) sits beside it, on the frame the two share. -->
           <span
             v-if="hasCounter"

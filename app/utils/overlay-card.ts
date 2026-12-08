@@ -20,6 +20,8 @@ export interface OverlayRowChallenge {
   count: number;
   /** The Counter's Target; 0 is no Counter */
   target: number;
+  /** Its Losses (#620), shown while its Winnie tracks them */
+  losses: number;
   /** The Challenge Timer's seconds before its current run */
   accumulatedSeconds: number;
   /** When the Challenge Timer started running, or null */
@@ -30,6 +32,8 @@ export interface OverlayRowChallenge {
 export interface OverlayCardWinnie extends StateWinnie {
   /** The Winnie's name, up to two lines */
   name: string;
+  /** Whether it tracks Losses (#620): its rows show them only then. The Landing's Example run tracks none. */
+  trackLosses?: boolean;
 }
 
 /**
