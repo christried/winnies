@@ -78,6 +78,20 @@
       "when": 1796668841569,
       "tag": "0010_famous_mandrill",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796681837545,
+      "tag": "0011_naive_ultragirl",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796688268459,
+      "tag": "0012_fearless_menace",
+      "breakpoints": true
     }
   ]
 }

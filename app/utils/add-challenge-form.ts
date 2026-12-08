@@ -4,7 +4,7 @@ import type { MessageKey, Translate } from "./translate";
 import { ref } from "vue";
 import { MAX_CHALLENGES_PER_DAY } from "../../shared/constants";
 import { challengeFields, challengeRefusalOf } from "./challenge-fields";
-import { retryMessage } from "./retry-in";
+import { withRetryMessage } from "./retry-in";
 
 /** What `/api/winnies/:id/challenges` is sent: trimmed text, and a Target only for a Counter. */
 export interface AddChallengeBody {
@@ -62,10 +62,7 @@ export interface AddChallengeForm {
  * @returns "You can create 200 Challenges per day.", then the wait when there is one
  */
 export function challengeQuotaMessage(retryAt: string | null, now: number, t: Translate): string {
-  const quota = t("workspace.add.quota", { limit: MAX_CHALLENGES_PER_DAY });
-  return retryAt
-    ? `${quota} ${retryMessage(retryAt, now, t)}`
-    : quota;
+  return withRetryMessage(t("workspace.add.quota", { limit: MAX_CHALLENGES_PER_DAY }), retryAt, now, t);
 }
 
 /** The add row's empty-game refusal (06-copy `add.error`). */

@@ -13,7 +13,9 @@ const part = (page: Page, name: "workspace" | "overlay" | "shared") => example(p
 const progress = (el: Locator) => el.locator("[data-progress-line]");
 const totalTimer = (page: Page) => part(page, "workspace").locator("[data-hero] [data-digits]");
 const rowState = (el: Locator, id: string) => el.locator(`[data-row="${id}"] > [data-state]`);
-const disclosure = (page: Page, name: "Stream Overlay" | "Shared View") => example(page).getByRole("button", { name, exact: true });
+// The disclosure's two tiles (#608), each named by both of its lines.
+const TILES = { "Stream Overlay": "For chat, Stream Overlay", "Shared View": "For friends, Shared View" } as const;
+const disclosure = (page: Page, name: keyof typeof TILES) => example(page).getByRole("button", { name: TILES[name], exact: true });
 
 /** Waits for the script's first Won in the Workspace card: Overwatch, 4 of 8. */
 async function firstWon(page: Page) {
@@ -29,6 +31,8 @@ test("the example run is in the first HTML, with the sample Winnie in the Worksp
   expect(section.match(/3 \/ 8 won/g)).toHaveLength(1);
   expect(section).toContain("data-dialect=\"workspace\"");
   expect(section).not.toContain("data-dialect=\"broadcast\"");
+  expect(section).toContain("Share your Winnie with your friends or your stream.");
+  expect(section).toContain("For friends");
   expect(section).toContain("Stream Overlay");
   expect(section).toContain("Shared View");
 });
@@ -212,7 +216,7 @@ test("the address is a Share Link with a made-up id, and nothing copies it or le
   await visit(page, "/");
 
   await disclosure(page, "Shared View").click();
-  await expect(example(page).getByText("winnies.christried.me/shared/4b1d7e52-9c3a…", { exact: true })).toBeVisible();
+  await expect(example(page).getByText("winnies.christried.me/s/kitty-vs-the-world-x7k2qp", { exact: true })).toBeVisible();
   await expect(example(page).getByRole("button", { name: /copy/i })).toHaveCount(0);
   await expect(example(page).getByRole("link")).toHaveCount(0);
   // The Overlay and the Shared View parts do not speak when open, and nothing in the example announces on its own.
@@ -294,7 +298,7 @@ async function centreOf(first: Locator, last: Locator) {
   return (a.x + b.x + b.width) / 2;
 }
 
-test("Autoplay and Replay demo sit centred, on the axis of the two disclosure buttons", async ({ page }) => {
+test("Autoplay and Replay demo sit centred, on the axis of the two disclosure tiles", async ({ page }) => {
   await visit(page, "/");
   const autoplay = example(page).locator("label", {
     has: page.getByRole("switch", { name: "Autoplay" }),
@@ -302,7 +306,7 @@ test("Autoplay and Replay demo sit centred, on the axis of the two disclosure bu
   const replay = example(page).getByRole("button", { name: "Replay demo", exact: true });
 
   const row = await centreOf(autoplay, replay);
-  const disclosureRow = await centreOf(disclosure(page, "Stream Overlay"), disclosure(page, "Shared View"));
+  const disclosureRow = await centreOf(disclosure(page, "Shared View"), disclosure(page, "Stream Overlay"));
   expect(Math.abs(row - disclosureRow)).toBeLessThanOrEqual(1);
 });
 
@@ -315,8 +319,8 @@ test("the Overlay's card in the example run speaks the visitor's language, not a
   await visit(page, "/");
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
 
-  // The first of the two disclosure buttons opens the Overlay part, whatever its words.
-  await example(page).locator("button[aria-pressed]").first().click();
+  // The second of the two disclosure tiles, For chat, opens the Overlay part, whatever its words (#608).
+  await example(page).locator("button[aria-pressed]").last().click();
 
   await expect(part(page, "overlay").locator("[data-won-pill]")).toContainText("/ 8 gewonnen");
   await context.close();

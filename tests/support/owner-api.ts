@@ -13,6 +13,10 @@ export interface ChallengeInput {
 
 export interface SeededWinnie {
   id: string;
+  /** With the share code, what the Winnie's addresses are built from (`tests/support/share-address.ts`). */
+  name: string;
+  shareCode: string;
+  /** The Share Link's UUID from before 1.5.0, for the old addresses. */
   shareSlug: string;
   challengeIds: string[];
 }
@@ -42,12 +46,18 @@ export async function ownerRequest<T = unknown>(request: APIRequestContext, meth
  * @param input the Winnie's name and the Challenges to add to it
  * @param input.name the Winnie's name
  * @param input.challenges the Challenges, in the order they are created
- * @returns the Winnie's id and Share Link slug, and the ids of its Challenges in creation order
+ * @returns the Winnie's id, name, share code and old UUID, and the ids of its Challenges in creation order
  */
 export async function seedWinnie(request: APIRequestContext, input: { name: string; challenges?: ChallengeInput[] }): Promise<SeededWinnie> {
   const winnie = await ownerRequest<Omit<WinnieRow, "challenges">>(request, "POST", "/api/winnies", { name: input.name });
   const challengeIds: string[] = [];
   for (const challenge of input.challenges ?? [])
     challengeIds.push((await ownerRequest<ChallengeRow>(request, "POST", `/api/winnies/${winnie.id}/challenges`, challenge)).id);
-  return { id: winnie.id, shareSlug: winnie.shareSlug, challengeIds };
+  return {
+    id: winnie.id,
+    name: winnie.name,
+    shareCode: winnie.shareCode,
+    shareSlug: winnie.shareSlug,
+    challengeIds,
+  };
 }

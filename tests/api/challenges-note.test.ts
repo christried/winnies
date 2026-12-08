@@ -1,6 +1,7 @@
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { createChallenge, createWinnie, duplicateChallenge, expectError, expectValidationError, patchChallenge, readChallenges, winnieWith } from "./helpers";
 
@@ -152,7 +153,7 @@ describe("a Challenge's Note", () => {
     ]);
     await editOk(owner, noted.id, { note: "Steel Soul\nNo charms" });
 
-    const response = await api(`/api/share/${winnie.shareSlug}`);
+    const response = await api(shareApiPath(winnie));
     expect(response.status).toBe(200);
     const { winnie: shared } = await response.json();
 

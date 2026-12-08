@@ -26,11 +26,14 @@
   "account": {
     "signInWithDiscord": "Sign in with Discord",
     "signInWithTwitch": "Sign in with Twitch",
+    "withDiscord": "With Discord",
+    "withTwitch": "With Twitch",
     "signIn": "Sign in",
     "redirectingToDiscord": "Redirecting to Discord…",
     "redirectingToTwitch": "Redirecting to Twitch…",
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
+    "profile": "Profile",
     "signOut": "Sign out",
     "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
@@ -128,7 +131,11 @@
     "challengeNotFound": "Challenge not found.",
     "accountNotFound": "That account no longer exists.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
+    "adminAccount": "An Admin can’t delete their own account.",
     "noChallenges": "That Winnie has no Challenges to copy.",
+    "noAvatarUpload": "You have no uploaded picture to choose.",
+    "avatarTooLarge": "That picture is too big to save.",
+    "avatarNotAPicture": "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
@@ -594,6 +601,9 @@
       "lead": "A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.",
       "autoplay": "Autoplay",
       "replay": "Replay demo",
+      "share": "Share your Winnie with your friends or your stream.",
+      "forFriends": "For friends",
+      "forChat": "For chat",
       "overlay": "Stream Overlay",
       "shared": "Shared View",
       "live": "Live",
@@ -687,6 +697,124 @@
         "won": "Won",
         "wonHint": "Winning puts the Counter at its Target; un-winning puts it one below."
       }
+    }
+  },
+  "profile": {
+    "tabTitle": "Profile · {brand}",
+    "heading": "Profile",
+    "winnies": {
+      "heading": "Your Winnies",
+      "summary": "Last played first.",
+      "won": "{won} / {total} won",
+      "progress": "Progress, {name}",
+      "timer": "Total Timer, {name}",
+      "created": "Created {date}",
+      "played": "Last played {date}",
+      "neverPlayed": "Never played",
+      "state": {
+        "notStarted": "Not started",
+        "running": "Running",
+        "paused": "Paused",
+        "complete": "Complete"
+      },
+      "empty": {
+        "title": "No Winnies yet",
+        "body": "Create one and it shows up here."
+      }
+    },
+    "accounts": {
+      "heading": "Linked accounts",
+      "summary": "Sign in with any account you’ve linked here. Each one opens your Winnies.",
+      "linkedSince": "Linked since {date}",
+      "notLinked": "Not linked",
+      "link": "Link",
+      "unlink": "Unlink",
+      "keepOne": "To unlink an account, link the other one first: one always stays, so you can sign in.",
+      "lastAccount": "You can’t unlink your only account.",
+      "discord": {
+        "name": "Discord",
+        "link": "Link Discord",
+        "unlink": "Unlink Discord",
+        "unlinked": "Discord is unlinked.",
+        "otherOwner": "This Discord account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Discord.",
+        "unlinkFailed": "Couldn’t unlink Discord."
+      },
+      "twitch": {
+        "name": "Twitch",
+        "link": "Link Twitch",
+        "unlink": "Unlink Twitch",
+        "unlinked": "Twitch is unlinked.",
+        "otherOwner": "This Twitch account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Twitch.",
+        "unlinkFailed": "Couldn’t unlink Twitch."
+      }
+    },
+    "displayName": {
+      "heading": "Display name",
+      "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
+      "label": "Display name",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Display name saved.",
+      "empty": "Give yourself a name.",
+      "tooLong": "Keep it to {max} characters. This one has {count}.",
+      "saveFailed": "Couldn’t save your Display name."
+    },
+    "avatar": {
+      "heading": "Avatar",
+      "lead": "The picture in your account menu. It shows on no public page.",
+      "current": "Your Avatar",
+      "preview": "Preview of your new picture",
+      "choice": {
+        "label": "Avatar shown",
+        "signIn": "Sign-in picture",
+        "upload": "Uploaded picture",
+        "initial": "Initial"
+      },
+      "upload": "Upload picture",
+      "hint": "A JPEG, PNG, WebP or GIF of at most {megabytes} MB. A GIF gives its first frame.",
+      "save": "Save picture",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove picture",
+      "saved": "Your picture is saved.",
+      "removed": "Your picture is removed.",
+      "chosen": {
+        "signIn": "Your sign-in picture is your Avatar now.",
+        "upload": "Your uploaded picture is your Avatar now.",
+        "initial": "Your initial is your Avatar now."
+      },
+      "refusal": {
+        "wrongType": "That file isn’t a JPEG, PNG, WebP or GIF.",
+        "tooBig": "That file is bigger than {megabytes} MB.",
+        "unreadable": "That picture can’t be read. Try another one."
+      }
+    },
+    "deleteAccount": {
+      "heading": "Delete account",
+      "lead": "Deletes your account with everything in it. This cannot be undone.",
+      "action": "Delete account",
+      "title": "Delete your account?",
+      "busy": "Deleting…",
+      "body": "You have no Winnies, so only your account goes. This cannot be undone. | This also deletes your Winnie and its Challenges. Its Share Link and Overlay, in OBS too, show that it’s gone from then on. This cannot be undone. | This also deletes your {count} Winnies and their Challenges. Their Share Links and Overlays, in OBS too, show that they’re gone from then on. This cannot be undone.",
+      "error": "Couldn’t delete your account. Nothing was removed. Check your connection and try again.",
+      "admin": "An Admin can’t delete their own account.",
+      "deleted": "Your account is deleted."
+    }
+  },
+  "previewCard": {
+    "count": "{won} / {total} won",
+    "more": "and more",
+    "noChallenges": "No Challenges yet",
+    "complete": "Complete!",
+    "footer": "Check Winnies for the full run!",
+    "alt": "{name} on Winnies: {won} of {total} Challenges won.",
+    "altEmpty": "{name} on Winnies: No Challenges yet.",
+    "description": {
+      "won": "{won} / {total} Challenges won",
+      "complete": "The one Challenge won. | All {total} Challenges won.",
+      "none": "No Challenges yet"
     }
   }
 }

@@ -3,11 +3,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
+import { shareLinks } from "../../shared/utils/share-links";
 import { addRowHarness } from "../support/add-row-harness";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { added, EMPTY_WINNIE, RUN_WINNIES } from "../support/run-fixtures";
-import { OWNER, VERSION } from "../support/shell-fixtures";
+import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { summaryHarness } from "../support/summary-harness";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
@@ -28,7 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const SHARE_URL = `https://winnies.example/shared/${EMPTY_WINNIE.shareSlug}`;
+const SHARE_URL = shareLinks(STORY_ORIGIN, EMPTY_WINNIE).view;
 
 const List = addRowHarness(added);
 const Summary = summaryHarness(EMPTY_WINNIE);

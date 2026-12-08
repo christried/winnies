@@ -27,7 +27,7 @@ import { holdStill } from "../support/winniebert-picture";
 import { endsWith, startsWith, t } from "../support/words";
 
 // The Shared View's frames (spec #432; `17b-mid-run-updated-just-now-*.jpg`): the page as `layouts/shared.vue` and
-// `pages/shared/[slug]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
+// `pages/s/[segment]/index.vue` lay it out, from the fixtures, with the freshness line under the list (#437). The
 // header holds Copy link (#442) and the layout's toast stack stands over the page. The clock stands still at the
 // fixtures' start, so the Total Timer reads 14:32:07 and Elden Ring's Challenge Timer 3:12:44. Winniebert sits in the
 // summary in the Winnie's Mood (#537): Grumpy on the sample, whose running Challenge has 3:12:44 on its timer.
@@ -69,7 +69,7 @@ const JUST_NOW = (t: Translate) => freshnessLine(t, 0, "live");
  */
 function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: (t: Translate) => FreshnessLook = JUST_NOW) {
   return (args: unknown) => {
-    // The toast the page shows when Copy link is refused (`pages/shared/[slug]/index.vue`), in the layout's stack.
+    // The toast the page shows when Copy link is refused (`pages/s/[segment]/index.vue`), in the layout's stack.
     const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
     return () => sharedPage(() => [
       h(SharedView, {
@@ -677,7 +677,7 @@ export const Frame17iCompleteGerman: Story = {
   globals: { locale: "de" },
   render: sharedFrame(SHARED_COMPLETE),
   async play({ canvasElement }) {
-    const card = within(within(canvasElement).getByRole("region", { name: "Winnie komplett" }));
+    const card = within(within(canvasElement).getByRole("region", { name: "Winnie fertig" }));
     expect(card.getByRole("heading", { level: 2, name: "Jede Challenge gewonnen!" })).toBeVisible();
     expect(card.getByText(/^8 Challenges gewonnen\. Der Gesamt-Timer blieb bei [\d:]+ stehen\.$/)).toBeVisible();
     await parkPointer();

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
 import { LANGUAGE_COOKIE } from "../../shared/constants";
+import { goneSharePath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { openSettingsPopover, pickLanguage } from "./support/settings-popover";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -38,7 +38,7 @@ test("a German Viewer reads an English Owner's Shared View in German, and the co
   const winnie = await seedSpeedrunWinnie(ownerPage, "Kitty vs. the world");
   await viewerSpeaks(page, baseURL!, "de");
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await expect(page.getByText("Nur zuschauen")).toBeVisible();
   await expect(page.getByRole("button", { name: "Link kopieren" })).toBeVisible();
@@ -66,7 +66,7 @@ test("an English Viewer reads a German Owner's Shared View in English", async ({
   await ownerSpeaks(ownerPage, "de");
   const winnie = await seedSpeedrunWinnie(ownerPage, "Mein Run");
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("View only")).toBeVisible();
   await expect(page.getByText("1 Challenge", { exact: true })).toHaveCount(0);
@@ -78,7 +78,7 @@ test("a German Viewer's Copy dialog asks them to sign in, in German", async ({ p
   const winnie = await seedSpeedrunWinnie(ownerPage, "Kitty vs. the world");
   await viewerSpeaks(page, baseURL!, "de");
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   await page.getByRole("button", { name: "Selbst spielen!" }).click();
   const dialog = page.getByRole("dialog", { name: "Selbst spielen!" });
   await expect(dialog).toContainText("„Kitty vs. the world“ kopieren");
@@ -89,7 +89,7 @@ test("a German Viewer's Copy dialog asks them to sign in, in German", async ({ p
 test("Gone speaks its Viewer's German", async ({ page, baseURL }) => {
   await viewerSpeaks(page, baseURL!, "de");
 
-  await visit(page, `/shared/${randomUUID()}`);
+  await visit(page, goneSharePath());
   const gone = page.getByRole("region", { name: "Diese Winnie gibt’s nicht (mehr)." });
   await expect(gone).toBeVisible();
   await expect(gone.getByRole("link", { name: "Mach deine eigene Winnie" })).toHaveAttribute("href", "/");

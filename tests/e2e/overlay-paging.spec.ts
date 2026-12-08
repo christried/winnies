@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Overlay's pages (#448, #174, #504): at most five Challenges per page, dealt evenly in the Workspace's order, no
@@ -36,7 +37,7 @@ function games(page: Page) {
 test("a Winnie with 5 Challenges shows one page, with no dots and no rotation", async ({ page, ownerPage }) => {
   const winnie = await seedGames(ownerPage, "One page test Winnie", 5);
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect(games(page)).toHaveText([
     "Game 1",
@@ -52,7 +53,7 @@ test("a Winnie with 7 Challenges pages them as 4 and 3, flips after 10 s and kee
   test.slow();
   const winnie = await seedGames(ownerPage, "Two pages test Winnie", 7);
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect(games(page)).toHaveText([
     "Game 1",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdmin, mayChangeAccount } from "./admin";
+import { isAdmin, mayChangeAccount, mayDeleteOwnAccount } from "./admin";
 
 // Who gets into the admin panel (#584): an Owner with the role `admin`, and nobody else. Every guard asks this one
 // function: the admin API's (`server/utils/admin-handler.ts`), the pages' middleware and the account menu.
@@ -53,5 +53,21 @@ describe("whose account an Admin may change", () => {
   // Postgres reads a uuid in capitals as the same uuid, and the route takes one.
   it("never their own, written in capitals", () => {
     expect(mayChangeAccount(ADMIN_ID, ADMIN_ID.toUpperCase())).toBe(false);
+  });
+});
+
+// Deleting one's own account on the Profile (#616, spec #602 story 77): any Owner's but an Admin's, so that the admin
+// panel never loses its last Admin. The route asks this first; the delete's own SQL checks the role again.
+describe("who may delete their own account", () => {
+  it("an Owner with the role `user`", () => {
+    expect(mayDeleteOwnAccount({ role: "user" })).toBe(true);
+  });
+
+  it("an Owner without a role", () => {
+    expect(mayDeleteOwnAccount({})).toBe(true);
+  });
+
+  it("never an Admin", () => {
+    expect(mayDeleteOwnAccount({ role: "admin" })).toBe(false);
   });
 });

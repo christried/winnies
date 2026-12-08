@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { QuotaRefusal } from "../../shared/types/quota";
 import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
 import { makeMyCopy, nameField, playButton, promptOf, test } from "./support/play-myself";
@@ -31,7 +32,7 @@ async function openPrompt(viewerPage: Page, ownerPage: Page) {
       { game: "Hades" },
     ],
   });
-  await visit(viewerPage, `/shared/${winnie.shareSlug}`);
+  await visit(viewerPage, sharePath(winnie));
   await playButton(viewerPage).click();
   const dialog = promptOf(viewerPage);
   await expect(nameField(dialog)).toBeFocused();
@@ -96,9 +97,10 @@ test("the Challenge Quota refuses in its own 04i, and Go to My Winnies opens the
 
   const refused = viewerPage.getByRole("dialog", { name: "Not enough Challenges left today" });
   await expect(refused).toContainText("You can add 200 Challenges per day.");
-  await expect(refused).toContainText("It has 5 Challenges, and you have 2 of today’s 200 left.");
+  // The wait is the one the refusal carries, an hour from the page's clock (#550)
+  await expect(refused).toContainText(/It has 5 Challenges, and you have 2 of today’s 200 left\. Try again in (1 h|59 min|1 h 1 min)\./);
   await expect(refused).not.toContainText("midnight");
-  await expect(announcer(refused)).toHaveText("Not enough Challenges left today. You can add 200 Challenges per day. It has 5 Challenges, and you have 2 of today’s 200 left.");
+  await expect(announcer(refused)).toHaveText(/^Not enough Challenges left today\. You can add 200 Challenges per day\. It has 5 Challenges, and you have 2 of today’s 200 left\. Try again in (1 h|59 min|1 h 1 min)\.$/);
 
   const opened = viewerPage.context().waitForEvent("page");
   await refused.getByRole("link", { name: "Go to My Winnies" }).click();

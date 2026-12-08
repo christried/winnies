@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { setRole, signInAsOwner } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
+import { shareApiPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { hold } from "./support/hold";
 import { servedHtml } from "./support/served-html";
@@ -65,7 +66,7 @@ test("an Owner who is not an Admin gets the 404 page, and no Admin entry in thei
 
   await visit(ownerPage, "/");
   const menu = await openAccountMenu(ownerPage, owner.user.name);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Sign out"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Sign out"]);
 });
 
 test("an Admin finds Admin in their account menu, and behind it every Owner's Winnies", async ({ browser, clientAddress, owner, ownerPage }) => {
@@ -89,7 +90,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
 
   await visit(ownerPage, "/");
   const menu = await openAccountMenu(ownerPage, owner.user.name);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Admin", "Sign out"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Admin", "Profile", "Sign out"]);
   await menu.getByRole("menuitem", { name: "Admin" }).click();
 
   await expect(ownerPage).toHaveURL(/\/admin$/);
@@ -205,7 +206,7 @@ test("an Admin opens another Owner's Winnie, renames it and deletes it after con
   await expect(ownerPage).toHaveURL(/\/admin$/);
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
   await expect(ownerPage.getByRole("row").filter({ hasText: renamed })).toHaveCount(0);
-  expect((await otherContext.request.get(`/api/share/${seeded.shareSlug}`)).status()).toBe(404);
+  expect((await otherContext.request.get(shareApiPath(seeded))).status()).toBe(404);
   await otherContext.close();
 });
 

@@ -1,0 +1,216 @@
+<script lang="ts" setup>
+import type { AvatarChoice } from "#shared/constants";
+import type { AvatarFileRefusal, AvatarOwner } from "~/utils/avatar";
+import type { MessageKey } from "~/utils/translate";
+import { AVATAR_TYPES, MAX_AVATAR_FILE_BYTES } from "#shared/constants";
+import { avatarFileRefusal } from "~/utils/avatar";
+import { shrinkAvatar } from "~/utils/avatar-shrink";
+
+// The Profile's Avatar part (#614, spec #602 stories 59 to 66): the Owner's Avatar on a disc, the choice between the
+// sign-in picture, their uploaded picture and their initial, and the upload. A picked file is checked here, before
+// anything is sent (type, then the 5 MB), and refused with the reason; one that passes is cut to its centred square
+// and shrunk (`shrinkAvatar`), and the disc previews exactly what Save picture will send. A drawing only: its
+// container (`profile-avatar.vue`) saves, chooses and removes. The hand-off has no Profile; it is built from the kit
+// in the Workspace's look (`docs/design-deviations.md`).
+const props = withDefaults(defineProps<{
+  /** The Owner as the session carries them: their name, sign-in picture, choice and upload. */
+  owner: AvatarOwner;
+  /** A save, a choice or Remove picture is under way: nothing else can be started. */
+  busy?: boolean;
+}>(), {
+  busy: false,
+});
+
+const emit = defineEmits<{
+  /** Save picture was pressed: the previewed picture, ready to send. */
+  save: [picture: Blob];
+  /** Another Avatar was chosen in the group. */
+  choose: [choice: AvatarChoice];
+  /** Remove picture was pressed. */
+  remove: [];
+}>();
+
+const { t } = useI18n();
+
+/** Why the picker refuses a file: the checks before sending, or a picture the browser cannot read. */
+type Refusal = AvatarFileRefusal | "unreadable";
+
+const REFUSAL_WORDS = {
+  "wrong-type": "profile.avatar.refusal.wrongType",
+  "too-big": "profile.avatar.refusal.tooBig",
+  "unreadable": "profile.avatar.refusal.unreadable",
+} as const satisfies Record<Refusal, MessageKey>;
+
+const ACCEPT = AVATAR_TYPES.join(",");
+const MAX_MEGABYTES = MAX_AVATAR_FILE_BYTES / (1024 * 1024);
+
+/** A picked picture that passed the checks. */
+interface Picked {
+  /** The picture as it will be sent. */
+  picture: Blob;
+  /** The address the preview loads it from. */
+  url: string;
+}
+
+const picked = shallowRef<Picked | null>(null);
+const refusal = ref<Refusal | null>(null);
+
+const hasUpload = computed(() => Boolean(props.owner.avatarHash));
+const choice = computed<AvatarChoice>(() => props.owner.avatar ?? "sign-in");
+
+// The uploaded picture is a choice only for an Owner who has one.
+const options = computed(() => [
+  {
+    value: "sign-in" as const,
+    label: t("profile.avatar.choice.signIn"),
+  },
+  ...(hasUpload.value
+    ? [
+        {
+          value: "upload" as const,
+          label: t("profile.avatar.choice.upload"),
+        },
+      ]
+    : []),
+  {
+    value: "initial" as const,
+    label: t("profile.avatar.choice.initial"),
+  },
+]);
+
+/**
+ * Drops the preview and frees its picture.
+ */
+function clear() {
+  if (picked.value)
+    URL.revokeObjectURL(picked.value.url);
+  picked.value = null;
+}
+
+/**
+ * Takes a picked file: refuses it with the reason, or previews what will be sent.
+ * @param file the file from the device
+ */
+async function pick(file: File) {
+  clear();
+  refusal.value = avatarFileRefusal(file);
+  if (refusal.value)
+    return;
+  try {
+    const picture = await shrinkAvatar(file);
+    picked.value = {
+      picture,
+      url: URL.createObjectURL(picture),
+    };
+  }
+  catch {
+    refusal.value = "unreadable";
+  }
+}
+
+// A saved picture is the Owner's upload now: the disc shows it, and the preview is over.
+watch(() => props.owner.avatarHash, clear);
+onBeforeUnmount(clear);
+</script>
+
+<template>
+  <section
+    data-profile-part="avatar"
+    aria-labelledby="profile-avatar-heading"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+  >
+    <div class="flex flex-col gap-1.5 px-1">
+      <h2
+        id="profile-avatar-heading"
+        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+      >
+        {{ $t("profile.avatar.heading") }}
+      </h2>
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+        {{ $t("profile.avatar.lead") }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-6 px-1 max-sm:flex-col max-sm:items-start">
+      <!-- The disc: the nav's avatar (03-components.md `avatar`), twice its size. It shows the Avatar in force, or the
+           preview of a picked picture. -->
+      <span
+        role="img"
+        data-avatar-disc
+        :data-preview="picked ? '' : undefined"
+        :aria-label="picked ? $t('profile.avatar.preview') : $t('profile.avatar.current')"
+        class="flex size-24 flex-none items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[38px] leading-none [font-weight:var(--font-weight-display)] text-on-accent shadow-[0_var(--lip-sm)_0_0_var(--color-pinned-lip)]"
+      >
+        <img
+          v-if="picked"
+          alt=""
+          :src="picked.url"
+          class="size-full object-cover"
+        >
+        <AvatarFace v-else :owner />
+      </span>
+
+      <div class="flex min-w-0 flex-col items-start gap-4">
+        <!-- A picked picture waits for Save picture or Cancel; the choice and the rest come back after. -->
+        <template v-if="picked">
+          <div class="flex flex-wrap gap-2.5">
+            <UiButton
+              variant="primary"
+              icon="check"
+              :busy
+              :busy-label="$t('profile.avatar.saving')"
+              @click="emit('save', picked.picture)"
+            >
+              {{ $t("profile.avatar.save") }}
+            </UiButton>
+            <UiButton
+              variant="ghost"
+              :disabled="busy"
+              @click="clear"
+            >
+              {{ $t("profile.avatar.cancel") }}
+            </UiButton>
+          </div>
+        </template>
+        <template v-else>
+          <UiChoiceGroup
+            :model-value="choice"
+            :options
+            :label="$t('profile.avatar.choice.label')"
+            :disabled="busy"
+            @update:model-value="value => emit('choose', value)"
+          />
+          <div class="flex flex-wrap gap-2.5">
+            <UiFileButton
+              :accept="ACCEPT"
+              :disabled="busy"
+              @pick="pick"
+            >
+              {{ $t("profile.avatar.upload") }}
+            </UiFileButton>
+            <UiButton
+              v-if="hasUpload"
+              variant="ghost"
+              icon="delete"
+              :disabled="busy"
+              @click="emit('remove')"
+            >
+              {{ $t("profile.avatar.remove") }}
+            </UiButton>
+          </div>
+        </template>
+
+        <UiFieldMessage
+          v-if="refusal"
+          variant="error"
+          class="mt-0 pl-1"
+        >
+          {{ $t(REFUSAL_WORDS[refusal], { megabytes: MAX_MEGABYTES }) }}
+        </UiFieldMessage>
+        <UiFieldMessage v-else class="mt-0 pl-1">
+          {{ $t("profile.avatar.hint", { megabytes: MAX_MEGABYTES }) }}
+        </UiFieldMessage>
+      </div>
+    </div>
+  </section>
+</template>

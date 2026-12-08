@@ -338,7 +338,7 @@ export const SignedOut: Story = {
 };
 
 // Frame 08c as specs #384 and #483 have it: the theme and the language are the nav's cog, and the account menu holds
-// only "Signed in as {name}" and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
+// only "Signed in as {name}", Profile (#612) and Sign out (#186 item 7; the handoff's 08c puts the theme and Language in the menu).
 export const Frame08c: Story = {
   render: args => workspaceTop("Frame 08c, the account menu with the settings in the nav", args, { theme: "dark" }),
   async play({ canvasElement }) {
@@ -347,7 +347,7 @@ export const Frame08c: Story = {
     const menu = await within(document.body).findByRole("menu", { name: `Account, ${OWNER.name}` });
     await settled();
     expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Sign out"]);
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profile", "Sign out"]);
     expect(within(menu).queryByRole("radiogroup")).toBeNull();
 
     await parkPointer();

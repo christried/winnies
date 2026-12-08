@@ -27,6 +27,8 @@ export type CreationKind = typeof CREATION_KINDS[number];
 // Field limits: Game and Win Condition share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
+// An Owner's Display name (#613)
+export const MAX_DISPLAY_NAME_LENGTH = 30;
 // A Challenge's Note (#581)
 export const MAX_NOTE_LENGTH = 200;
 // A Counter's Target; an empty Target means no Counter
@@ -52,6 +54,31 @@ export const ROLES = ["user", "admin"] as const;
  * An Owner's role
  */
 export type Role = typeof ROLES[number];
+
+// An Owner's Avatar (#614, spec #602): the picture their first sign-in brought, a picture they uploaded, or none,
+// which draws their initial
+export const AVATAR_CHOICES = ["sign-in", "upload", "initial"] as const;
+
+/**
+ * Which Avatar an Owner chose
+ */
+export type AvatarChoice = typeof AVATAR_CHOICES[number];
+
+// The picture types an Owner may pick for an upload
+export const AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+] as const;
+// The largest file an Owner may pick: the browser shrinks it before sending
+export const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
+// The longest side the browser sends
+export const AVATAR_SENT_SIZE = 512;
+// The largest picture the server takes: far under the 4.5 MB a Vercel function takes per request
+export const MAX_AVATAR_UPLOAD_BYTES = 1024 * 1024;
+// The side of the stored square
+export const AVATAR_SIZE = 256;
 
 export const THEME_COOKIE = "winnies-color-theme";
 // 1 year

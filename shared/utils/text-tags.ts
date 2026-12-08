@@ -1,3 +1,4 @@
+import type { Translate } from "../../app/utils/translate";
 import type { CompletableChallenge } from "./winnie-completion";
 import { isWinnieComplete } from "./winnie-completion";
 
@@ -10,7 +11,6 @@ export interface TextTagsWinnie {
 /** The page whose text tags are asked for. */
 export type TextTagsPage
   = | { page: "landing" }
-    | { page: "shared"; winnie: TextTagsWinnie }
     | { page: "changelog" }
     | { page: "gone" }
     | { page: "overlay" }
@@ -29,11 +29,12 @@ export interface TextTags {
 }
 
 /**
- * Each page's text tags from #189's table. The app's typographic apostrophe stands where the table has a straight one
- * (#187 A8). The pages a Share Link opens (a Shared View, Gone, the Overlay) are kept out of search (spec #456), and so
- * are the Imprint and the Privacy Policy (#534), whose titles are English as the footer names them.
+ * Each page's text tags from #189's table, in English. The app's typographic apostrophe stands where the table has a
+ * straight one (#187 A8). The pages a Share Link opens (Gone, the Overlay; a Shared View's are `sharedTextTags`) are
+ * kept out of search (spec #456), and so are the Imprint and the Privacy Policy (#534), whose titles are English as the
+ * footer names them.
  *
- * @param page the page, and for a Shared View the Winnie it shows
+ * @param page which page asks: the Landing, the Changelog, Gone, the Overlay, the Imprint or the Privacy Policy
  * @returns the title and description for `og:title` and `og:description`, and whether the page is `noindex`
  */
 export function textTags(page: TextTagsPage): TextTags {
@@ -42,12 +43,6 @@ export function textTags(page: TextTagsPage): TextTags {
       return { title: "Winnies", description: "Challenge runs, but make it a party.", noindex: false };
     case "changelog":
       return { title: "Changelog · Winnies", description: "What’s new in Winnies.", noindex: false };
-    case "shared":
-      return {
-        title: page.winnie.name,
-        description: sharedLine(page.winnie.challenges),
-        noindex: true,
-      };
     case "gone":
       return { title: "This Winnie doesn’t exist (anymore).", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
@@ -59,18 +54,23 @@ export function textTags(page: TextTagsPage): TextTags {
 }
 
 /**
- * A Shared View's description: the won count, or #189's Complete line. A Winnie with no Challenges says so, as its
- * summary does, rather than "0 / 0".
+ * A Shared View's text tags (#189, #611), in its Owner's language like its Preview Card: the Winnie's name, the Owner's
+ * words, and its won count, or #189's Complete line. A Winnie with no Challenges says so, as its summary does, rather
+ * than "0 / 0". Kept out of search, as every page a Share Link opens.
  *
- * @param challenges the Winnie's Challenges
- * @returns "2 / 5 Challenges won", "All 5 Challenges won." or "No Challenges yet"
+ * @param winnie the Winnie the Shared View shows
+ * @param t the translate function in the Owner's language
+ * @returns the name, and "2 / 5 Challenges won", "All 5 Challenges won." or "No Challenges yet"
  */
-function sharedLine(challenges: readonly CompletableChallenge[]): string {
-  const total = challenges.length;
+export function sharedTextTags(winnie: TextTagsWinnie, t: Translate): TextTags {
+  const total = winnie.challenges.length;
+  const won = winnie.challenges.filter(challenge => challenge.status === "won").length;
+  let description: string;
   if (total === 0)
-    return "No Challenges yet";
-  if (isWinnieComplete([...challenges]))
-    return `All ${total} Challenges won.`;
-  const won = challenges.filter(challenge => challenge.status === "won").length;
-  return `${won} / ${total} Challenges won`;
+    description = t("previewCard.description.none");
+  else if (isWinnieComplete([...winnie.challenges]))
+    description = t("previewCard.description.complete", { total }, total);
+  else
+    description = t("previewCard.description.won", { won, total });
+  return { title: winnie.name, description, noindex: true };
 }

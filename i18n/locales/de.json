@@ -6,7 +6,7 @@
     "boopWinniebert": "Winniebert anstupsen",
     "myWinnies": "Meine Winnies",
     "tryAgain": "Nochmal versuchen",
-    "tabTitleComplete": "✿ Komplett · {name}"
+    "tabTitleComplete": "✿ Fertig · {name}"
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -26,11 +26,14 @@
   "account": {
     "signInWithDiscord": "Mit Discord anmelden",
     "signInWithTwitch": "Mit Twitch anmelden",
+    "withDiscord": "Mit Discord",
+    "withTwitch": "Mit Twitch",
     "signIn": "Anmelden",
     "redirectingToDiscord": "Weiter zu Discord…",
     "redirectingToTwitch": "Weiter zu Twitch…",
     "signedInAs": "Angemeldet als {name}",
     "label": "Konto, {name}",
+    "profile": "Profil",
     "signOut": "Abmelden",
     "admin": "Admin",
     "signInFailedDiscord": "Die Anmeldung mit Discord hat nicht geklappt.",
@@ -128,7 +131,11 @@
     "challengeNotFound": "Challenge nicht gefunden.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
+    "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
+    "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
+    "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
+    "avatarNotAPicture": "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
@@ -165,12 +172,12 @@
     },
     "complete": {
       "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
-      "label": "Winnie komplett",
+      "label": "Winnie fertig",
       "title": "Jede Challenge gewonnen!",
       "share": "Sieg teilen",
       "runAgain": "Nochmal spielen",
       "shareCopied": "Link zur Zuschauer-Ansicht kopiert.",
-      "runAgainToast": "Frische Timer, gleiche Challenges. OBS zeigt noch die komplette Winnie, also kopier den neuen Overlay-Link hinein.",
+      "runAgainToast": "Frische Timer, gleiche Challenges. OBS zeigt noch die fertige Winnie, also kopier den neuen Overlay-Link hinein.",
       "copyOverlay": "Overlay-Link kopieren",
       "overlayCopied": "Kopiert. Füg ihn in deine OBS-Browserquelle ein."
     },
@@ -298,8 +305,8 @@
       "busy": "Wird gelöscht…",
       "body": "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
       "bodyCounter": "Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.",
-      "completes": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
-      "completesCounter": "Das ist die letzte offene Challenge, also wird {name} komplett und der Gesamt-Timer stoppt. Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen."
+      "completes": "Das ist die letzte offene Challenge, also ist {name} fertig und der Gesamt-Timer stoppt. Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
+      "completesCounter": "Das ist die letzte offene Challenge, also ist {name} fertig und der Gesamt-Timer stoppt. Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen."
     },
     "duplicate": {
       "done": "Dupliziert. Frische Timer, gleiche Challenges.",
@@ -323,7 +330,7 @@
     "live": {
       "started": "Winnie gestartet.",
       "paused": "Winnie pausiert.",
-      "complete": "Komplett. Jede Challenge gewonnen!",
+      "complete": "Fertig. Jede Challenge gewonnen!",
       "won": "{game} gewonnen. {won} / {total} gewonnen."
     },
     "offline": {
@@ -364,7 +371,7 @@
         "notStarted": "nicht gestartet",
         "paused": "pausiert",
         "running": "läuft",
-        "complete": "komplett",
+        "complete": "fertig",
         "won": "gewonnen"
       }
     },
@@ -400,7 +407,7 @@
     },
     "offline": "Offline",
     "complete": {
-      "title": "Komplett!",
+      "title": "Fertig!",
       "line": "Jede Challenge gewonnen · {won} / {total}"
     },
     "stamp": {
@@ -433,7 +440,7 @@
       "body": "Diese Winnie hat noch keine Challenges. Lass den Tab offen, dann tauchen sie hier von selbst auf."
     },
     "complete": {
-      "label": "Winnie komplett",
+      "label": "Winnie fertig",
       "title": "Jede Challenge gewonnen!",
       "line": "{count} Challenge gewonnen. Der Gesamt-Timer blieb bei {time} stehen. | {count} Challenges gewonnen. Der Gesamt-Timer blieb bei {time} stehen."
     },
@@ -469,7 +476,7 @@
     "live": {
       "won": "{game} gewonnen.",
       "progress": "{won} von {total}.",
-      "complete": "Komplett. Jede Challenge gewonnen!"
+      "complete": "Fertig. Jede Challenge gewonnen!"
     },
     "gone": {
       "title": "Diese Winnie gibt’s nicht (mehr).",
@@ -594,6 +601,9 @@
       "lead": "Eine Winnie, die sich selbst spielt. Timer ticken, Challenges werden gewonnen. Klick einen Schalter und übernimm.",
       "autoplay": "Autoplay",
       "replay": "Demo neu starten",
+      "share": "Teile deine Winnie mit deinen Freund:innen oder deinem Stream.",
+      "forFriends": "Für Friends",
+      "forChat": "Für Chat",
       "overlay": "Stream-Overlay",
       "shared": "Zuschauer-Ansicht",
       "live": "Live",
@@ -621,7 +631,7 @@
         "notStarted": "Nicht gestartet",
         "running": "Läuft",
         "paused": "Pausiert",
-        "complete": "Komplett"
+        "complete": "Fertig"
       }
     },
     "nav": {
@@ -687,6 +697,124 @@
         "won": "Gewonnen",
         "wonHint": "Gewinnen setzt den Zähler auf sein Ziel, Zurücknehmen einen darunter."
       }
+    }
+  },
+  "profile": {
+    "tabTitle": "Profil · {brand}",
+    "heading": "Profil",
+    "winnies": {
+      "heading": "Deine Winnies",
+      "summary": "Zuletzt gespielt zuerst.",
+      "won": "{won} / {total} gewonnen",
+      "progress": "Fortschritt, {name}",
+      "timer": "Gesamt-Timer, {name}",
+      "created": "Erstellt {date}",
+      "played": "Zuletzt gespielt {date}",
+      "neverPlayed": "Noch nie gespielt",
+      "state": {
+        "notStarted": "Nicht gestartet",
+        "running": "Läuft",
+        "paused": "Pausiert",
+        "complete": "Fertig"
+      },
+      "empty": {
+        "title": "Noch keine Winnies",
+        "body": "Erstell eine, dann steht sie hier."
+      }
+    },
+    "accounts": {
+      "heading": "Verknüpfte Konten",
+      "summary": "Melde dich mit jedem Konto an, das du hier verknüpft hast. Jedes führt zu deinen Winnies.",
+      "linkedSince": "Verknüpft seit {date}",
+      "notLinked": "Nicht verknüpft",
+      "link": "Verknüpfen",
+      "unlink": "Trennen",
+      "keepOne": "Um ein Konto zu trennen, verknüpfe zuerst das andere: Eins bleibt immer, damit du dich anmelden kannst.",
+      "lastAccount": "Dein einziges Konto kannst du nicht trennen.",
+      "discord": {
+        "name": "Discord",
+        "link": "Discord verknüpfen",
+        "unlink": "Discord trennen",
+        "unlinked": "Discord ist getrennt.",
+        "otherOwner": "Dieses Discord-Konto gehört schon zu einem anderen Owner und wurde deshalb nicht verknüpft.",
+        "linkFailed": "Das Verknüpfen mit Discord hat nicht geklappt.",
+        "unlinkFailed": "Das Trennen von Discord hat nicht geklappt."
+      },
+      "twitch": {
+        "name": "Twitch",
+        "link": "Twitch verknüpfen",
+        "unlink": "Twitch trennen",
+        "unlinked": "Twitch ist getrennt.",
+        "otherOwner": "Dieses Twitch-Konto gehört schon zu einem anderen Owner und wurde deshalb nicht verknüpft.",
+        "linkFailed": "Das Verknüpfen mit Twitch hat nicht geklappt.",
+        "unlinkFailed": "Das Trennen von Twitch hat nicht geklappt."
+      }
+    },
+    "displayName": {
+      "heading": "Anzeigename",
+      "lead": "So nennt dich Winnies, in deinem Kontomenü. Wer deine Share Links öffnet, sieht ihn nicht.",
+      "label": "Anzeigename",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Anzeigename gespeichert.",
+      "empty": "Gib dir einen Namen.",
+      "tooLong": "Maximal {max} Zeichen. Dieser hat {count}.",
+      "saveFailed": "Dein Anzeigename konnte nicht gespeichert werden."
+    },
+    "avatar": {
+      "heading": "Avatar",
+      "lead": "Das Bild in deinem Kontomenü. Auf keiner öffentlichen Seite ist es zu sehen.",
+      "current": "Dein Avatar",
+      "preview": "Vorschau deines neuen Bildes",
+      "choice": {
+        "label": "Angezeigter Avatar",
+        "signIn": "Anmeldebild",
+        "upload": "Hochgeladenes Bild",
+        "initial": "Initiale"
+      },
+      "upload": "Bild hochladen",
+      "hint": "Ein JPEG, PNG, WebP oder GIF mit höchstens {megabytes} MB. Von einem GIF bleibt das erste Bild.",
+      "save": "Bild speichern",
+      "saving": "Speichert…",
+      "cancel": "Abbrechen",
+      "remove": "Bild entfernen",
+      "saved": "Dein Bild ist gespeichert.",
+      "removed": "Dein Bild ist entfernt.",
+      "chosen": {
+        "signIn": "Dein Anmeldebild ist jetzt dein Avatar.",
+        "upload": "Dein hochgeladenes Bild ist jetzt dein Avatar.",
+        "initial": "Deine Initiale ist jetzt dein Avatar."
+      },
+      "refusal": {
+        "wrongType": "Die Datei ist kein JPEG, PNG, WebP oder GIF.",
+        "tooBig": "Die Datei ist größer als {megabytes} MB.",
+        "unreadable": "Das Bild lässt sich nicht lesen. Versuch ein anderes."
+      }
+    },
+    "deleteAccount": {
+      "heading": "Konto löschen",
+      "lead": "Löscht dein Konto mit allem, was dazugehört. Das lässt sich nicht rückgängig machen.",
+      "action": "Konto löschen",
+      "title": "Dein Konto löschen?",
+      "busy": "Wird gelöscht…",
+      "body": "Du hast keine Winnies, also geht nur dein Konto. Das lässt sich nicht rückgängig machen. | Damit wird auch deine Winnie mit ihren Challenges gelöscht. Ihr Share Link und ihr Overlay, auch in OBS, zeigen ab dann, dass es sie nicht mehr gibt. Das lässt sich nicht rückgängig machen. | Damit werden auch deine {count} Winnies mit ihren Challenges gelöscht. Ihre Share Links und Overlays, auch in OBS, zeigen ab dann, dass es sie nicht mehr gibt. Das lässt sich nicht rückgängig machen.",
+      "error": "Dein Konto ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "admin": "Ein Admin kann sein eigenes Konto nicht löschen.",
+      "deleted": "Dein Konto ist gelöscht."
+    }
+  },
+  "previewCard": {
+    "count": "{won} / {total} gewonnen",
+    "more": "und mehr",
+    "noChallenges": "Noch keine Challenges",
+    "complete": "Fertig!",
+    "footer": "Für mehr Infos direkt auf Winnies nachschauen!",
+    "alt": "{name} auf Winnies: {won} von {total} Challenges gewonnen.",
+    "altEmpty": "{name} auf Winnies: Noch keine Challenges.",
+    "description": {
+      "won": "{won} / {total} Challenges gewonnen",
+      "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
+      "none": "Noch keine Challenges"
     }
   }
 }

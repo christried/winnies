@@ -1,7 +1,7 @@
 import type { db } from "..";
 import type { CreationKind } from "../../../shared/constants";
 import type { FullWinnieRefusal, QuotaRefusal } from "../../../shared/types/quota";
-import { and, count, eq, gt, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, sql } from "drizzle-orm";
 import { MAX_CHALLENGES_PER_DAY, MAX_CHALLENGES_PER_WINNIE, MAX_WINNIES_PER_DAY } from "../../../shared/constants";
 import { challenge, creation } from "../schema";
 
@@ -20,17 +20,6 @@ const QUOTAS = {
 } as const;
 
 /**
- * One of an Owner's two Quotas at this moment.
- */
-export interface QuotaState {
-  limit: number;
-  /** Creations left before the Quota refuses. */
-  left: number;
-  /** When the oldest counted creation turns 24 hours old; null when nothing is counted. */
-  retryAt: Date | null;
-}
-
-/**
  * Makes an Owner's creations wait for each other until the transaction ends, so two requests cannot
  * both take the last creation of a Quota or the last place on a Winnie. Taking it twice is harmless.
  * @param tx The open transaction of the creation.
@@ -41,33 +30,63 @@ export async function lockCreations(tx: Tx, ownerId: string) {
 }
 
 /**
+ * One of an Owner's two Quotas at this moment, for a request that asks for some of its creations.
+ */
+export interface QuotaState {
+  limit: number;
+  /** Creations left before the Quota refuses. */
+  left: number;
+  /**
+   * When enough counted creations have turned 24 hours old for the asked number to fit (#550): the one that has to
+   * age out last for it. For one creation that is the oldest counted one. Null when the asked number fits already, or
+   * would not fit even with nothing counted.
+   */
+  retryAt: Date | null;
+}
+
+/**
  * Reads one Quota of an Owner: creations of the last rolling 24 hours, deleted rows included.
  * @param tx The open transaction.
  * @param ownerId The Owner whose creations are counted.
  * @param kind Which Quota: Winnies or Challenges.
- * @returns The limit, how many creations are left and when the oldest counted one turns 24 hours old.
+ * @param asked How many creations of that Quota the request asks for: one, or a Copy's Challenges.
+ * @returns The limit, how many creations are left and when the asked number fits.
  */
-export async function readQuota(tx: Tx, ownerId: string, kind: CreationKind): Promise<QuotaState> {
+export async function readQuota(tx: Tx, ownerId: string, kind: CreationKind, asked = 1): Promise<QuotaState> {
+  const ofOwner = and(
+    eq(creation.ownerId, ownerId),
+    eq(creation.kind, kind),
+    // Rolling 24 hours: a creation is counted until the moment it turns 24 hours old
+    gt(creation.createdAt, sql`now() - interval '24 hours'`),
+  );
   const [counted] = await tx
     .select({
       count: count(),
-      oldest: min(creation.createdAt),
     })
     .from(creation)
-    .where(and(
-      eq(creation.ownerId, ownerId),
-      eq(creation.kind, kind),
-      // Rolling 24 hours: a creation is counted until the moment it turns 24 hours old
-      gt(creation.createdAt, sql`now() - interval '24 hours'`),
-    ));
+    .where(ofOwner);
 
   const { limit } = QUOTAS[kind];
+  const left = Math.max(0, limit - (counted?.count ?? 0));
+  // With N asked and L left, the (N − L)-th oldest counted creation is the last that has to age out
+  const toAgeOut = asked - left;
+  if (toAgeOut <= 0)
+    return { limit, left, retryAt: null };
+
+  // None when more are asked than the Quota ever allows
+  const [last] = await tx
+    .select({ createdAt: creation.createdAt })
+    .from(creation)
+    .where(ofOwner)
+    .orderBy(asc(creation.createdAt))
+    .offset(toAgeOut - 1)
+    .limit(1);
 
   return {
     limit,
-    left: Math.max(0, limit - (counted?.count ?? 0)),
-    retryAt: counted?.oldest
-      ? new Date(counted.oldest.getTime() + 24 * 3_600_000)
+    left,
+    retryAt: last
+      ? new Date(last.createdAt.getTime() + 24 * 3_600_000)
       : null,
   };
 }
@@ -95,7 +114,7 @@ export async function claimQuota(tx: Tx, ownerId: string, creations: { winnies?:
     if (amount === 0)
       continue;
 
-    const quota = await readQuota(tx, ownerId, kind);
+    const quota = await readQuota(tx, ownerId, kind, amount);
     if (quota.left >= amount)
       continue;
 

@@ -69,6 +69,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     id: "w",
     name: "Souls run",
     ownerId: "owner",
+    shareCode: "x7k2qp",
     shareSlug: "slug",
     playersOn: false,
     totalAccumulatedSeconds: 100,

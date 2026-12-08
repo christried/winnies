@@ -38,11 +38,25 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diese Winnie gibt es nicht mehr." },
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
+  "avatar-not-found": GENERAL,
   "own-account": {
     en: "Not on your own account: you can’t delete it or take away its role.",
     de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
   },
+  "admin-account": {
+    en: "An Admin can’t delete their own account.",
+    de: "Ein Admin kann sein eigenes Konto nicht löschen.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
+  "no-avatar-upload": {
+    en: "You have no uploaded picture to choose.",
+    de: "Du hast kein hochgeladenes Bild, das du wählen könntest.",
+  },
+  "avatar-too-large": { en: "That picture is too big to save.", de: "Das Bild ist zu groß zum Speichern." },
+  "avatar-not-a-picture": {
+    en: "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
+    de: "Das ist kein Bild, das Winnies annehmen kann. Nimm ein JPEG, PNG, WebP oder GIF.",
+  },
   "invalid": GENERAL,
   "order-mismatch": {
     en: "Order must list every Challenge exactly once.",

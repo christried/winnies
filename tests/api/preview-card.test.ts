@@ -1,8 +1,8 @@
 import { Buffer } from "node:buffer";
-import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { servedMeta } from "../support/served-meta";
+import { goneSharePath, sharePath } from "../support/share-address";
 import { api } from "./api";
 import { challengeTimerOk, patchChallenge, winnieWith } from "./helpers";
 
@@ -48,7 +48,7 @@ describe("the Shared View's Preview Card", () => {
       { game: "Deathless" },
     ], "Card Winnie");
 
-    const response = await api(`/shared/${winnie.shareSlug}`);
+    const response = await api(sharePath(winnie));
     const html = await response.text();
     const image = servedMeta(html, "og:image");
 
@@ -82,19 +82,66 @@ describe("the Shared View's Preview Card", () => {
       { game: "Speedrun" },
       { game: "Deathless" },
     ], "Won Winnie");
-    const before = await pictureOf(`/shared/${winnie.shareSlug}`);
-    await challengeTimerOk(owner, first.id, "start");
+    const before = await pictureOf(sharePath(winnie));
 
-    expect(await pictureOf(`/shared/${winnie.shareSlug}`)).toBe(before);
+    expect(await pictureOf(sharePath(winnie))).toBe(before);
 
     const won = await patchChallenge(owner, first.id, { status: "won" });
     expect(won.status).toBe(200);
-    const after = await pictureOf(`/shared/${winnie.shareSlug}`);
+    const after = await pictureOf(sharePath(winnie));
 
     expect(after).not.toBe(before);
     const picture = await fetch(after);
     expect(picture.status).toBe(200);
     expect(picture.headers.get("content-type")).toBe("image/png");
+  });
+
+  it("speaks the Owner's German in its alt line and the page's text tags, and draws the picture", async () => {
+    const owner = await signInAsOwner();
+    expect((await api("/api/user/language", {
+      as: owner,
+      method: "PUT",
+      json: { language: "de" },
+    })).status).toBe(200);
+    const { winnie, challenges: [first] } = await winnieWith(owner, [
+      { game: "Speedrun" },
+      { game: "Deathless" },
+    ], "Deutsche Winnie");
+    await patchChallenge(owner, first.id, { status: "won" });
+
+    const html = await (await api(sharePath(winnie))).text();
+
+    expect({
+      title: servedMeta(html, "og:title"),
+      description: servedMeta(html, "og:description"),
+      alt: servedMeta(html, "og:image:alt"),
+    }).toEqual({
+      title: "Deutsche Winnie",
+      description: "1 / 2 Challenges gewonnen",
+      alt: "Deutsche Winnie auf Winnies: 1 von 2 Challenges gewonnen.",
+    });
+    const picture = await fetch(servedMeta(html, "og:image")!);
+    expect(picture.status).toBe(200);
+    expect(pngSize(Buffer.from(await picture.arrayBuffer()))).toEqual({ width: 1200, height: 630 });
+  });
+
+  it("names a picture for a running Winnie, a Winnie without Challenges, and long names", async () => {
+    const owner = await signInAsOwner();
+    const long = "A game name that is much longer than one line of the card can hold";
+    const { winnie, challenges: [first] } = await winnieWith(owner, [
+      { game: long },
+      { game: "ゼルダの伝説 🗡️" },
+      { game: long },
+      { game: "Fourth" },
+    ], "abcdefghijklmnopqrstuvwxyz1234");
+    await challengeTimerOk(owner, first.id, "start");
+    const empty = await winnieWith(owner, [], "Empty Winnie");
+
+    for (const shown of [winnie, empty.winnie]) {
+      const picture = await fetch(await pictureOf(sharePath(shown)));
+      expect(picture.status).toBe(200);
+      expect(pngSize(Buffer.from(await picture.arrayBuffer()))).toEqual({ width: 1200, height: 630 });
+    }
   });
 
   it("draws a name with CJK characters and emoji", async () => {
@@ -103,7 +150,7 @@ describe("the Shared View's Preview Card", () => {
       { game: "Speedrun" },
     ], "ゆめ日記 🏆🎮 速通");
 
-    const picture = await fetch(await pictureOf(`/shared/${winnie.shareSlug}`));
+    const picture = await fetch(await pictureOf(sharePath(winnie)));
 
     expect(picture.status).toBe(200);
     expect(pngSize(Buffer.from(await picture.arrayBuffer()))).toEqual({ width: 1200, height: 630 });
@@ -114,7 +161,7 @@ describe("the Shared View's Preview Card", () => {
     const { winnie } = await winnieWith(owner, [
       { game: "Speedrun" },
     ], "Signed Winnie");
-    const image = new URL(await pictureOf(`/shared/${winnie.shareSlug}`));
+    const image = new URL(await pictureOf(sharePath(winnie)));
 
     const forged = image.pathname.replace(/%2Cs_[^.]+\.png$/, ".png");
     expect(forged).not.toBe(image.pathname);
@@ -125,7 +172,7 @@ describe("the Shared View's Preview Card", () => {
 
 describe("the Landing's Preview Card", () => {
   it("a Gone link names the Landing's picture, a 1200 × 630 PNG", async () => {
-    const gone = await pictureOf(`/shared/${randomUUID()}`);
+    const gone = await pictureOf(goneSharePath());
     const landing = await pictureOf("/");
 
     expect(gone).toBe(landing);

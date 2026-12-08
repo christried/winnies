@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import AppNav from "../../app/components/app-nav.vue";
 import { finish, freezeSpinners, openMenu, parkPointer, settled } from "../support/component-checks";
+import { pictureAddress } from "../support/files";
 import { withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { CURRENT_WINNIE, LONG_NAME_WINNIE, OWNER, SHARE_URL, VERSION, WINNIES } from "../support/shell-fixtures";
@@ -132,11 +133,17 @@ export const SignedOut: Story = {
     await userEvent.click(signIn);
     const menu = await within(document.body).findByRole("menu", { name: "Sign in" });
     await settled();
+    // The items show the short labels (#606) and keep their full names, which hold the visible words.
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
-      "Sign in with Discord",
-      "Sign in with Twitch",
+      t("account.withDiscord"),
+      t("account.withTwitch"),
     ]);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign in with Twitch" }));
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.signInWithDiscord"),
+    })).toBeVisible();
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("account.signInWithTwitch"),
+    }));
     expect(spied(args).onSignIn).toHaveBeenCalledOnce();
     expect(spied(args).onSignIn).toHaveBeenCalledWith("twitch");
     expect(signIn).toHaveFocus();
@@ -209,10 +216,17 @@ export const AccountMenu: Story = {
   async play({ args, canvasElement }) {
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
 
-    // Signed in as {name} and Sign out, nothing else (spec #384; the handoff's 08c has more).
+    // Signed in as {name}, Profile and Sign out, nothing else (spec #384, #612; the handoff's 08c has more).
     let menu = await openMenu(avatar);
-    expect(within(menu).getByText(`Signed in as ${OWNER.name}`)).toBeInTheDocument();
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Sign out"]);
+    expect(within(menu).getByText(t("account.signedInAs", { name: OWNER.name }))).toBeInTheDocument();
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.profile"),
+      t("account.signOut"),
+    ]);
+    // Profile is a link to the Owner's Profile.
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.profile"),
+    })).toHaveAttribute("href", "/profile");
 
     // Esc closes it, and the focus is back on the avatar.
     await userEvent.keyboard("{Escape}");
@@ -221,7 +235,9 @@ export const AccountMenu: Story = {
 
     // Sign out is reported, and the focus is back on the avatar too.
     menu = await openMenu(avatar);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("account.signOut"),
+    }));
     expect(spied(args).onSignOut).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
     expect(avatar).toHaveFocus();
@@ -233,8 +249,8 @@ export const AccountMenu: Story = {
   },
 };
 
-// An Admin's account menu (#584, spec #566 story 27): "Admin" above Sign out, a link to the admin panel. Nobody else's
-// menu has it: `AccountMenu` above pins that an Owner's holds Sign out alone.
+// An Admin's account menu (#584, spec #566 story 27): "Admin" first, then Profile (#612) and Sign out; Admin is a link
+// to the admin panel. Nobody else's menu has it: `AccountMenu` above pins that an Owner's holds Profile and Sign out.
 export const AccountMenuAdmin: Story = {
   render: args => () => shell("Nav, an Admin's account menu", {
     ...args,
@@ -248,19 +264,121 @@ export const AccountMenuAdmin: Story = {
     const avatar = within(canvasElement).getByRole("button", { name: `Account, ${OWNER.name}` });
 
     const menu = await openMenu(avatar);
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Admin", "Sign out"]);
-    const admin = within(menu).getByRole("menuitem", { name: "Admin" });
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("account.admin"),
+      t("account.profile"),
+      t("account.signOut"),
+    ]);
+    const admin = within(menu).getByRole("menuitem", {
+      name: t("account.admin"),
+    });
     expect(admin).toHaveAttribute("href", "/admin");
 
-    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Sign out.
+    // The keys reach it as any item: opening focuses the first, ArrowDown moves on to Profile, then to Sign out.
     await waitFor(() => expect(admin).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}");
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.profile"),
+    })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(within(menu).getByRole("menuitem", {
+      name: t("account.signOut"),
+    })).toHaveFocus();
     expect(spied(args).onSignOut).not.toHaveBeenCalled();
 
     // The picture is the open menu.
     await parkPointer();
     await finish(canvasElement);
+  },
+};
+
+// The account menu in German (#612): "Profil" above "Abmelden".
+export const AccountMenuGerman: Story = {
+  name: "Account menu, auf Deutsch",
+  globals: { locale: "de" },
+  render: args => () => shell("Nav, das Kontomenü", { ...args, form: "no-winnies", user: OWNER }),
+  async play({ canvasElement }) {
+    const menu = await openMenu(within(canvasElement).getByRole("button", { name: `Konto, ${OWNER.name}` }));
+    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual(["Profil", "Abmelden"]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The avatar draws the Owner's Avatar (#614, spec #602 story 66): the picture their first sign-in brought, their
+// uploaded picture or their initial, as they chose. `AccountMenu` above is the Owner without any picture, whose avatar
+// is the initial. No story loads an uploaded picture, which only its Owner's session can: the story of the upload
+// checks the address the avatar asks for.
+const AVATAR_HASH = "5f".repeat(32);
+
+/**
+ * The avatar's button in the nav of an Owner without Winnies, at rest.
+ *
+ * @param canvasElement the story's canvas
+ * @returns the button
+ */
+async function avatarAtRest(canvasElement: HTMLElement) {
+  const avatar = within(canvasElement).getByRole("button", {
+    name: t("account.label", { name: OWNER.name }),
+  });
+  await parkPointer();
+  await finish(canvasElement);
+  return avatar;
+}
+
+export const AvatarSignInPicture: Story = {
+  name: "Avatar, the sign-in picture",
+  render: args => () => shell("Nav, the sign-in picture as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "sign-in",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/png/);
+    expect(avatar).not.toHaveTextContent("K");
+  },
+};
+
+export const AvatarUpload: Story = {
+  name: "Avatar, the uploaded picture",
+  render: args => () => shell("Nav, the uploaded picture as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "upload",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")).toHaveAttribute("src", `/api/user/avatar/${AVATAR_HASH}`);
+  },
+};
+
+export const AvatarInitial: Story = {
+  name: "Avatar, the initial",
+  render: args => () => shell("Nav, the initial as the Avatar", {
+    ...args,
+    form: "no-winnies",
+    user: {
+      ...OWNER,
+      image: pictureAddress("#7bd0a0"),
+      avatar: "initial",
+      avatarHash: AVATAR_HASH,
+    },
+  }),
+  async play({ canvasElement }) {
+    const avatar = await avatarAtRest(canvasElement);
+    expect(avatar.querySelector("img")).toBeNull();
+    expect(avatar).toHaveTextContent("K");
   },
 };
 

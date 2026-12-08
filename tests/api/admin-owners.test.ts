@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { challenge as challengeTable } from "../../server/db/schema";
 import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
+import { shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { createWinnie, expectError, expectValidationError, ISO, listAdminWinnies, postWinnie, winnieWith } from "./helpers";
 
@@ -147,7 +148,7 @@ describe("an Admin deleting an Owner", () => {
     expect(winnieIds).not.toContain(winnie.id);
     expect(winnieIds).not.toContain(other.id);
     expect(winnieIds).toContain(kept.id);
-    await expectError(await api(`/api/share/${winnie.shareSlug}`), 404, "winnie-not-found");
+    await expectError(await api(shareApiPath(winnie)), 404, "winnie-not-found");
     expect(await challengeExists(challenge.id)).toBe(false);
     // Their session goes with them.
     expect((await api("/api/winnies", { as: owner })).ok).toBe(false);

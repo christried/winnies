@@ -1,3 +1,4 @@
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -10,7 +11,7 @@ test("Copy puts the Shared View address on the clipboard and announces it", asyn
   await visit(ownerPage, "/");
   const origin = new URL(ownerPage.url()).origin;
   await ownerPage.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
-  const view = `${origin}/shared/${winnie.shareSlug}`;
+  const view = `${origin}${sharePath(winnie)}`;
 
   const region = ownerPage.locator("[data-live-region]");
   await expect(region).toHaveAttribute("aria-live", "polite");
@@ -39,7 +40,7 @@ test("a blocked clipboard selects the Overlay address and shows the sticky toast
   const winnie = await seedSpeedrunWinnie(ownerPage, "Copy test Winnie");
   await ownerPage.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await visit(ownerPage, "/");
-  const overlay = `${new URL(ownerPage.url()).origin}/shared/${winnie.shareSlug}/overlay`;
+  const overlay = `${new URL(ownerPage.url()).origin}${overlayPath(winnie)}`;
 
   await ownerPage.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = ownerPage.getByRole("dialog", { name: "Share this Winnie" });

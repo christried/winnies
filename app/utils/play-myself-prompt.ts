@@ -6,7 +6,7 @@ import type { MessageKey, Translate } from "./translate";
 import { computed, ref } from "vue";
 import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
-import { retryMessage } from "./retry-in";
+import { retryMessage, withRetryMessage } from "./retry-in";
 import { SIGN_IN_WORDS } from "./sign-in-words";
 import { winnieNameProblem } from "./winnie-name";
 
@@ -153,7 +153,7 @@ interface FailedCopyRequest {
  * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
  * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
  * The Challenge Quota's sentence counts the Challenges the server tried to copy (`asked`), which can be more or fewer
- * than the page last showed.
+ * than the page last showed, and ends with when the whole Copy fits (#550).
  * A Gone or emptied Winnie no Try again can mend; a request that got no answer for lack of network, or a server error,
  * Try again may. Each says that nothing was copied.
  * @param t the reader's translate function
@@ -186,9 +186,9 @@ function stepAfterFailedCopy(t: Translate, thrown: unknown, now: number, words: 
       refusal: {
         title: t("shared.copyDialog.refused.challengeQuotaTitle"),
         message: t("errors.challengeQuota", { limit: refusal.limit }),
-        detail: refusal.asked === undefined
+        detail: withRetryMessage(refusal.asked === undefined
           ? t("shared.copyDialog.refused.left", { left: refusal.left, limit: refusal.limit })
-          : t("shared.copyDialog.refused.leftAsked", { asked: refusal.asked, left: refusal.left, limit: refusal.limit }, refusal.asked),
+          : t("shared.copyDialog.refused.leftAsked", { asked: refusal.asked, left: refusal.left, limit: refusal.limit }, refusal.asked), refusal.retryAt, now, t),
       },
     };
   }

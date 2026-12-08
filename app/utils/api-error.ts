@@ -19,8 +19,14 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "winnie-not-found": "errors.winnieNotFound",
   "challenge-not-found": "errors.challengeNotFound",
   "account-not-found": "errors.accountNotFound",
+  // Only an address asks for a picture, never a form
+  "avatar-not-found": null,
   "own-account": "errors.ownAccount",
+  "admin-account": "errors.adminAccount",
   "no-challenges": "errors.noChallenges",
+  "no-avatar-upload": "errors.noAvatarUpload",
+  "avatar-too-large": "errors.avatarTooLarge",
+  "avatar-not-a-picture": "errors.avatarNotAPicture",
   // Its fields carry the refusal (`serverFieldError`)
   "invalid": null,
   "order-mismatch": "errors.orderMismatch",

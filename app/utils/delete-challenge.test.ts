@@ -76,7 +76,7 @@ describe("deleteChallengeBody", () => {
     expect(deleteChallengeBody(de, false)).toBe("Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.");
     expect(deleteChallengeBody(de, true)).toBe("Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.");
     expect(deleteChallengeBody(de, true, "Kitty vs. the world")).toBe(
-      "Das ist die letzte offene Challenge, also wird Kitty vs. the world komplett und der Gesamt-Timer stoppt. "
+      "Das ist die letzte offene Challenge, also ist Kitty vs. the world fertig und der Gesamt-Timer stoppt. "
       + "Timer und Zähler verschwinden mit. Das lässt sich nicht rückgängig machen.",
     );
   });
