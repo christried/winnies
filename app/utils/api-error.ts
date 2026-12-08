@@ -23,6 +23,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "avatar-not-found": null,
   "own-account": "errors.ownAccount",
   "admin-account": "errors.adminAccount",
+  "not-alone-since": "errors.notAloneSince",
   "no-challenges": "errors.noChallenges",
   "no-avatar-upload": "errors.noAvatarUpload",
   "avatar-too-large": "errors.avatarTooLarge",

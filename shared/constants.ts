@@ -37,6 +37,10 @@ export const MAX_TARGET = 9999;
 // The Target's well: two digits wide, growing to the largest Target's
 export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 
+// Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
+// long Keep running holds the question
+export const STILL_RUNNING_MINUTES = 30;
+
 // used for use-delayed composable measured in ms
 export const ACCEPTED_LOADING_DELAY = 200;
 

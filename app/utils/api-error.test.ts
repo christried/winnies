@@ -47,6 +47,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "An Admin can’t delete their own account.",
     de: "Ein Admin kann sein eigenes Konto nicht löschen.",
   },
+  "not-alone-since": {
+    en: "Your timers have changed in the meantime, so nothing was paused.",
+    de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "no-avatar-upload": {
     en: "You have no uploaded picture to choose.",

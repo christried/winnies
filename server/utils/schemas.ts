@@ -65,6 +65,12 @@ export const timerActionSchema = z.object({
   action: z.enum(["start", "stop", "reset"]),
 });
 
+// The Winnie's timer route. With a stop, `aloneSince` makes it the Pause of Still running? (#622): the alone-since
+// moment the question showed, which the server takes only when it is the stored one.
+export const winnieTimerActionSchema = timerActionSchema.extend({
+  aloneSince: z.iso.datetime().optional(),
+});
+
 export const updateChallengeSchema = insertChallengeSchema
   .extend({
     // null is an empty Target: no Counter, stored as 0. Left out, the Target stays as it is.

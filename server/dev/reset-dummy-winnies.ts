@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { db } from "../db";
+import { followAloneSince } from "../db/queries/timer";
 import { challenge, creation, winnie } from "../db/schema";
 import { DUMMY_WINNIES } from "./dummy-winnies";
 
@@ -48,23 +49,24 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
         .returning({ id: winnie.id });
 
       // drizzle rejects an empty `values`
-      if (dummy.challenges.length === 0) {
-        continue;
+      if (dummy.challenges.length > 0) {
+        await tx.insert(challenge).values(dummy.challenges.map((c, position) => ({
+          winnieId: created!.id,
+          game: c.game,
+          spec: c.spec,
+          status: c.status,
+          pinned: c.pinned,
+          position,
+          target: c.target,
+          count: c.count,
+          accumulatedSeconds: c.accumulatedSeconds,
+          runningSince: startedAt(now, c.runningForSeconds),
+          createdAt,
+          updatedAt: createdAt,
+        })));
       }
-      await tx.insert(challenge).values(dummy.challenges.map((c, position) => ({
-        winnieId: created!.id,
-        game: c.game,
-        spec: c.spec,
-        status: c.status,
-        pinned: c.pinned,
-        position,
-        target: c.target,
-        count: c.count,
-        accumulatedSeconds: c.accumulatedSeconds,
-        runningSince: startedAt(now, c.runningForSeconds),
-        createdAt,
-        updatedAt: createdAt,
-      })));
+      // The app ends every write that starts a timer on it: a dummy whose Total Timer runs alone does so since the reset
+      await followAloneSince(tx, created!.id);
     }
   });
 }
