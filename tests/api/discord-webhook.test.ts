@@ -43,11 +43,14 @@ function sendTest(owner: SignedInOwner | undefined, winnieId: string): Promise<R
   return api(`/api/winnies/${winnieId}/discord/test`, { as: owner, method: "POST" });
 }
 
-function sendTestAlong(owner: SignedInOwner | undefined, webhook: unknown): Promise<Response> {
+function sendTestAlong(owner: SignedInOwner | undefined, webhook: unknown, winnie?: string): Promise<Response> {
   return api("/api/discord/test", {
     as: owner,
     method: "POST",
-    json: { webhook },
+    json: {
+      webhook,
+      ...(winnie !== undefined && { winnie }),
+    },
   });
 }
 
@@ -284,9 +287,9 @@ describe("the switches", () => {
 });
 
 describe("the test message with the saved webhook", () => {
-  it("posts a hello with mentions off and says Discord took it", async () => {
+  it("posts a hello that names the Winnie, with mentions off, and says Discord took it", async () => {
     const owner = await signInAsOwner();
-    const winnie = await createWinnie(owner);
+    const winnie = await createWinnie(owner, "Kitty vs. the world");
     const webhook = standInWebhook();
     await saved(owner, winnie.id, webhook);
 
@@ -299,7 +302,7 @@ describe("the test message with the saved webhook", () => {
     const posts = await postsTo(webhook);
     expect(posts).toHaveLength(1);
     expect(posts[0]!.body).toEqual({
-      content: expect.stringContaining("Winnies"),
+      content: "Heyhey, quick little test-test for the connection to your Winnie (Kitty vs. the world)",
       allowed_mentions: { parse: [] },
     });
   });
@@ -312,14 +315,14 @@ describe("the test message with the saved webhook", () => {
       json: { language: "de" },
     });
     const german = afterResponse(owner, chose);
-    const winnie = await createWinnie(german);
+    const winnie = await createWinnie(german, "Kitty");
     const webhook = standInWebhook();
     await saved(german, winnie.id, webhook);
 
     await sendTest(german, winnie.id);
 
     expect((await postsTo(webhook))[0]!.body).toMatchObject({
-      content: expect.stringContaining("Hallo von Winnies"),
+      content: "Heyhey, kleiner Testitest zur Anbindung an deine Winnie (Kitty)",
     });
   });
 
@@ -429,6 +432,19 @@ describe("the test message with a webhook sent along (Create Winnie, before the 
     expect(await postsTo(webhook)).toHaveLength(1);
     const rows = await db.select().from(winnieDiscord).where(eq(winnieDiscord.webhookLastFour, webhook.lastFour));
     expect(rows).toEqual([]);
+  });
+
+  it("names the Winnie by the name sent along, and leaves it out while there is none", async () => {
+    const owner = await signInAsOwner();
+    const webhook = standInWebhook();
+
+    expect((await sendTestAlong(owner, webhook.url, "  Kitty  ")).status).toBe(200);
+    expect((await sendTestAlong(owner, webhook.url)).status).toBe(200);
+
+    expect((await postsTo(webhook)).map(post => (post.body as { content: string }).content)).toEqual([
+      "Heyhey, quick little test-test for the connection to your Winnie (Kitty)",
+      "Heyhey, quick little test-test for the connection to your Winnie",
+    ]);
   });
 
   it("says what Discord answered when it refused", async () => {

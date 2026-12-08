@@ -44,7 +44,7 @@ const strong = (text: string) => h(ProseStrong, null, () => text);
 /** A made-up text in the shape of the real ones: an h1, sections with h2s, a line-broken address and a mail link. */
 function legalText() {
   return [
-    h1("Datenschutzerklärung"),
+    h1("Datenschutz\u00ADerklärung"),
     p("Diese Datenschutzerklärung gilt für die Web-Anwendung ", strong("Winnies"), "."),
     h2("1. Verantwortlicher"),
     p("Erika Musterfrau", h("br"), "Musterstraße 1", h("br"), "12345 Musterstadt"),
@@ -95,7 +95,10 @@ export const SignedOut: Story = {
     await step("the text: one article in the main landmark, marked German, with its own h1 and sections", () => {
       const article = within(canvas.getByRole("main")).getByRole("article");
       expect(article).toHaveAttribute("lang", "de");
-      expect(within(article).getByRole("heading", { level: 1, name: "Datenschutzerklärung" })).toBeVisible();
+      const title = within(article).getByRole("heading", { level: 1, name: "Datenschutz\u00ADerklärung" });
+      expect(title).toBeVisible();
+      // One line: the title's box is no taller than a line of its own size.
+      expect(title.getBoundingClientRect().height).toBeLessThan(Number.parseFloat(getComputedStyle(title).fontSize) * 1.3);
       expect(within(article).getAllByRole("heading", { level: 2 }).map(heading => heading.textContent?.trim())).toEqual([
         "1. Verantwortlicher",
         "2. Kontakt",
