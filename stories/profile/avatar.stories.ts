@@ -11,7 +11,7 @@ import { t } from "../support/words";
 
 // The Profile's Avatar picker (#614, spec #602 stories 59 to 66), as its container hands it the session's user: the
 // Avatar on its disc, the choice between the sign-in picture, the uploaded picture and the initial, the preview of a
-// picked picture, and the refusals of a file before it is sent. The hand-off has no Profile: it is built from the kit in
+// picked picture, the refusals of a file before it is sent, and the refusal of a sent one. The hand-off has no Profile: it is built from the kit in
 // the Workspace's look (`docs/design-deviations.md`). Every name here is made up. No story loads an uploaded picture:
 // only its Owner's session can, so the stories of an upload check the address the disc asks for.
 
@@ -384,6 +384,30 @@ export const RefusedThenTaken: Story = {
     expect(canvas.queryByRole("alert")).toBeNull();
     await parkPointer();
     await finish(canvasElement);
+  },
+};
+
+// The fourth upload in 24 hours (#636): the server refused Save picture, and the picker says why under the preview it
+// kept. Picking another file takes the refusal away.
+export const RefusedByQuota: Story = {
+  render: args => page({
+    name: NAME,
+    image: null,
+    avatar: "sign-in",
+    avatarHash: null,
+  }, args, {
+    error: t("errors.avatarQuota", { limit: 3 }),
+  }),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole("alert")).toHaveTextContent(t("errors.avatarQuota", { limit: 3 }));
+    expect(canvas.queryByText(t("profile.avatar.hint", { megabytes: 5 }))).toBeNull();
+    await parkPointer();
+    await finish(canvasElement);
+
+    pickFile(canvasElement, await pictureFile("image/png", 200, 200));
+    await waitFor(() => expect(discOf(canvasElement)).toHaveAttribute("data-preview"));
+    expect(canvas.queryByRole("alert")).toBeNull();
   },
 };
 

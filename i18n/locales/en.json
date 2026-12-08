@@ -145,6 +145,7 @@
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
+    "avatarQuota": "You’ve uploaded {limit} pictures today. Try again tomorrow.",
     "winnieFull": "A Winnie can hold {limit} Challenges.",
     "winnieNotCreated": "The Winnie could not be created.",
     "winnieNotCopied": "The Winnie could not be copied.",

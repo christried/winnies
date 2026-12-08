@@ -83,7 +83,7 @@ A message Winnies posts to the Discord channel of a Winnie's webhook: each time 
 _Avoid_: alert, ping, Discord message
 
 **Quota**:
-How many Winnies and how many Challenges an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back.
+How many Winnies, Challenges and Avatar uploads an Owner may create in any rolling 24 hours. It counts creations, so deleting gives nothing back; removing the Avatar or choosing another counts nothing.
 _Avoid_: limit (that's the cap on a field or on a Winnie's Challenges), daily cap
 
 ### People
@@ -228,7 +228,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 
 - An **Owner** has many **Winnies**; a **Winnie** has many **Challenges** (at most 50).
 - An **Admin** is an **Owner** too, with Winnies and a **Quota** of their own.
-- An **Owner**'s **Quota** covers both the **Winnies** and the **Challenges** they create, across all their Winnies.
+- An **Owner**'s **Quota** covers the **Winnies** and the **Challenges** they create, across all their Winnies, and their **Avatar** uploads.
 - A **Winnie** has exactly one **Share Link**, which opens both its **Shared View** and its **Overlay**.
 - A **Winnie** is **Complete** exactly when every one of its **Challenges** is **Won**.
 - A **Copy** belongs to whoever made it and counts against their **Quota**; the original **Winnie** never changes.

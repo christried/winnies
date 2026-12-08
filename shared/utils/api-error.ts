@@ -49,6 +49,7 @@ export const API_ERROR_STATUS = {
   /** A Quota is used up: `data` is a `QuotaRefusal`. */
   "winnie-quota": 429,
   "challenge-quota": 429,
+  "avatar-quota": 429,
   /** The Winnie holds as many Challenges as one may: `data` is a `FullWinnieRefusal`. */
   "winnie-full": 429,
   "winnie-not-created": 500,
