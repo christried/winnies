@@ -290,18 +290,25 @@ html[data-theme-reveal="fade"] *::after {
     animation: winnies-pose-wordmark-drop 3s linear;
   }
 }
-/* `[data-pose="hero-rise"]` is the Landing hero's headline and its buttons (#639): out of sight where motion is allowed,
-   as `m.heroRise`'s first keyframe has it, until the recipe holds them there and raises them once the wordmark has
-   landed. Under the same conditions as the wordmark's pose, and with the same safety timeout. */
-@keyframes winnies-pose-hero-rise {
+/* The Landing's entrance (#650). `[data-pose="hero-entrance"]` is the hero's headline, its buttons and Winniebert with his
+   chips; `[data-entrance]` is every part below the hero that comes in as it scrolls into view, the hero clip first. Both
+   wait out of sight from the first paint where motion is allowed, under the same conditions as the wordmark's pose and
+   with the same safety timeout, until the engine takes over: the hero's parts with `m.heroEntrance`, whose first
+   keyframe holds them through their delays, the parts below with `[data-entrance-wait]`, which the Landing's entrance
+   (`utils/motion/entrance.ts`) keeps on each part until it comes into view. The wait is a style, not an animation, and
+   only where motion is allowed: a Reduce motion that comes on shows every waiting part at once. */
+@keyframes winnies-pose-entrance {
   from,
   to {
-    transform: translateY(24px) scale(0.96);
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-scripts]:not([data-motion="reduce"]) [data-pose="hero-rise"]:not([data-surface-ready] *) {
-    animation: winnies-pose-hero-rise 3s linear;
+  html[data-scripts]:not([data-motion="reduce"])
+    :is([data-pose="hero-entrance"], [data-entrance]):not([data-surface-ready] *) {
+    animation: winnies-pose-entrance 3s linear;
+  }
+  html:not([data-motion="reduce"]) [data-entrance-wait] {
+    opacity: 0;
   }
 }

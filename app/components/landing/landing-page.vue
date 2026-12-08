@@ -26,11 +26,19 @@ const { signingInWith, signIn } = useSignIn();
 const route = useRoute();
 const current = useCurrentSection(() => LANDING_SECTIONS.map(section => section.anchor));
 const goToSection = useSectionLinks();
+
+// The Landing arrives piece by piece (#650): the hero's own entrance comes with its wordmark's drop, and every part below
+// it that names an entrance (`data-entrance`), the hero clip first, comes in as it scrolls into view.
+const root = useTemplateRef<HTMLElement>("root");
+useLandingEntrance(() => root.value);
 </script>
 
 <template>
   <!-- The clearance a section keeps above it when scrolled to: the sticky nav, 16px under the top, and 10px of air. -->
-  <div class="flex flex-col [--landing-nav-clearance:110px] max-sm:[--landing-nav-clearance:94px]">
+  <div
+    ref="root"
+    class="flex flex-col [--landing-nav-clearance:110px] max-sm:[--landing-nav-clearance:94px]"
+  >
     <LandingNav
       :theme-preference="preference"
       :system-theme

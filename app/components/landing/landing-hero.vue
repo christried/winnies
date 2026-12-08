@@ -11,9 +11,11 @@ import { SIGN_IN_PROVIDERS } from "#shared/utils/sign-in-provider";
 // - S03 the wordmark's letters drop in once per page load. The server renders them at rest; where motion is allowed
 //   they wait in the on-load pose (`data-pose="wordmark-drop"`, main.css) until the drop takes over. Then the wave
 //   that every nav's wordmark runs (#511).
-// - The headline and the sign-ins (or My Winnies) wait out of sight until the letters have landed, then rise in 80ms
-//   apart (`m.heroRise`, #639). They wait in their on-load pose (`data-pose="hero-rise"`, main.css) until the recipe
-//   holds them. Without a drop on this mount (one was had already in this page load) they are there at once.
+// - The hero's entrance with it (`m.heroEntrance`, #650): the headline and then the sign-ins (or My Winnies) drop in as
+//   the letters do, while they still fall, and then Winniebert with his chips arrives from the right, his own loops and
+//   the chips' glide running as he comes. They wait in their on-load pose (`data-pose="hero-entrance"`, main.css) until
+//   the recipe holds them. Without a drop on this mount (one was had already in this page load) they are there at once.
+//   The hero clip and the sections below come after, as the Landing's container has them (`useLandingEntrance`).
 // - S04 the chips glide toward the pointer (`LandingHeroChips`).
 // - S05 the sign-ins wiggle every 8 s of the surface clock, one after the other, Discord first and Twitch when Discord's
 //   wiggle has ended (#574), unless the pair is hovered, focused or busy; Twitch's turn asks again.
@@ -39,13 +41,13 @@ const NUDGE_EVERY_MS = 8000;
 
 const m = useWinniesMotion();
 const wordmark = useTemplateRef<HTMLElement>("wordmark");
-// Once per page load, then the wordmark's wave (#511), also at once when there was no drop to wait for.
 const headline = useTemplateRef<HTMLElement>("headline");
 const actions = useTemplateRef<HTMLElement>("actions");
+const art = useTemplateRef<HTMLElement>("art");
+// Once per page load with the hero's entrance, then the wordmark's wave (#511), also at once when there was no drop to
+// wait for.
 const waving = useWordmarkDrop(() => wordmark.value, "landing:wordmark-dropped", () => ({
-  onDrop: (landed) => {
-    m.heroRise([headline.value, actions.value].filter((el): el is HTMLElement => !!el), landed);
-  },
+  onDrop: () => m.heroEntrance(headline.value, actions.value, art.value),
 }));
 const nudge = useTemplateRef<HTMLElement>("nudge");
 const chips = useTemplateRef<{
@@ -118,15 +120,15 @@ function wiggle(providers: readonly SignInProvider[]) {
       </h1>
       <p
         ref="headline"
-        data-pose="hero-rise"
-        class="m-0 -mt-2 max-w-[640px] [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]"
+        data-pose="hero-entrance"
+        class="m-0 -mt-2 max-w-[640px] origin-bottom-left [font-family:var(--font-display)] text-[44px] leading-[1.3] [font-weight:var(--font-weight-display)] text-balance max-sm:text-[32px]"
       >
         {{ $t("landing.hero.headline") }}
       </p>
       <div
         ref="actions"
-        data-pose="hero-rise"
-        class="mt-1.5 flex flex-wrap items-center gap-3.5"
+        data-pose="hero-entrance"
+        class="mt-1.5 flex origin-bottom-left flex-wrap items-center gap-3.5"
       >
         <MyWinniesButton v-if="owner" size="lg" />
         <span
@@ -145,8 +147,13 @@ function wiggle(providers: readonly SignInProvider[]) {
     </div>
 
     <!-- The art column: Winniebert and the chips around it. Under the text where the page is narrow, and on a phone the
-         whole picture scaled down as one (#464), so Winniebert and the chips keep their places around him. -->
-    <div class="relative h-[560px] max-lg:mx-auto max-lg:w-[540px] max-sm:[zoom:0.6]">
+         whole picture scaled down as one (#464), so Winniebert and the chips keep their places around him. It arrives
+         as one, so the chips come with him. -->
+    <div
+      ref="art"
+      data-pose="hero-entrance"
+      class="relative h-[560px] max-lg:mx-auto max-lg:w-[540px] max-sm:[zoom:0.6]"
+    >
       <LandingHeroWinniebert />
       <LandingHeroChips ref="chips" />
     </div>

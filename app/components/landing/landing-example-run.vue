@@ -30,6 +30,9 @@ import { exampleDisclosureAfter, exampleShareAddress } from "~/utils/example-run
 // no live region, so it says nothing on its own. The Overlay and the Shared View parts are hidden and inert: they show
 // the same Winnie a second and a third time, and the Landing has no live region for what they would say.
 //
+// As they scroll into view the heading, the lead, the switches, the Workspace card, the disclosure's line and its two
+// tiles come in one after another (#650, `useLandingEntrance`); the box under the tiles has its own opening.
+//
 // Not here, where the prototype has them (`docs/design-deviations.md`): the Copy link button of the Shared View frame,
 // the Overlay's link field and both demo toasts (#191), the Owner's name in the Live chip, and the stage's four notes.
 
@@ -124,7 +127,10 @@ const address = exampleShareAddress();
       {{ $t("landing.exampleRun.lead") }}
     </LandingSectionHeading>
 
-    <div class="flex flex-wrap items-center justify-center gap-4 px-3 max-sm:px-0">
+    <div
+      data-entrance="rise"
+      class="flex flex-wrap items-center justify-center gap-4 px-3 max-sm:px-0"
+    >
       <label class="flex h-[52px] cursor-pointer items-center gap-3 rounded-[26px] bg-surface pr-5 pl-3 text-base/none font-extrabold whitespace-nowrap [box-shadow:0_6px_0_-1px_var(--color-control-lip)]">
         <UiSwitch
           :model-value="autoplay"
@@ -145,6 +151,7 @@ const address = exampleShareAddress();
     <DialectPart
       dialect="workspace"
       data-example-part="workspace"
+      data-entrance="rise"
       class="mx-auto w-full max-w-[1080px]"
     >
       <LandingExampleWorkspace
@@ -159,12 +166,14 @@ const address = exampleShareAddress();
     <div class="flex flex-col items-center gap-6">
       <p
         data-example-share-line
+        data-entrance="rise"
         class="m-0 max-w-[760px] rounded-[28px] bg-surface-sunken px-7 py-4 text-center text-[21px]/[1.6] font-bold text-pretty text-text shadow-well max-sm:rounded-[24px] max-sm:px-5 max-sm:py-3.5 max-sm:text-lg/[1.55]"
       >
         {{ $t("landing.exampleRun.share") }}
       </p>
       <div class="flex flex-wrap items-center justify-center gap-5 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
         <UiToggleTile
+          data-entrance="rise"
           icon="view_carousel"
           :title="$t('landing.exampleRun.forFriends')"
           :view="$t('landing.exampleRun.shared')"
@@ -172,6 +181,7 @@ const address = exampleShareAddress();
           @press="press('shared')"
         />
         <UiToggleTile
+          data-entrance="rise"
           icon="videocam"
           :title="$t('landing.exampleRun.forChat')"
           :view="$t('landing.exampleRun.overlay')"

@@ -14,6 +14,9 @@ import { progressLine } from "~/utils/progress-bar";
 // The Challenge's picture is the kit's own parts with a local state, so "Try the Counter" is true: a Counter and a Won
 // toggle that work, and nothing is stored or fetched. The Winnie's picture is a still: hidden from assistive technology,
 // since its legend says all of it.
+//
+// As they scroll into view the two cards slide in from their sides, the Challenge from the left and the Winnie from
+// the right (#650, `useLandingEntrance`).
 
 // The pictures' sample is the Example run's (#576), as an Owner would have typed it: what a Winnie holds is never
 // translated, so it is the same in every language (spec #483, story 29). The Challenge's picture is its Fortnite with
@@ -112,6 +115,7 @@ const winnieRows = [
       <!-- A Challenge -->
       <article
         aria-labelledby="landing-challenge-heading"
+        data-entrance="left"
         class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg max-sm:px-5 max-sm:pt-8 max-sm:pb-8"
       >
         <div class="flex items-center gap-[18px]">
@@ -217,6 +221,7 @@ const winnieRows = [
       <!-- A Winnie -->
       <article
         aria-labelledby="landing-winnie-heading"
+        data-entrance="right"
         class="flex flex-col gap-6 rounded-(--card-radius) bg-surface px-11 pt-11 pb-10 shadow-raised-lg max-sm:px-5 max-sm:pt-8 max-sm:pb-8"
       >
         <div class="flex items-center gap-[18px]">

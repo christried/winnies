@@ -1,0 +1,146 @@
+import type { EntranceKind, WinniesMotion } from "./types";
+// The Landing's entrance (#650, docs/design-deviations.md): the page arrives one piece after another, and the parts
+// below the hero as they scroll into view. The pieces' recipe is the engine's `m.landingEnter`; this module holds the
+// order and when each piece comes in.
+
+/**
+ * When the hero's parts start to come in, in ms after the wordmark's drop started (S03, `m.wordmarkDrop`, whose first
+ * letter falls at 410ms and its last at 890ms, 80ms apart): the headline with the third letter, the buttons 120ms after
+ * it, both while the letters still fall, and Winniebert with his chips once the buttons have landed.
+ */
+export const HERO_ENTRANCE = {
+  headline: 570,
+  buttons: 690,
+  winniebert: 850,
+} as const;
+
+/**
+ * The hero clip's turn, in ms after the drop started, once Winniebert is on his way: no part below the hero comes in
+ * before it, wherever the page is scrolled.
+ */
+export const BELOW_HERO_FROM = 1150;
+
+/** The least time between two parts below the hero coming in, as between S03's letters. */
+export const ENTRANCE_STAGGER = 80;
+
+/** The browser, as the entrance needs it, so tests supply their own. */
+export interface EntranceEnv {
+  /** The time now, in ms. */
+  now: () => number;
+  /**
+   * Calls back with whether the element is in view: once with where it is, then on every change, as the browser's
+   * IntersectionObserver does; returns the stop function.
+   */
+  observe: (el: HTMLElement, cb: (inView: boolean) => void) => () => void;
+}
+
+/** How far into the view from its bottom edge a part has to come before it comes in, in px. */
+const IN_VIEW_FROM_BOTTOM = 40;
+
+function noop() {}
+
+/**
+ * The real browser: `performance.now()` and one IntersectionObserver for every part, each touched only when called. A
+ * part is in view once it reaches 40px above the view's bottom edge. Without an IntersectionObserver every part is in
+ * view at once.
+ *
+ * @returns the environment
+ */
+export function browserEntranceEnv(): EntranceEnv {
+  let io: IntersectionObserver | null = null;
+  const watchers = new Map<Element, (inView: boolean) => void>();
+  return {
+    now: () => performance.now(),
+    observe: (el, cb) => {
+      if (typeof IntersectionObserver === "undefined") {
+        cb(true);
+        return noop;
+      }
+      // The entries of one callback come in the order the parts were observed: the page's order.
+      io ??= new IntersectionObserver(entries => entries.forEach(e => watchers.get(e.target)?.(e.isIntersecting)), {
+        rootMargin: `0px 0px -${IN_VIEW_FROM_BOTTOM}px 0px`,
+      });
+      watchers.set(el, cb);
+      io.observe(el);
+      return () => {
+        watchers.delete(el);
+        io?.unobserve(el);
+      };
+    },
+  };
+}
+
+const KINDS: readonly EntranceKind[] = [
+  "drop",
+  "rise",
+  "left",
+  "right",
+  "arrive",
+];
+
+function isEntranceKind(value: string | undefined): value is EntranceKind {
+  return KINDS.includes(value as EntranceKind);
+}
+
+/**
+ * Starts the entrance of the Landing's parts below the hero, the hero clip first. Each names how it comes in with
+ * `data-entrance`, and waits out of sight (`data-entrance-wait`, main.css) until it scrolls into view; then it comes in
+ * with `m.landingEnter`, once: not before the clip's turn, and at least 80ms after the part before it, so parts that come
+ * into view together come in one after another. Under reduced motion nothing waits, and reduced motion that comes on
+ * lets every waiting part show at once. Call it once per page load, as the hero's drop starts.
+ *
+ * @param m the surface's engine
+ * @param parts the parts, in the page's order; a part with no known `data-entrance` is left alone
+ * @param env the browser; the real one when omitted
+ * @returns the stop function, which lets every part still waiting show: call it when the Landing goes
+ */
+export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], env: EntranceEnv = browserEntranceEnv()): () => void {
+  if (!m.on("resp"))
+    return noop;
+  const from = env.now() + BELOW_HERO_FROM;
+  // When the last part came in, or was set to.
+  let last = Number.NEGATIVE_INFINITY;
+  // Each waiting part and the call that stops watching it.
+  const waiting = new Map<HTMLElement, () => void>();
+
+  function release(el: HTMLElement) {
+    waiting.get(el)?.();
+    waiting.delete(el);
+    delete el.dataset.entranceWait;
+  }
+
+  const unsubscribe = m.subscribe(({ reduced }) => {
+    if (reduced)
+      stop();
+  });
+  function stop() {
+    unsubscribe();
+    [
+      ...waiting.keys(),
+    ].forEach(release);
+  }
+
+  for (const el of parts) {
+    const kind = el.dataset.entrance;
+    if (!isEntranceKind(kind))
+      continue;
+    el.dataset.entranceWait = "";
+    // In the map before it is observed: the observer may call back at once.
+    waiting.set(el, noop);
+    const unobserve = env.observe(el, (inView) => {
+      if (!inView || !waiting.has(el))
+        return;
+      const now = env.now();
+      const at = Math.max(now, from, last + ENTRANCE_STAGGER);
+      last = at;
+      release(el);
+      // In the same task as the wait ends: the entrance's first keyframe holds the part out of sight through its delay.
+      m.landingEnter(el, kind, at - now);
+    });
+    if (waiting.has(el))
+      waiting.set(el, unobserve);
+    else
+      unobserve();
+  }
+  return stop;
+}
