@@ -1,4 +1,4 @@
-import { LANDING_CARD_PATH } from "../../shared/utils/preview-card";
+import { LANDING_CARD_PATH, landingCardPath } from "../../shared/utils/preview-card";
 import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
 import { goneSharePath, overlayPath, sharePath } from "../support/share-address";
@@ -79,6 +79,25 @@ test("the Changelog carries its tags, the Landing's picture and no noindex", asy
   expect(pictureOf(html)).toEqual(CARD_PICTURE);
   // One line for the page (#189): the search result reads what the link preview reads.
   expect(servedMeta(html, "description")).toBe("What’s new in Winnies.");
+});
+
+test("the Changelog of a German reader carries its tags and the Landing's German picture (#641)", async ({ page, baseURL }) => {
+  const response = await page.request.get("/changelog?from=chat", {
+    headers: { "accept-language": "de" },
+  });
+  expect(response.ok()).toBe(true);
+  const html = await response.text();
+
+  expect(tagsOf(html)).toEqual({
+    title: "Changelog · Winnies",
+    description: "Was es Neues in Winnies gibt.",
+    siteName: "Winnies",
+    url: new URL("/changelog", baseURL).href,
+    robots: undefined,
+    image: new URL(landingCardPath("de"), baseURL).href,
+  });
+  expect(pictureOf(html)).toEqual(CARD_PICTURE);
+  expect(servedMeta(html, "description")).toBe("Was es Neues in Winnies gibt.");
 });
 
 test("asked for on another host, a page names the site's own address, not the request's", async ({ page, baseURL }) => {

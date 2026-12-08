@@ -195,9 +195,9 @@ export const Resting: Story = {
     expect(getComputedStyle(plain).fontSize).toBe(sizeOf("--text-xl"));
     expect(canvas.queryByRole("textbox")).toBeNull();
 
-    // Mochiy, `cursor: text` and the same padding at every size.
+    // Mochiy, the clay text bar (#630) and the same padding at every size.
     expect(getComputedStyle(h1).fontFamily).toBe(getComputedStyle(plain).fontFamily);
-    expect(getComputedStyle(h1).cursor).toBe("text");
+    expect(getComputedStyle(h1).cursor).toMatch(/cursor-text\.png.* text$/);
     expect(getComputedStyle(h1).paddingLeft).toBe("12px");
     expect(getComputedStyle(h1).paddingTop).toBe("4px");
     expect(getComputedStyle(h1).backgroundColor).toBe("rgba(0, 0, 0, 0)");

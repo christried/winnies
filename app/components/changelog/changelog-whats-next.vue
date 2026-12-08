@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 // What's next? (#465, frame CL-a, #190): the sunken section card above the releases, with the Sky disc. Its notes are
-// `content/whats-next.md`, passed in as the slot; without the file the page draws no card.
+// `content/whats-next/<language>.md` in the reader's language (#641), passed in as the slot; without the file the page draws no card.
 </script>
 
 <template>

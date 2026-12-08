@@ -11,7 +11,6 @@ export interface TextTagsWinnie {
 /** The page whose text tags are asked for. */
 export type TextTagsPage
   = | { page: "landing" }
-    | { page: "changelog" }
     | { page: "gone" }
     | { page: "overlay" }
     | { page: "imprint" }
@@ -34,15 +33,13 @@ export interface TextTags {
  * kept out of search (spec #456), and so are the Imprint and the Privacy Policy (#534), whose titles are English as the
  * footer names them.
  *
- * @param page which page asks: the Landing, the Changelog, Gone, the Overlay, the Imprint or the Privacy Policy
+ * @param page which page asks: the Landing, Gone, the Overlay, the Imprint or the Privacy Policy
  * @returns the title and description for `og:title` and `og:description`, and whether the page is `noindex`
  */
 export function textTags(page: TextTagsPage): TextTags {
   switch (page.page) {
     case "landing":
       return { title: "Winnies", description: "Challenge runs, but make it a party.", noindex: false };
-    case "changelog":
-      return { title: "Changelog · Winnies", description: "What’s new in Winnies.", noindex: false };
     case "gone":
       return { title: "This Winnie doesn’t exist (anymore).", description: "The link may have been deleted by its Owner.", noindex: true };
     case "overlay":
@@ -51,6 +48,21 @@ export function textTags(page: TextTagsPage): TextTags {
     case "privacy":
       return { title: `${LEGAL_PAGE_NAMES[page.page]} · Winnies`, noindex: true };
   }
+}
+
+/**
+ * The Changelog's text tags (#189), in the page's language like its notes and its Preview Card (#641): its title and
+ * "What’s new in Winnies.", indexable. An unfurler sends no Preference and gets English (ADR 0008).
+ *
+ * @param t the translate function in the page's language
+ * @returns the title, the line and `noindex: false`
+ */
+export function changelogTextTags(t: Translate): TextTags {
+  return {
+    title: t("changelog.title", { brand: "Winnies" }),
+    description: t("changelog.description"),
+    noindex: false,
+  };
 }
 
 /**

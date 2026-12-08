@@ -132,6 +132,8 @@ export const Frame07DraggingMidReorder: Story = {
     expect(slot).toHaveAttribute("aria-hidden", "true");
     // The held row's grip is in view; nothing is saved before the drop.
     expect(getComputedStyle(gripOf(canvasElement, "Super Mario 64")).opacity).toBe("1");
+    // The pointer has left the grip: the closed clay hand is on the whole page while the row is held (#630).
+    expect(getComputedStyle(canvas.getByRole("heading", { level: 1 })).cursor).toMatch(/cursor-grabbing\.png.* grabbing$/);
     expect(gamesIn(canvasElement)).toEqual(GAMES);
     expect(spied(args).onSave).not.toHaveBeenCalled();
   },
@@ -178,7 +180,11 @@ export const Reorders: Story = {
     const order = [...GAMES];
 
     await step("a row dropped one row further down lands in that slot, and the order is saved", async () => {
-      (await carry(canvasElement, "Super Mario 64", pitch)).drop();
+      const held = await carry(canvasElement, "Super Mario 64", pitch);
+      await waitFor(() => expect(getComputedStyle(heading).cursor).toMatch(/cursor-grabbing\.png.* grabbing$/));
+      held.drop();
+      // Dropped, the page has its arrow back (#630).
+      await waitFor(() => expect(getComputedStyle(heading).cursor).toMatch(/cursor-arrow\.png.* auto$/));
       order.splice(1, 2, "Cuphead", "Super Mario 64");
       await waitFor(() => expect(gamesIn(canvasElement)).toEqual(order));
       await waitFor(() => expect(save).toHaveBeenCalledTimes(1));

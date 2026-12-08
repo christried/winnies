@@ -1,0 +1,151 @@
+/* The Kawaii clay cursors (#630): the Claude Design export's five (#642, docs/design_handoff_winnies/cursors/), its
+   PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
+   pointer meets and the stylesheet carries no inlined copies. As the export's cursors.md writes them: the PNG at its
+   hotspot, then the system's cursor, which a browser shows when it cannot load the picture; then again with the 64px
+   PNG as the 2× picture of a sharp screen (image-set, and -webkit-image-set for an older Safari). A browser drops the
+   declarations it cannot read and keeps the last it can. One set for both themes and every Dialect; a touch screen
+   shows no cursor. Wait, progress, not-allowed and help stay the system's: nothing here names them.
+
+   The Overlay keeps the system's cursor: its page sets `data-cursor="system"` on <html>, and every rule here stops
+   there (cursors.test.ts).
+
+   Three parts. The page's own, in @layer base: the arrow everywhere, the pointer on links, the text bar in text fields.
+   Tailwind's utilities sit above the base layer, so a control's `cursor-not-allowed` or `cursor-progress` still wins.
+   The utilities', unlayered so they sit above Tailwind's: the app's `cursor-default`, `cursor-pointer`, `cursor-text`,
+   `cursor-grab` (the drag handle) and `cursor-grabbing` (its row is dragged) take the clay picture of their keyword. No
+   element carries one of them together with another cursor class. And while a Challenge is dragged, the closed hand
+   on the whole page, since the pointer leaves the handle (`data-dragging` on <html>, `useReorder`). */
+
+@layer base {
+  /* The arrow, inherited by the whole page. A form control the browser gives a cursor of its own takes it too. */
+  :root:not([data-cursor="system"]),
+  :root:not([data-cursor="system"])
+    :where(
+      button,
+      select,
+      summary,
+      input:is(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"]
+      )
+    ) {
+    cursor:
+      url("/cursors/cursor-arrow.png") 3 2,
+      auto;
+    cursor:
+      -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2,
+      auto;
+    cursor:
+      image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2,
+      auto;
+  }
+
+  :root:not([data-cursor="system"]) :where(a[href]) {
+    cursor:
+      url("/cursors/cursor-pointer.png") 13 2,
+      pointer;
+    cursor:
+      -webkit-image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2,
+      pointer;
+    cursor:
+      image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2,
+      pointer;
+  }
+
+  /* A disabled field keeps what it inherits, the not-allowed of a disabled counter included. */
+  :root:not([data-cursor="system"])
+    :where(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"],
+        [type="hidden"]
+      ),
+      textarea,
+      [contenteditable]:not([contenteditable="false"])
+    ):not(:disabled) {
+    cursor:
+      url("/cursors/cursor-text.png") 16 16,
+      text;
+    cursor:
+      -webkit-image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16,
+      text;
+    cursor:
+      image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16,
+      text;
+  }
+}
+
+:root:not([data-cursor="system"]) .cursor-default {
+  cursor:
+    url("/cursors/cursor-arrow.png") 3 2,
+    auto;
+  cursor:
+    -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2,
+    auto;
+  cursor:
+    image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2,
+    auto;
+}
+
+:root:not([data-cursor="system"]) .cursor-pointer {
+  cursor:
+    url("/cursors/cursor-pointer.png") 13 2,
+    pointer;
+  cursor:
+    -webkit-image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2,
+    pointer;
+  cursor:
+    image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2,
+    pointer;
+}
+
+:root:not([data-cursor="system"]) .cursor-text {
+  cursor:
+    url("/cursors/cursor-text.png") 16 16,
+    text;
+  cursor:
+    -webkit-image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16,
+    text;
+  cursor:
+    image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16,
+    text;
+}
+
+:root:not([data-cursor="system"]) .cursor-grab {
+  cursor:
+    url("/cursors/cursor-grab.png") 16 18,
+    grab;
+  cursor:
+    -webkit-image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18,
+    grab;
+  cursor:
+    image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18,
+    grab;
+}
+
+:root:not([data-cursor="system"]) .cursor-grabbing,
+:root:not([data-cursor="system"])[data-dragging],
+:root:not([data-cursor="system"])[data-dragging] * {
+  cursor:
+    url("/cursors/cursor-grabbing.png") 16 18,
+    grabbing;
+  cursor:
+    -webkit-image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18,
+    grabbing;
+  cursor:
+    image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18,
+    grabbing;
+}
