@@ -1,4 +1,5 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Overlay's WON! stamp (#449, #174, B05): a Challenge the Owner marks Won reaches the Overlay with the next poll,
@@ -23,7 +24,7 @@ test("a Challenge that becomes Won gets its stamp, and its row goes to the Won G
       { game: "Game 3" },
     ],
   });
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   const games = page.getByRole("listitem").locator("[data-game]");
   const stamp = page.locator("[data-won-stamp]");
   await expect(games).toHaveText(["Game 1", "Game 2", "Game 3"]);

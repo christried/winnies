@@ -2,8 +2,10 @@
 import type SharedView from "~/components/shared/shared-view.vue";
 import type { FreshnessLook } from "~/utils/freshness-line";
 import type { SharedWinnie } from "~/utils/shared-view";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { sharedCard } from "#shared/utils/preview-card";
-import { textTags } from "#shared/utils/text-tags";
+import { shareLinks, sharePath } from "#shared/utils/share-links";
+import { sharedTextTags, textTags } from "#shared/utils/text-tags";
 import { winnieState } from "#shared/utils/winnie-state";
 import SharedReconnectBanner from "~/components/shared/shared-reconnect-banner.vue";
 import { freshnessAfter } from "~/utils/freshness-line";
@@ -12,19 +14,19 @@ import { PLAY_MARKER } from "~/utils/play-myself-prompt";
 import { reconnectBanner } from "~/utils/reconnect-banner";
 import { snapshotComparison } from "~/utils/snapshot-comparison";
 
-definePageMeta({ layout: "shared" });
+// The Shared View's address is `/s/<name>-<code>` (ADR 0009, #610). The alias is the address from before 1.5.0: the
+// server redirects a `/shared/<uuid>` that a Winnie has (`server/middleware/old-share-links.ts`), so what reaches this
+// page under it has none and shows Gone.
+definePageMeta({ layout: "shared", alias: "/shared/:segment" });
 
 const { t } = useI18n();
 
 const route = useRoute();
 
-const shareUrl = computed(() => `${useRequestURL().origin}/shared/${route.params.slug}`);
-
-// The page stays rendered on the server with its data (spec #432 "First load"): `lazy` lets a navigation in the
-// browser go on before the answer, and the server's render still waits for it.
-const { data: shared, error } = await useFetch(`/api/share/${route.params.slug}`, {
-  lazy: true,
-});
+const { code, data: shared, error } = await useShareAddress();
+// Only the code counts: any other name part answers a permanent redirect to the address with the current name.
+if (code && shared.value)
+  await leadToShareAddress(sharePath({ name: shared.value.winnie.name, shareCode: code }));
 
 // Loading (#445, frame 17a): the page is in the browser without its data, and the wait has lasted 200 ms. The server's
 // render waits for the data, so a load never shows it. A first load that failed shows it at once, while the poll
@@ -45,29 +47,49 @@ useRefreshOnReturn();
 // The route's inferred payload, as the one type the Shared View's parts name: JSON has turned its dates into strings.
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
-// Poll the same endpoint the initial load used.
-const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(route.params.slug as string, shared, error);
+// Poll the same endpoint the initial load used. Gone asks by nothing.
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(code ?? "", shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);
 // Text tags (#469, #189): Gone's from the same 404 the page shows, decided on the server before the HTML goes out; the
-// Winnie's name and won count otherwise. A Share Link's page is kept out of search whatever its first load brought.
+// Winnie's name and won count otherwise, in its Owner's language (#611), whatever the Viewer's is. A Share Link's page
+// is kept out of search whatever its first load brought.
+const ownerLanguage = computed(() => shared.value?.language);
+// The served HTML waits for them; in the browser the tags follow once they are in.
+const ownerMessages = useMessagesOf(() => ownerLanguage.value);
+if (import.meta.server)
+  await ownerMessages;
+const tOwner = useTranslateIn(() => ownerLanguage.value ?? DEFAULT_LANGUAGE);
 useTextTags(() => {
   if (gone.value)
     return textTags({ page: "gone" });
   return winnie.value
-    ? textTags({ page: "shared", winnie: winnie.value })
+    ? sharedTextTags(winnie.value, tOwner)
     : null;
-}, { keepOutOfSearch: true });
-// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471), made
-// of its name and won count. A first load that failed otherwise names none.
+}, {
+  keepOutOfSearch: true,
+  // The card's own address is the Share Link the shared builder makes, with the Winnie's current name.
+  path: () => code && winnie.value
+    ? sharePath({ name: winnie.value.name, shareCode: code })
+    : undefined,
+});
+// Gone names the Landing's Preview Card (#470, #189), from the same 404 as its tags; a Winnie its own card (#471, #611),
+// made of the share payload as it stood on the first load. A first load that failed otherwise names none.
 usePreviewCard(() => {
   if (gone.value)
     return "landing";
-  return winnie.value
-    ? sharedCard(winnie.value)
+  return shared.value
+    ? sharedCard(shared.value)
     : null;
 });
+
+// The Share Link the page hands out: the address with the Winnie's current name, which follows a rename the poll
+// brings. Without a Winnie, the address as it was asked for: Gone shows it, and Loading's Copy link leads back here.
+const origin = useRequestURL().origin;
+const shareUrl = computed(() => code && winnie.value
+  ? shareLinks(origin, { name: winnie.value.name, shareCode: code }).view
+  : `${origin}${route.path}`);
 
 /** Copy link (#442): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
@@ -235,7 +257,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
     <SharedPlayMyselfModal
       v-if="playSource"
       ref="playMyself"
-      :slug="route.params.slug as string"
+      :code="code!"
       :winnie="playSource"
     />
   </div>

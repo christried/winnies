@@ -2,6 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import type { WinnieRow } from "../support/rows";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
+import { copyApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
 import { challengeTimerOk, createChallenge, deleteChallenge, duplicateChallenge, ISO, patchChallenge, readWinnie, setCount, winnieTimer, winnieWith } from "./helpers";
 
@@ -255,7 +256,7 @@ describe("last played", () => {
     const duplicated = await api(`/api/winnies/${winnie.id}/duplicate`, { as: owner, method: "POST" });
     expect(duplicated.status).toBe(200);
     const copy: WinnieRow = await duplicated.json();
-    const shared = await api(`/api/share/${winnie.shareSlug}/copy`, {
+    const shared = await api(copyApiPath(winnie), {
       as: owner,
       method: "POST",
       json: { name: "Shared copy" },
@@ -283,7 +284,7 @@ describe("last played", () => {
     expect(list.find(w => w.id === played.id)!.lastPlayedAt).toBe(await lastPlayed(owner, played.id));
     expect(list.find(w => w.id === fresh.id)).toHaveProperty("lastPlayedAt", null);
 
-    const shared = await (await api(`/api/share/${played.shareSlug}`)).json();
+    const shared = await (await api(shareApiPath(played))).json();
     expect(Object.keys(shared.winnie)).not.toContain("lastPlayedAt");
   });
 });

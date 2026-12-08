@@ -5,7 +5,7 @@ import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 
 /**
- * A Challenge as `/api/share/:slug` sends it (`findWinnieBySlug`'s allow-listed columns), with ISO timestamps. Spelled
+ * A Challenge as `/api/share/:code` sends it (`findWinnieByShareCode`'s allow-listed columns), with ISO timestamps. Spelled
  * out here because the route's inferred type is not one a story or a test can name.
  */
 export interface SharedChallenge {
@@ -23,7 +23,7 @@ export interface SharedChallenge {
   runningSince: string | null;
 }
 
-/** A Winnie as `/api/share/:slug` sends it: no Owner, no share slug (#184). */
+/** A Winnie as `/api/share/:code` sends it: no Owner, no share code (#184). */
 export interface SharedWinnie {
   name: string;
   totalAccumulatedSeconds: number;

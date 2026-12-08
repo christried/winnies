@@ -746,5 +746,19 @@
         "unreadable": "Das Bild lässt sich nicht lesen. Versuch ein anderes."
       }
     }
+  },
+  "previewCard": {
+    "count": "{won} / {total} gewonnen",
+    "more": "und mehr",
+    "noChallenges": "Noch keine Challenges",
+    "complete": "Fertig!",
+    "footer": "Für mehr Infos direkt auf Winnies nachschauen!",
+    "alt": "{name} auf Winnies: {won} von {total} Challenges gewonnen.",
+    "altEmpty": "{name} auf Winnies: Noch keine Challenges.",
+    "description": {
+      "won": "{won} / {total} Challenges gewonnen",
+      "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
+      "none": "Noch keine Challenges"
+    }
   }
 }

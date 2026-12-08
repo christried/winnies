@@ -19,9 +19,10 @@ declare module "vitest" {
  * @param options.file a body sent as it is, under its type: an uploaded file
  * @param options.file.bytes the file's bytes
  * @param options.file.type the file's MIME type
+ * @param options.redirect "manual" to get a redirect itself as the answer; followed unless given
  * @returns the raw response
  */
-export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">; method?: string; json?: unknown; file?: { bytes: Uint8Array<ArrayBuffer>; type: string } } = {}): Promise<Response> {
+export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">; method?: string; json?: unknown; file?: { bytes: Uint8Array<ArrayBuffer>; type: string }; redirect?: RequestRedirect } = {}): Promise<Response> {
   const headers = new Headers(options.as?.headers);
   if (options.json !== undefined) {
     headers.set("content-type", "application/json");
@@ -31,6 +32,7 @@ export function api(path: string, options: { as?: Pick<SignedInOwner, "headers">
   }
   return fetch(new URL(path, inject("serverUrl")), {
     method: options.method,
+    redirect: options.redirect,
     headers,
     body: options.file?.bytes ?? (options.json === undefined
       ? undefined

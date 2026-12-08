@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { THEME_COOKIE } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { openingTag, servedHtml, servedThemeOf } from "./support/served-html";
 import { checkedTheme, openSettingsPopover, pickTheme, settingsButton } from "./support/settings-popover";
@@ -169,7 +170,7 @@ test.describe("the Overlay is light only", () => {
 
   test("with a dark cookie, the served page and the hydrated document say light", async ({ page, context, ownerPage, baseURL }) => {
     const winnie = await seedWinnie(ownerPage.request, { name: NAME });
-    const path = `/shared/${winnie.shareSlug}/overlay`;
+    const path = overlayPath(winnie);
     await context.addCookies([
       { name: THEME_COOKIE, value: "dark", url: baseURL! },
     ]);
@@ -184,7 +185,7 @@ test.describe("the Overlay is light only", () => {
       data: { theme: "dark" },
     });
     const winnie = await seedWinnie(ownerPage.request, { name: NAME });
-    const path = `/shared/${winnie.shareSlug}/overlay`;
+    const path = overlayPath(winnie);
 
     expect(await servedTheme(ownerPage, path)).toBe("light");
     await visit(ownerPage, path);
@@ -196,7 +197,7 @@ test.describe("the Overlay is light only", () => {
 
     test("it stays light after hydration and after the OS scheme flips both ways", async ({ page, ownerPage }) => {
       const winnie = await seedWinnie(ownerPage.request, { name: NAME });
-      await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+      await visit(page, overlayPath(winnie));
       const html = page.locator("html");
       await expect(html).toHaveAttribute("data-theme", "light");
 
@@ -229,7 +230,7 @@ test.describe("after hydration the attribute is never removed", () => {
         attributeOldValue: true,
       });
     });
-    await visit(page, `/shared/${winnie.shareSlug}`);
+    await visit(page, sharePath(winnie));
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "light");
 

@@ -1,4 +1,5 @@
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Note on the Shared View (#582, spec #566): the Owner writes a note in the Workspace, an open Shared View shows it
@@ -25,7 +26,7 @@ test("an Owner writes a note, a Viewer previews, pins and closes it on the Share
   });
 
   // The Viewer has the Shared View open before the note exists: no row has a note button.
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const row = page.getByRole("listitem").filter({ hasText: "Elden Ring" });
   await expect(row).toBeVisible();
   await expect(page.locator("[data-note-button]")).toHaveCount(0);
@@ -71,7 +72,7 @@ test("an Owner writes a note, a Viewer previews, pins and closes it on the Share
   await expect(pill).toHaveAttribute("aria-expanded", "false");
 
   // The Overlay draws no note: no button, and none of its words.
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   await expect(page.getByText("Elden Ring", { exact: true })).toBeVisible();
   await expect(page.locator("[data-note-button]")).toHaveCount(0);
   await expect(page.getByText(NOTE_FIRST_LINE)).toHaveCount(0);

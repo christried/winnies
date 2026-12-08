@@ -1,11 +1,11 @@
 // PUBLIC Route so no AuthenticatedEventHandler
 
-import { findWinnieBySlug } from "~~/server/db/queries/winnie";
+import { findWinnieByShareCode } from "~~/server/db/queries/winnie";
 import { DEFAULT_LANGUAGE } from "~~/shared/constants";
 
 export default defineEventHandler(async (event) => {
-  const { slug } = routeParams(event, slugParamSchema);
-  const found = await findWinnieBySlug(slug);
+  const { code } = routeParams(event, shareCodeParamSchema);
+  const found = await findWinnieByShareCode(code);
 
   if (!found) {
     throw apiError("winnie-not-found");

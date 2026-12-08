@@ -1,5 +1,6 @@
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
+import { isShareCode } from "../../shared/utils/share-links";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 import { createWinnie, expectError, expectValidationError, postWinnie, winnieWith } from "./helpers";
@@ -31,6 +32,7 @@ describe("creating a Winnie", () => {
     });
     expect(winnie.id).toMatch(UUID);
     expect(winnie.shareSlug).toMatch(UUID);
+    expect(isShareCode(winnie.shareCode)).toBe(true);
 
     // Seen through the API: the database held the row.
     const listed = await (await api("/api/winnies", { as: owner })).json();

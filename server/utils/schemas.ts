@@ -7,6 +7,7 @@ import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
+import { isShareCode } from "../../shared/utils/share-links";
 import { insertChallengeSchema } from "../db/schema";
 
 const INVALID_ID: FieldErrorCode = "invalid-id";
@@ -40,8 +41,9 @@ export const idParamSchema = z.object({
   id: z.uuid(INVALID_ID),
 });
 
-export const slugParamSchema = z.object({
-  slug: z.uuid(INVALID_SHARE_LINK),
+// A Share Link's code (ADR 0009, #610): what the public share API is asked by.
+export const shareCodeParamSchema = z.object({
+  code: z.string().refine(isShareCode, INVALID_SHARE_LINK),
 });
 
 // Play this myself! (#489): the Copy's name is the only thing a Viewer sends, under Create Winnie's rule.

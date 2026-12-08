@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type WinnieCompleteArea from "~/components/winnie/winnie-complete-area.vue";
 import type { WinnieWithChallenges } from "~/stores/winnies";
+import { shareLinks } from "#shared/utils/share-links";
 import { copyRefusedMessage } from "~/utils/clipboard-copy";
 import {
   COPY_OVERLAY_LABEL,
@@ -8,7 +9,6 @@ import {
   RUN_IT_AGAIN_MESSAGE,
   SHARE_COPIED_MESSAGE,
 } from "~/utils/complete-area";
-import { shareLinks } from "~/utils/share-links";
 
 // The container of the Complete area (#424): the store and the clock in, "Share the win"'s copy and "Run it again"'s
 // Duplicate dialog out (#508). `WinnieCompleteArea` draws. It shows while the shown Winnie is Complete, also after a reload.
@@ -50,7 +50,7 @@ async function copy(url: string): Promise<boolean> {
 /** "Share the win": copies the Shared View's address, the Share Link. */
 async function share() {
   const winnie = currentWinnie.value;
-  if (winnie && await copy(shareLinks(origin, winnie.shareSlug).view))
+  if (winnie && await copy(shareLinks(origin, winnie).view))
     useToast().success(t(SHARE_COPIED_MESSAGE));
 }
 
@@ -60,7 +60,7 @@ async function share() {
  * @param copied the copy
  */
 function ranAgain(copied: WinnieWithChallenges) {
-  const overlay = shareLinks(origin, copied.shareSlug).overlay;
+  const overlay = shareLinks(origin, copied).overlay;
   useToast().success(t(RUN_IT_AGAIN_MESSAGE), {
     label: t(COPY_OVERLAY_LABEL),
     run: () => copy(overlay),

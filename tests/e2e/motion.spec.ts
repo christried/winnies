@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { saveToAccount } from "./support/preference";
 import { openingTag } from "./support/served-html";
@@ -65,30 +66,30 @@ test("the account's preference on: a fresh browser gets it on the Workspace and 
   await saveToAccount(ownerPage, { reduceMotion: true });
 
   expectReduced(await motionOn(ownerPage, "/"));
-  expectReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}`));
-  expectNotReduced(await motionOn(ownerPage, `/shared/${winnie.shareSlug}/overlay`));
+  expectReduced(await motionOn(ownerPage, sharePath(winnie)));
+  expectNotReduced(await motionOn(ownerPage, overlayPath(winnie)));
 });
 
 test("the preference off and no cookie: no attribute on the Workspace, the Shared View and the Overlay", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
 
   expectNotReduced(await motionOn(ownerPage, "/"));
-  expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}`));
-  expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}/overlay`));
+  expectNotReduced(await motionOn(page, sharePath(winnie)));
+  expectNotReduced(await motionOn(page, overlayPath(winnie)));
 });
 
 test("the cookie alone, signed out, reduces the Shared View and not the Overlay", async ({ page, ownerPage, baseURL }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
   await setMotionCookie(page, "true", baseURL);
 
-  expectReduced(await motionOn(page, `/shared/${winnie.shareSlug}`));
-  expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}/overlay`));
+  expectReduced(await motionOn(page, sharePath(winnie)));
+  expectNotReduced(await motionOn(page, overlayPath(winnie)));
 });
 
 test("a cookie nobody can read is ignored: signed out it is off, signed in it follows the account", async ({ page, ownerPage, baseURL }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Motion test Winnie");
   await setMotionCookie(page, "banana", baseURL);
-  expectNotReduced(await motionOn(page, `/shared/${winnie.shareSlug}`));
+  expectNotReduced(await motionOn(page, sharePath(winnie)));
 
   await saveToAccount(ownerPage, { reduceMotion: true });
   await setMotionCookie(ownerPage, "banana", baseURL);

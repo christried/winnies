@@ -1,4 +1,5 @@
 import type { SharedCard } from "#shared/utils/preview-card";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE, SHARED_CARD_MAX_AGE_SECONDS, sharedCardAlt } from "#shared/utils/preview-card";
 
 /**
@@ -8,10 +9,10 @@ import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE, SHARED_CARD_MAX_AGE_SECONDS, shar
  *
  * - The Landing's card (#470), which the Landing, the Changelog and Gone name, at the address the build prerendered it
  *   to, on the site's own address (`site.url`), as a Shared View's card is.
- * - A Shared View's own card (#471), rendered on request: nuxt-og-image names it with the same tags and its alt line,
- *   at an address made of what the card shows, so the address changes when the card does (a Won) and at no other
- *   time, and the edge keeps it for five minutes. Read once, when the page is set up: an unfurler reads the server's
- *   HTML, and what the page shows later changes nothing in it.
+ * - A Shared View's own card (#471, #611), rendered on request: nuxt-og-image names it with the same tags and its alt
+ *   line in the Owner's language, at an address made of what the card shows, so the address changes when the card
+ *   does (a Won, the Total Timer's value, the language), and the edge keeps it for five minutes. Read once, when the
+ *   page is set up: an unfurler reads the server's HTML, and what the page shows later changes nothing in it.
  *
  * @param card `landing` for the Landing's card, what a Shared View's card shows, or null for a page that names none
  * (the Workspace, the Overlay, a Shared View whose first load failed)
@@ -20,9 +21,13 @@ export function usePreviewCard(card: () => "landing" | SharedCard | null) {
   const site = useSiteConfig();
 
   const shared = card();
+  // The alt line speaks the Owner's language, whose messages the page has loaded (`useMessagesOf`).
+  const t = useTranslateIn(() => shared !== null && shared !== "landing"
+    ? shared.language
+    : DEFAULT_LANGUAGE);
   if (shared !== null && shared !== "landing") {
     defineOgImage("SharedCard", { card: shared }, {
-      alt: sharedCardAlt(shared),
+      alt: sharedCardAlt(shared, t),
       cacheMaxAgeSeconds: SHARED_CARD_MAX_AGE_SECONDS,
     });
   }

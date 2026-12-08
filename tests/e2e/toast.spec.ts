@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -46,7 +47,7 @@ const STICKY_CHECK_MS = 5_000;
 test("a failed copy on the Shared View shows a sticky error toast that Dismiss removes", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Toast test Winnie");
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   await page.getByRole("button", { name: "Copy link" }).click();
 

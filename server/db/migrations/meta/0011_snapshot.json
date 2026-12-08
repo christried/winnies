@@ -1,5 +1,5 @@
 {
-  "id": "5c9790f6-f586-4895-8f61-13c7e2d84023",
+  "id": "45e30353-b2a8-4085-bab4-ebfc785ee1ce",
   "prevId": "ce692197-cfa3-450e-a272-d8ff4673e015",
   "version": "7",
   "dialect": "postgresql",
@@ -304,19 +304,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'user'"
-        },
-        "avatar": {
-          "name": "avatar",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'sign-in'"
-        },
-        "avatar_hash": {
-          "name": "avatar_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -397,58 +384,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.avatar": {
-      "name": "avatar",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "bytes": {
-          "name": "bytes",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hash": {
-          "name": "hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "avatar_user_id_user_id_fk": {
-          "name": "avatar_user_id_user_id_fk",
-          "tableFrom": "avatar",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -704,6 +639,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "share_code": {
+          "name": "share_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "draw_share_code()"
+        },
         "share_slug": {
           "name": "share_slug",
           "type": "uuid",
@@ -779,6 +721,21 @@
           "columns": [
             {
               "expression": "share_slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "winnie_share_code_index": {
+          "name": "winnie_share_code_index",
+          "columns": [
+            {
+              "expression": "share_code",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

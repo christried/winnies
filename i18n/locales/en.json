@@ -746,5 +746,19 @@
         "unreadable": "That picture can’t be read. Try another one."
       }
     }
+  },
+  "previewCard": {
+    "count": "{won} / {total} won",
+    "more": "and more",
+    "noChallenges": "No Challenges yet",
+    "complete": "Complete!",
+    "footer": "Check Winnies for the full run!",
+    "alt": "{name} on Winnies: {won} of {total} Challenges won.",
+    "altEmpty": "{name} on Winnies: No Challenges yet.",
+    "description": {
+      "won": "{won} / {total} Challenges won",
+      "complete": "The one Challenge won. | All {total} Challenges won.",
+      "none": "No Challenges yet"
+    }
   }
 }

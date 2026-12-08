@@ -28,3 +28,13 @@ export function useState<T>(key: string, init?: () => T): Ref<T> {
     state.set(key, ref(init?.()));
   return state.get(key) as Ref<T>;
 }
+
+/**
+ * Nuxt's `tryUseNuxtApp`: the Nuxt app, if there is one. A story has none, so `useMessagesOf` loads nothing: the
+ * stories' vue-i18n holds every language's messages already (`.storybook/i18n.ts`).
+ *
+ * @returns undefined, as outside a Nuxt app
+ */
+export function tryUseNuxtApp(): undefined {
+  return undefined;
+}

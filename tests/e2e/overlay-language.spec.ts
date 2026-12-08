@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { saveToAccount } from "./support/preference";
 import { openingTag, servedHtml } from "./support/served-html";
@@ -35,7 +36,7 @@ test("the Overlay follows its Owner's language after a change, while a Viewer's 
   test.setTimeout(60_000);
   const winnie = await seedTwoGames(ownerPage);
   await saveToAccount(ownerPage, { language: "de" });
-  const overlay = `/shared/${winnie.shareSlug}/overlay`;
+  const overlay = overlayPath(winnie);
 
   // German from the server's first byte: no English flashes first.
   expect(await servedLanguage(page, overlay)).toBe("de");
@@ -47,7 +48,7 @@ test("the Overlay follows its Owner's language after a change, while a Viewer's 
 
   // A Viewer reading the same Winnie in English: the Shared View is theirs.
   const viewer = await browser.newPage();
-  await visit(viewer, `/shared/${winnie.shareSlug}`);
+  await visit(viewer, sharePath(winnie));
   await expect(viewer.locator("html")).toHaveAttribute("lang", "en");
 
   // The Owner changes their language: the Overlay follows at its next poll, and a Won shows in it.
@@ -76,7 +77,7 @@ test("an Owner who never chose gets an English Overlay, whatever the reader's br
   });
   const page = await context.newPage();
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByText("0 / 2 won")).toBeVisible();
@@ -87,7 +88,7 @@ test("a Gone Overlay reads English, even for an Owner who speaks German", async 
   test.setTimeout(60_000);
   const winnie = await seedTwoGames(ownerPage);
   await saveToAccount(ownerPage, { language: "de" });
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
   await expect(page.getByText("0 / 2 gewonnen")).toBeVisible();
 
   await ownerRequest(ownerPage.request, "DELETE", `/api/winnies/${winnie.id}`);

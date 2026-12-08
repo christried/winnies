@@ -1,9 +1,29 @@
 import { Buffer } from "node:buffer";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { plainPicture } from "../support/pictures";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { seedSpeedrunWinnie } from "./support/winnies";
 
 // 1.5.0 – Make it yours (spec #602), kept small: what only a browser on the real app shows.
+
+test("an old Share Link and its Overlay land on the new addresses", async ({ page, ownerPage }) => {
+  // A Share Link from before 1.5.0 (ADR 0009, #610), as it sits in a chat's history and in OBS.
+  const winnie = await seedSpeedrunWinnie(ownerPage, "Kitty vs the World");
+  const old = `/shared/${winnie.shareSlug}`;
+  expect(sharePath(winnie)).toBe(`/s/kitty-vs-the-world-${winnie.shareCode}`);
+
+  await visit(page, old);
+
+  await expect(page).toHaveURL(sharePath(winnie));
+  await expect(page.getByText("Kitty vs the World", { exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Speedrun" })).toBeVisible();
+
+  await visit(page, `${old}/overlay`);
+
+  await expect(page).toHaveURL(overlayPath(winnie));
+  await expect(page.locator("[data-overlay-card]")).toContainText("Speedrun");
+});
 
 test("Profile in the account menu opens the Owner's Winnies, Last played first, and a press opens one in the Workspace", async ({ owner, ownerPage }) => {
   const shown = await seedWinnie(ownerPage.request, {
