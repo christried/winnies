@@ -145,6 +145,7 @@
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
+    "avatarQuota": "You’ve uploaded {limit} pictures today. Try again tomorrow.",
     "winnieFull": "A Winnie can hold {limit} Challenges.",
     "winnieNotCreated": "The Winnie could not be created.",
     "winnieNotCopied": "The Winnie could not be copied.",
@@ -167,7 +168,8 @@
       "targetOutOfRange": "Use a whole number from {min} to {max}.",
       "webhookRequired": "Paste a webhook URL first.",
       "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
-      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/"
+      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
+      "webhookInvalid": "This webhook URL isn’t valid."
     }
   },
   "workspace": {
@@ -326,10 +328,9 @@
         "save": "Save webhook",
         "saving": "Checking…",
         "keep": "Keep current",
-        "hint": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+        "info": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
         "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
         "masked": "Saved webhook, mostly hidden",
-        "writeOnly": "Write-only: nobody sees the full URL again, not even you.",
         "test": "Send test message",
         "testing": "Sending…",
         "replace": "Replace webhook",
@@ -357,7 +358,8 @@
         "events": {
           "title": "Send a message when…",
           "locked": "Save a webhook first, then pick what gets posted.",
-          "allOff": "Everything starts off. Pick at least one, or Discord stays quiet.",
+          "info": "Default: all messages off",
+          "infoLabel": "About the messages",
           "count": "{count} on",
           "won": {
             "title": "A Challenge is Won",

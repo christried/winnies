@@ -17,8 +17,11 @@ const props = withDefaults(defineProps<{
   owner: AvatarOwner;
   /** A save, a choice or Remove picture is under way: nothing else can be started. */
   busy?: boolean;
+  /** Why the server refused the last Save picture, e.g. the Avatar upload Quota (#636); shown until another file is picked. */
+  error?: string;
 }>(), {
   busy: false,
+  error: undefined,
 });
 
 const emit = defineEmits<{
@@ -54,6 +57,11 @@ interface Picked {
 
 const picked = shallowRef<Picked | null>(null);
 const refusal = ref<Refusal | null>(null);
+// The server's refusal stays with the preview it refused; picking another file or Cancel takes it away
+const serverError = ref(props.error);
+watch(() => props.error, (error) => {
+  serverError.value = error;
+});
 
 const hasUpload = computed(() => Boolean(props.owner.avatarHash));
 const choice = computed<AvatarChoice>(() => props.owner.avatar ?? "sign-in");
@@ -82,6 +90,7 @@ const options = computed(() => [
  * Drops the preview and frees its picture.
  */
 function clear() {
+  serverError.value = undefined;
   if (picked.value)
     URL.revokeObjectURL(picked.value.url);
   picked.value = null;
@@ -206,6 +215,13 @@ onBeforeUnmount(clear);
           class="mt-0 pl-1"
         >
           {{ $t(REFUSAL_WORDS[refusal], { megabytes: MAX_MEGABYTES }) }}
+        </UiFieldMessage>
+        <UiFieldMessage
+          v-else-if="serverError"
+          variant="error"
+          class="mt-0 pl-1"
+        >
+          {{ serverError }}
         </UiFieldMessage>
         <UiFieldMessage v-else class="mt-0 pl-1">
           {{ $t("profile.avatar.hint", { megabytes: MAX_MEGABYTES }) }}

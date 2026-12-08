@@ -216,9 +216,6 @@ async function remove() {
             <span class="truncate">{{ masked }}</span>
           </p>
         </div>
-        <p class="m-0 text-xs leading-[1.4] font-semibold text-text-muted">
-          {{ t("workspace.winnieSettings.discord.writeOnly") }}
-        </p>
         <div
           v-if="!confirmingRemove"
           ref="savedActions"
@@ -313,7 +310,8 @@ async function remove() {
             :label="replacing ? t('workspace.winnieSettings.discord.labelNew') : t('workspace.winnieSettings.discord.label')"
             :placeholder="t('workspace.winnieSettings.discord.placeholder')"
             :error="fieldError"
-            :hint="replacing ? t('workspace.winnieSettings.discord.hintReplace') : t('workspace.winnieSettings.discord.hint')"
+            :info="t('workspace.winnieSettings.discord.info')"
+            :hint="replacing ? t('workspace.winnieSettings.discord.hintReplace') : undefined"
             :readonly="disabled || busy === 'save'"
             type="url"
             inputmode="url"
@@ -393,8 +391,14 @@ async function remove() {
         <h4 class="m-0 [font-family:var(--font-display)] text-[17px] leading-[1.4] [font-weight:var(--font-weight-display)] text-text">
           {{ t("workspace.winnieSettings.discord.events.title") }}
         </h4>
-        <span v-if="saved" class="text-xs font-extrabold text-text-muted">
-          {{ t("workspace.winnieSettings.discord.events.count", { count: onCount }) }}
+        <span v-if="saved" class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-text-muted">
+            {{ t("workspace.winnieSettings.discord.events.count", { count: onCount }) }}
+          </span>
+          <UiInfoPopover
+            :label="t('workspace.winnieSettings.discord.events.infoLabel')"
+            :text="t('workspace.winnieSettings.discord.events.info')"
+          />
         </span>
       </div>
       <p
@@ -425,9 +429,6 @@ async function remove() {
         :disabled="disabled || !saved"
         @update:model-value="discord.changeSwitches({ notifyComplete: $event })"
       />
-      <UiFieldMessage v-if="saved && onCount === 0">
-        {{ t("workspace.winnieSettings.discord.events.allOff") }}
-      </UiFieldMessage>
     </div>
   </section>
 </template>
