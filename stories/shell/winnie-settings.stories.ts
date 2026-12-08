@@ -1,23 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { WinnieSettings } from "../../app/utils/winnie-settings";
+import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { expectDialogClosed, finish, parkPointer, settled } from "../support/component-checks";
 import { storyDiscord } from "../support/discord-fixtures";
+import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
-import { pageWithoutCaret } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // The Winnie settings dialog (#618): "Winnie settings…" in the Winnie menu opens it, and each change saves on its own.
 // The dialog is the product's (`WinnieSettingsModal`); the save is the stories' own, as the container's is the store's:
 // the switch shows the change at once, and the server's answer brings the saved feedback or takes the change back.
-
-/** What the story's modal hands out. */
-interface ModalApi { open: () => void; close: () => void }
-let current: ModalApi | null = null;
 
 /**
  * The container the stories render: the dialog over settings the story keeps.
@@ -75,19 +71,10 @@ function harness(saves: boolean) {
  * @returns the render function
  */
 function frame(title: string, saves = true) {
-  const Harness = harness(saves);
-  return () => () => pageWithoutCaret(
-    title,
-    h(UiButton, {
-      icon: "settings",
-      onClick: () => current?.open(),
-    }, () => t("workspace.winnieMenu.settings")),
-    h(Harness, {
-      ref: (instance: unknown) => {
-        current = instance as ModalApi | null;
-      },
-    }),
-  );
+  return modalFrame(title, {
+    label: () => t("workspace.winnieMenu.settings"),
+    icon: "settings",
+  }, harness(saves));
 }
 
 const meta = {
@@ -119,15 +106,6 @@ async function open(canvasElement: HTMLElement) {
   });
   await waitFor(() => expect(trackLosses).toHaveFocus());
   return { dialog, trackLosses };
-}
-
-/**
- * Waits until the dialog is closed and the focus is back on the page's button.
- * @param canvasElement the story's canvas
- */
-async function expectClosed(canvasElement: HTMLElement) {
-  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
-  expect(triggerOf(canvasElement)).toHaveFocus();
 }
 
 export const Default: Story = {
@@ -165,7 +143,7 @@ export const Default: Story = {
 
     // Esc closes it; opened again, nothing is said until the next change.
     await userEvent.keyboard("{Escape}");
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     ({ dialog, trackLosses } = await open(canvasElement));
     expect(within(dialog).queryByRole("status")).toBeNull();
 
@@ -173,7 +151,7 @@ export const Default: Story = {
     await userEvent.click(within(dialog).getByRole("button", {
       name: t("workspace.winnieSettings.done"),
     }));
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // The frame: Track losses switched on and saved.
     ({ dialog, trackLosses } = await open(canvasElement));

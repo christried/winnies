@@ -1,23 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { DiscordDelivery, DiscordSummaryRow } from "../../app/utils/discord-settings";
+import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
-import UiButton from "../../app/components/ui/button.vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
+import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
-import { pageWithoutCaret } from "../support/ui-kit";
 import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
 // invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
-
-/** What the story's modal hands out. */
-interface ModalApi { open: () => void; close: () => void }
-let current: ModalApi | null = null;
 
 /**
  * The container the stories render: the Winnie settings dialog with the Discord notifications over the stories'
@@ -58,19 +54,10 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery) {
  * @returns the render function
  */
 function frame(title: string, initial: DiscordSummaryRow | null = null, answer?: DiscordDelivery) {
-  const Harness = harness(initial, answer);
-  return () => () => pageWithoutCaret(
-    title,
-    h(UiButton, {
-      icon: "settings",
-      onClick: () => current?.open(),
-    }, () => t("workspace.winnieMenu.settings")),
-    h(Harness, {
-      ref: (instance: unknown) => {
-        current = instance as ModalApi | null;
-      },
-    }),
-  );
+  return modalFrame(title, {
+    label: () => t("workspace.winnieMenu.settings"),
+    icon: "settings",
+  }, harness(initial, answer));
 }
 
 const meta = {

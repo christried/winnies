@@ -2,28 +2,24 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { DiscordDraft } from "../../app/utils/discord-settings";
 import type { WinnieSettings } from "../../app/utils/winnie-settings";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
+import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
 import { useI18n } from "vue-i18n";
-import UiButton from "../../app/components/ui/button.vue";
 import CreateWinnieModal from "../../app/components/winnie/create-winnie-modal.vue";
 import { createWinnieForm } from "../../app/utils/create-winnie-form";
-import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
+import { expectDialogClosed, finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { atQuota, created, FAILURE, hanging, LONG_NAME, NAME, NOW } from "../support/create-winnie-fixtures";
 import { WEBHOOK } from "../support/discord-fixtures";
+import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { pageWithoutCaret } from "../support/ui-kit";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
 
 /** The server's answer to Create: the name, the Winnie settings and the Discord notifications kept for it (#623). */
 type Create = (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<CreatedRow>;
-
-/** What the story's modal hands out. */
-interface ModalApi { open: () => void; close: () => void }
-let current: ModalApi | null = null;
 
 /**
  * The container the stories render: the product's form with a fixture for its request, drawn by the modal. It closes
@@ -71,20 +67,11 @@ function harness(create: Create) {
  * @returns the render function
  */
 function frame(title: string, create: Create, trigger = "Create Winnie") {
-  const Harness = harness(create);
-  return () => () => pageWithoutCaret(
-    title,
-    h(UiButton, {
-      variant: "pinned",
-      icon: "add",
-      onClick: () => current?.open(),
-    }, () => trigger),
-    h(Harness, {
-      ref: (instance: unknown) => {
-        current = instance as ModalApi | null;
-      },
-    }),
-  );
+  return modalFrame(title, {
+    label: () => trigger,
+    icon: "add",
+    variant: "pinned",
+  }, harness(create));
 }
 
 const meta = {
@@ -111,15 +98,6 @@ function open(canvasElement: HTMLElement) {
   return openNameDialog(canvasElement, triggerOf(canvasElement), TITLE, "Winnie name");
 }
 
-/**
- * Waits until the modal is closed and the focus is back on the page's button.
- * @param canvasElement the story's canvas
- */
-async function expectClosed(canvasElement: HTMLElement) {
-  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
-  expect(triggerOf(canvasElement)).toHaveFocus();
-}
-
 export const Default: Story = {
   name: "13a Create Winnie",
   render: frame("Create Winnie", created),
@@ -127,20 +105,20 @@ export const Default: Story = {
     // Esc cancels.
     let dialog = await open(canvasElement);
     await userEvent.keyboard("{Escape}");
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // The pointer's Cancel and the scrim do too.
     dialog = await open(canvasElement);
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     dialog = await open(canvasElement);
     await userEvent.click(scrimOf());
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // Enter submits a name, and the created Winnie closes it.
     dialog = await open(canvasElement);
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
 
     // The frame: empty, the placeholder, no counter, no message.
     dialog = await open(canvasElement);
@@ -207,7 +185,7 @@ export const AdvancedSettings: Story = {
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "true");
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
       settings: { trackLosses: true },
@@ -256,7 +234,7 @@ export const Discord: Story = {
 
     // Create sends it with its switches.
     await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
       settings: { trackLosses: false },
@@ -363,7 +341,7 @@ export const Quota: Story = {
 
     // By keyboard, Got it closes it; opened again it is the form.
     await userEvent.keyboard("{Enter}");
-    await expectClosed(canvasElement);
+    await expectDialogClosed(canvasElement, triggerOf);
     dialog = await open(canvasElement);
 
     // By pointer, again to the frame.

@@ -1,10 +1,13 @@
 import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
+import type { createTestDb } from "../support/db";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
+import { eq } from "drizzle-orm";
 import { expect } from "vitest";
+import { winnieDiscord } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
 import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
@@ -316,4 +319,16 @@ export async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; n
   const response = await api("/api/auth/get-session", { as: signedIn });
   expect(response.status).toBe(200);
   return (await response.json())?.user ?? null;
+}
+
+/**
+ * A Winnie's Discord row as the database holds it (#623): the sealed webhook, its switches, the failures in a row, the
+ * pause and Discord's last answer, which no answer of the API carries whole.
+ * @param db the test file's database (`createTestDb`)
+ * @param winnieId the Winnie
+ * @returns the row, or undefined when the Winnie has no webhook
+ */
+export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"], winnieId: string) {
+  const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
+  return row;
 }

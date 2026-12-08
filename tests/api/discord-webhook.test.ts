@@ -9,7 +9,7 @@ import { answerAs, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { copyApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { afterResponse, createChallenge, createWinnie, expectError, expectValidationError, listAdminWinnies, postWinnie, readWinnie } from "./helpers";
+import { afterResponse, createChallenge, createWinnie, expectError, expectValidationError, listAdminWinnies, postWinnie, readWinnie, storedDiscordRow } from "./helpers";
 
 // The Discord notifications' webhook (#623, spec #603): saved, shown only by its last four characters, replaced,
 // removed, tested, and stored with Create. Every post goes to the Discord stand-in, never to Discord
@@ -53,11 +53,6 @@ async function saved(owner: SignedInOwner, winnieId: string, webhook: StandInWeb
   const response = await saveWebhook(owner, winnieId, webhook.url);
   expect(response.status).toBe(200);
   return response.json();
-}
-
-async function storedRow(winnieId: string) {
-  const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
-  return row;
 }
 
 /** Fails when a text holds the webhook or a part of it beyond its last four characters. */
@@ -120,7 +115,7 @@ describe("saving a webhook", () => {
     const webhook = standInWebhook();
     await saved(owner, winnie.id, webhook);
 
-    const row = await storedRow(winnie.id);
+    const row = await storedDiscordRow(db, winnie.id);
 
     expect(row?.webhookLastFour).toBe(webhook.lastFour);
     expectNoWebhookIn(JSON.stringify(row), webhook);
@@ -139,7 +134,7 @@ describe("saving a webhook", () => {
 
     await expectValidationError(await saveWebhook(owner, winnie.id, value), "webhook", code);
 
-    expect(await storedRow(winnie.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, winnie.id)).toBeUndefined();
   });
 
   it("is refused on another Owner's Winnie and for nobody signed in", async () => {
@@ -149,7 +144,7 @@ describe("saving a webhook", () => {
 
     await expectError(await saveWebhook(stranger, winnie.id, standInWebhook().url), 403, "not-your-winnie");
     await expectError(await saveWebhook(undefined, winnie.id, standInWebhook().url), 401, "not-signed-in");
-    expect(await storedRow(winnie.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, winnie.id)).toBeUndefined();
   });
 });
 
@@ -198,7 +193,7 @@ describe("replacing a webhook", () => {
     const replaced = await saved(owner, winnie.id, standInWebhook());
 
     expect(replaced.pausedAt).toBeNull();
-    expect(await storedRow(winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null, lastAnswer: null });
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null, lastAnswer: null });
   });
 });
 
@@ -214,7 +209,7 @@ describe("removing a webhook", () => {
 
     expect(response.status).toBe(204);
     expect((await readWinnie(owner, winnie.id)).discord).toBeNull();
-    expect(await storedRow(winnie.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, winnie.id)).toBeUndefined();
     await expectError(await sendTest(owner, winnie.id), 409, "no-discord-webhook");
     await expectError(await setSwitches(owner, winnie.id, { notifyWon: true }), 409, "no-discord-webhook");
     expect(await postsTo(webhook)).toEqual([]);
@@ -228,7 +223,7 @@ describe("removing a webhook", () => {
 
     await expectError(await removeWebhook(stranger, winnie.id), 403, "not-your-winnie");
 
-    expect(await storedRow(winnie.id)).toBeDefined();
+    expect(await storedDiscordRow(db, winnie.id)).toBeDefined();
   });
 
   it("goes with its Winnie", async () => {
@@ -238,7 +233,7 @@ describe("removing a webhook", () => {
 
     expect((await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" })).status).toBeLessThan(300);
 
-    expect(await storedRow(winnie.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, winnie.id)).toBeUndefined();
   });
 });
 
@@ -351,7 +346,7 @@ describe("the test message with the saved webhook", () => {
         lastAnswer: null,
       },
     });
-    expect(await storedRow(winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null });
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null });
   });
 
   it("says there was no answer when Discord hung up", async () => {
@@ -400,7 +395,7 @@ describe("the test message with the saved webhook", () => {
     const { discord } = await (await sendTest(owner, winnie.id)).json();
 
     expect(discord.pausedAt).toBeNull();
-    expect(await storedRow(winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null, lastAnswer: null });
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({ failuresInARow: 0, pausedAt: null, lastAnswer: null });
   });
 
   it("is refused on another Owner's Winnie, which posts nothing", async () => {
@@ -489,7 +484,7 @@ describe("creating a Winnie with its Discord notifications", () => {
       lastAnswer: null,
     });
     expect((await readWinnie(owner, created.id)).discord).toEqual(created.discord);
-    expectNoWebhookIn(JSON.stringify(await storedRow(created.id)), webhook);
+    expectNoWebhookIn(JSON.stringify(await storedDiscordRow(db, created.id)), webhook);
     expect((await sendTest(owner, created.id)).status).toBe(200);
     expect(await postsTo(webhook)).toHaveLength(1);
   });
@@ -500,7 +495,7 @@ describe("creating a Winnie with its Discord notifications", () => {
     const created = await (await postWinnie(owner, { name: "Quiet" })).json();
 
     expect(created.discord).toBeNull();
-    expect(await storedRow(created.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, created.id)).toBeUndefined();
   });
 
   it("an invite link is refused and creates nothing", async () => {
@@ -550,7 +545,7 @@ describe("the webhook never leaves the server", () => {
     expect(response.status).toBe(200);
     const copy = await response.json();
     expect((await readWinnie(owner, copy.id)).discord).toBeNull();
-    expect(await storedRow(copy.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, copy.id)).toBeUndefined();
   });
 
   it("a Copy by Play this myself! carries no webhook", async () => {
@@ -569,6 +564,6 @@ describe("the webhook never leaves the server", () => {
     expect(response.status).toBe(200);
     const copy = await response.json();
     expect((await readWinnie(viewer, copy.id)).discord).toBeNull();
-    expect(await storedRow(copy.id)).toBeUndefined();
+    expect(await storedDiscordRow(db, copy.id)).toBeUndefined();
   });
 });

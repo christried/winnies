@@ -8,7 +8,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, deleteChallenge, patchChallenge, readWinnie, winnieWith } from "./helpers";
+import { afterResponse, deleteChallenge, patchChallenge, readWinnie, storedDiscordRow, winnieWith } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603): each Won and the first Complete of the Owner's own writes post to
 // the Winnie's webhook, as far as its switches let them, after the answer. Every post goes to the Discord stand-in,
@@ -66,14 +66,9 @@ function contents(posts: StandInPost[]): string[] {
   return posts.map(post => (post.body as { content: string }).content);
 }
 
-async function storedRow(winnieId: string) {
-  const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
-  return row;
-}
-
 /** Waits until the webhook's failures in a row reached a number: the posts record them after the answer. */
 async function failuresReach(winnieId: string, count: number): Promise<void> {
-  await expect.poll(async () => (await storedRow(winnieId))?.failuresInARow, POSTED_WITHIN).toBe(count);
+  await expect.poll(async () => (await storedDiscordRow(db, winnieId))?.failuresInARow, POSTED_WITHIN).toBe(count);
 }
 
 describe("a Won", () => {
@@ -379,7 +374,7 @@ describe("failures", () => {
     await win(owner, hades.id);
     await failuresReach(winnie.id, 2);
 
-    expect(await storedRow(winnie.id)).toMatchObject({
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({
       pausedAt: null,
       lastAnswer: { status: null, message: null },
     });
@@ -392,7 +387,7 @@ describe("failures", () => {
     await answerAs(webhook, { kind: "taken" });
     await win(owner, hades.id);
     await failuresReach(winnie.id, 0);
-    expect(await storedRow(winnie.id)).toMatchObject({ pausedAt: null, lastAnswer: null });
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({ pausedAt: null, lastAnswer: null });
   });
 
   it("a post that Discord's host redirects elsewhere is not followed: it counts one, with no answer", async () => {
@@ -412,7 +407,7 @@ describe("failures", () => {
     await win(owner, hades.id);
     await failuresReach(winnie.id, 1);
 
-    expect(await storedRow(winnie.id)).toMatchObject({
+    expect(await storedDiscordRow(db, winnie.id)).toMatchObject({
       lastAnswer: { status: null, message: null },
     });
     expect(await postsTo(webhook)).toHaveLength(1);
