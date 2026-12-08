@@ -10,6 +10,7 @@ import env from "./server/utils/env";
 import { DEFAULT_LANGUAGE } from "./shared/constants";
 import { describeMessageGaps, messageGaps } from "./shared/utils/message-gaps";
 import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
+import { SECTION_ARRIVAL_SCRIPT } from "./shared/utils/section-arrival";
 import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
 
@@ -234,10 +235,12 @@ export default defineNuxtConfig({
         { rel: "icon", type: "image/svg+xml", href: brand.favicon },
       ],
       // Before the stylesheets and the module script, so Match system is resolved before the first paint, and a pose
-      // that waits for the scripts (the Landing's wordmark) holds from the first paint.
+      // that waits for the scripts (the Landing's wordmark) holds from the first paint. Before the body, so the browser
+      // never jumps to the section of the address the page loads (#639).
       script: [
         { innerHTML: MATCH_SYSTEM_SCRIPT, tagPriority: "critical", tagPosition: "head" },
         { innerHTML: SCRIPTS_RUN_SCRIPT, tagPriority: "critical", tagPosition: "head" },
+        { innerHTML: SECTION_ARRIVAL_SCRIPT, tagPriority: "critical", tagPosition: "head" },
       ],
     },
   },
