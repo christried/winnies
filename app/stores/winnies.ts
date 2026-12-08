@@ -3,6 +3,7 @@ import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
+import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
@@ -349,6 +350,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const clock = useServerClock();
     const fallbackSnapshot = {
       totalRunningSince: winnie.totalRunningSince,
+      totalAloneSince: winnie.totalAloneSince,
       challenges: winnie.challenges.map(c => ({ ...c })),
     };
 
@@ -373,6 +375,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         challenge.runningSince = null;
       }
     }
+    winnie.totalAloneSince = aloneSinceAfter(winnie, clock.now());
 
     timerInFlight.value = true;
 
@@ -407,6 +410,83 @@ export const useWinnieStore = defineStore("winnies", () => {
 
     show(updated);
     replaceWinnie(row);
+  }
+
+  // STILL RUNNING? (#622)
+
+  /** What the timer routes and Keep running answer. */
+  interface TimerAnswer {
+    changed: boolean;
+    winnie: WinnieWithChallenges | undefined;
+    serverNow: string;
+  }
+
+  /**
+   * Takes a timer route's answer: the server's Winnie and its clock.
+   * @param answer what the route answered
+   */
+  function takeTimerAnswer(answer: TimerAnswer) {
+    if (answer.winnie)
+      resyncWinnie(answer.winnie);
+    useServerClock().sync(new Date(answer.serverNow).getTime());
+  }
+
+  /**
+   * Pause from Still running?: pauses the shown Winnie as of its alone-since moment. It shows at once: the Total Timer
+   * banked up to that moment, and Last played set to it. The server takes only the moment it stores, so when the timers
+   * have changed elsewhere meanwhile it refuses: the Total Timer runs on, the toast says why, and the Winnie is loaded
+   * again.
+   * @returns whether the server paused the Winnie
+   */
+  async function pauseStillRunning(): Promise<boolean> {
+    const aloneSince = currentWinnie.value?.totalAloneSince;
+    if (!aloneSince)
+      return false;
+    const id = currentWinnie.value?.id;
+
+    return optimistic({
+      apply: (winnie) => {
+        winnie.totalAccumulatedSeconds = elapsedSeconds(
+          { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
+          new Date(aloneSince).getTime(),
+        );
+        winnie.totalRunningSince = null;
+        winnie.lastPlayedAt = aloneSince;
+      },
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/timer`, {
+        method: "POST",
+        body: { action: "stop", aloneSince },
+      }),
+      commit: takeTimerAnswer,
+      failed: (error) => {
+        toastApiError(error);
+        void refreshCurrentWinnie().catch(() => {});
+      },
+    });
+  }
+
+  /**
+   * Keep running, and Esc or closing the question: holds Still running? for 30 minutes. The hold shows at once, and the
+   * server's answer carries it to every tab and device. A hold that could not be saved still holds in this tab, and says
+   * nothing: the question would only return at once.
+   */
+  async function keepRunning(): Promise<void> {
+    const id = currentWinnie.value?.id;
+    const until = new Date(useServerClock().now() + STILL_RUNNING_MINUTES * 60_000).toISOString();
+    const hold = (winnie: WinnieWithChallenges) => {
+      winnie.keepRunningUntil = until;
+    };
+
+    await optimistic({
+      apply: hold,
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/keep-running`, { method: "POST" }),
+      commit: takeTimerAnswer,
+      failed: () => {
+        if (currentWinnie.value?.id === id)
+          hold(currentWinnie.value);
+      },
+    });
   }
 
   // CHALLENGE LEVEL ACTIONS
@@ -523,6 +603,9 @@ export const useWinnieStore = defineStore("winnies", () => {
    * nothing. Writes in flight together stay apart (`optimisticWrites`), and once the last of them was answered the Winnie
    * is reloaded, so the page ends on what the server holds whatever order the answers came in.
    *
+   * The alone-since moment (Still running?, #622) follows every write, as on the server: a write that stops the last
+   * running Challenge Timer sets it, by the rule of `aloneSinceAfter`.
+   *
    * A write that makes the Winnie Complete predicts the stopped timers; once the server took it, the Winnie is reloaded
    * for the server's own. The first completion is never predicted: it comes from the answer (`applyCompletion`).
    * @param write the change, its request, and what follows the answer
@@ -569,6 +652,8 @@ export const useWinnieStore = defineStore("winnies", () => {
         apply: (winnie) => {
           listedBefore = listed && { ...listed };
           write.apply(winnie);
+          // A change that stops the last running Challenge Timer leaves the Total Timer alone (Still running?, #622)
+          winnie.totalAloneSince = aloneSinceAfter(winnie, useServerClock().now());
           showInList();
           listedAfter = listed && { ...listed };
         },
@@ -751,6 +836,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const fallbackSnapshot = {
       challenge: { ...challenge },
       totalRunningSince: winnie.totalRunningSince,
+      totalAloneSince: winnie.totalAloneSince,
     };
 
     const starting = challenge.runningSince === null;
@@ -766,6 +852,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.accumulatedSeconds = elapsedSeconds(challenge, clock.now());
       challenge.runningSince = null;
     }
+    winnie.totalAloneSince = aloneSinceAfter(winnie, clock.now());
 
     timerRequestsInFlight.value.add(challengeId);
 
@@ -785,6 +872,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     catch (error) {
       Object.assign(challenge, fallbackSnapshot.challenge);
       winnie.totalRunningSince = fallbackSnapshot.totalRunningSince;
+      winnie.totalAloneSince = fallbackSnapshot.totalAloneSince;
       toastApiError(error);
     }
     finally {
@@ -817,6 +905,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     // WINNIE Timer Exports
     timerInFlight,
     toggleTotalTimer,
+    pauseStillRunning,
+    keepRunning,
 
     // CHALLENGE Exports
     challenges,
