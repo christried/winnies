@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import LandingExampleRun from "../../app/components/landing/landing-example-run.vue";
 import { finish } from "../support/component-checks";
-import { animations, frames } from "../support/motion-play";
+import { animations, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { control, startsWith, t } from "../support/words";
 
@@ -422,13 +422,17 @@ export const CelebratesTheComplete: Story = {
   parameters: {
     motion: { rate: 1 },
   },
-  async play({ canvasElement }) {
+  async play({ canvasElement, step }) {
     await userEvent.click(disclosure(canvasElement, "shared"));
     await completeByHand(canvasElement);
-    await waitFor(() => {
-      expect(particles(canvasElement, "workspace")).toBeGreaterThan(0);
-      expect(particles(canvasElement, "shared")).toBeGreaterThan(0);
-    }, { timeout: 4000 });
+    // The confetti is full motion's: the browser's own reduced-motion preference turns it off, and the step is skipped
+    // there (the next story checks that nothing moves).
+    await step("full motion: both parts throw confetti", () => withMotion("full", async () => {
+      await waitFor(() => {
+        expect(particles(canvasElement, "workspace")).toBeGreaterThan(0);
+        expect(particles(canvasElement, "shared")).toBeGreaterThan(0);
+      }, { timeout: 4000 });
+    }));
     expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 8, total: 8, percent: 100 }));
 
     // A new round, and the visitor's last Won celebrates again once the first confetti is gone. Autoplay goes off
@@ -440,9 +444,11 @@ export const CelebratesTheComplete: Story = {
     await waitFor(() => expect(autoplay).toBeChecked());
     await userEvent.click(autoplay);
     expect(part(canvasElement, "workspace").querySelector("[data-progress-line]")).toHaveTextContent(t("workspace.summary.progressLine", { won: 3, total: 8, percent: 38 }));
-    await waitFor(() => expect(particles(canvasElement, "workspace")).toBe(0), { timeout: 8000 });
-    await completeByHand(canvasElement);
-    await waitFor(() => expect(particles(canvasElement, "workspace")).toBeGreaterThan(0), { timeout: 4000 });
+    await step("full motion: the new round's Complete celebrates again", () => withMotion("full", async () => {
+      await waitFor(() => expect(particles(canvasElement, "workspace")).toBe(0), { timeout: 8000 });
+      await completeByHand(canvasElement);
+      await waitFor(() => expect(particles(canvasElement, "workspace")).toBeGreaterThan(0), { timeout: 4000 });
+    }));
 
     await finish(canvasElement);
   },
