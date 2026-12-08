@@ -71,6 +71,7 @@
   },
   "changelog": {
     "title": "Changelog · {brand}",
+    "description": "What’s new in Winnies.",
     "hero": {
       "title": "Changelog",
       "line": "Everything new in Winnies, newest first."

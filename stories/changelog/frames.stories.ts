@@ -148,8 +148,8 @@ export const ClAReleases: Story = {
       expect(notes.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent?.trim())).toEqual([
         "Winnies",
         "Challenges",
-        "Timers and counters",
-        "Sharing",
+        inLanguage({ en: "Timers and counters", de: "Timer und Zähler" }),
+        inLanguage({ en: "Sharing", de: "Teilen" }),
       ]);
       expect(notes.getByText("MM:SS").tagName).toBe("CODE");
       expect(notes.getByText("Winnie", { selector: "strong" })).toBeVisible();
@@ -208,8 +208,9 @@ export const ClAReleases: Story = {
   },
 };
 
-// Deutsch (spec #483, #547): the frame speaks the reader's language, the release notes and What's next? stay English,
-// the dates take German's form. The toolbar's language is German for this story alone.
+// Deutsch (spec #483, #547, #641): the Changelog speaks the reader's language, the frame, the release notes and What's
+// next? alike, the Releases' names stay English, the dates take German's form. The toolbar's language is German for this
+// story alone, which runs in Showcase's light and dark, with axe.
 export const ClAReleasesDeutsch: Story = {
   name: "CL-a Releases, Deutsch",
   globals: { locale: "de" },
@@ -259,10 +260,16 @@ export const ClAReleasesDeutsch: Story = {
         expect(within(canvas.getByRole("region", { name: version })).getByRole("button", { name: `Link zu ${version} kopieren` })).toBeVisible();
     });
 
-    await step("the release notes stay English, and say so to a screen reader", () => {
+    await step("the release notes and What's next? in German, in the page's language, the names English", () => {
       const notes = within(canvas.getByRole("region", { name: "0.9.0" }));
-      expect(notes.getByText("The first public release. Sign in with Discord and go.")).toBeVisible();
-      expect(notes.getByText("The first public release. Sign in with Discord and go.").closest("[data-changelog-notes]")).toHaveAttribute("lang", "en");
+      const line = notes.getByText("Das erste öffentliche Release. Mit Discord anmelden und los.");
+      expect(line).toBeVisible();
+      expect(line.closest("[lang]")?.getAttribute("lang")).toBe("de");
+      expect(canvas.queryByText(/first public release/)).toBeNull();
+      expect(within(canvas.getByRole("region", { name: "0.4.0" })).getByText("The spreadsheet era")).toBeVisible();
+      const whatsNext = within(canvas.getByRole("region", { name: "Was kommt als Nächstes?" }));
+      expect(whatsNext.getByText("Drei Dinge sind unterwegs.")).toBeVisible();
+      expect(canvas.queryByText("Three things are on the way.")).toBeNull();
     });
 
     await parkPointer();

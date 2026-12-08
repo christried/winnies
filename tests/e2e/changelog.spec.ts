@@ -6,7 +6,8 @@ import { pickLanguage } from "./support/settings-popover";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first with Latest on the first, What's
 // next? above them, and a header with Sign in (a menu with Discord and Twitch) or "My Winnies". It reads the files
-// this repository ships: `content/releases/*.md` and `content/whats-next.md`.
+// this repository ships: `content/releases/<language>/*.md` and `content/whats-next/<language>.md`, in the reader's
+// language (#641).
 
 test("lists the releases newest first, under What's next?, with Latest on the first only", async ({ page }) => {
   await visit(page, "/changelog");
@@ -43,14 +44,15 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.6.1 \"Feinschliff\" as Latest above 1.6.0 \"Keep score\"", async ({ page }) => {
+test("shows 1.6.2 \"Was ist neu\" as Latest above 1.6.1 \"Feinschliff\" and 1.6.0 \"Keep score\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 14)).toEqual([
+  expect(versions.slice(0, 15)).toEqual([
+    "1.6.2",
     "1.6.1",
     "1.6.0",
     "1.5.0",
@@ -67,9 +69,10 @@ test("shows 1.6.1 \"Feinschliff\" as Latest above 1.6.0 \"Keep score\"", async (
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.6.1", exact: true });
-  await expect(latest.getByText("Feinschliff", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.6.2", exact: true });
+  await expect(latest.getByText("Was ist neu", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.6.1", exact: true }).getByText("Feinschliff", { exact: true })).toBeVisible();
   const previous = main.getByRole("region", { name: "1.6.0", exact: true });
   await expect(previous.getByText("Keep score", { exact: true })).toBeVisible();
   await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
@@ -90,7 +93,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(12, 14)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(-2)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
@@ -101,9 +104,9 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   await expect(release.locator("time")).toHaveText(/^\d{2}\/\d{2}\/\d{2}$/);
 });
 
-// Deutsch (spec #483, #547): the frame speaks the reader's language, the release notes and What's next? stay English, and
-// the dates take German's form.
-test("choosing Deutsch turns the Changelog's frame German in place and leaves the notes English", async ({ page }) => {
+// Deutsch (spec #483, #547, #641): the frame, the release notes and What's next? speak the reader's language, the
+// Releases' names stay English, and the dates take German's form.
+test("choosing Deutsch turns the Changelog German in place, its notes and What's next? too, the names English", async ({ page }) => {
   await visit(page, "/changelog");
   await pickLanguage(page, "Deutsch");
 
@@ -118,14 +121,17 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(rail.getByRole("link").first()).toHaveText(/^Was kommt als Nächstes\?Demnächst$/);
   await expect(page.getByRole("complementary", { name: "Auf dieser Seite" })).toBeVisible();
 
-  // The notes and What's next? stay English, declared as such; the dates follow the language.
+  // The notes and What's next? in German, in the page's language; the names stay English; the dates follow the language.
   const release = main.getByRole("region", { name: "0.9.0", exact: true });
-  await expect(release.getByText("The first public release.")).toBeVisible();
-  await expect(release.locator("[data-changelog-notes]")).toHaveAttribute("lang", "en");
+  await expect(release.getByText("Das erste öffentliche Release.")).toBeVisible();
+  await expect(release.getByText("The first public release.")).toHaveCount(0);
+  await expect(release.getByRole("heading", { level: 3, name: "Neu" })).toBeVisible();
+  await expect(release.locator("[data-changelog-notes]")).not.toHaveAttribute("lang");
   await expect(release.locator("time")).toHaveText("11.09.26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
-  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Two things are on the way, without dates.")).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.6.0", exact: true }).getByText("Keep score", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Zwei Dinge sind unterwegs, ohne Termin.")).toBeVisible();
 
   // The copy link says "Kopiert!" and copies the same address.
   const origin = new URL(page.url()).origin;
@@ -145,6 +151,7 @@ test("the Changelog stays German after a reload, from the server on", async ({ p
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await expect(page.getByText("Alles Neue in Winnies, das Neueste zuerst.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Versionen" })).toBeVisible();
+  await expect(page.getByText("Das erste öffentliche Release.")).toBeVisible();
 });
 
 test("What's next? is a card with its two items", async ({ page }) => {

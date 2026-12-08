@@ -2,7 +2,7 @@ import type { ChallengeStatus, Language } from "../constants";
 import type { SharedCardPayload } from "./preview-card";
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { sharedCard, sharedCardAlt, sharedCardLook } from "./preview-card";
+import { LANDING_CARD_PATH, landingCardPath, sharedCard, sharedCardAlt, sharedCardLook } from "./preview-card";
 
 const NOW = "2026-12-07T12:00:00.000Z";
 
@@ -59,6 +59,19 @@ function lookOf(name: string, challenges: (ChallengeStatus | ChallengeAt)[], mor
   const card = sharedCard(payload(name, challenges, more));
   return sharedCardLook(card, translatorFor(card.language));
 }
+
+// The Landing's card in each language (#641): the Changelog names the one in its own language. The address is
+// nuxt-og-image's static form, the component and, for German, its one prop.
+describe("the Landing's Preview Card's address", () => {
+  it("is the English card's address in English, the one the Landing and Gone name", () => {
+    expect(landingCardPath("en")).toBe("/_og/s/c_LandingCard.png");
+    expect(LANDING_CARD_PATH).toBe("/_og/s/c_LandingCard.png");
+  });
+
+  it("names the German card by its language", () => {
+    expect(landingCardPath("de")).toBe("/_og/s/c_LandingCard,language_de.png");
+  });
+});
 
 describe("the Shared View's Preview Card", () => {
   it("reads the name, the counts, the first three Challenges, the Total Timer and the language of a snapshot", () => {
