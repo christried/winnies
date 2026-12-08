@@ -979,3 +979,17 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #623 of spec #603 (1.6.0 – Keep score): the Winnie settings open in dialogs (#618), so the Discord notifications go there, and only the last four characters of a stored webhook ever leave the server. The spec builds two events; the others have no ticket.
 
 **What the handoff needs to take it in.** Frames 02a to 02e inside the Winnie settings dialog and under Create Winnie's Advanced settings, with the masked well by its last four, the two switches, the remove question and the extra outcomes. Then this entry goes.
+
+## 2026-12-08 · #624 · Discord posts and the pause: a warning dot for the delivery log, the sticky toast and the tab badge
+
+**What changed.** The Discord notifications post each Won and the first Complete (#624). Frames 02d, 02f and 02g draw what an Owner sees of the posts; the app shows less, and differently:
+
+- No delivery log ("Recent deliveries", 02d, 02g). The Discord notifications keep only Discord's last answer to a failed post, and the failures in a row.
+- No sticky toast with Fix it in the Workspace (02f) and no badge on a Settings tab (02f, 02g): the Winnie settings are a dialog, not a tab (#618). In their place, while posting is paused, a warning dot (`--color-danger`, 14px with a 3px `--color-surface` ring) sits on the Winnie's menu button and a smaller one (10px) after "Winnie settings…" in its menu (`winnie-overflow-menu.vue`). A screen reader hears "Discord notifications are paused." with both. The dot shows on the Owner's next read of the Winnie, such as coming back to the tab, since the posts run after the Won's answer.
+- 02g's banner shows only once posting is paused, after 10 failures in a row, not after the first: it says since when, what Discord last answered and how posting goes on ("The last 10 didn't reach Discord, so posting is paused since 08/12/26, 13:20."). It keeps the banner's look, its `sync_problem` disc and its two buttons, Replace webhook and Send test message. The status chip says "Failing" with the hand-off's colours.
+- The posts are plain message text in the Owner's language, with the Share Link on its own line: "Hades is Won in Kitty vs. the world! Challenge Timer 0:52:40 · 3 / 8 won." and "Kitty vs. the world is Complete! All 8 Challenges Won, Total Timer 14:32:07.", where 02d's preview has no Challenge Timer and no link.
+  This is a component change, not a token block.
+
+**Why.** Ticket #624 of spec #603 (1.6.0 – Keep score, stories 51 to 60): the spec builds no delivery log, no sticky toast and no tab badge (Out of Scope) and asks for the warning dot in their place; a post names the Challenge Timer and carries the Share Link so that Discord unfolds the Preview Card.
+
+**What the handoff needs to take it in.** A paused state of 02g without the log, the warning dot on the Winnie menu's trigger and on its Winnie settings entry, and the posts' words in `copy/strings-by-surface.md`. Then this entry goes.
