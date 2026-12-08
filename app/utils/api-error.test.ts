@@ -51,6 +51,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
   },
+  "no-discord-webhook": {
+    en: "This Winnie has no webhook saved. Save one first.",
+    de: "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "no-avatar-upload": {
     en: "You have no uploaded picture to choose.",
@@ -174,6 +178,15 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
     "nothing-to-update": invalid,
     "nothing-to-reorder": invalid,
     "listed-twice": invalid,
+    "webhook-required": { en: "Paste a webhook URL first.", de: "Füg zuerst eine Webhook-URL ein." },
+    "webhook-invite": {
+      en: "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+      de: "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
+    },
+    "webhook-not-discord": {
+      en: "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
+      de: "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
+    },
   };
 })();
 

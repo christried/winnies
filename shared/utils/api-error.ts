@@ -21,6 +21,8 @@ export const API_ERROR_STATUS = {
    * later one, or the timers have changed since the question showed.
    */
   "not-alone-since": 409,
+  /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */
+  "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
   /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */
@@ -82,6 +84,9 @@ export const FIELD_ERROR_CODES = [
   "nothing-to-update",
   "nothing-to-reorder",
   "listed-twice",
+  "webhook-required",
+  "webhook-invite",
+  "webhook-not-discord",
 ] as const;
 
 /** A code a field is refused with. */
