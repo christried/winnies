@@ -14,6 +14,8 @@ export const API_ERROR_STATUS = {
   "avatar-not-found": 404,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
+  /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
+  "admin-account": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
   /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */

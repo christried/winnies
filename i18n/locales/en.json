@@ -131,6 +131,7 @@
     "challengeNotFound": "Challenge not found.",
     "accountNotFound": "That account no longer exists.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
+    "adminAccount": "An Admin can’t delete their own account.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "noAvatarUpload": "You have no uploaded picture to choose.",
     "avatarTooLarge": "That picture is too big to save.",
@@ -745,6 +746,17 @@
         "tooBig": "That file is bigger than {megabytes} MB.",
         "unreadable": "That picture can’t be read. Try another one."
       }
+    },
+    "deleteAccount": {
+      "heading": "Delete account",
+      "lead": "Deletes your account with everything in it. This cannot be undone.",
+      "action": "Delete account",
+      "title": "Delete your account?",
+      "busy": "Deleting…",
+      "body": "You have no Winnies, so only your account goes. This cannot be undone. | This also deletes your Winnie and its Challenges. Its Share Link and Overlay, in OBS too, show that it’s gone from then on. This cannot be undone. | This also deletes your {count} Winnies and their Challenges. Their Share Links and Overlays, in OBS too, show that they’re gone from then on. This cannot be undone.",
+      "error": "Couldn’t delete your account. Nothing was removed. Check your connection and try again.",
+      "admin": "An Admin can’t delete their own account.",
+      "deleted": "Your account is deleted."
     }
   },
   "previewCard": {

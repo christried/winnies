@@ -131,6 +131,7 @@
     "challengeNotFound": "Challenge nicht gefunden.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
+    "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
     "avatarTooLarge": "Das Bild ist zu groß zum Speichern.",
@@ -745,6 +746,17 @@
         "tooBig": "Die Datei ist größer als {megabytes} MB.",
         "unreadable": "Das Bild lässt sich nicht lesen. Versuch ein anderes."
       }
+    },
+    "deleteAccount": {
+      "heading": "Konto löschen",
+      "lead": "Löscht dein Konto mit allem, was dazugehört. Das lässt sich nicht rückgängig machen.",
+      "action": "Konto löschen",
+      "title": "Dein Konto löschen?",
+      "busy": "Wird gelöscht…",
+      "body": "Du hast keine Winnies, also geht nur dein Konto. Das lässt sich nicht rückgängig machen. | Damit wird auch deine Winnie mit ihren Challenges gelöscht. Ihr Share Link und ihr Overlay, auch in OBS, zeigen ab dann, dass es sie nicht mehr gibt. Das lässt sich nicht rückgängig machen. | Damit werden auch deine {count} Winnies mit ihren Challenges gelöscht. Ihre Share Links und Overlays, auch in OBS, zeigen ab dann, dass es sie nicht mehr gibt. Das lässt sich nicht rückgängig machen.",
+      "error": "Dein Konto ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
+      "admin": "Ein Admin kann sein eigenes Konto nicht löschen.",
+      "deleted": "Dein Konto ist gelöscht."
     }
   },
   "previewCard": {

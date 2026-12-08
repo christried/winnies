@@ -1,5 +1,5 @@
 import type { Language, ThemePreference } from "~~/shared/constants";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "..";
 import { user } from "../schema";
 
@@ -61,4 +61,24 @@ export async function updateUserLanguage(userId: string, language: Language) {
     throw apiError("account-not-found");
 
   return updatedLanguagePreference;
+}
+
+/**
+ * Deletes an Owner's own account (#616). Their Winnies, Challenges, Quota records, sessions, sign-in accounts and
+ * Avatar go with them, by the cascading foreign keys on `user.id`, as with the admin panel's `deleteOwner`. Never an
+ * Admin's: the role is read in the same statement, so a role given a moment ago counts and the panel never loses its
+ * last Admin.
+ * @param userId the signed-in Owner
+ * @throws `admin-account` when the Owner is an Admin, `account-not-found` when the account is gone already
+ */
+export async function deleteOwnAccount(userId: string): Promise<void> {
+  const [deleted] = await db
+    .delete(user)
+    .where(and(eq(user.id, userId), ne(user.role, "admin")))
+    .returning({ id: user.id });
+  if (deleted)
+    return;
+
+  const [kept] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId));
+  throw apiError(kept ? "admin-account" : "account-not-found");
 }

@@ -43,6 +43,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "Not on your own account: you can’t delete it or take away its role.",
     de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
   },
+  "admin-account": {
+    en: "An Admin can’t delete their own account.",
+    de: "Ein Admin kann sein eigenes Konto nicht löschen.",
+  },
   "no-challenges": { en: "That Winnie has no Challenges to copy.", de: "Diese Winnie hat keine Challenges zum Kopieren." },
   "no-avatar-upload": {
     en: "You have no uploaded picture to choose.",
