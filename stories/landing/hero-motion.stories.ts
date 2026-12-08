@@ -103,6 +103,17 @@ function letters(canvasElement: HTMLElement) {
 /** The animations running on the letters now. */
 const letterDrops = (canvasElement: HTMLElement) => letters(canvasElement).flatMap(el => el.getAnimations()).filter(a => a.playState === "running");
 
+/** The headline and a sign-in under the wordmark: what rises in once the letters have landed (#639). */
+function underTheWordmark(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  return [
+    canvas.getByText(t("landing.hero.headline")),
+    canvas.getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    }),
+  ];
+}
+
 export const WordmarkDrop: Story = {
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
@@ -113,22 +124,39 @@ export const WordmarkDrop: Story = {
       await waitFor(() => expect(letterDrops(canvasElement)).toHaveLength(7));
       const delays = letterDrops(canvasElement).map(a => Number(a.effect!.getComputedTiming().delay));
       expect(delays).toEqual(delays.toSorted((a, b) => a - b));
+      // The headline and the buttons wait out of sight while the letters drop (#639).
+      for (const el of underTheWordmark(canvasElement))
+        expect(el).not.toBeVisible();
       await waitFor(() => expect(layerEl().children.length).toBeGreaterThan(0), { timeout: 3000 });
       await waitFor(() => expect(letterDrops(canvasElement)).toHaveLength(0), { timeout: 3000 });
       // At rest: the pose is gone and every letter shows.
       for (const el of letters(canvasElement))
         expect(getComputedStyle(el).opacity).toBe("1");
+      // Then the headline and the buttons rise in.
+      await waitFor(() => {
+        for (const el of underTheWordmark(canvasElement))
+          expect(el).toBeVisible();
+      }, { timeout: 1000 });
     }));
 
-    await step("coming back in the same page load drops nothing: the wordmark is there at rest", () => withMotion("full", async () => {
+    await step("coming back in the same page load drops nothing: the wordmark, the headline and the buttons are there at rest", () => withMotion("full", async () => {
       canvas.getByRole("button", { name: "Replay after coming back" }).click();
       await frames(3);
       expect(letterDrops(canvasElement)).toHaveLength(0);
       for (const el of letters(canvasElement))
         expect(getComputedStyle(el).opacity).toBe("1");
+      for (const el of underTheWordmark(canvasElement))
+        expect(el).toBeVisible();
     }));
 
     await step("under reduced motion nothing drops and nothing bursts", () => expectQuietWhenReduced(canvasElement));
+
+    await step("under reduced motion a reload shows the headline and the buttons at once", () => withMotion("reduce", async () => {
+      canvas.getByRole("button", { name: "Replay after a reload" }).click();
+      await frames(3);
+      for (const el of underTheWordmark(canvasElement))
+        expect(el).toBeVisible();
+    }));
   },
 };
 

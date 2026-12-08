@@ -1121,11 +1121,12 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
   };
   // The headline and the buttons under the hero's wordmark (#639, spec #629; no moment of the handoff,
   // docs/design-deviations.md): held out of sight at once, they rise in when the wordmark has landed, 80ms apart as the
-  // letters drop, with `stagIn`'s keyframes and timing. The hold is an animation of its own, so it ends with the rise
-  // and never outlives the page's motion tier.
+  // letters drop, with `stagIn`'s keyframes and timing. The hold is an animation of its own that the rise takes over
+  // from, that quieting under reduced motion cancels, and that ends by itself after the on-load poses' safety timeout
+  // (3s, main.css; the letters land after 1.8s): a wordmark that never lands cannot keep the hero empty.
   m.heroRise = (els, landed) => {
     const hidden = { transform: "translateY(24px) scale(.96)", opacity: 0 };
-    const holds = els.map(el => m.play("resp", el, [hidden, hidden], { duration: 1, fill: "forwards" }));
+    const holds = els.map(el => m.play("resp", el, [hidden, hidden], { duration: 3000 }));
     void landed.then(() => {
       holds.forEach(a => a?.cancel());
       els.forEach((el, i) => m.play("resp", el, [

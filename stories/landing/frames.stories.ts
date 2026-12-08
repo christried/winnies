@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { h } from "vue";
+import { useState } from "../../.storybook/nuxt/stubs";
 import LandingFooter from "../../app/components/landing/landing-footer.vue";
 import LandingHero from "../../app/components/landing/landing-hero.vue";
 import LandingNav from "../../app/components/landing/landing-nav.vue";
@@ -15,6 +16,8 @@ import { t } from "../support/words";
 // clip comes in #472) and the footer, as `layouts/showcase.vue` and `components/landing/landing-page.vue` lay them out.
 // The sections between the video frame and the footer are later tickets'. Showcase whatever the toolbar's Dialect says,
 // in its light and dark: the Landing speaks nothing else.
+// The hero is at rest in every story, whichever runs first: its drop was had earlier in the page load, so the wordmark,
+// the headline and the buttons are there at once (#639). The drop and the rise after it are the Hero motion story's.
 
 const meta = {
   title: "Landing/Frames",
@@ -49,6 +52,7 @@ const spied = (args: unknown) => args as Spied;
  */
 function landingFrame(args: unknown, signingInWith?: SignInProvider, owner: typeof OWNER | null = null, language: "en" | "de" = "en") {
   const { onTheme, onMotion, onSignIn, onSection, onSignOut } = spied(args);
+  useState("landing:wordmark-dropped").value = true;
   const path = owner
     ? "/home"
     : "/";

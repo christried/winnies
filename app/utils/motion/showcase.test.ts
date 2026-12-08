@@ -186,6 +186,19 @@ describe("heroRise (#639)", () => {
     await vi.waitFor(() => expect(h.log[0]?.animation.cancelled).toBe(true));
     expect(h.log).toHaveLength(1);
   });
+
+  it("lets them show after the on-load poses' 3s safety timeout when the wordmark never lands", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.m.heroRise([
+      h.el(),
+      h.el(),
+    ], new Promise<void>(() => {}));
+    // The hold ends by itself, as `main.css`'s on-load poses do, and nothing holds them after it.
+    for (const { options } of h.log) {
+      expect(options.duration).toBe(3000);
+      expect(options.fill ?? "none").not.toMatch(/forwards|both/);
+    }
+  });
 });
 
 describe("heroParallax (S04)", () => {
