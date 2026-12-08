@@ -652,7 +652,7 @@
     "hero": {
       "headline": "Challenge-Runs, aber als Party.",
       "live": "Live",
-      "won": "{won} / {total} gewonnen"
+      "won": "{won} / {total} won"
     },
     "video": {
       "label": "Winnies in Aktion, Video",

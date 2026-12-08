@@ -366,11 +366,12 @@ export const LandingDeutsch: Story = {
       "3:12:44",
       "87 / 120",
       "Live",
-      "5 / 8 gewonnen",
+      "5 / 8 won",
       "1:04:19",
     ]);
     expect(main.getByRole("region", { name: "Winnies in Aktion, Video" })).toBeVisible();
-    expect(canvasElement.textContent).not.toMatch(/make it a party|\bwon\b/);
+    // The progress chip's "won" is the one English word that stays (#638).
+    expect(canvasElement.textContent).not.toMatch(/make it a party/);
 
     await finish(canvasElement);
   },
