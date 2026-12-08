@@ -87,9 +87,6 @@ function dates(winnie: ProfileWinnie) {
       >
         {{ $t("profile.winnies.heading") }}
       </h2>
-      <p v-if="winnies.length > 0" class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
-        {{ $t("profile.winnies.summary") }}
-      </p>
     </div>
 
     <div

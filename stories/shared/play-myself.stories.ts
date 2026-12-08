@@ -221,12 +221,12 @@ export const SignedOut: Story = {
     const dialog = await openSignedOut(canvasElement);
     await settled();
     expect(dialog).toHaveTextContent(`Copy “${NAME}”`);
-    expect(dialog).toHaveTextContent("Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.");
-    expect(within(within(dialog).getByRole("list", { name: "What happens next" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Sign in", "2Land back here", "3Name your copy"]);
+    expect(dialog).toHaveTextContent("Copies live in your own account, so you have to sign in first.");
+    // The steps and the "Just watching?" line are gone: the dialog leads straight to the two sign-ins
+    expect(within(dialog).queryByRole("list", { name: "What happens next" })).toBeNull();
+    expect(within(dialog).queryByText(/Just watching\?/)).toBeNull();
     // Both sign-ins, Discord first (#574)
     expect(within(dialog).getByRole("button", { name: "Sign in with Twitch" })).toBeVisible();
-    expect(within(dialog).getByText("Just watching? You never need an account for that.")).toBeVisible();
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
     await parkPointer();
@@ -462,9 +462,10 @@ export const SignedOutGerman: Story = {
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Mit Discord anmelden" })).toHaveFocus());
     await settled();
     expect(dialog).toHaveTextContent(`„${NAME}“ kopieren`);
-    expect(within(within(dialog).getByRole("list", { name: "Was als Nächstes passiert" })).getAllByRole("listitem").map(item => item.textContent))
-      .toEqual(["1Anmelden", "2Hier wieder landen", "3Kopie benennen"]);
-    expect(within(dialog).getByText("Nur zuschauen? Dafür brauchst du nie ein Konto.")).toBeVisible();
+    expect(dialog).toHaveTextContent("Kopien wohnen in deinem eigenen Konto, du musst dich also zuerst anmelden.");
+    // The steps and the "Nur zuschauen?" line are gone: the dialog leads straight to the two sign-ins
+    expect(within(dialog).queryByRole("list", { name: "Was als Nächstes passiert" })).toBeNull();
+    expect(within(dialog).queryByText(/Nur zuschauen\?/)).toBeNull();
     await parkPointer();
     await finish(canvasElement);
   },

@@ -227,7 +227,7 @@
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
       "noteOptional": "Note (optional)",
-      "noteHint": "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.",
+      "noteHint": "Anything the others should know.",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
@@ -606,11 +606,7 @@
       "tryAgain": "Try again",
       "nameLabel": "Name your copy",
       "signIn": {
-        "body": "Copies live in your own account, so sign in first. It takes a few seconds and you land right back on this prompt.",
-        "stepsLabel": "What happens next",
-        "landBack": "Land back here",
-        "nameCopy": "Name your copy",
-        "justWatching": "Just watching? You never need an account for that."
+        "body": "Copies live in your own account, so you have to sign in first."
       },
       "back": "Signed in as {name}. Picking up where you left off.",
       "keeps": {
@@ -808,7 +804,6 @@
     "heading": "Profile",
     "winnies": {
       "heading": "Your Winnies",
-      "summary": "Last played first.",
       "won": "{won} / {total} won",
       "progress": "Progress, {name}",
       "timer": "Total Timer, {name}",
@@ -856,7 +851,7 @@
     },
     "displayName": {
       "heading": "Display name",
-      "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
+      "lead": "How Winnies calls you. Nobody else sees it (yet).",
       "label": "Display name",
       "save": "Save",
       "saving": "Saving…",
@@ -867,7 +862,7 @@
     },
     "avatar": {
       "heading": "Avatar",
-      "lead": "The picture in your account menu. It shows on no public page.",
+      "lead": "The picture in your account menu and header. It shows on no public page (yet).",
       "current": "Your Avatar",
       "preview": "Preview of your new picture",
       "choice": {
