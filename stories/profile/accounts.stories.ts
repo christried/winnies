@@ -7,6 +7,7 @@ import ProfileAccounts from "../../app/components/profile/profile-accounts.vue";
 import { linkedAccounts } from "../../app/utils/linked-accounts";
 import { finish, freezeSpinners, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
 
 // The Profile's linked accounts (#615, spec #602 stories 68 to 72), as its container hands them what Better Auth's
@@ -71,24 +72,6 @@ function page(
 
 function rowOf(canvasElement: HTMLElement, provider: SignInProvider) {
   return canvasElement.querySelector<HTMLElement>(`[data-account="${provider}"]`)!;
-}
-
-/**
- * Expects the page not to scroll sideways and every row inside the part.
- *
- * @param canvasElement the story's canvas
- */
-async function expectInside(canvasElement: HTMLElement) {
-  await document.fonts.ready;
-  const root = document.documentElement;
-  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-  const part = canvasElement.querySelector<HTMLElement>("[data-profile-part]")!.getBoundingClientRect();
-  for (const row of canvasElement.querySelectorAll<HTMLElement>("[data-account]")) {
-    const box = row.getBoundingClientRect();
-    expect(box.left, `${row.dataset.account} starts inside`).toBeGreaterThanOrEqual(part.left);
-    expect(box.right, `${row.dataset.account} ends inside`).toBeLessThanOrEqual(part.right);
-    expect(row.scrollWidth, `${row.dataset.account} is cut`).toBeLessThanOrEqual(row.clientWidth);
-  }
 }
 
 export const OneLinked: Story = {
@@ -191,7 +174,7 @@ export const Refused: Story = {
       name: t("profile.accounts.twitch.link"),
     })).toBeEnabled();
 
-    await expectInside(canvasElement);
+    await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     await parkPointer();
     await finish(canvasElement);
   },
@@ -279,7 +262,7 @@ export const RefusedPhone: Story = {
   }, args),
   async play({ canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);
-    await expectInside(canvasElement);
+    await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     await parkPointer();
     await finish(canvasElement);
   },
@@ -292,7 +275,7 @@ export const BothLinkedPhone: Story = {
   }, args),
   async play({ canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);
-    await expectInside(canvasElement);
+    await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
     await parkPointer();
     await finish(canvasElement);
   },

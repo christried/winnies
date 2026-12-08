@@ -5,6 +5,7 @@ import { h } from "vue";
 import ProfileWinnies from "../../app/components/profile/profile-winnies.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
 
 // The Profile's Winnies at a glance (#612, spec #602 stories 49 to 53), as the page hands them what `/api/winnies`
@@ -133,24 +134,6 @@ function cardsOf(canvasElement: HTMLElement) {
 const nameOf = (card: HTMLElement) => within(card).getByRole("link").textContent?.trim();
 const digitsOf = (card: HTMLElement) => card.querySelector("[data-digits]")?.textContent;
 
-/**
- * Expects the page not to scroll sideways and every card inside the part.
- *
- * @param canvasElement the story's canvas
- */
-async function expectInside(canvasElement: HTMLElement) {
-  await document.fonts.ready;
-  const root = document.documentElement;
-  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-  const part = canvasElement.querySelector<HTMLElement>("[data-profile-part]")!.getBoundingClientRect();
-  for (const card of cardsOf(canvasElement)) {
-    const box = card.getBoundingClientRect();
-    expect(box.left, `${nameOf(card)} starts inside`).toBeGreaterThanOrEqual(part.left);
-    expect(box.right, `${nameOf(card)} ends inside`).toBeLessThanOrEqual(part.right);
-    expect(card.scrollWidth, `${nameOf(card)} is cut`).toBeLessThanOrEqual(card.clientWidth);
-  }
-}
-
 export const EveryState: Story = {
   render: args => () => page(EVERY_STATE, args),
   async play({ canvasElement }) {
@@ -218,7 +201,7 @@ export const LongNames: Story = {
   render: args => () => page(LONG, args),
   async play({ canvasElement }) {
     expect(cardsOf(canvasElement).map(nameOf)).toEqual(LONG.map(w => w.name));
-    await expectInside(canvasElement);
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
   },
@@ -232,7 +215,7 @@ export const LongNamesPhone: Story = {
   ], args),
   async play({ canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);
-    await expectInside(canvasElement);
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);
   },
