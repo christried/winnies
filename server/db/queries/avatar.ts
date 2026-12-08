@@ -3,6 +3,7 @@ import type { AvatarChoice } from "~~/shared/constants";
 import { and, eq } from "drizzle-orm";
 import { db } from "..";
 import { avatar, user } from "../schema";
+import { claimQuota } from "./quota";
 
 // An Owner's Avatar (#614): the uploaded picture's row and, on the user, the choice and the copy of the hash that the
 // session carries. A write changes both in one transaction, so the session never names a picture that is not there.
@@ -11,12 +12,14 @@ import { avatar, user } from "../schema";
 const SESSION_AVATAR = { avatar: user.avatar, avatarHash: user.avatarHash };
 
 /**
- * Stores an Owner's uploaded picture in place of the one before it, and makes the upload their Avatar.
+ * Stores an Owner's uploaded picture in place of the one before it, and makes the upload their Avatar. The upload is
+ * taken out of the Owner's Avatar upload Quota (#636), Admins' too; refused, nothing is stored.
  * @param userId The signed in user.
  * @param picture The stored picture: its bytes and their content hash.
  * @param picture.bytes The 256 × 256 WebP.
  * @param picture.hash Its content hash.
- * @returns The choice and the hash, as the session carries them now.
+ * @returns The choice and the hash, as the session carries them now; throws a 429 with a `QuotaRefusal` when the
+ * Quota has no upload left.
  */
 export async function saveAvatar(userId: string, picture: { bytes: Buffer; hash: string }) {
   return db.transaction(async (tx) => {
@@ -30,6 +33,9 @@ export async function saveAvatar(userId: string, picture: { bytes: Buffer; hash:
     // The account was deleted while its session was still alive
     if (!saved)
       throw apiError("account-not-found");
+
+    // Throwing takes the user's change back
+    await claimQuota(tx, userId, { avatars: 1 });
 
     await tx
       .insert(avatar)

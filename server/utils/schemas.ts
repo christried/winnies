@@ -145,8 +145,8 @@ export const adminRenameSchema = z.object({
   name: winnieNameSchema,
 });
 
-// A Discord webhook as the Owner pastes it (#623): refused with `webhook-required`, `webhook-invite` or
-// `webhook-not-discord`, read as its address and last four characters otherwise.
+// A Discord webhook as the Owner pastes it (#623): refused with `webhook-required`, `webhook-invite`,
+// `webhook-not-discord` or `webhook-invalid` (the right start, a broken rest), read as its address and last four characters otherwise.
 export const discordWebhookSchema = z.string().transform((value, context) => {
   const problem = discordWebhookProblem(value);
   const webhook = readDiscordWebhook(value);

@@ -14,11 +14,13 @@ export type ChallengeStatus = typeof CHALLENGE_STATUSES[number];
 // The Quota: creations in any rolling 24 hours, per Owner (#172)
 export const MAX_WINNIES_PER_DAY = 10;
 export const MAX_CHALLENGES_PER_DAY = 200;
+// Avatar uploads (#636): removing the picture and choosing another Avatar are not counted
+export const MAX_AVATAR_UPLOADS_PER_DAY = 3;
 // The limit of Challenges on one Winnie
 export const MAX_CHALLENGES_PER_WINNIE = 50;
 
 // What the record of creations counts
-export const CREATION_KINDS = ["winnie", "challenge"] as const;
+export const CREATION_KINDS = ["winnie", "challenge", "avatar"] as const;
 /**
  * A kind of creation the Quota counts.
  */

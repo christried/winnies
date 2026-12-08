@@ -7,7 +7,7 @@ import { defineComponent, h } from "vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
-import { INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
+import { BROKEN_WEBHOOK, INVITE, OTHER_ADDRESS, pausedDiscord, savedDiscord, storyDiscord, UNKNOWN_WEBHOOK, WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
@@ -131,7 +131,13 @@ export const Empty: Story = {
     // No webhook yet: the field with its hint, and both switches off and locked, saying why.
     expect(within(section).getByText(t("workspace.winnieSettings.discord.notSetUp"))).toBeVisible();
     expect(fieldOf(section)).toHaveValue("");
-    expect(fieldOf(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.hint"));
+    // Where to find it sits in the popover next to the label, not under the field: nothing is left under it.
+    expect(await within(section).findByRole("button", {
+      name: t("ui.textInput.info", {
+        name: t("workspace.winnieSettings.discord.label"),
+      }),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.info"));
+    expect(fieldOf(section)).not.toHaveAccessibleDescription();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.locked"))).toBeVisible();
     for (const control of [
       wonSwitch(section),
@@ -172,6 +178,22 @@ export const RefusedAddress: Story = {
   },
 };
 
+export const InvalidAddress: Story = {
+  name: "02b Discord notifications, invalid webhook",
+  render: frame("Discord notifications, invalid webhook"),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+
+    // The right start with a broken id: the message calls the address invalid, not the wrong kind.
+    await userEvent.type(fieldOf(section), `${BROKEN_WEBHOOK}{Enter}`);
+    expect(await within(section).findByRole("alert")).toHaveTextContent(t("errors.fields.webhookInvalid"));
+    expect(fieldOf(section)).toHaveAttribute("aria-invalid", "true");
+    expect(fieldOf(section)).toHaveAccessibleDescription(t("errors.fields.webhookInvalid"));
+    expect(wonSwitch(section)).toBeDisabled();
+    await end(canvasElement);
+  },
+};
+
 export const InviteLink: Story = {
   name: "02b Discord notifications, invite link",
   render: frame("Discord notifications, invite link"),
@@ -203,8 +225,11 @@ export const Saved: Story = {
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     expect(within(section).queryByRole("textbox")).toBeNull();
     expect(wonSwitch(section)).toBeEnabled();
-    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.allOff"))).toBeVisible();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }))).toBeVisible();
+    // What the switches start as is in the popover next to the count.
+    expect(within(section).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.events.infoLabel"),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.info"));
 
     // Each switch saves on its own.
     await userEvent.click(wonSwitch(section));

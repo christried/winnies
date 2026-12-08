@@ -19,6 +19,8 @@ const { pool, db } = createTestDb();
 afterAll(() => pool.end());
 
 const INVITE = "https://discord.gg/kittyspeedruns";
+const BROKEN_ID = "https://discord.com/api/webhooks/kitty/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+const NO_TOKEN = "https://discord.com/api/webhooks/118912345678901234";
 const OTHER_HOST = "https://example.com/api/webhooks/118912345678901234/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
 
 function saveWebhook(owner: SignedInOwner | undefined, winnieId: string, webhook: unknown): Promise<Response> {
@@ -129,6 +131,8 @@ describe("saving a webhook", () => {
     ["an invite link", INVITE, "webhook-invite"],
     ["an invite link on discord.com", "https://discord.com/invite/kittyspeedruns", "webhook-invite"],
     ["an address on another host", OTHER_HOST, "webhook-not-discord"],
+    ["the webhook path with a broken id", BROKEN_ID, "webhook-invalid"],
+    ["the webhook path with a missing token", `${NO_TOKEN}/`, "webhook-invalid"],
     ["a channel link", "https://discord.com/channels/118912345678901234/118912345678901235", "webhook-not-discord"],
     ["nothing", "  ", "webhook-required"],
   ] as const)("refuses %s with its own code and saves nothing", async (_case, value, code) => {
@@ -463,6 +467,7 @@ describe("the test message with a webhook sent along (Create Winnie, before the 
   it.each([
     ["an invite link", INVITE, "webhook-invite"],
     ["an address on another host", OTHER_HOST, "webhook-not-discord"],
+    ["the webhook path with a broken id", BROKEN_ID, "webhook-invalid"],
   ] as const)("refuses %s and posts nothing", async (_case, value, code) => {
     const owner = await signInAsOwner();
 
