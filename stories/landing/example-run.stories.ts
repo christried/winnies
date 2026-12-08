@@ -348,26 +348,26 @@ export const PlaysItselfDeutsch: Story = {
     expect(within(workspace).getByRole("button", { name: "Winnie pausieren" })).toBeVisible();
 
     // The line and the tiles, Für Friends first.
-    expect(canvas.getByText("Teile deine Winnie mit deinen Freund:innen oder deinem Stream.", { exact: true })).toBeVisible();
+    expect(canvas.getByText(t("landing.exampleRun.share"), { exact: true })).toBeVisible();
     expect(canvas.getAllByRole("button", { name: /^Für / }).map(tile => tile.getAttribute("aria-label"))).toEqual([
-      "Für Friends, Zuschauer-Ansicht",
-      "Für Chat, Stream-Overlay",
+      `${t("landing.exampleRun.forFriends")}, ${t("landing.exampleRun.shared")}`,
+      `${t("landing.exampleRun.forChat")}, ${t("landing.exampleRun.overlay")}`,
     ]);
 
     // Für Chat: the Overlay in the visitor's language, the stage's chip and the OBS line.
-    const overlayButton = canvas.getByRole("button", { name: "Für Chat, Stream-Overlay" });
+    const overlayButton = disclosure(canvasElement, "overlay");
     await userEvent.click(overlayButton);
     expect(overlayButton).toHaveAttribute("aria-pressed", "true");
     const overlay = part(canvasElement, "overlay");
-    expect(within(overlay).getByText("Live", { exact: true })).toBeVisible();
-    expect(canvas.getByText("Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu. Der Hintergrund ist schon transparent.", { exact: true })).toBeVisible();
+    expect(within(overlay).getByText(t("landing.exampleRun.live"), { exact: true })).toBeVisible();
+    expect(canvas.getByText(t("landing.exampleRun.obs"), { exact: true })).toBeVisible();
     await waitFor(() => {
-      expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent("4 / 8 gewonnen");
-      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent("GEWONNEN · Overwatch");
+      expect(overlay.querySelector("[data-won-pill]")).toHaveTextContent(t("overlay.wonCount", { won: 4, total: 8 }));
+      expect(overlay.querySelector("[data-won-stamp]")).toHaveTextContent(t("overlay.stamp.game", { game: "Overwatch" }));
     }, { timeout: 8000 });
 
     // Für Friends: the Shared View in German.
-    await userEvent.click(canvas.getByRole("button", { name: "Für Friends, Zuschauer-Ansicht" }));
+    await userEvent.click(disclosure(canvasElement, "shared"));
     expect(part(canvasElement, "shared").querySelector("[data-progress-line]")).toHaveTextContent("4 / 8 gewonnen · 50 %");
 
     // The section's own words; the timers' spoken values are #543's.

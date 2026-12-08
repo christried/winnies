@@ -3,6 +3,7 @@ import type { SharedCard as SharedCardProps } from "../../shared/utils/preview-c
 import { expect, within } from "storybook/test";
 import SharedCard from "../../app/components/OgImage/shared-card.takumi.vue";
 import { PREVIEW_CARD_SIZE } from "../../shared/utils/preview-card";
+import { speaking } from "../support/words";
 
 // The Shared View's Preview Card (#471, #189, #611, frame 19d `19d-og-winnie-*.jpg`, light only): the template the server
 // renders to a Shared View's picture, here in the browser in each edge state and in the Owner's two languages for the
@@ -123,14 +124,17 @@ export const CjkAndEmojiName = cardStory({
   challenges: ["ゼルダの伝説 ブレス オブ ザ ワイルド", "🐸 Frogger", "ドンキーコング"],
 }, "1 / 3 won");
 
+// The Owner's language, whatever the toolbar's: the card's words from the message files in German.
+const de = speaking("de");
+
 export const German = cardStory({
   name: "Kitty gegen den Rest",
   won: 2,
   total: 5,
   language: "de",
-}, "2 / 5 gewonnen", (root) => {
-  expect(within(root).getByText("und mehr")).toBeVisible();
-  expect(within(root).getByText("Für mehr Infos direkt auf Winnies nachschauen!")).toBeVisible();
+}, de("previewCard.count", { won: 2, total: 5 }), (root) => {
+  expect(within(root).getByText(de("previewCard.more"))).toBeVisible();
+  expect(within(root).getByText(de("previewCard.footer"))).toBeVisible();
 });
 
 export const GermanComplete = cardStory({
@@ -138,6 +142,6 @@ export const GermanComplete = cardStory({
   won: 2,
   total: 2,
   language: "de",
-}, "2 / 2 gewonnen", (root) => {
-  expect(within(root).getByText("Fertig!")).toBeVisible();
+}, de("previewCard.count", { won: 2, total: 2 }), (root) => {
+  expect(within(root).getByText(de("previewCard.complete"))).toBeVisible();
 });

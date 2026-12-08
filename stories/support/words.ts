@@ -68,3 +68,13 @@ export function escapeRegExp(text: string): string {
 export function inLanguage(byLanguage: Record<Language, string>): string {
   return byLanguage[i18n.global.locale.value];
 }
+
+/**
+ * The app's messages in one language whatever the toolbar says: for a surface that speaks a language of its own, as a
+ * Shared View's Preview Card speaks its Owner's (#611).
+ * @param language the language it speaks
+ * @returns `t` in that language
+ */
+export function speaking(language: Language): Translate {
+  return translateWith(i18n.global.t, () => language);
+}
