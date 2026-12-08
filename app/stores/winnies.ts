@@ -1,6 +1,7 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { WinnieSettings } from "~/utils/winnie-settings";
@@ -22,6 +23,11 @@ export type WinniesLoadState = "unloaded" | "loaded" | "failed";
 
 export interface WinnieWithChallenges extends WinnieRow {
   challenges: ChallengeRow[];
+  /**
+   * What the Owner sees of its Discord notifications (#623): the webhook's last four characters, the switches and since
+   * when posting is paused; null without a webhook. Absent on a Winnie that came without it, such as a new Copy.
+   */
+  discord?: DiscordSummaryRow | null;
 }
 
 /**
@@ -297,6 +303,16 @@ export const useWinnieStore = defineStore("winnies", () => {
       commit: replaceWinnie,
       failed,
     });
+  }
+
+  /**
+   * Keeps the shown Winnie's Discord notifications in step with what the Winnie settings dialog saved (#623).
+   * @param winnieId the Winnie they were saved for: a Winnie no longer shown is left alone
+   * @param discord the summary the server answered, null once the webhook is removed
+   */
+  function setDiscord(winnieId: string, discord: DiscordSummaryRow | null) {
+    if (currentWinnie.value?.id === winnieId)
+      currentWinnie.value.discord = discord;
   }
 
   /**
@@ -927,6 +943,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     replaceWinnie,
     startRename,
     saveWinnieSettings,
+    setDiscord,
     stopRename,
     rename,
     refreshCurrentWinnie,

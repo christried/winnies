@@ -1,8 +1,10 @@
 import type { Ref } from "vue";
+import type { DiscordDelivery, DiscordDraft, DiscordSettingsForm } from "./discord-settings";
 import type { Translate } from "./translate";
 import type { WinnieSettings } from "./winnie-settings";
 import { nextTick, ref, watch } from "vue";
 import { apiErrorCode, apiErrorData, apiErrorMessage, serverFieldError } from "./api-error";
+import { discordSettingsForm, draftDiscord } from "./discord-settings";
 import { retryMessage } from "./retry-in";
 import { winnieNameProblem } from "./winnie-name";
 import { defaultWinnieSettings } from "./winnie-settings";
@@ -18,10 +20,15 @@ export interface CreateWinnieQuota {
 /** What the form is built from. The product's are in `useCreateWinnie`. */
 export interface CreateWinnieFormDeps<T> {
   /**
-   * Sends the name, trimmed, with the Winnie settings (#618); resolves with the created Winnie or throws what `$fetch`
-   * throws.
+   * Sends the name, trimmed, with the Winnie settings (#618) and the Discord notifications kept for Create, null without
+   * a webhook (#623); resolves with the created Winnie or throws what `$fetch` throws.
    */
-  create: (name: string, settings: WinnieSettings) => Promise<T>;
+  create: (name: string, settings: WinnieSettings, discord: DiscordDraft | null) => Promise<T>;
+  /**
+   * Sends the test message to a webhook sent along, before the Winnie exists (#623). The welcome card, which shows no
+   * Winnie settings, leaves it out.
+   */
+  testWebhook?: (webhook: string) => Promise<{ delivery: DiscordDelivery }>;
   /** After the server created it. */
   onCreated: (created: T) => void;
   /** The surface clock's reading, for the Quota's wait. */
@@ -52,6 +59,11 @@ export interface CreateWinnieForm {
   settings: Ref<WinnieSettings>;
   /** Takes a change of the Winnie settings. */
   changeSettings: (changes: Partial<WinnieSettings>) => void;
+  /**
+   * The Discord notifications under Advanced settings (#623): a pasted webhook is checked and kept, with its switches,
+   * until Create sends them; the test message sends it along.
+   */
+  discord: DiscordSettingsForm;
   /** Takes an edit of the field; an edit takes the field's message away. */
   input: (value: string) => void;
   /** Checks the name and sends it. Resolves true once the Winnie is created. */
@@ -74,6 +86,10 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
   const pending = ref(false);
   const quota = ref<CreateWinnieQuota | null>(null);
   const settings = ref<WinnieSettings>(defaultWinnieSettings());
+  const kept = draftDiscord(webhook => deps.testWebhook
+    ? deps.testWebhook(webhook)
+    : Promise.reject(new Error("No test message here")));
+  const discord = discordSettingsForm({ ...kept.deps, failureMessage: deps.failureMessage, t: deps.t }, null);
 
   function refuse(message: string) {
     error.value = message;
@@ -104,7 +120,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     error.value = undefined;
     pending.value = true;
     try {
-      deps.onCreated(await deps.create(name.value.trim(), settings.value));
+      deps.onCreated(await deps.create(name.value.trim(), settings.value, kept.draft()));
       return true;
     }
     catch (thrown) {
@@ -137,6 +153,8 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     formError.value = undefined;
     quota.value = null;
     settings.value = defaultWinnieSettings();
+    kept.clear();
+    discord.reset(null);
   }
 
   return {
@@ -148,6 +166,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     quota,
     settings,
     changeSettings,
+    discord,
     input,
     submit,
     reset,

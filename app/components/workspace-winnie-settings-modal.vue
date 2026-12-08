@@ -5,7 +5,8 @@ import { winnieSettingsOf } from "~/utils/winnie-settings";
 
 // The container of the Winnie settings dialog (#618): the shown Winnie's settings in, each change saved on its own
 // through the store, which shows it at once and takes it back if the server refuses. The dialog says each save that went
-// through and, in place of the toast that its scrim would cover, why one did not. `WinnieSettingsModal` draws.
+// through and, in place of the toast that its scrim would cover, why one did not. The Discord notifications (#623) are
+// requests of their own (`useSavedDiscord`). `WinnieSettingsModal` draws.
 
 const winnieStore = useWinnieStore();
 const { t } = useI18n();
@@ -15,6 +16,9 @@ const saves = ref(0);
 const error = ref<string>();
 
 const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? { trackLosses: false }));
+
+// The Discord notifications (#623): each action saves on its own and says itself whether it went through.
+const discord = useSavedDiscord();
 
 /**
  * Saves one change; the dialog's feedback follows the answer.
@@ -33,6 +37,7 @@ defineExpose({
   open: () => {
     saves.value = 0;
     error.value = undefined;
+    discord.open();
     modal.value?.open();
   },
   close: () => modal.value?.close(),
@@ -43,6 +48,7 @@ defineExpose({
   <WinnieSettingsModal
     ref="modal"
     :settings
+    :discord="discord.form"
     :saves
     :error
     @change="change"

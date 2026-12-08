@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 
 // The Winnie settings dialog (#618): "Winnie settings…" in the Winnie menu opens it. It is the kit's modal with the Winnie
@@ -8,6 +9,8 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 defineProps<{
   /** The shown Winnie's settings. */
   settings: WinnieSettings;
+  /** The shown Winnie's Discord notifications, each action saved on its own (#623). */
+  discord: DiscordSettingsForm;
   /** The count of saves that went through: each one says so. */
   saves: number;
   /** Why the last change was not saved. */
@@ -37,7 +40,11 @@ defineExpose({
     :action-label="t('workspace.winnieSettings.done')"
     :busy-label="t('workspace.winnieSettings.done')"
   >
-    <WinnieSettings :settings="settings" @change="emit('change', $event)" />
+    <WinnieSettings
+      :settings="settings"
+      :discord="discord"
+      @change="emit('change', $event)"
+    />
     <!-- Keyed by the save, so each save is announced again, also with the same words. -->
     <UiFieldMessage
       v-if="error"

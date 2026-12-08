@@ -1,5 +1,6 @@
 import type { WinnieRow } from "~/stores/winnies";
 import type { CreateWinnieForm } from "~/utils/create-winnie-form";
+import type { DiscordDelivery } from "~/utils/discord-settings";
 import { useWinnieStore } from "~/stores/winnies";
 import { createWinnieForm } from "~/utils/create-winnie-form";
 
@@ -15,13 +16,22 @@ export function useCreateWinnie(onCreated: (created: WinnieRow) => void = () => 
   const clock = useSurfaceClock();
   const { t } = useI18n();
   return createWinnieForm<WinnieRow>({
-    create: async (name, settings) => {
+    create: async (name, settings, discord) => {
       const created = await $fetch("/api/winnies", {
         method: "POST",
-        body: { name, ...settings },
+        body: {
+          name,
+          ...settings,
+          ...(discord && { discord }),
+        },
       });
       return created;
     },
+    // The Create Winnie dialog's test message, before the Winnie exists (#623): the webhook is sent along, never stored
+    testWebhook: webhook => $fetch<{ delivery: DiscordDelivery }>("/api/discord/test", {
+      method: "POST",
+      body: { webhook },
+    }),
     onCreated: (created) => {
       winnieStore.addWinnie(created);
       useToast().success(t("workspace.createModal.created", { name: created.name }));

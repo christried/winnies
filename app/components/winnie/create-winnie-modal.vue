@@ -48,28 +48,31 @@ defineExpose({
       :message="quota.message"
       :retry="quota.retry"
     />
-    <form
-      v-else
-      class="flex flex-col gap-4"
-      novalidate
-      @submit.prevent="form.submit()"
-    >
-      <p class="m-0">
-        {{ t("workspace.createModal.lead") }}
-      </p>
-      <div class="flex flex-col">
-        <WinnieNameField
-          :model-value="name"
-          autofocus
-          :error="error"
-          :refusals="refusals"
-          :readonly="pending"
-          @update:model-value="form.input"
-        />
-        <UiFieldMessage v-if="formError" variant="error">
-          {{ formError }}
-        </UiFieldMessage>
-      </div>
+    <!-- The name's form ends before Advanced settings: the Discord webhook has a form of its own, and Enter in each
+         field submits only its own (#623). -->
+    <div v-else class="flex flex-col gap-4">
+      <form
+        class="flex flex-col gap-4"
+        novalidate
+        @submit.prevent="form.submit()"
+      >
+        <p class="m-0">
+          {{ t("workspace.createModal.lead") }}
+        </p>
+        <div class="flex flex-col">
+          <WinnieNameField
+            :model-value="name"
+            autofocus
+            :error="error"
+            :refusals="refusals"
+            :readonly="pending"
+            @update:model-value="form.input"
+          />
+          <UiFieldMessage v-if="formError" variant="error">
+            {{ formError }}
+          </UiFieldMessage>
+        </div>
+      </form>
       <div class="flex flex-col gap-3">
         <UiButton
           class="self-start"
@@ -85,12 +88,13 @@ defineExpose({
         <div v-show="advancedOpen" :id="advancedId">
           <WinnieSettings
             :settings="settings"
+            :discord="form.discord"
             :disabled="pending"
             @change="form.changeSettings"
           />
         </div>
       </div>
-    </form>
+    </div>
     <template v-if="quota" #actions>
       <div ref="actions" class="contents">
         <UiButton @click="modal?.close()">
