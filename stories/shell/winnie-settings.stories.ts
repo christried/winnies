@@ -6,6 +6,7 @@ import UiButton from "../../app/components/ui/button.vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { storyDiscord } from "../support/discord-fixtures";
 import { withMotionSurface } from "../support/motion-surface";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -29,6 +30,8 @@ function harness(saves: boolean) {
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
       const settings = ref<WinnieSettings>(defaultWinnieSettings());
+      // The Discord notifications (#623) have stories of their own (`discord-notifications.stories.ts`)
+      const discord = storyDiscord();
       const taken = ref(0);
       const error = ref<string>();
       expose({
@@ -43,6 +46,7 @@ function harness(saves: boolean) {
           modal = instance as ModalApi | null;
         },
         settings: settings.value,
+        discord,
         saves: taken.value,
         error: error.value,
         onChange: (changes: Partial<WinnieSettings>) => {
@@ -137,15 +141,17 @@ export const Default: Story = {
     expect(trackLosses).toHaveAccessibleDescription(t("workspace.winnieSettings.trackLosses.description"));
     expect(within(dialog).queryByRole("status")).toBeNull();
 
-    // The dialog holds the focus: Tab goes from the switch to Done and Close, and back to the switch.
-    await userEvent.tab();
+    // The dialog holds the focus: Shift+Tab goes from the switch, its first stop, to Close and Done, its last two, and
+    // Tab back to the switch.
+    await userEvent.tab({ shift: true });
+    expect(within(dialog).getByRole("button", {
+      name: t("common.close"),
+    })).toHaveFocus();
+    await userEvent.tab({ shift: true });
     expect(within(dialog).getByRole("button", {
       name: t("workspace.winnieSettings.done"),
     })).toHaveFocus();
     await userEvent.tab();
-    expect(within(dialog).getByRole("button", {
-      name: t("common.close"),
-    })).toHaveFocus();
     await userEvent.tab();
     expect(trackLosses).toHaveFocus();
 
@@ -207,10 +213,12 @@ export const DefaultGerman: Story = {
     await waitFor(() => expect(trackLosses).toHaveFocus());
     await settled();
     expect(within(dialog).getByText("Nur du siehst das. Änderungen speichern sich von selbst.")).toBeVisible();
-    expect(within(dialog).getByText("Aus")).toBeVisible();
+    // Track losses' word, beside its switch; the Discord switches below say theirs (#623)
+    const row = trackLosses.parentElement!;
+    expect(within(row).getByText("Aus")).toBeVisible();
     await userEvent.click(trackLosses);
     expect(await within(dialog).findByRole("status")).toHaveTextContent("Gespeichert.");
-    expect(within(dialog).getByText("An")).toBeVisible();
+    expect(within(row).getByText("An")).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Erledigt" })).toBeVisible();
     await settled();
     await parkPointer();

@@ -64,3 +64,38 @@ test("Track losses set under Advanced settings is stored with the new Winnie", a
   const dialog = await openWinnieSettings(ownerPage);
   await expect(dialog.getByRole("switch", { name: "Track losses" })).toHaveAttribute("aria-checked", "true");
 });
+
+// The Discord notifications (#623): a webhook kept under Advanced settings is stored with the new Winnie, and the Winnie
+// settings show it masked by its last four characters and save its switches. Nothing here posts to Discord.
+test("a Discord webhook kept under Advanced settings is stored with the new Winnie and shown masked", async ({ ownerPage }) => {
+  const webhook = `https://discord.com/api/webhooks/118912345678901234/${"a".repeat(60)}Xk3Q`;
+  await seedWinnie(ownerPage.request, { name: NAME });
+  await visit(ownerPage, "/");
+
+  await ownerPage.getByRole("button", { name: "Create Winnie" }).click();
+  const create = ownerPage.getByRole("dialog", { name: "Create Winnie" });
+  await create.getByRole("textbox", { name: "Winnie name" }).fill("Posts to Discord");
+  await create.getByRole("button", { name: "Advanced settings" }).click();
+  await create.getByRole("textbox", { name: "Webhook URL" }).fill(webhook);
+  await create.getByRole("textbox", { name: "Webhook URL" }).press("Enter");
+  await expect(create.getByText(/••••••Xk3Q$/)).toBeVisible();
+  await create.getByRole("switch", { name: "A Challenge is Won" }).click();
+  await create.getByRole("button", { name: "Create Winnie" }).click();
+  await expect(create).toHaveCount(0);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Posts to Discord" })).toBeVisible();
+
+  let dialog = await openWinnieSettings(ownerPage);
+  await expect(dialog.getByText(/••••••Xk3Q$/)).toBeVisible();
+  await expect(dialog).not.toContainText(webhook);
+  await expect(dialog.getByRole("switch", { name: "A Challenge is Won" })).toHaveAttribute("aria-checked", "true");
+  const complete = dialog.getByRole("switch", { name: "The Winnie is Complete" });
+  await expect(complete).toHaveAttribute("aria-checked", "false");
+  await complete.click();
+  await expect(complete).toHaveAttribute("aria-checked", "true");
+
+  // Held after a reload.
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await visit(ownerPage, "/");
+  dialog = await openWinnieSettings(ownerPage);
+  await expect(dialog.getByRole("switch", { name: "The Winnie is Complete" })).toHaveAttribute("aria-checked", "true");
+});

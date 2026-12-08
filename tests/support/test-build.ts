@@ -5,16 +5,21 @@ import { testPagesConfig } from "./test-pages";
 // Nuxt config override; no shipped build reads this file.
 // - The test pages (`tests/support/test-pages.ts`).
 // - The Discord stand-in (#623): the Discord module posts to `tests/support/discord-stand-in.ts` instead of Discord.
-//   `nuxt.config.ts` replaces `import.meta.discordStandIn` with undefined; here the override puts the stand-in's origin
-//   in its place, so even a test that forgot the stand-in never reaches Discord.
+//   `nuxt.config.ts` replaces `import.meta.discordStandIn` with undefined; here, once the config is resolved, the stand-in's
+//   origin takes its place, so even a test that forgot the stand-in never reaches Discord.
 //   `tests/build/discord-stand-in.test.ts` checks the production build carries no stand-in.
 
 /** The Nuxt config override of the test build. */
 export const testBuildConfig = {
-  ...testPagesConfig,
-  nitro: {
-    replace: {
-      "import.meta.discordStandIn": JSON.stringify(DISCORD_STAND_IN_ORIGIN),
+  hooks: {
+    ...testPagesConfig.hooks,
+    // Typed `object`: the tests' Nuxt types do not know Nitro's `replace`.
+    "nitro:config": (config: object) => {
+      const nitro = config as { replace?: Record<string, string> };
+      nitro.replace = {
+        ...nitro.replace,
+        "import.meta.discordStandIn": JSON.stringify(DISCORD_STAND_IN_ORIGIN),
+      };
     },
   },
 };
