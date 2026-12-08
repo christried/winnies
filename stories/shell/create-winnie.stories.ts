@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { WinnieSettings } from "../../app/utils/winnie-settings";
 import type { CreatedRow } from "../support/create-winnie-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h } from "vue";
@@ -25,7 +26,7 @@ let current: ModalApi | null = null;
  * @param create the server's answer
  * @returns the component
  */
-function harness(create: (name: string) => Promise<CreatedRow>) {
+function harness(create: (name: string, settings: WinnieSettings) => Promise<CreatedRow>) {
   return defineComponent({
     name: "CreateWinnieHarness",
     setup(_, { expose }) {
@@ -61,7 +62,7 @@ function harness(create: (name: string) => Promise<CreatedRow>) {
  * @param trigger the nav button's words, in the story's language
  * @returns the render function
  */
-function frame(title: string, create: (name: string) => Promise<CreatedRow>, trigger = "Create Winnie") {
+function frame(title: string, create: (name: string, settings: WinnieSettings) => Promise<CreatedRow>, trigger = "Create Winnie") {
   const Harness = harness(create);
   return () => () => pageWithoutCaret(
     title,
@@ -140,13 +141,85 @@ export const Default: Story = {
     expect(fieldOf(dialog)).toHaveValue("");
     expect(fieldOf(dialog)).toHaveAttribute("placeholder", "e.g. Kitty vs. the world");
     expect(fieldOf(dialog)).not.toHaveAttribute("aria-describedby");
-    // Cancel and Create Winnie, then Close last in the tab order.
+    // Advanced settings, collapsed; Cancel and Create Winnie, then Close last in the tab order.
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Advanced settings",
       "Cancel",
       "Create Winnie",
       "Close",
     ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Advanced settings (#618): a disclosure under the name, collapsed whenever the modal opens. Opened, it shows the Winnie
+// settings, and Create sends them with the name.
+const ADVANCED = "Advanced settings";
+const TRACK_LOSSES = "Track losses";
+
+/** What the stories' server was sent last, by the Advanced settings stories. */
+let sent: { name: string; settings: WinnieSettings } | null = null;
+
+/**
+ * The server creates the Winnie and the story keeps what it was sent.
+ * @param name the name the form sends
+ * @param settings the Winnie settings the form sends
+ * @returns the created row
+ */
+function recorded(name: string, settings: WinnieSettings): Promise<CreatedRow> {
+  sent = { name, settings };
+  return created(name);
+}
+
+export const AdvancedSettings: Story = {
+  name: "13a Create Winnie, Advanced settings open",
+  render: frame("Create Winnie, Advanced settings open", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    let dialog = await open(canvasElement);
+    let disclosure = within(dialog).getByRole("button", { name: ADVANCED });
+
+    // Collapsed at first: it says so, and the settings are not there.
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+
+    // Opened by keyboard, it says so and shows Track losses, off.
+    disclosure.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    let trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toContainElement(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "false");
+    expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
+
+    // Switched on, Create sends it with the name.
+    await userEvent.click(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectClosed(canvasElement);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: true },
+    });
+
+    // Opened again, it is collapsed and the settings are a new Winnie's.
+    dialog = await open(canvasElement);
+    disclosure = within(dialog).getByRole("button", { name: ADVANCED });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(disclosure);
+    trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    expect(trackLosses).toHaveAttribute("aria-checked", "false");
+
+    // Closed again by a press, and opened to the frame: Track losses on.
+    await userEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    fieldOf(dialog).focus();
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },
@@ -306,10 +379,33 @@ export const DefaultGerman: Story = {
     expect(within(dialog).getByRole("textbox", { name: DE_FIELD })).toHaveAttribute("placeholder", "z. B. Kitty vs. the world");
     const names = within(dialog).getAllByRole("button").map(b => b.textContent?.trim() || b.getAttribute("aria-label"));
     expect(names).toEqual([
+      "Erweiterte Einstellungen",
       "Abbrechen",
       "Winnie erstellen",
       "Schließen",
     ]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const AdvancedSettingsGerman: Story = {
+  name: "13a Create Winnie, Advanced settings open, auf Deutsch",
+  globals: { locale: "de" },
+  render: frame("Winnie erstellen, Erweiterte Einstellungen offen", created, DE_TITLE),
+  async play({ canvasElement }) {
+    const dialog = await openGerman(canvasElement);
+    const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
+    expect(trackLosses).toHaveAccessibleDescription(/^Jede Challenge bekommt einen Zähler für Niederlagen\./);
+    await userEvent.click(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    expect(within(dialog).getByText("An")).toBeVisible();
+    within(dialog).getByRole("textbox", { name: DE_FIELD }).focus();
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },

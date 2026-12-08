@@ -77,6 +77,7 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
   await expect(ownerPage.getByRole("menu").getByRole("menuitem")).toHaveText([
     "Umbenennen",
     "Winnie duplizieren",
+    "Winnie-Einstellungen…",
     "Winnie löschen",
   ]);
   await ownerPage.keyboard.press("Escape");

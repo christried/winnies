@@ -136,6 +136,7 @@ export const Frame08dWinnieMenu: Story = {
       .toEqual([
         t("workspace.winnieMenu.rename"),
         t("workspace.winnieMenu.duplicate"),
+        t("workspace.winnieMenu.settings"),
         t("workspace.winnieMenu.delete"),
       ]);
 
