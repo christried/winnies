@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import type { AvatarChoice } from "#shared/constants";
+import { avatarChoiceMessage } from "~/utils/avatar";
 
 // The Profile's Avatar part as the page mounts it (#614, spec #602): the picker over the session's user. It sends the
 // upload, the choice and Remove picture, and puts what the server answered, the choice and the upload's hash, into
 // the session's user, so the nav's account control and the picker draw the new Avatar at once. A saved or removed
-// picture is said in a toast, which announces it.
+// picture and a saved choice are said in a toast, which announces it.
 
 /** What a write answers: the choice and the upload's hash, as the session carries them now. */
 interface SessionAvatar {
@@ -62,7 +63,7 @@ function save(picture: Blob) {
 }
 
 /**
- * Saves which Avatar the Owner chose.
+ * Saves which Avatar the Owner chose, and says so.
  * @param choice the sign-in picture, the upload or the initial
  * @returns the write, settled once it is saved or refused
  */
@@ -70,7 +71,7 @@ function choose(choice: AvatarChoice) {
   return run(() => $fetch<SessionAvatar>("/api/user/avatar-choice", {
     method: "PUT",
     body: { avatar: choice },
-  }));
+  }), avatarChoiceMessage(choice, t));
 }
 
 /**

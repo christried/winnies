@@ -781,6 +781,11 @@
       "remove": "Remove picture",
       "saved": "Your picture is saved.",
       "removed": "Your picture is removed.",
+      "chosen": {
+        "signIn": "Your sign-in picture is your Avatar now.",
+        "upload": "Your uploaded picture is your Avatar now.",
+        "initial": "Your initial is your Avatar now."
+      },
       "refusal": {
         "wrongType": "That file isn’t a JPEG, PNG, WebP or GIF.",
         "tooBig": "That file is bigger than {megabytes} MB.",

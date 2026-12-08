@@ -781,6 +781,11 @@
       "remove": "Bild entfernen",
       "saved": "Dein Bild ist gespeichert.",
       "removed": "Dein Bild ist entfernt.",
+      "chosen": {
+        "signIn": "Dein Anmeldebild ist jetzt dein Avatar.",
+        "upload": "Dein hochgeladenes Bild ist jetzt dein Avatar.",
+        "initial": "Deine Initiale ist jetzt dein Avatar."
+      },
       "refusal": {
         "wrongType": "Die Datei ist kein JPEG, PNG, WebP oder GIF.",
         "tooBig": "Die Datei ist größer als {megabytes} MB.",

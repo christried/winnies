@@ -1,4 +1,5 @@
 import type { AvatarChoice } from "../../shared/constants";
+import type { MessageKey, Translate } from "./translate";
 import { AVATAR_SENT_SIZE, AVATAR_TYPES, MAX_AVATAR_FILE_BYTES } from "../../shared/constants";
 import { avatarInitial } from "./nav";
 
@@ -84,4 +85,21 @@ export function avatarCrop(width: number, height: number): { left: number; top: 
     side,
     size: Math.min(side, AVATAR_SENT_SIZE),
   };
+}
+
+const CHOSEN: Record<AvatarChoice, MessageKey> = {
+  "sign-in": "profile.avatar.chosen.signIn",
+  "upload": "profile.avatar.chosen.upload",
+  "initial": "profile.avatar.chosen.initial",
+};
+
+/**
+ * What a toast says once the Owner's choice of Avatar is saved (spec #602 story 80), as Save picture and Remove picture
+ * say theirs.
+ * @param choice the Avatar chosen
+ * @param t the reader's translate function
+ * @returns the sentence
+ */
+export function avatarChoiceMessage(choice: AvatarChoice, t: Translate): string {
+  return t(CHOSEN[choice]);
 }

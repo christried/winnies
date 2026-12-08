@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_AVATAR_FILE_BYTES } from "../../shared/constants";
-import { avatarCrop, avatarFileRefusal, shownAvatar, uploadedAvatarPath } from "./avatar";
+import { translatorFor } from "../../tests/support/translator";
+import { avatarChoiceMessage, avatarCrop, avatarFileRefusal, shownAvatar, uploadedAvatarPath } from "./avatar";
 
 const HASH = "0f".repeat(32);
 const SIGN_IN_PICTURE = "https://cdn.example/kitty.png";
@@ -119,5 +120,23 @@ describe("avatarCrop", () => {
       side: 120,
       size: 120,
     });
+  });
+});
+
+// Choosing an Avatar is announced as Save picture and Remove picture are (spec #602 story 80): a toast says what the
+// account menu shows now.
+describe("avatarChoiceMessage", () => {
+  it("says which Avatar the Owner chose", () => {
+    const t = translatorFor("en");
+    expect(avatarChoiceMessage("sign-in", t)).toBe("Your sign-in picture is your Avatar now.");
+    expect(avatarChoiceMessage("initial", t)).toBe("Your initial is your Avatar now.");
+    expect(avatarChoiceMessage("upload", t)).toBe("Your uploaded picture is your Avatar now.");
+  });
+
+  it("speaks German", () => {
+    const t = translatorFor("de");
+    expect(avatarChoiceMessage("sign-in", t)).toBe("Dein Anmeldebild ist jetzt dein Avatar.");
+    expect(avatarChoiceMessage("initial", t)).toBe("Deine Initiale ist jetzt dein Avatar.");
+    expect(avatarChoiceMessage("upload", t)).toBe("Dein hochgeladenes Bild ist jetzt dein Avatar.");
   });
 });
