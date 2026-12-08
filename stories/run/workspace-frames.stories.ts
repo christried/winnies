@@ -2,8 +2,10 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
+import { rowOf } from "../support/run-rows";
+import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { control, endsWith, startsWith, t } from "../support/words";
 
@@ -82,6 +84,55 @@ export const Frame05EverythingPaused: Story = {
       name: t("workspace.summary.start"),
     })).toBeEnabled();
     await checkRows(canvasElement, null);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 07a (`07a-counter-overshoot-*.jpg`, #621): Tetris Effect sits at its Target, a Matcha well; Super Mario 64 is
+// past its Target, 132 / 120, with a Butter well and the gold sticker of its Overshoot, and is Won.
+export const Frame07aCounterOvershoot: Story = {
+  name: "07a Counter past its Target",
+  render: () => workspaceFrame(OVERSHOOT_WINNIE),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(OVERSHOOT_WINNIE.challenges.length));
+    expect(summaryOf(canvasElement).getByText(t("workspace.summary.progressLine", { won: 4, total: 8, percent: 50 }))).toBeVisible();
+
+    const mario = rowOf(canvasElement, "Super Mario 64");
+    const marioCount = within(mario).getByRole("textbox", {
+      name: t("ui.counter.countFor", { subject: "Super Mario 64" }),
+    });
+    expect(marioCount).toHaveValue("132");
+    expect(within(mario).getByText("/ 120")).toBeVisible();
+    // The Overshoot: the sticker for the eye, the field's description for a screen reader.
+    expect(marioCount).toHaveAccessibleDescription(t("ui.counter.over", { count: 12 }));
+    const sticker = mario.querySelector<HTMLElement>("[data-over]")!;
+    expect(sticker).toHaveTextContent("+12");
+    expect(sticker).toBeVisible();
+    expect(sticker).toHaveAttribute("aria-hidden", "true");
+    expect(getComputedStyle(mario.querySelector("[data-well]")!).backgroundColor).toBe(colourOf("--color-complete", "backgroundColor"));
+    // Past its Target the Challenge is Won, and + still counts.
+    expect(within(mario).getByRole("switch", {
+      name: control("ui.winToggle.wonUndo", "Super Mario 64"),
+    })).toHaveAttribute("aria-checked", "true");
+
+    // At its Target: Matcha, no sticker, and the description says so.
+    const tetris = rowOf(canvasElement, "Tetris Effect");
+    expect(within(tetris).getByRole("textbox", {
+      name: t("ui.counter.countFor", { subject: "Tetris Effect" }),
+    })).toHaveAccessibleDescription(t("ui.counter.atTarget"));
+    expect(tetris.querySelector("[data-over]")).toBeNull();
+    expect(getComputedStyle(tetris.querySelector("[data-well]")!).backgroundColor).toBe(colourOf("--color-won", "backgroundColor"));
+
+    // Below its Target: neither.
+    const cuphead = rowOf(canvasElement, "Cuphead");
+    expect(within(cuphead).getByRole("textbox", {
+      name: t("ui.counter.countFor", { subject: "Cuphead" }),
+    })).toHaveAccessibleDescription("");
+    expect(canvasElement.querySelectorAll("[data-over]")).toHaveLength(1);
+
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

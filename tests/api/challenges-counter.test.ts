@@ -109,7 +109,12 @@ describe("raising the Counter", () => {
 
     const past = await counter(owner, challenge.id, { op: "step", delta: 1 });
 
-    expect(await past.json()).toMatchObject({ count: 3, status: "won", firstCompletedAt, firstCompletedNow: false });
+    expect(await past.json()).toMatchObject({
+      count: 3,
+      status: "won",
+      firstCompletedAt,
+      firstCompletedNow: false,
+    });
   });
 });
 

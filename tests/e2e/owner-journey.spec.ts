@@ -256,7 +256,7 @@ test("counts a Counter to its Target and wins the timer Challenge until the Winn
   await expect(addRow).toBeVisible();
 });
 
-test("types a count past the Target, which wins, and takes one away, which un-wins", async ({ ownerPage }) => {
+test("types a count past the Target, which wins and counts on, and un-winning puts it one below the Target", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: NAME,
     challenges: [
@@ -271,23 +271,33 @@ test("types a count past the Target, which wins, and takes one away, which un-wi
     && /\/api\/challenges\/[^/]+\/counter$/.test(new URL(response.url()).pathname)
     && response.request().postDataJSON()?.count === n);
 
-  // A typed count is clamped to the Target and saved at once; reaching the Target wins.
+  // A typed count past the Target is taken and saved at once (#621); at or over the Target the Challenge is Won.
   await count.fill("5");
   await Promise.all([
-    savedCount(2),
+    savedCount(5),
     count.press("Enter"),
   ]);
-  await expect(count).toHaveValue("2");
+  await expect(count).toHaveValue("5");
+  await expect(count).toHaveAccessibleDescription("3 over target");
   await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
 
+  // One down is still over the Target, so it stays Won.
   await Promise.all([
-    savedCount(1),
+    savedCount(4),
     bossRush.getByRole("button", { name: "Decrease Boss Rush" }).click(),
   ]);
-  await expect(count).toHaveValue("1");
-  await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();
+  await expect(count).toHaveValue("4");
+  await expect(bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" })).toBeVisible();
 
-  // Both are on the server, not only on this page.
+  // The Win toggle's un-win puts the Counter one below its Target, the Overshoot gone.
+  const unwon = answered(ownerPage, "win");
+  await bossRush.getByRole("switch", { name: "Won · undo, Boss Rush" }).click();
+  await expect(count).toHaveValue("1");
+  await expect(count).toHaveAccessibleDescription("");
+  await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();
+  await unwon;
+
+  // It is on the server, not only on this page.
   await visit(ownerPage, "/");
   await expect(count).toHaveValue("1");
   await expect(bossRush.getByRole("switch", { name: "Mark Won, Boss Rush" })).toBeVisible();

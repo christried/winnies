@@ -383,7 +383,9 @@
       "takeOne": "Eins weniger",
       "addOne": "Eins mehr",
       "count": "Zähler",
-      "countFor": "Zählerstand für {subject}"
+      "countFor": "Zählerstand für {subject}",
+      "over": "{count} über dem Ziel",
+      "atTarget": "Ziel erreicht"
     },
     "modal": {
       "cancel": "Abbrechen"

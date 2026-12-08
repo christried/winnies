@@ -2,6 +2,7 @@
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { SharedChallenge } from "~/utils/shared-view";
+import { overshoot } from "#shared/utils/counter";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 
@@ -17,6 +18,9 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // the tape. No state has a pill or a visible word (#499): the Challenge Timer's spoken state says running and won, and a
 // visually hidden "Pinned" after the game says the pin, as the row has no menu to say it. An open row has no word: the
 // handoff's "Idle" is not a glossary word (`docs/design-deviations.md`, #435).
+//
+// A Counter past its Target (#621, frame 07a) has a Butter well and the gold sticker of its Overshoot; a visually
+// hidden "12 over target" says it.
 //
 // Long content (spec #432): the game and the Win Condition wrap to two lines each and are then cut with an ellipsis,
 // with no tooltip, which the Broadcast Dialect has none of. The Counter's and the Challenge Timer's columns never shrink.
@@ -54,6 +58,8 @@ const look = computed(() => challengeRowLook(props.challenge));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const hasCounter = computed(() => props.challenge.target > 0);
 const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
+// The Overshoot: how far the count is over its Target, 0 at it and below.
+const over = computed(() => overshoot(props.challenge));
 
 const SURFACE_CLASSES = {
   open: "bg-surface shadow-raised",
@@ -148,16 +154,30 @@ defineExpose({
         </div>
 
         <div class="flex justify-end max-sm:empty:hidden">
+          <!-- The well clips its count, so the sticker of the Overshoot (#621, 07a) sits beside it, on the frame the two share. -->
           <span
             v-if="hasCounter"
-            data-counter
-            class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap"
-            :class="full
-              ? 'bg-won text-on-accent shadow-[0_4px_0_-1px_var(--color-won-lip)]'
-              : 'bg-surface-sunken text-text shadow-well'"
+            class="relative flex flex-none"
           >
-            <!-- The space between the two reads "87 / 120"; a flex box draws no space of its own, so the gap stays. -->
-            <span data-count class="inline-block">{{ challenge.count }}</span>{{ " " }}<span class="opacity-80">/ {{ challenge.target }}</span>
+            <span
+              data-counter
+              class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap"
+              :class="over > 0
+                ? 'bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]'
+                : full
+                  ? 'bg-won text-on-accent shadow-[0_4px_0_-1px_var(--color-won-lip)]'
+                  : 'bg-surface-sunken text-text shadow-well'"
+            >
+              <!-- The space between the two reads "87 / 120"; a flex box draws no space of its own, so the gap stays. -->
+              <span data-count class="inline-block">{{ challenge.count }}</span>{{ " " }}<span class="opacity-80">/ {{ challenge.target }}</span>
+              <span v-if="over > 0" class="sr-only">{{ t("ui.counter.over", { count: over }) }}</span>
+            </span>
+            <span
+              v-if="over > 0"
+              data-over
+              aria-hidden="true"
+              class="pointer-events-none absolute -top-4 -right-3.5 flex h-[26px] rotate-8 items-center rounded-[13px] bg-highlight-gold px-[9px] font-display text-[14px] leading-none whitespace-nowrap text-(--p-cocoa-900) [box-shadow:0_0_0_3px_var(--color-keyline)]"
+            >+{{ over }}</span>
           </span>
         </div>
 
