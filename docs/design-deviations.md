@@ -883,3 +883,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 38 to 46) and #598: the card was thin where people see the link, and said nothing of what Winnies is. The Total Timer as it stood is a fact of the moment the card was made, so it comes back without anything that claims the present, which #189 still rules out (the running ink and icon, the running pip, the live chip). The glossary and ADR 0008, as amended: a Shared View's Preview Card speaks its Owner's language.
 
 **What the handoff needs to take it in.** Frame 19d's Winnie card with the list at the wordmark's height, Winniebert over the card's edge, the still Total Timer, the stamp under him and the footer line, in English and German. Then this entry and the #471 entry go.
+
+## 2026-12-08 · #616 · The Profile's Delete account part and its confirm
+
+**What changed.** The Profile gains its last part, Delete account (`app/components/profile/profile-delete-account-panel.vue`), which the hand-off doesn't have, in the card of the #612 entry: its heading in `--color-danger-text`, a muted lead, and "Delete account" as the kit's danger button with the delete icon. Its confirm is the Delete Winnie modal of frames 14a to 14c (Cherry's disc with the delete icon, the held danger action, "Deleting…", the error box and Try again) with the title "Delete your account?" and a body that names how many Winnies go with their Challenges and that their Share Links and Overlays, in OBS too, show that they're gone. An Admin's part has no button: its lead is the sentence that an Admin can't delete their own account. After the delete, the Landing shows the success toast "Your account is deleted." This is a component change, not a token block.
+
+**Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
+
+**What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.

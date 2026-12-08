@@ -65,7 +65,7 @@ Vercel, Discord, Twitch and Neon are, or belong to, companies based in the USA. 
 
 ## 12. Storage period
 
-Account data and content are stored until you delete them or your account. Session data is deleted when the session expires. The host’s server logs are kept only for as long as needed for error analysis and security.
+Account data and content are stored until you delete them or your account. You delete your account yourself on your Profile, with “Delete account”: together with it we delete your account data (section 5), your sign-ins with Discord and Twitch, your sessions, your uploaded picture (section 6), your Winnies with their challenges (section 8) and the record of what you created that the daily limits count. From then on the share links of your Winnies show that the Winnie no longer exists; copies others made of them remain theirs (section 9). An account with the Admin role cannot be deleted this way. Session data is deleted when the session expires. The host’s server logs are kept only for as long as needed for error analysis and security.
 
 ## 13. Your rights
 

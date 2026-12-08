@@ -63,7 +63,7 @@ Vercel, Discord, Twitch und Neon sind bzw. gehören zu Unternehmen mit Sitz in d
 
 ## 12. Speicherdauer
 
-Kontodaten und Inhalte werden gespeichert, bis Sie sie bzw. Ihr Konto löschen. Sitzungsdaten werden mit Ablauf der Sitzung gelöscht. Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten.
+Kontodaten und Inhalte werden gespeichert, bis Sie sie bzw. Ihr Konto löschen. Ihr Konto löschen Sie selbst auf Ihrem Profil, mit „Konto löschen“: Mit ihm löschen wir Ihre Kontodaten (Abschnitt 5), Ihre Anmeldungen mit Discord und Twitch, Ihre Sitzungen, Ihr hochgeladenes Bild (Abschnitt 6), Ihre Winnies mit ihren Challenges (Abschnitt 8) und den Nachweis dessen, was Sie erstellt haben, den die täglichen Limits zählen. Die Teilen-Links Ihrer Winnies zeigen ab dann, dass es die Winnie nicht mehr gibt; Kopien, die andere davon gemacht haben, bleiben deren (Abschnitt 9). Ein Konto mit der Rolle Admin lässt sich so nicht löschen. Sitzungsdaten werden mit Ablauf der Sitzung gelöscht. Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten.
 
 ## 13. Ihre Rechte
 
