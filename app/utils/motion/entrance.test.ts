@@ -54,7 +54,7 @@ function landing(...kinds: string[]) {
     parts,
     waiting,
     comings,
-    start: () => startEntrance(h.m, parts, view.env),
+    start: (heroInView?: boolean) => startEntrance(h.m, parts, { env: view.env, heroInView }),
   };
 }
 
@@ -83,6 +83,21 @@ describe("the Landing's entrance below the hero (#650)", () => {
     view.at(100);
     view.show(clip!);
     expect(comings(clip!)[0]?.options.delay).toBe(1150 - 100);
+  });
+
+  it("waits for no turn of the clip when the page starts away from the hero, as at a link to a section", () => {
+    const { view, parts: [clip, heading, lead], comings, start } = landing("rise", "drop", "rise");
+    view.at(0);
+    start(false);
+    view.at(100);
+    view.show(heading!);
+    view.show(lead!);
+    // At once, one after another as ever.
+    expect([heading, lead].map(el => comings(el!)[0]?.options.delay)).toEqual([0, 80]);
+    // The clip, scrolled back to later, comes in at once too.
+    view.at(600);
+    view.show(clip!);
+    expect(comings(clip!)[0]?.options.delay).toBe(0);
   });
 
   it("brings parts in one after another, 80ms apart in the page's order, when they come into view together", () => {

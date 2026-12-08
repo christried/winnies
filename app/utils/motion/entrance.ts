@@ -17,7 +17,8 @@ export const HERO_ENTRANCE = {
 
 /**
  * The hero clip's turn, in ms after the drop started, once Winniebert is on his way: no part below the hero comes in
- * before it, wherever the page is scrolled.
+ * before it, wherever the page is scrolled, while the page starts at the hero. A page that starts away from it, at a
+ * section or a reload's place further down, waits for no turn: its parts come in as they are in view.
  */
 export const BELOW_HERO_FROM = 1150;
 
@@ -75,22 +76,38 @@ function isEntranceKind(value: string | undefined): value is EntranceKind {
   return (ENTRANCE_KINDS as readonly (string | undefined)[]).includes(value);
 }
 
+/** How the entrance starts. */
+export interface EntranceStart {
+  /**
+   * The page starts at the hero, so its parts below wait for the clip's turn; false when it starts away from it, at a
+   * section or further down. True when omitted.
+   */
+  heroInView?: boolean;
+  /** The browser; the real one when omitted. */
+  env?: EntranceEnv;
+}
+
 /**
  * Starts the entrance of the Landing's parts below the hero, the hero clip first. Each names how it comes in with
  * `data-entrance`, and waits out of sight (`data-entrance-wait`, main.css) until it scrolls into view; then it comes in
- * with `m.landingEnter`, once: not before the clip's turn, and at least 80ms after the part before it, so parts that come
- * into view together come in one after another. Under reduced motion nothing waits, and reduced motion that comes on
- * lets every waiting part show at once. Call it once per page load, as the hero's drop starts.
+ * with `m.landingEnter`, once: not before the clip's turn when the page starts at the hero, and at least 80ms after the
+ * part before it, so parts that come into view together come in one after another. Under reduced motion nothing waits,
+ * and reduced motion that comes on lets every waiting part show at once. Call it once per page load, as the hero's drop
+ * starts.
  *
  * @param m the surface's engine
  * @param parts the parts, in the page's order; a part with no known `data-entrance` is left alone
- * @param env the browser; the real one when omitted
+ * @param start how it starts
+ * @param start.heroInView the page starts at the hero; true when omitted
+ * @param start.env the browser; the real one when omitted
  * @returns the stop function, which lets every part still waiting show: call it when the Landing goes
  */
-export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], env: EntranceEnv = browserEntranceEnv()): () => void {
+export function startEntrance(m: WinniesMotion, parts: readonly HTMLElement[], { heroInView = true, env = browserEntranceEnv() }: EntranceStart = {}): () => void {
   if (!m.on("resp"))
     return noop;
-  const from = env.now() + BELOW_HERO_FROM;
+  const from = heroInView
+    ? env.now() + BELOW_HERO_FROM
+    : Number.NEGATIVE_INFINITY;
   // When the last part came in, or was set to.
   let last = Number.NEGATIVE_INFINITY;
   // Each waiting part and the call that stops watching it.

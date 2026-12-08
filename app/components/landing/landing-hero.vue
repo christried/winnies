@@ -102,6 +102,7 @@ function wiggle(providers: readonly SignInProvider[]) {
 <template>
   <section
     aria-labelledby="landing-heading"
+    data-landing-hero
     class="relative grid grid-cols-[minmax(0,1fr)_540px] items-center gap-5 pt-16 pr-6 pb-12 pl-8 max-lg:grid-cols-1 max-sm:px-1 max-sm:pt-10 max-sm:pb-6"
     @pointermove="onPointerMove"
   >

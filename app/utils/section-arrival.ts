@@ -2,7 +2,7 @@
 // Whether from outside or from within the app, the page shows at its top first and then glides to the section once it
 // has laid out, so the reader sees where on the page they are; under Reduce motion it jumps straight there. The
 // router's scroll (`app/router.options.ts`) asks here what to do.
-import { SECTION_ARRIVAL_KEY } from "#shared/utils/section-arrival";
+import { SECTION_ARRIVAL_KEY } from "../../shared/utils/section-arrival";
 
 /** One end of a move: a page's path and its hash, with its `#`, or empty. */
 export interface Address {
