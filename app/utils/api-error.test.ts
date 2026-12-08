@@ -23,6 +23,7 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
     retryAt: null,
   },
   "winnie-full": { limit: 50 },
+  "losses-at-most": { limit: 9999 },
 };
 
 const GENERAL = {
@@ -47,6 +48,13 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "An Admin can’t delete their own account.",
     de: "Ein Admin kann sein eigenes Konto nicht löschen.",
   },
+  "losses-not-tracked": {
+    en: "This Winnie doesn’t track Losses. Switch Track losses on in its settings.",
+    de: "Diese Winnie zählt keine Niederlagen. Schalte „Niederlagen zählen“ in ihren Einstellungen ein.",
+  },
+  "losses-locked": { en: "Won. Losses are locked in.", de: "Gewonnen. Niederlagen sind festgeschrieben." },
+  "losses-at-most": { en: "A Challenge can hold 9999 Losses.", de: "Eine Challenge kann 9999 Niederlagen halten." },
+  "no-loss-to-undo": { en: "There’s no Loss left to undo.", de: "Es gibt keine Niederlage mehr zum Zurücknehmen." },
   "not-alone-since": {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
