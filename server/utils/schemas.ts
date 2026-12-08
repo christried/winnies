@@ -4,7 +4,7 @@ import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
 import { CHALLENGE_STATUSES, ROLES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
-import { avatarChoiceSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
+import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { isShareCode } from "../../shared/utils/share-links";
@@ -111,6 +111,11 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+// The Owner's Display name (#613).
+export const displayNameBodySchema = z.object({
+  name: displayNameSchema,
 });
 
 // The Avatar an Owner chooses on their Profile (#614).

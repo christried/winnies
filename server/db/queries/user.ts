@@ -64,6 +64,26 @@ export async function updateUserLanguage(userId: string, language: Language) {
 }
 
 /**
+ * Stores an Owner's Display name (#613). Only this write changes it: a later sign-in or a link leaves it.
+ * @param userId The signed in user.
+ * @param name The name, as `displayNameSchema` reads it.
+ * @returns The stored name.
+ */
+export async function updateUserName(userId: string, name: string) {
+  const [updatedName] = await db
+    .update(user)
+    .set({ name })
+    .where(eq(user.id, userId))
+    .returning({ name: user.name });
+
+  // The account was deleted while its session was still alive
+  if (!updatedName)
+    throw apiError("account-not-found");
+
+  return updatedName;
+}
+
+/**
  * Deletes an Owner's own account (#616). Their Winnies, Challenges, Quota records, sessions, sign-in accounts and
  * Avatar go with them, by the cascading foreign keys on `user.id`, as with the admin panel's `deleteOwner`. Never an
  * Admin's: the role is read in the same statement, so a role given a moment ago counts and the panel never loses its
