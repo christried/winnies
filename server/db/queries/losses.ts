@@ -26,8 +26,11 @@ export function stepLosses(challengeId: string, step: LossStep) {
       return undefined;
 
     const refusal = lossRefusal(current, current, step);
-    if (refusal)
-      throw apiError(refusal, refusal === "losses-at-most" ? { limit: MAX_LOSSES } : {});
+    if (refusal) {
+      throw apiError(refusal, refusal === "losses-at-most"
+        ? { limit: MAX_LOSSES }
+        : {});
+    }
 
     const [row] = await tx.update(challenge)
       .set({ losses: sql`${challenge.losses} + ${step}` })

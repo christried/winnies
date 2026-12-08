@@ -55,6 +55,7 @@ function challenge(id: string, fields: Partial<ChallengeRow> = {}): ChallengeRow
     position: 0,
     target: 0,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,

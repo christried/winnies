@@ -24,7 +24,11 @@ function undoLoss(owner: SignedInOwner | undefined, challengeId: string): Promis
 }
 
 function setTrackLosses(owner: SignedInOwner, winnieId: string, trackLosses: boolean): Promise<Response> {
-  return api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: { trackLosses } });
+  return api(`/api/winnies/${winnieId}`, {
+    as: owner,
+    method: "PATCH",
+    json: { trackLosses },
+  });
 }
 
 /** A Winnie that tracks Losses, with one Challenge on it. */
@@ -169,7 +173,7 @@ describe("refusals", () => {
   });
 });
 
-describe("Losses touch nothing else", () => {
+describe("losses touch nothing else", () => {
   it("a Loss leaves Won, the Counter, a running timer, Complete and Last played as they were", async () => {
     const owner = await signInAsOwner();
     const { winnie, challenge } = await trackingWith(owner, { game: "Hollow Knight", target: 3 });
@@ -217,7 +221,11 @@ describe("a Copy starts at 0 Losses", () => {
     const { winnie, challenge } = await trackingWith(owner);
     await recordLoss(owner, challenge.id);
 
-    const copy = await (await api(copyApiPath(winnie), { as: viewer, method: "POST", json: { name: "My run" } })).json();
+    const copy = await (await api(copyApiPath(winnie), {
+      as: viewer,
+      method: "POST",
+      json: { name: "My run" },
+    })).json();
 
     const read = await readWinnie(viewer, copy.id);
     expect(read.trackLosses).toBe(true);

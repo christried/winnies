@@ -1,12 +1,13 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
+import type { LossStep } from "#shared/utils/losses";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { optimisticWrites } from "~/utils/optimistic-write";
-import { predictCounterRemoved, predictDelete, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
@@ -798,6 +799,48 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
+   * Records a Loss on a Challenge (#619): the count goes up at once, and the server's answer replaces the row. A refused
+   * or unsent Loss goes back.
+   * @param challengeId The Challenge the Loss is for.
+   * @param failed says the failure in place of the API error toast: the caller dismisses its Undo toast first
+   * @returns whether the server took the Loss
+   */
+  async function recordLoss(challengeId: string, failed?: (error: unknown) => void) {
+    return stepLoss(challengeId, 1, failed);
+  }
+
+  /**
+   * Takes one Loss back (#619): the Undo of the toast a recorded Loss shows, the one way down.
+   * @param challengeId The Challenge whose Loss goes.
+   * @returns whether the server took it back
+   */
+  async function undoLoss(challengeId: string) {
+    return stepLoss(challengeId, -1);
+  }
+
+  /**
+   * A Loss's write either way, predicted by the Loss rule (`predictLoss`).
+   * @param challengeId The Challenge.
+   * @param step 1 records a Loss, −1 undoes one.
+   * @param failed says the failure in place of the API error toast
+   * @returns whether the server took it
+   */
+  async function stepLoss(challengeId: string, step: LossStep, failed?: (error: unknown) => void) {
+    if (!shownChallenge(challengeId))
+      return false;
+    return optimistic({
+      apply: winnie => predictLoss(winnie, challengeId, step),
+      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
+        method: step > 0
+          ? "POST"
+          : "DELETE",
+      }),
+      commit: replaceChallenge,
+      failed,
+    });
+  }
+
+  /**
    * Stops a Challenge Timer and sets it to zero (#522): the row shows 0:00 and reads as never started at once, with the
    * "Timer reset" toast. A failure brings the time and the running state back, and the error toast takes that toast's
    * place.
@@ -958,6 +1001,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     pinChallenge,
     resetChallengeTimer,
     removeCounter,
+    recordLoss,
+    undoLoss,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

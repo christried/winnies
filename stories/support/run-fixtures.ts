@@ -24,6 +24,8 @@ export interface FixtureChallenge {
   position: number;
   target: number;
   count: number;
+  // The Challenge's Losses (#619)
+  losses: number;
   accumulatedSeconds: number;
   runningSince: string | null;
   resumeOnStart: boolean;
@@ -106,6 +108,7 @@ export function challenge(n: number, winnieId: string, fields: Partial<FixtureCh
     position: n,
     target: 0,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,

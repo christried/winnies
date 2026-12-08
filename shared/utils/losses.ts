@@ -13,8 +13,11 @@ export type LossRefusal = Extract<ApiErrorCode, "losses-not-tracked" | "losses-l
 
 /**
  * Whether a Loss may be recorded or undone on a Challenge, and why not.
- * @param winnie the Challenge's Winnie: whether it tracks Losses
- * @param challenge the Challenge: whether it is Won, and its Losses
+ * @param winnie the Challenge's Winnie
+ * @param winnie.trackLosses whether Track losses is on
+ * @param challenge the Challenge a Loss is for
+ * @param challenge.status its status: a Won one's Losses are locked
+ * @param challenge.losses its Losses
  * @param step 1 records a Loss, −1 undoes one
  * @returns null when it may, else the refusal: not tracking first, then Won, then the bound
  */
