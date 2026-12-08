@@ -483,8 +483,9 @@ export const useWinnieStore = defineStore("winnies", () => {
       request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/keep-running`, { method: "POST" }),
       commit: takeTimerAnswer,
       failed: () => {
-        if (currentWinnie.value?.id === id)
-          hold(currentWinnie.value);
+        const winnie = currentWinnie.value;
+        if (winnie && winnie.id === id)
+          hold(winnie);
       },
     });
   }

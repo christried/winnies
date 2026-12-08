@@ -314,6 +314,14 @@
       "notCopied": "Couldn’t duplicate {name}, so nothing was copied.",
       "winnieQuota": "Couldn’t duplicate {name}, so nothing was copied. You can create {limit} Winnies per day."
     },
+    "stillRunning": {
+      "title": "Still running?",
+      "since": "Only the Total Timer has been running since {time}. No Challenge Timer is.",
+      "sinceDay": "Only the Total Timer has been running since {date}, {time}. No Challenge Timer is.",
+      "hint": "Pause stops the Winnie as of then, so the time since doesn’t count.",
+      "pause": "Pause",
+      "keepRunning": "Keep running"
+    },
     "reorder": {
       "failed": "Couldn’t save the new order. It’s back where it was.",
       "groups": {

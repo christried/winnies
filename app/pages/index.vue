@@ -88,6 +88,8 @@ async function retry() {
 
         <ChallengeList @create="header?.openCreateWinnie()" />
       </div>
+      <!-- Outside the hidden part: a dialog under `display: none` would not show. -->
+      <WorkspaceStillRunning />
     </template>
   </div>
 </template>

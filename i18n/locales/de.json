@@ -314,6 +314,14 @@
       "notCopied": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert.",
       "winnieQuota": "{name} ließ sich nicht duplizieren, also wurde nichts kopiert. Du kannst {limit} Winnies pro Tag erstellen."
     },
+    "stillRunning": {
+      "title": "Läuft noch?",
+      "since": "Seit {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "sinceDay": "Seit dem {date}, {time} Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.",
+      "hint": "Pausieren stoppt die Winnie ab diesem Moment, die Zeit seitdem zählt dann nicht.",
+      "pause": "Pausieren",
+      "keepRunning": "Weiterlaufen lassen"
+    },
     "reorder": {
       "failed": "Die neue Reihenfolge ließ sich nicht speichern. Alles steht wieder, wo es war.",
       "groups": {
