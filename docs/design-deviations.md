@@ -866,6 +866,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 54 to 58 and 80): an Owner changes their Display name on the Profile, with the counter and the message the other fields have, saved with Enter or the field's button and announced. The handoff has no Profile, so it is built from the kit.
 
 **What the handoff needs to take it in.** The Display name part in the Profile's frames of `01-screen-index.md`, with its counter, refusal and saved states. Then this entry goes.
+
 ## 2026-12-07 · #611 · The Shared View's Preview Card: Winniebert, three Challenges, the Total Timer, the footer, the Owner's language
 
 **What changed.** The Shared View's Preview Card (`app/components/OgImage/shared-card.takumi.vue`) differs from frame 19d (`19d-og-winnie-*.jpg`, `OGCard.dc.html`'s `winnie` variant) and amends the #471 entry above, as #598 describes it:
