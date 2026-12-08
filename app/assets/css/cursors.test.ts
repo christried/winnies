@@ -119,7 +119,19 @@ describe("the clay cursors", () => {
     const pointing = rules.find(rule => rule.declarations.includes("cursor: var(--clay-cursor-pointer)")
       && rule.selectors.some(selector => selector.includes("button")));
     const selector = pointing?.selectors.join(", ") ?? "";
-    for (const control of ["button", "summary", "select", "[role=\"button\"]", "[role=\"switch\"]", "[role=\"radio\"]", "[role=\"checkbox\"]", "[role=\"menuitem\"]", "[role=\"tab\"]", "[type=\"submit\"]", "[type=\"checkbox\"]"])
+    for (const control of [
+      "button",
+      "summary",
+      "select",
+      "[role=\"button\"]",
+      "[role=\"switch\"]",
+      "[role=\"radio\"]",
+      "[role=\"checkbox\"]",
+      "[role=\"menuitem\"]",
+      "[role=\"tab\"]",
+      "[type=\"submit\"]",
+      "[type=\"checkbox\"]",
+    ])
       expect(selector).toContain(control);
     expect(selector).toMatch(/:not\(:disabled, ?\[aria-disabled="true"\]\)$/);
     expect(rules.some(rule => rule.declarations.includes("cursor: var(--clay-cursor-pointer)")

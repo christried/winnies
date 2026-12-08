@@ -33,21 +33,32 @@
 
 @supports (cursor: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
   :root:not([data-cursor="system"]) {
-    --clay-cursor-arrow: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
-    --clay-cursor-pointer: -webkit-image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
-    --clay-cursor-text: -webkit-image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
-    --clay-cursor-grab: -webkit-image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
-    --clay-cursor-grabbing: -webkit-image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
+    --clay-cursor-arrow:
+      -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
+    --clay-cursor-pointer:
+      -webkit-image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
+    --clay-cursor-text:
+      -webkit-image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
+    --clay-cursor-grab:
+      -webkit-image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
+    --clay-cursor-grabbing:
+      -webkit-image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18,
+      grabbing;
   }
 }
 
 @supports (cursor: image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
   :root:not([data-cursor="system"]) {
-    --clay-cursor-arrow: image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
-    --clay-cursor-pointer: image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
-    --clay-cursor-text: image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
-    --clay-cursor-grab: image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
-    --clay-cursor-grabbing: image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
+    --clay-cursor-arrow:
+      image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
+    --clay-cursor-pointer:
+      image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
+    --clay-cursor-text:
+      image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
+    --clay-cursor-grab:
+      image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
+    --clay-cursor-grabbing:
+      image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
   }
 }
 
