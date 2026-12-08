@@ -1038,3 +1038,11 @@ This is an engine and component change, not a token block.
 **Why.** Ticket #650 of spec #640 (1.6.2): the wordmark dropped alone and the rest of the page sat there, and the headline and buttons rose in plainly once it had landed. The Landing should arrive in order, wordmark, headline and buttons, Winniebert, the clip, bouncy like the rest of the app, and its sections should come in as they are reached.
 
 **What the handoff needs to take it in.** The Landing's entrance in `04-motion-and-sound.md`: `landingEnter`'s kinds with their keyframes and timing, the hero's order and delays as a part of S03 or a moment after it, and the rule for the parts below the hero (in view, the clip's turn, the stagger, once per page load), with which part uses which kind. Then this entry and #639's first point go.
+
+## 2026-12-08 · #630 · The clay cursors are the export's PNGs, not its SVGs
+
+**What changed.** The cursors (`app/assets/css/cursors.css`, the pictures in `public/cursors/`) are the export's PNGs only: the 32px PNG at its hotspot, and the 32px and 64px PNGs as 1× and 2× in `image-set` (and `-webkit-image-set`), with the system's cursor last, as the export's `cursors.md` writes them. The SVGs stay in the handoff folder (`docs/design_handoff_winnies/cursors/`) and the app never names them. This is a stylesheet change, not a token block.
+
+**Why.** Spec #640 says each cursor comes "as SVG at 32 × 32 with PNG at 32 and 64 as fallback"; the export (#642) delivers the three files per cursor and writes the CSS with the PNGs alone. The build follows the export, which is the design's source of truth (ADR-0001): browsers draw a PNG cursor the same everywhere, and `image-set` keeps it sharp on a sharp screen without the SVG.
+
+**What the handoff needs to take it in.** Nothing: `cursors.md` already writes the PNGs. The entry records where the build differs from the spec's wording; it goes once `cursors.md` names the SVGs in its CSS, and the build follows.
