@@ -144,6 +144,17 @@ export async function openNameDialog(canvasElement: HTMLElement, trigger: HTMLEl
 }
 
 /**
+ * Waits until the story's dialog is closed and the focus is back on the button that opened it.
+ * @param canvasElement the story's canvas
+ * @param triggerOf finds the button that opened it, once the dialog is gone (an open dialog can hold a button of the
+ * same name)
+ */
+export async function expectDialogClosed(canvasElement: HTMLElement, triggerOf: (canvasElement: HTMLElement) => HTMLElement) {
+  await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
+  expect(triggerOf(canvasElement)).toHaveFocus();
+}
+
+/**
  * The most that any scroll area inside an open popover overflowed its box, in px, on any frame while `open` ran and the
  * motion played out. More than 0 is a scrollbar drawn for those frames: the flash of #570.
  *

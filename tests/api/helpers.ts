@@ -1,8 +1,15 @@
+import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
+import type { SignInProvider } from "../../shared/utils/sign-in-provider";
+import type { createTestDb } from "../support/db";
 import type { SignedInOwner } from "../support/owner";
+import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
+import { eq } from "drizzle-orm";
 import { expect } from "vitest";
+import { winnieDiscord } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
+import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
 
 // A timestamp as JSON carries it: a Date turned into an ISO-8601 string.
@@ -110,10 +117,10 @@ export function findChallenge(winnie: WinnieRow, challengeId: string): Challenge
  * @param owner the Owner who creates them
  * @param inputs one body per Challenge; the result keeps the tuple's shape, so a test can destructure it
  * @param name the Winnie's name
- * @returns the Winnie's id and Share Link slug, and the created Challenges
+ * @returns the Winnie as created, and the created Challenges
  */
 export async function winnieWith<const T extends readonly { game: string; spec?: string; target?: number }[]>(owner: SignedInOwner, inputs: T, name = "Test Winnie") {
-  const winnie: { id: string; shareSlug: string } = await createWinnie(owner, name);
+  const winnie = await createWinnie(owner, name);
 
   const challenges: ChallengeRow[] = [];
   for (const input of inputs)
@@ -250,4 +257,78 @@ export function deleteChallenge(owner: SignedInOwner | undefined, challengeId: s
  */
 export async function listWinnies(owner: SignedInOwner): Promise<{ id: string; name: string }[]> {
   return (await api("/api/winnies", { as: owner })).json();
+}
+
+/**
+ * The Owner as a browser that keeps what the server sets: an answer's cookies replace the ones it holds.
+ * @param owner the Owner, whose `headers` hold the cookies so far
+ * @param response an answer to that Owner
+ * @returns the Owner with the cookies a browser would send next
+ */
+export function afterResponse(owner: SignedInOwner, response: Response): SignedInOwner {
+  const jar = new Map<string, string>();
+  for (const pair of (owner.headers.get("cookie") ?? "").split("; ").filter(Boolean))
+    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+  for (const cookie of response.headers.getSetCookie()) {
+    const pair = cookie.split(";")[0]!;
+    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+  }
+  const headers = new Headers(owner.headers);
+  headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
+  return { ...owner, headers };
+}
+
+/**
+ * The admin panel's list of Winnies, as an Admin reads it, and checks the status.
+ * @param admin the Admin who reads it
+ * @returns every Winnie of every Owner
+ */
+export async function listAdminWinnies(admin: SignedInOwner): Promise<AdminWinnie[]> {
+  const response = await api("/api/admin/winnies", { as: admin });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Someone as a provider knows them, under an id and an email no other test uses.
+ * @param provider where they have the account
+ * @param name the display name there
+ * @param email the email there, when it is someone else's too
+ * @returns the provider's profile
+ */
+export function person(provider: SignInProvider, name: string, email?: string): ProviderProfile {
+  const unique = crypto.randomUUID();
+  const id = BigInt(`0x${unique.replaceAll("-", "").slice(0, 15)}`).toString();
+  return {
+    id,
+    email: email ?? `${unique}@winnies.test`,
+    emailVerified: true,
+    name,
+    picture: provider === "discord"
+      ? discordPicture(id, "a1b2c3")
+      : `https://static-cdn.jtvnw.net/jtv_user_pictures/${unique}-profile_image-300x300.png`,
+  };
+}
+
+/**
+ * The Owner the server under test sees behind a sign-in's cookies.
+ * @param signedIn how the sign-in ended
+ * @returns the Owner, or null for a browser that is not signed in
+ */
+export async function ownerOf(signedIn: ProviderSignIn): Promise<{ id: string; name: string; image: string; email: string } | null> {
+  const response = await api("/api/auth/get-session", { as: signedIn });
+  expect(response.status).toBe(200);
+  return (await response.json())?.user ?? null;
+}
+
+/**
+ * A Winnie's Discord row as the database holds it (#623): the sealed webhook, its switches, the failures in a row, the
+ * pause and Discord's last answer, which no answer of the API carries whole.
+ * @param db the test file's database (`createTestDb`)
+ * @param winnieId the Winnie
+ * @returns the row, or undefined when the Winnie has no webhook
+ */
+export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"], winnieId: string) {
+  const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
+  return row;
 }

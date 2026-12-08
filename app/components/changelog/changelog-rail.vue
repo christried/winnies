@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Language } from "~~/shared/constants";
 import type { ChangelogRelease, RailEntry } from "~/utils/changelog";
-import { railEntries } from "~/utils/changelog";
+import { listScrollFor, railEntries } from "~/utils/changelog";
 
 // The Changelog's rail (#466, frame CL-a's `<aside>`), in the page's language: "On this page", the nav "Releases" with a link to What's next?
 // and to each release, the one in view marked current (`aria-current="location"`, Bubblegum), then "Found a bug? Tell
@@ -30,6 +30,26 @@ const DISCS: Record<RailEntry["kind"], string> = {
   next: "bg-ready shadow-[0_3px_0_-1px_var(--color-ready-lip)]",
 };
 
+// From 1024px the rail is never taller than the window below its sticky top (#607): only the list of releases scrolls,
+// "On this page" and "Found a bug?" stay in view. The entry marked current is scrolled into the list's view, by the
+// list's own scroll and never the page's: `scrollIntoView` would move the page too.
+const list = useTemplateRef<HTMLElement>("list");
+watch(() => props.current, () => {
+  const el = list.value;
+  const entry = el?.querySelector<HTMLElement>("[aria-current]");
+  if (!el || !entry)
+    return;
+  const top = listScrollFor({
+    scrollTop: el.scrollTop,
+    height: el.clientHeight,
+    entryTop: entry.offsetTop - el.offsetTop,
+    entryHeight: entry.offsetHeight,
+  });
+  // Smoothly, or at once under Reduce motion: `main.css` gives the list its `scroll-behavior`.
+  if (top !== el.scrollTop)
+    el.scrollTo({ top });
+}, { flush: "post" });
+
 // Once the page runs, the page scrolls smoothly to an anchor while the rail is on it (`main.css`), and jumps under
 // Reduce motion. Not before: a page opened at a release's address lands on it at once.
 const scrollsSmoothly = ref(false);
@@ -42,10 +62,17 @@ onMounted(() => {
   <aside
     aria-labelledby="changelog-rail-title"
     :data-smooth-scroll="scrollsSmoothly || undefined"
-    class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6"
+    class="z-[5] flex flex-col gap-3 rounded-[44px] bg-surface px-3.5 pt-[22px] pb-[18px] shadow-raised lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)]"
   >
     <span id="changelog-rail-title" class="px-3.5 text-sm leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text-muted">{{ $t("changelog.rail.title") }}</span>
-    <nav :aria-label="$t('changelog.rail.releases')" class="flex flex-col gap-1.5">
+    <!-- The list scrolls in itself from 1024px. Its padding, taken back by the margin, keeps an entry's lift, its lip
+         and its focus ring inside the scroll area, which would clip them. -->
+    <nav
+      ref="list"
+      data-rail-list
+      :aria-label="$t('changelog.rail.releases')"
+      class="flex flex-col gap-1.5 lg:-m-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:p-2"
+    >
       <a
         v-for="entry in entries"
         :key="entry.anchor"

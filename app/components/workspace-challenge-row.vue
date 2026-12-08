@@ -3,8 +3,9 @@ import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import { winnieState } from "#shared/utils/winnie-state";
 import { playWon } from "~/utils/win-motion";
 
-// The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Counter is
-// the handoff's (#417), the menu the Workspace's (#418), the editor the edit card (#419), which a click on the game opens.
+// The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
+// shows while the Winnie tracks Losses (#619), the Counter is the handoff's (#417), the menu the Workspace's (#418), the
+// editor the edit card (#419), which a click on the game opens.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -22,13 +23,34 @@ const state = computed(() => currentWinnie.value
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
-/** R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). */
+// Whether the Challenge had a Note when its card opened: a save that gives it its first one pops the new note button.
+let hadNote = false;
+watch(isEditing, (editing) => {
+  if (editing)
+    hadNote = !!props.challenge.note;
+}, { immediate: true });
+
+/**
+ * R12: once the card has closed on a save, the row's game hops (WW `saveEdit`). A first Note's button pops after it
+ * (WorkspaceP6 `saveEdit`, frame 09a; #581).
+ */
 async function hopName() {
   await nextTick();
-  m.hopText(row.value?.mid?.querySelector<HTMLElement>("[data-name]") ?? null);
+  const mid = row.value?.mid ?? null;
+  m.hopText(mid?.querySelector<HTMLElement>("[data-name]") ?? null);
+  if (!hadNote && props.challenge.note)
+    m.pop(mid?.querySelector<HTMLElement>("[data-note-button]") ?? null, 1.5);
 }
 
 const holdRow = useRowHold();
+
+/**
+ * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
+ * and the Counter's count that reaches the Target both start it, before the row shows the Won.
+ */
+function playWonMoment() {
+  holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null));
+}
 
 /**
  * Wins or un-wins the Challenge. The row changes at once, without waiting for the server (#521). A Won plays C01 on the
@@ -38,7 +60,7 @@ const holdRow = useRowHold();
  */
 function win(next: boolean) {
   void winnieStore.toggleWin(props.challenge.id, next
-    ? () => holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null))
+    ? playWonMoment
     : undefined);
 }
 </script>
@@ -53,8 +75,11 @@ function win(next: boolean) {
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
+    <template v-if="currentWinnie?.trackLosses" #losses>
+      <ChallengeLosses :challenge="challenge" />
+    </template>
     <template v-if="challenge.target > 0" #counter>
-      <ChallengeCounter :challenge="challenge" />
+      <ChallengeCounter :challenge="challenge" @won="playWonMoment" />
     </template>
     <template #menu>
       <WorkspaceChallengeMenu :challenge="challenge" />

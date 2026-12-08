@@ -25,10 +25,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // (`ChallengeClippedText`), which brings R2's tooltip with the whole text, only while it is cut. The grid's columns for
 // the Counter and the Challenge Timer are `auto` and 112px and neither shrinks: only the text's `minmax(0, 1fr)` does.
 //
-// Three slots carry what has a ticket of its own and reads the store: `counter` (#417), `menu` (#418) and `editor`
-// (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles included, and draws
-// the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the keyboard has the menu's
-// Edit.
+// The slots carry what has a ticket of its own and reads the store: `losses` (#619), `counter` (#417), `menu` (#418)
+// and `editor` (#419): the edit card, which takes the place of the whole row while it is open, grip and toggles
+// included, and draws the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the
+// keyboard has the menu's Edit.
 //
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
@@ -78,6 +78,8 @@ const emit = defineEmits<{
 }>();
 
 const slots = defineSlots<{
+  /** The Loss counter, on a Winnie that tracks Losses (#619): before the Counter, as frame 06a draws it */
+  losses?: () => unknown;
   /** The Counter, for a Challenge with a Target */
   counter?: () => unknown;
   /** The overflow menu, whose trigger is named "More options for {game}" */
@@ -217,6 +219,12 @@ defineExpose({
               data-pinned
               class="sr-only"
             >{{ t("workspace.row.pinned") }}</span>
+            <!-- The Note (#581, frame 09a): the button right after the game previews it on a resting mouse, a click pins it. -->
+            <UiNoteButton
+              v-if="challenge.note"
+              :note="challenge.note"
+              :label="t('workspace.row.note', { note: challenge.note })"
+            />
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"
@@ -227,6 +235,7 @@ defineExpose({
         </div>
 
         <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
+          <slot name="losses" />
           <slot name="counter" />
         </div>
 

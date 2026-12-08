@@ -1,3 +1,4 @@
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { seedSpeedrunWinnie } from "./support/winnies";
 
@@ -10,7 +11,7 @@ const NAME = "Copy link test Winnie";
 
 test("Copy link puts the Share Link on the clipboard and reads Copied! for 2 s", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const origin = new URL(page.url()).origin;
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
 
@@ -18,7 +19,7 @@ test("Copy link puts the Share Link on the clipboard and reads Copied! for 2 s",
   await header.getByRole("button", { name: "Copy link" }).click();
 
   await expect(header.getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/shared/${winnie.shareSlug}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}${sharePath(winnie)}`);
   // "Copied!" in place is the whole answer: no toast, and no field with the link.
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator("[data-share-link]")).toHaveCount(0);
@@ -30,8 +31,8 @@ test("Copy link puts the Share Link on the clipboard and reads Copied! for 2 s",
 test("a clipboard that refuses leaves the link selected, with a sticky error toast", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, NAME);
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  await visit(page, `/shared/${winnie.shareSlug}`);
-  const link = `${new URL(page.url()).origin}/shared/${winnie.shareSlug}`;
+  await visit(page, sharePath(winnie));
+  const link = `${new URL(page.url()).origin}${sharePath(winnie)}`;
 
   await page.getByRole("banner").getByRole("button", { name: "Copy link" }).click();
 

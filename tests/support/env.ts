@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import process from "node:process";
 import { parseEnv } from "node:util";
 import { z } from "zod";
+import { isWebhookKey } from "../../server/utils/webhook-cipher";
 import { proxyAddress } from "./neon-local.mjs";
 
 // The one place the tests read the environment (like server/utils/env.ts for the app).
@@ -25,6 +26,8 @@ export const HARNESS_ENV = {
   TWITCH_CLIENT_SECRET: "test-twitch-client-secret",
   NUXT_PUBLIC_APP_URL: `http://localhost:${TEST_SERVER_PORT}`,
   NUXT_APP_SECRET: "winnies-test-app-secret-not-a-secret-0123456789",
+  // 32 bytes in base64, made up for the tests (#623): the Discord webhooks of the test database are sealed with it.
+  DISCORD_WEBHOOK_KEY: "d2lubmllcy10ZXN0LWRpc2NvcmQta2V5LTAxMjM0NTY=",
 };
 
 // TEST_DATABASE_URL lives here and not in server/utils/env.ts: that schema runs at every build, and
@@ -39,6 +42,7 @@ const testEnvSchema = z.object({
   TWITCH_CLIENT_SECRET: z.string().min(1),
   NUXT_PUBLIC_APP_URL: z.url(),
   NUXT_APP_SECRET: z.string().min(32),
+  DISCORD_WEBHOOK_KEY: z.string().refine(isWebhookKey),
 });
 
 /**
@@ -103,7 +107,7 @@ export function readTestEnv(): TestEnv {
  * `.env` (which holds a real database) is never what the server runs with.
  *
  * @param env the validated test environment
- * @returns the nine variables `server/utils/env.ts` validates
+ * @returns the ten variables `server/utils/env.ts` validates
  */
 export function serverEnv(env: TestEnv): Record<string, string> {
   const { TEST_DATABASE_URL, ...rest } = env;

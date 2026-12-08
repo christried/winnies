@@ -1,4 +1,5 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Shared View of a Winnie with no Challenges (#436, frame 17h, #185, #187): "Nothing to watch yet" stands where the
@@ -14,7 +15,7 @@ test("a Winnie with no Challenges shows Nothing to watch yet, and its first Chal
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, { name: "Nothing yet" });
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   const empty = page.locator("[data-shared-empty]");
   await expect(empty.getByRole("heading", { name: "Nothing to watch yet" })).toBeVisible();

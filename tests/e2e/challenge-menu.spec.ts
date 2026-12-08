@@ -18,9 +18,14 @@ test("the Challenge menu resets a running Challenge Timer, removes a Counter and
       { game: "Hades" },
     ],
   });
+  // A window the whole Workspace fits in, the copy's row too: a click that has to try again scrolls its target into
+  // view, and on a page that scrolls the open menu moves with its trigger under the press, which then lands on another
+  // item or none.
+  await ownerPage.setViewportSize({ width: 1280, height: 1100 });
   await visit(ownerPage, "/");
   const names = ownerPage.locator("li [data-name]");
   await expect(names).toHaveText(["Celeste", "Cuphead", "Hades"]);
+  expect(await ownerPage.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
 
   await ownerPage.getByRole("button", { name: "Start, Cuphead" }).click();
   await expectAnswered(ownerPage.getByRole("button", { name: "Pause, Cuphead" }));
@@ -96,17 +101,18 @@ test("the Challenge menu stays where it opened and its row holds its hover pose 
     .locator("[data-mid] > div");
   const tilt = (game: string) => row(game).evaluate(el => getComputedStyle(el).rotate);
   const menu = ownerPage.getByRole("menu");
-  // Where the menu is once R04 and the row's lift have played: its box, read until two reads 100ms apart agree.
+  // Where the menu is once R04 and the row's lift have played: its box once every animation on the page that ends has
+  // ended. Not two equal reads some time apart: on a busy machine no frame may be drawn between them, and the box of a
+  // half-grown menu passes for its rest.
   const settledBox = async () => {
-    let before = await menu.boundingBox();
-    for (let read = 0; read < 50; read++) {
-      await ownerPage.waitForTimeout(100);
-      const now = await menu.boundingBox();
-      if (before && now && Math.abs(now.x - before.x) < 0.01 && Math.abs(now.y - before.y) < 0.01)
-        return now;
-      before = now;
-    }
-    throw new Error("the menu never came to rest");
+    await ownerPage.evaluate(async () => {
+      // Two frames first, so a transition the last move started is among the animations.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await Promise.all(document.getAnimations()
+        .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map(animation => animation.finished.catch(() => {})));
+    });
+    return (await menu.boundingBox())!;
   };
 
   // A row in the middle of the window: the menu opens below it.

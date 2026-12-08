@@ -17,7 +17,12 @@ import { overlayCounter } from "~/utils/overlay-card";
 // Long content (18i): the game wraps to two lines and is then cut with an ellipsis, with no tooltip. The Counter's and
 // the timer's columns are `auto` and never shrink; only the game's `minmax(0, 1fr)` does.
 //
-// Motion: a started row gets its ring, which breathes (A06, `v-loop`); a count that changes rolls (R23); the Face plays
+// A Counter past its Target (#621) has a Butter well and the gold sticker of its Overshoot in it.
+//
+// While its Winnie tracks Losses (#620) the row shows the Challenge's before its Counter, in the Shared View's danger pill
+// (frame 06a draws no Overlay): `heart_broken` and the count, its word for a screen reader only, as the card is narrow.
+//
+// Motion: a started row gets its ring, which breathes (A06, `v-loop`); a count or Losses that change roll (R23); the Face plays
 // its own change of Mood and beats on the clock (T07); the Challenge Timer ticks as T06. Nothing else moves here: the
 // Won moment with its stamp is #449's, and it finds the row by `data-row`.
 
@@ -28,6 +33,8 @@ const props = defineProps<{
   winnieState: WinnieState;
   /** The language its words are in: the card's (#545) */
   language: Language;
+  /** Its Winnie tracks Losses (#620): the row shows the Challenge's */
+  trackLosses?: boolean;
 }>();
 
 const vLoop = useLoopDirective();
@@ -41,6 +48,7 @@ interface FaceHandle {
 }
 const face = useTemplateRef<FaceHandle>("face");
 const count = useTemplateRef<HTMLElement>("count");
+const losses = useTemplateRef<HTMLElement>("losses");
 
 const look = computed(() => challengeRowLook(props.challenge));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
@@ -70,10 +78,14 @@ useBeat((beat) => {
   m.beat(face.value?.el ?? null, stage as FatigueStage, beat !== "sec");
 });
 
-// R23: a count the poll brought rolls; a first render draws its end state.
+// R23: a count or a Loss the poll brought rolls; a first render draws its end state.
 watch(() => props.challenge.count, (now, before) => {
   if (now !== before)
     m.roll(count.value, Math.sign(now - before));
+}, { flush: "post" });
+watch(() => props.challenge.losses, (now, before) => {
+  if (now !== before)
+    m.roll(losses.value, Math.sign(now - before));
 }, { flush: "post" });
 </script>
 
@@ -125,14 +137,37 @@ watch(() => props.challenge.count, (now, before) => {
       class="relative line-clamp-2 min-w-0 font-display text-(length:--overlay-game-size)/[1.4] [font-weight:var(--font-weight-display)] wrap-anywhere"
     >{{ challenge.game }}<span class="sr-only">{{ word }}</span></span>
 
-    <div class="relative flex justify-end">
+    <div class="relative flex items-center justify-end gap-2">
+      <span
+        v-if="trackLosses"
+        data-losses-pill
+        class="flex h-10 shrink-0 items-center gap-1 rounded-[20px] bg-danger-surface pr-3 pl-2 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
+      >
+        <UiIcon
+          name="heart_broken"
+          fill
+          style="font-size: 20px"
+        />
+        <!-- The window clips the roll (R23). -->
+        <span class="inline-flex h-6 items-center overflow-hidden"><span
+          ref="losses"
+          data-losses
+          class="inline-block"
+        >{{ challenge.losses }}</span></span>
+        <span
+          data-losses-word
+          class="sr-only"
+        >{{ " " }}{{ t("ui.lossCounter.word", {}, challenge.losses) }}</span>
+      </span>
       <span
         v-if="counter"
         data-counter
         class="flex h-10 shrink-0 items-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap"
-        :class="counter.full
-          ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
-          : 'bg-surface-sunken text-text shadow-well'"
+        :class="counter.over > 0
+          ? 'bg-complete text-on-accent [box-shadow:0_3px_0_-1px_var(--color-complete-lip)]'
+          : counter.full
+            ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
+            : 'bg-surface-sunken text-text shadow-well'"
       >
         <span
           ref="count"
@@ -140,6 +175,15 @@ watch(() => props.challenge.count, (now, before) => {
           class="inline-block"
         >{{ counter.count }}</span>
         <span>/ {{ counter.target }}</span>
+        <!-- The Overshoot (#621, 07a): the gold sticker inside the well, as OverlayFrameP6 draws it, and its words for a screen reader. -->
+        <template v-if="counter.over > 0">
+          <span
+            data-over
+            aria-hidden="true"
+            class="ml-1.5 flex h-[26px] items-center rounded-[13px] bg-highlight-gold px-[9px] text-[16px] leading-none text-(--p-cocoa-900) [box-shadow:0_0_0_2px_var(--color-keyline)]"
+          >+{{ counter.over }}</span>
+          <span class="sr-only">{{ t("ui.counter.over", { count: counter.over }) }}</span>
+        </template>
       </span>
     </div>
 

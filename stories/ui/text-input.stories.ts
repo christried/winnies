@@ -438,7 +438,7 @@ export const Disabled: Story = {
       disabled: true,
     })),
     card("readonly", 360, h(Stateful, {
-      initial: "https://winnies.example/shared/kitty",
+      initial: "https://winnies.example/s/kitty-vs-the-world-x7k2qp",
       label: "Share link",
       hideLabel: true,
       readonly: true,

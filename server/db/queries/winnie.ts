@@ -1,29 +1,42 @@
+import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
 import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
-import { challenge, winnie } from "../schema";
+import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
+import { saveDiscordWebhook } from "./discord";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
- * Lists every Winnie owned by a specific user.
+ * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
  * @param ownerId Signed in user.
- * @returns All fitting Winnie rows.
+ * @returns All fitting Winnie rows, newest created first, with `wonCount` and `challengeCount`.
  */
-export function findWinniesByOwner(ownerId: string) {
-  return db.query.winnie.findMany({
+export async function findWinniesByOwner(ownerId: string) {
+  const winnies = await db.query.winnie.findMany({
     where: eq(winnie.ownerId, ownerId),
     orderBy: [
       desc(winnie.createdAt),
     ],
+    with: {
+      challenges: {
+        columns: { status: true },
+      },
+    },
   });
+  return winnies.map(({ challenges, ...row }) => ({
+    ...row,
+    wonCount: challenges.filter(c => c.status === "won").length,
+    challengeCount: challenges.length,
+  }));
 }
 
 /**
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns The Winnie and its challenges or undefined if none exists with the param ID.
+ * @returns The Winnie with its challenges and the summary of its Discord notifications, or undefined if none exists with the param ID.
  */
 export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   return within.query.winnie.findFirst({
@@ -32,40 +45,77 @@ export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof d
       challenges: {
         orderBy: [challenge.position],
       },
+      // What the Owner may see of its Discord notifications (#623): an allow list, never the webhook. Null without one.
+      discord: {
+        columns: DISCORD_SUMMARY_COLUMNS,
+      },
     },
   });
+}
+
+// How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
+// (900 million / the number of Winnies) inserts; five in a row do not happen.
+const SHARE_CODE_DRAWS = 5;
+
+/**
+ * Inserts a Winnie with a share code no other Winnie has (ADR 0009, #610). The database draws the code with the row;
+ * a draw that meets a taken code inserts nothing, and the insert is made again with a new draw.
+ * @param tx The transaction the Winnie is created in.
+ * @param values The Winnie's name and Owner.
+ * @returns The created row, or undefined when it could not be inserted.
+ */
+async function insertWinnie(tx: Tx, values: InsertWinnie & { ownerId: string }) {
+  for (let draw = 0; draw < SHARE_CODE_DRAWS; draw++) {
+    const [created] = await tx.insert(winnie)
+      .values(values)
+      .onConflictDoNothing({ target: winnie.shareCode })
+      .returning();
+
+    if (created)
+      return created;
+  }
+  return undefined;
 }
 
 /**
  * Creates a Winnie in the DB and takes it out of the Owner's Winnie Quota.
  * @param inputValues Validated information necessary for the new Winnie + owner inferred from the session.
- * @returns The created row including all of the db-generated data such as the ID; throws a 429 when the Quota is used up.
+ * @param inputValues.discord The Discord notifications to store with it, if any (#623): the webhook and its switches.
+ * @returns The created row including all of the db-generated data such as the ID, with the summary of its Discord
+ *   notifications; throws a 429 when the Quota is used up.
  */
 export function createWinnie(
-  inputValues: InsertWinnie & { ownerId: string },
+  { discord, ...inputValues }: InsertWinnie & { ownerId: string; discord?: { webhook: DiscordWebhook } & DiscordSwitches },
 ) {
   return db.transaction(async (tx) => {
     await claimQuota(tx, inputValues.ownerId, { winnies: 1 });
 
-    const [newWinnie] = await tx.insert(winnie).values(inputValues).returning();
+    const newWinnie = await insertWinnie(tx, inputValues);
 
     if (!newWinnie)
       throw apiError("winnie-not-created");
 
-    return newWinnie;
+    // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
+    const summary = discord
+      ? await saveDiscordWebhook(newWinnie.id, discord.webhook, { notifyWon: discord.notifyWon, notifyComplete: discord.notifyComplete }, tx)
+      : null;
+
+    return { ...newWinnie, discord: summary };
   });
 }
 
 /**
- * The Winnie a Copy is made from, with its Challenges: only their definition is read.
+ * The Winnie a Copy is made from: of the Winnie its settings a Copy carries (Track losses, #618), of its Challenges only
+ * their definition.
  */
 export interface CopySource {
-  challenges: Pick<SelectChallenge, "game" | "spec" | "target" | "pinned" | "position">[];
+  trackLosses: boolean;
+  challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with each of the source's Challenges'
- * Game, Win Condition, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
+ * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
@@ -97,14 +147,13 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
     await claimQuota(tx, ownerId, { winnies: 1, challenges: source.challenges.length });
 
-    const [copy] = await tx.insert(winnie)
-      .values({
-        ownerId,
-        name: typeof name === "string"
-          ? name
-          : name(source),
-      })
-      .returning();
+    const copy = await insertWinnie(tx, {
+      ownerId,
+      trackLosses: source.trackLosses,
+      name: typeof name === "string"
+        ? name
+        : name(source),
+    });
 
     if (!copy)
       throw apiError("winnie-not-copied");
@@ -113,10 +162,11 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(source.challenges.map(({ game, spec, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, spec, note, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
             spec,
+            note,
             target,
             pinned,
             position,
@@ -127,27 +177,30 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     return {
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
+      // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
+      discord: null,
     };
   });
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): only its Challenges' definitions, in position
- * order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
- * @param shareSlug The slug taken from the Share Link.
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
+ * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
  */
-export function findCopySourceBySlug(shareSlug: string, tx: Tx): Promise<CopySource | undefined> {
+export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   return tx.query.winnie.findFirst({
-    where: eq(winnie.shareSlug, shareSlug),
-    columns: {},
+    where: eq(winnie.shareCode, shareCode),
+    columns: { trackLosses: true },
     with: {
       challenges: {
         orderBy: [challenge.position],
         columns: {
           game: true,
           spec: true,
+          note: true,
           target: true,
           pinned: true,
           position: true,
@@ -158,23 +211,23 @@ export function findCopySourceBySlug(shareSlug: string, tx: Tx): Promise<CopySou
 }
 
 /**
- * Renames a Winnie in the DB.
- * @param winnieId The Winnie being renamed.
- * @param name The validated new name.
- * @returns The updated row as a whole including all of the db-generated data even though that did not change or undefined.
+ * Updates a Winnie in the DB: its name, its Track losses (#618), or both.
+ * @param winnieId The Winnie being updated.
+ * @param changes The validated changes; a part left out stays as it is.
+ * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function renameWinnie(winnieId: string, name: string) {
-  const [renamedWinnie] = await db
+export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses">>) {
+  const [updatedWinnie] = await db
     .update(winnie)
-    .set({ name })
+    .set(changes)
     .where(eq(winnie.id, winnieId))
     .returning();
 
   // Edge case: another tab deleted the winnie midway
-  if (!renamedWinnie)
+  if (!updatedWinnie)
     throw apiError("winnie-not-found");
 
-  return renamedWinnie;
+  return updatedWinnie;
 }
 
 /**
@@ -192,17 +245,19 @@ export async function deleteWinnie(winnieId: string) {
 }
 
 /**
- * Reads a Winnie by share slug (Public Route)
- * @param shareSlug The slug taken from the share link.
+ * Reads a Winnie by its share code (Public Route)
+ * @param shareCode The share code taken from the Share Link.
  * @returns Only data that is supposed to be publicly accessible: the Winnie, and of its Owner only the language they
  *   chose, null when they never chose (#545)
  */
-export async function findWinnieBySlug(shareSlug: string) {
+export async function findWinnieByShareCode(shareCode: string) {
   const found = await db.query.winnie.findFirst({
-    where: eq(winnie.shareSlug, shareSlug),
+    where: eq(winnie.shareCode, shareCode),
     // Allow list for columns
     columns: {
       name: true,
+      // Whether the Shared View and the Overlay show Losses (#618)
+      trackLosses: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,
@@ -215,11 +270,14 @@ export async function findWinnieBySlug(shareSlug: string) {
           id: true,
           game: true,
           spec: true,
+          note: true,
           status: true,
           pinned: true,
           position: true,
           target: true,
           count: true,
+          // Shown while the Winnie tracks Losses; kept while it doesn't (#620)
+          losses: true,
           accumulatedSeconds: true,
           runningSince: true,
         },
@@ -234,4 +292,17 @@ export async function findWinnieBySlug(shareSlug: string) {
 
   const { owner, ...shared } = found;
   return { winnie: shared, ownerLanguage: owner.language };
+}
+
+/**
+ * Reads what a Share Link from before 1.5.0 leads to (ADR 0009, #610): the name and share code its Winnie's address is
+ * built from. The only read by the old UUID.
+ * @param shareSlug The UUID taken from a `/shared/<uuid>` address.
+ * @returns The Winnie's name and share code, or undefined when no Winnie has that UUID (Gone).
+ */
+export function findShareAddressBySlug(shareSlug: string) {
+  return db.query.winnie.findFirst({
+    where: eq(winnie.shareSlug, shareSlug),
+    columns: { name: true, shareCode: true },
+  });
 }

@@ -1,4 +1,5 @@
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { countRain } from "./support/particles";
 
@@ -25,7 +26,7 @@ test("a Viewer sees the first Complete celebrated once, not on reload and not af
   const won = (id: string, status: "won" | "todo") => ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${id}`, { status });
   await won(first, "won");
 
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const card = page.getByRole("region", { name: "Winnie Complete" });
   const liveRegion = page.locator("[data-live-region]");
   await expect(page.getByText("1 / 2 won · 50%")).toBeVisible();
@@ -66,7 +67,7 @@ test("with reduced motion, the first Complete shows the resting state with no ra
     ],
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   const card = page.getByRole("region", { name: "Winnie Complete" });
 
   const rain = await countRain(page);

@@ -4,7 +4,7 @@ import { relations, sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH } from "../../../shared/constants";
-import { targetSchema } from "../../../shared/schemas/challenge";
+import { noteSchema, targetSchema } from "../../../shared/schemas/challenge";
 
 import { winnie } from "./winnie";
 
@@ -21,6 +21,8 @@ export const challenge = pgTable("challenge", {
   // UI Data
   game: text().notNull(),
   spec: text().notNull().default(""),
+  // The Owner's plain text for their Viewers (#581); no note is null
+  note: text(),
   status: challengeStatus().notNull().default("todo"),
   pinned: boolean().notNull().default(false),
   position: integer().notNull(), // Dodging "order" because it's reserved in SQL
@@ -28,6 +30,9 @@ export const challenge = pgTable("challenge", {
   // Counter Variables
   target: integer().notNull().default(0),
   count: integer().notNull().default(0),
+
+  // Losses (#619): recorded one press at a time while the Winnie tracks them, never touching Won or Complete
+  losses: integer().notNull().default(0),
 
   // Timer
   accumulatedSeconds: integer().notNull().default(0),
@@ -59,6 +64,8 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     spec: string => string.max(MAX_CHALLENGE_TEXT_LENGTH, SPEC_TOO_LONG).optional(),
     // Left out means no Counter (stored as 0)
     target: () => targetSchema.optional(),
+    // Left out or blank means no note (stored as null)
+    note: () => noteSchema.optional(),
   })
   .omit({
     id: true,
@@ -67,6 +74,7 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     pinned: true,
     position: true,
     count: true,
+    losses: true,
     accumulatedSeconds: true,
     runningSince: true,
     resumeOnStart: true,

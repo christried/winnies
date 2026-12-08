@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { waitForHydration } from "@nuxt/test-utils/e2e";
 import { signInAsOwner } from "../support/owner";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
 import { navigateInBrowser } from "./support/navigate";
@@ -33,7 +34,7 @@ async function seedShared(ownerPage: Page) {
       { game: "Celeste" },
     ],
   });
-  return `/shared/${winnie.shareSlug}`;
+  return sharePath(winnie);
 }
 
 test("signed out, the prompt offers the sign-in, and the sign-in is told to come back to this Shared View with the marker", async ({ page, ownerPage }) => {

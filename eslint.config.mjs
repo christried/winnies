@@ -176,7 +176,8 @@ export default withNuxt(
     // included, are a `$t(...)`. Allowed bare: punctuation and symbols (the rule's own list plus the app's), digits (a
     // sample's time, a numeral), and the wordmark's "winnies", which is a name in every language. It cannot see strings in
     // `<script>` or in a `.ts` text module: the message files' completeness check (`shared/utils/message-gaps.ts`) and
-    // the review guard those. English by design and left out: the Preview Cards (`OgImage/`) and a Gone Overlay.
+    // the review guard those. Left out: the Preview Cards (`OgImage/`), whose Landing card is English by design and whose
+    // Shared View card takes its words from `sharedCardLook` in its Owner's language (#611), and a Gone Overlay.
     name: "no-bare-strings",
     files: ["app/**/*.vue"],
     ignores: [

@@ -44,6 +44,42 @@ describe("transition hooks", () => {
     expect(done).toHaveBeenCalledTimes(1);
   });
 
+  it("lifts the items of a menu's parts one by one, not the parts (#607)", () => {
+    const h = motionHarness();
+    const hooks = createTransitionHooks(h.m, {
+      enter: (m, el) => m.menuIn(el),
+    });
+    // The scrolling list of three items and the footer of one: `UiMenu`'s two parts.
+    const list = [
+      h.el(),
+      h.el(),
+      h.el(),
+    ];
+    const footer = h.el();
+    const el = h.el({
+      children: [
+        h.el({
+          dataset: { menuPart: "" },
+          children: list,
+        }),
+        h.el({
+          dataset: { menuPart: "" },
+          children: [footer],
+        }),
+      ],
+    });
+
+    hooks.onEnter(el, vi.fn());
+
+    expect(h.log.map(c => c.target)).toEqual([
+      el,
+      ...list,
+      footer,
+    ]);
+    // Staggered across both parts: the footer's item comes after the list's last.
+    expect(h.log.slice(1).map(c => c.options.delay)).toEqual([40, 70, 100, 130]);
+  });
+
   it("finds the animations of a recipe that animates two elements", async () => {
     const h = motionHarness();
     const scrim = h.el();

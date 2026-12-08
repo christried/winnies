@@ -1,0 +1,222 @@
+import type { Page } from "@playwright/test";
+import { setRole, signInAsOwner } from "../support/owner";
+import { seedWinnie } from "../support/owner-api";
+import { servedMeta } from "../support/served-meta";
+import { shareApiPath } from "../support/share-address";
+import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
+import { servedHtml } from "./support/served-html";
+
+// The admin panel's door (#584, spec #566): for everyone but an Admin, `/admin` and everything under it is the 404
+// page and the account menu has no entry; an Admin finds "Admin" in their account menu and, behind it, the list of
+// every Winnie across all Owners, and from there the Owners (#586), whose role they change and whom they delete, and
+// each Winnie's page (#585), where they rename and delete it.
+//
+// The Admin here is a throwaway Owner whose role is set in the test database, the way the first Admin is made (README).
+// The server under test carries no dev sign-in (#235), so the dev Owner `admin` is not there to sign in as: that rule
+// is pinned by `server/dev/dev-owner-role.test.ts`.
+
+const ADMIN_PATHS = [
+  "/admin",
+  "/admin/winnies",
+  "/admin/owners",
+  "/admin/anything/below",
+];
+
+/**
+ * Expects the 404 page for an address, as for one that has never existed.
+ *
+ * @param page the page that asks
+ * @param path the address
+ */
+async function expectNotFound(page: Page, path: string) {
+  const response = await page.goto(path);
+  expect(response?.status(), path).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
+  await expect(page.getByText(path, { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Winnies", exact: true })).toHaveCount(0);
+}
+
+/**
+ * Opens the account menu of the signed-in Owner.
+ *
+ * @param page the Owner's page
+ * @param name the Owner's name
+ * @returns the open menu
+ */
+async function openAccountMenu(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: `Account, ${name}` }).click();
+  const menu = page.getByRole("menu", { name: `Account, ${name}` });
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+test("a signed-out visitor gets the 404 page at /admin and below it", async ({ page }) => {
+  for (const path of ADMIN_PATHS)
+    await expectNotFound(page, path);
+
+  expect((await page.request.get("/api/admin/winnies")).status()).toBe(404);
+});
+
+test("an Owner who is not an Admin gets the 404 page, and no Admin entry in their account menu", async ({ owner, ownerPage }) => {
+  for (const path of ADMIN_PATHS)
+    await expectNotFound(ownerPage, path);
+
+  expect((await ownerPage.request.get("/api/admin/winnies")).status()).toBe(404);
+
+  await visit(ownerPage, "/");
+  const menu = await openAccountMenu(ownerPage, owner.user.name);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Profile", "Sign out"]);
+});
+
+test("an Admin finds Admin in their account menu, and behind it every Owner's Winnies", async ({ browser, clientAddress, owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  // Another Owner's Winnie, and one of the Admin's own.
+  const other = await signInAsOwner("kittyspeedruns");
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  // The id's start keeps the name this test's own: the list holds every test's Winnies.
+  const name = `Kitty vs. the world ${other.user.id.slice(0, 8)}`;
+  await seedWinnie(otherContext.request, {
+    name,
+    challenges: [
+      { game: "Celeste" },
+      { game: "Hades", target: 3 },
+    ],
+  });
+  await otherContext.close();
+  const own = `The Admin's own ${owner.user.id.slice(0, 8)}`;
+  await seedWinnie(ownerPage.request, { name: own });
+
+  await visit(ownerPage, "/");
+  const menu = await openAccountMenu(ownerPage, owner.user.name);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Admin", "Profile", "Sign out"]);
+  await menu.getByRole("menuitem", { name: "Admin" }).click();
+
+  await expect(ownerPage).toHaveURL(/\/admin$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
+  await expect(ownerPage).toHaveTitle(/^Admin · /);
+  const row = ownerPage.getByRole("row").filter({ hasText: name });
+  await expect(row.getByRole("rowheader")).toHaveText(name);
+  // Its Owner, the day it was created (today, UTC), its two Challenges and its Winnie state.
+  const today = new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+  await expect(row.getByRole("cell")).toHaveText([
+    "kittyspeedruns",
+    today,
+    "2",
+    "Not started",
+  ]);
+  await expect(ownerPage.getByRole("row").filter({ hasText: own }).getByRole("cell").first()).toHaveText(owner.user.name);
+
+  // The page is there on a fresh load too, as the server renders it, and is kept out of search.
+  const html = await servedHtml(ownerPage, "/admin");
+  expect(html).toContain(name);
+  expect(servedMeta(html, "robots")).toBe("noindex, nofollow");
+});
+
+test("an Admin goes to the Owners, makes another Owner an Admin and deletes them after confirming", async ({ browser, clientAddress, owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  // The id's start keeps the name this test's own: the list holds every test's Owners.
+  const name = `kitty ${owner.user.id.slice(0, 8)}`;
+  const other = await signInAsOwner(name);
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  await seedWinnie(otherContext.request, {
+    name: "Kitty's",
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await otherContext.close();
+
+  await visit(ownerPage, "/admin");
+  await ownerPage.getByRole("navigation", { name: "Admin panel" }).getByRole("link", { name: "Owners" }).click();
+
+  await expect(ownerPage).toHaveURL(/\/admin\/owners$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Owners", exact: true })).toBeVisible();
+  const row = ownerPage.getByRole("row").filter({ hasText: name });
+  await expect(row.getByRole("cell").first()).toHaveText(other.user.email);
+  await expect(row.getByRole("cell").nth(2)).toHaveText("1");
+  // The Admin's own row offers neither.
+  const own = ownerPage.getByRole("row").filter({ hasText: owner.user.email });
+  await expect(own.getByRole("switch")).toBeDisabled();
+
+  const admin = row.getByRole("switch", { name: `Admin, ${name}` });
+  await admin.click();
+  await expect(admin).toHaveAttribute("aria-checked", "true");
+  expect((await (await ownerPage.request.get("/api/admin/owners")).json()).find((one: { id: string }) => one.id === other.user.id).role).toBe("admin");
+
+  await row.getByRole("button", { name: `Delete ${name}` }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: `Delete ${name}?` });
+  await expect(dialog).toContainText("This also deletes their Winnie and its Challenges. This cannot be undone.");
+  await hold(dialog.getByRole("button", { name: "Delete Owner" }));
+
+  await expect(dialog).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await visit(ownerPage, "/admin/owners");
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Owners", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("row").filter({ hasText: name })).toHaveCount(0);
+});
+
+test("an Admin opens another Owner's Winnie, renames it and deletes it after confirming", async ({ browser, clientAddress, owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  const other = await signInAsOwner("kittyspeedruns");
+  const otherContext = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await otherContext.addCookies(other.cookies);
+  // The id's start keeps the names this test's own: the list holds every test's Winnies.
+  const tag = other.user.id.slice(0, 8);
+  const name = `Typo ${tag}`;
+  const renamed = `Fixed ${tag}`;
+  const seeded = await seedWinnie(otherContext.request, {
+    name,
+    challenges: [
+      { game: "Celeste" },
+      { game: "Hades", target: 3 },
+    ],
+  });
+
+  await visit(ownerPage, "/admin");
+  await ownerPage.getByRole("row").filter({ hasText: name }).getByRole("link", { name }).click();
+
+  await expect(ownerPage).toHaveURL(new RegExp(`/admin/winnies/${seeded.id}$`));
+  await expect(ownerPage.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(ownerPage.getByText("Owner: kittyspeedruns")).toBeVisible();
+  await expect(ownerPage.getByRole("rowheader")).toHaveText(["Celeste", "Hades"]);
+
+  await ownerPage.getByRole("button", { name: "Rename" }).click();
+  const field = ownerPage.getByRole("textbox", { name: "Winnie name" });
+  await field.fill(renamed);
+  await field.press("Enter");
+  await expect(ownerPage.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
+  // The Owner has the new name.
+  const owned = await (await otherContext.request.get(`/api/winnies/${seeded.id}`)).json();
+  expect(owned.name).toBe(renamed);
+
+  await ownerPage.getByRole("button", { name: "Delete Winnie" }).click();
+  const dialog = ownerPage.getByRole("dialog", { name: `Delete ${renamed}?` });
+  await expect(dialog).toContainText("This also deletes its 2 Challenges. This cannot be undone.");
+  await hold(dialog.getByRole("button", { name: "Delete Winnie" }));
+
+  // Back on the list, where it is no more, and its Share Link is Gone.
+  await expect(ownerPage).toHaveURL(/\/admin$/);
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
+  await expect(ownerPage.getByRole("row").filter({ hasText: renamed })).toHaveCount(0);
+  expect((await otherContext.request.get(shareApiPath(seeded))).status()).toBe(404);
+  await otherContext.close();
+});
+
+test("an Admin whose role is taken away gets the 404 page at once", async ({ owner, ownerPage }) => {
+  await setRole(owner, "admin");
+  await visit(ownerPage, "/admin");
+  await expect(ownerPage.getByRole("heading", { level: 1, name: "Winnies", exact: true })).toBeVisible();
+
+  // The session's cookie cache still names an Admin (five minutes); the admin API reads the database.
+  await setRole(owner, "user");
+
+  await expectNotFound(ownerPage, "/admin");
+});

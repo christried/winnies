@@ -4,6 +4,7 @@ import { elapsedSeconds } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 import {
   EXAMPLE_SCRIPT,
+  exampleCelebrates,
   exampleDisclosureAfter,
   exampleFootageAt,
   exampleFootageOrder,
@@ -477,9 +478,81 @@ describe("the three parts read one state", () => {
   });
 });
 
+describe("the celebration of a Complete (#608)", () => {
+  /**
+   * Plays the script from the sample for `rounds` whole rounds and notes each step after which the Complete is celebrated.
+   * @param rounds how many times the script plays through
+   * @returns the step numbers, counted from 1 across the rounds, that celebrate
+   */
+  function celebratedSteps(rounds: number): number[] {
+    const steps: number[] = [];
+    let state = exampleRunSample(0);
+    let at = 3_000;
+    for (let step = 1; step <= rounds * EXAMPLE_SCRIPT.length; step++) {
+      const played = exampleRunStep(state, at);
+      if (exampleCelebrates(state, played.state))
+        steps.push(step);
+      state = played.state;
+      at += played.wait;
+    }
+    return steps;
+  }
+
+  it("plays once per round of the script, at the Won that makes the Winnie Complete", () => {
+    // Dead by Daylight's Won is the script's last Won, and the step before the reset.
+    const lastWon = EXAMPLE_SCRIPT.findIndex(step => step.change.kind === "win" && step.change.id === "dead-by-daylight") + 1;
+
+    expect(celebratedSteps(3)).toEqual([
+      lastWon,
+      lastWon + EXAMPLE_SCRIPT.length,
+      lastWon + 2 * EXAMPLE_SCRIPT.length,
+    ]);
+  });
+
+  it("plays after a visitor's own last Won, in every round", () => {
+    const byHand = (state: ExampleRunState, at: number) => [
+      "overwatch",
+      "fortnite",
+      "trackmania-nations-forever",
+      "dead-by-daylight",
+      "pratfall",
+    ].reduce<{ state: ExampleRunState; celebrated: number }>((run, id) => {
+      const after = exampleRunAfter(run.state, { kind: "win", id }, at);
+      return { state: after, celebrated: run.celebrated + Number(exampleCelebrates(run.state, after)) };
+    }, { state, celebrated: 0 });
+
+    const first = byHand(exampleRunSample(0), 1_000);
+    expect(first.celebrated).toBe(1);
+    expect(exampleCelebrates(exampleRunSample(0), first.state)).toBe(true);
+
+    // Replay demo, or the script's own reset: the sample again, and the next round's last Won celebrates again.
+    const reset = exampleRunAfter(first.state, { kind: "reset" }, 60_000);
+    expect(exampleCelebrates(first.state, reset)).toBe(false);
+    expect(byHand(reset, 61_000).celebrated).toBe(1);
+  });
+
+  it("plays only once in a round: a Won un-won and Won again is no second first Complete", () => {
+    const done = complete();
+    const undone = exampleRunAfter(done, { kind: "unwin", id: "pratfall" }, 2_000);
+    const again = exampleRunAfter(undone, { kind: "win", id: "pratfall" }, 3_000);
+
+    expect(exampleCelebrates(done, undone)).toBe(false);
+    expect(exampleCelebrates(undone, again)).toBe(false);
+  });
+
+  it("does not play for a change that leaves the Winnie short of Complete, or for none", () => {
+    const sample = exampleRunSample(0);
+    const won = exampleRunAfter(sample, { kind: "win", id: "overwatch" }, 3_000);
+
+    expect(exampleCelebrates(sample, won)).toBe(false);
+    expect(exampleCelebrates(won, won)).toBe(false);
+    expect(exampleCelebrates(complete(), complete())).toBe(false);
+  });
+});
+
 describe("the address in the Shared View part", () => {
-  it("is the site's address, /shared/ and a made-up UUID cut short with an ellipsis", () => {
-    expect(exampleShareAddress()).toBe("winnies.christried.me/shared/4b1d7e52-9c3a…");
+  it("is the site's address and the sample Winnie's Share Link, with a made-up code", () => {
+    expect(exampleShareAddress()).toBe("winnies.christried.me/s/kitty-vs-the-world-x7k2qp");
   });
 });
 

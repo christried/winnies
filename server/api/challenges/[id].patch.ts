@@ -1,6 +1,7 @@
 import { updateChallenge } from "~~/server/db/queries/challenge";
 import { unwinChallenge, winChallenge } from "~~/server/db/queries/completion";
 import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id } = routeParams(event, idParamSchema);
@@ -23,5 +24,9 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
 
-  return updatedChallenge;
+  // The write has committed: a new Won and a first Complete post to Discord after the answer (#624)
+  const { answer, events } = discordEventsOf(updatedChallenge);
+  postToDiscordAfter(event, updatedChallenge.winnieId, events);
+
+  return answer;
 });

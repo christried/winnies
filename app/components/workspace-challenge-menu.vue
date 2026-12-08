@@ -44,6 +44,7 @@ const askDelete = useDeleteChallenge();
     :challenge="challenge"
     @edit="winnieStore.startEdit(challenge.id)"
     @add-counter="winnieStore.startEdit(challenge.id, 'target')"
+    @edit-note="winnieStore.startEdit(challenge.id, 'note')"
     @remove-counter="winnieStore.removeCounter(challenge.id)"
     @pin="(pinned: boolean) => winnieStore.pinChallenge(challenge.id, pinned)"
     @reset-timer="winnieStore.resetChallengeTimer(challenge.id)"

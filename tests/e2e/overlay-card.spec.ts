@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { MAX_CHALLENGE_TEXT_LENGTH } from "../../shared/constants";
 import { seedWinnie } from "../support/owner-api";
+import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { saveToAccount } from "./support/preference";
 import { seedSpeedrunWinnie } from "./support/winnies";
@@ -52,7 +53,7 @@ test("the card sits light in the bottom-right corner of a transparent page, what
   const winnie = await seedSpeedrunWinnie(ownerPage, "Corner test Winnie");
   await saveToAccount(ownerPage, { theme: "dark" });
 
-  await visit(ownerPage, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(ownerPage, overlayPath(winnie));
 
   await expect(ownerPage.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await ownerPage.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
@@ -68,7 +69,7 @@ test("the card enters on load from below", async ({ page, ownerPage }) => {
   const winnie = await seedSpeedrunWinnie(ownerPage, "Entrance test Winnie");
   await recordEntrance(page);
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect.poll(() => entrances(page)).toEqual([
     expect.stringContaining("translateY(140%) rotate(4deg)"),
@@ -81,7 +82,7 @@ test("the card fades in on a device that asks for reduced motion, whatever the P
   await page.emulateMedia({ reducedMotion: "reduce" });
   await recordEntrance(page);
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect.poll(() => entrances(page)).toEqual([
     JSON.stringify([
@@ -97,7 +98,7 @@ test("with scripts off the card starts from its pose and is in view once the pos
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: SOURCE, baseURL });
   const page = await context.newPage();
 
-  await page.goto(`/shared/${winnie.shareSlug}/overlay`);
+  await page.goto(overlayPath(winnie));
 
   expect(await movingCard(page).evaluate(el => getComputedStyle(el).animationName)).toBe("winnies-pose-card-enter");
   await expect(movingCard(page)).toBeInViewport({ ratio: 1, timeout: 5000 });
@@ -113,7 +114,7 @@ test("an 80-character game takes two lines and ends in an ellipsis", async ({ pa
     ],
   });
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   const text = page.getByRole("listitem").locator("[data-game]");
   await expect(text).toContainText(game);
@@ -131,7 +132,7 @@ test("an 80-character game takes two lines and ends in an ellipsis", async ({ pa
 test("an empty Winnie shows the card with Total 00:00 and \"No Challenges yet\"", async ({ page, ownerPage }) => {
   const winnie = await seedWinnie(ownerPage.request, { name: "Empty test Winnie" });
 
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect(page.getByRole("heading", { name: "Empty test Winnie" })).toBeVisible();
   await expect(page.getByText("No Challenges yet", { exact: true })).toBeVisible();

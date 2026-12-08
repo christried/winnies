@@ -192,6 +192,11 @@ export default defineNuxtConfig({
   // The cards' absolute addresses. Built from the variable the app already has: no variable of its own.
   site: { url: env.NUXT_PUBLIC_APP_URL },
   nitro: {
+    // The Discord module posts to Discord's own hosts only (#623): no shipped build has a stand-in for Discord. The test
+    // build alone replaces this with its stand-in's origin (`tests/support/test-build.ts`).
+    replace: {
+      "import.meta.discordStandIn": "undefined",
+    },
     // The Landing's card, and only the card: "/" is the Landing or the Workspace by session, so the page is not
     // prerendered. The file is served as is, with nuxt-og-image's year-long immutable cache.
     prerender: {

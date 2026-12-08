@@ -365,6 +365,64 @@ export const Dismiss: Story = {
   },
 };
 
+// An item with `to` is a link (#584, the account menu's Admin): the same look, found by the keys like any item, and
+// both Enter and Space are its click. The story stops the click from leaving the page.
+const linkChosen = fn();
+export const LinkItem: Story = {
+  render: () => () => page("Menu with a link", menu({}, [
+    h(UiMenuItem, { icon: "edit", onClick: spies.edit }, () => "Edit"),
+    h(UiMenuItem, {
+      icon: "open_in_new",
+      to: "/somewhere",
+      onClick: (event: MouseEvent) => {
+        event.preventDefault();
+        linkChosen();
+      },
+    }, () => "Somewhere"),
+  ])),
+  async play({ canvasElement }) {
+    clearSpies();
+    linkChosen.mockClear();
+
+    let panel = await openByKey(canvasElement);
+    const link = item(panel, "Somewhere");
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAttribute("href", "/somewhere");
+    // As tall and as wide as the button item beside it, once R04 has played.
+    await settled();
+    const [first, second] = [
+      item(panel, "Edit").getBoundingClientRect(),
+      link.getBoundingClientRect(),
+    ];
+    expect([second.width, second.height].map(Math.round)).toEqual([first.width, first.height].map(Math.round));
+    expect(Math.round(second.height)).toBe(44);
+    expect(getComputedStyle(link).textDecorationLine).toBe("none");
+
+    // ArrowDown reaches it, Space chooses it, and the menu closes onto its trigger.
+    await waitFor(() => expect(item(panel, "Edit")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(link).toHaveFocus();
+    await userEvent.keyboard(" ");
+    expect(linkChosen).toHaveBeenCalledOnce();
+    await expectClosed(canvasElement);
+    expect(triggerOf(canvasElement)).toHaveFocus();
+
+    // Enter chooses it too, once.
+    panel = await openByKey(canvasElement);
+    await waitFor(() => expect(item(panel, "Edit")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(linkChosen).toHaveBeenCalledTimes(2);
+    expect(spies.edit).not.toHaveBeenCalled();
+    await expectClosed(canvasElement);
+
+    // The picture is the open menu.
+    await openByClick(canvasElement);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const Motion: Story = {
   render: () => () => page("Menu motion", menu({}, plainItems())),
   async play({ canvasElement }) {
@@ -426,6 +484,7 @@ export const Wide: Story = {
         trailingIcon: "expand_more",
       }, () => "Kitty vs. the world"),
       default: () => WINNIES.map((name, i) => h(UiMenuItem, { current: i === 1, meta: "12.11.2026" }, () => name)),
+      footer: () => h(UiMenuItem, { icon: "add", onClick: spies.add }, () => "New Winnie"),
     }),
   ),
   async play({ canvasElement }) {
@@ -443,16 +502,43 @@ export const Wide: Story = {
     const long = item(panel, /^Extremely Long/).querySelector<HTMLElement>("[data-menu-label]")!;
     expect(long.scrollWidth).toBeGreaterThan(long.clientWidth);
 
-    // Twelve items are more than the panel shows: it is capped and scrolls, and End brings the last into view.
-    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+    // Twelve items are more than the panel shows: it is capped, and only its list scrolls (#607). The footer sits below
+    // the list, whole inside the panel, at the top of the list and at its end.
+    const list = panel.querySelector<HTMLElement>("[data-menu-list]")!;
+    const footer = item(panel, "New Winnie");
+    const whole = (el: HTMLElement, box: HTMLElement) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      const outer = box.getBoundingClientRect();
+      expect(top).toBeGreaterThanOrEqual(outer.top - 1);
+      expect(bottom).toBeLessThanOrEqual(outer.bottom + 1);
+    };
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(panel.scrollHeight).toBe(panel.clientHeight);
+    expect(list.contains(footer)).toBe(false);
+    whole(footer, panel);
+    expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(list.getBoundingClientRect().bottom - 1);
+
+    // End is the footer, the menu's last stop; ArrowUp from it is the list's last item, scrolled into the list's view.
     await userEvent.keyboard("{End}");
+    expect(footer).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
     const last = item(panel, /^Pizza Tower/);
     expect(last).toHaveFocus();
-    await waitFor(() => expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom + 1));
-    expect(last.getBoundingClientRect().top).toBeGreaterThanOrEqual(panel.getBoundingClientRect().top - 1);
+    await waitFor(() => whole(last, list));
+    whole(footer, panel);
+
+    // ArrowDown from the last item is the footer again, Enter presses it and closes the menu.
+    spies.add.mockClear();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(footer).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(spies.add).toHaveBeenCalledOnce();
+    await expectClosed(canvasElement);
+    expect(trigger).toHaveFocus();
 
     // The picture is of the top of the list.
-    panel.scrollTop = 0;
+    await openByClick(canvasElement, "Kitty vs. the world");
+    await settled();
     await parkPointer();
     await finish(canvasElement);
     expect(isOpen(wrapperOf(canvasElement))).toBe(true);

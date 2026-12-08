@@ -10,8 +10,35 @@ export const API_ERROR_STATUS = {
   "winnie-not-found": 404,
   "challenge-not-found": 404,
   "account-not-found": 404,
+  /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
+  "avatar-not-found": 404,
+  /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
+  "own-account": 409,
+  /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
+  "admin-account": 409,
+  /** A Loss recorded or undone on a Winnie that does not track Losses (#619). */
+  "losses-not-tracked": 409,
+  /** A Loss recorded or undone on a Won Challenge: its Losses are locked in until it is un-won (#619). */
+  "losses-locked": 409,
+  /** A Loss recorded on a Challenge at `MAX_LOSSES` (#619). */
+  "losses-at-most": 409,
+  /** An undo on a Challenge without a Loss (#619). */
+  "no-loss-to-undo": 409,
+  /**
+   * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
+   * later one, or the timers have changed since the question showed.
+   */
+  "not-alone-since": 409,
+  /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */
+  "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
+  /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */
+  "no-avatar-upload": 409,
+  /** An Avatar upload over `MAX_AVATAR_UPLOAD_BYTES` (#614). */
+  "avatar-too-large": 413,
+  /** An Avatar upload that is no JPEG, PNG, WebP or GIF (#614). */
+  "avatar-not-a-picture": 415,
   /**
    * A body or a parameter the schema refused: `data.fieldErrors` names each field's `FieldErrorCode`. The one code with
    * a second status, `INVALID_BAD_REQUEST`.
@@ -57,6 +84,7 @@ export const FIELD_ERROR_CODES = [
   "game-required",
   "game-too-long",
   "spec-too-long",
+  "note-too-long",
   "target-out-of-range",
   "count-negative",
   "invalid-id",
@@ -64,6 +92,9 @@ export const FIELD_ERROR_CODES = [
   "nothing-to-update",
   "nothing-to-reorder",
   "listed-twice",
+  "webhook-required",
+  "webhook-invite",
+  "webhook-not-discord",
 ] as const;
 
 /** A code a field is refused with. */

@@ -1,11 +1,11 @@
 import { winnieBelongsTo } from "~~/server/db/queries/ownership";
-import { startWinnieTimer, stopWinnieTimer } from "~~/server/db/queries/timer";
+import { pauseWinnieAsOfAloneSince, startWinnieTimer, stopWinnieTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: winnieId } = routeParams(event, idParamSchema);
 
-  const requestBody = await readValidatedBody(event, timerActionSchema.safeParse);
+  const requestBody = await readValidatedBody(event, winnieTimerActionSchema.safeParse);
   if (!requestBody.success)
     throwValidationError(requestBody.error);
 
@@ -14,9 +14,20 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
 
-  const [touched] = requestBody.data.action === "start"
-    ? await startWinnieTimer(winnieId)
-    : await stopWinnieTimer(winnieId);
+  const { action, aloneSince } = requestBody.data;
+  let touched: { id: string } | undefined;
+
+  // Pause from Still running? (#622): only as of the stored alone-since moment
+  if (action === "stop" && aloneSince !== undefined) {
+    touched = await pauseWinnieAsOfAloneSince(winnieId, new Date(aloneSince));
+    if (!touched)
+      throw apiError("not-alone-since");
+  }
+  else {
+    [touched] = action === "start"
+      ? await startWinnieTimer(winnieId)
+      : await stopWinnieTimer(winnieId);
+  }
 
   return {
     changed: Boolean(touched),

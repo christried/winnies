@@ -9,7 +9,13 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // sits inside the item (offset -2px), so the panel's `overflow` never clips it. R32: no transition on either. A state's
 // selector matches the real pseudo-class or the story's hook class (`is-hover`, `is-focus`). No comment sits between the
 // two roots of the template: it would make the root a fragment, and `@click` would reach no button.
-withDefaults(defineProps<{
+//
+// With `to` the item is a link instead (#584, the account menu's Admin): a `<NuxtLink role="menuitem">` of the same
+// look, which the menu finds, focuses and closes on like any item. Enter is a link's own click; Space is not, so the
+// item clicks itself on it, as a menu item must (07-accessibility.md). A link is never disabled.
+const props = withDefaults(defineProps<{
+  /** Where the item leads: it is a link then, not a button. */
+  to?: string;
   /** The leading glyph. */
   icon?: MaterialIconName;
   /** Right-aligned text: a date, a shortcut, "soon". */
@@ -23,6 +29,7 @@ withDefaults(defineProps<{
   /** Draws a rule instead; every other prop is ignored. */
   separator?: boolean;
 }>(), {
+  to: undefined,
   icon: undefined,
   meta: undefined,
   current: false,
@@ -30,6 +37,29 @@ withDefaults(defineProps<{
   disabled: false,
   separator: false,
 });
+
+const NuxtLink = resolveComponent("NuxtLink");
+// What makes the root a link or a button; everything else is the same for both.
+const root = computed(() => props.to === undefined
+  ? {
+      is: "button",
+      attrs: { type: "button", disabled: props.disabled },
+    }
+  : {
+      is: NuxtLink,
+      attrs: { to: props.to },
+    });
+
+/**
+ * Space on a link item: its click, which a button has by itself.
+ * @param event the key press, on the item
+ */
+function onSpace(event: KeyboardEvent) {
+  if (props.to === undefined)
+    return;
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).click();
+}
 </script>
 
 <template>
@@ -38,19 +68,20 @@ withDefaults(defineProps<{
     role="separator"
     class="mx-2.5 my-1 h-0.5 flex-none rounded-[2px] bg-surface-sunken"
   />
-  <button
+  <component
+    :is="root.is"
     v-else
-    type="button"
+    v-bind="root.attrs"
     role="menuitem"
     tabindex="-1"
-    :disabled="disabled"
     :aria-current="current ? 'true' : undefined"
-    class="flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] disabled:cursor-not-allowed disabled:opacity-45 [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
+    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:cursor-not-allowed disabled:opacity-45 [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
       current ? 'bg-surface-sunken' : 'bg-transparent',
       danger ? 'text-danger-text' : 'text-text',
       disabled ? '' : 'cursor-pointer',
     ]"
+    @keydown.space="onSpace"
   >
     <UiIcon
       v-if="icon"
@@ -70,5 +101,5 @@ withDefaults(defineProps<{
       size="md"
       :weight="700"
     />
-  </button>
+  </component>
 </template>

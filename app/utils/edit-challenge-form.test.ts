@@ -8,10 +8,26 @@ import { editChallengeForm } from "./edit-challenge-form";
 
 interface Row { id: string; game: string }
 
-const CUPHEAD = { game: "Cuphead", spec: "Expert, every boss", target: 19 };
-const CELESTE = { game: "Celeste", spec: "Farewell, golden strawberry", target: 0 };
+const CUPHEAD = {
+  game: "Cuphead",
+  spec: "Expert, every boss",
+  note: null,
+  target: 19,
+};
+const CELESTE = {
+  game: "Celeste",
+  spec: "Farewell, golden strawberry",
+  note: null,
+  target: 0,
+};
+const HOLLOW = {
+  game: "Hollow Knight",
+  spec: "Steel Soul",
+  note: "Pantheon 5 counts.\nNo charms.",
+  target: 0,
+};
 
-function form(challenge = CUPHEAD, save: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
+function form(challenge: Parameters<typeof editChallengeForm>[0] = CUPHEAD, save: (body: unknown) => Promise<Row> = async () => ({ id: "c1", game: "x" })) {
   const onSaved = vi.fn();
   const failed = vi.fn();
   const f = editChallengeForm<Row>(challenge, {
@@ -39,7 +55,12 @@ describe("editChallengeForm", () => {
     expect(await f.submit()).toBe(true);
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save).toHaveBeenCalledWith({ game: "Cuphead DLC", spec: "Expert", target: 6 });
+    expect(save).toHaveBeenCalledWith({
+      game: "Cuphead DLC",
+      spec: "Expert",
+      note: null,
+      target: 6,
+    });
     expect(onSaved).toHaveBeenCalledWith({ id: "c1", game: "Cuphead DLC" });
   });
 
@@ -50,7 +71,12 @@ describe("editChallengeForm", () => {
     f.input("target", "");
     await f.submit();
 
-    expect(save).toHaveBeenCalledWith({ game: "Cuphead", spec: "Expert, every boss", target: null });
+    expect(save).toHaveBeenCalledWith({
+      game: "Cuphead",
+      spec: "Expert, every boss",
+      note: null,
+      target: null,
+    });
   });
 
   it("gives a Challenge without a Counter one when a Target is typed (Add counter)", async () => {
@@ -60,7 +86,12 @@ describe("editChallengeForm", () => {
     f.input("target", 5);
     await f.submit();
 
-    expect(save).toHaveBeenCalledWith({ game: "Celeste", spec: "Farewell, golden strawberry", target: 5 });
+    expect(save).toHaveBeenCalledWith({
+      game: "Celeste",
+      spec: "Farewell, golden strawberry",
+      note: null,
+      target: 5,
+    });
   });
 
   it("closes without a request when nothing changed", async () => {
@@ -106,6 +137,92 @@ describe("editChallengeForm", () => {
 
     expect(f.errors.value.spec).toBe("Keep it to 80 characters. This one has 81.");
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("opens with the Challenge's note, an empty field for none", () => {
+    expect(form(HOLLOW).f.note.value).toBe("Pantheon 5 counts.\nNo charms.");
+    expect(form(CUPHEAD).f.note.value).toBe("");
+  });
+
+  it("sends a note trimmed with its line breaks kept", async () => {
+    const save = vi.fn(async () => ({ id: "c1", game: "Cuphead" }));
+    const { f } = form(CUPHEAD, save);
+
+    f.input("note", "  Phase 3 counts.\nNo Smoke Bomb.  ");
+    expect(await f.submit()).toBe(true);
+
+    expect(save).toHaveBeenCalledWith({
+      game: "Cuphead",
+      spec: "Expert, every boss",
+      note: "Phase 3 counts.\nNo Smoke Bomb.",
+      target: 19,
+    });
+  });
+
+  it("sends a cleared note, or one of only blanks, as null, which removes it", async () => {
+    const save = vi.fn(async () => ({ id: "c1", game: "Hollow Knight" }));
+    const { f } = form(HOLLOW, save);
+
+    f.input("note", " \n ");
+    await f.submit();
+
+    expect(save).toHaveBeenCalledWith({
+      game: "Hollow Knight",
+      spec: "Steel Soul",
+      note: null,
+      target: null,
+    });
+  });
+
+  it("closes without a request when the note changed only by blanks around it", async () => {
+    const { f, save } = form(HOLLOW, vi.fn());
+
+    f.input("note", " Pantheon 5 counts.\nNo charms.\n");
+    expect(await f.submit()).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+
+    const none = form(CUPHEAD, vi.fn());
+    none.f.input("note", "   ");
+    expect(await none.f.submit()).toBe(true);
+    expect(none.save).not.toHaveBeenCalled();
+  });
+
+  it("refuses a note past 200 characters with the limit's sentence, in both languages", async () => {
+    const { f, save } = form(CUPHEAD, vi.fn());
+
+    f.input("note", `  ${"x".repeat(201)}  `);
+    expect(await f.submit()).toBe(false);
+    expect(f.errors.value.note).toBe("Keep it to 200 characters. This one has 201.");
+    expect(f.refused.value?.field).toBe("note");
+    expect(save).not.toHaveBeenCalled();
+
+    f.input("note", "x".repeat(200));
+    expect(f.errors.value.note).toBeUndefined();
+
+    const german = editChallengeForm<Row>(CUPHEAD, {
+      save: vi.fn(),
+      onSaved: vi.fn(),
+      failed: vi.fn(),
+      t: translatorFor("de"),
+    });
+    german.input("note", "x".repeat(205));
+    await german.submit();
+    expect(german.errors.value.note).toBe("Maximal 200 Zeichen. Hier sind es 205.");
+  });
+
+  it("words the server's refusal of a note on the note field", async () => {
+    const { f } = form(CUPHEAD, vi.fn(async () => {
+      throw apiError("invalid", {
+        fieldErrors: {
+          note: ["note-too-long"],
+        },
+      });
+    }));
+
+    f.input("note", "Phase 3");
+    expect(await f.submit()).toBe(false);
+
+    expect(f.errors.value.note).toBe("Note is too long.");
   });
 
   it("refuses a Target outside 1 to 9999, and a typed edit takes the message away", async () => {

@@ -109,8 +109,8 @@ describe("the Copy dialog in German", () => {
   it("counts what comes with the Copy in German, and what starts fresh", () => {
     const contents = copyContents(de, {
       challenges: [
-        { pinned: true, target: 120 },
-        { pinned: false, target: 0 },
+        { pinned: true, target: 120, note: null },
+        { pinned: false, target: 0, note: null },
       ],
     });
     expect(contents.keeps.map(line => `${line.label}: ${line.sub}`)).toEqual([
@@ -120,6 +120,34 @@ describe("the Copy dialog in German", () => {
       "1 Zähler-Ziel: Wie 0 / 120",
     ]);
     expect(contents.fresh.map(line => line.label)).toEqual(["Jeder Timer", "Zählerstände", "Siege"]);
+  });
+
+  it("says the notes come along when a Challenge has one, and counts them, in both languages", () => {
+    const source = {
+      challenges: [
+        { pinned: false, target: 0, note: "Pantheon 5 counts." },
+        { pinned: false, target: 0, note: null },
+        { pinned: false, target: 0, note: "No charms.\nNo nail upgrades." },
+      ],
+    };
+    const noteLine = (t: typeof en) => copyContents(t, source).keeps.find(line => line.icon === "sticky_note_2");
+
+    expect(noteLine(en)).toMatchObject({ label: "2 notes", sub: "Notes come along too." });
+    expect(noteLine(de)).toMatchObject({ label: "2 Notizen", sub: "Notizen kommen auch mit." });
+    expect(copyContents(en, {
+      challenges: [
+        { pinned: false, target: 0, note: "Only one" },
+      ],
+    }).keeps.at(-1)).toMatchObject({ label: "1 note" });
+  });
+
+  it("leaves the notes line out when no Challenge has a note", () => {
+    const contents = copyContents(en, {
+      challenges: [
+        { pinned: true, target: 5, note: null },
+      ],
+    });
+    expect(contents.keeps.map(line => line.icon)).not.toContain("sticky_note_2");
   });
 
   it("words the Winnie Quota's refusal in German, with the wait", async () => {
@@ -144,6 +172,21 @@ describe("the Copy dialog in German", () => {
       refusal: {
         title: "Heute nicht mehr genug Challenges übrig",
         detail: "Sie hat 3 Challenges, und du hast heute noch 2 von 200 übrig.",
+      },
+    });
+  });
+
+  it("words the Challenge Quota's refusal in German, with when the whole Copy fits", async () => {
+    const p = await failedWith(apiError("challenge-quota", {
+      limit: 200,
+      left: 2,
+      asked: 3,
+      retryAt: new Date(3 * HOUR + 12 * 60_000).toISOString(),
+    }));
+    expect(p.state.value).toMatchObject({
+      step: "refused",
+      refusal: {
+        detail: "Sie hat 3 Challenges, und du hast heute noch 2 von 200 übrig. Versuch es in 3 Std. 12 Min. nochmal.",
       },
     });
   });
@@ -222,6 +265,23 @@ describe("the Copy dialog after the API refused", () => {
       refusal: {
         message: "You can add 200 Challenges per day.",
         detail: "It has 8 Challenges, and you have 5 of today’s 200 left.",
+      },
+    });
+  });
+
+  it("words the Challenge Quota and when the whole Copy fits", async () => {
+    const p = refusedWith(apiError("challenge-quota", {
+      limit: 200,
+      left: 5,
+      asked: 8,
+      retryAt: new Date(NOW + (3 * 60 + 12) * 60_000).toISOString(),
+    }));
+    await p.submit();
+    expect(p.state.value).toMatchObject({
+      step: "refused",
+      refusal: {
+        message: "You can add 200 Challenges per day.",
+        detail: "It has 8 Challenges, and you have 5 of today’s 200 left. Try again in 3 h 12 min.",
       },
     });
   });

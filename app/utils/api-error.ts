@@ -19,7 +19,20 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "winnie-not-found": "errors.winnieNotFound",
   "challenge-not-found": "errors.challengeNotFound",
   "account-not-found": "errors.accountNotFound",
+  // Only an address asks for a picture, never a form
+  "avatar-not-found": null,
+  "own-account": "errors.ownAccount",
+  "admin-account": "errors.adminAccount",
+  "losses-not-tracked": "errors.lossesNotTracked",
+  "losses-locked": "errors.lossesLocked",
+  "losses-at-most": "errors.lossesAtMost",
+  "no-loss-to-undo": "errors.noLossToUndo",
+  "not-alone-since": "errors.notAloneSince",
+  "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",
+  "no-avatar-upload": "errors.noAvatarUpload",
+  "avatar-too-large": "errors.avatarTooLarge",
+  "avatar-not-a-picture": "errors.avatarNotAPicture",
   // Its fields carry the refusal (`serverFieldError`)
   "invalid": null,
   "order-mismatch": "errors.orderMismatch",
@@ -42,6 +55,7 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "game-required": "errors.fields.gameRequired",
   "game-too-long": "errors.fields.gameTooLong",
   "spec-too-long": "errors.fields.specTooLong",
+  "note-too-long": "errors.fields.noteTooLong",
   "target-out-of-range": "errors.fields.targetOutOfRange",
   "count-negative": "errors.fields.invalid",
   "invalid-id": "errors.fields.invalid",
@@ -49,6 +63,9 @@ const FIELD_MESSAGES: Record<FieldErrorCode, MessageKey> = {
   "nothing-to-update": "errors.fields.invalid",
   "nothing-to-reorder": "errors.fields.invalid",
   "listed-twice": "errors.fields.invalid",
+  "webhook-required": "errors.fields.webhookRequired",
+  "webhook-invite": "errors.fields.webhookInvite",
+  "webhook-not-discord": "errors.fields.webhookNotDiscord",
 };
 
 /** What an answer carries in `data` beside its code: the code's values, or a validation error's fields. */

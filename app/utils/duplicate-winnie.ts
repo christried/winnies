@@ -3,7 +3,7 @@ import type { CopyRefusal, MadeCopy, PlayMyselfPrompt } from "./play-myself-prom
 import type { MessageKey, Translate } from "./translate";
 import { winnieCopyName } from "../../shared/utils/winnie-copy-name";
 import { playMyselfPrompt } from "./play-myself-prompt";
-import { retryMessage } from "./retry-in";
+import { retryMessage, withRetryMessage } from "./retry-in";
 
 /** The success toast of Duplicate Winnie (#187). No action. */
 export const DUPLICATED_MESSAGE: MessageKey = "workspace.duplicate.done";
@@ -25,7 +25,7 @@ interface FailedFetch {
  * A Duplicate Winnie a Quota refused (#413, #187's copy), as the Duplicate dialog shows it (#508). Nothing was copied.
  * The title names the Quota as Play this myself!'s does; the message and the detail are the words of Duplicate's error
  * toast before the dialog, with the prompt's "so nothing was copied": the Winnie Quota's says when to try again, worded once as Create Winnie's (#172); the
- * Challenge Quota's says how many are left, with no wait.
+ * Challenge Quota's says how many are left, then when the whole Copy fits (#550).
  * @param thrown what `$fetch` threw
  * @param original the Winnie that was to be copied
  * @param now the surface clock's reading, for the wait
@@ -49,11 +49,11 @@ export function duplicateRefusal(thrown: unknown, original: DuplicateOriginal, n
     return {
       title: t("shared.copyDialog.refused.challengeQuotaTitle"),
       message: t("workspace.duplicate.notCopied", { name: original.name }),
-      detail: t("shared.copyDialog.refused.leftAsked", {
+      detail: withRetryMessage(t("shared.copyDialog.refused.leftAsked", {
         asked: original.challengeCount,
         left: refusal.left,
         limit: refusal.limit,
-      }, original.challengeCount),
+      }, original.challengeCount), refusal.retryAt, now, t),
     };
   }
   return null;
@@ -65,7 +65,7 @@ export interface DuplicateDialogDeps {
   t: Translate;
   /** Sends the name, trimmed; resolves with the Copy or throws what `$fetch` throws. */
   copy: (name: string) => Promise<MadeCopy>;
-  /** The surface clock's reading, for the Winnie Quota's wait. */
+  /** The surface clock's reading, for the Quotas' wait. */
   now: () => number;
   /** Takes the made Copy: the caller closes the dialog and shows its toast. */
   made: (copy: MadeCopy) => void;

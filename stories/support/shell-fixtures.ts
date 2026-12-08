@@ -1,3 +1,5 @@
+import { SHARE_CODE_ALPHABET, shareLinks } from "../../shared/utils/share-links";
+
 // The invented data the shell's stories render (#394): an Owner, their Winnies and the version, as the containers
 // (`app-header.vue`, the layouts) would read them from the session, the store and the runtime config. A shell
 // component in a story gets these as props; no story reaches the store, the session or the router. Every name here is
@@ -21,8 +23,11 @@ export interface FixtureWinnie {
   id: string;
   name: string;
   ownerId: string;
+  shareCode: string;
   shareSlug: string;
   playersOn: boolean;
+  /** Track losses, a Winnie setting (#618). */
+  trackLosses: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   lastPlayedAt: string | null;
@@ -51,8 +56,11 @@ function winnie(n: number, name: string, createdAt: string, play: string | null 
     id: `00000000-0000-4000-8000-${hex}`,
     name,
     ownerId: OWNER_ID,
+    // Made up, in the form of a real one: the number picks the last character.
+    shareCode: `x7k2q${SHARE_CODE_ALPHABET[n % SHARE_CODE_ALPHABET.length]}`,
     shareSlug: `10000000-0000-4000-8000-${hex}`,
     playersOn: false,
+    trackLosses: false,
     totalAccumulatedSeconds: play === null
       ? 0
       : 3600 * n,
@@ -80,14 +88,37 @@ export const WINNIES: readonly FixtureWinnie[] = [
   winnie(5, "Celeste golden strawberry hunt", "2025-11-02T18:00:00.000Z", "2025-11-09T18:00:00.000Z"),
 ];
 
+/**
+ * An Owner with more Winnies than the picker's list shows at once (#607): it scrolls, and Create Winnie stays below it.
+ * The first five are `WINNIES`, the rest never ran.
+ */
+export const MANY_WINNIES: readonly FixtureWinnie[] = [
+  ...WINNIES,
+  ...[
+    "Hollow Knight Any%",
+    "Elden Ring Randomizer",
+    "Tunic blindfolded",
+    "Hades II hell mode",
+    "Outer Wilds speedrun",
+    "Dark Souls no hit",
+    "Portal glitchless",
+    "Spelunky 2 eggplant",
+    "Pizza Tower pacifist",
+    "Last one standing",
+  ].map((name, i) => winnie(6 + i, name, `2025-10-${String(26 - 2 * i).padStart(2, "0")}T18:00:00.000Z`)),
+];
+
 /** The Winnie with a name of the full 30 characters. */
 export const LONG_NAME_WINNIE = WINNIES[4]!;
 
 /** The Winnie the Workspace shows. */
 export const CURRENT_WINNIE = WINNIES[0]!;
 
+/** The origin the stories' Share Links are built from. */
+export const STORY_ORIGIN = "https://winnies.example";
+
 /** The Shared View address of the current Winnie, as the container builds it from the request's origin. */
-export const SHARE_URL = `https://winnies.example/shared/${CURRENT_WINNIE.shareSlug}`;
+export const SHARE_URL = shareLinks(STORY_ORIGIN, CURRENT_WINNIE).view;
 
 /** What the Delete Winnie modal is told about the Winnie it deletes (#400, frames 14a to 14c). */
 export interface DeleteWinnieFixture {

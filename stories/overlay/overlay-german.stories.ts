@@ -4,7 +4,7 @@ import { h } from "vue";
 import OverlayOfflineChip from "../../app/components/overlay/overlay-offline-chip.vue";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_WINNIE, OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 
 // The Overlay in German (#545): the card speaks its Owner's language, which the page hands it, whatever the toolbar's
 // language says. Its words, and that the German ones fit: the pill, the WON! stamp and the Complete banner at their
@@ -87,6 +87,40 @@ export const SinglePage: Story = {
   },
 };
 
+// A Counter past its Target (#621): the sticker is a number, and a screen reader hears the glossary's "über dem Ziel".
+export const CounterOvershoot: Story = {
+  name: "07a Counter past its Target, German",
+  render: overlayFrame(OVERSHOOT_OVERLAY_WINNIE, "busy", FIRST_PAGE, {}, "de"),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    expect(canvas.getByText("4 / 5 gewonnen")).toBeVisible();
+    const mario = canvas.getAllByRole("listitem").find(row => row.querySelector("[data-game]")?.textContent?.startsWith("Super Mario 64"))!;
+    const well = mario.querySelector<HTMLElement>("[data-counter]")!;
+    expect(well.querySelector("[data-over]")).toHaveTextContent("+12");
+    expect(within(well).getByText("12 über dem Ziel")).toHaveClass("sr-only");
+    expect(within(well).queryByText("12 over target")).toBeNull();
+    await picture(canvasElement);
+  },
+};
+
+// Losses (#620): a screen reader hears the glossary's "Niederlagen"; the stream reads the icon and the number.
+export const Losses: Story = {
+  name: "06a Losses, German",
+  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", FIRST_PAGE, {}, "de"),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    const elden = canvas.getAllByRole("listitem").find(row => row.querySelector("[data-game]")?.textContent?.startsWith("Elden Ring"))!;
+    const pill = elden.querySelector<HTMLElement>("[data-losses-pill]")!;
+    expect(pill.querySelector("[data-losses]")).toHaveTextContent(/^31$/);
+    expect(pill).toHaveTextContent(/^31 Niederlagen$/);
+    expect(pill.querySelector("[data-losses-word]")).toHaveClass("sr-only");
+    fits(pill);
+    await picture(canvasElement);
+  },
+};
+
 export const NoChallenges: Story = {
   name: "No Challenges, German",
   render: overlayFrame(EMPTY_OVERLAY_WINNIE, "busy", FIRST_PAGE, {}, "de"),
@@ -128,7 +162,7 @@ export const Complete: Story = {
   async play({ canvasElement }) {
     await restingCard(canvasElement);
     const banner = canvasElement.querySelector<HTMLElement>("[data-complete-banner]")!;
-    expect(within(banner).getByText("Komplett!")).toBeVisible();
+    expect(within(banner).getByText("Fertig!")).toBeVisible();
     expect(within(banner).getByText("Jede Challenge gewonnen · 8 / 8")).toBeVisible();
     // The banner stays inside the source's safe area, centred on the card as in English.
     insideSafeArea(banner.getBoundingClientRect());

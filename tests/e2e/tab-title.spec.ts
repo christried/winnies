@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Workspace's tab title reads the selected Winnie's state (#176, #426); the favicon stays one still icon (#556).
@@ -102,7 +103,7 @@ test("the Shared View's tab title reads each Winnie state, a rename and Gone", a
       { game: "Speedrun" },
     ],
   });
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
   await expect.poll(() => page.title()).toBe(`${FIRST} · Winnies`);
 
   await winnieTimer(ownerPage, winnie.id, "start");
@@ -134,7 +135,7 @@ test("the Shared View's favicon stays the one still icon while the Winnie runs",
     ],
   });
   await winnieTimer(ownerPage, winnie.id, "start");
-  await visit(page, `/shared/${winnie.shareSlug}`);
+  await visit(page, sharePath(winnie));
 
   await expect.poll(() => page.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
   await page.waitForTimeout(2500);
@@ -150,7 +151,7 @@ test("the Overlay shows the one favicon and no tab title", async ({ page, ownerP
     ],
   });
   await winnieTimer(ownerPage, winnie.id, "start");
-  await visit(page, `/shared/${winnie.shareSlug}/overlay`);
+  await visit(page, overlayPath(winnie));
 
   await expect.poll(() => favicons(page)).toEqual([ICON]);
   await page.waitForTimeout(2500);

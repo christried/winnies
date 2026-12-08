@@ -6,7 +6,7 @@ import { sharedCompleteLine, sharedSummary } from "./shared-view";
 const en = translatorFor("en");
 const de = translatorFor("de");
 
-// The Shared View's summary, read off one snapshot of `/api/share/:slug` (#435, frame 17b): the Winnie state, the won
+// The Shared View's summary, read off one snapshot of `/api/share/:code` (#435, frame 17b): the Winnie state, the won
 // count and the Challenge count. No count beside the list's heading (#572). The payload carries no Owner (#184).
 
 const AT = "2026-10-03T18:00:00.000Z";
@@ -16,11 +16,13 @@ function challenge(fields: Partial<SharedChallenge> = {}): SharedChallenge {
     id: "c",
     game: "Celeste",
     spec: "",
+    note: null,
     status: "todo",
     pinned: false,
     position: 0,
     target: 0,
     count: 0,
+    losses: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     ...fields,
@@ -30,6 +32,7 @@ function challenge(fields: Partial<SharedChallenge> = {}): SharedChallenge {
 function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
   return {
     name: "Kitty vs. the world",
+    trackLosses: false,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
     firstCompletedAt: null,

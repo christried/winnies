@@ -1,11 +1,12 @@
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
+import { NO_SHARE_CODE, shareApiPath, unusedShareCode } from "../support/share-address";
 import { api } from "./api";
 import { expectError, ISO, SERVER_NOW, winnieWith } from "./helpers";
 
-function share(slug: string, owner?: SignedInOwner): Promise<Response> {
-  return api(`/api/share/${slug}`, { as: owner });
+function share(winnie: { shareCode: string }, owner?: SignedInOwner): Promise<Response> {
+  return api(shareApiPath(winnie), { as: owner });
 }
 
 describe("reading a Share Link", () => {
@@ -23,7 +24,7 @@ describe("reading a Share Link", () => {
     });
     expect(started.status).toBe(200);
 
-    const response = await share(winnie.shareSlug);
+    const response = await share(winnie);
 
     expect(response.status).toBe(200);
     const text = await response.text();
@@ -36,6 +37,8 @@ describe("reading a Share Link", () => {
       "name",
       "totalAccumulatedSeconds",
       "totalRunningSince",
+      // Whether the Shared View and the Overlay show Losses (#618)
+      "trackLosses",
     ]);
     expect(body.winnie).toMatchObject({ name: "Share me", totalAccumulatedSeconds: 0, firstCompletedAt: null });
     expect(body.winnie.createdAt).toMatch(ISO);
@@ -46,6 +49,10 @@ describe("reading a Share Link", () => {
       "count",
       "game",
       "id",
+      // The Shared View and the Overlay show them while the Winnie tracks Losses (#620)
+      "losses",
+      // A Challenge's Note is public on purpose (#581)
+      "note",
       "pinned",
       "position",
       "runningSince",
@@ -86,7 +93,12 @@ describe("reading a Share Link", () => {
     expect(Date.parse(body.serverNow)).toBeGreaterThanOrEqual(Date.parse(body.winnie.challenges[0].runningSince));
 
     // Nothing private reaches a Viewer.
-    for (const privateField of ["ownerId", "shareSlug", "playersOn"])
+    for (const privateField of [
+      "ownerId",
+      "shareSlug",
+      "shareCode",
+      "playersOn",
+    ])
       expect(text).not.toContain(privateField);
   });
 
@@ -97,8 +109,8 @@ describe("reading a Share Link", () => {
       { game: "One" },
     ], "Same for all");
 
-    const signedOut = await share(winnie.shareSlug);
-    const signedIn = await share(winnie.shareSlug, other);
+    const signedOut = await share(winnie);
+    const signedIn = await share(winnie, other);
 
     expect(signedOut.status).toBe(200);
     expect(signedIn.status).toBe(200);
@@ -122,11 +134,11 @@ describe("reading a Share Link", () => {
     const won = await setStatus("won");
     expect(won.firstCompletedAt).toMatch(ISO);
 
-    const complete = await (await share(winnie.shareSlug)).json();
+    const complete = await (await share(winnie)).json();
     expect(complete.winnie.firstCompletedAt).toBe(won.firstCompletedAt);
 
     await setStatus("todo");
-    const reopened = await (await share(winnie.shareSlug)).json();
+    const reopened = await (await share(winnie)).json();
     expect(reopened.winnie.challenges[0].status).toBe("todo");
     expect(reopened.winnie.firstCompletedAt).toBe(won.firstCompletedAt);
   });
@@ -147,7 +159,7 @@ describe("the Owner's language on a Share Link (#545)", () => {
       { game: "Game One" },
     ]);
 
-    const body = await (await share(winnie.shareSlug)).json();
+    const body = await (await share(winnie)).json();
 
     expect(body.language).toBe("en");
   });
@@ -159,10 +171,10 @@ describe("the Owner's language on a Share Link (#545)", () => {
     ]);
 
     expect((await saveLanguage("de", owner)).status).toBe(200);
-    expect((await (await share(winnie.shareSlug)).json()).language).toBe("de");
+    expect((await (await share(winnie)).json()).language).toBe("de");
 
     expect((await saveLanguage("en", owner)).status).toBe(200);
-    expect((await (await share(winnie.shareSlug)).json()).language).toBe("en");
+    expect((await (await share(winnie)).json()).language).toBe("en");
   });
 
   it("a Viewer's own language changes nothing: the snapshot speaks the Owner's", async () => {
@@ -174,7 +186,7 @@ describe("the Owner's language on a Share Link (#545)", () => {
     await saveLanguage("de", owner);
     await saveLanguage("en", viewer);
 
-    const asViewer = await share(winnie.shareSlug, viewer);
+    const asViewer = await share(winnie, viewer);
 
     expect((await asViewer.json()).language).toBe("de");
   });
@@ -186,7 +198,7 @@ describe("the Owner's language on a Share Link (#545)", () => {
     ]);
     await saveLanguage("de", owner);
 
-    const text = await (await share(winnie.shareSlug)).text();
+    const text = await (await share(winnie)).text();
 
     expect(text).not.toContain(owner.user.id);
     expect(text).not.toContain(owner.user.email);
@@ -195,13 +207,15 @@ describe("the Owner's language on a Share Link (#545)", () => {
 });
 
 describe("a Share Link that does not lead to a Winnie", () => {
-  it("the share endpoint answers by Share Link, not by Winnie id", async () => {
+  it("the share endpoint answers by share code alone: not by the Winnie's id, its old UUID or its whole address", async () => {
     const owner = await signInAsOwner();
     const { winnie } = await winnieWith(owner, [
       { game: "One" },
-    ], "By slug");
+    ], "By code");
 
-    await expectError(await share(winnie.id), 404, "winnie-not-found");
+    await expectError(await share({ shareCode: winnie.id }), 400, "invalid");
+    await expectError(await share({ shareCode: winnie.shareSlug }), 400, "invalid");
+    await expectError(await share({ shareCode: `by-code-${winnie.shareCode}` }), 400, "invalid");
   });
 
   it("a Share Link to a deleted Winnie is not found", async () => {
@@ -209,19 +223,26 @@ describe("a Share Link that does not lead to a Winnie", () => {
     const { winnie } = await winnieWith(owner, [
       { game: "One" },
     ], "Soon gone");
-    expect((await share(winnie.shareSlug)).status).toBe(200);
+    expect((await share(winnie)).status).toBe(200);
 
     const deleted = await api(`/api/winnies/${winnie.id}`, { as: owner, method: "DELETE" });
     expect(deleted.status).toBe(200);
 
-    await expectError(await share(winnie.shareSlug), 404, "winnie-not-found");
+    await expectError(await share(winnie), 404, "winnie-not-found");
   });
 
   it("an unknown Share Link is not found", async () => {
-    await expectError(await share(crypto.randomUUID()), 404, "winnie-not-found");
+    await expectError(await share({
+      shareCode: unusedShareCode(),
+    }), 404, "winnie-not-found");
   });
 
-  it("a Share Link that is not a uuid is a validation error", async () => {
-    await expectError(await share("not-a-uuid"), 400, "invalid");
+  it.each([
+    ["a look-alike the codes leave out", NO_SHARE_CODE],
+    ["five characters", "x7k2q"],
+    ["seven characters", "x7k2qpa"],
+    ["upper case", "X7K2QP"],
+  ])("a share code of %s is a validation error", async (_what, shareCode) => {
+    await expectError(await share({ shareCode }), 400, "invalid");
   });
 });

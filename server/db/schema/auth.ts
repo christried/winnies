@@ -8,7 +8,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { LANGUAGES, THEME_PREFERENCE } from "../../../shared/constants";
+import { AVATAR_CHOICES, LANGUAGES, ROLES, THEME_PREFERENCE } from "../../../shared/constants";
 
 export const user = pgTable("user", {
   id: uuid("id")
@@ -27,6 +27,13 @@ export const user = pgTable("user", {
   reduceMotion: boolean("reduce_motion").default(false).notNull(),
   // Nullable with no default: an Owner who never chose a language follows their browser (ADR 0008).
   language: text("language", { enum: LANGUAGES }),
+  // An Admin is an Owner with the role `admin` (#584). Only the database and the admin panel write it.
+  role: text("role", { enum: ROLES }).default("user").notNull(),
+  // Which Avatar the Owner chose (#614): the sign-in picture (`image`) unless they chose otherwise.
+  avatar: text("avatar", { enum: AVATAR_CHOICES }).default("sign-in").notNull(),
+  // The content hash of the Owner's uploaded picture (the `avatar` table's row), null without one. A copy, so the
+  // session's user carries it and every page draws the upload's address without a read of its own.
+  avatarHash: text("avatar_hash"),
 });
 
 export const session = pgTable(

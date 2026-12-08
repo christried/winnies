@@ -31,6 +31,7 @@ function freshCopyOf(original: WinnieRow["challenges"][number]) {
   return {
     game: original.game,
     spec: original.spec,
+    note: original.note,
     target: original.target,
     pinned: original.pinned,
     position: original.position,
@@ -58,6 +59,9 @@ describe("duplicating a Winnie", () => {
     expect((await patchChallenge(owner, won.id, { status: "won" })).status).toBe(200);
     expect((await patchChallenge(owner, pinned.id, { pinned: true })).status).toBe(200);
     expect((await setCount(owner, counter.id, 2)).status).toBe(200);
+    // Notes, one with a line break and one on a Challenge that is Won
+    expect((await patchChallenge(owner, won.id, { note: "Any% counts.\nNo glitches." })).status).toBe(200);
+    expect((await patchChallenge(owner, counter.id, { note: "Stars only" })).status).toBe(200);
     await challengeTimerOk(owner, running.id, "start");
 
     const before = await readWinnie(owner, winnie.id);
@@ -68,6 +72,7 @@ describe("duplicating a Winnie", () => {
 
     expect(copy.id).not.toBe(winnie.id);
     expect(copy.shareSlug).not.toBe(before.shareSlug);
+    expect(copy.shareCode).not.toBe(before.shareCode);
     expect(copy).toMatchObject({
       name: "Speedrun night (copy)",
       totalAccumulatedSeconds: 0,
@@ -80,6 +85,30 @@ describe("duplicating a Winnie", () => {
     expect(await readWinnie(owner, copy.id)).toEqual(copy);
 
     expect(await readWinnie(owner, winnie.id)).toEqual(before);
+  });
+
+  it("carries every note, and leaves a Challenge without one without", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [first, , third] } = await winnieWith(owner, [
+      { game: "First" },
+      { game: "Second" },
+      { game: "Third" },
+    ]);
+    expect((await patchChallenge(owner, first.id, { note: "Line one\nLine two" })).status).toBe(200);
+    expect((await patchChallenge(owner, third.id, { note: "Last one" })).status).toBe(200);
+
+    const copy = await duplicated(owner, winnie.id);
+
+    expect(copy.challenges.map(c => [c.game, c.note])).toEqual([
+      ["First", "Line one\nLine two"],
+      ["Second", null],
+      ["Third", "Last one"],
+    ]);
+    expect(await readWinnie(owner, copy.id)).toEqual(copy);
+    // Editing the copy's note leaves the original's
+    const copiedFirst = copy.challenges[0]!;
+    expect((await patchChallenge(owner, copiedFirst.id, { note: "" })).status).toBe(200);
+    expect((await readWinnie(owner, winnie.id)).challenges.map(c => c.note)).toEqual(["Line one\nLine two", null, "Last one"]);
   });
 
   it("a Complete Winnie's copy starts with first completed at empty", async () => {
@@ -318,5 +347,37 @@ describe("the Quotas", () => {
     const copy = await duplicated(owner, two.winnie.id);
     expect(copy.challenges.map(c => c.game)).toEqual(["Fits", "Fits too"]);
     expect((await duplicate(owner, two.winnie.id)).status).toBe(429);
+  }, 180_000);
+
+  it("the Challenge Quota's refusal says when the whole Copy fits, not when the first Challenge frees up", async () => {
+    const owner = await signInAsOwner();
+    const { id: fifty } = await createWinnie(owner, "Fifty");
+    const originals = [];
+    for (let c = 0; c < 50; c++)
+      originals.push(await createChallenge(owner, fifty, { game: `Game ${c}` }));
+    // Three Copies of 50: the Owner's 200 Challenges of the day
+    for (let i = 0; i < 3; i++)
+      await duplicated(owner, fifty);
+    // The ten oldest are a day old and counted no more, so 10 are left; the next five are 20 hours older, still counted
+    await ageCreations(owner, "challenge", 24, 10);
+    await ageCreations(owner, "challenge", 20, 15);
+
+    const refused = await duplicate(owner, fifty);
+
+    // 50 asked and 10 left: the 40th oldest counted Challenge, the last of the original's, has to age out
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      data: {
+        code: "challenge-quota",
+        limit: 200,
+        left: 10,
+        asked: 50,
+        retryAt: new Date(Date.parse(originals[49]!.createdAt) + DAY_MS).toISOString(),
+      },
+    });
+
+    // At that moment the whole Copy fits
+    await ageCreations(owner, "challenge", 24, 50);
+    expect((await duplicate(owner, fifty)).status).toBe(200);
   }, 180_000);
 });

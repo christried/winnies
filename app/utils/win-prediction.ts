@@ -1,11 +1,13 @@
 import type { CountedChallenge } from "../../shared/utils/counter";
+import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
 import { retargetedChallenge } from "../../shared/utils/counter";
+import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 
-// What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522) or a Delete Challenge
-// (#524) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
+// What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522), a Delete Challenge
+// (#524) or a Loss (#619) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
 // Each makes its change in place and reads nothing but the Winnie, so the optimistic write can make it again
 // (`optimistic-write.ts`). Explicit imports only, so a node test and a story run it.
 
@@ -110,4 +112,22 @@ export function predictCounterRemoved(winnie: { challenges: (CountedChallenge & 
   const challenge = winnie.challenges.find(c => c.id === challengeId);
   if (challenge)
     Object.assign(challenge, retargetedChallenge(challenge, 0));
+}
+
+/**
+ * Records a Loss on a Challenge or takes one back, in place, as the server will (#619): only where the Loss rule lets it.
+ * @param winnie the Winnie that is shown
+ * @param winnie.trackLosses whether it tracks Losses
+ * @param winnie.challenges its Challenges
+ * @param challengeId the Challenge whose Losses change
+ * @param step 1 records a Loss, −1 undoes one
+ */
+export function predictLoss(
+  winnie: { trackLosses: boolean; challenges: { id: string; status: string; losses: number }[] },
+  challengeId: string,
+  step: LossStep,
+): void {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  if (challenge && !lossRefusal(winnie, challenge, step))
+    challenge.losses += step;
 }

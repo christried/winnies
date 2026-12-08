@@ -26,12 +26,16 @@
   "account": {
     "signInWithDiscord": "Sign in with Discord",
     "signInWithTwitch": "Sign in with Twitch",
+    "withDiscord": "With Discord",
+    "withTwitch": "With Twitch",
     "signIn": "Sign in",
     "redirectingToDiscord": "Redirecting to Discord…",
     "redirectingToTwitch": "Redirecting to Twitch…",
     "signedInAs": "Signed in as {name}",
     "label": "Account, {name}",
+    "profile": "Profile",
     "signOut": "Sign out",
+    "admin": "Admin",
     "signInFailedDiscord": "Couldn’t sign you in with Discord.",
     "signInFailedTwitch": "Couldn’t sign you in with Twitch."
   },
@@ -126,7 +130,18 @@
     "winnieNotFound": "That Winnie no longer exists.",
     "challengeNotFound": "Challenge not found.",
     "accountNotFound": "That account no longer exists.",
+    "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
+    "adminAccount": "An Admin can’t delete their own account.",
+    "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
+    "noDiscordWebhook": "This Winnie has no webhook saved. Save one first.",
     "noChallenges": "That Winnie has no Challenges to copy.",
+    "noAvatarUpload": "You have no uploaded picture to choose.",
+    "avatarTooLarge": "That picture is too big to save.",
+    "avatarNotAPicture": "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
+    "lossesNotTracked": "This Winnie doesn’t track Losses. Switch Track losses on in its settings.",
+    "lossesLocked": "Won. Losses are locked in.",
+    "lossesAtMost": "A Challenge can hold {limit} Losses.",
+    "noLossToUndo": "There’s no Loss left to undo.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
@@ -148,7 +163,11 @@
       "gameRequired": "Game is required.",
       "gameTooLong": "Game is too long.",
       "specTooLong": "Win Condition is too long.",
-      "targetOutOfRange": "Use a whole number from {min} to {max}."
+      "noteTooLong": "Note is too long.",
+      "targetOutOfRange": "Use a whole number from {min} to {max}.",
+      "webhookRequired": "Paste a webhook URL first.",
+      "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+      "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/"
     }
   },
   "workspace": {
@@ -182,6 +201,8 @@
       "trigger": "More Winnie options",
       "rename": "Rename",
       "duplicate": "Duplicate Winnie",
+      "settings": "Winnie settings…",
+      "attention": "Discord notifications are paused.",
       "delete": "Delete Winnie"
     },
     "share": {
@@ -205,6 +226,8 @@
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
       "counterLike": "Shows a counter like 0 / {target}",
+      "noteOptional": "Note (optional)",
+      "noteHint": "Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.",
       "tooLong": "Keep it to {max} characters. This one has {count}."
     },
     "add": {
@@ -221,6 +244,7 @@
       "add": "Add your first Challenge"
     },
     "row": {
+      "note": "Note: {note}",
       "pinned": "Pinned",
       "drag": "Drag to reorder",
       "sortable": "sortable",
@@ -233,6 +257,8 @@
       "edit": "Edit",
       "addCounter": "Add counter",
       "removeCounter": "Remove counter",
+      "addNote": "Add note",
+      "editNote": "Edit note",
       "pin": "Pin",
       "unpin": "Unpin",
       "resetTimer": "Reset timer",
@@ -273,7 +299,76 @@
       "lead": "Name it after the challenge you’re taking on. You can rename it any time.",
       "busy": "Creating…",
       "gotIt": "Got it",
-      "created": "{name} is ready. Add your first Challenge."
+      "created": "{name} is ready. Add your first Challenge.",
+      "advanced": "Advanced settings"
+    },
+    "winnieSettings": {
+      "title": "Winnie settings",
+      "lead": "Only you see these. Changes save on their own.",
+      "done": "Done",
+      "saved": "Saved.",
+      "on": "On",
+      "off": "Off",
+      "trackLosses": {
+        "title": "Track losses",
+        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+      },
+      "discord": {
+        "title": "Discord notifications",
+        "description": "Post to one Discord channel when something big happens in this Winnie.",
+        "notSetUp": "Not set up",
+        "configured": "Configured",
+        "failing": "Failing",
+        "label": "Webhook URL",
+        "labelNew": "New webhook URL",
+        "help": "Where do I find this?",
+        "placeholder": "https://discord.com/api/webhooks/…",
+        "save": "Save webhook",
+        "saving": "Checking…",
+        "keep": "Keep current",
+        "hint": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
+        "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
+        "masked": "Saved webhook, mostly hidden",
+        "writeOnly": "Write-only: nobody sees the full URL again, not even you.",
+        "test": "Send test message",
+        "testing": "Sending…",
+        "replace": "Replace webhook",
+        "remove": "Remove",
+        "removeQuestion": "Remove this webhook? Notifications stop right away.",
+        "removeConfirm": "Remove webhook",
+        "removing": "Removing…",
+        "cancel": "Cancel",
+        "testSent": "Test message sent. Go look, Winnies just said hi in your channel.",
+        "testFailed": {
+          "title": "Discord didn’t take the test message.",
+          "notFound": "It answered 404 ({answer}), so the webhook was probably deleted on Discord’s side. Replace it with a fresh one.",
+          "notFoundBare": "It answered 404, so the webhook was probably deleted on Discord’s side. Replace it with a fresh one.",
+          "answered": "It answered {status} ({answer}).",
+          "answeredBare": "It answered {status}.",
+          "noAnswer": "It didn’t answer in time. Try again in a moment.",
+          "dismiss": "Dismiss"
+        },
+        "paused": {
+          "title": "Notifications are failing",
+          "since": "The last {count} didn’t reach Discord, so posting is paused since {date}, {time}.",
+          "noAnswer": "It didn’t answer in time.",
+          "resume": "Once you save a new webhook, or Discord takes a test message, posting goes on."
+        },
+        "events": {
+          "title": "Send a message when…",
+          "locked": "Save a webhook first, then pick what gets posted.",
+          "allOff": "Everything starts off. Pick at least one, or Discord stays quiet.",
+          "count": "{count} on",
+          "won": {
+            "title": "A Challenge is Won",
+            "description": "One message per Won Challenge."
+          },
+          "complete": {
+            "title": "The Winnie is Complete",
+            "description": "Once, when every Challenge is Won."
+          }
+        }
+      }
     },
     "deleteWinnie": {
       "title": "Delete {name}?",
@@ -298,6 +393,14 @@
       "notCopied": "Couldn’t duplicate {name}, so nothing was copied.",
       "winnieQuota": "Couldn’t duplicate {name}, so nothing was copied. You can create {limit} Winnies per day."
     },
+    "stillRunning": {
+      "title": "Still running?",
+      "since": "Only the Total Timer has been running since {time}. No Challenge Timer is.",
+      "sinceDay": "Only the Total Timer has been running since {date}, {time}. No Challenge Timer is.",
+      "hint": "Pause stops the Winnie as of then, so the time since doesn’t count.",
+      "pause": "Pause",
+      "keepRunning": "Keep running"
+    },
     "reorder": {
       "failed": "Couldn’t save the new order. It’s back where it was.",
       "groups": {
@@ -316,11 +419,17 @@
       "started": "Winnie started.",
       "paused": "Winnie paused.",
       "complete": "Complete. Every Challenge Won!",
-      "won": "{game} Won. {won} / {total} won."
+      "won": "{game} Won. {won} / {total} won.",
+      "lossRecorded": "Loss recorded for {game}. {count} so far.",
+      "lossUndone": "Loss taken back. {game} is at {count}."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",
       "lastSaved": "Last saved {time} ago"
+    },
+    "losses": {
+      "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "undo": "Undo"
     }
   },
   "ui": {
@@ -368,7 +477,9 @@
       "takeOne": "Take one off",
       "addOne": "Add one",
       "count": "Counter",
-      "countFor": "{subject} count"
+      "countFor": "{subject} count",
+      "over": "{count} over target",
+      "atTarget": "At target"
     },
     "modal": {
       "cancel": "Cancel"
@@ -377,7 +488,14 @@
       "hint": "Hold to confirm",
       "label": "{label}, hold to confirm"
     },
-    "controlName": "{label}, {game}"
+    "controlName": "{label}, {game}",
+    "lossCounter": {
+      "record": "Record a loss",
+      "recordFor": "{count} loss. Record a loss for {subject}. | {count} losses. Record a loss for {subject}.",
+      "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
+      "locked": "Won. Losses are locked in.",
+      "word": "loss | losses"
+    }
   },
   "overlay": {
     "loading": "Loading…",
@@ -415,7 +533,10 @@
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge Timer",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "note": "Note: {note}",
+      "noteWord": "Note",
+      "closeNote": "Close note"
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -453,7 +574,8 @@
       "reset": "Reset",
       "started": "Started",
       "paused": "Paused",
-      "new": "New"
+      "new": "New",
+      "losses": "{from} → {to} loss | {from} → {to} losses"
     },
     "live": {
       "won": "{game} won.",
@@ -500,7 +622,9 @@
         "pins": "{count} Pin | {count} Pins",
         "pinsSub": "Still on top",
         "targets": "{count} counter target | {count} counter targets",
-        "targetsSub": "Like 0 / {target}"
+        "targetsSub": "Like 0 / {target}",
+        "notes": "{count} note | {count} notes",
+        "notesSub": "Notes come along too."
       },
       "fresh": {
         "heading": "Starts fresh",
@@ -581,6 +705,9 @@
       "lead": "A Winnie playing itself. Timers tick, Challenges get Won. Click any toggle to take control.",
       "autoplay": "Autoplay",
       "replay": "Replay demo",
+      "share": "Share your Winnie with your friends or your stream.",
+      "forFriends": "For friends",
+      "forChat": "For chat",
       "overlay": "Stream Overlay",
       "shared": "Shared View",
       "live": "Live",
@@ -590,5 +717,214 @@
       "title": "Your first Winnie is 30 seconds away",
       "lead": "Sign in, name it, add a game, press start."
     }
+  },
+  "admin": {
+    "tabTitle": "Admin · {brand}",
+    "winnies": {
+      "heading": "Winnies",
+      "summary": "Every Winnie of every Owner, newest first.",
+      "empty": "No Winnies yet.",
+      "columns": {
+        "name": "Winnie",
+        "owner": "Owner",
+        "created": "Created",
+        "challenges": "Challenges",
+        "state": "State"
+      },
+      "state": {
+        "notStarted": "Not started",
+        "running": "Running",
+        "paused": "Paused",
+        "complete": "Complete"
+      }
+    },
+    "nav": {
+      "label": "Admin panel",
+      "winnies": "Winnies",
+      "owners": "Owners"
+    },
+    "owners": {
+      "heading": "Owners",
+      "summary": "Every Owner, the newest first. Names, emails and accounts are theirs to change.",
+      "empty": "No Owners yet.",
+      "you": "you",
+      "columns": {
+        "name": "Owner",
+        "email": "Email",
+        "joined": "Joined",
+        "winnies": "Winnies",
+        "admin": "Admin",
+        "actions": "Actions"
+      },
+      "adminLabel": "Admin, {name}",
+      "delete": "Delete {name}"
+    },
+    "deleteOwner": {
+      "title": "Delete {name}?",
+      "action": "Delete Owner",
+      "busy": "Deleting…",
+      "body": "They have no Winnies. This cannot be undone. | This also deletes their Winnie and its Challenges. This cannot be undone. | This also deletes their {count} Winnies and their Challenges. This cannot be undone.",
+      "error": "Couldn’t delete this Owner. Nothing was removed. Check your connection and try again.",
+      "deleted": "Deleted {name}."
+    },
+    "winnie": {
+      "back": "All Winnies",
+      "owner": "Owner: {name}",
+      "state": "State: {state}",
+      "rename": "Rename",
+      "nameLabel": "Winnie name",
+      "renamed": "Renamed to {name}.",
+      "delete": "Delete Winnie",
+      "challenges": "Challenges",
+      "empty": "No Challenges.",
+      "columns": {
+        "game": "Game",
+        "spec": "Win Condition",
+        "note": "Note",
+        "counter": "Counter",
+        "won": "Won",
+        "actions": "Actions"
+      },
+      "counter": "{count} / {target}",
+      "noCounter": "No Counter",
+      "won": "Won",
+      "open": "Open",
+      "editChallenge": "Edit {game}",
+      "deleteChallenge": "Delete {game}",
+      "saved": "Saved {game}.",
+      "deletedChallenge": "Deleted {game}.",
+      "deleted": "Deleted {name}.",
+      "edit": {
+        "title": "Edit {game}",
+        "action": "Save",
+        "busy": "Saving…",
+        "won": "Won",
+        "wonHint": "Winning puts the Counter at its Target; un-winning puts it one below."
+      }
+    }
+  },
+  "profile": {
+    "tabTitle": "Profile · {brand}",
+    "heading": "Profile",
+    "winnies": {
+      "heading": "Your Winnies",
+      "summary": "Last played first.",
+      "won": "{won} / {total} won",
+      "progress": "Progress, {name}",
+      "timer": "Total Timer, {name}",
+      "created": "Created {date}",
+      "played": "Last played {date}",
+      "neverPlayed": "Never played",
+      "state": {
+        "notStarted": "Not started",
+        "running": "Running",
+        "paused": "Paused",
+        "complete": "Complete"
+      },
+      "empty": {
+        "title": "No Winnies yet",
+        "body": "Create one and it shows up here."
+      }
+    },
+    "accounts": {
+      "heading": "Linked accounts",
+      "summary": "Sign in with any account you’ve linked here. Each one opens your Winnies.",
+      "linkedSince": "Linked since {date}",
+      "notLinked": "Not linked",
+      "link": "Link",
+      "unlink": "Unlink",
+      "keepOne": "To unlink an account, link the other one first: one always stays, so you can sign in.",
+      "lastAccount": "You can’t unlink your only account.",
+      "discord": {
+        "name": "Discord",
+        "link": "Link Discord",
+        "unlink": "Unlink Discord",
+        "unlinked": "Discord is unlinked.",
+        "otherOwner": "This Discord account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Discord.",
+        "unlinkFailed": "Couldn’t unlink Discord."
+      },
+      "twitch": {
+        "name": "Twitch",
+        "link": "Link Twitch",
+        "unlink": "Unlink Twitch",
+        "unlinked": "Twitch is unlinked.",
+        "otherOwner": "This Twitch account already belongs to another Owner, so it wasn’t linked.",
+        "linkFailed": "Couldn’t link Twitch.",
+        "unlinkFailed": "Couldn’t unlink Twitch."
+      }
+    },
+    "displayName": {
+      "heading": "Display name",
+      "lead": "How Winnies calls you, in your account menu. Nobody who opens your Share Links sees it.",
+      "label": "Display name",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Display name saved.",
+      "empty": "Give yourself a name.",
+      "tooLong": "Keep it to {max} characters. This one has {count}.",
+      "saveFailed": "Couldn’t save your Display name."
+    },
+    "avatar": {
+      "heading": "Avatar",
+      "lead": "The picture in your account menu. It shows on no public page.",
+      "current": "Your Avatar",
+      "preview": "Preview of your new picture",
+      "choice": {
+        "label": "Avatar shown",
+        "signIn": "Sign-in picture",
+        "upload": "Uploaded picture",
+        "initial": "Initial"
+      },
+      "upload": "Upload picture",
+      "hint": "A JPEG, PNG, WebP or GIF of at most {megabytes} MB. A GIF gives its first frame.",
+      "save": "Save picture",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove picture",
+      "saved": "Your picture is saved.",
+      "removed": "Your picture is removed.",
+      "chosen": {
+        "signIn": "Your sign-in picture is your Avatar now.",
+        "upload": "Your uploaded picture is your Avatar now.",
+        "initial": "Your initial is your Avatar now."
+      },
+      "refusal": {
+        "wrongType": "That file isn’t a JPEG, PNG, WebP or GIF.",
+        "tooBig": "That file is bigger than {megabytes} MB.",
+        "unreadable": "That picture can’t be read. Try another one."
+      }
+    },
+    "deleteAccount": {
+      "heading": "Delete account",
+      "lead": "Deletes your account with everything in it. This cannot be undone.",
+      "action": "Delete account",
+      "title": "Delete your account?",
+      "busy": "Deleting…",
+      "body": "You have no Winnies, so only your account goes. This cannot be undone. | This also deletes your Winnie and its Challenges. Its Share Link and Overlay, in OBS too, show that it’s gone from then on. This cannot be undone. | This also deletes your {count} Winnies and their Challenges. Their Share Links and Overlays, in OBS too, show that they’re gone from then on. This cannot be undone.",
+      "error": "Couldn’t delete your account. Nothing was removed. Check your connection and try again.",
+      "admin": "An Admin can’t delete their own account.",
+      "deleted": "Your account is deleted."
+    }
+  },
+  "previewCard": {
+    "count": "{won} / {total} won",
+    "more": "and more",
+    "noChallenges": "No Challenges yet",
+    "complete": "Complete!",
+    "footer": "Check Winnies for the full run!",
+    "alt": "{name} on Winnies: {won} of {total} Challenges won.",
+    "altEmpty": "{name} on Winnies: No Challenges yet.",
+    "description": {
+      "won": "{won} / {total} Challenges won",
+      "complete": "The one Challenge won. | All {total} Challenges won.",
+      "none": "No Challenges yet"
+    }
+  },
+  "discord": {
+    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel.",
+    "won": "{game} is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
+    "wonWithCondition": "{game} ({condition}) is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
+    "complete": "{winnie} is Complete! Its one Challenge is Won, Total Timer {time}.\n{link} | {winnie} is Complete! All {count} Challenges Won, Total Timer {time}.\n{link}"
   }
 }

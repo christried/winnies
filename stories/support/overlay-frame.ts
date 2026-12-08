@@ -1,5 +1,5 @@
 // A full-screen frame of the Overlay (#447): a 1920 × 1080 browser source with a gameplay stand-in behind it and the
-// corner card in its bottom-right corner, as `app/pages/shared/[slug]/overlay.vue` lays it out, from the run's fixtures,
+// corner card in its bottom-right corner, as `app/pages/s/[segment]/overlay.vue` lays it out, from the run's fixtures,
 // with the Complete banner over it once the Winnie is Complete and no stamp is on (#450).
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
@@ -18,7 +18,7 @@ import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue"
 import { gameplay } from "../../app/utils/gameplay";
 import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
-import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
+import { LOSSES_WINNIE, OVERSHOOT_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
 
 /** The globals of every Overlay story: the source's size, light, Broadcast. */
@@ -40,6 +40,27 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
+};
+
+/**
+ * Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): the single page with Super Mario 64 past its Target, 132 / 120
+ * and so Won, and Tetris Effect at its Target. 4 / 5 Won, Elden Ring running.
+ */
+export const OVERSHOOT_OVERLAY_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  challenges: [0, 1, 5, 6, 7].map(i => OVERSHOOT_WINNIE.challenges[i]!),
+};
+
+/**
+ * Losses on the Overlay (#620; frame 06a draws none there): frame 18b's page while the Winnie tracks Losses, 31 on Elden
+ * Ring and 17 on Hades, 0 on the rest, with Super Mario 64 past its Target (132 / 120) beside its Losses. 3 / 5 Won.
+ */
+export const LOSSES_OVERLAY_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  trackLosses: true,
+  challenges: [0, 1, 2, 5, 6].map(i => LOSSES_WINNIE.challenges[i]!).map(c => c.game === "Super Mario 64"
+    ? { ...c, status: "won", count: 132 }
+    : c),
 };
 
 /** Frame 18c's Winnie (OverlayFrame.dc.html `pages`): the sample's eight Challenges, 3 / 8 Won, on two pages. */

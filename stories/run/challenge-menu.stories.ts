@@ -77,6 +77,7 @@ export const Frame08eChallengeMenu: Story = {
     expect(wordsOf(menu)).toEqual([
       "Edit",
       "Remove counter",
+      "Add note",
       "Pin",
       "Reset timer",
       "Duplicate",
@@ -133,6 +134,7 @@ export const Choices: Story = {
           [
             "Edit",
             "Add counter",
+            "Add note",
             "Unpin",
             "Reset timer",
             "Duplicate",
@@ -144,6 +146,7 @@ export const Choices: Story = {
           [
             "Edit",
             "Remove counter",
+            "Add note",
             "Pin",
             "Reset timer",
             "Duplicate",
@@ -155,6 +158,7 @@ export const Choices: Story = {
           [
             "Edit",
             "Add counter",
+            "Add note",
             "Pin",
             "Reset timer",
             "Duplicate",
@@ -185,6 +189,12 @@ export const Choices: Story = {
           CUPHEAD.id,
           "Remove counter",
           "removeCounter",
+        ],
+        [
+          "Celeste",
+          CELESTE.id,
+          "Add note",
+          "editNote",
         ],
         ["Celeste", CELESTE.id, "Pin", "pin"],
         [

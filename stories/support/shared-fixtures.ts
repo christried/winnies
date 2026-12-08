@@ -1,8 +1,8 @@
 // What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
-// snapshot carries them, `/api/share/:slug`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
+// snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
-import { COMPLETE_WINNIE, LONG_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { COMPLETE_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -14,11 +14,13 @@ export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
     id: c.id,
     game: c.game,
     spec: c.spec,
+    note: c.note,
     status: c.status,
     pinned: c.pinned,
     position: c.position,
     target: c.target,
     count: c.count,
+    losses: c.losses,
     accumulatedSeconds: c.accumulatedSeconds,
     runningSince: c.runningSince,
   };
@@ -32,6 +34,7 @@ export function sharedChallenge(c: FixtureChallenge): SharedChallenge {
 export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
   return {
     name: w.name,
+    trackLosses: w.trackLosses,
     totalAccumulatedSeconds: w.totalAccumulatedSeconds,
     totalRunningSince: w.totalRunningSince,
     firstCompletedAt: w.firstCompletedAt,
@@ -46,6 +49,9 @@ export const SHARED_SAMPLE = sharedWinnie(SAMPLE_WINNIE);
 export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
 /** The sample Winnie Complete. */
 export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
+/** Frame 07a on the Shared View (#621): Super Mario 64 past its Target, Tetris Effect at its Target. */
+export const SHARED_OVERSHOOT = sharedWinnie(OVERSHOOT_WINNIE);
+
 /** Frame 17h's Winnie: made the same day as the sample, never started, with no Challenges. */
 export const SHARED_EMPTY: SharedWinnie = {
   ...SHARED_SAMPLE,
@@ -75,3 +81,22 @@ export function changed(w: SharedWinnie, game: string, fields: Partial<SharedCha
       : c),
   };
 }
+
+/**
+ * The sample with Notes on two of its Challenges (frame 09b; the notes are SharedViewP6's `NOTES`), one of them with a
+ * line break.
+ */
+export const SHARED_NOTES: SharedWinnie = changed(
+  changed(SHARED_SAMPLE, "Elden Ring", { note: "Bleed build only. Chat voted no Mimic Tear either,\nso it’s just me and my ego." }),
+  "Super Mario 64",
+  { note: "BLJs allowed. Save-state cheese is not." },
+);
+
+/**
+ * Frame 06a on the Shared View (#620, SharedViewP6.dc.html): the sample tracks Losses, 31 on Elden Ring, 22 on Celeste
+ * and 17 on Hades, 0 on the rest, with Super Mario 64 past its Target (132 / 120), so one row holds its Losses beside an
+ * Overshoot.
+ */
+export const SHARED_LOSSES: SharedWinnie = changed(sharedWinnie(LOSSES_WINNIE), "Super Mario 64", { status: "won", count: 132 });
+/** The same Winnie with Track losses switched off: its counts are kept, and nothing shows them. */
+export const SHARED_LOSSES_OFF: SharedWinnie = { ...SHARED_LOSSES, trackLosses: false };

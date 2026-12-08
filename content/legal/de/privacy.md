@@ -31,6 +31,8 @@ Melden Sie sich über beide Anbieter mit derselben E-Mail-Adresse an und hat jed
 
 Im angemeldeten Bereich wird Ihr Profilbild direkt von den Servern des Anbieters geladen, von dem es stammt: von Discord (cdn.discordapp.com) oder von Twitch (static-cdn.jtvnw.net). Dabei wird Ihre IP-Adresse an diesen Anbieter übertragen. Dies ist zur Anzeige Ihres Profilbilds erforderlich (Art. 6 Abs. 1 lit. f DSGVO) und geschieht nur im angemeldeten Bereich. Auf der öffentlichen Teilen-Ansicht (Abschnitt 9) wird kein Profilbild geladen.
 
+In Ihrem Profil können Sie stattdessen ein eigenes Bild als Avatar hochladen oder kein Bild anzeigen lassen; dann wird der erste Buchstabe Ihres Anzeigenamens gezeigt. Von einem hochgeladenen Bild speichern wir nur eine auf 256 × 256 Pixel verkleinerte Kopie ohne die Metadaten der von Ihnen gewählten Datei (etwa Kameradaten oder den Aufnahmeort); die Datei selbst wird nicht aufbewahrt. Die Kopie wird zusammen mit Ihrer Auswahl unter den drei Möglichkeiten in der Datenbank gespeichert (Abschnitt 4), von unseren eigenen Servern geladen und nur Ihnen im angemeldeten Bereich angezeigt. Sie wird gelöscht, sobald Sie in Ihrem Profil „Bild entfernen“ wählen, und andernfalls zusammen mit Ihrem Konto. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+
 ## 7. Sitzung, Cookies und lokaler Speicher
 
 Zur Aufrechterhaltung Ihrer Anmeldung setzen wir technisch notwendige Sitzungs-Cookies (Better Auth): ein Cookie mit dem Sitzungs-Token („\_\_Secure-better-auth.session_token“, Laufzeit 7 Tage, wird bei Nutzung verlängert) und ein Cookie, das die Sitzungs- und Kontodaten für jeweils 5 Minuten zwischenspeichert („\_\_Secure-better-auth.session_data“). Während der Anmeldung über Discord oder Twitch wird außerdem für 5 Minuten ein Cookie gesetzt, das den Anmeldevorgang absichert („\_\_Secure-better-auth.state“). Diese Cookies sind für die von Ihnen ausdrücklich angeforderte Funktion (anmelden und angemeldet bleiben) unbedingt erforderlich und bedürfen daher keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Zusätzlich speichern wir zu jeder Sitzung Ihre IP-Adresse und die Browserkennung (User-Agent) zu Sicherheitszwecken (Art. 6 Abs. 1 lit. f DSGVO). Diese Sitzungsdaten werden mit Ablauf bzw. Beendigung der Sitzung gelöscht.
@@ -61,7 +63,7 @@ Vercel, Discord, Twitch und Neon sind bzw. gehören zu Unternehmen mit Sitz in d
 
 ## 12. Speicherdauer
 
-Kontodaten und Inhalte werden gespeichert, bis Sie sie bzw. Ihr Konto löschen. Sitzungsdaten werden mit Ablauf der Sitzung gelöscht. Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten.
+Kontodaten und Inhalte werden gespeichert, bis Sie sie bzw. Ihr Konto löschen. Ihr Konto löschen Sie selbst auf Ihrem Profil, mit „Konto löschen“: Mit ihm löschen wir Ihre Kontodaten (Abschnitt 5), Ihre Anmeldungen mit Discord und Twitch, Ihre Sitzungen, Ihr hochgeladenes Bild (Abschnitt 6), Ihre Winnies mit ihren Challenges (Abschnitt 8) und den Nachweis dessen, was Sie erstellt haben, den die täglichen Limits zählen. Die Teilen-Links Ihrer Winnies zeigen ab dann, dass es die Winnie nicht mehr gibt; Kopien, die andere davon gemacht haben, bleiben deren (Abschnitt 9). Ein Konto mit der Rolle Admin lässt sich so nicht löschen. Sitzungsdaten werden mit Ablauf der Sitzung gelöscht. Server-Logs des Hosters werden nur für die zur Fehleranalyse und Sicherheit erforderliche Dauer vorgehalten.
 
 ## 13. Ihre Rechte
 

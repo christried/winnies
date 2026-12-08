@@ -161,6 +161,56 @@ export async function signInThrough(provider: SignInProvider, profile: ProviderP
   }
 }
 
+/**
+ * Links a provider's account to the Owner behind a sign-in, as the Profile does (#615): from the start to the
+ * provider's way back, with the provider's answers given here.
+ *
+ * @param provider the provider to link
+ * @param profile who signed in there
+ * @param signedIn the Owner's sign-in, whose cookies the browser holds
+ * @param paths where the browser comes back to
+ * @param paths.returnTo after a link
+ * @param paths.errorTo after a refusal, which adds `error=<code>`
+ * @returns where the browser ends up: the return path, or the error path with `error=<code>`
+ */
+export async function linkThrough(
+  provider: SignInProvider,
+  profile: ProviderProfile,
+  signedIn: Pick<ProviderSignIn, "headers">,
+  paths: { returnTo: string; errorTo: string },
+): Promise<string> {
+  const origin = HARNESS_ENV.BETTER_AUTH_URL;
+  const session = signedIn.headers.get("cookie") ?? "";
+  const restore = providerAnswers(provider, profile);
+  try {
+    const start = await auth.handler(new Request(`${origin}/api/auth/link-social`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin, "cookie": session },
+      body: JSON.stringify({ provider, callbackURL: paths.returnTo, errorCallbackURL: paths.errorTo }),
+    }));
+    if (!start.ok)
+      throw new Error(`The link could not start: ${start.status} ${await start.text()}`);
+    const { url } = await start.json() as { url: string };
+    const callback = new URL(`${origin}/api/auth/callback/${provider}`);
+    callback.searchParams.set("code", "test-code");
+    callback.searchParams.set("state", new URL(url).searchParams.get("state")!);
+    const back = await auth.handler(new Request(callback, {
+      headers: {
+        // The start's own cookies first: where both carry a cookie of one name, a browser holds the newer one, and
+        // the first of a name is the one that counts here.
+        cookie: [
+          cookieHeader(start),
+          session,
+        ].filter(Boolean).join("; "),
+      },
+    }));
+    return back.headers.get("location") ?? "";
+  }
+  finally {
+    restore();
+  }
+}
+
 function cookieHeader(response: Response): string {
   return response.headers.getSetCookie().map(cookie => cookie.split(";")[0]).join("; ");
 }

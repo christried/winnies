@@ -7,12 +7,12 @@ import ChallengeOverflowMenu from "../../app/components/challenge/challenge-over
 import ChallengeRow from "../../app/components/challenge/challenge-row.vue";
 import { useRowTravel } from "../../app/composables/use-row-travel";
 import { optimisticWrites } from "../../app/utils/optimistic-write";
-import { playWon } from "../../app/utils/win-motion";
+import { playWon, winsByCount } from "../../app/utils/win-motion";
 import { predictPin, predictWin } from "../../app/utils/win-prediction";
 import { countedChallenge } from "../../shared/utils/counter";
 import { deferred } from "../../tests/support/deferred";
 import { finish } from "../support/component-checks";
-import { animations, stillLoops, withMotion } from "../support/motion-play";
+import { animations, isLoop, stillLoops, withMotion } from "../support/motion-play";
 import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { pointerOnHeading, rowCounter } from "../support/run-rows";
@@ -22,8 +22,9 @@ import { page } from "../support/ui-kit";
 // neighbours, a pin lifts it to the Pinned Group and an unpin takes it back. The list is the app's: `ChallengeRow` in a
 // list that travels with `useRowTravel`, and a polite live region as the Workspace's (`live-region.vue`) draws it. The
 // story holds the Challenges in place of the store: it takes only Pin and Unpin of the app's Challenge menu, and applies
-// the app's count rule (`countedChallenge`) to the rows' Counters, so a Counter that reaches its Target wins the row. The
-// place inside a Group is the stored position, as the list sorts it.
+// the app's count rule (`countedChallenge`) to the rows' Counters, so a Counter that reaches its Target wins the row and
+// plays C01 as Mark Won does, as the Workspace's `ChallengeCounter` does (`winsByCount`). The place inside a Group is the
+// stored position, as the list sorts it.
 //
 // A Won, an un-win, a pin and an unpin are written as the store writes them (#521, #522): the app's optimistic writes
 // (`optimisticWrites`) with the app's predictions (`predictWin`, `predictPin`), so the row changes at once, a Won row
@@ -116,6 +117,20 @@ const TravellingList = defineComponent({
         : c);
     };
 
+    /** C01 on a row, which stays in its Group while it plays. */
+    const playWonOn = (c: FixtureChallenge) => {
+      const row = handles.get(c.id);
+      hold(c.id, playWon(m, row?.mid ?? null, row?.faceEl ?? null));
+    };
+
+    // A count that reaches the Target plays C01 before the row shows it Won, as the Workspace's Counter does.
+    const count = (c: FixtureChallenge, asked: number) => {
+      const next = countedChallenge(c, asked);
+      if (winsByCount(c, next))
+        playWonOn(c);
+      update(c.id, next);
+    };
+
     // A second press while a Won or an un-win is in flight is ignored, as the store does.
     const pending = new Set<string>();
     async function win(c: FixtureChallenge, next: boolean) {
@@ -124,9 +139,8 @@ const TravellingList = defineComponent({
       pending.add(c.id);
       refused.value = "";
       try {
-        const row = handles.get(c.id);
         if (next)
-          hold(c.id, playWon(m, row?.mid ?? null, row?.faceEl ?? null));
+          playWonOn(c);
         await writes.write(winnie.id, {
           apply: shownWinnie => predictWin(shownWinnie, c.id, next, Date.now()),
           request: () => server.request(),
@@ -170,7 +184,7 @@ const TravellingList = defineComponent({
           winnieState: "paused",
           onWin: (next: boolean) => win(c, next),
         }, {
-          counter: rowCounter(c, (id, count) => update(id, countedChallenge(c, count))),
+          counter: rowCounter(c, (_id, asked) => count(c, asked)),
           menu: () => menu(c),
         }),
       ]))),
@@ -411,6 +425,40 @@ export const WinPinAndBack: Story = {
       await waitFor(() => expect(order()).toEqual(START_ORDER));
       await waitFor(() => expect(travels(li("Celeste"))).not.toHaveLength(0));
       await Promise.all(travels(li("Celeste")).map(a => a.finished.catch(() => undefined)));
+    }));
+
+    await step("full motion: the + that reaches the Target plays C01 as Mark Won does, a + past it plays none", () => withMotion("full", async () => {
+      // C01's Face pop, which nothing else plays on a row: the Face grows to 1.3 and back.
+      const facePops = () => animations().filter(a => (a.effect as KeyframeEffect | null)?.target === li("Cuphead").querySelector("[data-face]")
+        && (a.effect as KeyframeEffect).getKeyframes().some(k => String(k.transform) === "scale(1.3)"));
+      // What plays on the row and ends: its loops never finish.
+      const settle = () => Promise.all(animations().filter((a) => {
+        const effect = a.effect as KeyframeEffect | null;
+        return effect?.target instanceof Element && li("Cuphead").contains(effect.target) && !isLoop(a);
+      }).map(a => a.finished.catch(() => undefined)));
+      const count = scope.getByRole("textbox", { name: "Cuphead count" });
+      await userEvent.clear(count);
+      await userEvent.type(count, "18{Enter}");
+      expect(facePops()).toHaveLength(0);
+
+      await userEvent.click(scope.getByRole("button", { name: "Increase Cuphead" }));
+      // The row reads Won at once and stays in its Group while C01 plays, then travels (R17).
+      expect(scope.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
+      expect(facePops()).toHaveLength(1);
+      expect(order()).toEqual(START_ORDER);
+      await waitFor(() => expect(order()).not.toEqual(START_ORDER), { timeout: 4000 });
+      await settle();
+
+      // Past the Target the Challenge stays Won: the step rolls the count and pops the sticker, and plays no C01.
+      await userEvent.click(scope.getByRole("button", { name: "Increase Cuphead" }));
+      await waitFor(() => expect(scope.getByRole("textbox", { name: "Cuphead count" })).toHaveValue("20"));
+      expect(facePops()).toHaveLength(0);
+
+      const back = scope.getByRole("textbox", { name: "Cuphead count" });
+      await userEvent.clear(back);
+      await userEvent.type(back, "12{Enter}");
+      await waitFor(() => expect(order()).toEqual(START_ORDER));
+      await settle();
     }));
 
     expect(order()).toEqual(START_ORDER);

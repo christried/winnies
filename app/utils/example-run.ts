@@ -4,6 +4,7 @@ import type { ChallengeRow } from "../stores/winnies";
 import type { OverlayCardWinnie } from "./overlay-card";
 import type { SharedWinnie } from "./shared-view";
 import { countedChallenge } from "../../shared/utils/counter";
+import { sharePath } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { elapsedSeconds, isRunning } from "../../shared/utils/timer";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -43,7 +44,7 @@ export interface ExampleRunState {
 export type ExampleChange
   /** A Challenge Timer starts, and the Total Timer with it. */
   = | { kind: "start"; id: string }
-  /** A Counter moves by `by`, by the Counter's rule: clamped, and reaching the Target wins the Challenge. */
+  /** A Counter moves by `by`, by the Counter's rule: reaching the Target wins the Challenge, and it counts on past it. */
     | { kind: "count"; id: string; by: number }
   /** A Challenge is Won: its timer stops, its Counter fills, and the Total Timer stops too once nothing runs. */
     | { kind: "win"; id: string }
@@ -202,6 +203,9 @@ const SAMPLE_RUNNING = "overwatch";
 
 const iso = (at: number) => new Date(at).toISOString();
 
+/** The sample Winnie's name, which its made-up Share Link reads too. */
+const EXAMPLE_NAME = "Kitty vs. the world";
+
 /**
  * The sample Winnie: the handoff's "Kitty vs. the world" (LandingPage.dc.html `DATA` and `demo0`) with eight Challenges
  * from real runs, three of them Won, Overwatch Pinned and running and the Total Timer with it.
@@ -213,7 +217,7 @@ export function exampleRunSample(at: number): ExampleRunState {
   return {
     step: 0,
     winnie: {
-      name: "Kitty vs. the world",
+      name: EXAMPLE_NAME,
       createdAt: MADE,
       totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(at),
@@ -225,6 +229,9 @@ export function exampleRunSample(at: number): ExampleRunState {
         position,
         target: 0,
         count: 0,
+        losses: 0,
+        // The example run shows no notes (spec #566)
+        note: null,
         resumeOnStart: false,
         createdAt: MADE,
         updatedAt: MADE,
@@ -361,7 +368,7 @@ export function exampleRunAfter(state: ExampleRunState, change: ExampleChange, a
           ...stopped(challenge, at),
           status: "won",
           count: challenge.target > 0
-            ? challenge.target
+            ? Math.max(challenge.count, challenge.target)
             : challenge.count,
           resumeOnStart: false,
         }, at),
@@ -486,6 +493,20 @@ export function exampleRunAt(step: number, start = 0): ExampleRunState {
   return state;
 }
 
+/**
+ * Whether a change is the round's first Complete, which the Workspace card and an open Shared View part celebrate
+ * (#608): the Winnie had no first completion before it and has one after. A reset gives the sample, which has none, so
+ * every round celebrates once, whether the script's last Won or the visitor's own made the Winnie Complete; a Won
+ * un-won and Won again in the same round keeps the first completion and celebrates nothing.
+ *
+ * @param before the state before the change
+ * @param after the state after it
+ * @returns true when the change made the round's first Complete
+ */
+export function exampleCelebrates(before: ExampleRunState, after: ExampleRunState): boolean {
+  return before.winnie.firstCompletedAt === null && after.winnie.firstCompletedAt !== null;
+}
+
 /** What the Workspace card's summary and rows read of the state. */
 export interface ExampleWorkspaceCard {
   name: string;
@@ -554,6 +575,8 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
   const { winnie } = state;
   return {
     name: winnie.name,
+    // The Example run tracks no Losses (#618)
+    trackLosses: false,
     createdAt: winnie.createdAt,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
@@ -562,17 +585,17 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
   };
 }
 
-/** The Share Link slug the example's address bar shows: made up, and a UUID as every real one is. No Winnie has it. */
-const EXAMPLE_SHARE_SLUG = "4b1d7e52-9c3a-4f6e-8a21-d05c7b9e3f14";
+/** The share code the example's address bar shows: made up, in the form of every real one. */
+const EXAMPLE_SHARE_CODE = "x7k2qp";
 
 /**
- * The address in the Shared View part's address bar (#191): the real Share Link format with the made-up slug, cut short.
- * Text only: nothing copies it and nothing links to it.
+ * The address in the Shared View part's address bar (#191): the real Share Link (ADR 0009) of the sample Winnie with
+ * the made-up code. Text only: nothing copies it and nothing links to it.
  *
- * @returns the site's address, `/shared/` and the slug's first two groups with an ellipsis
+ * @returns the site's address and the Shared View's path
  */
 export function exampleShareAddress(): string {
-  return `${SITE_HOST}/shared/${EXAMPLE_SHARE_SLUG.slice(0, 13)}…`;
+  return `${SITE_HOST}${sharePath({ name: EXAMPLE_NAME, shareCode: EXAMPLE_SHARE_CODE })}`;
 }
 
 /** The two parts the disclosure under the Workspace card can show (#530). */

@@ -1,5 +1,6 @@
 import { adjustChallengeCount, setChallengeCounter, setChallengeTarget } from "~~/server/db/queries/challenge";
 import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: challengeId } = routeParams(event, idParamSchema);
@@ -22,5 +23,9 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
 
-  return updatedChallenge;
+  // The write has committed: a Counter reaching its Target posts its Won to Discord after the answer (#624)
+  const { answer, events } = discordEventsOf(updatedChallenge);
+  postToDiscordAfter(event, updatedChallenge.winnieId, events);
+
+  return answer;
 });

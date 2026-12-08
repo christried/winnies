@@ -261,9 +261,11 @@ html[data-theme-reveal="fade"] *::after {
 }
 /* The Changelog (#571): while its rail is on the page and the page runs (`[data-smooth-scroll]`), a scroll to an anchor
    glides there: a press on the rail, the router following the address, Back and Forward between releases. Under
-   reduced motion, the Preference's or the device's, it jumps. A person's own scrolling never takes this. */
+   reduced motion, the Preference's or the device's, it jumps. A person's own scrolling never takes this. The rail's list
+   of releases (#607) scrolls its current entry into view the same way. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]):has([data-smooth-scroll]) {
+  html:not([data-motion="reduce"]):has([data-smooth-scroll]),
+  html:not([data-motion="reduce"]) [data-rail-list] {
     scroll-behavior: smooth;
   }
 }

@@ -24,18 +24,42 @@ pnpm db:migrate
 pnpm dev
 ```
 
+### The first Admin
+
+The admin panel at `/admin` is for an Admin, an Owner with the role `admin` (`GLOSSARY.md`); for everyone else it
+answers with the 404 page. No client can write the role, so the first Admin is set by hand in the database, once per
+database: sign in so that your account exists, then run this on the database's Neon branch (the SQL editor in the Neon
+console, or `psql`), with the email of your account:
+
+```sql
+UPDATE "user" SET role = 'admin' WHERE email = 'you@example.com';
+```
+
+The admin API counts it at the next request. The `/admin` pages and the account menu read the session's cached user,
+which can take up to five minutes to see it (`app/middleware/admin.ts`); signing out and in again shows it at once.
+Every later Admin is made in the panel. On `pnpm dev` and on staging no SQL is needed:
+`/api/dev/sign-in?as=admin` signs in as the dev Owner `admin`, who is an Admin. No environment variable is involved.
+
 ### Environment variables
 
-Each variable lives in four places: `.env.example`, the Zod schema in
-[`server/utils/env.ts`](server/utils/env.ts), the `env:` block in
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) plus the repository secrets behind it and
-your hosting provider (Vercel in my case).
+Each variable lives in five places, and is described in this section: `.env.example`, the Zod schema in
+[`server/utils/env.ts`](server/utils/env.ts), the test harness's `HARNESS_ENV` and its schema in
+[`tests/support/env.ts`](tests/support/env.ts), the three `env:` blocks in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`check`, `api-tests` and `e2e`; the last two repeat
+`HARNESS_ENV` and must match it) plus the repository secrets behind them, and your hosting provider (Vercel in my case,
+production and staging each).
 
 `NUXT_APP_SECRET` is Nuxt's own root secret, which Nuxt reads at run time: nuxt-og-image signs the addresses of the
 Shared View's Preview Cards with a key derived from it, and without it every such card answers 500. It needs no
 repository secret: CI's jobs give it a literal that only has to pass the schema. On the hosting provider each
 environment gets its own value of at least 32 characters (`openssl rand -base64 32`). Changing it invalidates every
 card address already handed out: an unfurler that asks for an old one gets no picture until it reads the page again.
+
+`DISCORD_WEBHOOK_KEY` is the key the Discord notifications' webhooks are encrypted with in the database (AES-256-GCM),
+read at run time: 32 random bytes in base64 (`openssl rand -base64 32`), and the server refuses to start without it.
+The `check` job reads it from the repository secret; `api-tests` and `e2e` use the literal of `HARNESS_ENV`. On the
+hosting provider each environment gets its own value. Changing it makes every webhook saved under the old one
+unreadable: their Discord notifications stop until the Owner saves the webhook again.
 
 `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` belong to the Twitch application behind Sign in with Twitch. To create
 it or rotate its secret, run `bash scripts/twitch-app.sh` from the root of the clone: a wizard through the Twitch
@@ -117,7 +141,7 @@ its check `stories` is green when every variant passed.
 
 - `pnpm test` runs the unit tests. No database needed.
 - `pnpm build`, then `pnpm test:build`: fails if the production build carries `/api/dev/sign-in` or `/storybook`
-  (ADR-0005).
+  (ADR-0005), or the Discord stand-in the API tests post to in place of Discord (#623).
   It reads `.output`, so it needs the build first; CI runs it after `pnpm build`.
   The Storybook token test, `tests/build/storybook-tokens.test.ts`, reads `storybook-static` the same way, so it needs
   `pnpm build-storybook` first: it fails if a minified `--dur-*` reads as another time than the token file's (#378).

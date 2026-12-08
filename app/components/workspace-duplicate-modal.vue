@@ -55,7 +55,7 @@ defineExpose({
     winnieId.value = winnie.id;
     winnieName.value = winnie.name;
     source.value = {
-      challenges: challenges.value.map(c => ({ pinned: c.pinned, target: c.target })),
+      challenges: challenges.value.map(c => ({ pinned: c.pinned, target: c.target, note: c.note })),
     };
     made = null;
     dialog.start({ name: winnie.name, challengeCount: challenges.value.length });

@@ -10,8 +10,9 @@ import { exampleDisclosureAfter, exampleShareAddress } from "~/utils/example-run
 // parts show that state: the Workspace card, the Overlay over real game footage (#531, #577), and the Shared View.
 // Each is drawn by the real components under its own Dialect (`<DialectPart>`). Nothing is fetched or stored.
 //
-// The Overlay and the Shared View are behind a disclosure under the Workspace card (#530, spec #518): two toggle buttons,
-// "Stream Overlay" and "Shared View", and one box under them that shows nothing, the one or the other
+// The Overlay and the Shared View are behind a disclosure under the Workspace card (#530, spec #518): since #608 a line
+// that says what they are for and two toggle tiles, "For friends" (the Shared View) and "For chat" (the Stream Overlay,
+// with the stream frame's Live dot), and one box under them that shows nothing, the one or the other
 // (`exampleDisclosureAfter`). A part is mounted when it opens and reads the state as it stands, so a Won or a Complete
 // that happened while it was closed is not replayed; while it is open it follows the state as before. The script plays
 // on into the one state whatever the box shows.
@@ -25,7 +26,7 @@ import { exampleDisclosureAfter, exampleShareAddress } from "~/utils/example-run
 // own reset at the end of its loop plays S06 too, as the prototype's `reset` does.
 //
 // For assistive technology the example is its heading, its pitch, the Autoplay switch, Replay demo, the Workspace card
-// with its toggles, the disclosure's two buttons, the OBS line and the address. The card's toggles are its only controls (`toggles-only`) and it has
+// with its toggles, the disclosure's line and two tiles, the OBS line and the address. The card's toggles are its only controls (`toggles-only`) and it has
 // no live region, so it says nothing on its own. The Overlay and the Shared View parts are hidden and inert: they show
 // the same Winnie a second and a third time, and the Landing has no live region for what they would say.
 //
@@ -65,10 +66,10 @@ const box = useTemplateRef<HTMLElement>("box");
 const m = useWinniesMotion();
 
 /**
- * A press on one of the disclosure's buttons: it opens its part, swaps the other for it, or closes the box. The box
+ * A press on one of the disclosure's tiles: it opens its part, swaps the other for it, or closes the box. The box
  * opening plays the edit card's opening (`editIn`); swapping and closing change it in place, and under reduced motion
  * nothing moves.
- * @param part the part whose button was pressed
+ * @param part the part whose tile was pressed
  */
 async function press(part: ExamplePart) {
   const wasClosed = shown.value === "closed";
@@ -153,22 +154,32 @@ const address = exampleShareAddress();
       />
     </DialectPart>
 
-    <!-- The disclosure (#530): two toggle buttons in the look of Replay demo, and the box under them. -->
-    <div class="flex flex-wrap items-center justify-center gap-4">
-      <UiButton
-        icon="videocam"
-        :aria-pressed="String(shown === 'overlay')"
-        @click="press('overlay')"
+    <!-- The disclosure (#530, #608): the line that says what the two views are for, in the lead's sunken well, and two
+         toggle tiles under it, the Shared View's first; the box under them. -->
+    <div class="flex flex-col items-center gap-6">
+      <p
+        data-example-share-line
+        class="m-0 max-w-[760px] rounded-[28px] bg-surface-sunken px-7 py-4 text-center text-[21px]/[1.6] font-bold text-pretty text-text shadow-well max-sm:rounded-[24px] max-sm:px-5 max-sm:py-3.5 max-sm:text-lg/[1.55]"
       >
-        {{ $t("landing.exampleRun.overlay") }}
-      </UiButton>
-      <UiButton
-        icon="view_carousel"
-        :aria-pressed="String(shown === 'shared')"
-        @click="press('shared')"
-      >
-        {{ $t("landing.exampleRun.shared") }}
-      </UiButton>
+        {{ $t("landing.exampleRun.share") }}
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-5 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+        <UiToggleTile
+          icon="view_carousel"
+          :title="$t('landing.exampleRun.forFriends')"
+          :view="$t('landing.exampleRun.shared')"
+          :pressed="shown === 'shared'"
+          @press="press('shared')"
+        />
+        <UiToggleTile
+          icon="videocam"
+          :title="$t('landing.exampleRun.forChat')"
+          :view="$t('landing.exampleRun.overlay')"
+          :pressed="shown === 'overlay'"
+          live
+          @press="press('overlay')"
+        />
+      </div>
     </div>
 
     <div

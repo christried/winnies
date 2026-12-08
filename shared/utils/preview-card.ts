@@ -1,4 +1,7 @@
-import type { CompletableChallenge } from "./winnie-completion";
+import type { Translate } from "../../app/utils/translate";
+import type { ChallengeStatus, Language } from "../constants";
+import { sortChallenges } from "./sort-challenge";
+import { elapsedSeconds, formatDuration } from "./timer";
 
 // The Preview Cards (#189, spec #456): the pictures a link preview shows. Every card is 1200 × 630 and light.
 
@@ -26,31 +29,66 @@ const MAX_PIPS = 10;
 /** The bar's smallest visible share once one Challenge is won, in percent (`OGCard.dc.html`'s `pctW`). */
 const MIN_BAR_PERCENT = 4;
 
-/** What a Shared View's card reads of a share payload: the name and the Challenges' statuses. */
-export interface SharedCardWinnie {
-  name: string;
-  challenges: readonly CompletableChallenge[];
+/** How many Challenges the card lists at its top right (#598). */
+const LISTED_CHALLENGES = 3;
+
+/** What a Shared View's card reads of a share payload's Challenge: its game, its status and its place in the order. */
+export interface SharedCardChallenge {
+  game: string;
+  status: ChallengeStatus;
+  pinned: boolean;
+  position: number;
+}
+
+/** What a Shared View's card reads of a share payload (`/api/share/…`): the Winnie, the Owner's language, the time. */
+export interface SharedCardPayload {
+  winnie: {
+    name: string;
+    totalAccumulatedSeconds: number;
+    totalRunningSince: string | null;
+    challenges: readonly SharedCardChallenge[];
+  };
+  /** The Owner's chosen language, English if they chose none (ADR 0008). */
+  language: Language;
+  /** The server's clock when the snapshot was read: the moment the card is made. */
+  serverNow: string;
 }
 
 /**
- * Everything a Shared View's card shows (#471): the name, the Challenges won and the Challenges in all. The card's
- * props and so its address, which changes when what the card shows changes and at no other time. No timer and no
- * running state: a card cached by an unfurler claims nothing about now (#189).
+ * Everything a Shared View's card shows (#471, #611): the name, the Challenges won and in all, the first three
+ * Challenges' games, the Total Timer as it stood when the card was made, and the Owner's language. The card's props and
+ * so its address, which changes when what the card shows changes: a Won, a language, and the Total Timer's value. Not
+ * whether anything runs: the card is never live, so its timer is a plain value (#189, spec #602).
  */
 export interface SharedCard {
   name: string;
+  /** The language its words speak: the Owner's. */
+  language: Language;
   won: number;
   total: number;
+  /** The games of the first three Challenges in the Shared View's order: the Owner's words, never translated. */
+  challenges: string[];
+  /** The Total Timer's seconds when the card was made. */
+  totalSeconds: number;
 }
 
 /** A pip of the card: a Challenge won, or one still open. */
 export type SharedCardPip = "won" | "open";
 
-/** What the card's component draws (frame 19d, `OGCard.dc.html` variant `winnie`, cut by #189). */
+/** Winniebert on the card: Locked in with the headband, or Party once the Winnie is Complete (#598). */
+export type SharedCardFigure = "locked-in" | "party";
+
+/** What the card's component draws (frame 19d, `OGCard.dc.html` variant `winnie`, as #189 cut it and #598 fills it). */
 export interface SharedCardLook {
   name: string;
   /** The name's font size in px: 76, or 64 past 22 characters. */
   nameSize: 76 | 64;
+  /** The games at the top right, one line each; empty for a Winnie with no Challenges. */
+  challenges: string[];
+  /** "and more" under them when the Winnie has more than three, else null. */
+  more: string | null;
+  /** The Total Timer's value, as the Total Timer writes it. */
+  timer: string;
   /** The pips, the bar and the count; null for a Winnie with no Challenges, which says so instead. */
   progress: {
     /** One per Challenge, the won ones first; null past 10 Challenges. */
@@ -60,21 +98,34 @@ export interface SharedCardLook {
     /** "N / M won". */
     count: string;
   } | null;
-  /** Complete: the stamp and the gold keyline. */
-  complete: boolean;
+  /** "No Challenges yet" for a Winnie with none, else null. */
+  emptyLine: string | null;
+  /** The Complete stamp's word, shown with the gold keyline once Complete; null before. */
+  complete: string | null;
+  /** How Winniebert looks. */
+  figure: SharedCardFigure;
+  /** The line under the card that points to Winnies. */
+  footer: string;
 }
 
 /**
- * What a Shared View's card shows of a snapshot.
+ * What a Shared View's card shows of a snapshot: one pure function over the share payload.
  *
- * @param winnie the share payload's Winnie
- * @returns its name and its won and total counts
+ * @param payload what the share API answered
+ * @returns its name, counts, first three games, the Total Timer's seconds at the payload's moment and the language
  */
-export function sharedCard(winnie: SharedCardWinnie): SharedCard {
+export function sharedCard(payload: SharedCardPayload): SharedCard {
+  const { winnie } = payload;
   return {
     name: winnie.name,
+    language: payload.language,
     won: winnie.challenges.filter(challenge => challenge.status === "won").length,
     total: winnie.challenges.length,
+    challenges: sortChallenges([...winnie.challenges]).slice(0, LISTED_CHALLENGES).map(challenge => challenge.game),
+    totalSeconds: elapsedSeconds({
+      accumulatedSeconds: winnie.totalAccumulatedSeconds,
+      runningSince: winnie.totalRunningSince,
+    }, new Date(payload.serverNow).getTime()),
   };
 }
 
@@ -82,49 +133,61 @@ export function sharedCard(winnie: SharedCardWinnie): SharedCard {
  * How the card draws what it shows. Pure, so the card's component only draws and a unit test holds each edge state.
  *
  * @param card what the card shows
- * @returns the name and its size, the progress or none, and whether the Complete stamp and keyline show
+ * @param t the translate function in the card's language (`card.language`)
+ * @returns the name and its size, the list, the timer, the progress or the empty line, the stamp, Winniebert, the footer
  */
-export function sharedCardLook(card: SharedCard): SharedCardLook {
+export function sharedCardLook(card: SharedCard, t: Translate): SharedCardLook {
   // Characters, not UTF-16 units: an emoji counts once.
   const nameSize = [...card.name].length > LARGE_NAME_MAX_CHARACTERS
     ? 64
     : 76;
-  if (card.total === 0) {
-    return {
-      name: card.name,
-      nameSize,
-      progress: null,
-      complete: false,
-    };
-  }
-
-  const percent = Math.round(card.won / card.total * 100);
+  const complete = card.total > 0 && card.won === card.total;
+  const percent = card.total === 0
+    ? 0
+    : Math.round(card.won / card.total * 100);
   return {
     name: card.name,
     nameSize,
-    progress: {
-      pips: card.total > MAX_PIPS
-        ? null
-        : Array.from({ length: card.total }, (_, index) => index < card.won
-            ? "won"
-            : "open"),
-      barPercent: percent === 0
-        ? 0
-        : Math.max(percent, MIN_BAR_PERCENT),
-      count: `${card.won} / ${card.total} won`,
-    },
-    complete: card.won === card.total,
+    challenges: card.challenges,
+    more: card.total > card.challenges.length
+      ? t("previewCard.more")
+      : null,
+    timer: formatDuration(card.totalSeconds),
+    progress: card.total === 0
+      ? null
+      : {
+          pips: card.total > MAX_PIPS
+            ? null
+            : Array.from({ length: card.total }, (_, index) => index < card.won
+                ? "won"
+                : "open"),
+          barPercent: percent === 0
+            ? 0
+            : Math.max(percent, MIN_BAR_PERCENT),
+          count: t("previewCard.count", { won: card.won, total: card.total }),
+        },
+    emptyLine: card.total === 0
+      ? t("previewCard.noChallenges")
+      : null,
+    complete: complete
+      ? t("previewCard.complete")
+      : null,
+    figure: complete
+      ? "party"
+      : "locked-in",
+    footer: t("previewCard.footer"),
   };
 }
 
 /**
- * The card's `og:image:alt` (#189).
+ * The card's `og:image:alt` (#189), in the card's language.
  *
  * @param card what the card shows
+ * @param t the translate function in the card's language
  * @returns "{name} on Winnies: {won} of {total} Challenges won.", or that there are none yet
  */
-export function sharedCardAlt(card: SharedCard): string {
+export function sharedCardAlt(card: SharedCard, t: Translate): string {
   return card.total === 0
-    ? `${card.name} on Winnies: No Challenges yet.`
-    : `${card.name} on Winnies: ${card.won} of ${card.total} Challenges won.`;
+    ? t("previewCard.altEmpty", { name: card.name })
+    : t("previewCard.alt", { name: card.name, won: card.won, total: card.total });
 }

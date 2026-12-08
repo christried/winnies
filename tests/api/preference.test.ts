@@ -2,6 +2,7 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
+import { afterResponse } from "./helpers";
 
 // The account's Preference (#391): theme and Reduce motion together, as the session hands them to every page.
 // Each half's own saves and refusals are in winnies-theme.test.ts and winnies-motion.test.ts.
@@ -21,25 +22,6 @@ async function readPreference(owner: SignedInOwner): Promise<AccountPreference> 
 
 function save(path: "/api/user/theme" | "/api/user/motion", json: unknown, as: SignedInOwner) {
   return api(path, { as, method: "PUT", json });
-}
-
-/**
- * The Owner as a browser that keeps what the server sets: an answer's cookies replace the ones it holds.
- * @param owner the Owner, whose `headers` hold the cookies so far
- * @param response an answer to that Owner
- * @returns the Owner with the cookies a browser would send next
- */
-function afterResponse(owner: SignedInOwner, response: Response): SignedInOwner {
-  const jar = new Map<string, string>();
-  for (const pair of (owner.headers.get("cookie") ?? "").split("; ").filter(Boolean))
-    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
-  for (const cookie of response.headers.getSetCookie()) {
-    const pair = cookie.split(";")[0]!;
-    jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
-  }
-  const headers = new Headers(owner.headers);
-  headers.set("cookie", [...jar].map(([name, value]) => `${name}=${value}`).join("; "));
-  return { ...owner, headers };
 }
 
 describe("the account's Preference", () => {

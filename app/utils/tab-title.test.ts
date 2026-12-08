@@ -38,7 +38,7 @@ describe("tabTitle", () => {
   });
 
   it("says Complete in German, the rest as in English", () => {
-    expect(tabTitle(de, { name: NAME, state: "complete", totalSeconds: 3725 }, "Winnies")).toBe("✿ Komplett · Kitty vs. the world");
+    expect(tabTitle(de, { name: NAME, state: "complete", totalSeconds: 3725 }, "Winnies")).toBe("✿ Fertig · Kitty vs. the world");
     expect(tabTitle(de, { name: NAME, state: "running", totalSeconds: 125 }, "Winnies")).toBe("▶ 02:05 · Kitty vs. the world");
   });
 

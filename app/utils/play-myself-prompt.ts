@@ -6,7 +6,7 @@ import type { MessageKey, Translate } from "./translate";
 import { computed, ref } from "vue";
 import { serverFieldError } from "./api-error";
 import { isNetworkFailure } from "./connection";
-import { retryMessage } from "./retry-in";
+import { retryMessage, withRetryMessage } from "./retry-in";
 import { SIGN_IN_WORDS } from "./sign-in-words";
 import { winnieNameProblem } from "./winnie-name";
 
@@ -153,7 +153,7 @@ interface FailedCopyRequest {
  * What the prompt says of a Copy that failed with anything but a name the server refused (#491). The Quotas word their
  * refusal as Create Winnie and Duplicate do (#172, #413): the relative wait, never "midnight".
  * The Challenge Quota's sentence counts the Challenges the server tried to copy (`asked`), which can be more or fewer
- * than the page last showed.
+ * than the page last showed, and ends with when the whole Copy fits (#550).
  * A Gone or emptied Winnie no Try again can mend; a request that got no answer for lack of network, or a server error,
  * Try again may. Each says that nothing was copied.
  * @param t the reader's translate function
@@ -186,9 +186,9 @@ function stepAfterFailedCopy(t: Translate, thrown: unknown, now: number, words: 
       refusal: {
         title: t("shared.copyDialog.refused.challengeQuotaTitle"),
         message: t("errors.challengeQuota", { limit: refusal.limit }),
-        detail: refusal.asked === undefined
+        detail: withRetryMessage(refusal.asked === undefined
           ? t("shared.copyDialog.refused.left", { left: refusal.left, limit: refusal.limit })
-          : t("shared.copyDialog.refused.leftAsked", { asked: refusal.asked, left: refusal.left, limit: refusal.limit }, refusal.asked),
+          : t("shared.copyDialog.refused.leftAsked", { asked: refusal.asked, left: refusal.left, limit: refusal.limit }, refusal.asked), refusal.retryAt, now, t),
       },
     };
   }
@@ -388,14 +388,15 @@ export interface CopyLine {
   sub: string;
 }
 
-/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned and Target, nothing of their play. */
+/** What the prompt reads of the Shared View's snapshot: the Challenges' Pinned, Target and note, nothing of their play. */
 export interface CopySourceFacts {
-  challenges: { pinned: boolean; target: number }[];
+  challenges: { pinned: boolean; target: number; note: string | null }[];
 }
 
 /**
- * The two lists of 04b, trimmed to what a Copy carries today (#486): no Losses, Notes or Players, and no Owner's name.
- * "Comes with you" counts the snapshot's Challenges, Pins and Counter Targets, and leaves out a line whose count is 0.
+ * The two lists of 04b, trimmed to what a Copy carries today (#486, #583): no Losses or Players, and no Owner's name.
+ * "Comes with you" counts the snapshot's Challenges, Pins, Counter Targets and Notes, and leaves out a line whose count is 0.
+ * The Notes' line is where the dialog says "Notes come along too."
  * @param t the reader's translate function
  * @param source the snapshot the Shared View shows
  * @returns the lines of each list, in the prototype's order
@@ -404,6 +405,7 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
   const pins = source.challenges.filter(c => c.pinned).length;
   // A Target of 0 is no Counter
   const targets = source.challenges.map(c => c.target).filter(t => t > 0);
+  const notes = source.challenges.filter(c => c.note !== null).length;
   const keeps: CopyLine[] = [
     {
       icon: "format_list_bulleted",
@@ -428,6 +430,13 @@ export function copyContents(t: Translate, source: CopySourceFacts): { keeps: Co
       icon: "flag",
       label: t("shared.copyDialog.keeps.targets", { count: targets.length }, targets.length),
       sub: t("shared.copyDialog.keeps.targetsSub", { target: targets[0] }),
+    });
+  }
+  if (notes > 0) {
+    keeps.push({
+      icon: "sticky_note_2",
+      label: t("shared.copyDialog.keeps.notes", { count: notes }, notes),
+      sub: t("shared.copyDialog.keeps.notesSub"),
     });
   }
   return {

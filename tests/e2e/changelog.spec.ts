@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { MOTION_COOKIE } from "../../shared/constants";
 import { expect, test, visit } from "./fixtures";
 import { holdProvider } from "./support/providers";
@@ -43,14 +43,17 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.3.0 \"Hello, Twitch\" as Latest above 1.2.1 \"Polish\"", async ({ page }) => {
+test("shows 1.6.0 \"Keep score\" as Latest above 1.5.0 \"Make it yours\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 10)).toEqual([
+  expect(versions.slice(0, 13)).toEqual([
+    "1.6.0",
+    "1.5.0",
+    "1.4.0",
     "1.3.0",
     "1.2.1",
     "1.2.0",
@@ -63,12 +66,15 @@ test("shows 1.3.0 \"Hello, Twitch\" as Latest above 1.2.1 \"Polish\"", async ({ 
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.3.0", exact: true });
-  await expect(latest.getByText("Hello, Twitch", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.6.0", exact: true });
+  await expect(latest.getByText("Keep score", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
-  const previous = main.getByRole("region", { name: "1.2.1", exact: true });
-  await expect(previous.getByText("Polish", { exact: true })).toBeVisible();
+  const previous = main.getByRole("region", { name: "1.5.0", exact: true });
+  await expect(previous.getByText("Make it yours", { exact: true })).toBeVisible();
   await expect(previous.getByText("Latest", { exact: true })).toHaveCount(0);
+  await expect(main.getByRole("region", { name: "1.4.0", exact: true }).getByText("Notes", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.3.0", exact: true }).getByText("Hello, Twitch", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: "1.2.1", exact: true }).getByText("Polish", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.2.0", exact: true }).getByText("Auf Deutsch", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.4", exact: true }).getByText("Front door", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: "1.1.3", exact: true }).getByText("Snappy", { exact: true })).toBeVisible();
@@ -82,7 +88,7 @@ test("shows 1.0.0 \"Winniebert\" above 0.9.0, with the line about the OBS source
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(8, 10)).toEqual(["1.0.0", "0.9.0"]);
+  expect(versions.slice(11, 13)).toEqual(["1.0.0", "0.9.0"]);
 
   const release = main.getByRole("region", { name: "1.0.0", exact: true });
   await expect(release.getByText("Winniebert", { exact: true })).toBeVisible();
@@ -117,7 +123,7 @@ test("choosing Deutsch turns the Changelog's frame German in place and leaves th
   await expect(release.locator("time")).toHaveText("11.09.26");
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
-  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Three things are on the way, without dates.")).toBeVisible();
+  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Two things are on the way, without dates.")).toBeVisible();
 
   // The copy link says "Kopiert!" and copies the same address.
   const origin = new URL(page.url()).origin;
@@ -139,14 +145,13 @@ test("the Changelog stays German after a reload, from the server on", async ({ p
   await expect(page.getByRole("navigation", { name: "Versionen" })).toBeVisible();
 });
 
-test("What's next? is a card with its three items", async ({ page }) => {
+test("What's next? is a card with its two items", async ({ page }) => {
   await visit(page, "/changelog");
 
   const card = page.getByRole("region", { name: "What’s next?" });
-  await expect(card.getByText("Three things are on the way, without dates.")).toBeVisible();
+  await expect(card.getByText("Two things are on the way, without dates.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
     /^Overlay settings\./,
-    /^"Still running\?"/,
     /^Game Modes\..*Confirmation.*Gauntlet.*Timeboxed.*Cursed/,
   ]);
 });
@@ -188,8 +193,8 @@ test("signed out, the header's Sign in opens a menu with both providers, and Twi
   await page.keyboard.press("ArrowDown");
   const menu = page.getByRole("menu", { name: "Sign in" });
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Sign in with Discord",
-    "Sign in with Twitch",
+    "With Discord",
+    "With Twitch",
   ]);
   await expect(menu.getByRole("menuitem", { name: "Sign in with Discord" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -256,19 +261,101 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   await expect(links.first()).toHaveText(/^What’s next\?/);
   await expect(links.first()).toHaveAttribute("aria-current", "location");
 
+  // The scroll's end, armed before the press. The last release, where the page ends: the rail is never taller than the
+  // room the end of the cards' column leaves it, so it rests at its 24px there too (#607).
+  await page.evaluate(() => {
+    (window as Window & { arrived?: Promise<void> }).arrived = new Promise<void>((resolve) => {
+      addEventListener("scrollend", () => resolve(), { once: true });
+    });
+  });
   await rail(page).getByRole("link", { name: /^0\.9\.0/ }).click();
   // Smoothly (#571): read at once, the page is on its way, not there yet; then it arrives.
   expect(await releaseTop(page, "0.9.0")).toBeGreaterThan(page.viewportSize()!.height);
   await expect(page).toHaveURL(/\/changelog#0\.9\.0$/);
+  await page.evaluate(() => (window as Window & { arrived?: Promise<void> }).arrived);
   await expect(page.getByRole("region", { name: "0.9.0", exact: true })).toBeInViewport();
   await expect(rail(page).getByRole("link", { name: /^0\.9\.0/ })).toHaveAttribute("aria-current", "location");
   await expect(rail(page).locator("[aria-current]")).toHaveCount(1);
-  // Sticky: 24px under the top of the scrolled page.
+  // Sticky: 24px under the top of the scrolled page, read where the scroll came to rest.
   expect((await page.getByRole("complementary", { name: "On this page" }).boundingBox())!.y).toBe(24);
 
   // Scrolled back to the top, the mark goes back to the first section.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(links.first()).toHaveAttribute("aria-current", "location");
+});
+
+/**
+ * Whether `inner`'s box lies whole inside `outer`'s, top and bottom.
+ * @param inner the element inside
+ * @param outer the element around it
+ * @returns whether it does
+ */
+async function liesInside(inner: Locator, outer: Locator) {
+  const a = (await inner.boundingBox())!;
+  const b = (await outer.boundingBox())!;
+  return a.y >= b.y - 1 && a.y + a.height <= b.y + b.height + 1;
+}
+
+test("in a 1280x720 window the rail stays whole at its sticky top and only its list of releases scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await visit(page, "/changelog");
+  const aside = page.getByRole("complementary", { name: "On this page" });
+  const title = aside.getByText("On this page", { exact: true });
+  const bug = aside.getByRole("link", { name: /Found a bug\?/ });
+  const list = rail(page);
+
+  // The rail is never taller than the window below its sticky top; its list of releases is longer than it shows and
+  // scrolls in itself, the rail around it does not.
+  const box = (await aside.boundingBox())!;
+  expect(box.height).toBeLessThanOrEqual(720 - 24);
+  expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  expect(await aside.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+
+  // The wheel down the page to its end: anywhere on it the rail rests at its 24px, whole, with "On this page" and
+  // "Found a bug?" in view, and the last release, marked current, is scrolled into view inside the list.
+  await page.mouse.move(800, 400);
+  for (const version of ["1.0.0", "0.9.0"]) {
+    await page.mouse.wheel(0, version === "0.9.0"
+      ? 100_000
+      : (await page.getByRole("region", { name: version, exact: true }).boundingBox())!.y);
+    const entry = list.getByRole("link", {
+      name: new RegExp(`^${version.replaceAll(".", "\\.")}`),
+    });
+    await expect(entry).toHaveAttribute("aria-current", "location");
+    await expect.poll(() => liesInside(entry, list)).toBe(true);
+    const rest = (await aside.boundingBox())!;
+    expect(rest.y).toBe(24);
+    expect(rest.y + rest.height).toBeLessThanOrEqual(720);
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(bug).toBeInViewport({ ratio: 1 });
+  }
+  expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test("the rail scrolls its list to the release marked current, and the page does not move for it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await visit(page, "/changelog");
+  const list = rail(page);
+  expect(await list.evaluate(el => el.scrollTop)).toBe(0);
+
+  // The page put on the last release at once, as a reader's own scroll would: the mark moves there, the list follows it,
+  // and the page stays where it was put.
+  const y = await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
+  const entry = list.getByRole("link", { name: /^0\.9\.0/ });
+  await expect(entry).toHaveAttribute("aria-current", "location");
+  await expect.poll(() => liesInside(entry, list)).toBe(true);
+  expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
+
+  // Back at the top, the list goes back to What's next?, and the page stays at its top.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(list.getByRole("link").first()).toHaveAttribute("aria-current", "location");
+  await expect.poll(() => liesInside(list.getByRole("link").first(), list)).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 for (const by of ["the device", "the Preference"] as const) {

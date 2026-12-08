@@ -4,11 +4,12 @@ import { h } from "vue";
 import AppFooter from "../../app/components/app-footer.vue";
 import AppNav from "../../app/components/app-nav.vue";
 import WinnieSkeleton from "../../app/components/winnie/winnie-skeleton.vue";
+import { shareLinks } from "../../shared/utils/share-links";
 import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { SAMPLE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
-import { OWNER, VERSION } from "../support/shell-fixtures";
+import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
@@ -42,7 +43,7 @@ function frame() {
           user: OWNER,
           winnies: SAMPLE_WINNIES,
           currentWinnie: SAMPLE_WINNIE,
-          shareUrl: `https://winnies.example/shared/${SAMPLE_WINNIE.shareSlug}`,
+          shareUrl: shareLinks(STORY_ORIGIN, SAMPLE_WINNIE).view,
         }),
       ]),
       h("main", { class: "flex flex-col gap-2" }, [
