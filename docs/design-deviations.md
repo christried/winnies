@@ -907,3 +907,17 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 **Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
 
 **What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.
+
+## 2026-12-08 · #621 · The Counter past its Target: the frame's Butter well, a popped sticker, the Overshoot as the field's description
+
+**What changed.** The Counter past its Target (`app/components/ui/counter.vue`, `app/components/shared/shared-challenge-row.vue`, `app/components/overlay/overlay-row.vue`) follows frame 07a as its three prototypes draw it (`WorkspaceP6.dc.html`, `SharedViewP6.dc.html`, `OverlayFrameP6.dc.html`), and differs from the rest of the hand-off in these points:
+
+- The well past its Target is Butter (`--color-complete` on `--color-complete-lip`), as the three frames draw it. `03-components.md` (`counter`, "over target: Matcha + gold ring") and the reference CSS (`.w-counter.is-over`) keep the well Matcha with a ring of `--color-highlight-gold`, and the counter card's sticker reads "+3 over" where the frames' reads "+12". The frames win, as for the counter since #319.
+- A step up that lands past the Target pops the sticker (the engine's `pop`, at 1.8 when the sticker first appears and 1.35 after), as the Workspace prototype's `step` does. `04-motion-and-sound.md` asks for the sticker recipe there, which ends tilted 12° on a sticker that rests at 8°. The prototype's gold burst from the sticker (12 particles on the first step past, then 6) and its cues `counter.overflow` and `counter.over` are not built: the sound table has neither cue. The Shared View and the Overlay play nothing for the sticker; a count that changes rolls on the Overlay as before.
+- The Overshoot's words are the description of the count's field on the Workspace ("12 over target", and "At target" at the Target), which stays a typeable field; the prototype's well is a `status` named "Counter: 132 / 120, 12 over target". On the Shared View and the Overlay they are visually hidden text in the well ("12 over target"), where the prototypes write them into the row's `aria-label`; neither row has one.
+- The Landing's two Counters follow the same rule: "Try the Counter" in How it works and the Example run's rows count on past their Targets, with the Butter well and the sticker. No Landing frame shows it.
+  This is a component change, not a token block.
+
+**Why.** Ticket #621 of spec #603 (1.6.0 – Keep score, stories 21 to 29): a Counter counts on past its Target, with the look of frame 07a on the three surfaces and a spoken value that says how far over it is. The Workspace's Counter is typeable (#417), so its words go where a field's go. The Landing's Counters are the app's own component on the shared rules, so they change with them.
+
+**What the handoff needs to take it in.** `03-components.md` and the reference CSS with the Butter well and the "+n" sticker of the frames; `04-motion-and-sound.md` with the pop in place of the sticker recipe, and either the burst and its two cues in the sound table or neither; a Landing frame with a Counter past its Target, or a line that it stops at it. Then this entry goes.
