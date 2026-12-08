@@ -12,7 +12,8 @@ import { useMotionStory, withMotionSurface } from "../support/motion-surface";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
 
-// The Landing hero's motion (#459, frame 19e): S03 the wordmark drop, S04 the parallax chips, S05 the sign-in nudge.
+// The Landing hero's motion (#459, frame 19e): S03 the wordmark drop and the hero's entrance with it (#650), S04 the
+// parallax chips, S05 the sign-in nudge.
 // The hero as the Landing shows it, under a surface whose clock the story steers. "Replay after a reload" mounts the
 // hero anew as a fresh page load would; "Replay after coming back" mounts it anew in the same page load, as a visit to
 // another page and back would.
@@ -103,7 +104,7 @@ function letters(canvasElement: HTMLElement) {
 /** The animations running on the letters now. */
 const letterDrops = (canvasElement: HTMLElement) => letters(canvasElement).flatMap(el => el.getAnimations()).filter(a => a.playState === "running");
 
-/** The headline and a sign-in under the wordmark: what rises in once the letters have landed (#639). */
+/** The headline and a sign-in under the wordmark: what drops in while the letters still fall (#650). */
 function underTheWordmark(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   return [
@@ -112,6 +113,13 @@ function underTheWordmark(canvasElement: HTMLElement) {
       name: t("account.signInWithDiscord"),
     }),
   ];
+}
+
+/** Winniebert, who arrives from the right with his chips after the headline and the buttons (#650). */
+function winniebert(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("button", {
+    name: t("common.boopWinniebert"),
+  });
 }
 
 export const WordmarkDrop: Story = {
@@ -124,37 +132,49 @@ export const WordmarkDrop: Story = {
       await waitFor(() => expect(letterDrops(canvasElement)).toHaveLength(7));
       const delays = letterDrops(canvasElement).map(a => Number(a.effect!.getComputedTiming().delay));
       expect(delays).toEqual(delays.toSorted((a, b) => a - b));
-      // The headline and the buttons wait out of sight while the letters drop (#639).
-      for (const el of underTheWordmark(canvasElement))
+      // The headline, the buttons and Winniebert wait out of sight as the letters start to drop (#650).
+      for (const el of [
+        ...underTheWordmark(canvasElement),
+        winniebert(canvasElement),
+      ])
         expect(el).not.toBeVisible();
+      // The headline and the buttons drop in while the letters still fall: the last one lands 1.4 s in, they show by 0.8 s.
+      await waitFor(() => {
+        for (const el of underTheWordmark(canvasElement))
+          expect(el).toBeVisible();
+      }, { timeout: 3000 });
+      expect(letterDrops(canvasElement)).not.toHaveLength(0);
+      // Then Winniebert arrives.
+      await waitFor(() => expect(winniebert(canvasElement)).toBeVisible(), { timeout: 3000 });
       await waitFor(() => expect(layerEl().children.length).toBeGreaterThan(0), { timeout: 3000 });
       await waitFor(() => expect(letterDrops(canvasElement)).toHaveLength(0), { timeout: 3000 });
       // At rest: the pose is gone and every letter shows.
       for (const el of letters(canvasElement))
         expect(getComputedStyle(el).opacity).toBe("1");
-      // Then the headline and the buttons rise in.
-      await waitFor(() => {
-        for (const el of underTheWordmark(canvasElement))
-          expect(el).toBeVisible();
-      }, { timeout: 1000 });
     }));
 
-    await step("coming back in the same page load drops nothing: the wordmark, the headline and the buttons are there at rest", () => withMotion("full", async () => {
+    await step("coming back in the same page load drops nothing: the wordmark, the headline, the buttons and Winniebert are there at rest", () => withMotion("full", async () => {
       canvas.getByRole("button", { name: "Replay after coming back" }).click();
       await frames(3);
       expect(letterDrops(canvasElement)).toHaveLength(0);
       for (const el of letters(canvasElement))
         expect(getComputedStyle(el).opacity).toBe("1");
-      for (const el of underTheWordmark(canvasElement))
+      for (const el of [
+        ...underTheWordmark(canvasElement),
+        winniebert(canvasElement),
+      ])
         expect(el).toBeVisible();
     }));
 
     await step("under reduced motion nothing drops and nothing bursts", () => expectQuietWhenReduced(canvasElement));
 
-    await step("under reduced motion a reload shows the headline and the buttons at once", () => withMotion("reduce", async () => {
+    await step("under reduced motion a reload shows the headline, the buttons and Winniebert at once", () => withMotion("reduce", async () => {
       canvas.getByRole("button", { name: "Replay after a reload" }).click();
       await frames(3);
-      for (const el of underTheWordmark(canvasElement))
+      for (const el of [
+        ...underTheWordmark(canvasElement),
+        winniebert(canvasElement),
+      ])
         expect(el).toBeVisible();
     }));
   },
@@ -187,13 +207,15 @@ export const ParallaxChips: Story = {
 
     await step("the five chips bob on their own loops, and the Live chip's dot glows", () => withMotion("full", async () => {
       canvas.getByRole("button", { name: "Replay after a reload" }).click();
+      // Once Winniebert has arrived with them (#650): until then the chips furthest right wait outside the view, where
+      // their loops pause.
       await waitFor(async () => {
         const boxes = chipBoxes(canvasElement);
         expect(boxes).toHaveLength(5);
         // Timer, Counter, Live (its bob and its dot's glow), progress, Face.
         const loops = await Promise.all(boxes.map(async box => (await runningLoops(box)).length));
         expect(loops).toEqual([1, 1, 2, 1, 1]);
-      });
+      }, { timeout: 3000 });
     }));
 
     await step("the chips glide toward the pointer, the deeper ones further", () => withMotion("full", async () => {
