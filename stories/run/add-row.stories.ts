@@ -64,6 +64,10 @@ export const Empty: Story = {
     expect(f.spec).toHaveAttribute("placeholder", "Win Condition (optional)");
     expect(f.counter).toHaveAttribute("aria-checked", "false");
     expect(f.target()).toBeNull();
+    // With the Counter off no room is held for Target: Win Condition runs up to the switch, 12px from it.
+    const gap = f.counter.getBoundingClientRect().left - f.spec.getBoundingClientRect().right;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(12);
     // No cap anywhere (#185).
     expect(f.form.textContent).not.toMatch(/50|Limit/);
 
@@ -92,9 +96,11 @@ export const Counter: Story = {
     const spy = (args as unknown as Spied).onAdd;
     const f = fieldsOf(canvasElement);
 
-    // The switch reveals Target to its left, and stays where it was; the add sends it, and the row comes back with the
-    // switch off.
+    // The switch brings Target in between Win Condition and itself, taking its room from Game and Win Condition, and
+    // stays where it was; the add sends it, and the row comes back with the switch off and the room given back.
     const off = f.counter.getBoundingClientRect();
+    const gameOff = f.game.getBoundingClientRect().width;
+    const specOff = f.spec.getBoundingClientRect().width;
     await userEvent.click(f.counter);
     expect(f.counter).toHaveAttribute("aria-checked", "true");
     const on = f.counter.getBoundingClientRect();
@@ -102,6 +108,9 @@ export const Counter: Story = {
     const target = f.target()!;
     expect(target).toHaveAttribute("placeholder", "Target");
     expect(target.getBoundingClientRect().right).toBeLessThanOrEqual(on.left);
+    expect(target.getBoundingClientRect().left).toBeGreaterThanOrEqual(f.spec.getBoundingClientRect().right);
+    expect(f.game.getBoundingClientRect().width).toBeLessThan(gameOff);
+    expect(f.spec.getBoundingClientRect().width).toBeLessThan(specOff);
 
     // About two digits wide, and wider with a longer number, which it never cuts.
     const empty = target.getBoundingClientRect().width;
@@ -119,6 +128,8 @@ export const Counter: Story = {
     await waitFor(() => expect(f.counter).toHaveAttribute("aria-checked", "false"));
     expect(f.target()).toBeNull();
     expect([f.counter.getBoundingClientRect().left, f.counter.getBoundingClientRect().top]).toEqual([off.left, off.top]);
+    expect(f.game.getBoundingClientRect().width).toBe(gameOff);
+    expect(f.spec.getBoundingClientRect().width).toBe(specOff);
 
     // A Target outside 1 to 9999 is refused on its field.
     await userEvent.click(f.counter);

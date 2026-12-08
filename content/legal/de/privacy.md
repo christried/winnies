@@ -1,4 +1,4 @@
-# Datenschutzerklärung
+# Datenschutz&shy;erklärung
 
 Diese Datenschutzerklärung gilt für die Web-Anwendung **Winnies** unter **winnies.christried.me**. Sie beschreibt, welche personenbezogenen Daten beim Betrieb dieser Anwendung verarbeitet werden.
 
