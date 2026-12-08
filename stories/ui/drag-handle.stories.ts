@@ -57,8 +57,9 @@ export const Default: Story = {
 
     // The 22px column of the row's grid, and a hand that says the row can be taken.
     expect(grip.getBoundingClientRect().width).toBe(22);
-    expect(getComputedStyle(grip).cursor).toBe("grab");
-    expect(getComputedStyle(canvas.getByRole("button", { name: "Drag to reorder, Hades" })).cursor).toBe("grabbing");
+    // The clay hands (#630), with the system's last.
+    expect(getComputedStyle(grip).cursor).toMatch(/cursor-grab\.png.* grab$/);
+    expect(getComputedStyle(canvas.getByRole("button", { name: "Drag to reorder, Hades" })).cursor).toMatch(/cursor-grabbing\.png.* grabbing$/);
     // A finger on it drags the row, not the page.
     expect(getComputedStyle(grip).touchAction).toBe("none");
 
