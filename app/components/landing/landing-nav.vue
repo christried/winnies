@@ -2,9 +2,10 @@
 import type { Language, ThemePreference } from "~~/shared/constants";
 import type { SignInProvider } from "#shared/utils/sign-in-provider";
 import type { ResolvedTheme } from "~/utils/theme-switch";
-import { LANDING_SECTIONS, sectionHref } from "~/utils/landing-sections";
+import { LANDING_SECTIONS, LANDING_TOP, sectionHref } from "~/utils/landing-sections";
 
-// The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home, the section
+// The Landing's nav (frame 19a, the prototype's sticky header; spec #456): the 40px wordmark as a link home (#644: a plain
+// press of it goes to the very top like Home does, and drops the section from the address), the section
 // links (#532: Home, How it works, Example run, Get started, in the prototype's look, the one in view marked), the settings
 // cog (theme, Reduce motion, language), and Sign in, a menu with Discord and Twitch (#575). No Beta chip. It only draws
 // and reports: the Landing's container holds the Preference, the sign-in, the section in view and the scroll a link's
@@ -53,8 +54,8 @@ const emit = defineEmits<{
 }>();
 
 /**
- * A press of a section link: a plain press goes to the section in the page; a press that opens a new tab or window
- * keeps the browser's own.
+ * A press of a section link or of the wordmark: a plain press goes to the place in the page; a press that opens a new
+ * tab or window keeps the browser's own.
  * @param event the click
  * @param anchor the id the link leads to
  */
@@ -76,6 +77,7 @@ function press(event: MouseEvent, anchor: string) {
         :to="path"
         :aria-label="$t('nav.wordmarkHome')"
         class="flex flex-none rounded-2xl pb-2 no-underline focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+        @click="press($event, LANDING_TOP)"
       >
         <WordmarkLetters
           :size="40"
