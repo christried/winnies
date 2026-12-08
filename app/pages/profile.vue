@@ -36,7 +36,7 @@ async function created() {
 
     <!-- #614: the Avatar -->
 
-    <!-- #615: the linked accounts -->
+    <ProfileLinkedAccounts />
 
     <!-- #616: Delete account -->
 
