@@ -77,7 +77,7 @@ export const Saved: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getByText(inLanguage({
       en: "How Winnies calls you. Nobody else sees it (yet).",
-      de: "So nennt dich Winnies. Sonst sieht es niemand (noch).",
+      de: "So nennt dich Winnies. Sonst sieht ihn (noch) niemand.",
     }))).toBeVisible();
     expect(canvas.getByRole("heading", {
       level: 2,
