@@ -125,6 +125,8 @@ export interface OpenedDiscordWebhook {
   notifyComplete: boolean;
   /** Whether posting is paused (#624): the test message still posts, the posts of a Won or a Complete do not. */
   paused: boolean;
+  /** The Winnie's name, which the test message says (#633). */
+  winnieName: string;
 }
 
 /**
@@ -138,8 +140,10 @@ export async function openDiscordWebhook(winnieId: string): Promise<OpenedDiscor
     notifyWon: winnieDiscord.notifyWon,
     notifyComplete: winnieDiscord.notifyComplete,
     pausedAt: winnieDiscord.pausedAt,
+    winnieName: winnie.name,
   })
     .from(winnieDiscord)
+    .innerJoin(winnie, eq(winnie.id, winnieDiscord.winnieId))
     .where(eq(winnieDiscord.winnieId, winnieId));
   if (!row)
     return null;

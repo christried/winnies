@@ -364,7 +364,7 @@
             "description": "Eine Nachricht pro gewonnener Challenge."
           },
           "complete": {
-            "title": "Die Winnie fertig ist",
+            "title": "Besondere Nachricht, wenn die Winnie fertig ist",
             "description": "Einmal, wenn jede Challenge gewonnen ist."
           }
         }
@@ -918,9 +918,14 @@
     }
   },
   "discord": {
-    "testMessage": "Hallo von Winnies! Das ist eine Testnachricht: Die Discord-Benachrichtigungen deiner Winnie landen in diesem Kanal.",
-    "won": "{game} ist gewonnen in {winnie}! Challenge-Timer {time} · {won} / {total} gewonnen.\n{link}",
-    "wonWithCondition": "{game} ({condition}) ist gewonnen in {winnie}! Challenge-Timer {time} · {won} / {total} gewonnen.\n{link}",
-    "complete": "{winnie} ist fertig! Ihre eine Challenge ist gewonnen, Gesamt-Timer {time}.\n{link} | {winnie} ist fertig! Alle {count} Challenges gewonnen, Gesamt-Timer {time}.\n{link}"
+    "testMessage": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie ({winnie})",
+    "testMessageUnnamed": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie",
+    "won": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. Bisher {won} / {total} Challenges gewonnen.",
+    "wonUntimed": "{game} gewonnen in {winnie}! Bisher {won} / {total} Challenges gewonnen.",
+    "celebration": {
+      "title": "🎉🏆🎉 {winnie} IST FERTIG! 🎉🏆🎉",
+      "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
+      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
+    }
   }
 }

@@ -364,7 +364,7 @@
             "description": "One message per Won Challenge."
           },
           "complete": {
-            "title": "The Winnie is Complete",
+            "title": "Special message when the Winnie is finished",
             "description": "Once, when every Challenge is Won."
           }
         }
@@ -918,9 +918,14 @@
     }
   },
   "discord": {
-    "testMessage": "Hi from Winnies! This is a test message: the Discord notifications of your Winnie will land in this channel.",
-    "won": "{game} is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
-    "wonWithCondition": "{game} ({condition}) is Won in {winnie}! Challenge Timer {time} · {won} / {total} won.\n{link}",
-    "complete": "{winnie} is Complete! Its one Challenge is Won, Total Timer {time}.\n{link} | {winnie} is Complete! All {count} Challenges Won, Total Timer {time}.\n{link}"
+    "testMessage": "Heyhey, quick little test-test for the connection to your Winnie ({winnie})",
+    "testMessageUnnamed": "Heyhey, quick little test-test for the connection to your Winnie",
+    "won": "{game} won in {winnie}! Only took {time}. {won} / {total} Challenges won so far.",
+    "wonUntimed": "{game} won in {winnie}! {won} / {total} Challenges won so far.",
+    "celebration": {
+      "title": "🎉🏆🎉 {winnie} IS DONE! 🎉🏆🎉",
+      "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
+      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
+    }
   }
 }

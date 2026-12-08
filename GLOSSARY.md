@@ -83,7 +83,7 @@ A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner 
 _Avoid_: alert, ping, Discord message
 
 **Celebration**:
-The one loud Discord notification a Winnie gets the first time it becomes Complete. It takes the place of the Won post of the Challenge that completes it, so the channel gets one message, not two.
+The one loud Discord notification a Winnie gets the first time it becomes Complete. It takes the place of the Won post of the Challenge that completes it, so the channel gets one message, not two. Becoming Complete again after an un-win gets none.
 _Avoid_: Complete post, completion message
 
 **Quota**:
