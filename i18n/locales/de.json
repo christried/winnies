@@ -99,6 +99,12 @@
       "back": "Zurück zu winnies"
     }
   },
+  "whatsNew": {
+    "title": "Was ist neu",
+    "releases": "Releases, die du noch nicht gesehen hast",
+    "gotIt": "Alles klar",
+    "fullChangelog": "Zum Changelog"
+  },
   "errorPage": {
     "notFound": {
       "title": "Diese Seite hat sich verlaufen.",

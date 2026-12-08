@@ -99,6 +99,12 @@
       "back": "Back to winnies"
     }
   },
+  "whatsNew": {
+    "title": "What’s new",
+    "releases": "Releases you haven’t seen yet",
+    "gotIt": "Got it",
+    "fullChangelog": "Full changelog"
+  },
   "errorPage": {
     "notFound": {
       "title": "This page wandered off.",

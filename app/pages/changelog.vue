@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unseenReleases } from "#shared/utils/release-seen";
 import { changelogTextTags } from "#shared/utils/text-tags";
 import { changelogReleases } from "~/utils/changelog";
 
@@ -37,6 +38,17 @@ async function retry() {
   if (!loaded.value)
     failedRetries.value++;
 }
+
+// What's new (#631): a signed-in Owner who opens the Changelog has seen its newest Release. A page load is marked by the
+// server before it renders (`server/middleware/changelog-seen.ts`), so the session is up to date here and nothing is
+// sent; a visit from inside the app loads no page, and is marked from here.
+const user = useCurrentUser();
+const { markSeen } = useReleaseSeen();
+onMounted(() => {
+  const newest = changelog.value?.releases[0];
+  if (user.value && newest && unseenReleases(user.value.releaseSeen, [newest]).length > 0)
+    markSeen(newest.version).catch(() => {});
+});
 
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;

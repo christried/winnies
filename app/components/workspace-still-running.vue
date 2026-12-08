@@ -6,7 +6,7 @@ const { currentWinnie } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const modal = useTemplateRef("modal");
 
-const asks = computed(() => currentWinnie.value !== null && asksStillRunning(currentWinnie.value, clock.now.value));
+const asks = useStillRunningAsks();
 
 // What the question shows. It follows the Winnie while it asks, and keeps its last words while the dialog leaves.
 const shown = ref({

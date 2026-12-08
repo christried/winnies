@@ -1,6 +1,7 @@
 import type { Language } from "../../shared/constants";
 import type { Translate } from "./translate";
 import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
+import { compareVersions } from "../../shared/utils/release-seen";
 
 // The Changelog's releases (#465, spec #456, #190): one content file per release, ordered here and nowhere else. The
 // page reads no headings out of the notes; everything a card shows besides the notes comes from the file's front matter.
@@ -60,39 +61,13 @@ export function releaseDateLabel(date: ReleaseDate, language: Language): string 
 }
 
 /**
- * The numbers of a version, `1.2.10` as `[1, 2, 10]`.
- * @param version the version as the file writes it
- * @returns its numbers in order
- */
-function versionNumbers(version: string): number[] {
-  return version.split(".").map(part => Number.parseInt(part, 10) || 0);
-}
-
-/**
- * Compares two versions by number, part by part, newest first.
- * @param a one version
- * @param b the other
- * @returns below zero when `a` is newer
- */
-function newestFirst(a: string, b: string): number {
-  const left = versionNumbers(a);
-  const right = versionNumbers(b);
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const difference = (right[i] ?? 0) - (left[i] ?? 0);
-    if (difference !== 0)
-      return difference;
-  }
-  return 0;
-}
-
-/**
  * The release cards in the order the page shows them: by version, newest first, the first tagged Latest.
  * @param files the release files, in any order
  * @returns one card each
  */
 export function changelogReleases<F extends ReleaseFile>(files: readonly F[]): ChangelogRelease<F>[] {
   return files
-    .toSorted((a, b) => newestFirst(a.version, b.version))
+    .toSorted((a, b) => compareVersions(b.version, a.version))
     .map((file, index) => ({
       version: file.version,
       name: file.name?.trim() || null,
