@@ -132,6 +132,9 @@
     "accountNotFound": "That account no longer exists.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "noChallenges": "That Winnie has no Challenges to copy.",
+    "noAvatarUpload": "You have no uploaded picture to choose.",
+    "avatarTooLarge": "That picture is too big to save.",
+    "avatarNotAPicture": "That’s not a picture Winnies can take. Use a JPEG, PNG, WebP or GIF.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
@@ -716,6 +719,31 @@
       "empty": {
         "title": "No Winnies yet",
         "body": "Create one and it shows up here."
+      }
+    },
+    "avatar": {
+      "heading": "Avatar",
+      "lead": "The picture in your account menu. It shows on no public page.",
+      "current": "Your Avatar",
+      "preview": "Preview of your new picture",
+      "choice": {
+        "label": "Avatar shown",
+        "signIn": "Sign-in picture",
+        "upload": "Uploaded picture",
+        "initial": "Initial"
+      },
+      "upload": "Upload picture",
+      "hint": "A JPEG, PNG, WebP or GIF of at most {megabytes} MB. A GIF gives its first frame.",
+      "save": "Save picture",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove picture",
+      "saved": "Your picture is saved.",
+      "removed": "Your picture is removed.",
+      "refusal": {
+        "wrongType": "That file isn’t a JPEG, PNG, WebP or GIF.",
+        "tooBig": "That file is bigger than {megabytes} MB.",
+        "unreadable": "That picture can’t be read. Try another one."
       }
     }
   }

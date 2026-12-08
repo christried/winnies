@@ -10,10 +10,18 @@ export const API_ERROR_STATUS = {
   "winnie-not-found": 404,
   "challenge-not-found": 404,
   "account-not-found": 404,
+  /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
+  "avatar-not-found": 404,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** A Copy of a Winnie that has no Challenges. */
   "no-challenges": 409,
+  /** The uploaded picture was chosen as the Avatar by an Owner who has none (#614). */
+  "no-avatar-upload": 409,
+  /** An Avatar upload over `MAX_AVATAR_UPLOAD_BYTES` (#614). */
+  "avatar-too-large": 413,
+  /** An Avatar upload that is no JPEG, PNG, WebP or GIF (#614). */
+  "avatar-not-a-picture": 415,
   /**
    * A body or a parameter the schema refused: `data.fieldErrors` names each field's `FieldErrorCode`. The one code with
    * a second status, `INVALID_BAD_REQUEST`.
