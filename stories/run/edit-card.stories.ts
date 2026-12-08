@@ -303,7 +303,7 @@ export const AddNote: Story = {
     await waitFor(() => expect(f.note).toHaveFocus());
     expect(f.note).toHaveValue("");
     expect(f.note).not.toHaveAttribute("placeholder");
-    expect(f.note).toHaveAccessibleDescription("Anything chat should know. Shows on the Shared View. Shift+Enter starts a new line, Enter saves.");
+    expect(f.note).toHaveAccessibleDescription("Anything the others should know.");
     expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
 
     // Shift+Enter starts a new line; Enter saves every field in one request, the note trimmed.
