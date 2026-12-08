@@ -7,12 +7,12 @@ import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostTarget, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
-import { discordCelebrationPost, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordLossPost, discordWonPost } from "./discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
 
-// The Discord notifications' posts (#624, spec #603; the Celebration of spec #629): a Won and the Celebration of the
-// Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
+// The Discord notifications' posts (#624, spec #603; the Celebration and the Loss of spec #629): a Won, the Celebration
+// and a Loss of the Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
 // write has committed; the posts then run on the request's `waitUntil`, so the Owner's answer never waits for Discord
 // and a Won stands however Discord answers. Each post counts as a success or a failure on the webhook; the tenth failure
 // in a row pauses it.
@@ -23,23 +23,34 @@ export interface DiscordEvents {
   wonChallengeId?: string;
   /** Whether the write made the Winnie Complete for the first time. */
   firstCompleted: boolean;
+  /** The Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
+  loss?: { challengeId: string; losses: number };
 }
 
 /** A post a write makes, as the switches pick it from what the write did. */
 export type DiscordPost
   = | { kind: "won"; challengeId: string }
     /** The Challenge whose Won completed the Winnie; null when none did, as when deleting the last Open one did. */
-    | { kind: "celebration"; challengeId: string | null };
+    | { kind: "celebration"; challengeId: string | null }
+    | { kind: "loss"; challengeId: string; losses: number };
 
 /**
  * Picks the posts of a write (spec #629, Post selection): the first Complete, while the Celebration is on, posts only
  * the Celebration, in place of the Won that made it; any other Won posts its Won while Won is on. A Complete again
- * after an un-win is no first Complete, so its Won posts as any other.
+ * after an un-win is no first Complete, so its Won posts as any other. A Loss posts while Loss is on: no write records a
+ * Loss on a Winnie that doesn't track them, and none records a Loss and a Won at once.
  * @param events what the write did
  * @param switches the webhook's switches
  * @returns the posts, in the order they go out
  */
 export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches): DiscordPost[] {
+  if (events.loss) {
+    return switches.notifyLoss
+      ? [
+          { kind: "loss", ...events.loss },
+        ]
+      : [];
+  }
   if (events.firstCompleted && switches.notifyComplete) {
     return [
       { kind: "celebration", challengeId: events.wonChallengeId ?? null },
@@ -59,7 +70,7 @@ export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches
  * @param found the Winnie as it stands
  * @param t the Owner's translate function
  * @param link the Winnie's Share Link
- * @returns the message's text, or null when its Challenge is gone or no longer Won
+ * @returns the message's text, or null when its Challenge is gone or, for a Won, no longer Won
  */
 async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Translate, link: string): Promise<string | null> {
   const now = Date.now();
@@ -91,6 +102,18 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
         totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
         link,
       });
+    }
+    case "loss": {
+      const lost = await findDiscordPostChallenge(post.challengeId, false);
+      return lost
+        ? discordLossPost(t, {
+            game: lost.game,
+            condition: lost.spec,
+            losses: post.losses,
+            winnie: found.name,
+            link,
+          })
+        : null;
     }
   }
 }
@@ -143,7 +166,7 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
  * @param events what the write did
  */
 export function postToDiscordAfter(event: H3Event & { context: { user: { language?: Language | null } } }, winnieId: string, events: DiscordEvents): void {
-  if (!events.wonChallengeId && !events.firstCompleted)
+  if (!events.wonChallengeId && !events.firstCompleted && !events.loss)
     return;
   event.waitUntil(postDiscordNotifications(winnieId, event.context.user.language ?? null, events));
 }

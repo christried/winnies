@@ -368,6 +368,10 @@
           "complete": {
             "title": "Besondere Nachricht, wenn die Winnie fertig ist",
             "description": "Einmal, wenn jede Challenge gewonnen ist."
+          },
+          "loss": {
+            "title": "Eine Niederlage gezählt wird",
+            "description": "Eine Nachricht pro Niederlage."
           }
         }
       }
@@ -928,6 +932,7 @@
       "title": "🎉🏆🎉 {winnie} IST FERTIG! 🎉🏆🎉",
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
       "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
-    }
+    },
+    "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!"
   }
 }

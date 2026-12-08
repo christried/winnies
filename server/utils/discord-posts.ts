@@ -1,8 +1,8 @@
 import type { Translate } from "../../app/utils/translate";
 import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
 
-// The words of the Discord notifications (#624, spec #603; new words in spec #629): the test message, a Won and the
-// Celebration. Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
+// The words of the Discord notifications (#624, spec #603; new words in spec #629): the test message, a Won, the
+// Celebration and a Loss. Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
 // languages. Each post ends with the Share Link on its own line, so that Discord unfolds the Shared View's Preview Card.
 // Names are the Owner's words, never translated; `discordMessage` keeps any mention in them from pinging anyone.
 
@@ -39,6 +39,16 @@ export interface CelebrationPostFacts {
   /** Its Total Timer, in seconds. */
   totalSeconds: number;
   /** Its Share Link. */
+  link: string;
+}
+
+/** What a Loss's post names. */
+export interface LossPostFacts extends PostedChallenge {
+  /** The Challenge's Losses, this one included: the Loss's number. */
+  losses: number;
+  /** The Winnie's name. */
+  winnie: string;
+  /** The Winnie's Share Link. */
   link: string;
 }
 
@@ -117,5 +127,21 @@ export function discordCelebrationPost(t: Translate, facts: CelebrationPostFacts
           game: challengeName(facts.last),
         }, facts.challenges)
       : t("discord.celebration.all", named, facts.challenges),
+  ], facts.link);
+}
+
+/**
+ * The post of a Loss (spec #629): the Challenge, the Winnie and the Loss's number, with the Share Link.
+ * @param t the Owner's translate function
+ * @param facts what the post names
+ * @returns the message's text
+ */
+export function discordLossPost(t: Translate, facts: LossPostFacts): string {
+  return withLink([
+    t("discord.loss", {
+      game: challengeName(facts),
+      winnie: facts.winnie,
+      n: facts.losses,
+    }),
   ], facts.link);
 }

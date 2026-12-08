@@ -9,13 +9,14 @@ import env from "../../utils/env";
 import { openWebhook, sealWebhook, webhookKey } from "../../utils/webhook-cipher";
 import { challenge, winnie, winnieDiscord } from "../schema";
 
-// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its two switches. Every
+// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its three switches. Every
 // write answers with the summary the Owner may read (`DISCORD_SUMMARY_COLUMNS`), never with the webhook.
 
-/** The two switches: what posts (#624). */
+/** The three switches: what posts (#624; the Loss of spec #629). */
 export interface DiscordSwitches {
   notifyWon: boolean;
   notifyComplete: boolean;
+  notifyLoss: boolean;
 }
 
 const key = webhookKey(env.DISCORD_WEBHOOK_KEY);
@@ -24,6 +25,7 @@ const SUMMARY = {
   webhookLastFour: winnieDiscord.webhookLastFour,
   notifyWon: winnieDiscord.notifyWon,
   notifyComplete: winnieDiscord.notifyComplete,
+  notifyLoss: winnieDiscord.notifyLoss,
   pausedAt: winnieDiscord.pausedAt,
   lastAnswer: winnieDiscord.lastAnswer,
 } satisfies Record<keyof typeof DISCORD_SUMMARY_COLUMNS, unknown>;
@@ -88,7 +90,7 @@ export async function removeDiscordWebhook(winnieId: string): Promise<void> {
 }
 
 /**
- * Sets one or both switches of a Winnie's saved webhook.
+ * Sets any of the switches of a Winnie's saved webhook.
  * @param winnieId the id of the Winnie whose notifications they are
  * @param switches only what changes
  * @returns the summary, or null when the Winnie has no webhook
@@ -123,7 +125,8 @@ export interface OpenedDiscordWebhook {
   sealed: string;
   notifyWon: boolean;
   notifyComplete: boolean;
-  /** Whether posting is paused (#624): the test message still posts, the posts of a Won or a Complete do not. */
+  notifyLoss: boolean;
+  /** Whether posting is paused (#624): the test message still posts, the posts of a Won, a Complete or a Loss do not. */
   paused: boolean;
   /** The Winnie's name, which the test message says (#633). */
   winnieName: string;
@@ -139,6 +142,7 @@ export async function openDiscordWebhook(winnieId: string): Promise<OpenedDiscor
     sealed: winnieDiscord.webhookSealed,
     notifyWon: winnieDiscord.notifyWon,
     notifyComplete: winnieDiscord.notifyComplete,
+    notifyLoss: winnieDiscord.notifyLoss,
     pausedAt: winnieDiscord.pausedAt,
     winnieName: winnie.name,
   })
@@ -251,11 +255,12 @@ export async function findDiscordPostWinnie(winnieId: string): Promise<DiscordPo
 }
 
 /**
- * Reads what a Won's post names of its Challenge, as it stands after the write.
- * @param challengeId the Challenge a write won
- * @returns its game, Win Condition and Challenge Timer, or undefined when it is gone or no longer Won
+ * Reads what a post names of its Challenge, as it stands after the write.
+ * @param challengeId the Challenge a write won, or lost
+ * @param won whether it must be Won, as for a Won's post; a Loss's post reads it either way
+ * @returns its game, Win Condition and Challenge Timer, or undefined when it is gone or, for a Won, no longer Won
  */
-export async function findDiscordPostChallenge(challengeId: string) {
+export async function findDiscordPostChallenge(challengeId: string, won = true) {
   const [found] = await db.select({
     game: challenge.game,
     spec: challenge.spec,
@@ -263,6 +268,8 @@ export async function findDiscordPostChallenge(challengeId: string) {
     runningSince: challenge.runningSince,
   })
     .from(challenge)
-    .where(and(eq(challenge.id, challengeId), eq(challenge.status, "won")));
+    .where(won
+      ? and(eq(challenge.id, challengeId), eq(challenge.status, "won"))
+      : eq(challenge.id, challengeId));
   return found;
 }

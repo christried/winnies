@@ -32,9 +32,10 @@ export const winnieDiscord = pgTable("winnie_discord", {
   // The last four characters of its token: what the Owner sees of it
   webhookLastFour: text().notNull(),
 
-  // What posts: a Won, and the first Complete (#624). Both start off.
+  // What posts: a Won, the first Complete (#624; the Celebration of spec #629) and a Loss (spec #629). All start off.
   notifyWon: boolean().notNull().default(false),
   notifyComplete: boolean().notNull().default(false),
+  notifyLoss: boolean().notNull().default(false),
 
   // The failed posts in a row; a post Discord takes sets it back to 0 (#624)
   failuresInARow: integer().notNull().default(0),
@@ -57,13 +58,14 @@ export const winnieDiscordRelations = relations(winnieDiscord, ({ one }) => ({
 
 /**
  * What the Owner's Winnie payload carries of its Discord notifications (spec #603, Secrecy): the webhook's last four
- * characters, the two switches, since when posting is paused, and what Discord last answered a failed post, which the
+ * characters, the three switches, since when posting is paused, and what Discord last answered a failed post, which the
  * paused warning says (#624). Never the webhook.
  */
 export const DISCORD_SUMMARY_COLUMNS = {
   webhookLastFour: true,
   notifyWon: true,
   notifyComplete: true,
+  notifyLoss: true,
   pausedAt: true,
   lastAnswer: true,
 } as const;

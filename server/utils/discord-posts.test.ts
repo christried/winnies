@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
 import { discordMessage } from "./discord";
-import { discordCelebrationPost, discordTestMessage, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordLossPost, discordTestMessage, discordWonPost } from "./discord-posts";
 
-// The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won and the
-// Celebration, in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
+// The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won, the
+// Celebration and a Loss, in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
 // Preview Card, and with mentions off.
 
 const LINK = "https://winnies.example/s/kitty-vs-the-world-x7k2qp";
@@ -140,6 +140,40 @@ describe("the Celebration", () => {
   });
 });
 
+const LOSS = {
+  game: "Hades",
+  condition: "",
+  losses: 3,
+  winnie: "Kitty vs. the world",
+  link: LINK,
+};
+
+describe("the post of a Loss", () => {
+  it("names the Challenge, the Winnie and the Loss's number, with the Share Link", () => {
+    expect(discordLossPost(translatorFor("en"), LOSS)).toBe(
+      `💀 Hades in Kitty vs. the world: Loss #3. Keep going!
+${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("de"), LOSS)).toBe(
+      `💀 Hades in Kitty vs. the world: Niederlage Nr. 3. Weiter geht’s!
+${LINK}`,
+    );
+  });
+
+  it("names the Win Condition with the game when the Challenge has one", () => {
+    const withCondition = { ...LOSS, condition: "Heat 16 clear", losses: 1 };
+
+    expect(discordLossPost(translatorFor("en"), withCondition)).toBe(
+      `💀 Hades (Heat 16 clear) in Kitty vs. the world: Loss #1. Keep going!
+${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("de"), withCondition)).toBe(
+      `💀 Hades (Heat 16 clear) in Kitty vs. the world: Niederlage Nr. 1. Weiter geht’s!
+${LINK}`,
+    );
+  });
+});
+
 describe("mentions", () => {
   it("a name with @everyone or a mention is posted as written, and the message lets it ping no one", () => {
     const content = discordWonPost(translatorFor("en"), {
@@ -155,13 +189,16 @@ describe("mentions", () => {
     });
   });
 
-  it("holds for the Celebration and the test message too", () => {
+  it("holds for the Celebration, a Loss and the test message too", () => {
     const celebration = discordCelebrationPost(translatorFor("de"), { ...CELEBRATION, winnie: "@everyone" });
+    const loss = discordLossPost(translatorFor("en"), { ...LOSS, game: "@everyone" });
     const test = discordTestMessage(translatorFor("en"), "@here");
 
     expect(celebration.startsWith("🎉🏆🎉 @everyone IST FERTIG!")).toBe(true);
     expect(test.endsWith("(@here)")).toBe(true);
+    expect(loss.startsWith("💀 @everyone in")).toBe(true);
     expect(discordMessage(celebration).allowed_mentions).toEqual({ parse: [] });
+    expect(discordMessage(loss).allowed_mentions).toEqual({ parse: [] });
     expect(discordMessage(test).allowed_mentions).toEqual({ parse: [] });
   });
 });

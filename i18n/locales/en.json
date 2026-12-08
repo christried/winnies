@@ -368,6 +368,10 @@
           "complete": {
             "title": "Special message when the Winnie is finished",
             "description": "Once, when every Challenge is Won."
+          },
+          "loss": {
+            "title": "A Loss is recorded",
+            "description": "One message per Loss."
           }
         }
       }
@@ -928,6 +932,7 @@
       "title": "🎉🏆🎉 {winnie} IS DONE! 🎉🏆🎉",
       "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
       "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
-    }
+    },
+    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!"
   }
 }

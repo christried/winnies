@@ -51,6 +51,7 @@ export function savedDiscord(changes: Partial<DiscordSummaryRow> = {}): DiscordS
     webhookLastFour: "Xk3Q",
     notifyWon: false,
     notifyComplete: false,
+    notifyLoss: false,
     pausedAt: null,
     lastAnswer: null,
     ...changes,

@@ -8,10 +8,10 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, deleteChallenge, patchChallenge, readWinnie, storedDiscordRow, winnieWith } from "./helpers";
+import { afterResponse, createChallenge, deleteChallenge, patchChallenge, postWinnie, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
 
-// The Discord notifications' posts (#624, spec #603; the Celebration of spec #629): each Won and the first Complete of
-// the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
+// The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
+// Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
 // makes the Winnie Complete for the first time posts the Celebration instead of its Won, while the Celebration is on. Every post goes to the Discord stand-in,
 // never to Discord (`tests/support/discord-stand-in.ts`). The posts run after the answer, so a test waits for them.
 
@@ -24,6 +24,7 @@ const POSTED_WITHIN = { timeout: 8_000, interval: 100 };
 interface Switches {
   notifyWon?: boolean;
   notifyComplete?: boolean;
+  notifyLoss?: boolean;
 }
 
 async function withWebhook(owner: SignedInOwner, winnieId: string, switches: Switches): Promise<StandInWebhook> {
@@ -65,6 +66,18 @@ async function postsOnceThere(webhook: StandInWebhook, count: number): Promise<S
 
 function contents(posts: StandInPost[]): string[] {
   return posts.map(post => (post.body as { content: string }).content);
+}
+
+/** A Winnie that tracks Losses, with one Challenge on it. */
+async function trackingWith(owner: SignedInOwner, challenge: { game: string; spec?: string }) {
+  const created = await postWinnie(owner, { name: "Losses count", trackLosses: true });
+  expect(created.status).toBe(200);
+  const winnie = await created.json() as { id: string; shareCode: string };
+  return { winnie, challenge: await createChallenge(owner, winnie.id, challenge) };
+}
+
+async function lose(owner: SignedInOwner, challengeId: string): Promise<void> {
+  expect((await recordLoss(owner, challengeId)).status).toBe(200);
 }
 
 /** Waits until the webhook's failures in a row reached a number: the posts record them after the answer. */
@@ -342,6 +355,108 @@ describe("the posts' words", () => {
   });
 });
 
+describe("a Loss", () => {
+  it("posts the Challenge, the Winnie and the Loss's number, with the Share Link and mentions off", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge: hades } = await trackingWith(owner, { game: "Hades", spec: "Heat 16 clear" });
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+
+    await lose(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await lose(owner, hades.id);
+
+    const posts = await postsOnceThere(webhook, 2);
+    expect(posts.map(post => post.body)).toEqual([1, 2].map(n => ({
+      content: expect.stringMatching(new RegExp(`^💀 Hades \\(Heat 16 clear\\) in Losses count: Loss #${n}\\. Keep going!\\nhttps?://[^/]+/s/losses-count-${winnie.shareCode}$`)),
+      allowed_mentions: { parse: [] },
+    })));
+  });
+
+  it("posts in the Owner's language", async () => {
+    const owner = await signInAsOwner();
+    const german = afterResponse(owner, await api("/api/user/language", {
+      as: owner,
+      method: "PUT",
+      json: { language: "de" },
+    }));
+    const { winnie, challenge: hades } = await trackingWith(german, { game: "Hades" });
+    const webhook = await withWebhook(german, winnie.id, { notifyLoss: true });
+
+    await lose(german, hades.id);
+
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^💀 Hades in Losses count: Niederlage Nr\. 1\. Weiter geht’s!\n/),
+    ]);
+  });
+
+  it("an Undo posts nothing", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge: hades } = await trackingWith(owner, { game: "Hades" });
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+
+    await lose(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    expect((await undoLoss(owner, hades.id)).status).toBe(200);
+
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toHaveLength(1);
+  });
+
+  it("posts nothing while its switch is off, whatever the other two say", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge: hades } = await trackingWith(owner, { game: "Hades" });
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: false });
+
+    await lose(owner, hades.id);
+
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toEqual([]);
+  });
+
+  it("posts nothing while the Winnie doesn't track Losses, which keeps the switch as it was", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge: hades } = await trackingWith(owner, { game: "Hades" });
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+
+    expect((await setTrackLosses(owner, winnie.id, false)).status).toBe(200);
+    expect((await recordLoss(owner, hades.id)).status).toBe(409);
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyLoss: true });
+
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toEqual([]);
+    expect((await setTrackLosses(owner, winnie.id, true)).status).toBe(200);
+    await lose(owner, hades.id);
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^💀 Hades in Losses count: Loss #1\./),
+    ]);
+  });
+
+  it(`counts toward the webhook's failures: ${DISCORD_PAUSE_AFTER} in a row pause it, and nothing posts while it is paused`, async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenge: hades } = await trackingWith(owner, { game: "Hades" });
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+    await answerAs(webhook, {
+      kind: "status",
+      status: 404,
+      body: { message: "Unknown Webhook", code: 10015 },
+    });
+
+    for (let failure = 1; failure <= DISCORD_PAUSE_AFTER; failure++) {
+      await lose(owner, hades.id);
+      await failuresReach(winnie.id, failure);
+    }
+
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({
+      pausedAt: expect.any(String),
+      lastAnswer: { status: 404, message: "Unknown Webhook" },
+    });
+    await answerAs(webhook, { kind: "taken" });
+    await lose(owner, hades.id);
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toHaveLength(DISCORD_PAUSE_AFTER);
+  }, 60_000);
+});
+
 describe("the admin panel's writes", () => {
   it("post nothing: an admin Won, an admin Complete and an admin delete", async () => {
     const owner = await signInAsOwner();
@@ -351,7 +466,7 @@ describe("the admin panel's writes", () => {
       { game: "Celeste" },
       { game: "Tetris Effect" },
     ]);
-    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: true });
 
     expect((await api(`/api/admin/challenges/${hades.id}`, {
       as: admin,
