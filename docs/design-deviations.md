@@ -825,6 +825,14 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **What the handoff needs to take it in.** Frames for the Profile in `01-screen-index.md`: the page with its parts, the Winnie card with each Winnie state and the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
 
+## 2026-12-08 · #615 · The Profile's linked accounts
+
+**What changed.** The Profile gains a part "Linked accounts" (`app/components/profile/profile-accounts.vue`, with its container `profile-linked-accounts.vue`), a raised card as the Profile's other parts: a Mochiy heading, a muted line, and one raised row each for Discord and Twitch, in the sign-in's order. A row has the provider's official mark in white on a 44px disc of its brand colour (the sign-in button's Blurple and purple, the same in both themes), the provider's name as a Mochiy heading, and under it "Linked since dd/mm/yy" or "Not linked" in small muted text. On its right a row that is not linked has Link, the small provider button in the brand colour, which shows the spinner and "Redirecting to …" once pressed; with both linked each row has Unlink, the small secondary button with the `link_off` icon. With one linked there is no Unlink, and a muted line under the rows says that one account always stays. A link or an unlink that did not happen says why under its row, as the kit's field message in the danger colour. An unlink is confirmed by a success toast. This is a set of components, not a token block.
+
+**Why.** Ticket #615 of spec #602 (stories 68 to 72): an Owner links their other provider after the fact and unlinks one of two. The spec builds the Profile from the kit; the handoff has no frame for it.
+
+**What the handoff needs to take it in.** With the Profile's frames (the #612 entry): the accounts part with one linked, with both linked, and with a refusal. Then this entry goes.
+
 ## 2026-12-07 · #607 · The menu's footer: Create Winnie stays in sight in the Winnie picker
 
 **What changed.** The app's menu (`app/components/ui/menu.vue`, 03-components.md `menu`) has two parts: the list of items, which scrolls when the menu is capped at `min(70vh, 26rem)`, and a footer below it, which never scrolls, for any menu that wants one. The panel itself no longer scrolls. R04 lifts the items of both parts one by one, as it lifted the panel's children. The Winnie picker (`app/components/winnie-picker.vue`, frame 08a) puts Create Winnie in that footer, where frame 08a has it as the list's last item under a rule, scrolling with the Winnies: it is the nav's own Create Winnie button (Lilac's pinned fill, the add icon, the button's words), at a menu item's 44px and the menu's full width, a `role="menuitem"` that the keys reach as the menu's last stop. The rule above it goes. This is a component change, not a token block.
