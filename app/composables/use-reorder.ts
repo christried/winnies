@@ -127,6 +127,9 @@ interface Drag {
 
 const midOf = (el: HTMLElement) => el.querySelector<HTMLElement>("[data-mid]");
 
+/** Adds a listener to the window, or removes it. */
+type Toggle = <K extends keyof WindowEventMap>(type: K, listener: (event: WindowEventMap[K]) => void) => void;
+
 /**
  * Reordering for one list. Call it in the list component's `<script setup>`.
  * @param o how the list is read, changed and saved
@@ -147,6 +150,8 @@ export function useReorder(o: ReorderOptions): Reorder {
   let pressed: { id: string; down: PointerEvent } | null = null;
   // The drag-over animations still running, so a row that turns round starts from where it is.
   const overs = new Map<HTMLElement, Animation>();
+  // A row is held, on its way into the hand, or its order is being saved: nothing else is picked up meanwhile.
+  const busy = () => Boolean(drag || grabbing || saving.value || picked.value);
 
   // While a pointer drags a row (the slot is open), the whole page shows the closed hand, since the pointer leaves the
   // grip on the way (#630, `cursors.css`, the export's `cursors.md`).
@@ -330,19 +335,39 @@ export function useReorder(o: ReorderOptions): Reorder {
     event.preventDefault();
   }
 
+  /**
+   * A pointer's listeners on the window, added or removed together, with the browser's own drag kept off meanwhile.
+   * @param move the pointer moving
+   * @param up the pointer's release
+   * @param cancel the pointer being taken away
+   * @returns adds them all (`true`) or removes them all (`false`)
+   */
+  function pointerListeners(
+    move: (event: PointerEvent) => void,
+    up: (event: PointerEvent) => void,
+    cancel: (event: PointerEvent) => void,
+  ): (add: boolean) => void {
+    return (add) => {
+      const toggle: Toggle = add
+        ? (type, listener) => window.addEventListener(type, listener)
+        : (type, listener) => window.removeEventListener(type, listener);
+      toggle("pointermove", move);
+      toggle("pointerup", up);
+      toggle("pointercancel", cancel);
+      toggle("dragstart", noBrowserDrag);
+    };
+  }
+
+  const dragListeners = pointerListeners(onMove, onUp, onCancel);
+  const pressListeners = pointerListeners(onPressMove, onPressEnd, onPressEnd);
+
   function listen() {
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    window.addEventListener("dragstart", noBrowserDrag);
+    dragListeners(true);
     document.addEventListener("selectionchange", unselect);
   }
 
   function stopListening() {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onCancel);
-    window.removeEventListener("dragstart", noBrowserDrag);
+    dragListeners(false);
     document.removeEventListener("selectionchange", unselect);
   }
 
@@ -353,7 +378,7 @@ export function useReorder(o: ReorderOptions): Reorder {
    * @param last where the pointer has gone since, for a press that moved: the row follows it at once
    */
   async function take(down: PointerEvent, id: string, last: PointerEvent | null) {
-    if (drag || grabbing || saving.value || picked.value)
+    if (busy())
       return;
     const mine = { pointerId: down.pointerId, last };
     grabbing = mine;
@@ -380,13 +405,10 @@ export function useReorder(o: ReorderOptions): Reorder {
     const target = event.target instanceof Element
       ? event.target
       : null;
-    if (pressed || drag || grabbing || saving.value || picked.value || !pressMayDrag(event) || target?.closest(NOT_DRAGGED))
+    if (pressed || busy() || !pressMayDrag(event) || target?.closest(NOT_DRAGGED))
       return;
     pressed = { id, down: event };
-    window.addEventListener("pointermove", onPressMove);
-    window.addEventListener("pointerup", onPressEnd);
-    window.addEventListener("pointercancel", onPressEnd);
-    window.addEventListener("dragstart", noBrowserDrag);
+    pressListeners(true);
   }
 
   /**
@@ -413,10 +435,7 @@ export function useReorder(o: ReorderOptions): Reorder {
 
   function stopPressing() {
     pressed = null;
-    window.removeEventListener("pointermove", onPressMove);
-    window.removeEventListener("pointerup", onPressEnd);
-    window.removeEventListener("pointercancel", onPressEnd);
-    window.removeEventListener("dragstart", noBrowserDrag);
+    pressListeners(false);
   }
 
   /**
@@ -507,7 +526,7 @@ export function useReorder(o: ReorderOptions): Reorder {
    * @param id the row
    */
   async function keyPick(id: string) {
-    if (drag || grabbing || saving.value || picked.value)
+    if (busy())
       return;
     picked.value = id;
     await o.onPick?.(id);

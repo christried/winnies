@@ -45,20 +45,25 @@ function gameOf(page: Page, game: string): Locator {
 }
 
 /**
- * Presses the mouse on a part of a row and carries it, held, as far down or up as another row is from it.
+ * Presses the mouse on a part of a row and carries it, held, as far down or up as another row is from it, or by a
+ * distance.
  * @param page the Owner's page
  * @param part where the press goes down: the grip, the game, the Challenge Timer or a control
- * @param onto the game whose row's place it is carried to
+ * @param onto the game whose row's place it is carried to, or how many px down it is carried
  */
-async function hold(page: Page, part: Locator, onto: string) {
+async function hold(page: Page, part: Locator, onto: string | number) {
   const at = (await part.boundingBox())!;
-  const from = (await part.locator("xpath=ancestor::li[@data-row]").boundingBox())!;
-  const to = (await rowOf(page, onto).boundingBox())!;
   const x = at.x + at.width / 2;
   const y = at.y + at.height / 2;
+  let dy = onto;
+  if (typeof dy === "string") {
+    const from = (await part.locator("xpath=ancestor::li[@data-row]").boundingBox())!;
+    const to = (await rowOf(page, dy).boundingBox())!;
+    dy = to.y - from.y;
+  }
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + to.y - from.y, { steps: 8 });
+  await page.mouse.move(x, y + dy, { steps: 8 });
 }
 
 /**
@@ -195,7 +200,9 @@ test("a row carried from its body or from its game lands in the slot, and a clic
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
   await saved;
 
-  // The game: a press that moves drags its row, the text stays unselected, and letting go opens no edit card.
+  // The game: the open hand like the rest of the row, a press that moves drags its row, the text stays unselected, and
+  // letting go opens no edit card.
+  await expect(gameOf(ownerPage, "Cuphead")).toHaveCSS("cursor", /cursor-grab\.png/);
   saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
   await hold(ownerPage, gameOf(ownerPage, "Cuphead"), "Hades");
   expect(await ownerPage.evaluate(() => getSelection()?.toString())).toBe("");
@@ -208,10 +215,7 @@ test("a row carried from its body or from its game lands in the slot, and a clic
   // holds the row flat, without R19's tilt, so the pointer is let go over the very game it pressed: the browser's click
   // lands on the game.
   await ownerPage.emulateMedia({ reducedMotion: "reduce" });
-  const hades = (await gameOf(ownerPage, "Hades").boundingBox())!;
-  await ownerPage.mouse.move(hades.x + hades.width / 2, hades.y + hades.height / 2);
-  await ownerPage.mouse.down();
-  await ownerPage.mouse.move(hades.x + hades.width / 2, hades.y + hades.height / 2 + 20, { steps: 4 });
+  await hold(ownerPage, gameOf(ownerPage, "Hades"), 20);
   await ownerPage.mouse.up();
   await expect(card).toHaveCount(0);
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Hades", "Celeste"]);

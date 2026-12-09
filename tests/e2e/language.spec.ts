@@ -3,6 +3,7 @@ import { LANGUAGE_COOKIE } from "../../shared/constants";
 import { signInAgain } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { chooseLanguageInBrowser } from "./support/preference";
 import { openingTag, servedHtml } from "./support/served-html";
 import { openSettingsPopover, pickLanguage, settingsPopover } from "./support/settings-popover";
 
@@ -200,9 +201,7 @@ test("signed in, the choice is kept with the account: it survives signing out an
   // A fresh browser that asks for English and holds an English cookie: signed out it is English, signed in the
   // account's German, and the page load rewrites the cookie.
   const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
-  await context.addCookies([
-    { name: LANGUAGE_COOKIE, value: "en", url: baseURL! },
-  ]);
+  await chooseLanguageInBrowser(context, baseURL!, "en");
   const fresh = await context.newPage();
   expect(await servedLanguage(fresh, "/")).toBe("en");
 
@@ -223,10 +222,8 @@ test("an Owner who never chose gets English in a German browser, whatever cookie
       ...clientAddress,
     },
   });
-  await context.addCookies([
-    ...owner.cookies,
-    { name: LANGUAGE_COOKIE, value: "de", url: baseURL! },
-  ]);
+  await context.addCookies(owner.cookies);
+  await chooseLanguageInBrowser(context, baseURL!, "de");
   const page = await context.newPage();
 
   expect(await servedLanguage(page, "/")).toBe("en");
