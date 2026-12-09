@@ -71,6 +71,7 @@
   },
   "changelog": {
     "title": "Changelog · {brand}",
+    "description": "What’s new in Winnies.",
     "hero": {
       "title": "Changelog",
       "line": "Everything new in Winnies, newest first."
@@ -97,6 +98,12 @@
       "stillNothing": "Still nothing…",
       "back": "Back to winnies"
     }
+  },
+  "whatsNew": {
+    "title": "What’s new",
+    "releases": "Releases you haven’t seen yet",
+    "gotIt": "Got it",
+    "fullChangelog": "Full changelog"
   },
   "errorPage": {
     "notFound": {

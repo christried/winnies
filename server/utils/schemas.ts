@@ -8,6 +8,7 @@ import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceS
 import { winnieNameSchema } from "../../shared/schemas/winnie";
 import { INVALID_BAD_REQUEST } from "../../shared/utils/api-error";
 import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/discord-webhook";
+import { RELEASE_VERSION } from "../../shared/utils/release-seen";
 import { isShareCode } from "../../shared/utils/share-links";
 import { insertChallengeSchema } from "../db/schema";
 
@@ -118,6 +119,11 @@ export const motionBodySchema = z.object({
 
 export const languageBodySchema = z.object({
   language: languageSchema,
+});
+
+// What's new (#631): the version of the newest Release the dialog showed, or the Changelog's newest.
+export const releaseSeenBodySchema = z.object({
+  version: z.string().regex(RELEASE_VERSION),
 });
 
 // The Owner's Display name (#613).

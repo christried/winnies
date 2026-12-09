@@ -9,7 +9,7 @@ This Privacy Policy applies to the web application **Winnies** at **winnies.chri
 Dominik Christian Gilges\
 August-Thyssen-Str. 16\
 52249 Eschweiler\
-Email: foodieflip.dev@gmail.com
+Email: winnies@christried.me
 
 ## 2. Overview
 
@@ -25,7 +25,7 @@ Application data is stored in a PostgreSQL database at Neon Inc. (a US company).
 
 ## 5. Sign-in with Discord or Twitch
 
-Signing in works exclusively through the OAuth service of a provider you choose: Discord (Discord Netherlands B.V. / Discord Inc., USA) or Twitch (Twitch Interactive, Inc., USA). With Discord the permissions “identify” and “email” are requested, with Twitch “openid” and “user:read:email”. From your profile at the provider you sign in with we store: your display name, your email address, the URL of your profile picture, your user ID at that provider and the OAuth tokens belonging to the sign-in. This data is required to provide your user account. The legal basis is Art. 6(1)(b) GDPR (establishing and carrying out the user relationship).
+Signing in works exclusively through the OAuth service of a provider you choose: Discord (Discord Netherlands B.V. / Discord Inc., USA) or Twitch (Twitch Interactive, Inc., USA). With Discord the permissions “identify” and “email” are requested, with Twitch “openid” and “user:read:email”. From your profile at the provider you sign in with we store: your display name, your email address, the URL of your profile picture, your user ID at that provider and the OAuth tokens belonging to the sign-in. This data is required to provide your user account. Your account also remembers the version number of the newest Release you have seen, so that What’s new shows each Release only once. The legal basis is Art. 6(1)(b) GDPR (establishing and carrying out the user relationship).
 
 If you sign in with both providers under the same email address, and each provider has verified that address, both sign-ins lead to the same user account. The display name and the profile picture then stay those of the provider you signed in with first; of the second provider we store your user ID there and its OAuth tokens.
 

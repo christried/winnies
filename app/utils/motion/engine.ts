@@ -1,4 +1,5 @@
 import type {
+  EntranceKind,
   FatigueStage,
   LoopName,
   LoopOptions,
@@ -14,6 +15,7 @@ import type {
   Tokens,
   WinniesMotion,
 } from "./types";
+import { HERO_ENTRANCE } from "./entrance";
 // Winnies motion engine: the handoff's `winnies-motion.js` ported to TypeScript, line for line (ADR-0003).
 // Plain Web Animations API; every recipe animates transform, opacity or filter. Durations and easings come from the CSS
 // tokens, read again when the theme, the dialect or the motion preference changes, so the token file stays the source
@@ -1119,27 +1121,43 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     m.cue("hero.drop", "S03", landed);
     return settled;
   };
-  // The headline and the buttons under the hero's wordmark (#639, spec #629; no moment of the handoff,
-  // docs/design-deviations.md): held out of sight at once, they rise in when the wordmark has landed, 80ms apart as the
-  // letters drop, with `stagIn`'s keyframes and timing. The hold is an animation of its own that the rise takes over
-  // from, that quieting under reduced motion cancels, and that ends by itself after the on-load poses' safety timeout
-  // (3s, main.css; the letters land after 1.8s): a wordmark that never lands cannot keep the hero empty.
-  m.heroRise = (els, landed) => {
-    const hidden = { transform: "translateY(24px) scale(.96)", opacity: 0 };
-    const holds = els.map(el => m.play("resp", el, [hidden, hidden], { duration: 3000 }));
-    void landed.then(() => {
-      holds.forEach(a => a?.cancel());
-      els.forEach((el, i) => m.play("resp", el, [
-        hidden,
-        { transform: "none", opacity: 1, offset: 0.4 },
+  // The Landing's entrance (#650, spec #640; no moment of the handoff, docs/design-deviations.md): how a part comes in.
+  // `drop` is S03's fall, squash and bounce for a block, on S03's timing; the others ride the bouncy spring from two
+  // keyframes, so the spring carries the part past its rest and back. Every one starts out of sight and is held there
+  // through its delay (`fill: "backwards"`), which takes over from the on-load pose or the entrance's wait.
+  type Entrance = () => [Keyframe[], KeyframeAnimationOptions];
+  const springy = (from: string): Entrance => () => [
+    [
+      { transform: from, opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    { duration: tk().D.stamp, easing: tk().E.bouncy },
+  ];
+  // One recipe per kind of `ENTRANCE_KINDS`: the record's type asks for every one.
+  const entrances: Record<EntranceKind, Entrance> = {
+    drop: () => [
+      [
+        { transform: "translateY(-120px) scale(.94,1.1)", opacity: 0 },
+        { transform: "translateY(0) scale(1.06,.9)", opacity: 1, offset: 0.55 },
+        { transform: "translateY(-12px) scale(.98,1.03)", offset: 0.76 },
         { transform: "none", opacity: 1 },
-      ], {
-        duration: tk().D.land,
-        delay: i * 80,
-        easing: tk().E.bouncy,
-        fill: "backwards",
-      }));
-    });
+      ],
+      { duration: tk().D.stamp, easing: tk().E.out },
+    ],
+    rise: springy("translateY(64px) scale(.94)"),
+    left: springy("translateX(-120px) rotate(-5deg)"),
+    right: springy("translateX(120px) rotate(5deg)"),
+    arrive: springy("translateX(70%) rotate(8deg)"),
+  };
+  m.landingEnter = (el, kind, delay = 0) => {
+    const [keyframes, timing] = entrances[kind]();
+    return m.play("resp", el, keyframes, { ...timing, delay, fill: "backwards" });
+  };
+  // The hero's part of it, in the order of HERO_ENTRANCE: called with the wordmark's drop, so the delays count from it.
+  m.heroEntrance = (headline, buttons, winniebert) => {
+    m.landingEnter(headline, "drop", HERO_ENTRANCE.headline);
+    m.landingEnter(buttons, "drop", HERO_ENTRANCE.buttons);
+    m.landingEnter(winniebert, "arrive", HERO_ENTRANCE.winniebert);
   };
   // S04, the reference's `heroMove()`: there a stylesheet transition over --dur-land eased it, here a recipe of the same
   // timing (CODING_STANDARDS § Motion). Each move starts where the chip is, mid-glide included, and replaces the one

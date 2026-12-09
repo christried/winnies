@@ -1,22 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { sharedTextTags, textTags } from "./text-tags";
+import { changelogTextTags, sharedTextTags, textTags } from "./text-tags";
 
 const english = translatorFor("en");
+const german = translatorFor("de");
+
+describe("changelogTextTags", () => {
+  it("gives the Changelog its own title and line in English, indexable", () => {
+    expect(changelogTextTags(english)).toEqual({
+      title: "Changelog · Winnies",
+      description: "What’s new in Winnies.",
+      noindex: false,
+    });
+  });
+
+  it("speaks German on a German page (#641)", () => {
+    expect(changelogTextTags(german)).toEqual({
+      title: "Changelog · Winnies",
+      description: "Was es Neues in Winnies gibt.",
+      noindex: false,
+    });
+  });
+});
 
 describe("textTags", () => {
   it("gives the Landing its title and line, indexable", () => {
     expect(textTags({ page: "landing" })).toEqual({
       title: "Winnies",
       description: "Challenge runs, but make it a party.",
-      noindex: false,
-    });
-  });
-
-  it("gives the Changelog its own title and line, indexable", () => {
-    expect(textTags({ page: "changelog" })).toEqual({
-      title: "Changelog · Winnies",
-      description: "What’s new in Winnies.",
       noindex: false,
     });
   });

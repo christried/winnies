@@ -9,7 +9,7 @@ import pkg from "./package.json";
 import env from "./server/utils/env";
 import { DEFAULT_LANGUAGE } from "./shared/constants";
 import { describeMessageGaps, messageGaps } from "./shared/utils/message-gaps";
-import { LANDING_CARD_PATH, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
+import { LANDING_CARD_PATHS, PREVIEW_CARD_SIZE } from "./shared/utils/preview-card";
 import { SECTION_ARRIVAL_SCRIPT } from "./shared/utils/section-arrival";
 import { MATCH_SYSTEM_SCRIPT, SCRIPTS_RUN_SCRIPT } from "./shared/utils/theme";
 import { buildsStorybook, carriesDevSignIn, DEV_SIGN_IN_ROUTE, isStagingBuild, stageBranding, STORYBOOK_ROUTE } from "./stage";
@@ -198,10 +198,10 @@ export default defineNuxtConfig({
     replace: {
       "import.meta.discordStandIn": "undefined",
     },
-    // The Landing's card, and only the card: "/" is the Landing or the Workspace by session, so the page is not
-    // prerendered. The file is served as is, with nuxt-og-image's year-long immutable cache.
+    // The Landing's card in each language (#641), and only the cards: "/" is the Landing or the Workspace by session, so
+    // the page is not prerendered. The files are served as they are, with nuxt-og-image's year-long immutable cache.
     prerender: {
-      routes: [LANDING_CARD_PATH],
+      routes: [...LANDING_CARD_PATHS],
     },
   },
   appConfig: { brand },

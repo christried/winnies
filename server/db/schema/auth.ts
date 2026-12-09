@@ -34,6 +34,10 @@ export const user = pgTable("user", {
   // The content hash of the Owner's uploaded picture (the `avatar` table's row), null without one. A copy, so the
   // session's user carries it and every page draws the upload's address without a read of its own.
   avatarHash: text("avatar_hash"),
+  // The version of the newest Release the Owner has seen (What's new, #631). Nullable with no default: an account from
+  // before 1.6.2 has seen none, and is shown the newest only. A new account starts at the current version, which Better
+  // Auth writes (`accountFields`), since the database knows no version.
+  releaseSeen: text("release_seen"),
 });
 
 export const session = pgTable(

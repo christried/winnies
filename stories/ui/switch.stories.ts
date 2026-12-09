@@ -44,6 +44,8 @@ export const Off: Story = {
     const spy = (args as unknown as Spied)["onUpdate:modelValue"];
     const el = await findSwitch(canvasElement);
     expect(el).toHaveAttribute("aria-checked", "false");
+    // A button shows the clay pointing hand (#630), with no cursor class of its own.
+    expect(getComputedStyle(el).cursor).toMatch(/cursor-pointer\.png.* pointer$/);
 
     await userEvent.click(el);
     expect(spy).toHaveBeenCalledTimes(1);
@@ -92,6 +94,8 @@ export const Disabled: Story = {
     const spy = (args as unknown as Spied)["onUpdate:modelValue"];
     const el = await findSwitch(canvasElement);
     expect(el).toBeDisabled();
+    // A disabled one keeps its not-allowed, the system's.
+    expect(getComputedStyle(el).cursor).toBe("not-allowed");
 
     await userEvent.click(el);
     await userEvent.keyboard(" ");

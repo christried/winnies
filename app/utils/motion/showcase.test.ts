@@ -1,10 +1,10 @@
 import type { FakeElement } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deferred } from "../../../tests/support/deferred";
 import { EASE, motionHarness, SHOWCASE } from "../../../tests/support/fake-motion";
 
 // The Landing hero's three moments (#459, spec #456, frame 19e): S03 the wordmark drop, S04 the parallax chips, S05 the
-// sign-in nudge. Values from LandingPage.dc.html's `intro()`, `heroMove()` and `nudge()`.
+// sign-in nudge. Values from LandingPage.dc.html's `intro()`, `heroMove()` and `nudge()`. And the Landing's entrance (#650):
+// how a part comes in, and the hero's order.
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -125,79 +125,130 @@ describe("wordmarkDrop (S03)", () => {
   });
 });
 
-describe("heroRise (#639)", () => {
-  const RISE = [
-    { transform: "translateY(24px) scale(.96)", opacity: 0 },
-    { transform: "none", opacity: 1, offset: 0.4 },
-    { transform: "none", opacity: 1 },
-  ];
+describe("landingEnter (#650)", () => {
+  // How a part of the Landing comes in: each kind as the deviation log writes it down.
+  const KINDS = {
+    drop: [
+      { transform: "translateY(-120px) scale(.94,1.1)", opacity: 0 },
+      { transform: "translateY(0) scale(1.06,.9)", opacity: 1, offset: 0.55 },
+      { transform: "translateY(-12px) scale(.98,1.03)", offset: 0.76 },
+      { transform: "none", opacity: 1 },
+    ],
+    rise: [
+      { transform: "translateY(64px) scale(.94)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    left: [
+      { transform: "translateX(-120px) rotate(-5deg)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    right: [
+      { transform: "translateX(120px) rotate(5deg)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    arrive: [
+      { transform: "translateX(70%) rotate(8deg)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+  } as const;
 
-  it("holds the headline and the buttons out of sight until the wordmark has landed, then raises them 80ms apart", async () => {
+  it.each(Object.keys(KINDS) as (keyof typeof KINDS)[])("brings a part in by %s, from out of sight to its rest, held out of sight through its delay", (kind) => {
     const h = motionHarness({ tokens: SHOWCASE });
-    const landed = deferred<void>();
-    const [headline, buttons] = [
+    const part = h.el();
+    const a = h.m.landingEnter(part, kind, 250);
+    expect(a).toBe(h.log[0]?.animation);
+    expect(h.log[0]).toMatchObject({
+      target: part,
+      keyframes: KINDS[kind],
+      options: { delay: 250, fill: "backwards" },
+    });
+  });
+
+  it("drops a part on S03's timing: it falls, squashes as it lands and bounces", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.m.landingEnter(h.el(), "drop");
+    expect(h.log[0]?.options).toMatchObject({
+      duration: 900,
+      delay: 0,
+      easing: EASE.out,
+    });
+  });
+
+  it.each(["rise", "left", "right", "arrive"] as const)("brings a part in by %s on the bouncy spring, which overshoots its rest and settles", (kind) => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.m.landingEnter(h.el(), kind);
+    expect(h.log[0]?.options).toMatchObject({
+      duration: 900,
+      easing: EASE.bouncy,
+    });
+  });
+
+  it("plays nothing, so it hides nothing, under reduced motion", () => {
+    const h = motionHarness({ tokens: SHOWCASE });
+    h.env.changeMedia(true);
+    expect(h.m.landingEnter(h.el(), "drop", 100)).toBeNull();
+    expect(h.log).toHaveLength(0);
+  });
+});
+
+describe("heroEntrance (#650)", () => {
+  /**
+   * The hero as it mounts: the wordmark's letters start to drop (S03) and, in the same moment, its entrance.
+   * @returns the letters' drops and the three parts
+   */
+  function mountHero() {
+    const h = motionHarness({ tokens: SHOWCASE });
+    const letters = Array.from({ length: 7 }, () => h.el());
+    void h.m.wordmarkDrop(letters, h.el({
+      rect: {
+        left: 0,
+        top: 0,
+        width: 700,
+        height: 160,
+      },
+    }));
+    const [headline, buttons, winniebert] = [
+      h.el(),
       h.el(),
       h.el(),
     ];
-    h.m.heroRise([headline!, buttons!], landed.promise);
-    expect(h.log.map(c => c.target)).toEqual([headline, buttons]);
-    expect(h.log.every(c => c.keyframes.every(k => k.opacity === 0))).toBe(true);
+    h.m.heroEntrance(headline, buttons, winniebert);
+    const drops = h.log.filter(c => letters.includes(c.target));
+    const of = (el: typeof headline) => h.log.find(c => c.target === el)!;
+    return {
+      h,
+      drops,
+      headline: of(headline),
+      buttons: of(buttons),
+      winniebert: of(winniebert),
+    };
+  }
 
-    landed.resolve();
-    await vi.waitFor(() => expect(h.log).toHaveLength(4));
-    expect(h.log.slice(0, 2).every(c => c.animation.cancelled)).toBe(true);
-    expect(h.log[2]).toMatchObject({
-      target: headline,
-      keyframes: RISE,
-      options: {
-        duration: 600,
-        delay: 0,
-        easing: EASE.bouncy,
-        fill: "backwards",
-      },
-    });
-    expect(h.log[3]).toMatchObject({
-      target: buttons,
-      keyframes: RISE,
-      options: { delay: 80 },
-    });
+  it("drops the headline and then the buttons as the letters drop, while the wordmark still falls", () => {
+    const { drops, headline, buttons } = mountHero();
+    const firstStarts = drops[0]!.options.delay!;
+    const lastLands = drops[6]!.options.delay! + 900 * 0.55;
+    expect(headline.keyframes[0]).toEqual({ transform: "translateY(-120px) scale(.94,1.1)", opacity: 0 });
+    expect(buttons.keyframes).toEqual(headline.keyframes);
+    expect(headline.options.delay).toBeGreaterThan(firstStarts);
+    expect(buttons.options.delay).toBeGreaterThan(headline.options.delay!);
+    expect(buttons.options.delay).toBeLessThan(lastLands);
+    // Usable within about a second: S03's fall lands within the first fifth of its 900ms.
+    expect(buttons.options.delay! + 900 / 5).toBeLessThanOrEqual(1000);
   });
 
-  it("hides and plays nothing under reduced motion, so the headline and the buttons show with the wordmark", async () => {
+  it("then brings Winniebert and his chips in from the right, on the bouncy spring", () => {
+    const { buttons, winniebert } = mountHero();
+    expect(winniebert.keyframes[0]).toEqual({ transform: "translateX(70%) rotate(8deg)", opacity: 0 });
+    expect(winniebert.options).toMatchObject({ easing: EASE.bouncy, fill: "backwards" });
+    expect(winniebert.options.delay).toBeGreaterThan(buttons.options.delay!);
+  });
+
+  it("hides and plays nothing under reduced motion, so the headline, the buttons and Winniebert are there with the wordmark", () => {
     const h = motionHarness({ tokens: SHOWCASE });
     h.env.changeMedia(true);
-    h.m.heroRise([
-      h.el(),
-      h.el(),
-    ], Promise.resolve());
-    await Promise.resolve();
-    await Promise.resolve();
+    h.m.heroEntrance(h.el(), h.el(), h.el());
     expect(h.log).toHaveLength(0);
-  });
-
-  it("shows them at once, without the rise, when reduced motion comes on before the wordmark lands", async () => {
-    const h = motionHarness({ tokens: SHOWCASE });
-    const landed = deferred<void>();
-    h.m.heroRise([
-      h.el(),
-    ], landed.promise);
-    h.env.setAttr("data-motion", "reduce");
-    landed.resolve();
-    await vi.waitFor(() => expect(h.log[0]?.animation.cancelled).toBe(true));
-    expect(h.log).toHaveLength(1);
-  });
-
-  it("lets them show after the on-load poses' 3s safety timeout when the wordmark never lands", () => {
-    const h = motionHarness({ tokens: SHOWCASE });
-    h.m.heroRise([
-      h.el(),
-      h.el(),
-    ], new Promise<void>(() => {}));
-    // The hold ends by itself, as `main.css`'s on-load poses do, and nothing holds them after it.
-    for (const { options } of h.log) {
-      expect(options.duration).toBe(3000);
-      expect(options.fill ?? "none").not.toMatch(/forwards|both/);
-    }
   });
 });
 

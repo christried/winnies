@@ -1,0 +1,164 @@
+/* The Kawaii clay cursors (#630): the Claude Design export's five (#642, docs/design_handoff_winnies/cursors/), its
+   PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
+   pointer meets and the stylesheet carries no inlined copies. As the export's cursors.md writes them: the PNG at its
+   hotspot, then the system's cursor, which a browser shows when it cannot load the picture; or, where the browser
+   reads it, with the 64px PNG as the 2× picture of a sharp screen (image-set, and -webkit-image-set for an older
+   Safari). One set for both themes and every Dialect; a touch screen shows no cursor. Wait, progress, not-allowed and
+   help stay the system's: nothing here names them.
+
+   Each cursor's value is written once, as a custom property (`--clay-cursor-<name>`), and the rules below read it.
+   Not three `cursor` declarations in a row, the last one the browser reads winning: a custom property is not checked
+   until it is used, and a `cursor: var(...)` whose value the browser cannot read falls back to `unset`, not to the
+   line before. So the image-set forms replace the plain PNG only under an `@supports` that asks the browser whether
+   it reads them as a cursor, which is the same question the dropped declaration answered.
+
+   The Overlay keeps the system's cursor: its page sets `data-cursor="system"` on <html>, and every rule here stops
+   there (cursors.test.ts).
+
+   Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links and
+   enabled buttons, the text bar in text fields. Tailwind's utilities sit above the base layer, so a control's
+   `cursor-not-allowed` or `cursor-progress` still wins. The utilities', unlayered so they sit above Tailwind's: the
+   app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-grab` (the drag handle) and `cursor-grabbing`
+   (its row is dragged) take the clay picture of their keyword. No element carries one of them together with another
+   cursor class. And while a Challenge is dragged, the closed hand on the whole page, since the pointer leaves the
+   handle (`data-dragging` on <html>, `useReorder`). */
+
+:root:not([data-cursor="system"]) {
+  --clay-cursor-arrow: url("/cursors/cursor-arrow.png") 3 2, auto;
+  --clay-cursor-pointer: url("/cursors/cursor-pointer.png") 13 2, pointer;
+  --clay-cursor-text: url("/cursors/cursor-text.png") 16 16, text;
+  --clay-cursor-grab: url("/cursors/cursor-grab.png") 16 18, grab;
+  --clay-cursor-grabbing: url("/cursors/cursor-grabbing.png") 16 18, grabbing;
+}
+
+@supports (cursor: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
+  :root:not([data-cursor="system"]) {
+    --clay-cursor-arrow:
+      -webkit-image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
+    --clay-cursor-pointer:
+      -webkit-image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
+    --clay-cursor-text:
+      -webkit-image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
+    --clay-cursor-grab:
+      -webkit-image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
+    --clay-cursor-grabbing:
+      -webkit-image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18,
+      grabbing;
+  }
+}
+
+@supports (cursor: image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
+  :root:not([data-cursor="system"]) {
+    --clay-cursor-arrow:
+      image-set(url("/cursors/cursor-arrow.png") 1x, url("/cursors/cursor-arrow-2x.png") 2x) 3 2, auto;
+    --clay-cursor-pointer:
+      image-set(url("/cursors/cursor-pointer.png") 1x, url("/cursors/cursor-pointer-2x.png") 2x) 13 2, pointer;
+    --clay-cursor-text:
+      image-set(url("/cursors/cursor-text.png") 1x, url("/cursors/cursor-text-2x.png") 2x) 16 16, text;
+    --clay-cursor-grab:
+      image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
+    --clay-cursor-grabbing:
+      image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
+  }
+}
+
+@layer base {
+  /* The arrow, inherited by the whole page. A form control the browser gives a cursor of its own takes it too. */
+  :root:not([data-cursor="system"]),
+  :root:not([data-cursor="system"])
+    :where(
+      button,
+      select,
+      summary,
+      input:is(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"]
+      )
+    ) {
+    cursor: var(--clay-cursor-arrow);
+  }
+
+  :root:not([data-cursor="system"]) :where(a[href]) {
+    cursor: var(--clay-cursor-pointer);
+  }
+
+  /* The pointing hand over buttons too, as over links (#630, cursors.md "links and buttons"): every enabled button and
+     control that acts like one, with or without the app's `cursor-pointer`. A disabled one keeps the arrow, or the
+     not-allowed its own class sets. */
+  :root:not([data-cursor="system"])
+    :where(
+      button,
+      select,
+      summary,
+      input:is(
+        [type="checkbox"],
+        [type="radio"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+      ),
+      [role="button"],
+      [role="switch"],
+      [role="radio"],
+      [role="checkbox"],
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      [role="option"],
+      [role="tab"]
+    ):not(:disabled, [aria-disabled="true"]) {
+    cursor: var(--clay-cursor-pointer);
+  }
+
+  /* A disabled field keeps what it inherits, the not-allowed of a disabled counter included. */
+  :root:not([data-cursor="system"])
+    :where(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"],
+        [type="hidden"]
+      ),
+      textarea,
+      [contenteditable]:not([contenteditable="false"])
+    ):not(:disabled) {
+    cursor: var(--clay-cursor-text);
+  }
+}
+
+:root:not([data-cursor="system"]) .cursor-default {
+  cursor: var(--clay-cursor-arrow);
+}
+
+:root:not([data-cursor="system"]) .cursor-pointer {
+  cursor: var(--clay-cursor-pointer);
+}
+
+:root:not([data-cursor="system"]) .cursor-text {
+  cursor: var(--clay-cursor-text);
+}
+
+:root:not([data-cursor="system"]) .cursor-grab {
+  cursor: var(--clay-cursor-grab);
+}
+
+:root:not([data-cursor="system"]) .cursor-grabbing,
+:root:not([data-cursor="system"])[data-dragging],
+:root:not([data-cursor="system"])[data-dragging] * {
+  cursor: var(--clay-cursor-grabbing);
+}

@@ -1,5 +1,6 @@
 import type { Language, ThemePreference } from "~~/shared/constants";
 import { and, eq, ne } from "drizzle-orm";
+import { releaseSeenAfter } from "~~/shared/utils/release-seen";
 import { db } from "..";
 import { user } from "../schema";
 
@@ -61,6 +62,38 @@ export async function updateUserLanguage(userId: string, language: Language) {
     throw apiError("account-not-found");
 
   return updatedLanguagePreference;
+}
+
+/**
+ * Marks a Release as seen (What's new, #631): the account remembers the higher of the two versions, never one above the
+ * current version (`releaseSeenAfter`). Read and written in one transaction, the row locked, so two devices that mark
+ * at once never lower it.
+ * @param userId The signed in user.
+ * @param version The version marked as seen.
+ * @param current The version of this build.
+ * @returns The version the account remembers now.
+ */
+export async function markReleaseSeen(userId: string, version: string, current: string) {
+  return db.transaction(async (tx) => {
+    const [stored] = await tx
+      .select({ releaseSeen: user.releaseSeen })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for("update");
+
+    // The account was deleted while its session was still alive
+    if (!stored)
+      throw apiError("account-not-found");
+
+    const [saved] = await tx
+      .update(user)
+      .set({
+        releaseSeen: releaseSeenAfter(stored.releaseSeen, version, current),
+      })
+      .where(eq(user.id, userId))
+      .returning({ releaseSeen: user.releaseSeen });
+    return saved!;
+  });
 }
 
 /**

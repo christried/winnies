@@ -3,15 +3,18 @@ import { Buffer } from "node:buffer";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { vi } from "vitest";
+import { APP_VERSION } from "../../server/constants";
 import * as schema from "../../server/db/schema";
+import { accountFields } from "../../server/utils/account-fields";
 import { signInOptions } from "../../server/utils/sign-in-options";
 import { createTestDb } from "./db";
 import { HARNESS_ENV } from "./env";
 
 // A sign-in through a provider without the provider (#574). The built server under test cannot be kept from asking the
 // real Discord or Twitch, so this is a Better Auth instance of the test's own, next to the same test database, with the
-// app's own providers and account linking (`signInOptions`, which `server/utils/auth.ts` reads too) and the secret the
-// server has: a session it makes is one the server under test accepts. Only the providers' own answers are the test's.
+// app's own providers and account linking (`signInOptions`, which `server/utils/auth.ts` reads too), the account's own
+// fields (`accountFields`, ditto) and the secret the server has: a session it makes is one the server under test
+// accepts. Only the providers' own answers are the test's.
 
 /** What a provider says about the person who signed in. */
 export interface ProviderProfile {
@@ -50,6 +53,9 @@ const auth = betterAuth({
   baseURL: HARNESS_ENV.BETTER_AUTH_URL,
   advanced: {
     database: { generateId: "uuid" },
+  },
+  user: {
+    additionalFields: accountFields(APP_VERSION),
   },
   ...signInOptions(HARNESS_ENV),
 });

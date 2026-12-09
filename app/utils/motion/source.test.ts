@@ -14,9 +14,10 @@ function specifiers(file: string) {
 
 // Guards the ticket's "no hex left" criterion and the module's independence from Nuxt, not any internals.
 describe("the motion sources", () => {
-  it("are the seven modules of the engine", () => {
+  it("are the eight modules of the engine", () => {
     expect(SOURCES.sort()).toEqual([
       "engine.ts",
+      "entrance.ts",
       "env.ts",
       "loop-sync.ts",
       "loops.ts",

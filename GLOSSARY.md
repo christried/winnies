@@ -158,8 +158,16 @@ _Avoid_: demo Winnie, live demo, sample run
 The public page at `/changelog` that lists each release, newest first, and what comes next.
 _Avoid_: release notes page, news
 
+**Release**:
+A version of Winnies that reaches production: a number, a name, a date and its notes, written in every language Winnies speaks. Its name is the same in every language, never translated.
+_Avoid_: update, version (the number alone), patch
+
+**What's new**:
+The dialog that shows a signed-in Owner each Release they haven't seen yet, once, on the Workspace or the Profile. A new account has seen the current Release; an account that never saw one is shown only the newest. Closing it in any way, or opening the Changelog, counts as seen.
+_Avoid_: release pop-up, news, changelog popup
+
 **Preview Card**:
-The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none.
+The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none; the Changelog's speaks the page's language.
 _Avoid_: OG image, thumbnail, embed
 
 **Dialect**:
@@ -217,6 +225,8 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | My Winnies (the Workspace)   | Meine Winnies                      |
 | Example run                  | Beispiel-Run                       |
 | Changelog                    | Changelog                          |
+| Release                      | Release (das Release)              |
+| What's new                   | Was ist neu                        |
 | Owner                        | Owner                              |
 | Admin                        | Admin (der Admin)                  |
 | Display name                 | Anzeigename                        |

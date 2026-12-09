@@ -166,6 +166,22 @@ export interface LoopOptions {
   delay?: number;
 }
 
+/**
+ * How a part of the Landing comes in (#650): it drops as S03's letters do, rises from below, slides in from the left
+ * or the right, or arrives from far right (Winniebert with his chips). The one list of them: `EntranceKind`, the
+ * `data-entrance` values `startEntrance` knows and the engine's recipes (a record keyed by it) all follow it.
+ */
+export const ENTRANCE_KINDS = [
+  "drop",
+  "rise",
+  "left",
+  "right",
+  "arrive",
+] as const;
+
+/** One of `ENTRANCE_KINDS`. */
+export type EntranceKind = typeof ENTRANCE_KINDS[number];
+
 /** What `subscribe` callbacks are told. */
 export interface MotionState {
   reduced: boolean;
@@ -284,11 +300,16 @@ export interface WinniesMotion {
    */
   wordmarkDrop: (letters: HTMLElement[], wordmark: MaybeEl, opt?: { scale?: number; sparkles?: boolean }) => Promise<void>;
   /**
-   * The hero's headline and buttons (#639): held out of sight from the call until `landed` (the wordmark's drop has
-   * settled), then they rise in one after another, 80ms apart. The hold lasts 3s at most, so they show even if `landed`
-   * never comes. Plays nothing, and so hides nothing, under reduced motion.
+   * A part of the Landing comes in (#650): from out of sight to its rest, the way `kind` says, after `delay` ms, held
+   * in its first keyframe (out of sight) until then. Plays nothing, and so hides nothing, under reduced motion.
    */
-  heroRise: (els: HTMLElement[], landed: Promise<void>) => void;
+  landingEnter: (el: MaybeEl, kind: EntranceKind, delay?: number) => Animation | null;
+  /**
+   * The hero's entrance (#650), called as the wordmark's drop starts (S03): the headline and then the buttons drop in
+   * as the letters do, while they still fall, and then Winniebert with his chips arrives from the right. Each part is
+   * held out of sight until its turn. Nothing under reduced motion.
+   */
+  heroEntrance: (headline: MaybeEl, buttons: MaybeEl, winniebert: MaybeEl) => void;
   /**
    * S04: a chip glides toward the pointer by its depth; `x` and `y` are the pointer's place in the hero, -0.5 to 0.5
    * from its middle. Where the Ambient tier is off it puts the chip back at rest and plays nothing.
