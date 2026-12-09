@@ -384,7 +384,7 @@ export const COMPLETE_WINNIE: FixtureRunWinnie = {
 
 /**
  * Frame 23c's (spec #165): the sample Winnie given up a while ago, every timer stopped as it stood, its Losses tracked as
- * the frame draws them, and Celeste with a Note, whose button is off too.
+ * the frame draws them, and Celeste with a Note, which is still read.
  */
 export const GIVEN_UP_WINNIE: FixtureRunWinnie = {
   ...LOSSES_WINNIE,

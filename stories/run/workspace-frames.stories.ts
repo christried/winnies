@@ -371,6 +371,9 @@ const onRow = {
   onMenu: fn(),
 };
 
+/** Celeste's Note in frame 23c. */
+const CELESTE_NOTE = GIVEN_UP_WINNIE.challenges.find(c => c.game === "Celeste")!.note!;
+
 /**
  * What a Given up Winnie's Workspace shows in every width: the summary's Given up with Pick up again, the locked add
  * row, and the rows standing still.
@@ -402,10 +405,11 @@ async function checkGivenUp(canvasElement: HTMLElement) {
   for (const challenge of GIVEN_UP_WINNIE.challenges) {
     const row = rowOf(canvasElement, challenge.game);
     expect(moodOf(row), challenge.game).toBe("snooze");
-    // Every control but the menu's trigger: the grip, the toggles, the Counter, the Loss counter and the Note.
+    // Every control but the menu's trigger and the Note, which only reads: the grip, the toggles, the Counter and the
+    // Loss counter.
     const controls = [
       ...row.querySelectorAll<HTMLElement>("button, input"),
-    ].filter(el => !el.matches("[aria-haspopup=menu]"));
+    ].filter(el => !el.matches("[aria-haspopup=menu], [data-note-button]"));
     expect(controls.length, challenge.game).toBeGreaterThanOrEqual(4);
     for (const off of controls) {
       const name = `${challenge.game}: ${off.getAttribute("aria-label") ?? off.tagName}`;
@@ -418,7 +422,16 @@ async function checkGivenUp(canvasElement: HTMLElement) {
     // The game opens no edit card and offers none.
     expect(row.querySelector("[data-edit]")).toBeNull();
   }
+  // A Note is still read (spec #165 stands the run still, it hides nothing): its button opens it.
+  const note = within(rowOf(canvasElement, "Celeste")).getByRole("button", {
+    name: t("workspace.row.note", { note: CELESTE_NOTE }),
+  });
   expect(canvasElement.querySelectorAll("[data-note-button]")).toHaveLength(1);
+  expect(note).toBeEnabled();
+  await userEvent.click(note);
+  expect(await within(document.body).findByRole("note")).toHaveTextContent(CELESTE_NOTE);
+  await userEvent.click(note);
+  await waitFor(() => expect(within(document.body).queryByRole("note")).toBeNull());
 
   // The game's click asks for nothing, and neither does anything else of a row.
   await userEvent.click(within(rowOf(canvasElement, "Celeste")).getByText("Celeste"));

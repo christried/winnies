@@ -54,10 +54,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // Picked up with the keyboard (#422, 6a frame 10a), the row wears the Lilac focus ring and the chip that says where it
 // stands in its Group and which keys move it; the list pops the chip (`data-pick-chip`) and hears the grip's keys.
 //
-// A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip, play and Win toggles and
-// Note are off and nothing drags it, and its game opens no edit card. The slots' controls are the container's to turn
-// off; the menu still opens, with its items off. Each off control shows the not-allowed cursor, the row the arrow
-// (#726): the add row's line says why.
+// A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip and its play and Win toggles
+// are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
+// still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
+// control shows the not-allowed cursor, the row the arrow (#726): the add row's line says why.
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -272,7 +272,6 @@ defineExpose({
               <UiNoteButton
                 :note="challenge.note"
                 :label="t('workspace.row.note', { note: challenge.note })"
-                :disabled="still"
               />
             </span>
           </div>
