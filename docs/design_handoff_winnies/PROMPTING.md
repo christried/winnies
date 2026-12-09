@@ -20,9 +20,9 @@ Design in the artifact "Winnies Design System" (https://claude.ai/artifact/JkFgS
 **Spec / tickets:** #<spec>, #<ticket>, #<ticket>
 
 **Design these cases** (one page each, light and dark):
-- 25a · <Surface> · <case> · 1440
-- 25a-phone · the same at 390
-- 25b · …
+- 31a · <Surface> · <case> · 1440
+- 31a-phone · the same at 390
+- 31b · …
 
 **Rules that change the look** (from the spec; nothing else):
 - <limit, state, what is locked when, what a Viewer sees …>
