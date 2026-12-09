@@ -144,6 +144,7 @@ export const Default: Story = {
 // settings, and Create sends them with the name.
 const ADVANCED = "Advanced settings";
 const TRACK_LOSSES = "Track losses";
+const SUMMARY = "Losses off, no Discord. You can change both later in Winnie settings.";
 
 /** What the stories' server was sent last, by the Advanced settings stories. */
 let sent: { name: string; settings: WinnieSettings; discord: DiscordDraft | null } | null = null;
@@ -168,8 +169,9 @@ export const AdvancedSettings: Story = {
     let dialog = await open(canvasElement);
     let disclosure = within(dialog).getByRole("button", { name: ADVANCED });
 
-    // Collapsed at first: it says so, and the settings are not there.
+    // Collapsed at first: it says so and what a new Winnie gets, and the settings are not there.
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(SUMMARY)).toBeVisible());
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
 
     // Opened by keyboard, it says so and shows Track losses, off.
@@ -180,6 +182,10 @@ export const AdvancedSettings: Story = {
     expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toContainElement(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
     expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
+    // The same groups as the Winnie settings (#727), and the summary gives way to them.
+    expect(within(dialog).getByRole("region", { name: "Losses" })).toContainElement(trackLosses);
+    expect(within(dialog).getByRole("region", { name: "Discord notifications" })).toBeVisible();
+    expect(within(dialog).queryByText(SUMMARY)).toBeNull();
 
     // Switched on, Create sends it with the name.
     await userEvent.click(trackLosses);
@@ -200,10 +206,20 @@ export const AdvancedSettings: Story = {
     trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
 
-    // Closed again by a press, and opened to the frame: Track losses on.
+    // Closed again by a press, it says what a new Winnie gets; once Track losses is on, that is no longer so, and it
+    // says nothing. Opened to the frame: Track losses on.
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+    expect(within(dialog).getByText(SUMMARY)).toBeVisible();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    await userEvent.click(disclosure);
+    expect(within(dialog).queryByText(SUMMARY)).toBeNull();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    await userEvent.click(disclosure);
+    expect(within(dialog).getByText(SUMMARY)).toBeVisible();
     await userEvent.click(disclosure);
     await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
     fieldOf(dialog).focus();
@@ -431,9 +447,12 @@ export const AdvancedSettingsGerman: Story = {
     const dialog = await openGerman(canvasElement);
     const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText("Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.")).toBeVisible());
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    expect(within(dialog).getByRole("region", { name: "Discord-Benachrichtigungen" })).toBeVisible();
     const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
+    expect(within(dialog).getByRole("region", { name: "Niederlagen" })).toContainElement(trackLosses);
     expect(trackLosses).toHaveAccessibleDescription(/^Jede Challenge bekommt einen Zähler für Niederlagen\./);
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "true");

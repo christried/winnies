@@ -247,8 +247,8 @@ export const Saved: Story = {
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     expect(within(section).queryByRole("textbox")).toBeNull();
     expect(wonSwitch(section)).toBeEnabled();
-    // The Winnie doesn't track Losses, so there is no Loss switch.
-    expect(lossSwitch(section)).toBeNull();
+    // The Winnie doesn't track Losses, so the Loss switch stays out of reach (#727).
+    expect(lossSwitch(section)).toBeDisabled();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }))).toBeVisible();
     // What the switches start as is in the popover next to the count.
     expect(within(section).getByRole("button", {
@@ -329,12 +329,17 @@ export const LossSwitch: Story = {
     await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
     expect(countOf(2)).toBeVisible();
 
-    // Tracking off hides the switch, and it posts nothing; tracking on again brings it back as it was.
+    // Tracking off keeps the switch in the list, off and out of reach, and says why (#727); it posts nothing.
+    // Tracking on again brings it back as it was.
     const trackLosses = within(dialog).getByRole("switch", {
       name: t("workspace.winnieSettings.trackLosses.title"),
     });
+    const needsTracking = t("workspace.winnieSettings.discord.events.loss.needsTracking");
     await userEvent.click(trackLosses);
-    await waitFor(() => expect(lossSwitch(section)).toBeNull());
+    await waitFor(() => expect(lossSwitch(section)).toBeDisabled());
+    expect(lossSwitch(section)).toHaveAttribute("aria-checked", "false");
+    expect(lossSwitch(section)).toHaveAccessibleDescription(expect.stringContaining(needsTracking));
+    expect(within(section).getByText(needsTracking)).toBeVisible();
     expect(countOf(1)).toBeVisible();
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));

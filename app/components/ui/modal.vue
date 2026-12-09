@@ -27,6 +27,12 @@ const props = defineProps<{
   /** The prototype's 660px card of a prompt with two columns (Play this myself!, #489) instead of 520px. */
   wide?: boolean;
   /**
+   * `wide-settings` (#727, `phone-part7.md`): an 800px card, radius 48, no taller than the viewport less 40px above and
+   * below. Its header (a 52px disc on the sunken surface, a 30px title) and its actions stay put, each divided from the
+   * body by a 2px line, and only the body scrolls. The Winnie settings dialog's.
+   */
+  size?: "wide-settings";
+  /**
    * The action button is held for one second instead of clicked (`UiHoldButton`, #507), for an action that is hard to
    * take back. Closing the modal ends a running hold.
    */
@@ -104,6 +110,9 @@ function tabbables(): HTMLElement[] {
   ]
     .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
 }
+
+/** The `wide-settings` size: the header and the actions stay put, the body between them scrolls. */
+const settingsSize = computed(() => props.size === "wide-settings");
 
 /** What the action button is, held or clicked: its look, its icon and its busy state. */
 const action = computed(() => ({
@@ -241,30 +250,39 @@ defineExpose({ open, close, focusAction });
           ref="card"
           data-card
           :aria-busy="pending || undefined"
-          :class="wide ? 'max-w-[660px]' : 'max-w-[520px]'"
-          class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 rounded-[40px] bg-surface px-7 pt-6.5 pb-7 shadow-raised-lg"
+          :class="settingsSize
+            ? 'max-h-[calc(100dvh-80px)] max-w-[800px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[48px]'
+            : [wide ? 'max-w-[660px]' : 'max-w-[520px]', 'gap-x-3 gap-y-4 rounded-[40px] px-7 pt-6.5 pb-7']"
+          class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] bg-surface shadow-raised-lg"
         >
-          <div class="col-start-1 row-start-1 flex min-w-0 items-start gap-3.5">
-            <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it. -->
+          <div
+            class="col-start-1 row-start-1 flex min-w-0 items-start"
+            :class="settingsSize ? 'gap-4 pt-7 pb-3 pl-8 max-sm:pl-6' : 'gap-3.5'"
+          >
+            <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it.
+                 The settings size's is 52px on the sunken surface, without a lip (frame 20a). -->
             <span
               v-if="icon"
               aria-hidden="true"
-              class="flex size-12 flex-none items-center justify-center rounded-full"
-              :class="destructive
-                ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
+              class="flex flex-none items-center justify-center rounded-full"
+              :class="settingsSize
+                ? 'size-[52px] bg-surface-sunken text-text'
+                : ['size-12', destructive
+                  ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
+                  : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
             >
               <UiIcon
                 :name="icon"
                 size="lg"
-                :weight="700"
-                :fill="destructive"
+                :weight="settingsSize ? 600 : 700"
+                :fill="destructive || settingsSize"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">
               <h2
                 :id="titleId"
-                class="m-0 min-w-0 [font-family:var(--font-display)] text-[25px] leading-[1.4] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
+                class="m-0 min-w-0 [font-family:var(--font-display)] [font-weight:var(--font-weight-display)] [text-wrap:pretty] [overflow-wrap:anywhere]"
+                :class="settingsSize ? 'text-[30px] leading-[1.25]' : 'text-[25px] leading-[1.4]'"
               >
                 {{ title }}
               </h2>
@@ -277,12 +295,19 @@ defineExpose({ open, close, focusAction });
               </p>
             </div>
           </div>
-          <div class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted">
+          <!-- The settings size's body scrolls between two 2px lines, which stay put with the header and the actions. -->
+          <div
+            class="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 text-md leading-body [text-wrap:pretty] text-text-muted"
+            :class="settingsSize && 'min-h-0 overflow-y-auto overscroll-contain border-y-2 border-border px-8 max-sm:px-6'"
+          >
             <slot />
           </div>
           <!-- The actions wrap where they do not fit side by side: at 390px a long action ("Delete and complete") would
                push Cancel off the card (#430). -->
-          <div class="col-span-2 row-start-3 flex flex-wrap justify-end gap-2.5">
+          <div
+            class="col-span-2 row-start-3 flex flex-wrap justify-end gap-2.5"
+            :class="settingsSize && 'items-center px-8 pt-4 pb-6 max-sm:px-6'"
+          >
             <slot name="actions">
               <UiButton
                 data-modal-cancel
@@ -312,6 +337,7 @@ defineExpose({ open, close, focusAction });
           </div>
           <UiIconButton
             class="col-start-2 row-start-1 self-start"
+            :class="settingsSize && 'mt-7 mr-8 max-sm:mr-6'"
             icon="close"
             :label="$t('common.close')"
             variant="ghost"

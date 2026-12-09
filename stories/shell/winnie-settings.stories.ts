@@ -119,6 +119,18 @@ export const Default: Story = {
     expect(trackLosses).toHaveAccessibleDescription(t("workspace.winnieSettings.trackLosses.description"));
     expect(within(dialog).queryByRole("status")).toBeNull();
 
+    // The wide dialog (#727): 800 px, its settings in groups with a heading. Losses holds Track losses, under its line;
+    // the Discord notifications follow.
+    expect(dialog.querySelector("[data-card]")!.getBoundingClientRect().width).toBe(800);
+    const losses = within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    });
+    expect(losses).toContainElement(trackLosses);
+    expect(within(losses).getByText(t("workspace.winnieSettings.losses.description"))).toBeVisible();
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
+
     // The dialog holds the focus: Shift+Tab goes from the switch, its first stop, to Close and Done, its last two, and
     // Tab back to the switch.
     await userEvent.tab({ shift: true });
@@ -140,6 +152,12 @@ export const Default: Story = {
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
     expect(within(dialog).getByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+
+    // The whole row is the switch's: a press on its title switches it too.
+    await userEvent.click(within(losses).getByText(t("workspace.winnieSettings.trackLosses.title")));
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(trackLosses);
+    expect(trackLosses).toHaveAttribute("aria-checked", "false");
 
     // Esc closes it; opened again, nothing is said until the next change.
     await userEvent.keyboard("{Escape}");
@@ -191,6 +209,10 @@ export const DefaultGerman: Story = {
     await waitFor(() => expect(trackLosses).toHaveFocus());
     await settled();
     expect(within(dialog).getByText("Nur du siehst das. Änderungen speichern sich von selbst.")).toBeVisible();
+    // The groups' headings (#727)
+    expect(within(dialog).getByRole("region", { name: "Niederlagen" })).toContainElement(trackLosses);
+    expect(within(dialog).getByText("Wie oft ein Versuch nicht geklappt hat.")).toBeVisible();
+    expect(within(dialog).getByRole("region", { name: "Discord-Benachrichtigungen" })).toBeVisible();
     // Track losses' word, beside its switch; the Discord switches below say theirs (#623)
     const row = trackLosses.parentElement!;
     expect(within(row).getByText("Aus")).toBeVisible();
@@ -199,6 +221,28 @@ export const DefaultGerman: Story = {
     expect(within(row).getByText("An")).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Erledigt" })).toBeVisible();
     await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Below 640px nothing breaks (#727): the groups stack and nothing scrolls sideways, the page, the dialog or its body.
+// The designed phone layout follows in #674.
+export const Phone: Story = {
+  name: "Winnie settings, on a phone",
+  parameters: {
+    viewport: { defaultViewport: "phone" },
+  },
+  render: frame("Winnie settings, on a phone"),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await settled();
+    await document.fonts.ready;
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+    expect(dialog.scrollWidth, "the dialog scrolls sideways").toBeLessThanOrEqual(dialog.clientWidth);
+    for (const part of dialog.querySelectorAll<HTMLElement>("[data-card] > *"))
+      expect(part.scrollWidth, "a part of the dialog scrolls sideways").toBeLessThanOrEqual(part.clientWidth);
     await parkPointer();
     await finish(canvasElement);
   },
