@@ -99,6 +99,64 @@ function notesOf(text: string) {
   return text.replaceAll("\r\n", "\n").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
 }
 
+// The notes are short (spec #656, #659; agent-home's `docs/release.md` § The notes): a lead of at most one sentence, at
+// most 5 lines a section, each line at most 15 words (about 12 is the aim).
+const MOST_LINES = 5;
+const MOST_WORDS = 15;
+
+/**
+ * Where a Release's notes break the note rule.
+ * @param notes the markdown under the front matter
+ * @returns one message per breach, naming the lead, section or line, none when the notes keep the rule
+ */
+function noteRuleBreaches(notes: string): string[] {
+  const breaches: string[] = [];
+  const [lead = "", ...sections] = notes.replaceAll("\r\n", "\n").split(/^###? /m);
+  // A sentence ends at a full stop, question or exclamation mark, a closing quote after it included, where the next one
+  // starts with a capital or a quote; "Play this myself! takes Twitch" stays one sentence.
+  const sentences = lead.trim().split(/(?<=[.!?…]["”“’)]?)\s+(?=[\p{Lu}"“„‘])/u).filter(Boolean);
+  if (sentences.length > 1)
+    breaches.push(`the lead has ${sentences.length} sentences, at most 1: "${lead.trim()}"`);
+  for (const section of sections) {
+    const [heading, ...rest] = section.split("\n");
+    const lines = rest.map(line => line.replace(/^\s*-\s+/, "").trim()).filter(Boolean);
+    if (lines.length > MOST_LINES)
+      breaches.push(`the section "${heading!.trim()}" has ${lines.length} lines, at most ${MOST_LINES}`);
+    for (const line of lines) {
+      const words = line.split(/\s+/).filter(word => /[\p{L}\p{N}]/u.test(word)).length;
+      if (words > MOST_WORDS)
+        breaches.push(`a line in "${heading!.trim()}" has ${words} words, at most ${MOST_WORDS}: "${line}"`);
+    }
+  }
+  return breaches;
+}
+
+describe("the note rule", () => {
+  it("lets through a one-sentence lead and short lines, at most 5 a section", () => {
+    expect(noteRuleBreaches("Shorter notes, version 1.6.3, for “Play this myself!” fans.\n\n### Added\n\n- One.\n- Two.\n- Three.\n- Four.\n- Five words in this line.\n")).toEqual([]);
+  });
+
+  it("refuses a lead of two sentences, naming it", () => {
+    expect(noteRuleBreaches("A first sentence. A second one.\n\n### Added\n\n- One.\n")).toEqual([
+      "the lead has 2 sentences, at most 1: \"A first sentence. A second one.\"",
+    ]);
+  });
+
+  it("refuses a section of 6 lines, naming it", () => {
+    expect(noteRuleBreaches("Lead.\n\n### Fixed\n\n- 1\n- 2\n- 3\n- 4\n- 5\n- 6\n")).toEqual([
+      "the section \"Fixed\" has 6 lines, at most 5",
+    ]);
+  });
+
+  it("refuses a line of 16 words, naming it, and lets one of 15 through", () => {
+    const fifteen = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen";
+
+    expect(noteRuleBreaches(`Lead.\n\n### Changed\n\n- ${fifteen} – done\n- ${fifteen}\n`)).toEqual([
+      `a line in "Changed" has 16 words, at most 15: "${fifteen} – done"`,
+    ]);
+  });
+});
+
 describe("the release files in content/releases", () => {
   const en = join(RELEASES, "en");
   const de = join(RELEASES, "de");
@@ -195,6 +253,10 @@ describe("the release files in content/releases", () => {
 
     // A heading followed by nothing but blank lines before the next heading or the end
     expect(body).not.toMatch(/^###? .+\n\s*(?=^###? |(?![\s\S]))/m);
+  });
+
+  it.each(everyFile)("%s keeps the note rule: a one-sentence lead, at most 5 lines a section, 15 words a line", (path) => {
+    expect(noteRuleBreaches(notesOf(readFileSync(join(RELEASES, path), "utf8"))), path).toEqual([]);
   });
 
   it.each(everyFile)("%s carries its own version and a date the Changelog can show", (path) => {
