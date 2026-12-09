@@ -1063,6 +1063,7 @@ This is an engine and component change, not a token block.
 **Why.** Spec #165 and ticket #673: the account menu keeps the one menu the desktop has, and the keyboard's focus on a menu's first item is 07-accessibility.md's. A first focus on the close button would take a first Esc for its tooltip, and a screen reader would hear Close before the menu. The Counter's well keeps its buttons' height so the line reads as one control. The page's own scrolling cannot follow the keyboard in every browser without a script that moves the buttons on each frame.
 
 **What the handoff needs to take it in.** Frame 08c-phone's account sheet titled by the menu's heading, the sheets with their first item focused and the close button last in the tab order, frame 04-phone's Counter well at 44px, and frame 06b-phone with Cancel and Save at the bottom of the window. Then this entry goes.
+
 ## 2026-12-09 · #672 · The Shared View on a phone: Gone keeps Copy link, the parts keep 24px, the Complete card has no eyebrow, the Copy dialog keeps Cancel
 
 **What changed.** Below 640px the Shared View follows the phone frames 17a, 17b, 17c, 17e, 17h, 17i, 17j, 6a-04 and 6a-09b, with these differences:
