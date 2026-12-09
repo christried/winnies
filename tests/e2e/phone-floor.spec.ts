@@ -5,6 +5,7 @@ import { goneSharePath, shareApiPath, sharePath } from "../support/share-address
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
+import { chooseLanguageInBrowser } from "./support/preference";
 import { expectAnswered } from "./support/rows";
 
 // The phone floor of spec #384 (#404, #326 decision 17): at 390 px every shell screen never scrolls sideways, every
@@ -698,9 +699,8 @@ test.describe("the Landing", () => {
     const context = await browser.newContext({
       ...PHONE,
       baseURL,
-      locale: "de-DE",
-      extraHTTPHeaders: { "accept-language": "de-DE,de;q=0.9" },
     });
+    await chooseLanguageInBrowser(context, baseURL!, "de");
     const visitor = await context.newPage();
     await visit(visitor, "/");
     const main = visitor.getByRole("main");

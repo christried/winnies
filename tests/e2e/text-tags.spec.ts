@@ -1,3 +1,4 @@
+import { LANGUAGE_COOKIE } from "../../shared/constants";
 import { LANDING_CARD_PATH, landingCardPath } from "../../shared/utils/preview-card";
 import { seedWinnie } from "../support/owner-api";
 import { servedMeta } from "../support/served-meta";
@@ -83,7 +84,7 @@ test("the Changelog carries its tags, the Landing's picture and no noindex", asy
 
 test("the Changelog of a German reader carries its tags and the Landing's German picture (#641)", async ({ page, baseURL }) => {
   const response = await page.request.get("/changelog?from=chat", {
-    headers: { "accept-language": "de" },
+    headers: { cookie: `${LANGUAGE_COOKIE}=de` },
   });
   expect(response.ok()).toBe(true);
   const html = await response.text();

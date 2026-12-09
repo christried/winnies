@@ -5,7 +5,7 @@ import { parseMotionCookie } from "./motion";
 
 /**
  * A person's Preference (GLOSSARY): their theme, whether they asked for reduced motion, and their language, null
- * while they never chose one (`resolveLanguage` then reads the request).
+ * while they never chose one (`resolveLanguage` then gives English).
  */
 export interface Preference {
   theme: ThemePreference;

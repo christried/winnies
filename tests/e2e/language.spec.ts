@@ -7,7 +7,7 @@ import { openingTag, servedHtml } from "./support/served-html";
 import { openSettingsPopover, pickLanguage, settingsPopover } from "./support/settings-popover";
 
 // The language is a Preference (spec #483, ADR 0008): English or Deutsch, chosen in the cog. Signed in, the account
-// decides; signed out, a cookie; and whoever never chose gets German when their browser lists German first. The server
+// decides; signed out, a cookie; and whoever never chose gets English, whatever their browser lists (ADR 0010). The server
 // renders the page in that language, which is read here from the served HTML (`request.get`): what a browser gets
 // before any script runs, so no page flashes in the other language. Playwright's browser asks for en-US.
 
@@ -107,25 +107,25 @@ test("signed out, choosing Deutsch turns the Landing German in place, and it sta
 });
 
 test.describe("a first visit", () => {
-  for (const [acceptLanguage, language, home] of [
-    ["de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7", "de", "So funktioniert’s"],
-    ["de", "de", "So funktioniert’s"],
-    ["en-US,en;q=0.9,de;q=0.8", "en", "How it works"],
-    ["fr-FR,fr;q=0.9,de;q=0.8", "en", "How it works"],
-  ] as const) {
-    test(`with "${acceptLanguage}" is served in ${language}`, async ({ page }) => {
+  for (const acceptLanguage of [
+    "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7",
+    "de",
+    "en-US,en;q=0.9,de;q=0.8",
+    "fr-FR,fr;q=0.9,de;q=0.8",
+  ]) {
+    test(`with "${acceptLanguage}" is served in English`, async ({ page }) => {
       const response = await page.request.get("/", {
         headers: { "accept-language": acceptLanguage },
       });
       const served = await response.text();
-      expect(openingTag(served, "html")).toContain(`lang="${language}"`);
-      expect(served).toContain(home);
+      expect(openingTag(served, "html")).toContain(`lang="en"`);
+      expect(served).toContain("How it works");
       // Nothing is kept for someone who did not choose.
       expect(response.headers()["set-cookie"] ?? "").not.toContain(LANGUAGE_COOKIE);
     });
   }
 
-  test("in a German browser is German from the server and stays German once the page runs", async ({ browser, clientAddress }) => {
+  test("in a German browser is English until Deutsch is chosen, and stays German after a reload", async ({ browser, clientAddress }) => {
     const context = await browser.newContext({
       ...GERMAN_BROWSER,
       extraHTTPHeaders: {
@@ -134,21 +134,23 @@ test.describe("a first visit", () => {
       },
     });
     const page = await context.newPage();
-    expect(await servedLanguage(page, "/")).toBe("de");
+    expect(await servedLanguage(page, "/")).toBe("en");
 
     await visit(page, "/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("banner").getByRole("link", { name: "So funktioniert’s" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Fußzeile" })).toBeVisible();
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("banner").getByRole("link", { name: "How it works" })).toBeVisible();
     const popover = await openSettingsPopover(page);
-    await expect(popover.getByRole("radio", { name: "Deutsch" })).toBeChecked();
-    // Still not a choice: no cookie until they make one.
+    await expect(popover.getByRole("radio", { name: "English" })).toBeChecked();
+    // Not a choice: no cookie until they make one.
     expect(await languageCookie(page)).toBeUndefined();
 
-    // A choice outranks the browser's list.
-    await pickLanguage(page, "English");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    expect(await servedLanguage(page, "/")).toBe("en");
+    await pickLanguage(page, "Deutsch");
+    await expect(html).toHaveAttribute("lang", "de");
+    expect(await languageCookie(page)).toBe("de");
+    await page.reload();
+    await expect(html).toHaveAttribute("lang", "de");
+    await expect(page.getByRole("banner").getByRole("link", { name: "So funktioniert’s" })).toBeVisible();
     await context.close();
   });
 
@@ -213,7 +215,7 @@ test("signed in, the choice is kept with the account: it survives signing out an
   await context.close();
 });
 
-test("an Owner who never chose follows their browser, whatever cookie it holds", async ({ browser, owner, clientAddress, baseURL }) => {
+test("an Owner who never chose gets English in a German browser, whatever cookie it holds", async ({ browser, owner, clientAddress, baseURL }) => {
   const context = await browser.newContext({
     ...GERMAN_BROWSER,
     extraHTTPHeaders: {
@@ -223,15 +225,16 @@ test("an Owner who never chose follows their browser, whatever cookie it holds",
   });
   await context.addCookies([
     ...owner.cookies,
-    { name: LANGUAGE_COOKIE, value: "en", url: baseURL! },
+    { name: LANGUAGE_COOKIE, value: "de", url: baseURL! },
   ]);
   const page = await context.newPage();
 
-  expect(await servedLanguage(page, "/")).toBe("de");
+  expect(await servedLanguage(page, "/")).toBe("en");
   await visit(page, "/");
-  await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   // Nothing of the account's to mirror: the cookie stays as the browser sent it.
-  expect(await languageCookie(page)).toBe("en");
+  expect(await languageCookie(page)).toBe("de");
   await context.close();
 });
 
