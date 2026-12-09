@@ -16,7 +16,7 @@
   <div style="display:flex;flex-direction:column;gap:10px;max-width:1200px">
     <span style="font:800 15px/1 'M PLUS Rounded 1c';color:#B0175A">Phase 5f · Showcase dialect</span>
     <h1 style="margin:0;font:400 56px/1.2 'Mochiy Pop One'">Landing</h1>
-    <p style="margin:0;font:500 20px/1.5 'M PLUS Rounded 1c';color:#7A5C6A;text-wrap:pretty">What a signed-out visitor sees at /. Light and dark at 1440 wide, each a working prototype with its P4 motion running. The example run plays itself: Challenges start, Counters fill, Challenges get Won on the Workspace card, the Overlay and the Shared View at the same time, then the Winnie goes Complete and the loop resets. Click any toggle to take the wheel. Boop Nini, move the pointer over the hero, try the Counter in “A Challenge”, switch theme.</p>
+    <p style="margin:0;font:500 20px/1.5 'M PLUS Rounded 1c';color:#7A5C6A;text-wrap:pretty">What a signed-out visitor sees at /. Light and dark at 1440 wide, each a working prototype with its P4 motion running. The example run plays itself: Challenges start, Counters fill, Challenges get Won on the Workspace card, the Overlay and the Shared View at the same time, then the Winnie goes Complete and the loop resets. Click any toggle to take the wheel. Boop Winniebert, move the pointer over the hero, try the Counter in “A Challenge”, switch theme.</p>
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font:700 15px/1.5 'M PLUS Rounded 1c';color:#7A5C6A">
       <span>New copy (all rewrites): every Landing headline, pitch, legend, stage note, OBS step, CTA, footer line, toast and both link-preview cards.</span>
       <span>Placeholders: hero video poster (image slot, drop a frame in), gameplay stand-in (shared with the Overlay), demo share links (winnies.app/shared/k1tty-vs-world is invented).</span>
@@ -55,7 +55,7 @@
         <span style="position:absolute;left:6%;top:6.5%;font:800 15px/1 'M PLUS Rounded 1c';color:#B0175A;background:#FFF8FB;padding:6px 10px;border-radius:10px">Title-safe 90% · keep faces, UI and the Overlay inside</span>
         <div style="position:absolute;left:30%;right:22%;top:22%;bottom:30%;border-radius:40px;background:#FFF8FB;box-shadow:0 8px 0 -2px #F5B8CF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px">
           <span style="font:400 22px/1.4 'Mochiy Pop One'">Focal zone</span>
-          <span style="font:600 16px/1.5 'M PLUS Rounded 1c';color:#7A5C6A;text-wrap:pretty;max-width:380px">Poster frame = the video’s first frame. Suggested: the Overlay mid-WON! stamp over real gameplay, Nini reacting. No baked-in text: the page already says it, and German would need a second video.</span>
+          <span style="font:600 16px/1.5 'M PLUS Rounded 1c';color:#7A5C6A;text-wrap:pretty;max-width:380px">Poster frame = the video’s first frame. Suggested: the Overlay mid-WON! stamp over real gameplay, Winniebert reacting. No baked-in text: the page already says it, and German would need a second video.</span>
         </div>
         <div style="position:absolute;left:0;right:0;bottom:0;height:19%;background:rgba(74,43,58,.82);display:flex;align-items:center;gap:14px;padding:0 32px">
           <span style="width:58px;height:58px;border-radius:50%;background:#FF6FAE;box-shadow:0 0 0 4px #4A2B3A"></span>
@@ -130,7 +130,7 @@ class Component extends DCLogic {
   renderVals() {
     const on = this.state.on;
     const S = [
-      ['19a', 'Landing', false, 'Nav, hero + Nini, video slot, “How it works”, the example run (Workspace card, Overlay over gameplay, synced), “Made for going live”, final call to action, footer.', '6900px'],
+      ['19a', 'Landing', false, 'Nav, hero + Winniebert, video slot, “How it works”, the example run (Workspace card, Overlay over gameplay, synced), “Made for going live”, final call to action, footer.', '6900px'],
       ['19b', 'Landing · reduced motion', true, 'prefers-reduced-motion: every animation off. Video doesn’t autoplay. The demo still plays, states just swap without movement. Nothing is hidden, nothing depends on motion.', '6900px'],
     ];
     const spec = (rows) => rows.map(([el, d], k) => ({ k, el, d }));
@@ -167,11 +167,11 @@ class Component extends DCLogic {
       ]),
       motion: [
         ['A01 A02', 'Dots drift. Six clay-swirl blobs spread down the page so it never goes flat.'],
-        ['A03 A08', 'Nini breathes (320px, Locked in with headband). Wordmark waves in the nav and in the 136px hero wordmark.'],
+        ['A03 A08', 'Winniebert breathes (320px, Locked in with headband). Wordmark waves in the nav and in the 136px hero wordmark.'],
         ['New · S03', 'Hero wordmark drop: each letter falls from −200px, squashes on landing, bounces, 80ms stagger, then 26 sparkles burst. Responsive tier, once on load. Sound: hero.drop, seven rubbery plops in a rising scale.'],
         ['New · S04', 'Hero parallax: five floating clay chips (timer, Won, Counter, Pinned, Complete) follow the pointer at different depths, each also bobbing on its own loop. Ambient tier. Off with reduced motion.'],
         ['New · S05', 'Sign-in nudge: the hero Sign in button wiggles every 8 s unless hovered. A little unhinged, on purpose. Ambient tier. Sound: none (it would get old).'],
-        ['S02', 'Boop Nini: hop, 18 confetti, face switches to Cheer for --dur-cheer. Sound: nini.boop.'],
+        ['S02', 'Boop Winniebert: hop, 18 confetti, face switches to Cheer for --dur-cheer. Sound: winniebert.boop.'],
         ['R30 R26', 'Every card jellies in once at 12% visible, then its blocks stagger at 40ms. The stream stage card triggers B07 Overlay card enter.'],
         ['Demo', 'T01–T07 ticks on all three surfaces (Workspace dialect for the card, Broadcast for the Overlay and Shared View). C01 Won fountain on the row, B05 WON! stamp on the Overlay, B01 gold highlight on the Shared View row, progress fills, R17 FLIP travel to the Won group. R23/R24 Counter rolls up to its Target. C02 + C03 when Complete: unfurl, rain, Overlay banner drop and cannons.'],
         ['New · S06', 'Demo reset: rows stagger out, data resets to the sample, rows stagger back in. Sound: demo.reset, a quick rewind zip.'],

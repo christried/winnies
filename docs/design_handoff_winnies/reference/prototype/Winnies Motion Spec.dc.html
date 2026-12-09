@@ -116,7 +116,7 @@ class Component extends DCLogic {
       filters: groups.map((g, k) => { const on = this.state.f === g; return { k, label: g, sel: on, bg: on ? (C[g] || 'var(--color-accent)') : 'var(--color-control)', sh: on ? '0 3px 0 -1px var(--color-text-muted)' : '0 3px 0 -1px var(--color-control-lip)', on: () => this.setState({ f: g }) }; }),
       sounds: S.sounds.map((s, k) => ({ ...s, k })),
       rules: [
-        ['Ambient', 'Idle life', 'Backdrop drift, Nini breathing, gloss sweeps, running glow. Slow loops on the compositor, paused by --ambient-motion.', 'var(--color-accent)'],
+        ['Ambient', 'Idle life', 'Backdrop drift, Winniebert breathing, gloss sweeps, running glow. Slow loops on the compositor, paused by --ambient-motion.', 'var(--color-accent)'],
         ['Tick', 'Every second animates', 'Only the digit slots that changed move. Hops stay under 22% of the glyph height and nothing fades, so the time reads on every frame.', 'var(--color-ready)'],
         ['Responsive', 'Input + data', 'Jelly physics: squash, stretch, settle. Lists move with FLIP (transform only), so 50 rows never re-layout per frame.', 'var(--color-pinned)'],
         ['Celebratory', 'Won + Complete', 'Particles in a dedicated layer, removed on finish. Complete fires once per Winnie, on the transition, never on reopen.', 'var(--color-won)'],

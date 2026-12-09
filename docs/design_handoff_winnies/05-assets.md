@@ -22,10 +22,10 @@ In the UI, prefer the live-text wordmark (spans in Mochiy, so the nav/hero lette
 | `favicon-complete.svg` | Winnie Complete (crown) |
 
 ## Mascot — `assets/mascot/`
-Nini as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `nini-snooze`, `nini-run-0` (Fired up) … `nini-run-5` (Fuming), `nini-cheer`, `nini-party` (crown). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery. In the app, build Nini in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
+Winniebert as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `winniebert-snooze`, `winniebert-run-0` (Fired up) … `winniebert-run-5` (Fuming), `winniebert-cheer`, `winniebert-party` (crown). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery. In the app, build Winniebert in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
 
 ## Faces — `assets/faces/`
-13 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Nini (placed at left 19 %, top 30 %, width 62 % of the body).
+13 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Winniebert (placed at left 19 %, top 30 %, width 62 % of the body).
 `ready` (untouched) · `snooze` (idle) · `run-0-fired-up` · `run-1-locked-in` · `run-2-sweating` · `run-3-fumes` · `run-4-grumpy` · `run-5-fuming` · `won-too-easy` (< 1 h) · `won` (1–3 h) · `won-finally` (≥ 3 h) · `cheer` · `party`.
 Accent layers (zzz, sweat drops, veins, steam, sparkles) animate per A04; in the static SVGs they are part of the face. The prototype (`ClayFace.dc.html`) draws them as separate paths if you need to animate them individually.
 
@@ -178,4 +178,4 @@ Sizes used: 18 / 22 / 28 / 30px. No custom icons, no emoji. Alternative: load th
 Self-hosted files: Latin + Latin Extended `woff2` subsets for the two text fonts (covers English and German incl. ä ö ü ß), with `fonts.css` (`font-display: swap`). Japanese subsets are not included. Preload `MochiyPopOne-400-latin.woff2` and `MPLUSRounded1c-700-latin.woff2`. Timers need Mochiy before first paint of digits to avoid slot jumps: the fixed slots (`0.7em`) keep layout stable even with the fallback font. Material Symbols: use the SVGs, or self-host the variable woff2 from Google Fonts (≈ 3–4 MB full; subset with `&icon_names=` to the 125 names above).
 
 ## Imagery
-None. Character comes from faces, Nini and the wordmark. Two image slots are placeholders for real material: the Landing hero video poster and the gameplay stand-in behind Overlay previews (`Gameplay.dc.html`).
+None. Character comes from faces, Winniebert and the wordmark. Two image slots are placeholders for real material: the Landing hero video poster and the gameplay stand-in behind Overlay previews (`Gameplay.dc.html`).

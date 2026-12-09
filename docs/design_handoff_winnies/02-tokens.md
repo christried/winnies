@@ -10,7 +10,7 @@ Files:
 |---|---|---|
 | 1 Primitives | `--p-*` | Raw hex, font stacks, sizes. **Never referenced by components.** |
 | 2 Semantic | `--color-*`, `--space-*`, `--radius-*`, `--border-*`, `--lip-*`, `--text-*`, `--leading-*`, `--font-*`, `--icon-*`, `--timer-*`, `--shadow-*`, `--dur-*`, `--ease-*`, `--spring-*`, `--stagger-*`, `--z-*`, `--texture-*`, `--fatigue-*`, `--player-*`, `--confetti-*`, `--mode-*` | Shared block on `:root`; colours in a light block (`:root, [data-theme="light"]`) and a dark block (`[data-theme="dark"]`). |
-| 3 Component | `--btn-*`, `--input-*`, `--row-*`, `--face-*`, `--nini-*`, `--toggle-size`, `--card-*`, `--nav-*`, `--overlay-*`, `--wordmark-*`, `--tooltip-*`, `--toast-w`, `--grain`, `--fingerprint`, `--ambient-motion`, `--hover-lift` | Sizes and switches per component. |
+| 3 Component | `--btn-*`, `--input-*`, `--row-*`, `--face-*`, `--winniebert-*`, `--toggle-size`, `--card-*`, `--nav-*`, `--overlay-*`, `--wordmark-*`, `--tooltip-*`, `--toast-w`, `--grain`, `--fingerprint`, `--ambient-motion`, `--hover-lift` | Sizes and switches per component. |
 | 4 Dialects & modes | `[data-dialect="broadcast"]`, `[data-dialect="showcase"]`, `[data-motion-preset="calm"]`, reduced motion | Override layer 2/3 values only. Workspace = the defaults. |
 
 Components read **only layers 2 and 3**.
@@ -33,7 +33,7 @@ Components read **only layers 2 and 3**.
 | `--color-link`, `--color-link-hover` | — | pink-700 / cocoa (light), night-run-text / night-ink (dark) | Link colours were hard-coded in every screen. |
 | `--color-tape`, `--color-tape-stripe` | — | lilac-300 / lilac-200 | Pinned tape stripes (#E4D9FF was hard-coded). |
 | `--confetti-1…5` | — | Bubblegum, gold, Matcha, Lilac, Sky | Particle palette (was hard-coded in the motion engine). |
-| `--p-nini-*` | — | body gradient, lips, headband, crown | Mascot colours, fixed in both modes. |
+| `--p-winniebert-*` | — | body gradient, lips, headband, crown | Mascot colours, fixed in both modes. |
 | `--p-blob-*` + dark Showcase backdrop | light only, hex | tokens + a dark variant (#4A2140 / #2E2350) | Dark Landing/Changelog blobs were hard-coded. |
 | `--mode-*-disc/-ink` | — | 5 Game Modes | 6b proposal, ready if modes ship. |
 

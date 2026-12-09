@@ -16,8 +16,8 @@ Board: `Workspace States.dc.html` (frames 01–12) and `Modals and Sign-in.dc.ht
 | 01 | Workspace · Loading · light / dark | Skeleton summary + rows with shimmer. Only shown if a load takes longer than 200 ms. |
 | 02 | Workspace · No Winnies yet · light / dark | First sign-in welcome: “Welcome, kittyspeedruns!”, three numbered steps, leads straight to Create Winnie. |
 | 03 | Workspace · No Challenges · light / dark | Fresh Winnie. Empty list card points to the add row (“Create your first Challenge”). |
-| 04 | Workspace · Mid-run · light / dark | Sample data. Elden Ring Pinned + Running, Total Timer 14:32:07 ticking, 3 / 8 won · 38%, Nini at the fatigue stage of the longest-running Challenge. |
-| 05 | Workspace · Everything paused · light / dark | Total Timer paused, “Paused” pill, faces and Nini asleep (Snooze). |
+| 04 | Workspace · Mid-run · light / dark | Sample data. Elden Ring Pinned + Running, Total Timer 14:32:07 ticking, 3 / 8 won · 38%, Winniebert at the fatigue stage of the longest-running Challenge. |
+| 05 | Workspace · Everything paused · light / dark | Total Timer paused, “Paused” pill, faces and Winniebert asleep (Snooze). |
 | 06a | Workspace · Inline edit, rename Winnie · light / dark | Title becomes an input. Enter saves, Esc cancels, counter of 30. |
 | 06b | Workspace · Inline edit, Challenge · light / dark | Row expands into an edit card: Game, Win Condition, Target, Cancel / Save. |
 | 06c | Workspace · Inline edit, field error · light / dark | Empty Game on save: Cherry ring, shake, “Add a game name to save this Challenge.” |
@@ -84,7 +84,7 @@ Board: `Landing.dc.html`. Implementation: `LandingPage.dc.html`, link previews `
 
 | ID | Name | What it shows |
 |---|---|---|
-| 19a | Landing · light / dark | Nav, hero + Nini (320 px) + 136 px wordmark, video slot, How it works, example run (Workspace card, Overlay over gameplay, Shared View, all synced), Made for going live, final CTA, footer. ~6900 px tall. |
+| 19a | Landing · light / dark | Nav, hero + Winniebert (320 px) + 136 px wordmark, video slot, How it works, example run (Workspace card, Overlay over gameplay, Shared View, all synced), Made for going live, final CTA, footer. ~6900 px tall. |
 | 19b | Landing · reduced motion · light / dark | Every animation off, video doesn’t autoplay, demo still changes data without movement. |
 | 19c | Landing · Hero video slot | Video spec (files, poster, controls, WCAG 2.2.2 pause, muted). |
 | 19d | Link-preview cards (og:image) | 1200 × 630: Landing light/dark, Shared Winnie running / Complete dark / 30-char name. |
@@ -95,7 +95,7 @@ Board: `Changelog.dc.html` (frames are labelled 18a/18b in that file; called CL-
 
 | ID | Name | What it shows |
 |---|---|---|
-| CL-a | Changelog · Releases · light / dark | Hero + Nini, sticky rail with scroll spy, “What’s next?”, release cards 0.9.2 / 0.9.0 / 0.4.0. Markdown element spec on the board. |
+| CL-a | Changelog · Releases · light / dark | Hero + Winniebert, sticky rail with scroll spy, “What’s next?”, release cards 0.9.2 / 0.9.0 / 0.4.0. Markdown element spec on the board. |
 | CL-b | Changelog · Not found · light / dark | Markdown failed to load. Try again fails once with a shake, then succeeds. |
 
 ## Planned features · 6a
@@ -151,3 +151,113 @@ Board: `P6b Future Features.dc.html`. Implementations: `P6bWorkspace.dc.html`, `
 - `Winnies Design System.dc.html` — every component and foundation card.
 - `Winnies Motion Spec.dc.html` — motion table + sound cues (data in `reference/motion/motion-spec.js`).
 - `Winnies Motion Playground.dc.html` — every moment playable with tier toggles, reduced motion and a 1 / 10 / 60× clock.
+
+
+---
+
+## December 2026 · Phone layouts, Given up, Profile sort and filter, wider settings
+Added from the December 2026 design pass. Frames: `phone/frames/` (open in a browser next to `support.js`), captures: `phone/screenshots/`, the full notes of each part: `phone/notes/`. Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
+
+### Part 1 · Phone · the Workspace
+
+New section after “Workspace”:
+
+#### Workspace on a phone (below 640 px) · dialect Workspace
+
+| # | Frame | Notes |
+|---|---|---|
+| 01-phone | Workspace · Loading | The skeleton, only after 200 ms: summary, then rows in their three-line shape. |
+| 02-phone | Workspace · Welcome, no Winnies yet | The first sign-in: name the first Winnie right there. |
+| 03-phone | Workspace · No Challenges | Start is off until there is a Challenge; the empty card points up to the add row. |
+| 04-phone | Workspace · Mid-run | Every row state in one Winnie, scrolled to the end: Pinned and running, Counter, Counter with Losses, Not started with a Note, 80-character game and Win Condition (cut), Won with a Note, Won past its Target. |
+| 04b-phone | Workspace · Add row | At rest with the Counter on; with the keyboard open while typing a game. |
+| 06a-phone | Workspace · Rename the Winnie in place | The name becomes the field, with Cancel and Save, keyboard open. |
+| 06b-phone | Workspace · Edit card | Every field (game, Win Condition, Counter and Target, Note); with the keyboard open, Cancel and Save ride on the keyboard. |
+| 07-phone | Workspace · Dragging a row | Held by its grip, carried up, the slot showing where it lands. |
+| 08a-phone | Workspace · Menu, Winnie picker | A sheet: the Winnies, Create Winnie under the list. |
+| 08b-phone | Workspace · Menu, Share | A sheet: Shared View and Overlay links, Copy and Copied!. |
+| 08c-phone | Workspace · Menus, Settings (cog) and Account | Theme, Reduce motion, language; the account. |
+| 08d-phone | Workspace · Menu, Winnie | Rename, Duplicate, Settings, Delete. |
+| 08e-phone | Workspace · Menu, Challenge | Named after the game; Delete under the divider. |
+| 09-phone | Workspace · Full, 50 Challenges | Top, middle and end; the add row locked. |
+| 10-phone | Workspace · Complete | Winniebert at Party, Complete area first, Matcha Total Timer. |
+| 11-phone | Workspace · Offline banner and toasts | Banner under the nav; full-width toasts at the bottom. |
+| 11-de-phone | Workspace · Deutsch on a phone | The tightest frames in German. |
+| 13a-phone | Workspace · Create Winnie, Advanced settings | A sheet, top and scrolled to the end. |
+| 14a-phone | Workspace · Delete Winnie | A sheet; the confirm held for a second, at rest and half held. |
+| 16b-phone | Error page · Something went wrong | Signed in, with the ref, Try again and Report an issue. |
+| 20a-phone | Workspace · Winnie settings | Losses and Discord notifications as groups, webhook field, top and scrolled. |
+| 20b-phone | Workspace · Duplicate (the Copy dialog) | Name the copy, Comes with you, Starts fresh, held Duplicate. |
+| 20c-phone | Workspace · Delete Challenge | A sheet; the confirm now held for a second. |
+| 20d-phone | Workspace · Still running? | Pause and Keep running. |
+| 20e-phone | Workspace · What’s new | Releases not seen yet, Full changelog, Got it. |
+
+### Part 2 · Phone · the Profile
+
+New section:
+
+#### Profile (`/profile`) · dialect Workspace
+
+| # | Frame | Notes |
+|---|---|---|
+| 21a-phone | Profile | The whole page at 390 px, top to bottom: Your Winnies (one card per Winnie, every state), Display name with its field and the saved line, Avatar (sign-in picture chosen; the initial in the German frame), Linked accounts (Discord and Twitch), Delete account. Light, dark, Deutsch. |
+| 21b-phone | Profile · Avatar, upload | The preview of an uploaded picture with Save picture and Cancel; then the uploaded picture chosen, with Remove picture. |
+| 21c-phone | Profile · Delete account | The confirm as a sheet, held for a second; at rest and half held. |
+
+### Part 3 · Phone · the Shared View
+
+New section after “Shared View”:
+
+#### Shared View on a phone (below 640 px) · dialect Broadcast
+
+| # | Frame | Notes |
+|---|---|---|
+| 17a-phone | Shared View · Loading | Skeleton summary and rows; “Loading…” in the freshness card. |
+| 17b-phone | Shared View · Mid-run | Every row state, read-only, scrolled to the end; game and Win Condition wrap in full (80 characters each). Light, dark, Deutsch. |
+| 17c-phone | Shared View · New data arrives (B01) | The summary's highlight (gold ring, Total Timer wave, progress flash) and a row's ring and chip; the chips Started, 31 → 32 losses, Won, Paused. |
+| 17e-phone | Shared View · Reconnecting… | The banner above the header, pushing it down; content desaturated. |
+| 17h-phone | Shared View · No Challenges | Total 00:00, Ready Face, “Nothing to watch yet”. |
+| 17i-phone | Shared View · Complete | Winniebert at Party, gold ring on the summary, the Complete card, Won rows. Light, dark, Deutsch. |
+| 17j-phone | Shared View · Gone | “This Winnie doesn't exist (anymore).”, Make your own Winnie. |
+| 6a-04-phone | Shared View · Play this myself!, every step | Sign in, name the Copy (back from sign-in), Make my copy held halfway, made. |
+| 6a-09b-phone | Shared View · A Note opened | The Note open inside its row, under the row's chips. |
+
+### Part 4 · The change highlight in the Workspace
+
+Under “Workspace”:
+
+| # | Frame | Notes |
+|---|---|---|
+| 04c | Workspace · A change from another device · light / dark | 1440: the summary highlighted (ring, Total Timer wave, progress flash) and a row with its chip (87 → 88); then every chip on a row: Started, 2 → 3 losses, Won, Paused, Open, Reset, New. |
+| 04c-phone | Workspace · A change from another device, on a phone · light / dark | The same at 390 px. |
+
+### Part 5 · Giving up a Winnie
+
+New section:
+
+#### Give up · Workspace, Shared View, Overlay, Profile
+
+| # | Frame | Notes |
+|---|---|---|
+| 23a | Give up · The Winnie menu · 1440 and 390, light / dark | Rename, Duplicate, Settings, divider, Give up, Delete; on a Given up Winnie, Pick up again in Give up's place (German frames too). |
+| 23b | Give up · The dialog · 1440 and 390, light / dark, English and German | The kit's modal (a sheet on a phone), confirm held for a second, not in the danger colour; at rest and held halfway. |
+| 23c | Give up · The Workspace of a Given up Winnie · 1440 and 390 | Summary with the Given up pill and Pick up again, rows' controls off, Winniebert and Faces at Snooze, the add row locked. |
+| 23d | Give up · The Shared View · 390 and 1440 | The summary with the Given up pill; its highlight with the chip “Given up”, and “Paused” when picked up again. |
+| 23e | Give up · The Overlay's Total Timer · 1920 × 1080 | Paused and Complete as today, beside Given up (light and dark). |
+| 23f | Give up · The Profile's Winnie card · 1440 and 390 | The Given up card beside today's four states; the five state pills in English and German. |
+
+### Part 6 · Profile sort and filter
+
+| # | Frame | Notes |
+|---|---|---|
+| 21d | Profile · Sort and filter · 1440, light / dark, English and German | Nothing chosen (All); Running and Paused chosen; the sort menu open; nothing matches. |
+| 21d-phone | Profile · Sort and filter · 390, light / dark, English and German | The same four states; chips wrap in their well; the sort menu is a sheet. |
+
+### Part 7 · Wider Winnie settings and Create Winnie
+
+| # | Frame | Notes |
+|---|---|---|
+| 20a | Workspace · Winnie settings, wider · 1440, light / dark, English and German | Discord not set up; webhook saved with three messages on; Track losses off; with a later Players group as a dashed placeholder. |
+| 13a | Workspace · Create Winnie, wider · 1440 | Advanced settings closed (with its one-line summary), open, open and scrolled to the end; English and German. |
+| 20a-phone | Workspace · Winnie settings · 390 (replaces Part 1's) | Not set up, webhook saved, Track losses off; top, scrolled, end; German. |
+| 13a-phone | Workspace · Create Winnie, Advanced settings open · 390 (replaces Part 1's) | Top, scrolled, end; German. |

@@ -161,8 +161,8 @@
 /* summary */
 .w-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 30px; align-items: center; }
 .w-summary__title { margin: 0; font: var(--font-weight-display) var(--text-6xl)/var(--leading-tight) var(--font-display); text-wrap: pretty; }
-.w-nini { position: relative; width: var(--nini-workspace); height: calc(var(--nini-workspace) * .86); border-radius: var(--radius-mochi); background: radial-gradient(circle at 40% 28%, #FFFFFF, #FFEFF5 55%, #FAD0DF); box-shadow: 0 10px 0 -3px #F2B3CB, 0 22px 26px -12px rgba(160, 60, 110, .45), inset 0 -10px 16px rgba(230, 120, 160, .25); }
-.w-nini img { position: absolute; left: 19%; top: 30%; width: 62%; overflow: visible; }
+.w-winniebert { position: relative; width: var(--winniebert-workspace); height: calc(var(--winniebert-workspace) * .86); border-radius: var(--radius-mochi); background: radial-gradient(circle at 40% 28%, #FFFFFF, #FFEFF5 55%, #FAD0DF); box-shadow: 0 10px 0 -3px #F2B3CB, 0 22px 26px -12px rgba(160, 60, 110, .45), inset 0 -10px 16px rgba(230, 120, 160, .25); }
+.w-winniebert img { position: absolute; left: 19%; top: 30%; width: 62%; overflow: visible; }
 
 /* menu, picker, modal, toast */
 .w-menu { width: 260px; padding: var(--space-2-5); border-radius: var(--radius-xl); background: var(--color-surface-raised); box-shadow: var(--shadow-popover); display: flex; flex-direction: column; gap: 2px; z-index: var(--z-dropdown); }

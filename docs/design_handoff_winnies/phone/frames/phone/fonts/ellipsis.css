@@ -1,0 +1,19 @@
+/* The ellipsis (U+2026) from Nunito, as in the app (design-deviations #525): Mochiy Pop One and M PLUS Rounded 1c draw it as
+   a raised, centred row of dots, Nunito on the baseline. The tokens put these two families first in the display and body
+   stacks, so every other character falls through to the families after them. Licence: OFL-1.1, licences/Nunito-OFL.txt. */
+@font-face {
+  font-family: 'Winnies Ellipsis Display';
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url('./Nunito-800-ellipsis.woff2') format('woff2');
+  unicode-range: U+2026;
+}
+@font-face {
+  font-family: 'Winnies Ellipsis';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('./Nunito-200-1000-ellipsis.woff2') format('woff2');
+  unicode-range: U+2026;
+}
