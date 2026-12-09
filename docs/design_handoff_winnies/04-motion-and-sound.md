@@ -259,6 +259,7 @@ S01–S06 come from the Landing and Changelog boards. **† = first written down
 | S06 | Demo reset | Responsive | Landing | Example-run rows stagOut, data resets to the sample, rows stagIn. | Data swaps | demo.reset |
 | B08 † | Overlay Gone | Responsive | Overlay | Card enters (B07), link_off disc jelly, “(anymore).” waves every 5s. Sidebar collapses to the top. | Static gone card | — |
 | T10 † | Shared View stale | Responsive | Shared View | After 30s without a snapshot the freshness dot turns Butter and the clock icon pops (scale 1.3 → 1). Timers keep counting locally. | Butter dot + “Updated 47s ago” | — |
+| R36 † | Suggestions open / close | Responsive | Workspace (add row, edit card) | The Catalog list (`combobox`) opens with R04's panel entrance: menuIn, scale(.6) translateY(−8px) → none, origin at the field's left edge (`transform-origin: 28px 0`), --dur-toast --spring-bouncy. Options appear with the panel (no stagger) and never animate while typing: filtering swaps them in place, the highlight jumps, an option scrolled into view jumps. Close on pick, Esc, Tab or blur: R05 menuOut, --dur-fast --ease-in. When typing leaves no match the list goes at once, and returns with the entrance. Pressed option: text down 2 px over --dur-instant --ease-spring, no release jelly. | The list appears and goes at once; the states show without movement | — |
 
 ## Planned features (Phase 6a) — motion notes
 The Phase 6a board describes these features but has no motion column. Everything in this table is †: reuse of existing recipes, proposed here. Sound cue names in this table are new (†).
@@ -288,7 +289,7 @@ The Phase 6a board describes these features but has no motion column. Everything
 | Cursed level up | A lilac shiver runs down the list row by row, drips from each row, curse stickers pop. | curse.add (descending organ chord, one note deeper per level) |
 | Randomizer wheel | Spin decelerates over 4.6s with `linear(0, .5 8%, .8 20%, .95 45%, 1)`; pointer flicks rotate(−18° → 0) 90ms on each slice; land −4° overshoot; result card jellies in under confetti. | wheel.spin (ratchet clicks slowing with the wheel) · wheel.land (slot-machine ding) |
 | Linked chain break | Rail flashes cherry, link dots spin, rows shake in chain order, then everything resets in one step. | chain.break (metal snap + three thuds) |
-| Autocomplete | Popover springs open from the field. Matches never animate while typing. | — |
+| Autocomplete | Popover springs open from the field. Matches never animate while typing. Built as R36 (Catalog suggestions). | — |
 | Generate a Winnie | Rows deal in from the right on every roll (translateX(60px) → 0, stagger 40ms); single reroll flips its row (rotateX); dice spins twice. | generate.roll (dice rattle) · generate.deal (card flicks) |
 | Archive restore | Card squashes, then flies up toward the picker under a confetti puff; toast confirms. | archive.restore (rewind whoosh + pop) |
 
