@@ -1862,8 +1862,11 @@ test("the Profile: every part's action by a tap, and Delete account a sheet held
     await expectReachable(button);
   const link = accounts.getByRole("button", { name: /^Link / }).first();
   if (await link.count()) {
+    // The trip to the provider has begun before the page is visited again: one that began later would cut the visit short.
+    const trip = phone.waitForRequest(/^https:\/\/(discord\.com|id\.twitch\.tv)\//);
     await tap(link);
     await expect(accounts.getByRole("button", { name: /^Redirecting to / })).toBeVisible();
+    await trip;
   }
 
   // Delete account: a sheet, Cancel over the held confirm with the hold line; held by a finger, it deletes.
