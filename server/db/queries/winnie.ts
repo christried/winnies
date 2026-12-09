@@ -97,7 +97,12 @@ export function createWinnie(
 
     // The Discord notifications of the Create Winnie dialog (#623), stored with the Winnie or not at all
     const summary = discord
-      ? await saveDiscordWebhook(newWinnie.id, discord.webhook, { notifyWon: discord.notifyWon, notifyComplete: discord.notifyComplete, notifyLoss: discord.notifyLoss }, tx)
+      ? await saveDiscordWebhook(newWinnie.id, discord.webhook, {
+          notifyWon: discord.notifyWon,
+          notifyComplete: discord.notifyComplete,
+          notifyLoss: discord.notifyLoss,
+          notifyGiveUp: discord.notifyGiveUp,
+        }, tx)
       : null;
 
     return { ...newWinnie, discord: summary };

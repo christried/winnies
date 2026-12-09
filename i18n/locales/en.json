@@ -397,6 +397,10 @@
             "title": "A Loss is recorded",
             "description": "One message per Loss.",
             "needsTracking": "Turn on Track losses to use this."
+          },
+          "giveUp": {
+            "title": "When you give up",
+            "description": "Once, when you give up this Winnie."
           }
         }
       }
@@ -982,6 +986,7 @@
       "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
       "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
     },
-    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!"
+    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
+    "giveUp": "🏳️ {winnie} was given up. {won} / {total} Challenges won, then it was over after {time}. Skill issue? 🫠"
   }
 }

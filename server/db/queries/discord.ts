@@ -9,14 +9,15 @@ import env from "../../utils/env";
 import { openWebhook, sealWebhook, webhookKey } from "../../utils/webhook-cipher";
 import { challenge, winnie, winnieDiscord } from "../schema";
 
-// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its three switches. Every
+// The Discord notifications of a Winnie (#623, spec #603): its webhook, kept only sealed, and its four switches. Every
 // write answers with the summary the Owner may read (`DISCORD_SUMMARY_COLUMNS`), never with the webhook.
 
-/** The three switches: what posts (#624; the Loss of spec #629). */
+/** The four switches: what posts (#624; the Loss of spec #629; the give up of spec #165). */
 export interface DiscordSwitches {
   notifyWon: boolean;
   notifyComplete: boolean;
   notifyLoss: boolean;
+  notifyGiveUp: boolean;
 }
 
 const key = webhookKey(env.DISCORD_WEBHOOK_KEY);
@@ -26,6 +27,7 @@ const SUMMARY = {
   notifyWon: winnieDiscord.notifyWon,
   notifyComplete: winnieDiscord.notifyComplete,
   notifyLoss: winnieDiscord.notifyLoss,
+  notifyGiveUp: winnieDiscord.notifyGiveUp,
   pausedAt: winnieDiscord.pausedAt,
   lastAnswer: winnieDiscord.lastAnswer,
 } satisfies Record<keyof typeof DISCORD_SUMMARY_COLUMNS, unknown>;
@@ -126,7 +128,8 @@ export interface OpenedDiscordWebhook {
   notifyWon: boolean;
   notifyComplete: boolean;
   notifyLoss: boolean;
-  /** Whether posting is paused (#624): the test message still posts, the posts of a Won, a Complete or a Loss do not. */
+  notifyGiveUp: boolean;
+  /** Whether posting is paused (#624): the test message still posts, the posts of a Won, a Complete, a Loss or a give up do not. */
   paused: boolean;
   /** The Winnie's name, which the test message says (#633). */
   winnieName: string;
@@ -143,6 +146,7 @@ export async function openDiscordWebhook(winnieId: string): Promise<OpenedDiscor
     notifyWon: winnieDiscord.notifyWon,
     notifyComplete: winnieDiscord.notifyComplete,
     notifyLoss: winnieDiscord.notifyLoss,
+    notifyGiveUp: winnieDiscord.notifyGiveUp,
     pausedAt: winnieDiscord.pausedAt,
     winnieName: winnie.name,
   })

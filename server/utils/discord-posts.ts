@@ -52,6 +52,18 @@ export interface LossPostFacts extends PostedChallenge {
   link: string;
 }
 
+/** What a give up's post names. */
+export interface GiveUpPostFacts {
+  /** The Winnie's name. */
+  winnie: string;
+  /** How many of its Challenges are Won. */
+  won: number;
+  /** How many Challenges it has. */
+  total: number;
+  /** Its Total Timer, in seconds, as it stood when it was given up. */
+  totalSeconds: number;
+}
+
 /**
  * A Challenge's name in a post: its game, with its Win Condition in brackets when it has one.
  * @param challenge what the post names of it
@@ -144,4 +156,20 @@ export function discordLossPost(t: Translate, facts: LossPostFacts): string {
       n: facts.losses,
     }),
   ], facts.link);
+}
+
+/**
+ * The post of a give up (spec #165, #724): always the same words per language, naming the Winnie, how many Challenges
+ * are Won of how many, and the Total Timer. No Share Link, as the draft has none.
+ * @param t the Owner's translate function
+ * @param facts what the post names
+ * @returns the message's text
+ */
+export function discordGiveUpPost(t: Translate, facts: GiveUpPostFacts): string {
+  return t("discord.giveUp", {
+    winnie: facts.winnie,
+    won: facts.won,
+    total: facts.total,
+    time: formatDuration(facts.totalSeconds),
+  });
 }

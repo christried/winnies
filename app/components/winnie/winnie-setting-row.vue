@@ -11,8 +11,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 const props = defineProps<{
   /** The setting's icon, on the disc. */
   icon: MaterialIconName;
-  /** The disc's colours: its event's (Won, the finish, a Loss). */
-  tone: "won" | "complete" | "danger";
+  /** The disc's colours: its event's (Won, the finish, a Loss, giving up). */
+  tone: "won" | "complete" | "danger" | "mist";
   /** The setting's name, also the switch's. */
   title: string;
   /** What the setting does, in one or two sentences. */
@@ -37,6 +37,7 @@ const TONES = {
   won: "bg-won-surface text-won-text",
   complete: "bg-complete-surface text-text",
   danger: "bg-danger-surface text-danger-text",
+  mist: "bg-gone-surface text-gone-text",
 } as const;
 
 /**
