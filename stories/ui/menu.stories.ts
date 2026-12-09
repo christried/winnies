@@ -630,7 +630,7 @@ export const SheetOnAPhone: Story = {
     let panel = await openByClick(canvasElement);
     await settled();
     expectSheet(panel);
-    const sheet = panel.closest<HTMLElement>("dialog")!;
+    const sheet = panel.closest<HTMLElement>("[data-sheet-dialog]")!;
     expect(sheet).toHaveAccessibleName("Logged in as Kitty");
     // The heading is the sheet's title, not a line of the list.
     expect(within(panel).queryByText("Logged in as Kitty")).toBeNull();
@@ -644,7 +644,7 @@ export const SheetOnAPhone: Story = {
 
     panel = await openByClick(canvasElement);
     await settled();
-    await userEvent.click(within(panel.closest<HTMLElement>("dialog")!).getByRole("button", {
+    await userEvent.click(within(panel.closest<HTMLElement>("[data-sheet-dialog]")!).getByRole("button", {
       name: t("common.close"),
     }));
     await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
