@@ -36,9 +36,15 @@ export const CLAY_LIVELY = {
     + "[&:is(:active,.is-active,[aria-pressed=true])]:[transition-duration:var(--dur-instant)]",
 } as const;
 
-/** A disabled control is dimmed and says so with its cursor, as a busy one does with its own. */
+/**
+ * A disabled control is dimmed, and a busy one says so with its cursor. The not-allowed cursor (#726) is for an off control
+ * that says why it is off (its tooltip, its line), on the control and not its row: a control that keeps its focus for its
+ * tooltip (`focusableWhenDisabled`) has it, and any other puts `cursor-not-allowed` on itself, as a Given up Winnie's
+ * rows do. Any other disabled control keeps the arrow.
+ */
 export const CLAY_CURSOR = {
-  disabled: "cursor-not-allowed opacity-45",
+  disabled: "opacity-45",
+  disabledSaysWhy: "cursor-not-allowed opacity-45",
   busy: "cursor-progress",
   idle: "cursor-pointer",
 } as const;
@@ -47,11 +53,15 @@ export const CLAY_CURSOR = {
  * The cursor (and the dimming) of a clay control.
  * @param disabled whether it is disabled, which wins over busy
  * @param busy whether its action is running
+ * @param saysWhy whether a disabled control says why it is off
  * @returns the classes of `CLAY_CURSOR` for that state
  */
-export function clayCursor(disabled: boolean, busy: boolean): string {
-  if (disabled)
-    return CLAY_CURSOR.disabled;
+export function clayCursor(disabled: boolean, busy: boolean, saysWhy = false): string {
+  if (disabled) {
+    return saysWhy
+      ? CLAY_CURSOR.disabledSaysWhy
+      : CLAY_CURSOR.disabled;
+  }
   return busy
     ? CLAY_CURSOR.busy
     : CLAY_CURSOR.idle;

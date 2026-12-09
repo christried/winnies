@@ -4,9 +4,10 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 
 // The Winnie settings (#618, spec #603): one component for both places they are set. The Create Winnie dialog shows it
 // under Advanced settings and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
-// on its own. Track losses is the first setting; the Discord notifications (#623) follow as a section of their own,
-// whose form the caller hands in: it keeps them for Create in the one dialog and saves each action in the other. It
-// only draws and says what changed: the caller keeps the settings.
+// on its own. The settings sit in groups with a heading (#727, `WinnieSettingsGroup`): Losses, with Track losses, then
+// the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
+// each action in the other. A later group (Players, #682) follows the same way. It only draws and says what changed: the
+// caller keeps the settings.
 defineProps<{
   /** The settings as they stand. */
   settings: WinnieSettings;
@@ -23,17 +24,25 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div data-winnie-settings class="flex flex-col gap-3.5">
-    <WinnieSettingRow
-      icon="heart_broken"
-      :title="$t('workspace.winnieSettings.trackLosses.title')"
-      :description="$t('workspace.winnieSettings.trackLosses.description')"
-      :model-value="settings.trackLosses"
-      :disabled="disabled"
-      @update:model-value="emit('change', { trackLosses: $event })"
-    />
+  <!-- A container: the groups' two columns need the room of the wide dialog, not of the viewport. -->
+  <div data-winnie-settings class="@container flex flex-col">
+    <WinnieSettingsGroup
+      :title="$t('workspace.winnieSettings.losses.title')"
+      :description="$t('workspace.winnieSettings.losses.description')"
+    >
+      <WinnieSettingList>
+        <WinnieSettingRow
+          icon="heart_broken"
+          tone="danger"
+          :title="$t('workspace.winnieSettings.trackLosses.title')"
+          :description="$t('workspace.winnieSettings.trackLosses.description')"
+          :model-value="settings.trackLosses"
+          :disabled="disabled"
+          @update:model-value="emit('change', { trackLosses: $event })"
+        />
+      </WinnieSettingList>
+    </WinnieSettingsGroup>
     <WinnieDiscordSettings
-      class="mt-3.5"
       :discord="discord"
       :track-losses="settings.trackLosses"
       :disabled="disabled"

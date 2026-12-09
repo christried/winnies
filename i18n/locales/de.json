@@ -311,7 +311,8 @@
       "busy": "Wird erstellt…",
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
-      "advanced": "Erweiterte Einstellungen"
+      "advanced": "Erweiterte Einstellungen",
+      "advancedSummary": "Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern."
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -320,6 +321,10 @@
       "saved": "Gespeichert.",
       "on": "An",
       "off": "Aus",
+      "losses": {
+        "title": "Niederlagen",
+        "description": "Wie oft ein Versuch nicht geklappt hat."
+      },
       "trackLosses": {
         "title": "Niederlagen zählen",
         "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
@@ -380,7 +385,8 @@
           },
           "loss": {
             "title": "Eine Niederlage gezählt wird",
-            "description": "Eine Nachricht pro Niederlage."
+            "description": "Eine Nachricht pro Niederlage.",
+            "needsTracking": "Schalte „Niederlagen zählen“ ein, um das zu nutzen."
           }
         }
       }

@@ -215,6 +215,7 @@ defineExpose({ focus });
         :variant="full ? 'secondary' : 'pinned'"
         :icon="full ? 'lock' : 'add'"
         class="flex-none max-sm:col-span-2 max-sm:mt-[3px] max-sm:w-full"
+        :class="full && 'cursor-not-allowed'"
         :busy="pending"
         :disabled="full"
       >

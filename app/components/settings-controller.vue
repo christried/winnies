@@ -97,6 +97,7 @@ defineExpose({
             :model-value="reduceMotion || deviceReducesMotion"
             :label="$t('settings.reduceMotion.label')"
             :disabled="deviceReducesMotion"
+            :class="deviceReducesMotion && 'cursor-not-allowed'"
             :aria-describedby="deviceReducesMotion ? hintId : undefined"
             @update:model-value="value => emit('motion', value)"
           />
