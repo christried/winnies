@@ -1123,6 +1123,7 @@ This is a component change, not a token block.
 **Why.** Ticket #725 of spec #165 (1.7.0 – Pocket, stories 108 to 116). The maintainer decided to build the export's sort button with its menu and sheet, its count line and its extra no-match line, and to keep the spec's four orders.
 
 **What the handoff needs to take it in.** Frames 21d and 21d-phone with the four orders, Given up before Complete, the kit's menu and item sizes, a fade recipe for a list's cards that come and go, and the Profile card with a pill for every state. Then this entry goes.
+
 ## 2026-12-09 · #671 · The change highlight in the Workspace
 
 **What changed.** A change from another device rings its row and, when the progress changed, the summary (`workspace-highlight.vue`), as `phone-part4.md` (`update-highlight`, Workspace form) and frames 04c and 04c-phone draw it. It differs in these points:

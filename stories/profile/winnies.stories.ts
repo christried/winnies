@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ProfileView } from "../../app/utils/profile-view";
 import type { ProfileWinnie } from "../../app/utils/profile-winnies";
+import type { MessageKey } from "../../app/utils/translate";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import ProfileWinnies from "../../app/components/profile/profile-winnies.vue";
@@ -281,7 +282,7 @@ export const NoWinnies: Story = {
 
 const chip = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
 const countOf = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-profile-count]");
-function sortName(sort: string) {
+function sortName(sort: MessageKey) {
   return t("profile.winnies.sort.name", {
     sort: t(sort),
   });
