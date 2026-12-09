@@ -16,6 +16,12 @@ const POLL_WAIT_MS = 10_000;
 
 const NAME = "Kitty vs. the world";
 
+// A row's time on the Shared View once it has run two whole seconds or more. A Challenge Timer given up in the half
+// second after its start banks no whole second, and a run that ended with nothing banked reads as a reset (#454's rule,
+// as for a pause): the row must have run before its give up can read Paused.
+const TIME_TEXT = /^\d{1,2}:\d{2}:\d{2}$/;
+const RAN_TWO_SECONDS = /^(?!0:00:0[01]$)\d{1,2}:\d{2}:\d{2}$/;
+
 test("a give up reaches the Viewer with Given up and its chip, Play this myself! copies it fresh, and a pick up shows Paused", async ({ viewerPage: page, ownerPage }) => {
   test.setTimeout(90_000);
   const winnie = await seedWinnie(ownerPage.request, {
@@ -32,6 +38,8 @@ test("a give up reaches the Viewer with Given up and its chip, Play this myself!
   const live = page.locator("[data-live-region]");
   await expect(summary.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   await expect(summary.locator("[data-chip]")).toHaveCount(0);
+  const eldenRing = page.getByRole("listitem").filter({ hasText: "Elden Ring" });
+  await expect(eldenRing.getByText(TIME_TEXT)).toHaveText(RAN_TWO_SECONDS);
 
   await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/give-up`);
 
@@ -40,7 +48,7 @@ test("a give up reaches the Viewer with Given up and its chip, Play this myself!
   await expect(summary.getByRole("timer", { name: "Total Timer" })).toContainText("given up");
   await expect(live).toHaveText("The Winnie was given up.");
   // The row that ran stopped: it reads Paused.
-  await expect(page.getByRole("listitem").filter({ hasText: "Elden Ring" }).locator("[data-chip]")).toHaveText("Paused");
+  await expect(eldenRing.locator("[data-chip]")).toHaveText("Paused");
 
   // Play this myself! stays, and the Copy starts fresh: not Given up.
   await playButton(page).click();
