@@ -1,7 +1,7 @@
 import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { sharedCompleteLine, sharedSummary } from "./shared-view";
+import { sharedCompleteLine, sharedSummary, statusChip } from "./shared-view";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -35,6 +35,7 @@ function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
     trackLosses: false,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
+    givenUpAt: null,
     firstCompletedAt: null,
     createdAt: AT,
     challenges: [],
@@ -104,5 +105,23 @@ describe("sharedCompleteLine", () => {
   it("says it in German", () => {
     expect(sharedCompleteLine(de, 8, 52327)).toBe("8 Challenges gewonnen. Der Gesamt-Timer blieb bei 14:32:07 stehen.");
     expect(sharedCompleteLine(de, 1, 125)).toBe("1 Challenge gewonnen. Der Gesamt-Timer blieb bei 02:05 stehen.");
+  });
+});
+
+describe("statusChip", () => {
+  it("says Running with the timer on a running row", () => {
+    expect(statusChip("running")).toEqual({ word: "shared.list.status.running", icon: "timer", tone: "running" });
+  });
+
+  it("says Paused with the pause bars on a row whose timer has counted", () => {
+    expect(statusChip("paused")).toEqual({ word: "shared.list.status.paused", icon: "pause", tone: "paused" });
+  });
+
+  it("says Won with the check on a Won row", () => {
+    expect(statusChip("complete")).toEqual({ word: "shared.list.status.won", icon: "check_circle", tone: "won" });
+  });
+
+  it("shows nothing on a row never started", () => {
+    expect(statusChip("notStarted")).toBeNull();
   });
 });

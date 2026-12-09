@@ -12,7 +12,7 @@ import { inLanguage, t } from "../support/words";
 
 // The Profile's linked accounts (#615, spec #602 stories 68 to 72), as its container hands them what Better Auth's
 // list answered: Discord and Twitch, each with "Linked since {date}" or Link, Unlink only with both linked, and a
-// refusal under its provider. The hand-off has no Profile: it is built from the kit in the Workspace's look
+// refusal under its provider. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is built from the kit in the Workspace's look
 // (`docs/design-deviations.md`). Every account here is made up.
 
 const DISCORD = { id: "00000000-0000-4000-8000-000000000001", providerId: "discord", createdAt: "2025-03-14T12:00:00.000Z" };
@@ -268,6 +268,8 @@ export const RefusedPhone: Story = {
   },
 };
 
+// On a phone (#675, `phone-part2.md` "Linked account row") the mark (40px), the name and Unlink share one line, and
+// "Linked since …" has its own line under the name, so it never wraps beside the button.
 export const BothLinkedPhone: Story = {
   parameters: PHONE,
   render: args => () => page({
@@ -276,6 +278,23 @@ export const BothLinkedPhone: Story = {
   async play({ canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);
     await expectRowsInside(canvasElement, "[data-account]", row => row.dataset.account);
+    // The part's heading takes the phone's 24px (frame 21a-phone).
+    expect(getComputedStyle(within(canvasElement).getByRole("heading", { level: 2 })).fontSize).toBe("24px");
+    for (const row of canvasElement.querySelectorAll<HTMLElement>("[data-account]")) {
+      const mark = row.querySelector<HTMLElement>("[data-account-mark]")!.getBoundingClientRect();
+      const name = within(row).getByRole("heading", { level: 3 }).getBoundingClientRect();
+      const unlink = row.querySelector<HTMLElement>("[data-account-unlink]")!.getBoundingClientRect();
+      const since = row.querySelector<HTMLElement>("[data-account-state]")!;
+      const sinceBox = since.getBoundingClientRect();
+      expect(mark.width).toBe(40);
+      const middle = (box: DOMRect) => box.top + box.height / 2;
+      expect(Math.abs(middle(name) - middle(unlink)), `${row.dataset.account}: the name beside Unlink`).toBeLessThan(4);
+      expect(Math.abs(middle(mark) - middle(unlink))).toBeLessThan(4);
+      expect(sinceBox.top, "the date under the line").toBeGreaterThanOrEqual(Math.max(name.bottom, mark.bottom) - 1);
+      expect(Math.abs(sinceBox.left - name.left), "the date under the name").toBeLessThan(2);
+      // One line: the date never wraps.
+      expect(sinceBox.height).toBeLessThan(2 * Number.parseFloat(getComputedStyle(since).fontSize));
+    }
     await parkPointer();
     await finish(canvasElement);
   },

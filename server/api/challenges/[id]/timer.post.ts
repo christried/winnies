@@ -1,5 +1,4 @@
-import { findChallengeWinnieId } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { resetChallengeTimer, startChallengeAndWinnieTimers, stopChallengeTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
@@ -9,31 +8,35 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const requestBody = await readValidatedBody(event, timerActionSchema.safeParse);
   if (!requestBody.success)
     throwValidationError(requestBody.error);
+  const { action } = requestBody.data;
 
-  const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
-  if (!ownsChallenge)
-    throw apiError("not-your-challenge");
+  // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165)
+  const { changed, winnieId } = await writeToRun({ challengeId }, event.context.user.id, async (tx, winnieId) => {
+    if (action === "reset") {
+      return {
+        changed: Boolean(await resetChallengeTimer(tx, challengeId)),
+        winnieId,
+      };
+    }
 
-  if (requestBody.data.action === "reset") {
-    const resetChallenge = await resetChallengeTimer(challengeId);
-
+    const [touched] = action === "start"
+      ? await startChallengeAndWinnieTimers(tx, challengeId)
+      : await stopChallengeTimer(tx, challengeId);
     return {
-      changed: Boolean(resetChallenge),
+      changed: Boolean(touched),
+      winnieId,
+    };
+  });
+
+  if (action === "reset") {
+    return {
+      changed,
       serverNow: await serverTimestamp(),
     };
   }
 
-  const winnieId = await findChallengeWinnieId(challengeId);
-
-  if (!winnieId)
-    throw apiError("challenge-not-found");
-
-  const [timerTouched] = requestBody.data.action === "start"
-    ? await startChallengeAndWinnieTimers(challengeId)
-    : await stopChallengeTimer(challengeId);
-
   return {
-    changed: Boolean(timerTouched),
+    changed,
     winnie: await findWinnieWithChallenges(winnieId),
     serverNow: await serverTimestamp(),
   };

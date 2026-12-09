@@ -1,10 +1,10 @@
-/* The Kawaii clay cursors (#630): the Claude Design export's six (#642, and the pencil #665;
-   docs/design_handoff_winnies/cursors/), its PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
+/* The Kawaii clay cursors (#630): the Claude Design export's nine (#642, the pencil #665, help, not-allowed and progress
+   #726; docs/design_handoff_winnies/cursors/), its PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
    pointer meets and the stylesheet carries no inlined copies. As the export's cursors.md writes them: the PNG at its
    hotspot, then the system's cursor, which a browser shows when it cannot load the picture; or, where the browser
    reads it, with the 64px PNG as the 2× picture of a sharp screen (image-set, and -webkit-image-set for an older
-   Safari). One set for both themes and every Dialect; a touch screen shows no cursor. Wait, progress, not-allowed and
-   help stay the system's: nothing here names them.
+   Safari). One set for both themes and every Dialect; a touch screen shows no cursor. Wait stays the system's: the export
+   has none, and Winnies never blocks the whole page.
 
    Each cursor's value is written once, as a custom property (`--clay-cursor-<name>`), and the rules below read it.
    Not three `cursor` declarations in a row, the last one the browser reads winning: a custom property is not checked
@@ -16,9 +16,12 @@
    there (cursors.test.ts).
 
    Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links and
-   enabled buttons, the text bar in text fields. Tailwind's utilities sit above the base layer, so a control's
+   enabled buttons, the text bar in text fields and the arrow on disabled ones. Tailwind's utilities sit above the base layer, so a control's
    `cursor-not-allowed` or `cursor-progress` still wins. The utilities', unlayered so they sit above Tailwind's: the
-   app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-grab` (the drag handle, and a Challenge row, which a
+   app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-help` (every info icon), `cursor-not-allowed` (an off control that
+   says why it is off, on the control and not its row: `UiButton` with `focusable-when-disabled`, a `UiTextInput` or a
+   `UiSwitch` that is disabled and has an `aria-disabled` or class of its own for it, see `utils/clay.ts`), `cursor-progress` (a busy
+   `UiButton`, whose page still works), `cursor-grab` (the drag handle, and a Challenge row, which a
    mouse drags from anywhere but its controls, #663) and `cursor-grabbing` (its row is dragged) take the clay picture of
    their keyword. No element carries one of them together with another cursor class. A part of a Challenge row marked
    `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. A Challenge's game on the
@@ -33,6 +36,9 @@
   --clay-cursor-grab: url("/cursors/cursor-grab.png") 16 18, grab;
   --clay-cursor-grabbing: url("/cursors/cursor-grabbing.png") 16 18, grabbing;
   --clay-cursor-pencil: url("/cursors/cursor-pencil.png") 2 29, pointer;
+  --clay-cursor-help: url("/cursors/cursor-help.png") 3 2, help;
+  --clay-cursor-not-allowed: url("/cursors/cursor-not-allowed.png") 16 15, not-allowed;
+  --clay-cursor-progress: url("/cursors/cursor-progress.png") 3 2, progress;
 }
 
 @supports (cursor: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
@@ -50,6 +56,13 @@
       grabbing;
     --clay-cursor-pencil:
       -webkit-image-set(url("/cursors/cursor-pencil.png") 1x, url("/cursors/cursor-pencil-2x.png") 2x) 2 29, pointer;
+    --clay-cursor-help:
+      -webkit-image-set(url("/cursors/cursor-help.png") 1x, url("/cursors/cursor-help-2x.png") 2x) 3 2, help;
+    --clay-cursor-not-allowed:
+      -webkit-image-set(url("/cursors/cursor-not-allowed.png") 1x, url("/cursors/cursor-not-allowed-2x.png") 2x) 16 15,
+      not-allowed;
+    --clay-cursor-progress:
+      -webkit-image-set(url("/cursors/cursor-progress.png") 1x, url("/cursors/cursor-progress-2x.png") 2x) 3 2, progress;
   }
 }
 
@@ -67,6 +80,12 @@
       image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
     --clay-cursor-pencil:
       image-set(url("/cursors/cursor-pencil.png") 1x, url("/cursors/cursor-pencil-2x.png") 2x) 2 29, pointer;
+    --clay-cursor-help: image-set(url("/cursors/cursor-help.png") 1x, url("/cursors/cursor-help-2x.png") 2x) 3 2, help;
+    --clay-cursor-not-allowed:
+      image-set(url("/cursors/cursor-not-allowed.png") 1x, url("/cursors/cursor-not-allowed-2x.png") 2x) 16 15,
+      not-allowed;
+    --clay-cursor-progress:
+      image-set(url("/cursors/cursor-progress.png") 1x, url("/cursors/cursor-progress-2x.png") 2x) 3 2, progress;
   }
 }
 
@@ -127,7 +146,7 @@
     cursor: var(--clay-cursor-pointer);
   }
 
-  /* A disabled field keeps what it inherits, the not-allowed of a disabled counter included. */
+  /* The text bar in an enabled field. */
   :root:not([data-cursor="system"])
     :where(
       input:not(
@@ -147,6 +166,27 @@
     ):not(:disabled) {
     cursor: var(--clay-cursor-text);
   }
+
+  /* A disabled field takes the arrow, where the browser's own sheet would give it the system's (#726). One that says why
+     it is off takes the not-allowed of its own class (`UiTextInput` with an `aria-disabled` of its own). */
+  :root:not([data-cursor="system"])
+    :where(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"],
+        [type="hidden"]
+      ),
+      textarea
+    ):disabled {
+    cursor: var(--clay-cursor-arrow);
+  }
 }
 
 :root:not([data-cursor="system"]) .cursor-default,
@@ -160,6 +200,18 @@
 
 :root:not([data-cursor="system"]) .cursor-text {
   cursor: var(--clay-cursor-text);
+}
+
+:root:not([data-cursor="system"]) .cursor-help {
+  cursor: var(--clay-cursor-help);
+}
+
+:root:not([data-cursor="system"]) .cursor-not-allowed {
+  cursor: var(--clay-cursor-not-allowed);
+}
+
+:root:not([data-cursor="system"]) .cursor-progress {
+  cursor: var(--clay-cursor-progress);
 }
 
 :root:not([data-cursor="system"]) .cursor-grab {

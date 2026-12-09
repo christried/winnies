@@ -9,6 +9,7 @@ import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectPhoneWidth, PHONE } from "../support/phone";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
 import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
@@ -123,5 +124,26 @@ export const Frame10Complete: Story = {
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);
+  },
+};
+
+// Frame 10 on a phone (#673, 10-phone): the Complete area under the summary, before the list, so Share the win is on the
+// first screen; the page never scrolls sideways.
+export const Frame10CompletePhone: Story = {
+  name: "10-phone Complete",
+  parameters: PHONE,
+  render: args => frame(args),
+  async play(context) {
+    expectPhoneWidth();
+    const canvas = within(context.canvasElement);
+    const area = canvas.getByRole("region", {
+      name: t("workspace.complete.label"),
+    });
+    const share = within(area).getByRole("button", {
+      name: t("workspace.complete.share"),
+    });
+    expect(area.getBoundingClientRect().top, "before the list").toBeLessThan(canvas.getAllByRole("listitem")[0]!.getBoundingClientRect().top);
+    expect(share.getBoundingClientRect().bottom, "Share the win on the first screen").toBeLessThanOrEqual(844 + window.scrollY);
+    await Frame10Complete.play!(context);
   },
 };

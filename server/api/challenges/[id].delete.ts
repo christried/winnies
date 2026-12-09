@@ -1,24 +1,18 @@
-import { deleteChallenge } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { deleteChallengeIn } from "~~/server/db/queries/challenge";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: challengeId } = routeParams(event, idParamSchema);
-  const ownerId = event.context.user.id;
 
-  const ownsChallenge = await challengeBelongsTo(challengeId, ownerId);
-
-  if (!ownsChallenge) {
-    throw apiError("not-your-challenge");
-  }
-
-  const deleted = await deleteChallenge(challengeId);
+  // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165)
+  const deleted = await writeToRun({ challengeId }, event.context.user.id, tx => deleteChallengeIn(tx, challengeId));
   if (!deleted)
     return deleted;
 
   // The write has committed: deleting the last Open Challenge posts the first Complete to Discord after the answer (#624)
   const { winnieId, ...answer } = deleted;
-  postToDiscordAfter(event, winnieId, { firstCompleted: deleted.firstCompletedNow });
+  postToDiscordAfter(event, winnieId, { kind: "progress", firstCompleted: deleted.firstCompletedNow });
 
   return answer;
 });

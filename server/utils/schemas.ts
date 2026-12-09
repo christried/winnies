@@ -173,12 +173,13 @@ export const discordTestAlongSchema = discordWebhookBodySchema.extend({
   winnie: winnieNameSchema.optional(),
 });
 
-// The three switches of the Discord notifications: any of them.
+// The four switches of the Discord notifications: any of them.
 export const discordSwitchesSchema = z.object({
   notifyWon: z.boolean().optional(),
   notifyComplete: z.boolean().optional(),
   notifyLoss: z.boolean().optional(),
-}).refine(body => body.notifyWon !== undefined || body.notifyComplete !== undefined || body.notifyLoss !== undefined, NOTHING_TO_UPDATE);
+  notifyGiveUp: z.boolean().optional(),
+}).refine(body => Object.values(body).some(switched => switched !== undefined), NOTHING_TO_UPDATE);
 
 // The Discord notifications sent with Create (#623): a webhook and its switches, each off unless sent.
 export const createDiscordSchema = z.object({
@@ -186,4 +187,5 @@ export const createDiscordSchema = z.object({
   notifyWon: z.boolean().default(false),
   notifyComplete: z.boolean().default(false),
   notifyLoss: z.boolean().default(false),
+  notifyGiveUp: z.boolean().default(false),
 });

@@ -291,7 +291,7 @@
   --input-h: 54px; --input-radius: var(--radius-pill); --input-pad-x: 22px;
   --row-h: 76px; --row-radius: var(--radius-2xl); --row-gap: 14px; --row-pad: 0 16px 0 12px; --row-ring: var(--border-state);
   --face-row: 54px; --face-overlay: 44px; --face-lip: 5px;
-  --nini-workspace: 180px; --nini-min: 96px;
+  --winniebert-workspace: 180px; --winniebert-min: 96px;
   --toggle-size: 52px;
   --card-radius: var(--radius-4xl); --card-pad: 30px;
   --nav-h: 76px; --nav-radius: var(--radius-2xl);
@@ -330,7 +330,7 @@
   --lip-lg: 12px; --lip-xl: 16px;
   --card-radius: 64px;
   --wordmark-size: 120px;
-  --nini-workspace: 320px;
+  --winniebert-workspace: 320px;
   --text-6xl: 72px;
   --hop-wordmark: -22px;
   --hover-lift: -8px;

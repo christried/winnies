@@ -10,6 +10,7 @@ import { RELEASES } from "../support/changelog-fixtures";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { inLanguage, t } from "../support/words";
 
 // What's new (#631, spec #640), which the handoff doesn't have: the app's dialog with Winniebert and one card per Release
@@ -239,4 +240,50 @@ export const ThreeReleasesGerman: Story = {
   ...ThreeReleases,
   name: "three Releases, auf Deutsch",
   globals: { locale: "de" },
+};
+
+// On a phone (20e-phone, D36; #674): a sheet docked to the bottom edge, Full changelog over Got it, Got it lowest.
+export const OneReleasePhone: Story = {
+  name: "20e one Release, phone",
+  parameters: PHONE,
+  render: frame(ONE),
+  async play({ canvasElement }) {
+    const dialog = await openDialog(canvasElement);
+    const card = await expectSheet(dialog);
+    const gotIt = within(dialog).getByRole("button", {
+      name: t("whatsNew.gotIt"),
+    });
+    await waitFor(() => expect(gotIt).toHaveFocus());
+    expectStackedActions(card, [
+      within(dialog).getByRole("link", {
+        name: t("whatsNew.fullChangelog"),
+      }),
+      gotIt,
+    ]);
+    await userEvent.click(gotIt);
+    await closed(canvasElement);
+    expect(current?.heard()).toEqual(["closed"]);
+    await reopen(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ThreeReleasesPhone: Story = {
+  name: "20e three Releases, phone",
+  parameters: PHONE,
+  render: frame(THREE),
+  async play({ canvasElement }) {
+    const dialog = await openDialog(canvasElement);
+    const card = await expectSheet(dialog);
+    // Got it stays in view under three long Releases.
+    const gotIt = within(dialog).getByRole("button", {
+      name: t("whatsNew.gotIt"),
+    });
+    expect(gotIt.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.getBoundingClientRect().bottom);
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+    await parkPointer();
+    await finish(canvasElement);
+  },
 };

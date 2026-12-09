@@ -17,8 +17,11 @@ export const TIMER_GLOSS_BAND_WIDTH: Record<Exclude<TimerVariant, "row">, number
   overlay: GLOSS_BAND_WIDTH.overlay,
 };
 
-/** What a timer shows: `complete` is a Winnie's (a Won Challenge's row timer is `complete` too). */
-export type TimerState = "notStarted" | "paused" | "running" | "complete";
+/**
+ * What a timer shows: `complete` is a Winnie's (a Won Challenge's row timer is `complete` too), and so is `givenUp`, a
+ * Total Timer of a Given up Winnie (spec #165).
+ */
+export type TimerState = "notStarted" | "paused" | "running" | "complete" | "givenUp";
 
 /** One character of the time, in its own fixed-width slot. */
 export interface TimerSlot {
@@ -121,6 +124,7 @@ const SPOKEN_STATE: Record<TimerState | "won", MessageKey> = {
   paused: "ui.timer.state.paused",
   running: "ui.timer.state.running",
   complete: "ui.timer.state.complete",
+  givenUp: "ui.timer.state.givenUp",
   won: "ui.timer.state.won",
 };
 

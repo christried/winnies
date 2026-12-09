@@ -76,6 +76,7 @@ describe("createWinnieForm", () => {
     f.name.value = "Kitty";
     await f.discord.save(webhook);
     await f.discord.changeSwitches({ notifyComplete: true });
+    await f.discord.changeSwitches({ notifyGiveUp: true });
     await f.submit();
 
     expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: false }, {
@@ -83,6 +84,7 @@ describe("createWinnieForm", () => {
       notifyWon: false,
       notifyComplete: true,
       notifyLoss: false,
+      notifyGiveUp: true,
     });
     f.reset();
     expect(f.discord.summary.value).toBeNull();

@@ -4,10 +4,13 @@ import { duplicateRefusalMessage } from "~/utils/duplicate-challenge";
 
 // The Workspace's Challenge menu (#418): the requests and the store around the presentational `ChallengeOverflowMenu`.
 // Edit opens the edit card (#419), and so does Add counter, with the Target focused: it no longer sets a Target of 1.
-// Remove counter stays one press. Delete asks first, in the list's Delete Challenge modal (#423).
+// Remove counter stays one press. Delete asks first, in the list's Delete Challenge modal (#423). The store knows which
+// menu is open: a poll that finds its Challenge deleted on another device says so as the row leaves (#669).
 const props = defineProps<{
   /** The Challenge the menu acts on */
   challenge: ChallengeRow;
+  /** Its Winnie is Given up: every item is off (spec #165). */
+  disabled?: boolean;
 }>();
 
 const winnieStore = useWinnieStore();
@@ -42,6 +45,7 @@ const askDelete = useDeleteChallenge();
 <template>
   <ChallengeOverflowMenu
     :challenge="challenge"
+    :disabled="disabled"
     @edit="winnieStore.startEdit(challenge.id)"
     @add-counter="winnieStore.startEdit(challenge.id, 'target')"
     @edit-note="winnieStore.startEdit(challenge.id, 'note')"
@@ -50,5 +54,6 @@ const askDelete = useDeleteChallenge();
     @reset-timer="winnieStore.resetChallengeTimer(challenge.id)"
     @duplicate="duplicate"
     @delete="askDelete(challenge)"
+    @toggle="open => winnieStore.menuToggled(challenge.id, open)"
   />
 </template>

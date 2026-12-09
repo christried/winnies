@@ -1,25 +1,33 @@
 <script lang="ts" setup>
 import type { Language } from "#shared/constants";
 import type { WinnieState } from "#shared/utils/winnie-state";
+import type { ProfileView } from "~/utils/profile-view";
 import type { ProfileWinnie } from "~/utils/profile-winnies";
 import type { TimerState } from "~/utils/total-timer";
 import { openWinnieHref } from "~/utils/open-winnie";
-import { profileDates, profileOrder, profileWinnieState } from "~/utils/profile-winnies";
+import { filterProfileWinnies, PROFILE_FILTER_STATES, sortProfileWinnies, toggleProfileState } from "~/utils/profile-view";
+import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
 
 // The Profile's first part (#612, spec #602 stories 49 to 53): the Owner's Winnies at a glance, each with its name, its
 // Winnie state, "N / M won" with its bar, its Total Timer on the surface clock, and the days it was created and Last
-// played; Last played first (`profileOrder`). A press opens the Winnie in the Workspace through its address (#490), a
+// played. Above them (#725, frames 21d and 21d-phone) the sort button, the filter chips and how many show, all held by
+// the page in the address (`ProfileView`); when the chips leave nothing, "No Winnies match" with Show all. A Given up
+// Winnie's card is Mist with a 2px Mist ring and no lip, since it stands still (frame 23f). A press opens the Winnie in the Workspace through its address (#490), a
 // whole page load, so the Workspace selects it whether or not it has loaded before. Without Winnies the empty state
-// offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off has no Profile; it is
+// offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`).
 const props = defineProps<{
   /** The Owner's Winnies, in any order: the part sorts them. */
   winnies: readonly ProfileWinnie[];
+  /** The sort and the chips that are on. The page holds them, in the address. */
+  view: ProfileView;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   /** Create Winnie was pressed in the empty state. */
-  create: [];
+  "create": [];
+  /** The sort or the chips changed. */
+  "update:view": [view: ProfileView];
 }>();
 
 const { t, locale } = useI18n();
@@ -29,6 +37,7 @@ const STATE_WORDS = {
   "not-started": "profile.winnies.state.notStarted",
   "running": "profile.winnies.state.running",
   "paused": "profile.winnies.state.paused",
+  "given-up": "profile.winnies.state.givenUp",
   "complete": "profile.winnies.state.complete",
 } as const satisfies Record<WinnieState, string>;
 
@@ -36,6 +45,7 @@ const STATE_ICONS = {
   "not-started": "radio_button_unchecked",
   "running": "timer",
   "paused": "pause",
+  "given-up": "flag",
   "complete": "emoji_events",
 } as const satisfies Record<WinnieState, string>;
 
@@ -44,6 +54,7 @@ const STATE_INK = {
   "not-started": "text-text-muted",
   "running": "text-running-text",
   "paused": "text-text",
+  "given-up": "text-gone-text",
   "complete": "text-won-text",
 } as const satisfies Record<WinnieState, string>;
 
@@ -51,10 +62,11 @@ const TIMER_STATES = {
   "not-started": "notStarted",
   "running": "running",
   "paused": "paused",
+  "given-up": "givenUp",
   "complete": "complete",
 } as const satisfies Record<WinnieState, TimerState>;
 
-const listed = computed(() => profileOrder(props.winnies).map((winnie) => {
+const listed = computed(() => filterProfileWinnies(sortProfileWinnies(props.winnies, props.view.sort), props.view.states).map((winnie) => {
   const state = profileWinnieState(winnie);
   return {
     winnie,
@@ -63,6 +75,47 @@ const listed = computed(() => profileOrder(props.winnies).map((winnie) => {
     timer: { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
   };
 }));
+
+const chips = computed(() => PROFILE_FILTER_STATES.map(state => ({
+  value: state,
+  label: t(STATE_WORDS[state]),
+  icon: STATE_ICONS[state],
+})));
+
+/**
+ * Turns a chip on or off.
+ * @param state the chip's Winnie state
+ */
+function toggle(state: WinnieState) {
+  emit("update:view", {
+    ...props.view,
+    states: toggleProfileState(props.view.states, state),
+  });
+}
+
+/** All, and Show all: every chip off, the sort kept. */
+function showAll() {
+  emit("update:view", { ...props.view, states: [] });
+}
+
+// The cards that stay glide to their new place when the sort or the chips change, the list's reorder (FLIP, R13–R21):
+// their places are taken before the DOM changes, and the move plays after it.
+const m = useWinniesMotion();
+const list = useTemplateRef<HTMLElement>("list");
+/**
+ * The cards on screen, each with its Winnie's id.
+ * @returns the pairs the FLIP reads
+ */
+function cards(): [string, HTMLElement][] {
+  return [
+    ...list.value?.querySelectorAll<HTMLElement>("[data-profile-winnie]") ?? [],
+  ].map(el => [el.dataset.id!, el]);
+}
+watch(() => listed.value.map(l => l.winnie.id).join(), async () => {
+  const prev = m.capture(cards());
+  await nextTick();
+  m.flip(prev, cards());
+}, { flush: "pre" });
 
 /**
  * A Winnie's two dates, read when the part draws it; "today" is the surface clock's (ADR-0003).
@@ -78,15 +131,45 @@ function dates(winnie: ProfileWinnie) {
   <section
     data-profile-part="winnies"
     aria-labelledby="profile-winnies-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
-    <div class="flex flex-col gap-1.5 px-1">
+    <!-- Desktop: the heading, the count and the sort on one line, the chips under it. Phone: the heading, the chips,
+         the sort at full width, the count. -->
+    <div class="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-1">
       <h2
         id="profile-winnies-heading"
-        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+        class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:basis-full max-sm:text-[24px]"
       >
         {{ $t("profile.winnies.heading") }}
       </h2>
+      <template v-if="winnies.length > 0">
+        <!-- A polite live region, so every chip's result is heard. Hidden when nothing matches, where it says so. -->
+        <p
+          data-profile-count
+          aria-live="polite"
+          class="m-0 text-sm leading-[1.3] [font-weight:var(--font-weight-strong)] text-text-muted max-sm:order-4 max-sm:basis-full"
+          :class="listed.length === 0 ? 'sr-only' : ''"
+        >
+          {{ listed.length === 0
+            ? $t("profile.winnies.noMatch.title")
+            : $t("profile.winnies.count", { shown: listed.length, total: winnies.length }) }}
+        </p>
+        <ProfileSort
+          class="max-sm:order-3 max-sm:basis-full"
+          :model-value="view.sort"
+          @update:model-value="emit('update:view', { ...view, sort: $event })"
+        />
+        <div class="flex basis-full max-sm:order-2">
+          <UiFilterChips
+            :model-value="view.states"
+            :options="chips"
+            :label="$t('profile.winnies.filter.label')"
+            :all-label="$t('profile.winnies.filter.all')"
+            @toggle="toggle"
+            @clear="showAll"
+          />
+        </div>
+      </template>
     </div>
 
     <div
@@ -110,17 +193,56 @@ function dates(winnie: ProfileWinnie) {
       </UiButton>
     </div>
 
+    <div
+      v-else-if="listed.length === 0"
+      data-profile-no-match
+      class="flex flex-col items-center gap-2.5 px-5 pt-7.5 pb-8.5 text-center"
+    >
+      <UiWinniebert mood="snooze" :size="110" />
+      <h3 class="m-0 mt-1 [font-family:var(--font-display)] text-[22px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text">
+        {{ $t("profile.winnies.noMatch.title") }}
+      </h3>
+      <p class="m-0 max-w-[420px] text-[15px] leading-[1.5] [font-weight:var(--font-weight-strong)] text-balance text-text-muted">
+        {{ $t("profile.winnies.noMatch.body") }}
+      </p>
+      <UiButton
+        icon="filter_alt_off"
+        class="mt-1.5"
+        @click="showAll"
+      >
+        {{ $t("profile.winnies.noMatch.showAll") }}
+      </UiButton>
+    </div>
+
     <ul
       v-else
+      ref="list"
       class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 p-0"
     >
       <li
         v-for="{ winnie, state, href, timer } in listed"
         :key="winnie.id"
         data-profile-winnie
+        :data-id="winnie.id"
         :data-state="state"
-        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] bg-surface-raised px-5 py-4.5 shadow-raised transition-shadow duration-(--dur-fast) hover:shadow-raised-hover"
+        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 py-4.5 max-sm:gap-3 max-sm:rounded-[26px] max-sm:px-4 max-sm:pt-4 max-sm:pb-4.5"
+        :class="state === 'given-up'
+          ? 'bg-gone-surface shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
+          : 'bg-surface-raised shadow-raised transition-shadow duration-(--dur-fast) hover:shadow-raised-hover'"
       >
+        <!-- A phone's top line (#675, frame 21a-phone): the state pill and a chevron, above the name. The desktop keeps
+             the word beside the name; each form is hidden at the other's width. -->
+        <div data-card-top class="flex items-center gap-2.5 sm:hidden">
+          <UiStatePill :variant="state" size="sm" />
+          <span class="min-w-0 flex-1" />
+          <UiIcon
+            data-chevron
+            name="chevron_right"
+            :weight="700"
+            class="text-text-muted"
+          />
+        </div>
+
         <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
           <h3 class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-xl leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text">
             <!-- The press: the link's box covers the whole card, so a press anywhere on it opens the Winnie; its name
@@ -132,7 +254,7 @@ function dates(winnie: ProfileWinnie) {
           </h3>
           <span
             data-state-word
-            class="inline-flex flex-none items-center gap-1 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
+            class="inline-flex flex-none items-center gap-1 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap max-sm:hidden"
             :class="STATE_INK[state]"
           >
             <UiIcon

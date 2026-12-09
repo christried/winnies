@@ -179,7 +179,8 @@ export const Won: Story = {
       expect(el).toHaveAttribute("aria-disabled", "true");
       expect(el).not.toBeDisabled();
       expect(getComputedStyle(el).opacity).toBe("0.45");
-      expect(getComputedStyle(el).cursor).toBe("not-allowed");
+      // Locked with its tooltip saying why: the clay not-allowed (#726).
+      expect(getComputedStyle(el).cursor).toMatch(/cursor-not-allowed\.png.* not-allowed$/);
       expect(el.querySelectorAll("svg")).toHaveLength(1);
       expect(el.querySelector("svg")!.innerHTML).toBe(cutMarkup("play_arrow", "w500-fill"));
       expect(ringOf(el)).toBeNull();

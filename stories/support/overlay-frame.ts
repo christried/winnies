@@ -39,7 +39,16 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   name: "Kitty vs. the world",
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
+  givenUpAt: null,
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
+};
+
+/** Frame 23e's Winnie (spec #165, #723): frame 18b's page given up, every timer stopped where it stood. */
+export const GIVEN_UP_OVERLAY_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  totalRunningSince: null,
+  givenUpAt: "2026-01-01T09:30:00.000Z",
+  challenges: (SINGLE_PAGE_WINNIE.challenges as OverlayFixtureChallenge[]).map(c => ({ ...c, runningSince: null })),
 };
 
 /**
@@ -88,6 +97,7 @@ export const LONG_NAMES_WINNIE: OverlayFixtureWinnie = {
   name: "Kitty vs. absolutely everyone!",
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
+  givenUpAt: null,
   challenges: SAMPLE_CHALLENGES.map((c, i) => ({ ...c, game: LONG_GAMES[i] ?? c.game })),
 };
 
@@ -96,6 +106,7 @@ export const EMPTY_OVERLAY_WINNIE: OverlayFixtureWinnie = {
   name: "Speedrun Saturday",
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
+  givenUpAt: null,
   challenges: [],
 };
 

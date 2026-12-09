@@ -11,7 +11,7 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **A6 · Counter range:** count is clamped to 0…Target in Core (the button shakes at the bounds); Target is a whole number 1–9999. 6a “Counter overshoot” lifts the upper clamp.
 - **A7 · Complete fires once per Winnie.** The flag is stored with the Winnie (server), so it never replays on reload, on another device, or on the Shared View/Overlay reload. If a Challenge is un-won after Complete, the Winnie leaves Complete; completing it again does **not** fire the big celebration again (only the normal C01 Won). → **Q:** confirm, or allow a second celebration.
 - **A8 · Timer formats:** Total `MM:SS` under an hour, `H:MM:SS` from an hour. Challenge Timers `00:00` until first started, then always `H:MM:SS`. Fixed-width digit slots everywhere.
-- **A9 · Fatigue thresholds** (faces and Nini): 20 min, 1 h, 2 h, 3 h, 4 h of the *longest currently running* Challenge. Won faces by duration: < 1 h, 1–3 h, ≥ 3 h. Thresholds are tokens.
+- **A9 · Fatigue thresholds** (faces and Winniebert): 20 min, 1 h, 2 h, 3 h, 4 h of the *longest currently running* Challenge. Won faces by duration: < 1 h, 1–3 h, ≥ 3 h. Thresholds are tokens.
 
 ## Product questions
 - **Q1 · “N running” vs state pill.** The brief puts “N running” in the summary; the design replaced it with a Running / Paused / Complete pill because each running row already shows a pink ring + word. If the count matters (several running at once), use “Running · 2”. Decide.
@@ -33,8 +33,15 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 - **I1 · Tailwind v4 mapping** uses `@theme inline` registrations that point at same-named runtime variables, with the token file imported unlayered (see 02). Verify against your exact Tailwind version; fallback described there.
 - **I2 · Fonts** are self-hosted Latin/Latin-Ext subsets; no Japanese.
 - **I3 · Wordmark SVG** is outlined from Mochiy Pop One glyphs without kerning (the live-text version is also unkerned because each letter is its own span). Identical shapes.
-- **I4 · Nini SVGs** are static references; the animated mascot should be built from layers (see 05).
+- **I4 · Winniebert SVGs** are static references; the animated mascot should be built from layers (see 05).
 - **I5 · Prototype code** (`reference/prototype/*.dc.html`) is a design reference built on a small in-house runtime (`support.js`). Don’t port it; port the tokens, components and the motion engine.
 - **I6 · Reduced motion** also stops the favicon’s ticking arc (static dot) but not the tab title, which is content.
 - **I7 · Tab title** updates once per second (“▶ 1:02:03 · Kitty vs. the world”), including in background tabs where the browser allows.
 - **I8 · Contrast** was computed from the token hex values; the visual material effects (inner highlights, grain at 5 % alpha) don’t sit under text in a way that lowers these ratios.
+
+
+## December 2026 additions
+- **Profile sort and filter, remembered?** Whether the chosen states and the order are kept between visits (per browser, like the theme) is not decided. The frames (21d, 21d-phone) work either way.
+- **Players group in Winnie settings.** 20a keeps a place for it under Discord notifications as one more group, not a tab. Its content is not designed.
+- **Discord post for giving up.** The setting is designed (20a); the message it posts is not written yet.
+- **Given up and the daily quota.** Assumed: a Given up Winnie still counts as one of the Owner's Winnies and can be duplicated, renamed and deleted like any other.

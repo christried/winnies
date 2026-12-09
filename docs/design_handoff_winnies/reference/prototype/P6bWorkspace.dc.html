@@ -85,7 +85,7 @@
       <section data-hero="1" style="position:relative;z-index:3;display:flex;gap:28px;align-items:center;padding:26px 30px 26px 24px;border-radius:var(--card-radius);background:var(--color-surface);box-shadow:var(--shadow-raised-lg)">
         <span aria-hidden="true" style="position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none"><span data-amb="shimmer" style="position:absolute;top:-10%;bottom:-10%;left:0;width:20%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent)"></span><span style="position:absolute;inset:0;background:var(--fingerprint);-webkit-mask-image:var(--texture-fingerprint-mask);mask-image:var(--texture-fingerprint-mask)"></span></span>
         <div style="position:relative;flex:none;width:156px;display:flex;justify-content:center;padding-top:14px">
-          <div data-nini="1" data-amb="breathe" style="transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ niniMood }}" shape="mochi" mascot="{{ true }}" size="150" hint-size="150px,129px"></dc-import></div>
+          <div data-winniebert="1" data-amb="breathe" style="transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ winniebertMood }}" shape="mochi" mascot="{{ true }}" size="150" hint-size="150px,129px"></dc-import></div>
         </div>
         <div style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">
@@ -551,7 +551,7 @@ class Component extends DCLogic {
     this.anim(this.q('[data-vig]'), [{ opacity: 0.3 }, { opacity: 1, offset: 0.15 }, { opacity: 0.3 }], { duration: 900, easing: 'ease-out' });
     this.anim(this.q('[data-well]'), [{ transform: 'none' }, { transform: `translateX(${-4 * k}px) rotate(${-1 * k}deg)`, offset: 0.2 }, { transform: `translateX(${4 * k}px) rotate(${k}deg)`, offset: 0.45 }, { transform: `translateX(${-2 * k}px)`, offset: 0.7 }, { transform: 'none' }], { duration: 420, easing: 'linear' });
     if (left <= 10 || left % 5 === 0) this.pop(this.q('[data-lastchip]'), k * 0.8);
-    if (left <= 10) this.pop(this.q('[data-nini]'), 0.6);
+    if (left <= 10) this.pop(this.q('[data-winniebert]'), 0.6);
   }
   onLost() {
     this.anim(this.q('[data-stamp]'), [{ transform: 'translate(-50%,-50%) rotate(-30deg) scale(3)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-8deg) scale(.9)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%,-50%) rotate(-8deg) scale(1)', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.3,1.5,.5,1)' });
@@ -804,7 +804,7 @@ class Component extends DCLogic {
       isArchive: s.sc === 'archive', showWs: s.sc !== 'archive',
       archive: s.archive.map((x) => { const XM = this.MODES[x.mode], urgent = x.days <= 3, soon = x.days <= 7; return { id: x.id, name: x.name, meta: `Deleted ${x.del} · ${x.n} Challenges · ${x.won} won`, hasMode: x.mode !== 'standard', disc: XM.disc, ink: XM.ink, icon: XM.icon, mode: XM.name, complete: x.won === x.n, total: x.total, left: urgent ? `Gone in ${x.days} days` : `${x.days} days left`, leftBg: urgent ? 'var(--color-danger-surface)' : 'var(--color-surface-sunken)', leftC: urgent ? 'var(--color-danger-text)' : soon ? 'var(--color-text)' : 'var(--color-text-muted)', leftSh: urgent ? 'inset 0 0 0 2px var(--color-danger)' : 'none', onRestore: () => this.restore(x.id) }; }),
       arCount: s.archive.length + ' archived', arEmpty: !s.archive.length,
-      niniMood: mood, hasMode: M !== 'standard', mode: MD, modeRule: MD.rule || '',
+      winniebertMood: mood, hasMode: M !== 'standard', mode: MD, modeRule: MD.rule || '',
       fillX: '-' + (100 - pct) + '%', summary: `${won} / ${total} won · ${pct}%`,
       pillIcon: pill[0], pillLabel: pill[1], pillBg: pill[2], pillC: pill[3], pillSh: pill[4],
       mGauntlet: M === 'gauntlet', tokens, attemptsLabel: `${left} of ${s.max} attempts left`,

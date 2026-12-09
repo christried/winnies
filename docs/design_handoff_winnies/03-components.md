@@ -22,8 +22,8 @@ Page background. **Variants:** workspace (polka dots + grain), broadcast (dots, 
 ### `wordmark`
 Lowercase “winnies”, each letter its own fill, lip and tilt (`--p-wm-*`, tilts −5, +3, −2, +5, −3, +2, −4°). 3-step lip (5/10/15 % of size) + one soft shadow. **Variants:** nav 40px, footer 32px, hero 136px (Landing), Showcase ≥ 100px. **Props:** size, waving (bool), as-link (href + label “winnies, go to your Workspace”). **States:** resting / waving (A08) / hero drop (S03). **Rules:** only on Milk or Night, never on an accent fill or over gameplay; min 24px; clear space = height of the “n”. Render as live text (Mochiy) with `aria-label="winnies"`, or use `assets/wordmark/winnies-wordmark.svg`. **Tokens:** `--p-wm-*`, `--wordmark-size`, `--hop-wordmark`, `--stagger-wordmark`.
 
-### `nini` (mascot)
-White mochi whose face shows the Winnie’s state. **Variants:** workspace 180px (Winnie header), showcase ≤ 320px (Landing 320, Changelog 230). Min 96px. One per screen. Never in the Overlay, nav, rows or menus. **Props:** mood (`snooze | run-0…run-5 | cheer | party`), size, interactive (Landing/Changelog: `<button aria-label="Boop Nini">`). **Mood logic:** paused → snooze; running → fatigue stage of the longest-running Challenge (thresholds `--fatigue-threshold-1…5` = 20 min, 1 h, 2 h, 3 h, 4 h); any Won → cheer for `--dur-cheer`; all Won → party (crown). Accessories: Bubblegum headband while running (slips at run-3), Butter crown on Complete. Stays white in dark mode. **States:** breathe (A03) / snooze breathe / beat per tick (T07) / stage change (T08) / cheer hop / Complete double jump. **Assets:** `assets/mascot/nini-*.svg` (static compositions); face layers `assets/faces/*.svg`. **Tokens:** `--p-nini-*`, `--radius-mochi`, `--nini-workspace`, `--nini-min`.
+### `winniebert` (mascot)
+White mochi whose face shows the Winnie’s state. **Variants:** workspace 180px (Winnie header), showcase ≤ 320px (Landing 320, Changelog 230). Min 96px. One per screen. Never in the Overlay, nav, rows or menus. **Props:** mood (`snooze | run-0…run-5 | cheer | party`), size, interactive (Landing/Changelog: `<button aria-label="Boop Winniebert">`). **Mood logic:** paused → snooze; running → fatigue stage of the longest-running Challenge (thresholds `--fatigue-threshold-1…5` = 20 min, 1 h, 2 h, 3 h, 4 h); any Won → cheer for `--dur-cheer`; all Won → party (crown). Accessories: Bubblegum headband while running (slips at run-3), Butter crown on Complete. Stays white in dark mode. **States:** breathe (A03) / snooze breathe / beat per tick (T07) / stage change (T08) / cheer hop / Complete double jump. **Assets:** `assets/mascot/winniebert-*.svg` (static compositions); face layers `assets/faces/*.svg`. **Tokens:** `--p-winniebert-*`, `--radius-mochi`, `--winniebert-workspace`, `--winniebert-min`.
 
 ### `face-disc`
 Small face on a coloured clay disc, one per Challenge row. **Variants:** row 54px (`--face-row`; 50 in the final grid), overlay 44px (`--face-overlay`). **Props:** mood: `ready` (untouched, Sky) · `snooze` (idle with time, Butter) · `run-0…5` (fatigue ramp `--fatigue-0…5`) · `won` / `won-too-easy` (< 1 h) / `won-finally` (≥ 3 h) (Matcha) · `party` (Butter). **States:** static / beat / stage change / won pop. Decorative (`aria-hidden`); the row status word carries meaning. **Tokens:** `--fatigue-*`, `--color-ready`, `--color-snooze`, `--color-won`, `--face-lip`.
@@ -82,7 +82,7 @@ Cocoa bubble (inverted in dark), 13px/800, appears after 450 ms hover or on focu
 76px raised pill bar. Left: `wordmark` (link), `winnie-picker` trigger (current name + caret). Right: Report an issue (ghost link), Create Winnie (pinned button), Share (primary + caret), account avatar. Signed out: wordmark + Sign in. **Tokens:** `--nav-h`, `--nav-radius`, `--shadow-raised`.
 
 ### `winnie-summary` (hero card)
-Grid `auto | 1fr | auto`. Left `nini` (180px). Middle: title (`inline-edit`, Mochiy 54px, wraps, 30 chars max), “created dd.mm.yy”, progress line (`progress-bar` + “3 / 8 won · 38%” + `state-pill`). Right: `total-timer`, Start/Pause Winnie (primary lg), overflow (`more_horiz`). Grain + fingerprint, raised-lg. **Props:** winnie, running, complete. **States:** idle (no pill) / running (Running pill, stripes move, gloss on well) / paused (Paused pill, stripes still) / complete (Complete pill, Start button hidden) / renaming / loading (skeleton) / no Challenges (“No Challenges yet”, Start disabled). **Tokens:** `--card-radius`, `--card-pad`, `--shadow-raised-lg`, `--fingerprint`.
+Grid `auto | 1fr | auto`. Left `winniebert` (180px). Middle: title (`inline-edit`, Mochiy 54px, wraps, 30 chars max), “created dd.mm.yy”, progress line (`progress-bar` + “3 / 8 won · 38%” + `state-pill`). Right: `total-timer`, Start/Pause Winnie (primary lg), overflow (`more_horiz`). Grain + fingerprint, raised-lg. **Props:** winnie, running, complete. **States:** idle (no pill) / running (Running pill, stripes move, gloss on well) / paused (Paused pill, stripes still) / complete (Complete pill, Start button hidden) / renaming / loading (skeleton) / no Challenges (“No Challenges yet”, Start disabled). **Tokens:** `--card-radius`, `--card-pad`, `--shadow-raised-lg`, `--fingerprint`.
 
 ### `total-timer`
 Fixed-slot digits in a pill well (`role="timer"`, static `aria-label="Total Timer"`, digits `aria-hidden`; expose the value via a visually hidden text updated once per minute). **Variants:** workspace 66px, overlay 68px, row 22px (`challenge-timer`). **States:** idle/paused (ink) / running (`--color-running-text`, gloss sweep) / complete (`--color-won-text`, trophy on Overlay) / untouched (`00:00`, muted). Ticks: T01–T05.
@@ -178,7 +178,7 @@ Gold ring layer + chip on a changed row (B01), e.g. “87 → 88”, “Started�
 Mist card, dashed outline, no lip, `link_off` disc. Shared View: “This Winnie doesn’t exist.” + “Does it?” + “Did it?” + “The link may have been deleted by its owner.” + Make your own Winnie. Overlay: “This Winnie doesn’t exist (anymore).” + “Streamer: paste a fresh Overlay link into OBS.” (keyline kept).
 
 ### `overlay-card`
-Opaque card on a transparent page. **Variants:** `corner` (660px wide, bottom-right, 48px safe margin, grows upward, idle float A11) and `sidebar` (520px wide, 24px from top/right/bottom, docked, adds owner, Win Condition, Pinned, progress and “1 / 2”). **Props:** placement, theme (light default), calm, perPage (5; 6a setting 3–5), showTimers (6a), players (6a). **Content:** Winnie name (28px), Total Timer well (68px), won count, up to 5 `overlay-row`s, `page-dots`. **States:** loading / single page / paging / Won (stamp) / Complete entrance / Complete sustained / gone / calm / reconnecting chip. 5px Cocoa keyline (4px black in dark). No controls, no hover, no Nini, no wordmark. **Tokens:** `--overlay-*`, `--timer-overlay-*`, `--color-keyline`.
+Opaque card on a transparent page. **Variants:** `corner` (660px wide, bottom-right, 48px safe margin, grows upward, idle float A11) and `sidebar` (520px wide, 24px from top/right/bottom, docked, adds owner, Win Condition, Pinned, progress and “1 / 2”). **Props:** placement, theme (light default), calm, perPage (5; 6a setting 3–5), showTimers (6a), players (6a). **Content:** Winnie name (28px), Total Timer well (68px), won count, up to 5 `overlay-row`s, `page-dots`. **States:** loading / single page / paging / Won (stamp) / Complete entrance / Complete sustained / gone / calm / reconnecting chip. 5px Cocoa keyline (4px black in dark). No controls, no hover, no Winniebert, no wordmark. **Tokens:** `--overlay-*`, `--timer-overlay-*`, `--color-keyline`.
 
 ### `overlay-row`
 66px row: running marker (pink ring + `timer` badge) or won marker (Matcha + `check_circle`), face (44px), game (26px, up to 2 lines), count/target, time. Pinned shows a word, not just tape.
@@ -199,7 +199,7 @@ One absolutely positioned, `pointer-events:none` layer per surface for particles
 
 ## 5. Showcase (Landing + Changelog)
 
-- `landing-hero` — 136px wordmark (drop S03), headline, pitch, Sign in with Discord (+ Twitch “Soon”), Nini 320px (boop), parallax chips (S04).
+- `landing-hero` — 136px wordmark (drop S03), headline, pitch, Sign in with Discord (+ Twitch “Soon”), Winniebert 320px (boop), parallax chips (S04).
 - `video-frame` — clay bezel (20px padding, 64px radius), 16:9 well, `<video autoplay muted loop playsinline>`, Play/Pause 64px disc, Mute 56px, status chip, scrubber. Reduced motion: no autoplay. Spec on board 19c.
 - `how-it-works` — numbered steps (Mochiy numerals in Butter discs).
 - `demo-stage` — synced Workspace card + Overlay over gameplay + Shared View row; Autoplay switch (WCAG 2.2.2), Replay demo.
@@ -243,3 +243,125 @@ One absolutely positioned, `pointer-events:none` layer per surface for particles
 | `autocomplete-popover` | Suggestions with Butter match highlight, year, genre, usage count, “Use as typed”; Win Condition suggestions with average time + hide-hint switch. |
 | `generate-panel` | Time budget, genres, generated list with estimates, reroll per row / all. |
 | `archive-card` | Archived Winnie with ribbon, Complete badge, frozen Total, days left (Cherry under 3), Restore. |
+
+
+---
+
+## December 2026 · Phone layouts, Given up, Profile sort and filter, wider settings
+Added from the December 2026 design pass. Frames: `phone/frames/` (open in a browser next to `support.js`), captures: `phone/screenshots/`, the full notes of each part: `phone/notes/`. Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
+
+### Part 1 · Phone · the Workspace
+
+New component, the one a phone needs:
+
+#### `sheet` (phone only)
+A bottom sheet: the kit's surface docked to the bottom edge, full width, `30px 30px 0 0` radius, a 40 × 5 grabber, over `--color-scrim`. It holds what a `menu` or a `modal` holds on desktop: below 640 px every menu (picker, share, cog, account, Winnie, Challenge) and every modal opens as a sheet. **Header:** optional 44 px icon disc, title in the display face at 22 px (wraps on whole words, never breaks inside a word), optional subtitle, close 44 px. **Body** scrolls inside the sheet when taller than the screen; the sheet is at most 800 px tall. **Actions** stack full width, the confirm lowest (nearest the thumb), the secondary above it. Esc, the scrim and the close button close it; a swipe down on the grabber closes it too. Focus is trapped as in `modal`. Tokens: `--color-surface`, `--color-scrim`, `--color-border` (grabber), `--color-drop-strong`.
+
+Changes below 640 px:
+
+- **`site-nav`** — one row, 70 px tall, so the 44 px buttons and their lips sit inside the card with room around them: wordmark at 65 %, the Winnie picker (the current name, cut with an ellipsis; no running icon, the summary shows that), Share (44 px, Pink), the cog (44 px), the Avatar (44 px). Create Winnie is not in the nav on a phone: it sits at the foot of the picker and in the welcome. Every control is 44 px (today 38 px).
+- **`winnie-picker`** — a sheet; the list scrolls inside it, Create Winnie (Pinned, full width) stays under the list.
+- **`share-menu`**, **settings (cog)**, **`account-menu`**, **`winnie-overflow`**, **`challenge-overflow`** — sheets; items are 52 px tall.
+- **`winnie-summary`** — one column inside the card: Winniebert (80 px) beside the name (display 28 px, up to two lines), the progress line full width, the Total Timer well full width (84 px, digits 50 px), then Start/Pause Winnie (56 px, the rest of the row) and the Winnie menu (56 px). Nothing is wider than the phone (today the card ran 35 px past the screen).
+- **`inline-edit`** (rename) — on a phone the field gets Cancel and Save buttons under it (44 px), because a phone has no Esc; Done on the keyboard and leaving the field still save.
+- **`challenge-row`** — up to three lines, always in the same places: (1) grip, Face (44 px), game and Win Condition (each one line, cut with an ellipsis), the Note button, ⋮; (2) the play bar: the Challenge Timer on the left; on the right, where the thumb is, the Loss button (when the Winnie tracks Losses), start/pause and the Win toggle (48 px each); (3) only when the Challenge has a Counter: the Counter, centred. The grip is always in sight. Radius 30 px.
+- **`loss-counter`** — on a phone the button is the broken heart and the count (display 16 px), at least 60 px wide; the word (“losses”, „Niederlagen“) stays in its accessible name. It sits in the play bar, before start/pause.
+- **`counter`** — − and + are 44 px.
+- **`drag-handle`** — always in sight; 30 × 44 px; `touch-action: none` on the grip only, so a drag starts from the grip and a swipe anywhere else scrolls the page. While a row is held near the top or bottom edge, the list scrolls by itself.
+- **`add-challenge-row`** — game and Win Condition one under the other, the Counter switch with its Target on the next line, Add Challenge on its own line, full width. With the keyboard up the page scrolls the add row to the top of what is left; the keyboard's Next goes to the Win Condition, Done adds.
+- **Edit card** — fields one under the other; no “Enter saves, Esc cancels” line on a phone. With the keyboard up, Cancel and Save sit on top of the keyboard and the card scrolls behind them.
+- **`completion-area`** — comes before the list, under the summary, so Share the win is on the first screen.
+- **`toast-stack`** — full width with 12 px sides at the bottom; actions and dismiss 44 px.
+- **Hold button** (`UiHoldButton`) — on a phone a line under it always reads “Hold for a second to confirm” (German „Zum Bestätigen eine Sekunde halten“). On desktop that is a bubble after a press too short; on a phone it is information. **Delete Challenge's confirm is now held too.**
+- **`welcome`** — heading 28 px; the Owner's name wraps on whole words.
+
+### Part 2 · Phone · the Profile
+
+New entries (the Profile's parts as built, with their phone layout):
+
+#### `winnie-card` (Profile)
+One link into the Workspace for each of the Owner's Winnies. **Phone:** one column; the card's top line holds the state pill (word and icon) and a chevron; the Winnie's name follows in full (display 20 px, wraps, breaks a word only if it must); then the progress bar with “n / m won”; then the dates (“Created …”, “Last played …” or “Never played”) at the left and the Total Timer (22 px) at the right. **States:** Running (Pink, `timer`), Paused (sunken, `pause`), Not started (sunken, muted, `radio_button_unchecked`), Complete (Butter, `emoji_events`); part 5 adds Given up.
+
+#### `profile-section`
+The Profile's card: heading (display 24 px), a muted lead, then the part's controls. Delete account's heading is in `--color-danger-text`.
+
+#### Avatar choice (`choice-group`, phone form)
+Below 640 px the Avatar's choices (Sign-in picture, Uploaded picture, Initial) are a list of 52 px rows, each with a radio dot, inside a well, instead of the segmented pill, which wraps on a phone and leaves “Initial” alone on a second row. The chosen row is the raised control with the focus-coloured dot.
+
+#### Linked account row
+Brand mark (40 px, the brand's official mark), the service's name and Unlink (or Link) on one line; “Linked since …” on its own line under them, so it never wraps beside the button (German “Verknüpft seit …” too).
+
+Delete account's confirm is the `sheet` form of the Delete Winnie modal, held for a second, with the hold line under it (part 1).
+
+### Part 3 · Phone · the Shared View
+
+Below 640 px:
+
+- **Shared View header** — one row, 70 px tall: wordmark at 20 px, “View only” (eye **and** word, 12 px, sunken pill), then Copy link (44 px, Pink), the theme control (44 px), Play this myself! (44 px, Pinned). Fits “Nur zuschauen” with room to spare. A Gone Winnie's header keeps only the wordmark and the theme control.
+- **Shared View summary** — Winniebert (80 px) beside the name (display 28 px, up to two lines), the progress line full width, the Total Timer well full width (84 px, digits 50 px). No buttons. `--shadow-raised-shared`.
+- **Shared View row** (`challenge-row`, broadcast variant) — two parts: (1) the Face (44 px) beside the game (display 18 px) and the Win Condition (14 px), **each wrapping onto as many lines as it needs, never cut**; (2) a wrapping line of chips (status: Running, Paused or Won, each with its icon; Losses as a read-only pill with the word; the Counter; the Note button, 44 px) with the Challenge Timer (22 px) at the right. Pinned keeps its tape, Won its sticker.
+- **Note** — a tap on the Note button opens the note inside the row, under its chips, with a 44 px close; no hover preview on touch.
+- **`update-highlight` (B01)** — the row's ring is 4 px gold, 5 px outside the row; the chip sits on the row's top edge at the right, so it never covers the game; rows stand 26 px apart while a chip shows. The summary's highlight: the gold ring 6 px out, the Total Timer's digits in a wave, the progress bar flashing brighter.
+- **`reconnect-banner`** — its own place above the header (kept from #446): spinner, “Reconnecting…” over “Last update 0:42 ago”, Retry now (44 px) on the same line.
+- **`freshness-line`** — a card under the list on a phone: disc (Matcha live, Butter stale, spinner while loading), the state in the display face, its detail under it.
+- **Play this myself! prompt** — a `sheet` (part 1). Sign in with Discord and with Twitch, full width, in their brands' colours; Keep watching under them. The name step shows the “Signed in as …” chip when it comes back from sign-in, then the name field with its count, Comes with you, Starts fresh, Make my copy (held, with the hold line) and Keep watching. Made: “It's yours. Go win.”, Open my Winnie, Keep watching.
+
+### Part 4 · The change highlight in the Workspace
+
+#### `update-highlight`, Workspace form
+B01's ring and chip, adapted to the Workspace's clay look (B01 is drawn for Broadcast, to be read on stream):
+
+- **Ring:** `0 0 0 3px var(--color-highlight-gold), 0 0 18px 4px` gold at 55 %, 7 px outside the row on desktop and 6 px on a phone (Broadcast: 5 px ring, 24 px glow, 12 px out). Thinner, so it sits beside the running row's pink ring without fighting it.
+- **Chip:** an upright pill, 30 px, `--color-complete` (Butter) with a 4 px `--color-complete-lip`, Cocoa ink, 13 px / 800, and the `devices` icon, which says the change came from another device (Broadcast: a flat gold sticker tilted 8°). On desktop it sits on the row's top edge left of the Challenge Timer (170 px from the right), on a phone 58 px from the right, clear of ⋮; it never covers the game's name or the toggles. Rows stand 26 px (desktop) / 28 px (phone) apart while a chip shows.
+- **Words:** Won, Open, Started, Paused, Reset, New, “{from} → {to} losses” (one loss: “loss”), and the Counter's “{from} → {to}”. German: Gewonnen, Offen, Gestartet, Pausiert, Zurückgesetzt, Neu, „{from} → {to} Niederlagen“. The order when several things change at once is the Shared View's (#454).
+- **Summary:** the ring around the summary card (8 px out on desktop, 6 px on a phone), the Total Timer's digits in a wave, the progress bar's flash. No chip.
+- **Screen readers:** one sentence through the page's polite live region, e.g. “Changed on another device: Super Mario 64, 88 of 120.”
+- **Only for changes that come from elsewhere:** a change the Owner makes on this screen (or one the server only confirms) shows no highlight.
+
+### Part 5 · Giving up a Winnie
+
+- **Given up's look** (everywhere): the word, the `flag` icon and Mist — `--color-gone-surface`, `--color-gone-text`, a 2 px `--color-gone-border` ring, no lip (it stands still). Mist already means “not live” in the kit (gone, offline) and none of the four other Winnie states uses it.
+- **`state-pill`** — new variant *given up*: Mist with the 2 px Mist ring, `flag`, “Given up” / „Aufgegeben“.
+- **`winnie-overflow`** — Rename, Duplicate, Settings, divider, **Give up** (`flag`, not danger), Delete (danger). On a Given up Winnie **Pick up again** (`play_circle`) stands in Give up's place. On a Not started or Complete Winnie the item is left out (not shown disabled: it could never work there).
+- **`give-up-modal`** — the kit's modal (480 px; a `sheet` on a phone), like `delete-winnie-modal`: Mist disc with `flag`, the title, one line, Cancel and the held confirm in the plain control colour with `flag` (not Cherry), with the hold line. Copy:
+  - EN — title “Give up {name}?”, line “Every timer stops and the Winnie stands still, just as it is now. You can pick it up again any time.”, button “Give up”, “Cancel”; toast after “Given up. Pick it up again whenever you like.”
+  - DE — Titel „{name} aufgeben?“, Zeile „Alle Timer stoppen und die Winnie bleibt genau so stehen, wie sie jetzt ist. Du kannst jederzeit weitermachen.“, Button „Aufgeben“, „Abbrechen“; Toast danach „Aufgegeben. Mach weiter, wann immer du willst.“
+- **`winnie-summary`** — Given up: the Given up pill before the progress line (desktop) or above Winniebert's row (phone, with “Everything stands still until you pick it up again.” / „Alles bleibt stehen, bis du weitermachst.“); the primary button reads **Pick up again** („Weitermachen“), `play_arrow`; Winniebert at Snooze. Pick up again makes it Paused (no timer restarts).
+- **`challenge-row`** — Given up: start/pause, the Win toggle, the Counter, the Loss button and the grip at 45 % and disabled; Faces at Snooze; ⋮ still opens, with Edit, Pin, Reset timer and Delete disabled.
+- **`add-challenge-row`** — Given up: locked, with `lock` and “Given up: pick this Winnie up again to add Challenges.” („Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.“).
+- **Shared View summary** — the Given up pill above the Total Timer; rows read Paused. Highlight: B01 on the summary with the chip “Given up” („Aufgegeben“), and “Paused” („Pausiert“) when picked up again; the summary's other changes keep the ring alone.
+- **`overlay-card`** — Given up: the Total well's disc is Mist with `flag` and a Mist ring, the digits in `--color-gone-text`; the card's chip slot shows a Mist “Given up” chip (20 px, `flag`), the word on stream. No stamp, banner or particles. Picked up again: the chip goes and the well shows Paused.
+- **`winnie-card`** (Profile) — Given up: the card in `--color-gone-surface` with a 2 px Mist ring and no lip, the Given up pill, its frozen Total Timer.
+
+### Part 6 · Profile sort and filter
+
+- **`filter-chips`** (new): the `choice-group` look (a sunken well, `--shadow-well`, 4 px padding and gaps), but its pills are toggles (`aria-pressed`) in a `role="group"` named “Show Winnies by state” / „Winnies nach Zustand zeigen“. Pills are 44 px tall, 15 px heavy text, with a 20 px icon.
+  - On: `--color-control`, the control lip, ink text, `check` in place of the state's icon. So on differs from off in shape and icon, not only colour.
+  - Off: transparent, `--color-text-muted`, the state's icon (`apps` for All).
+  - Order: All, a 2 × 24 px divider, then Running, Paused, Not started, Complete, Given up (state-pill words: „Alle, Läuft, Pausiert, Nicht gestartet, Fertig, Aufgegeben“).
+  - All is on exactly when no state is. Pressing All turns every state off; turning the last state off turns All back on. All five on shows what All shows but stays as chosen.
+  - The pills wrap; nothing scrolls sideways. On a phone that is three lines in English and German.
+- **`sort-button`** (new): a 44 px control-colour pill — `swap_vert`, “Sort:” muted, the current order, `expand_more` (`expand_less` and the focus ring while open). `aria-haspopup="menu"`, its name “Sort: Last played”. It opens `UiMenu` (desktop, 270 px, under its right edge) or a sheet titled “Sort by” / „Sortieren nach“ (phone), one `menuitemradio` per order, the current one ticked; choosing closes it.
+  - Orders: **Last played** (default, today's), **Newest first** (created), **Name A–Z**, **Most progress** (won ÷ total, then Last played). German: „Zuletzt gespielt“, „Neueste zuerst“, „Name A–Z“, „Größter Fortschritt“.
+- **Count line**: “{n} of {m} shown” / „{n} von {m} sichtbar“, 14 px muted, a polite live region. Desktop: left of the sort button; phone: under it.
+- **Nothing matches**: in the list's place, sleeping Winniebert, “No Winnies match” / „Keine Winnie passt“, “None of your Winnies is in the states you picked.” / „Keine deiner Winnies hat einen der gewählten Zustände.“, and **Show all** / „Alle zeigen“ (control, `filter_alt_off`), which turns every state off. The count line is hidden then.
+- Layout: desktop — heading, count and sort on one line, the chips under it, then the grid. Phone — heading, chips, sort button at full width, count, cards.
+- Open question for implementation: whether the chosen chips and order are remembered (per browser, like the theme). The frames don't decide it.
+
+### Part 7 · Wider Winnie settings and Create Winnie
+
+- **`UiModal` size `wide-settings`** (new): 800 px, `max-height: calc(100vh - 80px)`, radius 48. Header (52 px disc, 30 px title, line, ×) and footer stay put, divided from the body by a 2 px `--color-border` line; only the body scrolls. Footer right-aligned: Done (control) for Winnie settings; Cancel (ghost) and Create Winnie (primary) for Create Winnie.
+- **`settings-group`** (new): one per subject, stacked, divided by a 2 px line, 24 px above and below.
+  - ≥ 640 px: two columns. The left one is 220 px: the heading (22 px display), one line (14 px muted) and an optional status pill. The right one takes the rest (484 px at 800), 32 px apart.
+  - < 640 px: the same parts stacked, the settings at full width.
+  - Groups today: **Losses** („Niederlagen“, line “Count the tries that didn’t work out.” / „Wie oft ein Versuch nicht geklappt hat.“) and **Discord notifications**. A later **Players** group is added as a third group the same way; no tabs.
+- **`setting-list`** (replaces a card per setting): one raised list (`--color-surface-raised`, `--shadow-raised`, radius 26, 14 px side padding) per group. Rows are at least 64 px and divided by 2 px lines:
+  - a 40 px disc
+  - the title (16 px heavy) with its line (14 px)
+  - the word On / Off and the switch; the whole row is the switch's tap area.
+- **Discord messages' discs** take their event's colours: Won (won surface, `check_circle`), the finish (complete surface, `emoji_events`), Loss (danger surface, `heart_broken`), give up (Mist, `flag`).
+- **New message — When you give up** („Wenn du aufgibst“): line “Once, when you give up this Winnie.” („Einmal, wenn du diese Winnie aufgibst.“). Off by default, like the other three. “Send a message when…” counts it in “{n} on”.
+- **Changed — the Loss message with Track losses off**: it stays in the list, dimmed and off, with `info` and “Turn on Track losses to use this.” („Schalte „Niederlagen zählen“ ein, um das zu nutzen.“). Today it is hidden, so an Owner can't find it.
+- **Webhook, not set up**, desktop: the label row (“Webhook URL” and “Where do I find this?” ↗), then the field and Save webhook on one line. On a phone the button sits under the field at full width.
+- **Webhook, saved**, desktop: the hidden address (sunken pill with `lock`), then Send test message (primary), Replace webhook (control) and Remove (ghost) in one row of 46 px buttons; the row wraps in German. On a phone, Send test message runs full width, with Replace webhook and Remove under it.
+- **Create Winnie**: the name field and the daily-quota line, then the Advanced settings toggle (`tune`, chevron, `aria-expanded`). Closed, it says what you get: “Losses off, no Discord. You can change both later in Winnie settings.” („Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.“). Open, it shows the same groups as Winnie settings (`settings-group` with the first divider).

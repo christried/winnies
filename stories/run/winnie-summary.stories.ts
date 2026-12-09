@@ -7,11 +7,12 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { createFakeClock } from "../support/fake-clock";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { EMPTY_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { EMPTY_WINNIE, GIVEN_UP_WINNIE, PAUSED_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { renameFails, summaryHarness } from "../support/summary-harness";
 import { expectTooltip } from "../support/tooltip";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
 // inline edit, the progress line, the Total Timer and Start or Pause Winnie; no state pill and no "created" (#499). The
@@ -306,6 +307,57 @@ export const Boop: Story = {
       await boopsBackTo(buttons[0]!, "ready");
       await settled();
     }));
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// The Winnie menu by Winnie state (spec #165, frame 23a): Give up after the divider for a Running or Paused Winnie, Pick
+// up again in its place for a Given up one, and neither for a Not started or Complete one, left out rather than off.
+export const MenuByState: Story = {
+  name: "Winnie menu by state",
+  render: () => summaryPage(
+    "Winnie menu by state",
+    ...[
+      NOT_STARTED,
+      SAMPLE_WINNIE,
+      PAUSED_WINNIE,
+      GIVEN_UP_WINNIE,
+      COMPLETE,
+      EMPTY_WINNIE,
+    ].map(winnie => summaryHarness(winnie)),
+  ),
+  async play({ canvasElement }) {
+    /**
+     * A Winnie menu's items, top to bottom.
+     * @param state Give up or Pick up again, between Settings and Delete, where the state has one
+     * @returns the items' words
+     */
+    const items = (...state: ("giveUp" | "pickUp")[]) => ([
+      "rename",
+      "duplicate",
+      "settings",
+      ...state,
+      "delete",
+    ] as const).map(item => t(`workspace.winnieMenu.${item}`));
+    const expected = [
+      items(),
+      items("giveUp"),
+      items("giveUp"),
+      items("pickUp"),
+      items(),
+      items(),
+    ];
+    const trigger = t("workspace.winnieMenu.trigger");
+    for (const [i, summary] of summaries(canvasElement).entries()) {
+      await userEvent.click(within(summary).getByRole("button", { name: trigger }));
+      const menu = await within(document.body).findByRole("menu", { name: trigger });
+      expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim()), `summary ${i}`).toEqual(expected[i]);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    }
 
     await parkPointer();
     holdStill(canvasElement);

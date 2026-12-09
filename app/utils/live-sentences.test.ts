@@ -14,6 +14,10 @@ describe("winnieStateSentence", () => {
     ["running", "paused", "Winnie paused."],
     // A pause in the Total Timer's first second leaves nothing on it: the Winnie reads as Not started, and was paused.
     ["running", "not-started", "Winnie paused."],
+    // Given up (spec #165): giving up, from Running or Paused, and picking up again
+    ["running", "given-up", "Winnie given up."],
+    ["paused", "given-up", "Winnie given up."],
+    ["given-up", "paused", "Winnie picked up again."],
   ] as const)("%s to %s says %s", (from, to, sentence) => {
     expect(winnieStateSentence(en, from, to)).toBe(sentence);
   });
@@ -41,6 +45,8 @@ describe("winnieStateSentence", () => {
     expect(winnieStateSentence(de, "paused", "running")).toBe("Winnie gestartet.");
     expect(winnieStateSentence(de, "running", "paused")).toBe("Winnie pausiert.");
     expect(winnieStateSentence(de, "running", "complete")).toBe("Fertig. Jede Challenge gewonnen!");
+    expect(winnieStateSentence(de, "paused", "given-up")).toBe("Winnie aufgegeben.");
+    expect(winnieStateSentence(de, "given-up", "paused")).toBe("Weiter geht’s mit der Winnie.");
   });
 });
 
@@ -148,6 +154,18 @@ describe("sharedSentence", () => {
       to: "complete",
       won: 8,
     })).toBeNull();
+  });
+
+  it("says a give up and a pick up again in one sentence each (spec #165, #723)", () => {
+    expect(sharedSentence(en, { ...news, to: "given-up" })).toBe("The Winnie was given up.");
+    expect(sharedSentence(en, { ...news, from: "paused", to: "given-up" })).toBe("The Winnie was given up.");
+    expect(sharedSentence(en, { ...news, from: "given-up", to: "paused" })).toBe("The Winnie was picked up again and is paused.");
+    expect(sharedSentence(de, { ...news, to: "given-up" })).toBe("Die Winnie wurde aufgegeben.");
+    expect(sharedSentence(de, { ...news, from: "given-up", to: "paused" })).toBe("Mit der Winnie geht es weiter, sie ist pausiert.");
+  });
+
+  it("says nothing for a Winnie that stays Given up", () => {
+    expect(sharedSentence(en, { ...news, from: "given-up", to: "given-up" })).toBeNull();
   });
 
   it("says the Won, the progress and Complete in the Viewer's German", () => {

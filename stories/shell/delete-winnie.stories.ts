@@ -9,7 +9,9 @@ import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { SEVERAL_CHALLENGES } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Delete Winnie modal of #400, one story per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog
 // is presentational: the Workspace's container deletes and tells it `pending` and `failed`. Here a small harness plays
@@ -125,7 +127,9 @@ export const Frame14aConfirm: Story = {
     expect(within(dialog).getByRole("heading", { name: TITLE })).toBeInTheDocument();
     expect(dialog).toHaveTextContent("This also deletes its 8 Challenges. This cannot be undone.");
     // The safe action takes the first focus (07-accessibility.md, Delete Winnie).
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     await waitFor(() => expect(cancel).toHaveFocus());
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
     expect(confirm).toBeEnabled();
@@ -258,6 +262,30 @@ export const Frame14cErrorGerman: Story = {
     );
     expect(within(dialog).getByRole("button", { name: "Nochmal versuchen, zum Bestätigen halten" })).toHaveFocus();
     expect(dialog).toHaveTextContent(DE_BODY);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// Delete Winnie on a phone (14a-phone, D36, D44; #674): a sheet docked to the bottom edge, Cancel over the held confirm
+// at full width, the hold line under it; a 30-character name wraps on whole words. A failure keeps the sheet.
+export const Frame14aConfirmPhone: Story = {
+  name: "14a confirm, phone",
+  parameters: PHONE,
+  render: () => () => frame(SEVERAL_CHALLENGES, "fail"),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    expectStackedActions(card, [cancel, confirm]);
+    expectHoldLine(dialog, confirm);
+
+    await holdButton(confirm);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(ERROR);
+    await expectSheet(dialog);
+    expect(within(dialog).getByRole("button", { name: RETRY })).toHaveFocus();
     await parkPointer();
     await finish(canvasElement);
   },

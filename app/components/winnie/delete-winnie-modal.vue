@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Delete Winnie modal, frames 14a to 14c (#400). Presentational: the container (`WorkspaceDeleteWinnieModal`) deletes and
+// The Delete Winnie modal, frames 14a to 14c (#400), a sheet on a phone (14a-phone, #674). Presentational: the container (`WorkspaceDeleteWinnieModal`) deletes and
 // says whether it is `pending` or has `failed`, so the stories render every frame without the store.
 const props = defineProps<{
   /** The Winnie's name, in the title. */
@@ -36,6 +36,7 @@ defineExpose({
     :busy-label="t('workspace.deleteWinnie.busy')"
     destructive
     hold
+    sheet
     :pending="pending"
     @action="emit('confirm')"
   >

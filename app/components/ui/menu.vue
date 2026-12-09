@@ -1,11 +1,16 @@
 <!-- app/components/ui/menu.vue -->
 <script setup lang="ts">
+import UiSheet from "~/components/ui/sheet.vue";
 import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils/menu-nav";
 
 // The handoff's raised popover (#313, 03-components.md `menu`): a `role="menu"` of `UiMenuItem`s that opens from its
 // trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
 // Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it. The `footer` slot
 // (#607) holds items that sit below the scrolling list, always in view: the Winnie picker's Create Winnie.
+//
+// Below 640px it opens as a sheet from the bottom edge instead (#673, `usePhoneSheet`, frames 08a to 08e -phone),
+// titled by `sheetTitle` or else the heading, whose line then leaves the list. The keys and the choice are the same; the
+// sheet's own Esc, scrim, close button and swipe close it too, and the focus goes back to the trigger.
 const props = withDefaults(defineProps<{
   /** Which edge of the trigger the menu lines up with: `start` is the left edge (the Winnie picker), `end` the right edge. */
   align?: "start" | "end";
@@ -17,7 +22,13 @@ const props = withDefaults(defineProps<{
   anchored?: boolean;
   /** The menu keeps the side it opened on until it closes, whatever moves under it (the Challenge menu, #501). */
   holdSide?: boolean;
+  /** The sheet's title on a phone; absent, the heading is. */
+  sheetTitle?: string;
+  /** The muted line under the sheet's title on a phone. */
+  sheetSubtitle?: string;
 }>(), {
+  sheetTitle: undefined,
+  sheetSubtitle: undefined,
   align: "end",
   wide: false,
   heading: undefined,
@@ -25,36 +36,68 @@ const props = withDefaults(defineProps<{
   holdSide: false,
 });
 
+const emit = defineEmits<{
+  /** The menu opened or closed; one that leaves the page open closes. */
+  toggle: [open: boolean];
+}>();
+
 const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
+const sheetMenu = useTemplateRef<HTMLElement>("sheetMenu");
+
+// An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
+const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+
+// Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
+// the marked item, else the first, else the panel itself.
+const anchored = useAnchoredPopover({
+  popover,
+  panel,
+  align: () => props.align,
+  anchored: () => props.anchored,
+  holdSide: () => props.holdSide,
+  focusFirst: focusInitialItem,
+});
+const { id, triggerId, shown, placement, anchorStyle, hooks, finish } = anchored;
+
+// The phone's sheet, which takes the focus on its first item as the popover does.
+const { sheetMounted, sheetOpen, expanded, open, close, toggle, onSheetClosed } = usePhoneSheet(
+  anchored,
+  useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart"),
+  () => sheetMenu.value && focusInitialItem(sheetMenu.value),
+);
 
 /**
  * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
  * @returns the item buttons of the open panel
  */
 function items() {
+  const root = sheetOpen.value
+    ? sheetMenu.value
+    : panel.value;
   return [
-    ...panel.value?.querySelectorAll<HTMLElement>("[role=\"menuitem\"]") ?? [],
+    ...root?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? [],
   ];
 }
+
 const enabledOf = (list: HTMLElement[]) => list.map(el => !el.matches(":disabled"));
 
-// Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
-// the marked item, else the first, else the panel itself.
-const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish, toggle } = useAnchoredPopover({
-  popover,
-  panel,
-  align: () => props.align,
-  anchored: () => props.anchored,
-  holdSide: () => props.holdSide,
-  focusFirst(el) {
-    const list = items();
-    const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true"));
-    // An empty or all-disabled menu has no item to take the focus: the panel does, so Esc still reaches it.
-    (index >= 0
-      ? list[index]
-      : el)?.focus();
-  },
+/**
+ * The menu's first focus: the marked item, else the first, else the menu itself, so Esc still reaches it.
+ * @param el the open menu
+ */
+function focusInitialItem(el: HTMLElement) {
+  const list = items();
+  const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true" || item.getAttribute("aria-checked") === "true"));
+  (index >= 0
+    ? list[index]
+    : el)?.focus();
+}
+
+watch(expanded, open => emit("toggle", open));
+onBeforeUnmount(() => {
+  if (expanded.value)
+    emit("toggle", false);
 });
 
 // R04's origin is at the trigger (the prototype): 20% for a menu on the trigger's left edge, 90% for one on its right.
@@ -78,7 +121,7 @@ function focusItem(list: HTMLElement[], index: number) {
  * @param event the click, at its target
  */
 function onChoose(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest("[role=\"menuitem\"]"))
+  if ((event.target as Element | null)?.closest(MENU_ITEMS))
     close({ focusTrigger: true });
 }
 
@@ -89,6 +132,9 @@ function onChoose(event: MouseEvent) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Tab") {
     // Not prevented: the Tab goes on from the trigger, which has the focus by now (07-accessibility.md, Focus order).
+    // The sheet would keep a Tab inside itself, so there it ends at the trigger.
+    if (sheetOpen.value)
+      event.preventDefault();
     close({ focusTrigger: true });
     return;
   }
@@ -124,7 +170,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
 const trigger = computed(() => ({
   "id": triggerId,
   "aria-haspopup": "menu",
-  "aria-expanded": shown.value
+  "aria-expanded": expanded.value
     ? "true"
     : "false",
   "aria-controls": id,
@@ -193,5 +239,42 @@ const trigger = computed(() => ({
         </div>
       </Transition>
     </div>
+
+    <!-- On a phone: the sheet, with the same two parts; the list scrolls inside it, the footer stays under it. -->
+    <UiSheet
+      v-if="sheetMounted"
+      ref="sheetPart"
+      modeless
+      :title="sheetTitle ?? heading ?? ''"
+      :subtitle="sheetSubtitle"
+      @closed="onSheetClosed"
+    >
+      <div
+        ref="sheetMenu"
+        role="menu"
+        :aria-labelledby="triggerId"
+        tabindex="-1"
+        class="flex min-h-0 flex-col text-text outline-none"
+        @keydown="onKeydown"
+        @click.capture="onChoose"
+      >
+        <div
+          data-menu-part
+          data-menu-list
+          role="none"
+          class="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain"
+        >
+          <slot />
+        </div>
+        <div
+          v-if="$slots.footer"
+          data-menu-part
+          role="none"
+          class="flex flex-none flex-col gap-0.5 pt-2.5"
+        >
+          <slot name="footer" />
+        </div>
+      </div>
+    </UiSheet>
   </div>
 </template>

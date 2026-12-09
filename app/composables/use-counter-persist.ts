@@ -14,13 +14,19 @@ export function useCounterPersist(challengeId: string) {
   let queued: number | null = null;
   // What the row showed before the first change not yet sent
   let before: CounterShown | null = null;
+  // The clicks not yet sent are this device's write already: the live Workspace's poll shows nothing over them (#669).
+  let unsent: (() => void) | null = null;
 
   /** Sends the queued value now, if any, and reconciles the row with the server. */
   async function flush() {
     clearTimeout(timer);
+    const sent = unsent;
+    unsent = null;
 
-    if (queued === null)
+    if (queued === null) {
+      sent?.();
       return;
+    }
 
     const count = queued;
     const rollback = before;
@@ -51,6 +57,9 @@ export function useCounterPersist(challengeId: string) {
       if (!isNetworkFailure(error))
         await store.refreshCurrentWinnie().catch(() => {});
     }
+    finally {
+      sent?.();
+    }
   }
 
   /**
@@ -61,6 +70,7 @@ export function useCounterPersist(challengeId: string) {
   function schedule(count: number, shown: CounterShown) {
     queued = count;
     before ??= { count: shown.count, status: shown.status };
+    unsent ??= useWinnieStore().writeSent();
     clearTimeout(timer);
     timer = setTimeout(flush, 400);
   }

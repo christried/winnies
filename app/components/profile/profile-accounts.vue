@@ -8,7 +8,7 @@ import { PROVIDER_MARKS } from "~/utils/provider-marks";
 // The Profile's linked accounts (#615, spec #602 stories 68 to 72): Discord and Twitch, each with "Linked since
 // {date}" or Link. With both linked each has Unlink; with one linked there is none, so one way to sign in always stays,
 // and a line says so. A link or an unlink that did not happen says why under its provider. A drawing only: its
-// container (`ProfileLinkedAccounts`) fetches the accounts, starts a link and unlinks. The hand-off has no Profile; it is
+// container (`ProfileLinkedAccounts`) fetches the accounts, starts a link and unlinks. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`).
 const props = withDefaults(defineProps<{
   /** Discord and Twitch as the Profile lists them (`linkedAccounts`). */
@@ -73,18 +73,18 @@ watch(unlinkable, async (now, before) => {
     ref="section"
     data-profile-part="accounts"
     aria-labelledby="profile-accounts-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
     <div class="flex flex-col gap-1.5 px-1">
       <h2
         id="profile-accounts-heading"
         ref="heading"
         tabindex="-1"
-        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text outline-none"
+        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text outline-none max-sm:text-[24px]"
       >
         {{ $t("profile.accounts.heading") }}
       </h2>
-      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted max-sm:text-[15px] max-sm:leading-normal">
         {{ $t("profile.accounts.summary") }}
       </p>
     </div>
@@ -95,11 +95,14 @@ watch(unlinkable, async (now, before) => {
         :key="row.provider"
         :data-account="row.provider"
         :data-linked="row.account !== null"
-        class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-surface-raised px-5 py-4 shadow-raised"
+        class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-[22px] bg-surface-raised px-5 py-4 shadow-raised max-sm:grid max-sm:grid-cols-[40px_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:rounded-[24px] max-sm:pt-3 max-sm:pr-2.5 max-sm:pb-3.5 max-sm:pl-3.5"
       >
+        <!-- On a phone (#675, `phone-part2.md` "Linked account row") the row is a grid: the 40px mark, the name and the
+             button on the first line, "Linked since …" alone on the second, under the name. -->
         <span
           aria-hidden="true"
-          class="grid size-11 flex-none place-items-center rounded-pill text-(--p-white)"
+          data-account-mark
+          class="grid size-11 flex-none place-items-center rounded-pill text-(--p-white) max-sm:col-start-1 max-sm:row-start-1 max-sm:size-10"
           :class="MARK_DISCS[row.provider]"
         >
           <svg
@@ -113,13 +116,13 @@ watch(unlinkable, async (now, before) => {
           </svg>
         </span>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 class="m-0 [font-family:var(--font-display)] text-xl leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text">
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:contents">
+          <h3 class="m-0 [font-family:var(--font-display)] text-xl leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:col-start-2 max-sm:row-start-1 max-sm:min-w-0 max-sm:text-lg">
             {{ $t(row.words.name) }}
           </h3>
           <p
             data-account-state
-            class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted"
+            class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted max-sm:col-start-2 max-sm:col-end-4 max-sm:row-start-2 max-sm:text-[13px]"
           >
             {{ row.state }}
           </p>
@@ -131,7 +134,7 @@ watch(unlinkable, async (now, before) => {
           v-if="!row.account"
           :variant="row.provider"
           size="sm"
-          class="flex-none"
+          class="flex-none max-sm:col-start-3 max-sm:row-start-1"
           :busy="linking === row.provider"
           :disabled="busy && linking !== row.provider"
           :busy-label="$t(row.words.redirecting)"
@@ -146,7 +149,7 @@ watch(unlinkable, async (now, before) => {
           variant="secondary"
           size="sm"
           icon="link_off"
-          class="flex-none"
+          class="flex-none max-sm:col-start-3 max-sm:row-start-1"
           :busy="unlinking === row.provider"
           :disabled="busy && unlinking !== row.provider"
           :aria-label="$t(row.words.unlink)"
@@ -160,7 +163,7 @@ watch(unlinkable, async (now, before) => {
           v-if="row.refusal"
           variant="error"
           data-account-refusal
-          class="mt-0 basis-full pl-0"
+          class="mt-0 basis-full pl-0 max-sm:col-span-full"
         >
           {{ row.refusal }}
         </UiFieldMessage>

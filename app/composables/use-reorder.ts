@@ -7,6 +7,7 @@ import {
   cancelledSentence,
   dragSlot,
   droppedSentence,
+  edgeScroll,
   edgeSentence,
   groupPlace,
   keyStep,
@@ -32,7 +33,8 @@ import {
 // (`press`, #663) takes hold of it once the press has moved past the threshold (`pressDrags`), and from then on it is the
 // same drag; a press that moves less is a click, so the game's click still opens the edit card. A finger keeps to the
 // grip, so the list still scrolls. While a row is held nothing on the page is selected or dragged by the browser, and
-// the click the browser sends where the row is let go clicks nothing.
+// the click the browser sends where the row is let go clicks nothing. A row carried near the window's top or bottom edge
+// scrolls the page with it, a frame at a time (`edgeScroll`, #670), the row staying under the pointer.
 //
 // The keyboard (#422) drives the same module from the focused grip (WorkspaceP6.dc.html `gripKey`): Space or Enter picks
 // the row up (R19 plus the chip's pop) and drops it (R21), the arrows step it through its Group (a FLIP of the swap) and
@@ -123,6 +125,10 @@ interface Drag {
   mid: HTMLElement | null;
   /** R19's held tilt. */
   pick: Animation | null;
+  /** Where the pointer was last, for the frames that scroll the page while it rests near an edge. */
+  last: PointerEvent;
+  /** The next frame of the edge scroll. */
+  frame: number;
 }
 
 const midOf = (el: HTMLElement) => el.querySelector<HTMLElement>("[data-mid]");
@@ -220,6 +226,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     const d = drag;
     if (!d || event.pointerId !== d.pointerId)
       return;
+    d.last = event;
     d.dy = event.clientY - d.y0 + (window.scrollY - d.scroll0);
     d.el.style.transform = `translateY(${d.dy}px)`;
 
@@ -255,6 +262,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     if (!d)
       return;
     drag = null;
+    cancelAnimationFrame(d.frame);
     stopListening();
     d.pick?.cancel();
     picked.value = null;
@@ -475,9 +483,26 @@ export function useReorder(o: ReorderOptions): Reorder {
       el,
       mid,
       pick: m.pick(mid),
+      last: event,
+      frame: requestAnimationFrame(scrollAtEdge),
     };
     slot.value = { top: measured[from]!.top - listTop, height: measured[from]!.height };
     return true;
+  }
+
+  /** A frame of a drag: near the window's top or bottom edge the page scrolls, and the row with it (#670). */
+  function scrollAtEdge() {
+    const d = drag;
+    if (!d)
+      return;
+    const by = edgeScroll(d.last.clientY, window.innerHeight);
+    if (by) {
+      const before = window.scrollY;
+      window.scrollBy(0, by);
+      if (window.scrollY !== before)
+        onMove(d.last);
+    }
+    d.frame = requestAnimationFrame(scrollAtEdge);
   }
 
   // THE KEYBOARD (#422)
@@ -674,6 +699,8 @@ export function useReorder(o: ReorderOptions): Reorder {
     stopPressing();
     stopListening();
     grabbing = null;
+    if (drag)
+      cancelAnimationFrame(drag.frame);
     drag?.pick?.cancel();
     drag = null;
     held?.pick?.cancel();

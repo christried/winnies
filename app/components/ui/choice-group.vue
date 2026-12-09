@@ -5,7 +5,8 @@ import { stepIndex } from "~/utils/theme-switch";
 // A radiogroup of a few named choices (#614): the theme switch's look (03-components.md, `theme-switch`) without its
 // icons and its reveal, for any list of choices, as the language switch is for the languages. The hand-off draws no
 // such control on its own (`docs/design-deviations.md`). It holds no state: the parent takes the value. The pills wrap
-// where the row is too narrow for them.
+// where the row is too narrow for them. Below 640px it takes its phone form (#675, `phone-part2.md` "Avatar choice"):
+// a list of 52px rows in the well, each with a radio dot, the chosen one the raised control with a focus-coloured dot.
 /** One choice of the group. */
 interface ChoiceOption<Value> {
   /** What choosing it reports. */
@@ -65,7 +66,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
     role="radiogroup"
     :aria-label="label"
     :aria-disabled="disabled ? 'true' : undefined"
-    class="inline-flex flex-wrap gap-1 rounded-[25px] bg-surface-sunken p-1 shadow-well"
+    class="inline-flex flex-wrap gap-1 rounded-[25px] bg-surface-sunken p-1 shadow-well max-sm:flex max-sm:flex-col max-sm:flex-nowrap max-sm:rounded-[24px]"
   >
     <button
       v-for="(option, index) in options"
@@ -76,7 +77,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :aria-checked="modelValue === option.value ? 'true' : 'false'"
       :aria-disabled="disabled ? 'true' : undefined"
       :tabindex="modelValue === option.value ? 0 : -1"
-      class="inline-flex h-[42px] appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid"
+      class="inline-flex h-[42px] appearance-none items-center rounded-pill border-0 px-3.5 text-xs leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid max-sm:h-auto max-sm:min-h-[52px] max-sm:w-full max-sm:gap-3 max-sm:rounded-[18px] max-sm:text-left max-sm:text-base max-sm:leading-[1.3] max-sm:[font-weight:var(--font-weight-strong)] max-sm:whitespace-normal max-sm:text-text"
       :class="[
         modelValue === option.value
           ? 'bg-control text-text shadow-[0_var(--lip-sm)_0_-1px_var(--color-control-lip)]'
@@ -86,6 +87,15 @@ function onKeydown(event: KeyboardEvent, index: number) {
       @click="choose(option.value)"
       @keydown="onKeydown($event, index)"
     >
+      <!-- The phone's radio dot; the pills have none. -->
+      <span
+        aria-hidden="true"
+        data-radio-dot
+        class="hidden size-6 flex-none items-center justify-center rounded-full border-3 border-solid bg-control max-sm:flex"
+        :class="modelValue === option.value ? 'border-focus' : 'border-control-lip'"
+      >
+        <span v-if="modelValue === option.value" class="size-2.5 rounded-full bg-focus" />
+      </span>
       {{ option.label }}
     </button>
   </div>

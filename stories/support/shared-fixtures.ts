@@ -2,7 +2,7 @@
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
-import { COMPLETE_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
+import { COMPLETE_WINNIE, GIVEN_UP_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
 
 /**
  * A Challenge as the snapshot carries it.
@@ -37,6 +37,7 @@ export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
     trackLosses: w.trackLosses,
     totalAccumulatedSeconds: w.totalAccumulatedSeconds,
     totalRunningSince: w.totalRunningSince,
+    givenUpAt: w.givenUpAt,
     firstCompletedAt: w.firstCompletedAt,
     createdAt: w.createdAt,
     challenges: w.challenges.map(sharedChallenge),
@@ -47,6 +48,8 @@ export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
 export const SHARED_SAMPLE = sharedWinnie(SAMPLE_WINNIE);
 /** The sample Winnie paused. */
 export const SHARED_PAUSED = sharedWinnie(PAUSED_WINNIE);
+/** The losses Winnie Given up (spec #165): every timer stopped, the moment stored. */
+export const SHARED_GIVEN_UP = sharedWinnie(GIVEN_UP_WINNIE);
 /** The sample Winnie Complete. */
 export const SHARED_COMPLETE = sharedWinnie(COMPLETE_WINNIE);
 /** Frame 07a on the Shared View (#621): Super Mario 64 past its Target, Tetris Effect at its Target. */

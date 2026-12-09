@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
 import { discordMessage } from "./discord";
-import { discordCelebrationPost, discordLossPost, discordTestMessage, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordTestMessage, discordWonPost } from "./discord-posts";
 
 // The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won, the
-// Celebration and a Loss, in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
+// Celebration, a Loss and a give up (spec #165), in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
 // Preview Card, and with mentions off.
 
 const LINK = "https://winnies.example/s/kitty-vs-the-world-x7k2qp";
@@ -171,6 +171,41 @@ ${LINK}`,
       `💀 Hades (Heat 16 clear) in Kitty vs. the world: Niederlage Nr. 1. Weiter geht’s!
 ${LINK}`,
     );
+  });
+});
+
+const GIVE_UP = {
+  winnie: "Kitty vs. the world",
+  won: 3,
+  total: 8,
+  totalSeconds: 14 * 3600 + 32 * 60 + 7,
+  link: LINK,
+};
+
+describe("the post of a give up (spec #165, #724)", () => {
+  it("names the Winnie, the Won count, the Challenge count and the Total Timer, in both languages, with the Share Link", () => {
+    expect(discordGiveUpPost(translatorFor("en"), GIVE_UP)).toBe(
+      `🏳️ Kitty vs. the world was given up. 3 / 8 Challenges won, then it was over after 14:32:07. Skill issue? 🫠
+${LINK}`,
+    );
+    expect(discordGiveUpPost(translatorFor("de"), GIVE_UP)).toBe(
+      `🏳️ Kitty vs. the world wurde aufgegeben. 3 / 8 Challenges gewonnen, nach 14:32:07 war Schluss. Skill Issue? 🫠
+${LINK}`,
+    );
+  });
+
+  it("says a Total Timer under an hour as the Timers do", () => {
+    expect(discordGiveUpPost(translatorFor("en"), { ...GIVE_UP, won: 0, totalSeconds: 125 })).toBe(
+      `🏳️ Kitty vs. the world was given up. 0 / 8 Challenges won, then it was over after 02:05. Skill issue? 🫠
+${LINK}`,
+    );
+  });
+
+  it("lets a mention in the Winnie's name ping no one", () => {
+    const content = discordGiveUpPost(translatorFor("en"), { ...GIVE_UP, winnie: "@everyone" });
+
+    expect(content.startsWith("🏳️ @everyone was given up.")).toBe(true);
+    expect(discordMessage(content).allowed_mentions).toEqual({ parse: [] });
   });
 });
 

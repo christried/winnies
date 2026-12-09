@@ -20,6 +20,8 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks. */
   language: Language;
+  /** The cog is 44px below 640px, as the Shared View's header has its controls on a phone (#672). */
+  phoneSize?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -68,6 +70,8 @@ defineExpose({
     ref="popover"
     role="group"
     :label="$t('settings.name')"
+    :sheet-title="$t('settings.name')"
+    sheet-icon="settings"
     close-on-focus-out
     initial-focus="[role=radio][aria-checked=true]"
   >
@@ -75,12 +79,13 @@ defineExpose({
       <!-- The kit's clay icon button in its default colour and size, as the Winnie card's ⋯ menu (#568). -->
       <UiIconButton
         v-bind="trigger"
+        :class="phoneSize && 'max-sm:size-11'"
         icon="settings"
         :label="$t('settings.name')"
       />
     </template>
 
-    <div class="flex w-max max-w-full flex-col gap-4 p-4">
+    <div class="flex w-max max-w-full flex-col gap-4 p-4 max-sm:w-full max-sm:px-0 max-sm:pt-1">
       <UiThemeSwitch
         :model-value="shown"
         :system-theme="systemTheme"
@@ -95,6 +100,7 @@ defineExpose({
             :model-value="reduceMotion || deviceReducesMotion"
             :label="$t('settings.reduceMotion.label')"
             :disabled="deviceReducesMotion"
+            :class="deviceReducesMotion && 'cursor-not-allowed'"
             :aria-describedby="deviceReducesMotion ? hintId : undefined"
             @update:model-value="value => emit('motion', value)"
           />

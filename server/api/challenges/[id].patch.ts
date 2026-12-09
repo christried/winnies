@@ -1,6 +1,6 @@
-import { updateChallenge } from "~~/server/db/queries/challenge";
-import { unwinChallenge, winChallenge } from "~~/server/db/queries/completion";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { updateChallengeIn } from "~~/server/db/queries/challenge";
+import { unwinChallengeIn, winWhenReached } from "~~/server/db/queries/completion";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -9,17 +9,15 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const result = await readValidatedBody(event, updateChallengeSchema.safeParse);
   if (!result.success)
     throwValidationError(result.error);
+  const edit = result.data;
 
-  const owned = await challengeBelongsTo(id, event.context.user.id);
-  if (!owned)
-    throw apiError("not-your-challenge");
-
+  // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165).
   // Winning may complete the whole Winnie as well, also a win an edit makes by lowering the Target
-  const updatedChallenge = result.data.status === "won"
-    ? await winChallenge(id)
-    : result.data.status
-      ? await unwinChallenge(id)
-      : await updateChallenge(id, result.data);
+  const updatedChallenge = await writeToRun({ challengeId: id }, event.context.user.id, tx => edit.status === "won"
+    ? winWhenReached(tx, id)
+    : edit.status
+      ? unwinChallengeIn(tx, id)
+      : updateChallengeIn(tx, id, edit));
 
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");

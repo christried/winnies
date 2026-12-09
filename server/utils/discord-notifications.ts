@@ -7,47 +7,59 @@ import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostTarget, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
-import { discordCelebrationPost, discordLossPost, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordWonPost } from "./discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
 
-// The Discord notifications' posts (#624, spec #603; the Celebration and the Loss of spec #629): a Won, the Celebration
-// and a Loss of the Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
+// The Discord notifications' posts (#624, spec #603; the Celebration and the Loss of spec #629; the give up of spec #165):
+// a Won, the Celebration, a Loss and a give up of the Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
 // write has committed; the posts then run on the request's `waitUntil`, so the Owner's answer never waits for Discord
 // and a Won stands however Discord answers. Each post counts as a success or a failure on the webhook; the tenth failure
 // in a row pauses it.
 
-/** What an Owner's write did that may post. */
-export interface DiscordEvents {
-  /** The Challenge the write moved to Won, when it was not Won before: also after an un-win. */
-  wonChallengeId?: string;
-  /** Whether the write made the Winnie Complete for the first time. */
-  firstCompleted: boolean;
-  /** The Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
-  loss?: { challengeId: string; losses: number };
-}
+/** What an Owner's write did that may post, by the kind of write. */
+export type DiscordEvents
+  /**
+   * A write that may win a Challenge or make the Winnie Complete (a Won, a Counter, a Target, a delete): the Challenge it
+   * moved to Won, when it was not Won before (also after an un-win), and whether it made the Winnie Complete for the
+   * first time.
+   */
+  = | { kind: "progress"; wonChallengeId?: string; firstCompleted: boolean }
+    /** A Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
+    | { kind: "loss"; challengeId: string; losses: number }
+    /** The write gave the Winnie up. Never for picking it up again. */
+    | { kind: "giveUp" };
 
 /** A post a write makes, as the switches pick it from what the write did. */
 export type DiscordPost
   = | { kind: "won"; challengeId: string }
     /** The Challenge whose Won completed the Winnie; null when none did, as when deleting the last Open one did. */
     | { kind: "celebration"; challengeId: string | null }
-    | { kind: "loss"; challengeId: string; losses: number };
+    | { kind: "loss"; challengeId: string; losses: number }
+    | { kind: "giveUp" };
 
 /**
  * Picks the posts of a write (spec #629, Post selection): the first Complete, while the Celebration is on, posts only
  * the Celebration, in place of the Won that made it; any other Won posts its Won while Won is on. A Complete again
  * after an un-win is no first Complete, so its Won posts as any other. A Loss posts while Loss is on: no write records a
- * Loss on a Winnie that doesn't track them, and none records a Loss and a Won at once.
+ * Loss on a Winnie that doesn't track them, and none records a Loss and a Won at once. A give up posts while Give up is
+ * on (spec #165); it does nothing else.
  * @param events what the write did
  * @param switches the webhook's switches
  * @returns the posts, in the order they go out
  */
 export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches): DiscordPost[] {
-  if (events.loss) {
+  if (events.kind === "giveUp") {
+    return switches.notifyGiveUp
+      ? [
+          { kind: "giveUp" },
+        ]
+      : [];
+  }
+  if (events.kind === "loss") {
     return switches.notifyLoss
       ? [
-          { kind: "loss", ...events.loss },
+          { kind: "loss", challengeId: events.challengeId, losses: events.losses },
         ]
       : [];
   }
@@ -115,6 +127,14 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
           })
         : null;
     }
+    case "giveUp":
+      return discordGiveUpPost(t, {
+        winnie: found.name,
+        won: found.won,
+        total: found.total,
+        totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
+        link,
+      });
   }
 }
 
@@ -166,7 +186,7 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
  * @param events what the write did
  */
 export function postToDiscordAfter(event: H3Event & { context: { user: { language?: Language | null } } }, winnieId: string, events: DiscordEvents): void {
-  if (!events.wonChallengeId && !events.firstCompleted && !events.loss)
+  if (events.kind === "progress" && !events.wonChallengeId && !events.firstCompleted)
     return;
   event.waitUntil(postDiscordNotifications(winnieId, event.context.user.language ?? null, events));
 }
@@ -184,6 +204,7 @@ export function discordEventsOf<T extends { id: string; wonNow?: boolean; firstC
   return {
     answer,
     events: {
+      kind: "progress",
       ...(wonNow && { wonChallengeId: written.id }),
       firstCompleted: written.firstCompletedNow ?? false,
     },

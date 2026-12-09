@@ -72,12 +72,16 @@ useBeat(() => {
   void onBeat();
 });
 
-// By state, the ink of the digits; colours snap, so nothing here transitions.
+// By state, the ink of the digits; colours snap, so nothing here transitions. Given up's digits are Mist on the Overlay
+// (frame 23e), and the summary's ink on the Workspace and the Shared View (23c, 23d).
 const ink = computed(() => ({
   notStarted: "text-text-muted",
   paused: "text-text",
   running: "text-running-text",
   complete: "text-won-text",
+  givenUp: props.variant === "overlay"
+    ? "text-gone-text"
+    : "text-text",
 })[props.state]);
 
 const discGlyph = computed(() => ({
@@ -85,6 +89,7 @@ const discGlyph = computed(() => ({
   paused: "pause",
   running: "timer",
   complete: "emoji_events",
+  givenUp: "flag",
 } as const)[props.state]);
 
 const discTone = computed(() => ({
@@ -92,6 +97,9 @@ const discTone = computed(() => ({
   paused: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
   running: "bg-accent text-on-accent shadow-[0_4px_0_-1px_var(--color-accent-lip)]",
   complete: "bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]",
+  // Given up's Mist with its ring, 3px at the Overlay's size (frame 23e), and no lip: it stands still (spec #165,
+  // `phone-part5.md`)
+  givenUp: "bg-gone-surface text-gone-text shadow-[inset_0_0_0_3px_var(--color-gone-border)]",
 })[props.state]);
 
 const frame = computed(() => ({

@@ -12,7 +12,7 @@ import { inLanguage, t } from "../support/words";
 
 // The Profile's Avatar picker (#614, spec #602 stories 59 to 66), as its container hands it the session's user: the
 // Avatar on its disc, the choice between the sign-in picture, the uploaded picture and the initial, the preview of a
-// picked picture, the refusals of a file before it is sent, and the refusal of a sent one. The hand-off has no Profile: it is built from the kit in
+// picked picture, the refusals of a file before it is sent, and the refusal of a sent one. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is built from the kit in
 // the Workspace's look (`docs/design-deviations.md`). Every name here is made up. No story loads an uploaded picture:
 // only its Owner's session can, so the stories of an upload check the address the disc asks for.
 
@@ -426,7 +426,8 @@ export const RefusedByQuota: Story = {
   },
 };
 
-// On a phone the disc sits above the controls, and nothing scrolls sideways.
+// On a phone (#675, frames 21a-phone and 21b-phone) the disc sits beside Upload picture and Remove picture, one under
+// the other, and the choices are a list of 52px rows under them at the part's width; nothing scrolls sideways.
 export const Phone: Story = {
   parameters: PHONE,
   render: args => page(() => ({
@@ -446,7 +447,83 @@ export const Phone: Story = {
       expect(box.left, `${control.textContent} starts inside`).toBeGreaterThanOrEqual(part.left);
       expect(box.right, `${control.textContent} ends inside`).toBeLessThanOrEqual(part.right);
     }
+    const canvas = within(canvasElement);
+    const disc = discOf(canvasElement).getBoundingClientRect();
+    expect(disc.width).toBe(88);
+    const upload = canvas.getByRole("button", {
+      name: t("profile.avatar.upload"),
+    }).getBoundingClientRect();
+    const remove = canvas.getByRole("button", {
+      name: t("profile.avatar.remove"),
+    }).getBoundingClientRect();
+    for (const button of [upload, remove]) {
+      expect(button.left, "beside the disc").toBeGreaterThan(disc.right);
+      expect(button.top).toBeLessThan(disc.bottom);
+    }
+    expect(remove.top, "Remove picture under Upload picture").toBeGreaterThanOrEqual(upload.bottom);
+    const group = canvas.getByRole("radiogroup").getBoundingClientRect();
+    expect(group.top, "the choices under the disc").toBeGreaterThanOrEqual(Math.max(disc.bottom, remove.bottom));
+    expect(group.width, "the choices at the part's width").toBeGreaterThan(part.width - 60);
+    for (const radio of radiosOf(canvasElement))
+      expect(radio.getBoundingClientRect().height).toBeGreaterThanOrEqual(52);
     await parkPointer();
     await finish(canvasElement);
+  },
+};
+
+// A picked picture on a phone (#675, frame 21b-phone): the preview fills the part, centred with its caption under it,
+// and Save picture and Cancel run at the part's width, one under the other.
+export const PreviewPhone: Story = {
+  parameters: PHONE,
+  render: args => page(() => ({
+    name: NAME,
+    image: null,
+    avatar: "sign-in",
+    avatarHash: null,
+  }), args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    const canvas = within(canvasElement);
+    pickFile(canvasElement, await pictureFile("image/png", 600, 600));
+    const discElement = discOf(canvasElement);
+    await waitFor(() => expect(discElement).toHaveAttribute("data-preview"));
+    const part = canvasElement.querySelector<HTMLElement>("[data-profile-part]")!.getBoundingClientRect();
+    const disc = discElement.getBoundingClientRect();
+    expect(disc.width).toBeGreaterThanOrEqual(128);
+    expect(Math.abs((disc.left + disc.right) / 2 - (part.left + part.right) / 2), "the preview centred").toBeLessThan(2);
+    // The caption is the disc's name, drawn under it; a screen reader hears it once, from the disc.
+    const caption = canvasElement.querySelector<HTMLElement>("[data-preview-caption]")!;
+    expect(caption).toBeVisible();
+    expect(caption).toHaveTextContent(t("profile.avatar.preview"));
+    expect(caption).toHaveAttribute("aria-hidden", "true");
+    expect(caption.getBoundingClientRect().top).toBeGreaterThanOrEqual(disc.bottom);
+    const save = canvas.getByRole("button", {
+      name: t("profile.avatar.save"),
+    }).getBoundingClientRect();
+    const cancel = canvas.getByRole("button", {
+      name: t("profile.avatar.cancel"),
+    }).getBoundingClientRect();
+    expect(save.top).toBeGreaterThanOrEqual(caption.getBoundingClientRect().bottom);
+    expect(cancel.top, "Cancel under Save picture").toBeGreaterThanOrEqual(save.bottom);
+    for (const button of [save, cancel])
+      expect(button.width).toBeGreaterThan(part.width - 60);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// From 640px up the preview keeps its desktop form: no caption under the disc.
+export const PreviewNoCaption: Story = {
+  render: args => page(() => ({
+    name: NAME,
+    image: null,
+    avatar: "sign-in",
+    avatarHash: null,
+  }), args),
+  async play({ canvasElement }) {
+    pickFile(canvasElement, await pictureFile("image/png", 600, 600));
+    await waitFor(() => expect(discOf(canvasElement)).toHaveAttribute("data-preview"));
+    expect(canvasElement.querySelector("[data-preview-caption]")).not.toBeVisible();
+    expect(discOf(canvasElement).getBoundingClientRect().width).toBe(96);
   },
 };

@@ -6,6 +6,9 @@ import {
   cancelledSentence,
   dragSlot,
   droppedSentence,
+  EDGE_SPEED,
+  EDGE_ZONE,
+  edgeScroll,
   edgeSentence,
   groupPlace,
   groupRange,
@@ -187,6 +190,31 @@ describe("a press on a row", () => {
     expect(pressDrags(0, 6)).toBe(true);
     expect(pressDrags(-6, 0)).toBe(true);
     expect(pressDrags(4, -4)).toBe(true);
+  });
+});
+
+// A row carried to the window's top or bottom edge scrolls the page with it (#670): faster the closer it is, and not at
+// all away from the edges. The window here is a phone's, 844px high.
+describe("edgeScroll", () => {
+  const HEIGHT = 844;
+
+  it("scrolls nothing while the pointer is away from both edges", () => {
+    expect(edgeScroll(EDGE_ZONE, HEIGHT)).toBe(0);
+    expect(edgeScroll(HEIGHT / 2, HEIGHT)).toBe(0);
+    expect(edgeScroll(HEIGHT - EDGE_ZONE, HEIGHT)).toBe(0);
+  });
+
+  it("scrolls up near the top and down near the bottom", () => {
+    expect(edgeScroll(EDGE_ZONE - 10, HEIGHT)).toBeLessThan(0);
+    expect(edgeScroll(HEIGHT - EDGE_ZONE + 10, HEIGHT)).toBeGreaterThan(0);
+  });
+
+  it("goes faster the closer the pointer is to the edge, up to its most at the edge and past it", () => {
+    expect(edgeScroll(10, HEIGHT)).toBeLessThan(edgeScroll(40, HEIGHT));
+    expect(edgeScroll(0, HEIGHT)).toBe(-EDGE_SPEED);
+    expect(edgeScroll(-50, HEIGHT)).toBe(-EDGE_SPEED);
+    expect(edgeScroll(HEIGHT, HEIGHT)).toBe(EDGE_SPEED);
+    expect(edgeScroll(HEIGHT + 50, HEIGHT)).toBe(EDGE_SPEED);
   });
 });
 

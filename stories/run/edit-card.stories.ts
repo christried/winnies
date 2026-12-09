@@ -11,6 +11,7 @@ import { fakeFetchError } from "../../tests/support/fetch-error";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectPhoneWidth, PHONE } from "../support/phone";
 import { challengeList, sample } from "../support/run-rows";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
@@ -200,6 +201,36 @@ export const Open: Story = {
     // The picture: Cuphead's card, opened by the menu's Edit.
     await choose(canvasElement, "Cuphead", "Edit");
     await waitFor(() => expect(fieldsOf(canvasElement).game).toHaveFocus());
+    await picture(canvasElement);
+  },
+};
+
+// On a phone (#673, frame 06b-phone): the fields one under the other, no "Enter saves, Esc cancels", the keyboard's Next
+// walking Game, Win Condition and Target, and Cancel and Save a thumb's size at the card's foot.
+export const OpenPhone: Story = {
+  name: "Open, on a phone",
+  parameters: PHONE,
+  render: args => editablePage("Edit card on a phone", args),
+  async play({ canvasElement, args }) {
+    expectPhoneWidth();
+    await userEvent.click(within(canvasElement).getByText("Cuphead"));
+    const f = fieldsOf(canvasElement);
+    await waitFor(() => expect(f.game).toHaveFocus());
+    expect(within(f.card).getByText(t("ui.keys.saveCancel"))).not.toBeVisible();
+    expect(f.spec.getBoundingClientRect().top, "Win Condition under Game").toBeGreaterThan(f.game.getBoundingClientRect().bottom);
+    for (const field of [f.game, f.spec, f.target])
+      expect(field).toHaveAttribute("enterkeyhint", "next");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(f.spec).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(f.target).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(f.note).toHaveFocus());
+    await settled();
+    for (const button of [f.cancel, f.save])
+      expect(Math.round(button.getBoundingClientRect().height), "a thumb's 44px").toBe(44);
+    expect(spied(args).onSave).not.toHaveBeenCalled();
+    expectPhoneWidth();
     await picture(canvasElement);
   },
 };

@@ -20,13 +20,23 @@ import { softCounter } from "~/utils/winnie-name";
 // row up to the switch. Switching the Counter on brings the Target in between Win Condition and the switch, taking its room
 // from them: its well is two digits wide and grows with the number, its gaps on both sides stay the row's, and the switch
 // stays put either way. The gap above the row clears the Winnie card's lip (12px).
+//
+// Given up (spec #165, frame 23c, `phone-part5.md` `add-challenge-row`): the row is locked and draws no field, only
+// `lock` and the line that says how to add Challenges again. What was typed before stays in the form.
+//
+// On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Win Condition stand one
+// under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
+// width. The keyboard's Next in Game goes to the Win Condition and its Done adds; with the keyboard up the page scrolls
+// the row to the top of what is left.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
   form: AddChallengeForm;
   /** The Winnie holds 50 Challenges: the row is locked. */
   full?: boolean;
-}>(), { full: false });
+  /** The Winnie is Given up: the row is locked and says why. */
+  givenUp?: boolean;
+}>(), { full: false, givenUp: false });
 
 defineEmits<{
   /** "start a new Winnie" was pressed: the caller opens Create Winnie. */
@@ -42,6 +52,36 @@ const bar = useTemplateRef<HTMLElement>("bar");
 const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
+const phone = usePhone();
+
+/**
+ * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
+ * @param event the key pressed in Game
+ */
+function onGameKeydown(event: KeyboardEvent) {
+  if (!phone.value || event.key !== "Enter" || event.isComposing)
+    return;
+  event.preventDefault();
+  specField.value?.focus();
+}
+
+/**
+ * A field of the row took the focus on a phone: once the keyboard is up, the page scrolls the row to the top of what is
+ * left. The keyboard takes a moment, which the visual viewport says by its resize; without one the row scrolls at once.
+ */
+function onFocusin() {
+  if (!phone.value || !bar.value)
+    return;
+  const el = bar.value;
+  const scroll = () => el.scrollIntoView({ block: "start" });
+  const viewport = window.visualViewport;
+  if (!viewport) {
+    scroll();
+    return;
+  }
+  viewport.addEventListener("resize", scroll, { once: true });
+  setTimeout(() => viewport.removeEventListener("resize", scroll), 1000);
+}
 
 /**
  * The field a refusal is about. The add row has no Note field (#581): the Note is written in the edit card.
@@ -101,20 +141,37 @@ defineExpose({ focus });
 </script>
 
 <template>
+  <p
+    v-if="givenUp"
+    data-stag
+    data-add-locked
+    class="relative z-2 m-0 mt-3 flex items-center gap-3 rounded-(--row-radius) bg-surface px-5.5 py-4 font-body text-base leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-text shadow-raised"
+  >
+    <UiIcon
+      name="lock"
+      fill
+      :weight="600"
+      class="flex-none text-text-muted"
+    />
+    {{ t("workspace.add.givenUp") }}
+  </p>
   <form
+    v-else
     ref="bar"
     data-stag
     :aria-label="t('workspace.add.label')"
     novalidate
-    class="relative z-2 mt-3 flex flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised"
+    class="relative z-2 mt-3 flex scroll-mt-4 flex-col gap-2.5 rounded-(--row-radius) bg-surface p-3 shadow-raised max-sm:rounded-[30px] max-sm:pb-4"
     :class="full && 'pb-3.5'"
     @submit.prevent="full || submit()"
+    @focusin="onFocusin"
   >
-    <div class="flex flex-wrap items-start gap-3">
+    <div class="flex flex-wrap items-start gap-3 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-[7px]">
       <UiTextInput
         ref="gameField"
         :model-value="game"
-        class="min-w-[140px] flex-[1.1]"
+        class="min-w-[140px] flex-[1.1] max-sm:col-span-2 max-sm:min-w-0"
+        :enterkeyhint="phone ? 'next' : undefined"
         :label="t('workspace.fields.game')"
         hide-label
         :placeholder="t('workspace.fields.game')"
@@ -125,11 +182,13 @@ defineExpose({ focus });
         :aria-disabled="full ? 'true' : undefined"
         :error="errors.game"
         @update:model-value="form.input('game', String($event ?? ''))"
+        @keydown="onGameKeydown"
       />
       <UiTextInput
         ref="specField"
         :model-value="spec"
-        class="min-w-[140px] flex-[1.5]"
+        class="min-w-[140px] flex-[1.5] max-sm:col-span-2 max-sm:min-w-0"
+        :enterkeyhint="phone ? 'done' : undefined"
         :label="t('workspace.fields.winCondition')"
         hide-label
         :placeholder="t('workspace.fields.winConditionOptional')"
@@ -145,7 +204,7 @@ defineExpose({ focus });
         v-if="!full && counter"
         ref="targetField"
         :model-value="target"
-        class="flex-none [--message-w:16rem]"
+        class="flex-none [--message-w:16rem] max-sm:col-start-2 max-sm:row-start-3 max-sm:justify-self-start"
         variant="number"
         :digits="TARGET_DIGITS"
         :label="t('workspace.fields.target')"
@@ -157,7 +216,7 @@ defineExpose({ focus });
         :error="errors.target"
         @update:model-value="form.input('target', typeof $event === 'number' ? $event : '')"
       />
-      <div v-if="!full" class="flex h-(--input-h) flex-none items-center gap-2 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted">
+      <div v-if="!full" class="flex h-(--input-h) flex-none items-center gap-2 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:col-start-1 max-sm:row-start-3 max-sm:mt-[3px]">
         <UiTooltip :text="counterHint">
           <template #default="{ trigger }">
             <UiSwitch
@@ -175,7 +234,8 @@ defineExpose({ focus });
         type="submit"
         :variant="full ? 'secondary' : 'pinned'"
         :icon="full ? 'lock' : 'add'"
-        class="flex-none"
+        class="flex-none max-sm:col-span-2 max-sm:mt-[3px] max-sm:w-full"
+        :class="full && 'cursor-not-allowed'"
         :busy="pending"
         :disabled="full"
       >

@@ -164,6 +164,27 @@ export function pressDrags(dx: number, dy: number): boolean {
   return Math.hypot(dx, dy) > DRAG_THRESHOLD;
 }
 
+// THE WINDOW'S EDGES (#670): a row carried near the window's top or bottom edge scrolls the page with it, by a finger or
+// a mouse, so a row can be carried past what the screen shows.
+
+/** How near the window's top or bottom edge, in px, a carried row's pointer starts to scroll the page. */
+export const EDGE_ZONE = 64;
+/** The most the page scrolls in one frame, in px: with the pointer at the edge or past it. */
+export const EDGE_SPEED = 16;
+
+/**
+ * How far the page scrolls in one frame while a row is carried: faster the nearer the pointer is to an edge.
+ * @param y the pointer's distance from the window's top, in px
+ * @param height the window's height, in px
+ * @returns px to scroll by, negative up, positive down, 0 away from both edges
+ */
+export function edgeScroll(y: number, height: number): number {
+  const into = (distance: number) => Math.min(1, Math.max(0, (EDGE_ZONE - distance) / EDGE_ZONE));
+  const up = into(y);
+  const down = into(height - y);
+  return Math.round((down - up) * EDGE_SPEED);
+}
+
 // THE KEYBOARD (#422): the grip picks a row up, the arrows step it through its Group, and every step is announced in the
 // prototype's words (WorkspaceP6.dc.html). Positions are counted inside the Group, from 1.
 

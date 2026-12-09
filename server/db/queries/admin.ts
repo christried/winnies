@@ -34,6 +34,7 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
       createdAt: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
+      givenUpAt: true,
     },
     with: {
       owner: {
@@ -72,6 +73,7 @@ export async function findAdminWinnie(winnieId: string): Promise<AdminWinnieDeta
       name: true,
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
+      givenUpAt: true,
     },
     with: {
       owner: {

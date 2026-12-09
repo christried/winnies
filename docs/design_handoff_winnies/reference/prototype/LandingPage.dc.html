@@ -74,8 +74,8 @@
       <div aria-hidden="false" style="position:relative;height:560px">
         <div data-par="0.5" style="position:absolute;left:50%;top:50%;margin:-150px 0 0 -160px;transition:transform var(--dur-land) var(--ease-out)">
           <span aria-hidden="true" style="position:absolute;left:30px;right:30px;bottom:-40px;height:40px;border-radius:50%;background:var(--color-drop);filter:blur(6px)"></span>
-          <button data-nini="1" onClick="{{ onBoop }}" aria-label="Boop Nini" title="Boop Nini" style="position:relative;padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%">
-            <span data-amb="breathe" style="display:block;transform-origin:50% 100%"><span data-nhop="1" style="display:block;transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ niniMood }}" shape="mochi" mascot="{{ true }}" size="320" hint-size="320px,275px"></dc-import></span></span>
+          <button data-winniebert="1" onClick="{{ onBoop }}" aria-label="Boop Winniebert" title="Boop Winniebert" style="position:relative;padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%">
+            <span data-amb="breathe" style="display:block;transform-origin:50% 100%"><span data-nhop="1" style="display:block;transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ winniebertMood }}" shape="mochi" mascot="{{ true }}" size="320" hint-size="320px,275px"></dc-import></span></span>
           </button>
         </div>
         <div data-par="1.3" aria-hidden="true" style="position:absolute;left:0;top:40px;transition:transform var(--dur-land) var(--ease-out)"><div data-amb="bob" data-ad="0" style="display:flex;align-items:center;gap:10px;height:62px;padding:0 22px 0 10px;border-radius:31px;background:var(--color-running-surface);color:var(--color-running-text);box-shadow:0 0 0 4px var(--color-running-ring),0 8px 0 0 var(--color-running-lip);font:400 26px/1 var(--font-display);transform:rotate(-6deg)"><span style="width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--color-accent);color:var(--color-on-accent);font-family:var(--font-icon);font-size:26px;font-variation-settings:'FILL' 1;box-shadow:0 4px 0 -1px var(--color-accent-lip)">timer</span>3:12:44</div></div>
@@ -417,7 +417,7 @@ class Component extends DCLogic {
   state = {
     theme: this.props.theme === 'dark' ? 'dark' : 'light', mode: this.props.theme === 'dark' ? 'dark' : 'light',
     ...this.demo0(), auto: true, now: Date.now(), toasts: [], signBusy: false,
-    vPlay: !this.isReduced(), vMuted: true, ana: 87, anaWon: false, niniCheer: false, copied: {},
+    vPlay: !this.isReduced(), vMuted: true, ana: 87, anaWon: false, winniebertCheer: false, copied: {},
   };
   _tid = 10; _vis = true; _demoVis = false; _revealed = {}; _lastFlip = Date.now(); _nextAt = 0;
 
@@ -683,10 +683,10 @@ class Component extends DCLogic {
   boop() {
     if (!this.m) return;
     const n = this.q('[data-nhop]');
-    this.m.niniHop(n);
+    this.m.winniebertHop(n);
     this.m.burst('cel', n, { n: 18, shapes: ['circle', 'spark'], colors: ['#FF6FAE', '#FFC23D', '#CDB8FF', '#A8DEFF'], size: 18, spread: 220 });
-    this.m.cue('nini.boop', 'S02');
-    clearTimeout(this._nc); this.setState({ niniCheer: true }); this._nc = setTimeout(() => this.setState({ niniCheer: false }), this.m.T().D.cheer);
+    this.m.cue('winniebert.boop', 'S02');
+    clearTimeout(this._nc); this.setState({ winniebertCheer: true }); this._nc = setTimeout(() => this.setState({ winniebertCheer: false }), this.m.T().D.cheer);
   }
   heroMove(e) {
     if (this.isReduced()) return;
@@ -830,7 +830,7 @@ class Component extends DCLogic {
       signBusy: !!s.signBusy, signIdle: !s.signBusy, signLabel: s.signBusy ? 'Redirecting to Discord…' : 'Sign in with Discord', signLabelShort: s.signBusy ? 'Redirecting…' : 'Sign in', onSignIn: () => this.signIn(),
       twitchSrc: 'https://cdn.simpleicons.org/twitch/' + (dark ? 'FFEEF5' : '4A2B3A'),
       onTwitch: () => this.toast('Twitch sign-in is still in the oven. Discord works today.', 'info'),
-      onHeroMove: (e) => this.heroMove(e), onBoop: () => this.boop(), niniMood: s.niniCheer ? 'cheer' : 'focus',
+      onHeroMove: (e) => this.heroMove(e), onBoop: () => this.boop(), winniebertMood: s.winniebertCheer ? 'cheer' : 'focus',
       onVideo: () => this.video(), onMute: () => this.mute(),
       vIcon: s.vPlay ? 'pause' : 'play_arrow', vLabel: s.vPlay ? 'Pause video' : 'Play video',
       muteIcon: s.vMuted ? 'volume_off' : 'volume_up', muteLabel: s.vMuted ? 'Unmute video' : 'Mute video', mutedPressed: s.vMuted ? 'true' : 'false',

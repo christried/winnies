@@ -11,8 +11,10 @@ import { expectQuietAfter, finish, overflowWhileOpening, parkPointer, settled } 
 import { headingCss } from "../support/html";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectDockedSheet, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { colourOf } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The app's own UiMenu and UiMenuItem (#313): the handoff's raised popover (03-components.md, `menu` and `menu-item`;
 // the prototype where the reference CSS differs) that plays R04 on open and R05 on close, moves the focus with the
@@ -617,21 +619,38 @@ export const Fallback: Story = {
   },
 };
 
-// The runner's page is 1440px wide (.storybook/vitest.setup.ts). These two play `Open` and `Fallback` again on a phone's
-// 390px, where the page leaves less room left of the trigger's right edge than the panel is wide (#376). The page is
-// the one of `Open` and `Fallback`, only narrower.
-const narrowViewport = {
-  viewport: {
-    options: {
-      narrow: {
-        name: "Narrow",
-        styles: { width: "390px", height: "900px" },
-      },
-    },
-    defaultViewport: "narrow",
+// On a phone (#673, frames 08a to 08e -phone): below 640px the menu opens as a sheet docked to the bottom edge at the
+// full width, titled by its heading, with the same keys. The scrim, the close button, Esc and a choice close it, and the
+// focus goes back to the trigger.
+export const SheetOnAPhone: Story = {
+  render: () => () => page("Menu on a phone", menu({ heading: "Logged in as Kitty" }, fullItems())),
+  parameters: PHONE,
+  async play({ canvasElement }) {
+    const trigger = triggerOf(canvasElement);
+    let panel = await openByClick(canvasElement);
+    await settled();
+    await expectDockedSheet(panel);
+    const sheet = panel.closest<HTMLElement>("[data-sheet-dialog]")!;
+    expect(sheet).toHaveAccessibleName("Logged in as Kitty");
+    // The heading is the sheet's title, not a line of the list.
+    expect(within(panel).queryByText("Logged in as Kitty")).toBeNull();
+    // The keys are the menu's: the marked item has the focus, ArrowDown moves it on.
+    await waitFor(() => expect(item(panel, "Kitty vs. the world")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    expect(item(panel, "Delete")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+
+    panel = await openByClick(canvasElement);
+    await settled();
+    await userEvent.click(within(panel.closest<HTMLElement>("[data-sheet-dialog]")!).getByRole("button", {
+      name: t("common.close"),
+    }));
+    await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
+    expect(trigger).toHaveFocus();
+
+    await parkPointer();
+    await finish(canvasElement);
   },
 };
-
-export const OpenNarrow: Story = { ...Open, parameters: narrowViewport };
-
-export const FallbackNarrow: Story = { ...Fallback, parameters: narrowViewport };

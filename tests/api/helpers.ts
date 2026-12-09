@@ -288,6 +288,28 @@ export function deleteChallenge(owner: SignedInOwner | undefined, challengeId: s
 }
 
 /**
+ * Gives a Winnie up (spec #165).
+ *
+ * @param owner the Owner who gives it up, or nobody
+ * @param winnieId the Winnie to give up
+ * @returns the raw response
+ */
+export function giveUp(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/give-up`, { as: owner, method: "POST" });
+}
+
+/**
+ * Picks a Given up Winnie up again (spec #165).
+ *
+ * @param owner the Owner who picks it up, or nobody
+ * @param winnieId the Winnie to pick up again
+ * @returns the raw response
+ */
+export function pickUp(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/pick-up`, { as: owner, method: "POST" });
+}
+
+/**
  * The Owner's Winnies as the list answers them.
  *
  * @param owner the Owner whose list it is

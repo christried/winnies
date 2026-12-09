@@ -4,12 +4,12 @@ import { winnieStateSentence } from "~/utils/live-sentences";
 import { isWonNews } from "~/utils/won-news";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename (the store's, shown at once,
-// #523) and Start or Pause Winnie out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
+// #523), Start or Pause Winnie and a Given up Winnie's Pick up again (spec #165) out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
 // pauses or becomes Complete, whatever caused it (the summary's button, a Challenge's play or Won, another device's
 // change).
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack } = storeToRefs(winnieStore);
+const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack, changedElsewhere } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const { t } = useI18n();
@@ -43,6 +43,27 @@ watch(() => [currentWinnie.value?.id, state.value, takenBack.value] as const, ([
     announce(sentence);
 });
 
+// A change from another device that changed the progress (#671), or gave the Winnie up or picked it up again (#722),
+// rings the summary, waves the Total Timer's digits and flashes the progress bar, once the summary shows it. A later change that leaves the progress alone takes the ring
+// away: under reduced motion it stays until then.
+const ringed = ref<number | null>(null);
+watch(changedElsewhere, (change) => {
+  ringed.value = change?.summary
+    ? change.key
+    : null;
+  if (change?.summary)
+    summary.value?.highlight();
+}, { flush: "post" });
+
+/**
+ * Lets the ring go once its fade has ended, unless a newer one has taken its place.
+ * @param key the change the ring came with
+ */
+function faded(key: number) {
+  if (ringed.value === key)
+    ringed.value = null;
+}
+
 defineExpose({
   /**
    * The summary's part of the first Complete's burst (C02, #425): `useCompletion` plays it.
@@ -68,9 +89,17 @@ defineExpose({
     :toggling="timerInFlight"
     @rename="winnieStore.rename($event)"
     @toggle="winnieStore.toggleTotalTimer()"
+    @pick-up="winnieStore.pickUp()"
   >
     <template #menu>
       <WorkspaceWinnieMenu />
+    </template>
+    <template v-if="ringed !== null" #highlight>
+      <WorkspaceHighlight
+        :key="ringed"
+        place="summary"
+        @done="faded(ringed)"
+      />
     </template>
   </WinnieSummary>
 </template>
