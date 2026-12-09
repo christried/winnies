@@ -10,12 +10,13 @@ Design work for Winnies happens in a thread of the Claude project "Winnies", on 
 5. **Afterwards.** Once a feature is built and released, its frames are removed from the artifact and from `frames/`, in the release's cleanup: the app is then the reference. Only `00 Design System`, `Cursors` and frames of unbuilt features stay.
 
 ## The prompt
-Short, and only what the thread can't find itself. Use the glossary's words (`GLOSSARY.md`) for every UI thing. Leave out the design system, the brand, colours, fonts, the material: the thread reads them from the artifact. Aim for 150–400 words.
+Short, and only what the thread can't find itself. The open `Claude Design:` issues (#733, #716, #710, #696, #687, #681) are written this way. Use the glossary's words (`GLOSSARY.md`) for every UI thing. Leave out the design system, the brand, colours, fonts, the material: the thread reads them from the artifact. Aim for 150–400 words.
 
 ```md
-Design in the artifact "Winnies Design System" (read its README.md first).
+Design in the artifact "Winnies Design System" (https://claude.ai/artifact/JkFgSA6jnMszA6WnC8Shpo). Read its `project/README.md`, `00 Design System` and only the pages under **Start from**; the UI words are in the repo's `GLOSSARY.md`.
 
 **Goal:** <one sentence: what the Owner or Viewer can do after this>
+
 **Spec / tickets:** #<spec>, #<ticket>, #<ticket>
 
 **Design these cases** (one page each, light and dark):
@@ -27,8 +28,11 @@ Design in the artifact "Winnies Design System" (read its README.md first).
 - <limit, state, what is locked when, what a Viewer sees …>
 
 **Words:** <new UI strings, English; German where the frames must show it>
+
 **Start from:** <existing pages to copy, e.g. 04c (desktop Workspace), 04-phone, 23d (Shared View), 23e (Overlay), 21d (Profile)>
+
 **Out of scope:** <what not to draw>
+
 **Hand-off:** PR into staging as in docs/design_handoff_winnies/PROMPTING.md.
 ```
 
