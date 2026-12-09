@@ -43,6 +43,8 @@ interface RowSlotProps {
   dragging: boolean;
   /** Takes the `grab` of the row's grip */
   grab: (event: PointerEvent) => void;
+  /** Takes the row's `press`: a pointer that went down on it, not on its grip (#663) */
+  press: (event: PointerEvent) => void;
   /** The row is picked up with the keyboard, and where it stands in its Group; else null */
   pickedUp: GroupPlace | null;
   /** The id of the keys' description, for the row's grip */
@@ -158,6 +160,7 @@ defineExpose({
           :challenge="challenge"
           :dragging="picked === challenge.id"
           :grab="(event: PointerEvent) => void reorder.grab(event, challenge.id)"
+          :press="(event: PointerEvent) => reorder.press(event, challenge.id)"
           :picked-up="picked === challenge.id ? place : null"
           :grip-description="description"
         />

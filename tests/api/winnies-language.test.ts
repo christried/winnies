@@ -1,5 +1,6 @@
 import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
+import { LANGUAGE_COOKIE } from "../../shared/constants";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
 
@@ -98,5 +99,50 @@ describe("the language preference", () => {
 
     const { user } = await (await api("/api/auth/get-session", { as: owner })).json();
     expect(user).toMatchObject({ theme: "dark", reduceMotion: true, language: "de" });
+  });
+});
+
+// A page's language (ADR 0010): the one chosen, English when nobody chose, whatever the request's Accept-Language says.
+describe("the language a page is served in", () => {
+  /**
+   * The `lang` the server declared on the Landing's <html>, for a browser that lists German first.
+   * @param options the Owner whose session is sent, and the language cookie the browser holds
+   * @param options.as the signed-in Owner, or nobody
+   * @param options.cookie the language cookie's value, or none
+   * @returns the declared language
+   */
+  async function servedLanguage(options: { as?: SignedInOwner; cookie?: string } = {}) {
+    const headers = new Headers(options.as?.headers);
+    headers.set("accept-language", "de-DE,de;q=0.9,en;q=0.8");
+    if (options.cookie !== undefined) {
+      const session = headers.get("cookie");
+      headers.set("cookie", [session, `${LANGUAGE_COOKIE}=${options.cookie}`].filter(Boolean).join("; "));
+    }
+    const response = await api("/", {
+      as: { headers },
+    });
+    expect(response.ok).toBe(true);
+    return (await response.text()).match(/<html[^>]*\slang="([^"]*)"/)?.[1];
+  }
+
+  it("signed out, nobody chose: English, though the browser lists German first", async () => {
+    expect(await servedLanguage()).toBe("en");
+  });
+
+  it("signed out, German chosen in the cookie: German; English chosen: English", async () => {
+    expect(await servedLanguage({ cookie: "de" })).toBe("de");
+    expect(await servedLanguage({ cookie: "en" })).toBe("en");
+  });
+
+  it("an Owner who never chose: English, whatever the browser lists or its cookie holds", async () => {
+    const owner = await signInAsOwner();
+    expect(await servedLanguage({ as: owner })).toBe("en");
+    expect(await servedLanguage({ as: owner, cookie: "de" })).toBe("en");
+  });
+
+  it("an Owner who chose German: German", async () => {
+    const owner = await signInAsOwner();
+    await saveLanguage("de", owner);
+    expect(await servedLanguage({ as: owner })).toBe("de");
   });
 });

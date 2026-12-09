@@ -6,6 +6,7 @@
     "boopWinniebert": "Boop Winniebert",
     "myWinnies": "My Winnies",
     "tryAgain": "Try again",
+    "aboutField": "About {name}",
     "tabTitleComplete": "✿ Complete · {name}"
   },
   "clipboard": {
@@ -209,10 +210,10 @@
     "winnieMenu": {
       "trigger": "More Winnie options",
       "rename": "Rename",
-      "duplicate": "Duplicate Winnie",
-      "settings": "Winnie settings…",
+      "duplicate": "Duplicate",
+      "settings": "Settings",
       "attention": "Discord notifications are paused.",
-      "delete": "Delete Winnie"
+      "delete": "Delete"
     },
     "share": {
       "button": "Share",
@@ -254,6 +255,7 @@
     },
     "row": {
       "note": "Note: {note}",
+      "clickToEdit": "Click to edit",
       "pinned": "Pinned",
       "drag": "Drag to reorder",
       "sortable": "sortable",
@@ -336,7 +338,7 @@
         "saving": "Checking…",
         "keep": "Keep current",
         "info": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
-        "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
+        "infoReplace": "Paste the new webhook. The current one keeps working until you save. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
         "masked": "Saved webhook, mostly hidden",
         "test": "Send test message",
         "testing": "Sending…",
@@ -461,11 +463,10 @@
       "unwinCounter": "Un-win: Counter goes one below its Target"
     },
     "keys": {
-      "saveCancel": "Enter saves · Esc cancels"
+      "saveCancel": "Enter saves, Esc cancels"
     },
     "textInput": {
-      "overLimit": "over the limit",
-      "info": "About {name}"
+      "overLimit": "over the limit"
     },
     "timer": {
       "total": "Total Timer",

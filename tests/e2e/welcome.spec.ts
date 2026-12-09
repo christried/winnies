@@ -91,7 +91,7 @@ test("deleting the last Winnie shows the welcome again", async ({ ownerPage }) =
   await expect(welcomeOf(ownerPage)).toHaveCount(0);
 
   await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
-  await ownerPage.getByRole("menuitem", { name: "Delete Winnie" }).click();
+  await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
   await hold(ownerPage.getByRole("dialog").getByRole("button", { name: "Delete Winnie" }));
 
   await expect(welcomeOf(ownerPage).getByRole("heading", { name: TITLE })).toBeVisible();

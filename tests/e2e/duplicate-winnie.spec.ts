@@ -18,7 +18,7 @@ const NAME = "Kitty vs. the world";
  */
 async function duplicateFromMenu(page: Page) {
   await page.getByRole("button", { name: "More Winnie options" }).click();
-  await page.getByRole("menuitem", { name: "Duplicate Winnie" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
 }
 
 test("Duplicate Winnie selects a copy that is Not started and says so", async ({ ownerPage }) => {
@@ -44,7 +44,8 @@ test("Duplicate Winnie selects a copy that is Not started and says so", async ({
   await expect(ownerPage.getByText("0 / 2 won · 0%")).toBeVisible();
   // The tab title of a Not started Winnie has no timer.
   await expect.poll(() => ownerPage.title()).toBe(`${NAME} (copy) · Winnies`);
-  await expect(ownerPage.getByRole("listitem")).toHaveText([/Elden Ring\s*Malenia, no summons/, /Celeste/]);
+  // What the rows show: each game's hidden tooltip ("Click to edit", #665) is in the page all along, as every tooltip is.
+  await expect(ownerPage.getByRole("listitem")).toHaveText([/Elden Ring\s*Malenia, no summons/, /Celeste/], { useInnerText: true });
   await expect(ownerPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();
 
   // The copy stays selected after a reload, and the original is still there.

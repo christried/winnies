@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { chooseLanguageInBrowser } from "./support/preference";
 import { pickLanguage } from "./support/settings-popover";
 
 // The Imprint and the Privacy Policy (#534, spec #518): on Winnies itself at `/imprint` and `/privacy`, in the
@@ -28,9 +29,6 @@ const PAGES = [
 const CONTACT_ADDRESS = "winnies@christried.me";
 
 const BINDING = "This English text is a translation. Only the German text is binding.";
-
-/** A browser set to German: its pages' requests and `navigator.languages` come from `locale`. */
-const GERMAN_BROWSER = { locale: "de-DE" };
 
 /** The page's text: the one article in the main landmark. */
 const textOf = (page: Page) => page.getByRole("main").getByRole("article");
@@ -81,7 +79,8 @@ for (const legal of PAGES) {
   });
 
   test.describe(`${legal.path} in a German browser`, () => {
-    test.use(GERMAN_BROWSER);
+    // A reader who chose German in an earlier visit (ADR 0010: the browser's own languages do not give German).
+    test.beforeEach(({ context, baseURL }) => chooseLanguageInBrowser(context, baseURL!, "de"));
 
     test("shows the German text, marked German, under a German tab title, without the English line", async ({ page }) => {
       await visit(page, legal.path);
@@ -146,7 +145,7 @@ test("the Imprint and the Privacy Policy name winnies@christried.me as the conta
 });
 
 test.describe("in a German browser", () => {
-  test.use(GERMAN_BROWSER);
+  test.beforeEach(({ context, baseURL }) => chooseLanguageInBrowser(context, baseURL!, "de"));
 
   test("the Imprint shows its German sections", async ({ page }) => {
     await visit(page, "/imprint");
