@@ -1,5 +1,20 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { LANGUAGE_COOKIE } from "../../../shared/constants";
+
+/**
+ * A signed-out browser that chose a language in an earlier visit: the cookie the cog leaves. Only a choice gives German
+ * (ADR 0010); the browser's own languages do not.
+ *
+ * @param context the browser context
+ * @param baseURL the app's address
+ * @param language "en" or "de"
+ */
+export async function chooseLanguageInBrowser(context: BrowserContext, baseURL: string, language: "en" | "de"): Promise<void> {
+  await context.addCookies([
+    { name: LANGUAGE_COOKIE, value: language, url: baseURL },
+  ]);
+}
 
 /**
  * Puts a Preference on the signed-in Owner's account, as the settings popover does.

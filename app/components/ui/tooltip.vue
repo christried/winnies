@@ -11,7 +11,7 @@ import { TOOLTIP_DELAY_MS, TOOLTIP_GAP, TOOLTIPS_OFF } from "~/utils/tooltip";
 // one element, so a screen's layout classes never meet a new box. The bubble is a sibling of the trigger, never teleported
 // (a teleported one would sit in the `inert` page behind a modal).
 const props = withDefaults(defineProps<{
-  /** What the bubble says; for an icon button, its label. */
+  /** What the bubble says; for an icon button, its label. The `bubble` slot, where given, draws it instead. */
   text: string;
   /**
    * Whether the bubble describes the trigger. Leave it on where the bubble says something the trigger's name does not. An
@@ -43,6 +43,19 @@ const props = withDefaults(defineProps<{
   pressToggles: false,
 });
 
+defineSlots<{
+  /** The trigger: the caller binds `trigger` onto its one element */
+  default: (props: {
+    /** The handlers and attributes that make the element the tooltip's trigger */
+    trigger: TooltipTrigger;
+  }) => unknown;
+  /** What the bubble shows, for a bubble of more than one line (a cut game and "Click to edit", #665); `text` otherwise */
+  bubble?: (props: {
+    /** Whether the keyboard's focus brought the bubble up, not a resting mouse */
+    focused: boolean;
+  }) => unknown;
+}>();
+
 /** Where the popover goes when CSS does not place it: `position: fixed` offsets from the viewport's top left. */
 interface Corner {
   /** Pixels from the viewport's left edge. */
@@ -73,6 +86,9 @@ let animation: Animation | null = null;
 let triggerEl: HTMLElement | null = null;
 // With `pressToggles`: the kind of pointer of the press under way, read by the click that ends it.
 let pressPointer: string | undefined;
+// Whether the keyboard's focus brought the shown bubble up: the `bubble` slot may say less to the keyboard than to a
+// mouse ("Click to edit" is for a mouse, #665).
+const focused = ref(false);
 
 const isOpen = () => !!popover.value?.matches(":popover-open");
 
@@ -98,12 +114,14 @@ function place() {
 /**
  * Shows the bubble and plays R10. Nothing under Broadcast, unless `inBroadcast`: the Overlay has no tooltip.
  * @param trigger the element the event came to
+ * @param byFocus whether the keyboard's focus brings it up
  */
-function show(trigger: HTMLElement) {
+function show(trigger: HTMLElement, byFocus = false) {
   const el = popover.value;
   if (!el || !bubble.value || isOpen() || off?.value || (bodyDialect() === "broadcast" && !props.inBroadcast))
     return;
   triggerEl = trigger;
+  focused.value = byFocus;
   placement.value = anchorPositioningSupported()
     ? "anchored"
     : "fixed";
@@ -224,7 +242,7 @@ function onFocus(event: FocusEvent) {
   if (props.pressToggles && pressPointer !== undefined)
     return;
   if (trigger?.matches(":focus-visible"))
-    show(trigger);
+    show(trigger, true);
 }
 
 const triggerBinding = computed((): TooltipTrigger => ({
@@ -311,7 +329,7 @@ const style = computed((): CSSProperties => fixed.value && placement.value === "
       data-bubble
       class="block w-max max-w-full [transform:translate(-50%,-100%)] rounded-[12px] bg-(--tooltip-bg) px-3 py-1.5 text-center font-body text-xs leading-[1.4] [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-(--tooltip-text)"
     >
-      {{ text }}
+      <slot name="bubble" :focused="focused">{{ text }}</slot>
     </span>
   </div>
 </template>

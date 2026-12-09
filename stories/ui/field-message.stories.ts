@@ -45,13 +45,14 @@ export const Variants: Story = {
     const hint = canvas.getByText("Target 1 to 9999").closest("p")!;
     expect(hint).not.toHaveAttribute("role");
 
+    // A hint has no icon of its own (#664): an explanation with the info icon is an info popover beside the label.
+    expect(hint.querySelector("svg")).toBeNull();
+
     // The icon is decoration: the text speaks for itself.
-    const messages = canvasElement.querySelectorAll("p");
-    expect(messages).toHaveLength(5);
-    for (const message of messages) {
-      const icon = message.querySelector("svg")!;
+    const icons = canvasElement.querySelectorAll("p svg");
+    expect(icons).toHaveLength(4);
+    for (const icon of icons)
       expect(icon).toHaveAttribute("aria-hidden", "true");
-    }
 
     // Cherry for an error, muted for a hint: the colour is the variant's, not the icon's.
     const probe = document.createElement("span");

@@ -11,7 +11,7 @@ import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
-// The Winnie settings dialog (#618): "Winnie settings…" in the Winnie menu opens it, and each change saves on its own.
+// The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it, and each change saves on its own.
 // The dialog is the product's (`WinnieSettingsModal`); the save is the stories' own, as the container's is the store's:
 // the switch shows the change at once, and the server's answer brings the saved feedback or takes the change back.
 
@@ -185,7 +185,7 @@ export const DefaultGerman: Story = {
   globals: { locale: "de" },
   render: frame("Winnie-Einstellungen"),
   async play({ canvasElement }) {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "Winnie-Einstellungen…" }));
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Einstellungen" }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Winnie-Einstellungen" });
     const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
     await waitFor(() => expect(trackLosses).toHaveFocus());

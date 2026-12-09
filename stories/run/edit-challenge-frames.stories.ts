@@ -115,8 +115,13 @@ export const Frame09aEditingANote: Story = {
       name: t("workspace.fields.noteOptional"),
     });
     await waitFor(() => expect(note).toHaveFocus());
-    // The spec's hint (#566 stories 2 and 5) is the field's visible hint, with Shift+Enter and Enter in it; no placeholder.
-    expect(note).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
+    // The Note's hint is the info popover beside its label (#664), not a line under the field; no placeholder.
+    expect(note).not.toHaveAccessibleDescription();
+    expect(card.getByRole("button", {
+      name: t("common.aboutField", {
+        name: t("workspace.fields.noteOptional"),
+      }),
+    })).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
     expect(note).not.toHaveAttribute("placeholder");
     await userEvent.type(note, "Golden strawberries only.");
     // The rows with a note show its button, named after it; the others none.

@@ -9,6 +9,7 @@ One set for light and dark. Hotspots are x, y in the 32 × 32 grid, counted from
 | `cursor-text` | text fields | `text` | **16, 16** | middle of the bar |
 | `cursor-grab` | drag handle | `grab` | **16, 18** | palm |
 | `cursor-grabbing` | while dragging | `grabbing` | **16, 18** | fist, same point so nothing jumps |
+| `cursor-pencil` | game name in the Owner’s list (click opens the edit card) | `pointer` | **2, 29** | tip of the pencil |
 
 Each comes as `.svg` (32 × 32), `.png` (32 × 32) and `-2x.png` (64 × 64).
 
@@ -28,6 +29,6 @@ cursor: image-set(url("cursor-arrow.png") 1x, url("cursor-arrow-2x.png") 2x) 3 2
 
 | Part | Token | Hex |
 |---|---|---|
-| Outline | `--p-cocoa-900` | #4A2B3A |
-| Arrow and text bar / lip | `--p-pink-500` / `--p-pink-600` | #FF6FAE / #D9478A |
-| Hands / lip | `--p-pink-50` / `--p-pink-400` | #FFF8FB / #FF9FC8 |
+| Outline, pencil lead | `--p-cocoa-900` | #4A2B3A |
+| Arrow, text bar and pencil body / lip | `--p-pink-500` / `--p-pink-600` | #FF6FAE / #D9478A |
+| Hands, pencil wood and eraser / lip | `--p-pink-50` / `--p-pink-400` | #FFF8FB / #FF9FC8 |

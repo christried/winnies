@@ -1,6 +1,6 @@
 # The language is a Preference, not part of the address
 
-Winnies speaks English and German from 1.2.0. Which one a person gets is part of their Preference, like the theme: a signed-in Owner's account holds it, anyone signed out has a cookie, and someone who never chose gets German if their browser lists German first and English otherwise. No address carries a language: there is no `/de`, and `/shared/<slug>` is one address for every Viewer.
+Winnies speaks English and German from 1.2.0. Which one a person gets is part of their Preference, like the theme: a signed-in Owner's account holds it, anyone signed out has a cookie, and someone who never chose gets German if their browser lists German first and English otherwise. Superseded by ADR 0010 from 1.6.3: someone who never chose gets English. No address carries a language: there is no `/de`, and `/shared/<slug>` is one address for every Viewer.
 
 A Share Link is posted in a chat and opened by Viewers of both languages, and the Overlay's address is pasted into OBS once and has to keep working when its Owner changes language. A language in the address would make the person who posts a link choose the language for everyone who opens it. The theme already works this way, so the app has one mechanism for a person's choices instead of two.
 

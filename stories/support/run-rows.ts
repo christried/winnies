@@ -43,6 +43,8 @@ export interface RowListeners {
 export interface RowDrag {
   dragging: boolean;
   grab: (event: PointerEvent) => void;
+  /** A pointer went down on the row, not on its grip: a drag once it moves (#663) */
+  press?: (event: PointerEvent) => void;
   /** Picked up with the keyboard (#422): where the row stands in its Group */
   pickedUp?: GroupPlace | null;
   gripDescription?: string;
@@ -64,6 +66,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     pickedUp: drag?.pickedUp,
     gripDescription: drag?.gripDescription,
     onGrab: drag?.grab,
+    onPress: drag?.press,
     onPlay: (next: boolean) => on.onPlay?.(challenge.id, next),
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),

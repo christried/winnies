@@ -44,14 +44,15 @@ test("shows 0.9.0 \"Go Live\" with its date in English's form in a time element 
   await expect(release.getByRole("heading", { level: 3, name: "Added" })).toBeVisible();
 });
 
-test("shows 1.6.2 \"Was ist neu\" as Latest above 1.6.1 \"Feinschliff\" and 1.6.0 \"Keep score\"", async ({ page }) => {
+test("shows 1.6.3 \"Tidy up\" as Latest above 1.6.2 \"Was ist neu\" and 1.6.1 \"Feinschliff\"", async ({ page }) => {
   await visit(page, "/changelog");
 
   const main = page.getByRole("main");
   const versions = await main.getByRole("region").filter({
     hasNot: page.getByRole("heading", { name: "What’s next?" }),
   }).evaluateAll(sections => sections.map(section => section.id));
-  expect(versions.slice(0, 15)).toEqual([
+  expect(versions.slice(0, 16)).toEqual([
+    "1.6.3",
     "1.6.2",
     "1.6.1",
     "1.6.0",
@@ -69,9 +70,12 @@ test("shows 1.6.2 \"Was ist neu\" as Latest above 1.6.1 \"Feinschliff\" and 1.6.
     "0.9.0",
   ]);
 
-  const latest = main.getByRole("region", { name: "1.6.2", exact: true });
-  await expect(latest.getByText("Was ist neu", { exact: true })).toBeVisible();
+  const latest = main.getByRole("region", { name: "1.6.3", exact: true });
+  await expect(latest.getByText("Tidy up", { exact: true })).toBeVisible();
   await expect(latest.getByText("Latest", { exact: true })).toBeVisible();
+  const second = main.getByRole("region", { name: "1.6.2", exact: true });
+  await expect(second.getByText("Was ist neu", { exact: true })).toBeVisible();
+  await expect(second.getByText("Latest", { exact: true })).toHaveCount(0);
   await expect(main.getByRole("region", { name: "1.6.1", exact: true }).getByText("Feinschliff", { exact: true })).toBeVisible();
   const previous = main.getByRole("region", { name: "1.6.0", exact: true });
   await expect(previous.getByText("Keep score", { exact: true })).toBeVisible();

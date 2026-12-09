@@ -4,12 +4,13 @@ import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
-import { finish, parkPointer, settled } from "../support/component-checks";
+import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
 // app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`stories/support/run-rows.ts`).
@@ -251,7 +252,8 @@ export const Complete: Story = {
 };
 
 // Frame 12's rows (#427): a Challenge with a Counter, twice, with a short game and Win Condition and with 80 characters
-// each. The long one keeps the short one's height and columns, its texts are cut, and only a cut text has a tooltip.
+// each. The long one keeps the short one's height and columns, its texts are cut, and only a cut text has a tooltip, but for
+// the game's "Click to edit" (#665), which the game always has, under the whole game when it is cut.
 const MARIO = sample("Super Mario 64");
 const MARIO_LONG: FixtureChallenge = {
   ...MARIO,
@@ -317,34 +319,55 @@ export const LongContent: Story = {
 
     // Under Broadcast no tooltip ever shows (the Overlay has none); the Workspace's dialect is none.
     await withDialect(null, async () => {
-      await step("a text that fits has no tooltip and no Tab stop", async () => {
-        const game = lineOf(short, "[data-name]");
-        expect(game).not.toHaveAttribute("tabindex");
-        await userEvent.hover(game);
+      const clickToEdit = t("workspace.row.clickToEdit");
+      /** The lines of the one bubble that is up. */
+      const bubbleLines = () => [
+        ...openTooltips()[0]!.querySelectorAll("[data-bubble] > span"),
+      ].map(line => line.textContent);
+
+      await step("a Win Condition that fits has no tooltip and no Tab stop", async () => {
+        const spec = lineOf(short, "[data-spec]");
+        expect(spec).not.toHaveAttribute("tabindex");
+        await userEvent.hover(spec);
         await new Promise(resolve => setTimeout(resolve, 700));
         expect(openTooltips()).toHaveLength(0);
-        await userEvent.unhover(game);
-        game.focus();
-        await settled();
-        expect(openTooltips()).toHaveLength(0);
-        game.blur();
+        await userEvent.unhover(spec);
       });
 
-      await step("a cut text shows itself whole in a tooltip on hover, and hides it when the mouse leaves", async () => {
-        for (const [selector, text] of [
-          ["[data-name]", LONG_GAME],
-          ["[data-spec]", LONG_SPEC],
+      await step("a game that fits shows the pencil and says \"Click to edit\" on hover, and brings no Tab stop", async () => {
+        const game = lineOf(short, "[data-name]");
+        expect(game).not.toHaveAttribute("tabindex");
+        // The clay pencil, over the row's open hand (#665).
+        expect(getComputedStyle(game).cursor).toMatch(/cursor-pencil\.png.* pointer$/);
+        expect(getComputedStyle(short.querySelector("[data-mid] > div")!).cursor).toMatch(/cursor-grab\.png.* grab$/);
+        await userEvent.hover(game);
+        await waitFor(() => expect(openTooltips()).toHaveLength(1));
+        expect(bubbleLines()).toEqual([clickToEdit]);
+        await userEvent.unhover(game);
+        await waitFor(() => expect(openTooltips()).toHaveLength(0));
+      });
+
+      await step("a cut text shows itself whole in a tooltip on hover, the game with \"Click to edit\" under it", async () => {
+        for (const [selector, lines] of [
+          [
+            "[data-name]",
+            [LONG_GAME, clickToEdit],
+          ],
+          [
+            "[data-spec]",
+            [LONG_SPEC],
+          ],
         ] as const) {
           const line = lineOf(long, selector);
           await userEvent.hover(line);
           await waitFor(() => expect(openTooltips()).toHaveLength(1));
-          expect(openTooltips()[0]).toHaveTextContent(text);
+          expect(bubbleLines()).toEqual(lines);
           await userEvent.unhover(line);
           await waitFor(() => expect(openTooltips()).toHaveLength(0));
         }
       });
 
-      await step("and on the keyboard's focus, which a Tab reaches", async () => {
+      await step("and on the keyboard's focus, which a Tab reaches, the game without \"Click to edit\": Enter edits nothing", async () => {
         // From the row above, whose last control is its menu.
         within(short).getByRole("button", { name: `More options for ${MARIO.game}` }).focus();
         await userEvent.tab();
@@ -353,7 +376,7 @@ export const LongContent: Story = {
         await userEvent.tab();
         expect(lineOf(long, "[data-name]")).toHaveFocus();
         await waitFor(() => expect(openTooltips()).toHaveLength(1));
-        expect(openTooltips()[0]).toHaveTextContent(LONG_GAME);
+        expect(bubbleLines()).toEqual([LONG_GAME]);
         await userEvent.tab();
         expect(lineOf(long, "[data-spec]")).toHaveFocus();
         await waitFor(() => expect(openTooltips()).toHaveLength(1));

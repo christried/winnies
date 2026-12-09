@@ -11,25 +11,11 @@ export function parseLanguageCookie(raw: unknown): Language | undefined {
 }
 
 /**
- * The language of someone who never chose one (ADR 0008): German if their browser lists German first, English
- * otherwise. Only the first entry counts, whatever weights the list carries: a browser sends its languages in the
- * person's order.
- * @param acceptLanguage The request's `Accept-Language`, or the browser's languages joined by commas.
- * @returns German or English.
- */
-export function languageOfRequest(acceptLanguage: string | null | undefined): Language {
-  const first = (acceptLanguage ?? "").split(",")[0]!.split(";")[0]!.trim().toLowerCase();
-  return first === "de" || first.startsWith("de-")
-    ? "de"
-    : DEFAULT_LANGUAGE;
-}
-
-/**
- * The language a page is rendered in: the Preference's when one was chosen, the request's otherwise.
+ * The language a page is rendered in: the Preference's when one was chosen, English otherwise (ADR 0010). The browser's
+ * languages and the request's `Accept-Language` are not read: the same link looks the same for whoever opens it.
  * @param chosen The Preference's language, or null when none was chosen.
- * @param acceptLanguage The request's `Accept-Language`.
  * @returns German or English.
  */
-export function resolveLanguage(chosen: Language | null, acceptLanguage: string | null | undefined): Language {
-  return chosen ?? languageOfRequest(acceptLanguage);
+export function resolveLanguage(chosen: Language | null): Language {
+  return chosen ?? DEFAULT_LANGUAGE;
 }

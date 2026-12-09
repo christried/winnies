@@ -2,7 +2,7 @@
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 
-// The Winnie settings dialog (#618): "Winnie settings…" in the Winnie menu opens it. It is the kit's modal with the Winnie
+// The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it. It is the kit's modal with the Winnie
 // settings in place of the hand-off's Settings tab (frames 01a, 01b; `docs/design-deviations.md`). Each change saves on
 // its own, so its one action is Done; under the settings, the saved feedback says once per save that it went through,
 // or why it did not. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
