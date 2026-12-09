@@ -32,9 +32,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 //
 // A mouse drags the row from anywhere on it but its controls (#663): the row shows the open hand there and says that a
 // pointer went down on it (`press`), and the list (`useReorder`) drags it once the press moves. The Loss counter and the
-// Counter, the Note button and the menu sit in boxes marked `data-no-drag`, which keep the arrow: the Counter's well,
-// which is no button, and what the menu and the Note open inside the row never drag. The game keeps its own cursor and
-// its click, which opens the edit card.
+// Counter, the Note button and the menu sit in boxes marked `data-no-drag`, which keep the arrow (`cursors.css`): the
+// Counter's well, which is no button, and what the menu and the Note open inside the row never drag. The game shows the
+// open hand too and keeps its click, which opens the edit card.
 //
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
@@ -223,7 +223,6 @@ defineExpose({
               :text="challenge.game"
               data-name
               class="font-display text-[19px]/[1.45]"
-              :class="togglesOnly ? undefined : 'cursor-text'"
               @click="togglesOnly || emit('edit')"
             />
             <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
@@ -236,7 +235,7 @@ defineExpose({
             <span
               v-if="challenge.note"
               data-no-drag
-              class="flex cursor-default"
+              class="flex"
             >
               <UiNoteButton
                 :note="challenge.note"
@@ -254,7 +253,7 @@ defineExpose({
 
         <div
           data-no-drag
-          class="flex cursor-default items-center justify-end gap-2 max-sm:ms-auto"
+          class="flex items-center justify-end gap-2 max-sm:ms-auto"
         >
           <slot name="losses" />
           <slot name="counter" />
@@ -286,7 +285,7 @@ defineExpose({
         />
         <div
           data-no-drag
-          class="flex cursor-default justify-center"
+          class="flex justify-center"
         >
           <slot name="menu" />
         </div>

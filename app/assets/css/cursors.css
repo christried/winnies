@@ -20,7 +20,8 @@
    `cursor-not-allowed` or `cursor-progress` still wins. The utilities', unlayered so they sit above Tailwind's: the
    app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-grab` (the drag handle, and a Challenge row, which a
    mouse drags from anywhere but its controls, #663) and `cursor-grabbing` (its row is dragged) take the clay picture of
-   their keyword. No element carries one of them together with another cursor class. And while a Challenge is dragged,
+   their keyword. No element carries one of them together with another cursor class. A part of a Challenge row marked
+   `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. And while a Challenge is dragged,
    the closed hand on the whole page, since the pointer leaves the handle (`data-dragging` on <html>, `useReorder`). */
 
 :root:not([data-cursor="system"]) {
@@ -141,7 +142,8 @@
   }
 }
 
-:root:not([data-cursor="system"]) .cursor-default {
+:root:not([data-cursor="system"]) .cursor-default,
+:root:not([data-cursor="system"]) [data-no-drag] {
   cursor: var(--clay-cursor-arrow);
 }
 
