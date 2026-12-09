@@ -1046,3 +1046,35 @@ This is an engine and component change, not a token block.
 **Why.** Spec #640 says each cursor comes "as SVG at 32 × 32 with PNG at 32 and 64 as fallback"; the export (#642) delivers the three files per cursor and writes the CSS with the PNGs alone. The build follows the export, which is the design's source of truth (ADR-0001): browsers draw a PNG cursor the same everywhere, and `image-set` keeps it sharp on a sharp screen without the SVG.
 
 **What the handoff needs to take it in.** Nothing: `cursors.md` already writes the PNGs. The entry records where the build differs from the spec's wording; it goes once `cursors.md` names the SVGs in its CSS, and the build follows.
+
+## 2026-12-09 · #662 · The edit card's ring over its shadow, and a digits-only Target
+
+**What changed.** The edit card (`app/components/challenge/challenge-edit-card.vue`) lists its 3px focus-coloured ring before `--shadow-raised`, where `WinniesWorkspace.dc.html`'s `data-editcard` lists it after: the ring is drawn over the raised shadow and shows on all four sides, and the lip shows below it. The card's size and the gap to the next row are unchanged. The Target (`UiTextInput`'s number well with `digits`, in the edit card, the add row and the admin panel's edit) takes digits only and at most four of them as the Owner types, where the handoff's number field takes what the browser's number input takes. This is a component change, not a token block.
+
+**Why.** Ticket #662 of spec #656 (1.6.3 – Tidy up): the lip covered the ring's bottom, so the card looked unfinished, and the Target took a fifth digit, a sign or a point that the app then refused.
+
+**What the handoff needs to take it in.** `data-editcard` with the ring first in its `box-shadow`, and `03-components.md`'s `challenge-row` editing with a Target of four digits. Then this entry goes.
+
+## 2026-12-09 · #664 · Every field's explanation in the info popover, and a hint line without an icon
+
+**What changed.** The hint lines with the info icon under a field are gone; their words are the info popover (`UiInfoPopover`, entry #632) beside the field's label. The edit card's Note (`UiTextArea`'s `info`, frame 09a) has "Anything the others should know." there, where the #581 entry put its hint under the field. The Discord webhook's field, while replacing, has "Paste the new webhook. The current one keeps working until you save." there, before where to find a webhook, where the #623 entry put it under the field. The Profile's Avatar (entry #614) has its file hint beside its heading, where it stood under the buttons. The field message's `hint` variant (03-components.md `field-message`) has no icon now: the only hint line left, the rename field's "Enter saves, Esc cancels", is muted text alone. Error and success lines keep theirs. This is a component change, not a token block.
+
+**Why.** Ticket #664 of spec #656 (1.6.3 – Tidy up): the old hint lines sat beside the popovers 1.6.1 brought, so the app explained fields two ways.
+
+**What the handoff needs to take it in.** `03-components.md`'s `field-message` hint without its icon, and frames 09a and 02a to 02e with the Note's and the replaced webhook's words behind the info icon. Then this entry goes.
+
+## 2026-12-09 · #663 · A mouse drags a Challenge row from anywhere on it
+
+**What changed.** A mouse or a pen picks a Challenge row up from anywhere on it but its controls, once the press has moved more than 5px (`app/composables/use-reorder.ts`, `app/utils/reorder.ts`); a press that moves less is a click, so a click on the game still opens the edit card. A press on the grip starts the drag at once, as before; one on the play or Win toggle, the Counter, the Loss counter, the Note button or the menu starts none. The row shows the open hand where it drags (`app/components/challenge/challenge-row.vue`), the game included. The handoff starts R19 on "pointerdown on the grip" (`04-motion-and-sound.md`) and has the grip as the only way in (`03-components.md` `drag-handle`). On a touch screen only the grip drags, so the list still scrolls, and the keyboard reorders from the grip as before. This is a component change, not a token block.
+
+**Why.** Spec #656 (1.6.3), stories 18 to 30: reordering only from the small grip, which shows only on hover, made an Owner hunt for it.
+
+**What the handoff needs to take it in.** R19's trigger in `04-motion-and-sound.md` as a press on the grip, or a mouse's or a pen's press anywhere on the row but its controls once it has moved 5px; `03-components.md`'s `challenge-row` and `drag-handle` with the row's open hand, and the grip as the visible hint and the way in for the keyboard and a finger. Then this entry goes.
+
+## 2026-12-09 · #661 · The Winnie's menu says Rename, Duplicate, Settings and Delete
+
+**What changed.** The Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) reads Rename, Duplicate, Settings, a divider, then Delete (Umbenennen, Duplizieren, Einstellungen, Löschen), where `03-components.md`'s `winnie-overflow` has Duplicate Winnie and Delete Winnie, and frame 01b "Winnie settings". Settings has no trailing dots. The dialogs these entries open keep their titles, the trigger keeps its name "More Winnie options", and the paused-webhook attention on Settings stays. This supersedes the menu's words in the #413 and #618 entries, which describe them as built then. This is a copy change, not a token block.
+
+**Why.** Ticket #661 of spec #656 (1.6.3 – Tidy up): the menu belongs to a Winnie, so repeating "Winnie" in each entry said nothing.
+
+**What the handoff needs to take it in.** `03-components.md`'s `winnie-overflow` and frame 01b with the entries Rename, Duplicate, Settings and Delete. Then this entry goes.

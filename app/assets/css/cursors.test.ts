@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The Kawaii clay cursors (#630): `cursors.css` gives the arrow, the pointer, the text bar and the open and closed hand
-// the Claude Design export's pictures (#642), each at its hotspot with the system's cursor last, as the export's
+// The Kawaii clay cursors (#630): `cursors.css` gives the arrow, the pointer, the text bar, the open and closed hand
+// (#642) and the pencil over a Challenge's game (#665) the Claude Design export's pictures, each at its hotspot with the system's cursor last, as the export's
 // `cursors.md` writes them. Wait, progress and not-allowed stay the system's, and the Overlay, which sets
 // `data-cursor="system"`, keeps the system's cursor everywhere. The look itself is Chris's to check (ADR 0006).
 
@@ -71,11 +71,12 @@ const rules = rulesOf(sheet);
 const plainRules = rulesOf(supports.reduce((css, { block }) => css.replace(block, ""), sheet));
 
 describe("the clay cursors", () => {
-  it("are the export's five", () => {
+  it("are the export's six", () => {
     expect(exported.map(cursor => cursor.stem).sort()).toEqual([
       "cursor-arrow",
       "cursor-grab",
       "cursor-grabbing",
+      "cursor-pencil",
       "cursor-pointer",
       "cursor-text",
     ]);
@@ -143,6 +144,16 @@ describe("the clay cursors", () => {
     expect(page?.declarations).toEqual([
       "cursor: var(--clay-cursor-grabbing)",
     ]);
+  });
+
+  it("are the pencil over a Challenge's game on the Workspace, which the closed hand still beats while dragging", () => {
+    const pencil = rules.findIndex(rule => rule.declarations.includes("cursor: var(--clay-cursor-pencil)"));
+    expect(rules[pencil]?.selectors).toEqual([
+      ":root:not([data-cursor=\"system\"]) [data-edit]",
+    ]);
+    // As specific as the page's closed hand while dragging, so it must come before it.
+    const dragging = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
+    expect(pencil).toBeLessThan(dragging);
   });
 
   it("leave wait, progress and not-allowed to the system", () => {

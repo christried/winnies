@@ -155,7 +155,7 @@ export const Empty: Story = {
     expect(fieldOf(section)).toHaveValue("");
     // Where to find it sits in the popover next to the label, not under the field: nothing is left under it.
     expect(await within(section).findByRole("button", {
-      name: t("ui.textInput.info", {
+      name: t("common.aboutField", {
         name: t("workspace.winnieSettings.discord.label"),
       }),
     })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.info"));
@@ -267,7 +267,14 @@ export const Saved: Story = {
     const newField = within(section).getByRole("textbox", {
       name: t("workspace.winnieSettings.discord.labelNew"),
     });
-    expect(newField).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.hintReplace"));
+    // What replacing does sits in the popover next to the label, before where to find a webhook (#664): nothing is
+    // left under the field.
+    expect(newField).not.toHaveAccessibleDescription();
+    expect(within(section).getByRole("button", {
+      name: t("common.aboutField", {
+        name: t("workspace.winnieSettings.discord.labelNew"),
+      }),
+    })).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.infoReplace"));
     newField.focus();
     await userEvent.keyboard("{Escape}");
     expect(dialog).toBeVisible();

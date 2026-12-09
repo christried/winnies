@@ -1,10 +1,12 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // Reordering in the built app: a row dragged by its grip lands in the slot and the order is stored (#421), the keyboard
 // picks a row up, moves and drops it from its grip (#422), and a save that fails puts the row back with the sticky toast. The slot, the clamp inside a Group and the
-// look of the drag are pinned by the unit tests and the stories.
+// look of the drag are pinned by the unit tests and the stories. A mouse drags a row from anywhere on it but its
+// controls, once the press has moved, and a press that does not move stays a click: on the game, it opens the edit card
+// (#663).
 
 const GAMES = ["Celeste", "Hades", "Cuphead"];
 
@@ -19,6 +21,52 @@ async function gamesOf(page: Page): Promise<string[]> {
 }
 
 /**
+ * A game's row.
+ * @param page the Owner's page
+ * @param game the row's game
+ * @returns the list item
+ */
+function rowOf(page: Page, game: string): Locator {
+  return page.locator("li[data-row]").filter({
+    has: page.locator("[data-name]", {
+      hasText: new RegExp(`^${game}$`),
+    }),
+  });
+}
+
+/**
+ * The game's own text on its row, not its tooltip's (#427).
+ * @param page the Owner's page
+ * @param game the row's game
+ * @returns the game
+ */
+function gameOf(page: Page, game: string): Locator {
+  return page.locator("li [data-name]").getByText(game, { exact: true });
+}
+
+/**
+ * Presses the mouse on a part of a row and carries it, held, as far down or up as another row is from it, or by a
+ * distance.
+ * @param page the Owner's page
+ * @param part where the press goes down: the grip, the game, the Challenge Timer or a control
+ * @param onto the game whose row's place it is carried to, or how many px down it is carried
+ */
+async function hold(page: Page, part: Locator, onto: string | number) {
+  const at = (await part.boundingBox())!;
+  const x = at.x + at.width / 2;
+  const y = at.y + at.height / 2;
+  let dy = onto;
+  if (typeof dy === "string") {
+    const from = (await part.locator("xpath=ancestor::li[@data-row]").boundingBox())!;
+    const to = (await rowOf(page, dy).boundingBox())!;
+    dy = to.y - from.y;
+  }
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + dy, { steps: 8 });
+}
+
+/**
  * Drags a game's row by its grip, with the mouse, until its grip is where another row's is.
  * @param page the Owner's page
  * @param game the row to move
@@ -27,14 +75,9 @@ async function gamesOf(page: Page): Promise<string[]> {
 async function dragOnto(page: Page, game: string, onto: string) {
   const grip = page.getByRole("button", { name: `Drag to reorder, ${game}` });
   // The grip shows once its row is hovered.
-  // The game's own text, not its tooltip's (#427).
-  await page.locator("li [data-name]").getByText(game, { exact: true }).hover();
+  await gameOf(page, game).hover();
   await expect(grip).toBeVisible();
-  const from = (await grip.boundingBox())!;
-  const to = (await page.getByRole("button", { name: `Drag to reorder, ${onto}` }).boundingBox())!;
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await hold(page, grip, onto);
   await page.mouse.up();
 }
 
@@ -127,7 +170,7 @@ test("picking a row up closes the open edit card without saving it", async ({ ow
   });
   await visit(ownerPage, "/");
 
-  await ownerPage.locator("li [data-name]", { hasText: "Celeste" }).click();
+  await gameOf(ownerPage, "Celeste").click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
   await card.getByRole("textbox", { name: "Game" }).fill("Celeste B-Sides");
 
@@ -135,4 +178,123 @@ test("picking a row up closes the open edit card without saving it", async ({ ow
 
   await expect(card).toHaveCount(0);
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Celeste", "Cuphead", "Hades"]);
+});
+
+test("a row carried from its body or from its game lands in the slot, and a click on the game opens its edit card", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Reorder test Winnie",
+    challenges: GAMES.map(game => ({ game })),
+  });
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
+
+  // The row's body, here its Challenge Timer, which is no control: the open hand, and a press that moves drags the row.
+  const timer = ownerPage.getByRole("timer", { name: "Challenge Timer, Celeste" });
+  await expect(timer).toHaveCSS("cursor", /cursor-grab\.png/);
+  let saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  await hold(ownerPage, timer, "Cuphead");
+  // The page shows the closed hand while the row is held, and nothing of the row is selected.
+  await expect(ownerPage.locator("html")).toHaveCSS("cursor", /cursor-grabbing\.png/);
+  await ownerPage.mouse.up();
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
+  await saved;
+
+  // The game: the clay pencil, since a click opens the edit card (#665), its tooltip "Click to edit" on hover; a press
+  // that moves drags its row, the text stays unselected, no tooltip shows while the row is dragged, and letting go opens
+  // no edit card.
+  const tooltips = ownerPage.locator("[role=tooltip]:popover-open");
+  await expect(gameOf(ownerPage, "Cuphead")).toHaveCSS("cursor", /cursor-pencil\.png/);
+  await gameOf(ownerPage, "Cuphead").hover();
+  await expect(tooltips.filter({ hasText: "Click to edit" })).toBeVisible();
+  saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  await hold(ownerPage, gameOf(ownerPage, "Cuphead"), "Hades");
+  expect(await ownerPage.evaluate(() => getSelection()?.toString())).toBe("");
+  // Held past the pause a resting mouse waits for a tooltip (450 ms), over the rows the drag moves.
+  await ownerPage.waitForTimeout(1000);
+  await expect(tooltips).toHaveCount(0);
+  await ownerPage.mouse.up();
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Hades", "Celeste"]);
+  await saved;
+  await expect(card).toHaveCount(0);
+
+  // Carried a little and let go where it was, the row stays, and letting go opens no edit card either. Reduced motion
+  // holds the row flat, without R19's tilt, so the pointer is let go over the very game it pressed: the browser's click
+  // lands on the game.
+  await ownerPage.emulateMedia({ reducedMotion: "reduce" });
+  await hold(ownerPage, gameOf(ownerPage, "Hades"), 20);
+  await ownerPage.mouse.up();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Hades", "Celeste"]);
+  await ownerPage.emulateMedia({ reducedMotion: null });
+
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Hades", "Celeste"]);
+
+  // A press on the game that does not move is a click: the edit card opens in the row's place, and the rows around it
+  // stay where they were (the open card has no grip).
+  await gameOf(ownerPage, "Hades").click();
+  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Hades");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Celeste"]);
+});
+
+test("a press on a row's control drags nothing, and the control still works", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Reorder test Winnie",
+    challenges: [
+      { game: "Celeste" },
+      { game: "Hades" },
+      { game: "Cuphead", target: 3 },
+    ],
+  });
+  let reorders = 0;
+  ownerPage.on("request", (request) => {
+    if (request.url().includes("/reorder"))
+      reorders++;
+  });
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  const slot = ownerPage.locator("[data-drop-slot]");
+
+  // The play toggle, the Counter (its well, which is no button, included) and the menu's trigger, each carried as far
+  // as another row of its Group is.
+  const controls: [Locator, string][] = [
+    [
+      ownerPage.getByRole("button", { name: "Start, Celeste" }),
+      "Cuphead",
+    ],
+    [
+      ownerPage.getByRole("button", { name: "Increase Cuphead" }),
+      "Celeste",
+    ],
+    [
+      rowOf(ownerPage, "Cuphead").locator("[data-counter] [data-target]"),
+      "Celeste",
+    ],
+    [
+      ownerPage.getByRole("button", { name: "More options for Hades" }),
+      "Celeste",
+    ],
+  ];
+  for (const [control, onto] of controls) {
+    await expect(control).not.toHaveCSS("cursor", /cursor-grab\.png/);
+    await hold(ownerPage, control, onto);
+    await expect(slot).toBeHidden();
+    await ownerPage.mouse.up();
+    await expect.poll(() => gamesOf(ownerPage)).toEqual(GAMES);
+  }
+
+  // The controls work as before: the play toggle starts the Challenge Timer, and the Counter counts.
+  await ownerPage.getByRole("button", { name: "Start, Celeste" }).click();
+  await expect(ownerPage.getByRole("button", { name: "Pause, Celeste" })).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Increase Cuphead" }).click();
+  await expect(rowOf(ownerPage, "Cuphead").getByRole("textbox")).toHaveValue("1");
+
+  // A press on the row's body still drags it: the one order saved.
+  const saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  await hold(ownerPage, ownerPage.getByRole("timer", { name: "Challenge Timer, Hades" }), "Celeste");
+  await ownerPage.mouse.up();
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Celeste", "Cuphead"]);
+  await saved;
+  expect(reorders).toBe(1);
 });

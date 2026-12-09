@@ -177,7 +177,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   <ChallengeRows
     v-show="totalCount > 0"
     ref="rows"
-    v-slot="{ challenge, dragging, grab, pickedUp, gripDescription }"
+    v-slot="{ challenge, dragging, grab, press, pickedUp, gripDescription }"
     :challenges="shown"
     :save="saveOrder"
     @order="winnieStore.applyChallengeOrder"
@@ -191,6 +191,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
       :picked-up
       :grip-description
       @grab="grab"
+      @press="press"
     />
   </ChallengeRows>
 

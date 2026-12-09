@@ -79,7 +79,7 @@ _Avoid_: section, bucket, category
 A ruleset a Winnie is created with, changing how Challenges are won, lost or reset (e.g. Confirmation, Gauntlet, Timeboxed). Planned; today every Winnie is Standard.
 
 **Winnie settings**:
-A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Winnie settings in its menu. A Copy carries them, except the Discord notifications.
+A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Settings in its menu. A Copy carries them, except the Discord notifications.
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
@@ -123,7 +123,7 @@ Anyone watching a Winnie through its Share Link, signed in or not. Read-only.
 _Avoid_: guest, visitor (except on the Landing page)
 
 **Preference**:
-A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
+A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose is English, whatever the browser lists.
 _Avoid_: setting (see Winnie settings), option
 
 ### Surfaces

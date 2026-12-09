@@ -16,7 +16,7 @@ import { browserEnv } from "~/utils/motion/env";
 // attributes on <html> and its save. A plugin, so it runs for every page, layout and the Overlay. Read it through
 // `usePreference()`.
 //
-// The language (spec #483, ADR 0008): the i18n module's own detection and cookie are off, so this plugin tells the
+// The language (spec #483, ADRs 0008 and 0010): the i18n module's own detection and cookie are off, so this plugin tells the
 // module which language the page speaks, on the server before it renders and in the browser before it hydrates. It
 // runs after the module's own plugin, which sets the default language, so nothing overwrites it.
 export default defineNuxtPlugin({
@@ -71,15 +71,9 @@ function createPreference(i18n: PreferenceI18n) {
   const theme = ref(decided.theme);
   const reduceMotion = ref(decided.reduceMotion);
 
-  // The language the page speaks. The server resolves it, from the request's Accept-Language when nobody chose, and
-  // hands it to the browser in the payload: the browser renders what the server rendered, whatever it would resolve
-  // itself. Only a page the server did not render resolves in the browser, from the browser's own list.
-  const resolved = useState<Language>("winnies-language", () => resolveLanguage(
-    decided.language,
-    import.meta.server
-      ? useRequestHeaders(["accept-language"])["accept-language"]
-      : navigator.languages.join(","),
-  ));
+  // The language the page speaks: the one chosen, English when nobody chose (ADR 0010), whatever the browser lists. The
+  // server resolves it and hands it to the browser in the payload, so the browser renders what the server rendered.
+  const resolved = useState<Language>("winnies-language", () => resolveLanguage(decided.language));
   const language = ref(resolved.value);
 
   // Signed in, the cookies only mirror the account, rewritten on every page load: they are what is left to decide
@@ -208,7 +202,7 @@ function createPreference(i18n: PreferenceI18n) {
     theme: readonly(theme),
     /** The Preference's Reduce motion, without the device's. */
     reduceMotion: readonly(reduceMotion),
-    /** The language the page speaks: the one chosen, or the browser's while nobody chose. */
+    /** The language the page speaks: the one chosen, or English while nobody chose. */
     language: readonly(language),
     /** What the OS prefers, for System. Always "light" on the server. */
     systemTheme: readonly(systemTheme),

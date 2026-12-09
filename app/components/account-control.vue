@@ -37,11 +37,14 @@ defineEmits<{
     <template #trigger="{ trigger }">
       <!-- The avatar is the glyph (03-components.md `avatar`, the icon button's 52px, #638): the Owner's Avatar (#614), which is their
            uploaded picture, the provider's picture or the initial on Lilac, as they chose.
-           The `avatar` button is its disc and Lilac lip, and lifts and presses as the clay does (#568). -->
+           The `avatar` button is its disc and Lilac lip, and lifts and presses as the clay does (#568).
+           `align-top`: a picture's bottom is the button's baseline, and on the menu's line it would leave a descender's
+           room under the disc, so the nav would centre the disc higher than the cog beside it (#662). -->
       <UiIconButton
         v-bind="trigger"
         :label="$t('account.label', { name: user.name })"
         variant="avatar"
+        class="align-top"
       >
         <span
           class="flex size-full items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[19px] leading-none [font-weight:var(--font-weight-display)] text-on-accent"

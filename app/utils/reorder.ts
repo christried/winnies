@@ -2,7 +2,8 @@ import type { Group } from "../../shared/utils/sort-challenge";
 import type { MessageKey, Translate } from "./translate";
 
 // Reordering inside a Group (#421, #181): the arithmetic of the drag, without the DOM. `useReorder` measures the rows
-// and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so.
+// and moves them; the keyboard (#422) steps through the same Groups with `keyStep` and `moved`, and says so. A press on
+// a row's body becomes a drag by `pressMayDrag` and `pressDrags` (#663).
 
 /** The sticky toast of an order that could not be saved (#421): the list shows the saved order again. */
 export const REORDER_FAILED: MessageKey = "workspace.reorder.failed";
@@ -127,6 +128,40 @@ export function moved<T>(items: readonly T[], from: number, to: number): T[] {
   if (item !== undefined)
     next.splice(to, 0, item);
   return next;
+}
+
+// A PRESS ON A ROW (#663): a mouse or a pen drags a row from anywhere on it but its controls, once the press has moved
+// past the threshold. A press that moves less is a click, so the game's click still opens the edit card. A finger keeps
+// to the grip, so the list still scrolls under it.
+
+/** How far a press on a row moves, in px, before it drags the row: a press that moves no further is a click. */
+export const DRAG_THRESHOLD = 5;
+
+/**
+ * What a press on a row never drags from: the row's controls, and the parts it marks `data-no-drag` (the Counter, the
+ * Loss counter, the Note button and the menu, with what they open inside the row).
+ */
+export const NOT_DRAGGED = "a[href], button, input, select, textarea, [data-no-drag]";
+
+/**
+ * Whether a press on a row may drag it: a mouse's main button or a pen's tip. A finger scrolls the page instead.
+ * @param press the pointer going down
+ * @param press.pointerType the kind of pointer
+ * @param press.button the button that went down
+ * @returns true for a mouse's main button or a pen
+ */
+export function pressMayDrag(press: Pick<PointerEvent, "pointerType" | "button">): boolean {
+  return press.button === 0 && (press.pointerType === "mouse" || press.pointerType === "pen");
+}
+
+/**
+ * Whether a press has moved far enough to drag its row.
+ * @param dx how far the pointer moved sideways since it went down, in px
+ * @param dy how far it moved down, in px
+ * @returns true once it is further than `DRAG_THRESHOLD`, whichever way
+ */
+export function pressDrags(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) > DRAG_THRESHOLD;
 }
 
 // THE KEYBOARD (#422): the grip picks a row up, the arrows step it through its Group, and every step is announced in the

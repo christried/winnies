@@ -25,7 +25,7 @@ export const user = pgTable("user", {
     .notNull(),
   theme: text("theme", { enum: THEME_PREFERENCE }).default("system").notNull(),
   reduceMotion: boolean("reduce_motion").default(false).notNull(),
-  // Nullable with no default: an Owner who never chose a language follows their browser (ADR 0008).
+  // Nullable with no default: an Owner who never chose a language gets English (ADR 0010).
   language: text("language", { enum: LANGUAGES }),
   // An Admin is an Owner with the role `admin` (#584). Only the database and the admin panel write it.
   role: text("role", { enum: ROLES }).default("user").notNull(),

@@ -135,6 +135,16 @@ export const States: Story = {
       expect(canvas.queryAllByRole("textbox")).toHaveLength(0);
     });
 
+    await step("a game opens no edit card: no pencil and no \"Click to edit\" on hover (#665)", async () => {
+      const game = rowOf(canvasElement, "Celeste").querySelector<HTMLElement>("[data-name]")!;
+      expect(getComputedStyle(game).cursor).not.toMatch(/cursor-pencil/);
+      await userEvent.hover(game);
+      await new Promise(resolve => setTimeout(resolve, 700));
+      expect(document.querySelectorAll("[role=tooltip]:popover-open")).toHaveLength(0);
+      expect(within(document.body).queryByText(t("workspace.row.clickToEdit"))).toBeNull();
+      await userEvent.unhover(game);
+    });
+
     await step("the timers read the snapshot: running, paused and never started", () => {
       expect(rowOf(canvasElement, "Elden Ring").querySelector("[role=timer]")).toHaveTextContent("3:12:44");
       expect(rowOf(canvasElement, "Super Mario 64").querySelector("[role=timer]")).toHaveTextContent("4:01:10");
