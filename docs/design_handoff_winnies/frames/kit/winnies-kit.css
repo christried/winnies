@@ -189,3 +189,88 @@ mark { font: inherit; }
 /* ---------- Phone keyboard stand-in ---------- */
 .kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 291px; background: #D1D3D9; }
 [data-theme="dark"] .kbd { background: #2B2B2E; }
+
+/* ---------- Players (30a–30g, #481) ----------
+   The 12 colours are tokens (--player-1 … --player-12, ink, ring); until the build moves them into
+   winnies-tokens.css every Players page carries them in its own <style id="player-tokens"> block.
+   A chip: initials on the Player's colour, a 2 px ring, a clay lip. .pc1 … .pc12 pick the colour. */
+.pc1 { --pc: var(--player-1); } .pc2 { --pc: var(--player-2); } .pc3 { --pc: var(--player-3); } .pc4 { --pc: var(--player-4); }
+.pc5 { --pc: var(--player-5); } .pc6 { --pc: var(--player-6); } .pc7 { --pc: var(--player-7); } .pc8 { --pc: var(--player-8); }
+.pc9 { --pc: var(--player-9); } .pc10 { --pc: var(--player-10); } .pc11 { --pc: var(--player-11); } .pc12 { --pc: var(--player-12); }
+.pchip { --pc-lip: color-mix(in srgb, var(--pc, var(--player-1)) 60%, #000); position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; box-sizing: border-box; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 999px; background: var(--pc, var(--player-1)); color: var(--player-ink); font: 400 12px/1 var(--font-display); letter-spacing: .02em; white-space: nowrap; box-shadow: 0 0 0 2px var(--color-player-ring), 0 4px 0 0 var(--pc-lip), inset 0 2px 3px rgba(255,255,255,.25); cursor: grab; touch-action: none; }
+.pchip--36 { width: 36px; height: 36px; font-size: 14px; }
+.pchip--40 { width: 40px; height: 40px; font-size: 15px; }
+.pchip--44 { width: 44px; height: 44px; font-size: 16px; }
+.pchip--56 { width: 56px; height: 56px; font-size: 20px; }
+.pchip--touch::before { content: ""; position: absolute; inset: -4px; border-radius: 999px; }   /* 36 + 2 × 4 = 44 px target */
+.pchip--ro { cursor: default; }                                                               /* Shared View: read-only */
+.pchip.is-hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--color-player-ring), 0 6px 0 0 var(--pc-lip), 0 12px 16px -6px var(--color-drop-strong), inset 0 2px 3px rgba(255,255,255,.25); }
+.pchip.is-focus { box-shadow: 0 0 0 2px var(--color-player-ring), 0 0 0 5px var(--color-focus), 0 4px 0 3px var(--pc-lip), inset 0 2px 3px rgba(255,255,255,.25); }
+.pchip.is-pressed { transform: translateY(3px); box-shadow: 0 0 0 2px var(--color-player-ring), 0 1px 0 0 var(--pc-lip), inset 0 3px 5px rgba(0,0,0,.22); }
+.pchip.is-dragging { z-index: 40; transform: scale(1.18) rotate(-8deg); cursor: grabbing; box-shadow: 0 0 0 2px var(--color-player-ring), 0 4px 0 0 var(--pc-lip), 0 22px 26px -8px var(--color-drop-strong); }
+.pchip--ghost, .pchip--slot { background: var(--color-surface-sunken); color: transparent; box-shadow: var(--shadow-well); outline: 2px dashed var(--color-text-muted); outline-offset: -2px; cursor: default; }
+.pchip--slot { outline-color: var(--color-focus); }
+/* All: one pill for the whole team; a dot of every player colour, the word, never a person's colour */
+.pchip--all { --pc-lip: var(--color-control-lip); width: auto; padding: 0 11px 0 6px; background: var(--color-surface-raised); color: var(--color-text); font: 800 13px/1 var(--font-body); letter-spacing: 0; }
+.pchip--all.pchip--36, .pchip--all.pchip--40, .pchip--all.pchip--44 { padding: 0 14px 0 8px; font-size: 15px; }
+.pall-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--player-1) 0 30deg, var(--player-2) 0 60deg, var(--player-3) 0 90deg, var(--player-4) 0 120deg, var(--player-5) 0 150deg, var(--player-6) 0 180deg, var(--player-7) 0 210deg, var(--player-8) 0 240deg, var(--player-9) 0 270deg, var(--player-10) 0 300deg, var(--player-11) 0 330deg, var(--player-12) 0 360deg); box-shadow: 0 0 0 2px var(--color-player-ring); }
+.pchip--36 .pall-dot, .pchip--40 .pall-dot, .pchip--44 .pall-dot { width: 22px; height: 22px; }
+/* A row's chips: side by side; from the 6th on a desktop row they overlap (step 22 px) */
+.pchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.pchips--stack > .pchip + .pchip { margin-left: -14px; }
+.pchips--phone { gap: 8px; }
+/* Tooltip: the full name, desktop only */
+.ptip { position: absolute; z-index: 50; padding: 7px 11px; border-radius: 14px; background: var(--color-text); color: var(--color-page); font: 800 13px/1.2 var(--font-body); white-space: nowrap; box-shadow: var(--shadow-sticker); pointer-events: none; }
+
+/* The Bench: under the Winnie summary, only while Players is on */
+.bench { position: relative; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 16px 22px 20px; border-radius: 38px; background: var(--color-surface); box-shadow: var(--shadow-raised); }
+.bench--phone { padding: 14px 14px 16px; border-radius: 30px; gap: 10px; }
+.bench-head { display: flex; align-items: baseline; gap: 10px; }
+.bench-title { margin: 0; font: 400 19px/1.3 var(--font-display); }
+.bench-count { font: 700 14px/1.3 var(--font-body); color: var(--color-text-muted); }
+.bench-seats { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; }
+.bench-seats--phone { gap: 10px 6px; }
+.bench-empty { margin: 0; font: 600 15px/1.5 var(--font-body); color: var(--color-text-muted); text-wrap: pretty; }
+.bench--drop { box-shadow: var(--shadow-raised), 0 0 0 3px var(--color-focus); }
+.bench-drop-hint { display: inline-flex; align-items: center; gap: 6px; font: 800 14px/1 var(--font-body); color: var(--color-pinned-text); }
+/* A seat on the Bench: the chip with the name beside it (desktop) or under it (phone). The whole seat is the target. */
+.seat { position: relative; display: inline-flex; align-items: center; gap: 9px; height: 44px; max-width: 240px; box-sizing: border-box; padding: 0 16px 0 4px; border: 0; border-radius: 999px; background: var(--color-surface-sunken); color: var(--color-text); font: 800 15px/1 var(--font-body); white-space: nowrap; cursor: grab; touch-action: none; }
+.seat > .pchip { cursor: inherit; }
+.seat.is-hover { background: var(--color-control-hover); box-shadow: 0 0 0 2px var(--color-border); }
+.seat.is-focus { box-shadow: 0 0 0 3px var(--color-focus); }
+.seat--phone { flex-direction: column; justify-content: flex-start; gap: 5px; width: 56px; height: auto; max-width: none; padding: 0 0 2px; background: transparent; font: 700 11.5px/1.2 var(--font-body); }
+.seat--phone > span:last-child { width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.seat-add { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 16px 0 12px; border: 2px dashed var(--color-control-lip); border-radius: 999px; background: transparent; color: var(--color-text); font: 400 15px/1 var(--font-display); white-space: nowrap; }
+.seat-add--phone { flex-direction: column; gap: 5px; width: 56px; height: auto; padding: 0 0 2px; border: 0; font: 700 11.5px/1.2 var(--font-body); }
+.seat-add--phone > .ic { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px dashed var(--color-control-lip); border-radius: 50%; }
+
+/* Rename: a small field at the chip. Enter saves, Escape cancels. */
+.pfield { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-width: 240px; box-sizing: border-box; padding: 0 14px 0 4px; border-radius: 999px; background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--shadow-well), 0 0 0 3px var(--color-focus); font: 800 15px/1 var(--font-body); }
+.pfield-caret { width: 2px; height: 20px; margin-left: -6px; background: var(--color-text); }
+.pfield-count { margin-left: auto; font: 700 12px/1 var(--font-body); color: var(--color-text-muted); }
+
+/* Drag: the row under the chip is marked; a dashed slot shows where the chip lands */
+.row--drop { outline: 3px dashed var(--color-focus); outline-offset: 5px; }
+.cursor { position: absolute; z-index: 60; width: 32px; height: 32px; pointer-events: none; }
+.touch { position: absolute; z-index: 60; width: 46px; height: 46px; border-radius: 50%; background: rgba(74,43,58,.22); box-shadow: 0 0 0 2px rgba(255,255,255,.7); pointer-events: none; }
+
+/* Legend (Shared View): colour, initials, full name, once per page */
+.legend { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; padding: 18px 22px 20px; border-radius: 38px; background: var(--color-surface); box-shadow: var(--shadow-raised); }
+.legend--phone { padding: 14px 16px 16px; border-radius: 30px; }
+.legend-list { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 0; padding: 0; list-style: none; }
+.legend-list--phone { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.legend-item { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font: 800 15px/1.2 var(--font-body); }
+
+/* Settings group (Winnie settings dialog, 20a): label column + a raised card of rows */
+.set-sec { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 32px; padding: 24px 0; }
+.set-sec + .set-sec { box-shadow: 0 -2px 0 var(--color-border); }
+.set-sec--phone { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
+.set-head { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.set-head h3 { margin: 0; font: 400 22px/1.3 var(--font-display); }
+.set-head p, .set-note { margin: 0; font: 600 14px/1.5 var(--font-body); color: var(--color-text-muted); text-wrap: pretty; }
+.set-card { display: flex; flex-direction: column; padding: 2px 14px; border-radius: 26px; background: var(--color-surface-raised); box-shadow: var(--shadow-raised); }
+.set-row { display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 6px; }
+.set-row + .set-row { box-shadow: 0 -2px 0 var(--color-border); }
+.set-ic { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--color-surface-sunken); color: var(--color-text); }
+.set-title { font: 800 16px/1.3 var(--font-body); }
+.set-state { font: 800 14px/1 var(--font-body); color: var(--color-text-muted); min-width: 26px; text-align: right; }

@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–30 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696, 29 Overlay settings #687, 30 Players #681). Next free series: **31**.
+Frame series 25–29 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696, 29 Overlay settings #687); 30 is Players (#681, Part 8 below). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -138,3 +138,23 @@ New section:
 | 13a | Workspace · Create Winnie, wider · 1440 | Advanced settings closed (with its one-line summary), open, open and scrolled to the end; English and German. |
 | 20a-phone | Workspace · Winnie settings · 390 (replaces Part 1's) | Not set up, webhook saved, Track losses off; top, scrolled, end; German. |
 | 13a-phone | Workspace · Create Winnie, Advanced settings open · 390 (replaces Part 1's) | Top, scrolled, end; German. |
+
+### Part 8 · Players (2.0 Showtime, #481)
+
+Players, the named members of a team, on the Challenges they play: the colours, the Bench, chips on rows, a Player's menu, dragging, the Winnie settings group, and the Shared View's chips and legend. Tickets #682 (switch and Bench), #683 (put on Challenges), #684 (several at once, All), #685 (Shared View). The Overlay is not part of it (#687). Light and dark.
+
+| # | Frame | Notes |
+|---|---|---|
+| 30a | Players · The 12 colours and the chip's states | The palette with initials and contrast, on a row, a running row and a well; desktop chip rest, hover with tooltip, focus, pressed, dragging, ghost, slot; Bench seat, All, + Player; phone chip (44 px target), seat, All. |
+| 30b | Workspace · The Bench · 1440 | Players on with nobody yet (+ Player and its sentence); 5 Players with All first; 12 Players, + Player gone, two sharing BO. |
+| 30b-phone | Workspace · The Bench · 390 | The same three cases; seats are a 44 px chip with the name under it. |
+| 30c | Workspace · Rows with Players · 1440 | One chip, five chips (hover with tooltip), All, six overlapping, a Won row with none; the Bench with everyone on a Challenge. |
+| 30c-phone | Workspace · Rows with Players · 390 | The same rows; chips on a line of their own, 36 px, 44 px targets. Tall frame. |
+| 30d | Workspace · A Player's menu, Put on…, Rename · 1440 | The menu on a Bench seat; Put on… open beside it (one-Challenge rule, radios); the rename field in the seat's place. |
+| 30d-phone | Workspace · A Player's menu, Put on…, Rename · 390 | The menu as a sheet (opened on a row chip); Put on… with “several at once” on (check boxes); the rename field on the Bench with the keyboard open. |
+| 30e | Workspace · Dragging a Player · 1440 | From the Bench onto an Open row (row outlined, slot shown, ghost left behind); off the list back to the Bench (Bench ringed, “Back to the Bench”). |
+| 30e-phone | Workspace · Dragging a Player · 390 | The same two drags with a finger. |
+| 30f | Workspace · Winnie settings, the Players group · 1440 | Players off; Players on with “A Player can be on several Challenges at once”; the sentence that Viewers see the names. Replaces 20a's placeholder. |
+| 30f-phone | Workspace · Winnie settings, the Players group · 390 | The same in the settings sheet. |
+| 30g | Shared View · Chips and the legend · 1440 | Read-only chips before each row's status pill, All, a Won row with none; the legend card under the summary. |
+| 30g-phone | Shared View · Chips and the legend · 390 | The legend in two columns; each row's chips on their own line. Tall frame. |

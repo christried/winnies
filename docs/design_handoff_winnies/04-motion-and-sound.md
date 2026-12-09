@@ -382,3 +382,14 @@ Nothing moves differently on the Profile.
 ### Part 7 · Wider Winnie settings and Create Winnie
 
 - Nothing new: the modal and sheet open with today's motion, switches flip with today's switch motion, and Advanced settings expands with the disclosure's height ease.
+
+### Part 8 · Players
+
+- **Pick up:** a chip follows the pointer or finger once it has moved 6 px (less is a click or tap and opens the menu): it scales to 1.18 and tilts −8° with `--spring-snappy` over `--dur-fast`, like the row reorder's lift (07). On touch it rides 24 px above the finger. The ghost fades in where it was.
+- **Over a target:** the row's dashed outline and slot appear at once (no animation, so the target is always certain); the Bench's ring the same.
+- **Land:** the chip flies to its slot with `--spring-snappy` (FLIP), then hops once with the row's hop (`--hop-row`, squash and stretch, R-hop timings). Other chips in the row slide aside with the FLIP. A chip sent back to the Bench (by drop, Put on…, or a Won) flies to its seat and lands without a hop.
+- **Won:** the row's chips fly back to the Bench after the Won moment has started (stagger 60 ms, in order); the Bench seats make room with the FLIP.
+- **Cancel** (Escape, or a drop on nothing that takes it): the chip flies back to where it came from, no hop.
+- **Menu, sheet, rename field:** today's menu and sheet motion (R04/R05); the field swaps in for the seat without motion.
+- **Reduced motion:** no lift scale or tilt (the dragged chip just follows with its drop shadow), no flight, no hop: chips appear in their new place. The outline and slot stay.
+- **Sound:** none new; a landing uses no cue.

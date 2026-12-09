@@ -40,6 +40,22 @@ Decisions the design made that the functionality brief didn’t settle. **A** = 
 
 ## December 2026 additions
 - **Profile sort and filter, remembered?** Whether the chosen states and the order are kept between visits (per browser, like the theme) is not decided. The frames (21d, 21d-phone) work either way.
-- **Players group in Winnie settings.** 20a keeps a place for it under Discord notifications as one more group, not a tab. Its content is not designed.
+- **Players group in Winnie settings.** Designed in 30f (Players, #481).
 - **Discord post for giving up.** The setting is designed (20a); the message it posts is not written yet.
 - **Given up and the daily quota.** Assumed: a Given up Winnie still counts as one of the Owner's Winnies and can be duplicated, renamed and deleted like any other.
+
+## Players (30a–30g, #481)
+What the frames assume where the spec and tickets leave it open:
+
+- **The palette changes.** The twelve colours replace v1.2's eight (`--player-1` … `--player-8` change value) and the per-colour ink tokens become one `--player-ink` (white). Nothing in the app uses them yet.
+- **The Bench's count** “{n} / 12 Players” counts the whole team, not the seats, so the limit is visible before + Player goes. Not in the spec.
+- **“Everyone is on a Challenge.”** on a Bench whose Players all stand on Challenges (All still shown). Not in the spec.
+- **Desktop rows overlap chips from the sixth** (step 16 px) instead of a “+n” chip, so no name is ever hidden behind a count; a phone row wraps. Twelve chips take 206 px on a desktop row.
+- **Where the chips sit:** desktop before Losses / the Counter; phone a line of their own between game and timer; Shared View desktop before the status pill, phone under the game.
+- **Put on… marks:** radios under the one-Challenge rule, check boxes with “several at once”; with several, Bench means “off every Challenge” and unticks all. The spec says Put on… adds with several; unticking a Challenge to take a Player off it is the design's addition.
+- **A tap on a phone chip opens its menu; a move of 6 px drags it.** Because chips take `touch-action: none`, a swipe that starts on a chip drags instead of scrolling the page. The Bench and the chip line are short, so the page still scrolls from anywhere else; if that proves awkward, a long-press to pick up is the fallback.
+- **The rename field on a phone** sits on its own line at the top of the Bench rather than in the seat (a 56 px seat is too narrow to type in).
+- **+ Player** opens the same field, empty, with the next free colour on its chip; the frames assume Enter adds the Player and closes the field (it does not stay open for the next name).
+- **The legend** lists the whole team in the order added, also Players on no Challenge, and never All.
+- **All's menu** holds Put on… only; taking All off a row is Put on… → Bench, or dragging it off the list.
+
