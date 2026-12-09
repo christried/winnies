@@ -17,6 +17,8 @@ const props = defineProps<{
   state: WinnieState;
   /** The Winnie's Discord notifications are paused: the warning dot shows. */
   attention?: boolean;
+  /** The Winnie's name, the sheet's title on a phone (frame 08d-phone). */
+  name?: string;
 }>();
 
 const emit = defineEmits<{
@@ -40,7 +42,7 @@ const givable = computed(() => props.state === "running" || props.state === "pau
 </script>
 
 <template>
-  <UiMenu>
+  <UiMenu :sheet-title="name">
     <template #trigger="{ trigger }">
       <span class="relative inline-flex flex-none">
         <UiIconButton

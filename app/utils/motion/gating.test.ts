@@ -110,6 +110,16 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.modalOut(e, h.el()),
   ],
   [
+    "sheetIn",
+    "resp",
+    (h, e) => h.m.sheetIn(e, h.el()),
+  ],
+  [
+    "sheetOut",
+    "resp",
+    (h, e) => h.m.sheetOut(e, h.el()),
+  ],
+  [
     "toastIn",
     "resp",
     (h, e) => h.m.toastIn(e),
@@ -417,6 +427,14 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
   [
     "modalOut",
     (h, e) => h.m.modalOut(e, e),
+  ],
+  [
+    "sheetIn",
+    (h, e) => h.m.sheetIn(e, e),
+  ],
+  [
+    "sheetOut",
+    (h, e) => h.m.sheetOut(e, e),
   ],
   [
     "toastIn",
@@ -733,6 +751,10 @@ describe("what a gated recipe still does", () => {
     [
       "modalOut",
       (h: MotionHarness, e: FakeElement) => h.m.modalOut(e, h.el()),
+    ],
+    [
+      "sheetOut",
+      (h: MotionHarness, e: FakeElement) => h.m.sheetOut(e, h.el()),
     ],
     [
       "toastOut",

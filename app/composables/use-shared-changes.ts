@@ -1,11 +1,11 @@
 import type { Ref } from "vue";
-import type { TickKind } from "../utils/motion/types";
 import type { SharedWinnie } from "../utils/shared-view";
 import type { SnapshotChip } from "../utils/snapshot-comparison";
 // Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
 import { nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { chipWords, rowHighlights } from "../utils/change-highlight";
+import { holdDigits } from "../utils/changed-digits";
 import { groupMoves, travelRows } from "../utils/row-travel";
 import { snapshotComparison } from "../utils/snapshot-comparison";
 import { useWinniesMotion } from "./use-winnies-motion";
@@ -24,37 +24,6 @@ export interface SharedChangesList {
   winnie: () => SharedWinnie;
   /** The Shared View's element, holding the summary and the list */
   root: () => HTMLElement | null;
-}
-
-/**
- * The text of every slot of the timers in an element, by the timer and the slot.
- * @param root the element
- * @returns each slot's character, keyed "{timer}:{pos}"
- */
-function timerSlots(root: Element): Map<string, string> {
-  const slots = new Map<string, string>();
-  root.querySelectorAll("[data-digits]").forEach((digits, timer) => {
-    digits.querySelectorAll<HTMLElement>("[data-pos]").forEach(slot => slots.set(`${timer}:${slot.dataset.pos}`, slot.textContent));
-  });
-  return slots;
-}
-
-/**
- * The slots of the timers in an element whose character differs from before.
- * @param root the element
- * @param before its slots before (`timerSlots`)
- * @returns the slots that changed
- */
-function changedSlots(root: Element, before: Map<string, string>): HTMLElement[] {
-  const changed: HTMLElement[] = [];
-  root.querySelectorAll("[data-digits]").forEach((digits, timer) => {
-    digits.querySelectorAll<HTMLElement>("[data-pos]").forEach((slot) => {
-      const was = before.get(`${timer}:${slot.dataset.pos}`);
-      if (was !== undefined && was !== slot.textContent)
-        changed.push(slot);
-    });
-  });
-  return changed;
 }
 
 /**
@@ -91,8 +60,7 @@ export function useSharedChanges(o: SharedChangesList) {
     const moves = groupMoves(before.challenges, after.challenges);
     const rows = rowHighlights(comparison);
     // Only what the comparison saw changing hops: a running timer's own second is its clock's to move.
-    const timers: { el: Element; kind: TickKind; slots: Map<string, string> }[] = [];
-    const watched = rows.length
+    const hop = holdDigits(rows.length
       ? [
           {
             el: root.querySelector("[data-hero]"),
@@ -103,16 +71,7 @@ export function useSharedChanges(o: SharedChangesList) {
             kind: "row" as const,
           })),
         ]
-      : [];
-    for (const { el, kind } of watched) {
-      if (el) {
-        timers.push({
-          el,
-          kind,
-          slots: timerSlots(el),
-        });
-      }
-    }
+      : []);
 
     if (comparison.challenges.length) {
       snapshots += 1;
@@ -135,12 +94,7 @@ export function useSharedChanges(o: SharedChangesList) {
           m.roll(root.querySelector<HTMLElement>(`[data-row="${change.id}"] [data-losses]`), Math.sign(losses.to - losses.from));
       }
 
-      for (const { el, kind, slots } of timers) {
-        const digits = changedSlots(el, slots);
-        m.tick(digits, kind, "min", kind === "total"
-          ? el.querySelector<HTMLElement>("[role=timer]")
-          : undefined);
-      }
+      hop(m);
     });
   }, { flush: "pre" });
 
