@@ -129,12 +129,19 @@ onBeforeUnmount(clear);
     class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
   >
     <div class="flex flex-col gap-1.5 px-1">
-      <h2
-        id="profile-avatar-heading"
-        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
-      >
-        {{ $t("profile.avatar.heading") }}
-      </h2>
+      <!-- The file hint is the info popover beside the heading (#664), the Avatar's label. -->
+      <div class="flex items-center gap-2">
+        <h2
+          id="profile-avatar-heading"
+          class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+        >
+          {{ $t("profile.avatar.heading") }}
+        </h2>
+        <UiInfoPopover
+          :label="$t('ui.textInput.info', { name: $t('profile.avatar.heading') })"
+          :text="$t('profile.avatar.hint', { megabytes: MAX_MEGABYTES })"
+        />
+      </div>
       <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
         {{ $t("profile.avatar.lead") }}
       </p>
@@ -222,9 +229,6 @@ onBeforeUnmount(clear);
           class="mt-0 pl-1"
         >
           {{ serverError }}
-        </UiFieldMessage>
-        <UiFieldMessage v-else class="mt-0 pl-1">
-          {{ $t("profile.avatar.hint", { megabytes: MAX_MEGABYTES }) }}
         </UiFieldMessage>
       </div>
     </div>

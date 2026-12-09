@@ -320,7 +320,7 @@ test("renames a Winnie with a click on its name: Esc cancels, a blur saves", asy
   await title(NAME).click();
   await expect(editor).toBeFocused();
   await expect(editor).toHaveValue(NAME);
-  await expect(ownerPage.getByText("Enter saves · Esc cancels")).toBeVisible();
+  await expect(ownerPage.getByText("Enter saves, Esc cancels")).toBeVisible();
   await editor.fill(renamed);
   await editor.press("Escape");
   await expect(editor).toHaveCount(0);
@@ -380,7 +380,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   await expect(winnie).toBeVisible();
 
   await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
-  await ownerPage.getByRole("menuitem", { name: "Delete Winnie" }).click();
+  await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();

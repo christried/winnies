@@ -258,7 +258,7 @@ export const WinnieMenuDiscordPaused: Story = {
     expect(trigger).toHaveAccessibleDescription(t("workspace.winnieMenu.attention"));
     expect(trigger.parentElement?.querySelector("[data-attention-dot]")).toBeVisible();
 
-    // And on Winnie settings…, whose name says it too.
+    // And on Settings, whose name says it too.
     const menu = await openWinnieMenu(canvasElement);
     const settings = within(menu).getByRole("menuitem", {
       name: `${t("workspace.winnieMenu.settings")} ${t("workspace.winnieMenu.attention")}`,

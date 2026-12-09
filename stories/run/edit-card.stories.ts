@@ -127,6 +127,11 @@ function fieldsOf(canvasElement: HTMLElement) {
       }),
     }),
     note: scope.getByRole("textbox", { name: "Note (optional)" }) as HTMLTextAreaElement,
+    noteInfo: scope.getByRole("button", {
+      name: t("ui.textInput.info", {
+        name: t("workspace.fields.noteOptional"),
+      }),
+    }),
     save: scope.getByRole("button", { name: "Save" }),
     cancel: scope.getByRole("button", { name: "Cancel" }),
   };
@@ -170,7 +175,7 @@ export const Open: Story = {
     // The Target's explanation lives in the info popover beside its label, not under the field (spec #629).
     expect(f.target).not.toHaveAccessibleDescription();
     expect(f.targetInfo).toHaveAccessibleDescription(t("workspace.fields.counterHint"));
-    expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
+    expect(within(f.card).getByText("Enter saves, Esc cancels")).toBeVisible();
     // The row being edited has no grip, no toggles and no menu.
     expect(within(f.card).queryByRole("switch")).toBeNull();
     expect(canvas.queryByRole("button", { name: "More options for Cuphead" })).toBeNull();
@@ -213,6 +218,11 @@ export const AddCounter: Story = {
     expect(f.target).not.toHaveAccessibleDescription();
     expect(f.targetInfo).toHaveAccessibleDescription(t("workspace.fields.counterHint"));
     expect(spied(args).onSave).not.toHaveBeenCalled();
+
+    // The Target takes digits only, four at most: a letter, a sign, a point and a fifth digit change nothing.
+    await userEvent.type(f.target, "12a-3.45");
+    expect(f.target).toHaveValue(1234);
+    await userEvent.clear(f.target);
 
     // Enter saves all three fields in one request; the row comes back with its Counter.
     await userEvent.type(f.target, "5{Enter}");
@@ -302,14 +312,16 @@ export const AddNote: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getAllByRole("button", { name: /^Note: / })).toHaveLength(1);
 
-    // Add note opens the card at the empty note field, with its hint and no placeholder.
+    // Add note opens the card at the empty note field, with no placeholder; its hint is the info popover beside its
+    // label, like the Target's, not a line under it (#664).
     await choose(canvasElement, "Celeste", "Add note");
     const f = fieldsOf(canvasElement);
     await waitFor(() => expect(f.note).toHaveFocus());
     expect(f.note).toHaveValue("");
     expect(f.note).not.toHaveAttribute("placeholder");
-    expect(f.note).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
-    expect(within(f.card).getByText("Enter saves · Esc cancels")).toBeVisible();
+    expect(f.note).not.toHaveAccessibleDescription();
+    expect(f.noteInfo).toHaveAccessibleDescription(t("workspace.fields.noteHint"));
+    expect(within(f.card).getByText("Enter saves, Esc cancels")).toBeVisible();
 
     // Shift+Enter starts a new line; Enter saves every field in one request, the note trimmed.
     await userEvent.type(f.note, "  Golden strawberries only.{Shift>}{Enter}{/Shift}Farewell counts.  ");

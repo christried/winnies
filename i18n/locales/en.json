@@ -209,10 +209,10 @@
     "winnieMenu": {
       "trigger": "More Winnie options",
       "rename": "Rename",
-      "duplicate": "Duplicate Winnie",
-      "settings": "Winnie settings…",
+      "duplicate": "Duplicate",
+      "settings": "Settings",
       "attention": "Discord notifications are paused.",
-      "delete": "Delete Winnie"
+      "delete": "Delete"
     },
     "share": {
       "button": "Share",
@@ -461,7 +461,7 @@
       "unwinCounter": "Un-win: Counter goes one below its Target"
     },
     "keys": {
-      "saveCancel": "Enter saves · Esc cancels"
+      "saveCancel": "Enter saves, Esc cancels"
     },
     "textInput": {
       "overLimit": "over the limit",

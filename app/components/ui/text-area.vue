@@ -5,7 +5,7 @@ import type { MaterialIconName } from "~/utils/material-icons";
 import { counterState } from "~/utils/text-input";
 
 // The multi-line text field (#581): the edit card's Note (frame 09a, WorkspaceP6 `data-ef="note"`). `UiTextInput`'s
-// label row, counter, message and R33 shake around a `<textarea>` in the handoff's well: two rows high and at least
+// label row with its info popover, counter, error and R33 shake around a `<textarea>` in the handoff's well: two rows high and at least
 // 78px, radius 24px, resizable in height only. Like `UiTextInput`, `class` and `style` land on the root and everything
 // else (`aria-*`, `data-*`, `onKeydown`, ...) on the native field, so the only emit is `update:modelValue`.
 defineOptions({ inheritAttrs: false });
@@ -21,8 +21,8 @@ const props = withDefaults(defineProps<{
   readonly?: boolean;
   /** The message under the field, in Cherry. A truthy `error` is the error state. */
   error?: string;
-  /** The muted line under the field. Loses to `error`. */
-  hint?: string;
+  /** What the field is for, in the info popover beside its label (#664), as `UiTextInput`'s `info`. */
+  info?: string;
   /** The limit the counter counts against: shows `n / limit`, Cherry above it. The field itself takes any length. */
   counter?: number;
   /** The rows the field opens with. */
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<{
   placeholder: undefined,
   readonly: false,
   error: undefined,
-  hint: undefined,
+  info: undefined,
   counter: undefined,
   rows: 2,
 });
@@ -49,20 +49,12 @@ const counterId = `${uid}-counter`;
 const m = useWinniesMotion();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 
-const message = computed(() => {
-  if (props.error)
-    return { variant: "error", text: props.error } as const;
-  if (props.hint)
-    return { variant: "hint", text: props.hint } as const;
-  return null;
-});
-
 const count = computed(() => props.counter === undefined
   ? null
   : counterState(String(model.value ?? ""), props.counter));
 
 const describedBy = computed(() => [
-  message.value ? messageId : null,
+  props.error ? messageId : null,
   count.value ? counterId : null,
 ]
   .filter(Boolean)
@@ -123,15 +115,22 @@ defineExpose({
 <template>
   <div class="min-w-0" v-bind="rootBindings()">
     <div class="mb-1.5 flex items-baseline justify-between gap-3 px-2">
-      <label :for="fieldId" class="flex items-center gap-1.25 text-sm leading-[1.4] [font-weight:var(--font-weight-heavy)]">
-        <UiIcon
-          v-if="icon"
-          :name="icon"
-          size="sm"
-          fill
-          class="self-center"
-        />{{ label }}
-      </label>
+      <span class="flex items-center gap-1.5 [&>button]:-my-1">
+        <label :for="fieldId" class="flex items-center gap-1.25 text-sm leading-[1.4] [font-weight:var(--font-weight-heavy)]">
+          <UiIcon
+            v-if="icon"
+            :name="icon"
+            size="sm"
+            fill
+            class="self-center"
+          />{{ label }}
+        </label>
+        <UiInfoPopover
+          v-if="info"
+          :label="t('ui.textInput.info', { name: label })"
+          :text="info"
+        />
+      </span>
       <span
         v-if="count"
         :id="counterId"
@@ -152,11 +151,11 @@ defineExpose({
     />
 
     <UiFieldMessage
-      v-if="message"
+      v-if="error"
       :id="messageId"
-      :variant="message.variant"
+      variant="error"
     >
-      {{ message.text }}
+      {{ error }}
     </UiFieldMessage>
   </div>
 </template>

@@ -6,7 +6,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { card, pageWithoutCaret as page } from "../support/ui-kit";
 
 // The app's own UiTextArea (#581): the multi-line well of the edit card's Note (frame 09a, WorkspaceP6 `data-ef="note"`),
-// with UiTextInput's label row, counter, hint and error. Every string below is story copy, not product copy.
+// with UiTextInput's label row, info popover, counter and error. Every string below is story copy, not product copy.
 
 // The smallest parent: the text area holds no state.
 const Stateful = defineComponent({
@@ -38,11 +38,11 @@ const field = (canvasElement: HTMLElement, name: string) => within(canvasElement
 export const Default: Story = {
   render: () => () => page(
     "Text area",
-    card("empty, placeholder and hint", 520, h(Stateful, {
+    card("empty, placeholder and info", 520, h(Stateful, {
       label: "Note (optional)",
       icon: "sticky_note_2",
       placeholder: "Anything for the reader",
-      hint: "Shift+Enter for a new line",
+      info: "Shift+Enter for a new line",
     })),
     card("two lines", 520, h(Stateful, {
       label: "Two lines",
@@ -59,7 +59,9 @@ export const Default: Story = {
   async play({ canvasElement }) {
     const empty = field(canvasElement, "Note (optional)");
     expect(empty).toHaveAttribute("placeholder", "Anything for the reader");
-    expect(empty).toHaveAccessibleDescription("Shift+Enter for a new line");
+    // The explanation is the info popover beside the label (#664), not a line under the field.
+    expect(empty).not.toHaveAccessibleDescription();
+    expect(within(canvasElement).getByRole("button", { name: "About Note (optional)" })).toHaveAccessibleDescription("Shift+Enter for a new line");
     expect(empty.rows).toBe(2);
 
     // It takes line breaks as typed.
