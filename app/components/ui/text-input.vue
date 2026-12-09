@@ -1,7 +1,7 @@
 <!-- app/components/ui/text-input.vue -->
 <script setup lang="ts">
 import type { HTMLAttributes, StyleValue } from "vue";
-import { counterState, numberValue } from "~/utils/text-input";
+import { counterState, fitsDigits, numberValue } from "~/utils/text-input";
 
 // `class` and `style` land on the root, everything else (`aria-*`, `data-*`, `autofocus`, `min`, vee-validate's
 // `nameAttrs`, `onBlur`, `onKeydown`, ...) on the native input. So the only emit is `update:modelValue`: a declared
@@ -45,8 +45,9 @@ const props = withDefaults(defineProps<{
   /**
    * The number variant hugs its digits instead of its 110px: room for `min` digits, growing with a longer number up to
    * `max` digits, and one digit more for the caret. Its placeholder is set small, in the body font, to fit that room, and
-   * is gone while the field has the focus. The root is as wide as the well unless the caller makes it wider; a message
-   * under it adds nothing to that width and may run past it as far as the root's `--message-w`.
+   * is gone while the field has the focus. It takes digits only, at most `max` of them, as the Owner types (#662). The
+   * root is as wide as the well unless the caller makes it wider; a message under it adds nothing to that width and may
+   * run past it as far as the root's `--message-w`.
    */
   digits?: Digits;
 }>(), {
@@ -103,16 +104,40 @@ const shown = computed(() => {
   return String(value);
 });
 
+// The most digits a number well with `digits` takes, which then takes digits only (#662).
+const digitLimit = computed(() => isNumber.value
+  ? props.digits?.max
+  : undefined);
+
 /**
- * Takes the native input's text into the model.
+ * Refuses a non-digit before it lands in a number well with `digits` (#662): a number input takes a sign, a point and an
+ * `e`, and reads a text it cannot parse as `""`.
+ * @param event the native `beforeinput` event
+ */
+function onBeforeInput(event: InputEvent) {
+  if (digitLimit.value !== undefined && event.data !== null && !/^\d*$/.test(event.data))
+    event.preventDefault();
+}
+
+/**
+ * Takes the native input's text into the model. A number well with `digits` refuses a digit past its `max` and any text
+ * the browser cannot parse (#662, `badInput`, which tells it from a cleared field): the input gets back what it held and
+ * the model stays.
  * @param event the native `input` event, whose target is the input
+ * @returns whether the text was taken
  */
 function onInput(event: Event) {
-  const text = (event.target as HTMLInputElement).value;
+  const field = event.target as HTMLInputElement;
+  const text = field.value;
+  if (digitLimit.value !== undefined && !fitsDigits(field.validity.badInput ? null : text, digitLimit.value)) {
+    field.value = shown.value;
+    return false;
+  }
   typed.value = text;
   model.value = isNumber.value
     ? numberValue(text)
     : text;
+  return true;
 }
 
 const message = computed(() => {
@@ -178,10 +203,12 @@ function inputBindings() {
     ...rest,
     // The model first, then the caller's own `onInput` (vee-validate's among them), which then reads the new value.
     "onInput": (event: Event) => {
-      onInput(event);
+      if (!onInput(event))
+        return;
       for (const listener of callers)
         listener(event);
     },
+    "onBeforeinput": onBeforeInput,
     "id": inputId,
     "aria-label": props.hideLabel
       ? props.label

@@ -179,6 +179,11 @@ export const TargetField: Story = {
     target.focus();
     expect(getComputedStyle(target, "::placeholder").color).toMatch(/rgba\(.*, 0\)|transparent/);
 
+    // Digits only, four at most, as in the edit card: a letter, a sign, a point and a fifth digit change nothing.
+    await userEvent.type(target, "12a-3.45");
+    expect(target).toHaveValue(1234);
+    await userEvent.clear(target);
+
     // At every length the field is as far from the Win Condition as from the switch, and the switch never moves: the
     // width the field gains comes from the fields to its left.
     const widths: number[] = [];
