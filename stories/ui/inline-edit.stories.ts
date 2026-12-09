@@ -29,7 +29,7 @@ function card(story: string, width: number, ...body: ReturnType<typeof h>[]) {
 const NAME = "Kitty vs. the world";
 const LIMIT_NAME = "Extremely Long Winnie Name Run";
 const BLANK_ERROR = "Give your Winnie a name.";
-const HINT = "Enter saves · Esc cancels";
+const HINT = "Enter saves, Esc cancels";
 const LABEL = "Winnie name";
 
 /** What the caller does with a `save`: close at once (a blank one is an error), or nothing. */

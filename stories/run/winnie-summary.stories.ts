@@ -170,7 +170,7 @@ export const Rename: Story = {
 
     // A single click opens it, with the hint; Esc cancels.
     let input = await openRename(canvasElement, "Kitty vs. the world");
-    expect(canvas.getByText("Enter saves · Esc cancels")).toBeVisible();
+    expect(canvas.getByText("Enter saves, Esc cancels")).toBeVisible();
     await userEvent.keyboard("Nope{Escape}");
     await waitFor(() => expect(canvas.queryByRole("textbox")).toBeNull());
     expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();

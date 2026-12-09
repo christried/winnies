@@ -1046,3 +1046,11 @@ This is an engine and component change, not a token block.
 **Why.** Spec #640 says each cursor comes "as SVG at 32 × 32 with PNG at 32 and 64 as fallback"; the export (#642) delivers the three files per cursor and writes the CSS with the PNGs alone. The build follows the export, which is the design's source of truth (ADR-0001): browsers draw a PNG cursor the same everywhere, and `image-set` keeps it sharp on a sharp screen without the SVG.
 
 **What the handoff needs to take it in.** Nothing: `cursors.md` already writes the PNGs. The entry records where the build differs from the spec's wording; it goes once `cursors.md` names the SVGs in its CSS, and the build follows.
+
+## 2026-12-09 · #662 · The edit card's ring over its shadow, and a digits-only Target
+
+**What changed.** The edit card (`app/components/challenge/challenge-edit-card.vue`) lists its 3px focus-coloured ring before `--shadow-raised`, where `WinniesWorkspace.dc.html`'s `data-editcard` lists it after: the ring is drawn over the raised shadow and shows on all four sides, and the lip shows below it. The card's size and the gap to the next row are unchanged. The Target (`UiTextInput`'s number well with `digits`, in the edit card, the add row and the admin panel's edit) takes digits only and at most four of them as the Owner types, where the handoff's number field takes what the browser's number input takes. This is a component change, not a token block.
+
+**Why.** Ticket #662 of spec #656 (1.6.3 – Tidy up): the lip covered the ring's bottom, so the card looked unfinished, and the Target took a fifth digit, a sign or a point that the app then refused.
+
+**What the handoff needs to take it in.** `data-editcard` with the ring first in its `box-shadow`, and `03-components.md`'s `challenge-row` editing with a Target of four digits. Then this entry goes.
