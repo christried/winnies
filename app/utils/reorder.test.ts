@@ -13,6 +13,8 @@ import {
   moved,
   movedSentence,
   pickedSentence,
+  pressDrags,
+  pressMayDrag,
   roomShifts,
   slotTop,
 } from "./reorder";
@@ -158,6 +160,33 @@ describe("moved", () => {
     expect(moved(ids, 0, 0)).toEqual(["a", "b"]);
     expect(moved(ids, 0, 1)).not.toBe(ids);
     expect(ids).toEqual(["a", "b"]);
+  });
+});
+
+// A press on a row's body (#663): a mouse or a pen drags the row once the press has moved, and a press that does not
+// move is a click.
+describe("a press on a row", () => {
+  it("may drag it with a mouse's main button or a pen", () => {
+    expect(pressMayDrag({ pointerType: "mouse", button: 0 })).toBe(true);
+    expect(pressMayDrag({ pointerType: "pen", button: 0 })).toBe(true);
+  });
+
+  it("never drags it with a finger, which scrolls the page, or with another button", () => {
+    expect(pressMayDrag({ pointerType: "touch", button: 0 })).toBe(false);
+    expect(pressMayDrag({ pointerType: "mouse", button: 1 })).toBe(false);
+    expect(pressMayDrag({ pointerType: "mouse", button: 2 })).toBe(false);
+    // A pen's eraser.
+    expect(pressMayDrag({ pointerType: "pen", button: 5 })).toBe(false);
+  });
+
+  it("stays a click until it has moved more than 5px, whichever way", () => {
+    expect(pressDrags(0, 0)).toBe(false);
+    expect(pressDrags(5, 0)).toBe(false);
+    expect(pressDrags(0, -5)).toBe(false);
+    expect(pressDrags(3, 4)).toBe(false);
+    expect(pressDrags(0, 6)).toBe(true);
+    expect(pressDrags(-6, 0)).toBe(true);
+    expect(pressDrags(4, -4)).toBe(true);
   });
 });
 

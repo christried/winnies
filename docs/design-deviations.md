@@ -1046,3 +1046,11 @@ This is an engine and component change, not a token block.
 **Why.** Spec #640 says each cursor comes "as SVG at 32 × 32 with PNG at 32 and 64 as fallback"; the export (#642) delivers the three files per cursor and writes the CSS with the PNGs alone. The build follows the export, which is the design's source of truth (ADR-0001): browsers draw a PNG cursor the same everywhere, and `image-set` keeps it sharp on a sharp screen without the SVG.
 
 **What the handoff needs to take it in.** Nothing: `cursors.md` already writes the PNGs. The entry records where the build differs from the spec's wording; it goes once `cursors.md` names the SVGs in its CSS, and the build follows.
+
+## 2026-12-09 · #663 · A mouse drags a Challenge row from anywhere on it
+
+**What changed.** A mouse or a pen picks a Challenge row up from anywhere on it but its controls, once the press has moved more than 5px (`app/composables/use-reorder.ts`, `app/utils/reorder.ts`); a press that moves less is a click, so a click on the game still opens the edit card. A press on the grip starts the drag at once, as before; one on the play or Win toggle, the Counter, the Loss counter, the Note button or the menu starts none. The row shows the open hand where it drags (`app/components/challenge/challenge-row.vue`), and the game keeps its own cursor. The handoff starts R19 on "pointerdown on the grip" (`04-motion-and-sound.md`) and has the grip as the only way in (`03-components.md` `drag-handle`). On a touch screen only the grip drags, so the list still scrolls, and the keyboard reorders from the grip as before. This is a component change, not a token block.
+
+**Why.** Spec #656 (1.6.3), stories 18 to 30: reordering only from the small grip, which shows only on hover, made an Owner hunt for it.
+
+**What the handoff needs to take it in.** R19's trigger in `04-motion-and-sound.md` as a press on the grip, or a mouse's or a pen's press anywhere on the row but its controls once it has moved 5px; `03-components.md`'s `challenge-row` and `drag-handle` with the row's open hand, and the grip as the visible hint and the way in for the keyboard and a finger. Then this entry goes.

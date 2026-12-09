@@ -12,7 +12,10 @@ import {
   keyStep,
   moved,
   movedSentence,
+  NOT_DRAGGED,
   pickedSentence,
+  pressDrags,
+  pressMayDrag,
   roomShifts,
   slotTop,
 } from "~/utils/reorder";
@@ -24,6 +27,12 @@ import {
 // While a row is dragged it follows the pointer by its `transform` (direct manipulation is not an animation), its
 // neighbours make room (`m.over`, R20) and the dashed slot shows where it would land. The slot never leaves the row's
 // Group. The order is saved on drop; a save that fails puts the saved order back and flies the row home (`m.revert`).
+//
+// The grip takes hold of its row at once (`grab`). A mouse or a pen pressed anywhere else on a row but its controls
+// (`press`, #663) takes hold of it once the press has moved past the threshold (`pressDrags`), and from then on it is the
+// same drag; a press that moves less is a click, so the game's click still opens the edit card. A finger keeps to the
+// grip, so the list still scrolls. While a row is held nothing on the page is selected or dragged by the browser, and
+// the click the browser sends where the row is let go clicks nothing.
 //
 // The keyboard (#422) drives the same module from the focused grip (WorkspaceP6.dc.html `gripKey`): Space or Enter picks
 // the row up (R19 plus the chip's pop) and drops it (R21), the arrows step it through its Group (a FLIP of the swap) and
@@ -72,6 +81,8 @@ export interface Reorder {
   saving: Ref<boolean>;
   /** Starts a drag: the grip's `grab`. */
   grab: (event: PointerEvent, id: string) => Promise<void>;
+  /** A pointer went down on a row, not on its grip: a drag once it moves, unless it is a finger or on a control (#663). */
+  press: (event: PointerEvent, id: string) => void;
   /** Puts the rows in an order, the others sliding to their places (FLIP) and the moved row landing (R21). */
   settle: (ids: string[], id: string) => Promise<void>;
   /** Saves an order; on failure puts `saved` back, the moved row flying home (R22). */
@@ -129,8 +140,11 @@ export function useReorder(o: ReorderOptions): Reorder {
   const place = ref<GroupPlace | null>(null);
 
   let drag: Drag | null = null;
-  // A grip was pressed and the list is still answering `onPick`: the row is not in the hand yet.
-  let grabbing: { pointerId: number } | null = null;
+  // A grip was pressed, or a press on a row moved past the threshold, and the list is still answering `onPick`: the row
+  // is not in the hand yet. `last` is where the pointer has gone meanwhile, for the row to follow once it is.
+  let grabbing: { pointerId: number; last: PointerEvent | null } | null = null;
+  // A press on a row that has not moved past the threshold (#663): no drag yet, and maybe a click.
+  let pressed: { id: string; down: PointerEvent } | null = null;
   // The drag-over animations still running, so a row that turns round starts from where it is.
   const overs = new Map<HTMLElement, Animation>();
 
@@ -196,6 +210,8 @@ export function useReorder(o: ReorderOptions): Reorder {
   }
 
   function onMove(event: PointerEvent) {
+    if (event.pointerId === grabbing?.pointerId)
+      grabbing.last = event;
     const d = drag;
     if (!d || event.pointerId !== d.pointerId)
       return;
@@ -259,6 +275,8 @@ export function useReorder(o: ReorderOptions): Reorder {
   }
 
   function onUp(event: PointerEvent) {
+    if (event.pointerId === drag?.pointerId || event.pointerId === grabbing?.pointerId)
+      swallowClick();
     if (event.pointerId === drag?.pointerId)
       end(false);
     else
@@ -284,34 +302,126 @@ export function useReorder(o: ReorderOptions): Reorder {
     picked.value = null;
   }
 
+  /**
+   * The click the browser sends where a held row is let go, on the row it carried: it clicks nothing, so a drag from the
+   * game opens no edit card (#663). It comes in the same task as the release, or not at all.
+   */
+  function swallowClick() {
+    const swallow = (event: MouseEvent) => {
+      event.stopPropagation();
+      event.preventDefault();
+    };
+    window.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", swallow, { capture: true }));
+  }
+
+  /** Text a press on a row's game or Win Condition selected on its way: nothing is selected while a row is held. */
+  function unselect() {
+    const selection = document.getSelection();
+    if (selection && !selection.isCollapsed)
+      selection.removeAllRanges();
+  }
+
+  /**
+   * The browser's own drag of a selection or a picture, which would take the pointer away from the held row.
+   * @param event the browser's drag starting
+   */
+  function noBrowserDrag(event: DragEvent) {
+    event.preventDefault();
+  }
+
+  function listen() {
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("dragstart", noBrowserDrag);
+    document.addEventListener("selectionchange", unselect);
+  }
+
   function stopListening() {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
+    window.removeEventListener("dragstart", noBrowserDrag);
+    document.removeEventListener("selectionchange", unselect);
   }
 
-  async function grab(event: PointerEvent, id: string) {
+  /**
+   * Takes hold of a row: the list answers `onPick`, then the row is in the hand.
+   * @param down the pointer going down, where the row is held from
+   * @param id the row
+   * @param last where the pointer has gone since, for a press that moved: the row follows it at once
+   */
+  async function take(down: PointerEvent, id: string, last: PointerEvent | null) {
     if (drag || grabbing || saving.value || picked.value)
       return;
-    const mine = { pointerId: event.pointerId };
+    const mine = { pointerId: down.pointerId, last };
     grabbing = mine;
     picked.value = id;
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
+    listen();
     await o.onPick?.(id);
     if (grabbing !== mine)
       return;
     grabbing = null;
-    if (!start(event, id)) {
+    if (!start(down, id)) {
       stopListening();
       picked.value = null;
+      return;
     }
+    if (mine.last)
+      onMove(mine.last);
+  }
+
+  const grab = (event: PointerEvent, id: string) => take(event, id, null);
+
+  // A PRESS ON A ROW (#663)
+
+  function press(event: PointerEvent, id: string) {
+    const target = event.target instanceof Element
+      ? event.target
+      : null;
+    if (pressed || drag || grabbing || saving.value || picked.value || !pressMayDrag(event) || target?.closest(NOT_DRAGGED))
+      return;
+    pressed = { id, down: event };
+    window.addEventListener("pointermove", onPressMove);
+    window.addEventListener("pointerup", onPressEnd);
+    window.addEventListener("pointercancel", onPressEnd);
+    window.addEventListener("dragstart", noBrowserDrag);
+  }
+
+  /**
+   * The pressed pointer moving: past the threshold it takes hold of the row, from where it went down.
+   * @param event the pointer moving
+   */
+  function onPressMove(event: PointerEvent) {
+    const p = pressed;
+    if (!p || event.pointerId !== p.down.pointerId || !pressDrags(event.clientX - p.down.clientX, event.clientY - p.down.clientY))
+      return;
+    stopPressing();
+    unselect();
+    void take(p.down, p.id, event);
+  }
+
+  /**
+   * The press ended before it moved far enough: it was a click, and the click goes on as one.
+   * @param event the pointer's release, or its being taken away
+   */
+  function onPressEnd(event: PointerEvent) {
+    if (event.pointerId === pressed?.down.pointerId)
+      stopPressing();
+  }
+
+  function stopPressing() {
+    pressed = null;
+    window.removeEventListener("pointermove", onPressMove);
+    window.removeEventListener("pointerup", onPressEnd);
+    window.removeEventListener("pointercancel", onPressEnd);
+    window.removeEventListener("dragstart", noBrowserDrag);
   }
 
   /**
    * Takes the row in the hand: measures the list as it lies now and lifts the row (R19).
-   * @param event the pointer that went down on the grip
+   * @param event the pointer that went down on the grip, or on the row
    * @param id the row
    * @returns false when the row is not in the list
    */
@@ -542,6 +652,7 @@ export function useReorder(o: ReorderOptions): Reorder {
   onScopeDispose(() => {
     if (slot.value)
       showDragging(false);
+    stopPressing();
     stopListening();
     grabbing = null;
     drag?.pick?.cancel();
@@ -555,6 +666,7 @@ export function useReorder(o: ReorderOptions): Reorder {
     slot,
     saving,
     grab,
+    press,
     settle,
     persist,
     place,

@@ -30,6 +30,12 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // included, and draws the row's Face from the slot's `mood`. A click on the game asks for the card (`edit`); the
 // keyboard has the menu's Edit.
 //
+// A mouse drags the row from anywhere on it but its controls (#663): the row shows the open hand there and says that a
+// pointer went down on it (`press`), and the list (`useReorder`) drags it once the press moves. The Loss counter and the
+// Counter, the Note button and the menu sit in boxes marked `data-no-drag`, which keep the arrow: the Counter's well,
+// which is no button, and what the menu and the Note open inside the row never drag. The game keeps its own cursor and
+// its click, which opens the edit card.
+//
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
 //
@@ -73,6 +79,8 @@ const emit = defineEmits<{
   win: [next: boolean];
   /** A pointer took hold of the grip: the list starts the drag (`ChallengeRows`) */
   grab: [event: PointerEvent];
+  /** A pointer went down on the row, not on its grip: the list drags the row once it moves, unless it is on a control (#663) */
+  press: [event: PointerEvent];
   /** Open the edit card, asked for by a click on the game */
   edit: [];
 }>();
@@ -167,7 +175,12 @@ defineExpose({
       <div
         v-else
         class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
-        :class="SURFACE_CLASSES[look.state]"
+        :class="[
+          SURFACE_CLASSES[look.state],
+          togglesOnly ? undefined : 'cursor-grab',
+          dragging && 'select-none',
+        ]"
+        @pointerdown="togglesOnly || emit('press', $event)"
       >
         <!-- A06: the running row's glow breathes. The 26px blur and the 6px spread are the prototype's literals; the ring
              sits 2px out, a third of the prototype's 6px (#500), and its corners follow the row's. At rest, in reduced
@@ -220,11 +233,16 @@ defineExpose({
               class="sr-only"
             >{{ t("workspace.row.pinned") }}</span>
             <!-- The Note (#581, frame 09a): the button right after the game previews it on a resting mouse, a click pins it. -->
-            <UiNoteButton
+            <span
               v-if="challenge.note"
-              :note="challenge.note"
-              :label="t('workspace.row.note', { note: challenge.note })"
-            />
+              data-no-drag
+              class="flex cursor-default"
+            >
+              <UiNoteButton
+                :note="challenge.note"
+                :label="t('workspace.row.note', { note: challenge.note })"
+              />
+            </span>
           </div>
           <ChallengeClippedText
             v-if="challenge.spec"
@@ -234,7 +252,10 @@ defineExpose({
           />
         </div>
 
-        <div class="flex items-center justify-end gap-2 max-sm:ms-auto">
+        <div
+          data-no-drag
+          class="flex cursor-default items-center justify-end gap-2 max-sm:ms-auto"
+        >
           <slot name="losses" />
           <slot name="counter" />
         </div>
@@ -263,7 +284,10 @@ defineExpose({
           class="justify-self-center"
           @toggle="emit('win', $event)"
         />
-        <div class="flex justify-center">
+        <div
+          data-no-drag
+          class="flex cursor-default justify-center"
+        >
           <slot name="menu" />
         </div>
 
