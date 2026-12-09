@@ -7,6 +7,7 @@ import { MAX_AVATAR_FILE_BYTES, MAX_AVATAR_UPLOAD_BYTES } from "../../shared/con
 import { finish, parkPointer } from "../support/component-checks";
 import { pickFile, pictureAddress, pictureFile } from "../support/files";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectTooltip } from "../support/tooltip";
 import { inLanguage, t } from "../support/words";
 
 // The Profile's Avatar picker (#614, spec #602 stories 59 to 66), as its container hands it the session's user: the
@@ -60,6 +61,14 @@ function page(owner: AvatarOwner | (() => AvatarOwner), args: Record<string, unk
   ]);
 }
 
+/** The info popover's button beside the heading, which holds the file hint. */
+function hintOf(canvasElement: HTMLElement) {
+  return within(canvasElement).getByRole("button", {
+    name: t("ui.textInput.info", {
+      name: t("profile.avatar.heading"),
+    }),
+  });
+}
 const discOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-avatar-disc]")!;
 function radiosOf(canvasElement: HTMLElement) {
   return within(within(canvasElement).getByRole("radiogroup", {
@@ -108,7 +117,9 @@ export const SignInPicture: Story = {
     expect(canvas.queryByRole("button", {
       name: t("profile.avatar.remove"),
     })).toBeNull();
-    expect(canvas.getByText(t("profile.avatar.hint", { megabytes: 5 }))).toBeVisible();
+    // The hint is the info popover beside the heading (#664), not a line under the buttons.
+    await expectTooltip(hintOf(canvasElement), t("profile.avatar.hint", { megabytes: 5 }), true);
+    expect(canvas.getAllByText(t("profile.avatar.hint", { megabytes: 5 })).filter(line => !line.closest("[data-tooltip]"))).toEqual([]);
     expect(canvas.getByText(inLanguage({
       en: "The picture in your account menu and header. It shows on no public page (yet).",
       de: "Das Bild in deinem Kontomenü und in der Kopfzeile. Auf keiner öffentlichen Seite ist es zu sehen (noch).",
@@ -405,7 +416,7 @@ export const RefusedByQuota: Story = {
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("alert")).toHaveTextContent(t("errors.avatarQuota", { limit: 3 }));
-    expect(canvas.queryByText(t("profile.avatar.hint", { megabytes: 5 }))).toBeNull();
+    expect(hintOf(canvasElement)).toHaveAccessibleDescription(t("profile.avatar.hint", { megabytes: 5 }));
     await parkPointer();
     await finish(canvasElement);
 
