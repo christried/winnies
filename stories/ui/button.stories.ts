@@ -242,7 +242,8 @@ export const Disabled: Story = {
     for (const button of buttons) {
       expect(button).toBeDisabled();
       expect(getComputedStyle(button).opacity).toBe("0.45");
-      expect(getComputedStyle(button).cursor).toBe("not-allowed");
+      // Off with no line to say why: the clay arrow, and the not-allowed is only for one that does (#726).
+      expect(getComputedStyle(button).cursor).toMatch(/cursor-arrow\.png.* auto$/);
       expect(getComputedStyle(button).translate).toBe("none");
       await userEvent.click(button);
     }
@@ -279,7 +280,7 @@ export const Busy: Story = {
       expect(button).not.toBeDisabled();
       expect(button).toHaveAccessibleName(busyLabel);
       expect(within(canvasElement).queryByRole("button", { name: label })).toBeNull();
-      expect(getComputedStyle(button).cursor).toBe("progress");
+      expect(getComputedStyle(button).cursor).toMatch(/cursor-progress\.png.* progress$/);
       expect(getComputedStyle(button).translate).toBe("none");
     }
     // No busy word: the label stays.

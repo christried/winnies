@@ -297,7 +297,8 @@ export const Disabled: Story = {
     for (const button of all) {
       expect(button).toBeDisabled();
       expect(getComputedStyle(button).opacity).toBe("0.45");
-      expect(getComputedStyle(button).cursor).toBe("not-allowed");
+      // Off with no line to say why: the clay arrow, and the not-allowed is only for one that does (#726).
+      expect(getComputedStyle(button).cursor).toMatch(/cursor-arrow\.png.* auto$/);
       expect(getComputedStyle(button).translate).toBe("none");
       await userEvent.click(button);
     }
@@ -332,7 +333,7 @@ export const Busy: Story = {
       expect(button).toHaveAttribute("aria-busy", "true");
       // A busy button stays focusable: it is not `disabled`. Its name is still the label: there is no busy word.
       expect(button).not.toBeDisabled();
-      expect(getComputedStyle(button).cursor).toBe("progress");
+      expect(getComputedStyle(button).cursor).toMatch(/cursor-progress\.png.* progress$/);
       expect(getComputedStyle(button).translate).toBe("none");
       // The spinner replaces the glyph, the slot's too: one icon and none of the slot's own content.
       expect(button.querySelectorAll("svg")).toHaveLength(1);
