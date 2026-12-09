@@ -594,6 +594,30 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "translateY(24px) scale(.92)", opacity: 0 },
     ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
   };
+  // The phone's sheet (phone-part1.md, #672): R06's timing turned into a slide from the bottom edge, the scrim fading in
+  // over --dur-fast; it leaves with --ease-in over --dur-fast. Under reduced motion it appears and goes at once.
+  m.sheetIn = (scrim, card) => {
+    m.play("resp", scrim, [
+      { opacity: 0 },
+      { opacity: 1 },
+    ], { duration: tk().D.fast, easing: tk().E.out });
+    m.play("resp", card, [
+      { transform: "translateY(100%)" },
+      { transform: "none" },
+    ], { duration: tk().D.modal, easing: tk().E.soft });
+    m.cue("modal.in", "R06", tk().D.modal * 0.25);
+  };
+  m.sheetOut = (scrim, card) => {
+    m.cue("modal.out", "R07");
+    m.play("resp", scrim, [
+      { opacity: 1 },
+      { opacity: 0 },
+    ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" });
+    // From where it stands: at rest, or where a finger dragging the grabber let go of it.
+    return m.done(m.play("resp", card, [
+      { transform: "translateY(100%)" },
+    ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
+  };
   m.toastIn = (el, error) => {
     const a = m.play("resp", el, [
       { transform: "translateY(120%) scale(.9)", opacity: 0 },

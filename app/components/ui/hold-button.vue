@@ -12,6 +12,11 @@ import { triggerAttrs } from "~/utils/tooltip";
 // this component turns events into its calls and draws what it reports. The look, the busy spinner and the lip are
 // `UiButton`'s. The tooltip wraps the button in a fragment, so the caller's attributes are bound by hand, as in
 // `UiIconButton`.
+//
+// On a phone (below 640px; D44, F1, phone-part1.md `hold button`; #672) a line under the button always says "Hold for a
+// second to confirm", with the touch icon: there it is information, not a bubble after a press too short, which stays
+// as well. The accessible name already says "hold to confirm", so the line is not read twice. From 640px up the button
+// stands alone, as before: the wrapper is `display: contents` there.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
@@ -145,50 +150,59 @@ defineExpose({
 </script>
 
 <template>
-  <UiTooltip
-    ref="tip"
-    v-slot="{ trigger }"
-    :text="t(HOLD_HINT)"
-    :describes="false"
-    in-broadcast
-  >
-    <!-- `isolate` makes the button its own stacking context, so the fill (z -1) paints over its colour and under the
+  <span class="contents max-sm:flex max-sm:min-w-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5">
+    <UiTooltip
+      ref="tip"
+      v-slot="{ trigger }"
+      :text="t(HOLD_HINT)"
+      :describes="false"
+      in-broadcast
+    >
+      <!-- `isolate` makes the button its own stacking context, so the fill (z -1) paints over its colour and under the
          icon and the words. No selection, callout, menu or panning while a finger holds it. A finger's press makes no
          mouse events and no click (`touchstart` prevented): when it lifts, what is under it may be another control
          already (the Copy dialog's next step, or the card moved by a name's error, #509), and the click would land there. -->
-    <UiButton
-      v-bind="triggerAttrs({ style: trigger.style }, attrs)"
-      ref="button"
-      class="isolate touch-none select-none [-webkit-touch-callout:none]"
-      :variant="variant"
-      :size="size"
-      :icon="icon"
-      :busy="busy"
-      :busy-label="busyLabel"
-      :disabled="disabled"
-      :aria-label="name"
-      data-hold
-      @pointerdown="onPointerdown"
-      @pointerup="hold.release('pointer')"
-      @pointerleave="hold.cancel()"
-      @pointercancel="hold.cancel()"
-      @keydown="onKeydown"
-      @keyup="onKeyup"
-      @blur="hold.cancel()"
-      @contextmenu.prevent
-      @touchstart.prevent
-    >
-      <span
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
+      <UiButton
+        v-bind="triggerAttrs({ style: trigger.style }, attrs)"
+        ref="button"
+        class="isolate touch-none select-none [-webkit-touch-callout:none]"
+        :variant="variant"
+        :size="size"
+        :icon="icon"
+        :busy="busy"
+        :busy-label="busyLabel"
+        :disabled="disabled"
+        :aria-label="name"
+        data-hold
+        @pointerdown="onPointerdown"
+        @pointerup="hold.release('pointer')"
+        @pointerleave="hold.cancel()"
+        @pointercancel="hold.cancel()"
+        @keydown="onKeydown"
+        @keyup="onKeyup"
+        @blur="hold.cancel()"
+        @contextmenu.prevent
+        @touchstart.prevent
       >
         <span
-          ref="fill"
-          data-hold-fill
-          class="block size-full origin-left [transform:scaleX(0)] bg-[color-mix(in_oklab,currentColor_22%,transparent)]"
-        />
-      </span>
-      {{ label }}
-    </UiButton>
-  </UiTooltip>
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
+        >
+          <span
+            ref="fill"
+            data-hold-fill
+            class="block size-full origin-left [transform:scaleX(0)] bg-[color-mix(in_oklab,currentColor_22%,transparent)]"
+          />
+        </span>
+        {{ label }}
+      </UiButton>
+    </UiTooltip>
+    <span
+      data-hold-line
+      aria-hidden="true"
+      class="hidden items-center justify-center gap-1.5 font-body text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted max-sm:flex"
+    >
+      <UiIcon name="touch_app" size="sm" />{{ t("ui.hold.line") }}
+    </span>
+  </span>
 </template>

@@ -41,6 +41,9 @@ function gonePage() {
       deviceReducesMotion: false,
       language: i18n.global.locale.value,
       viewOnly: false,
+      // The page's: Copy link on a phone only (D51, #672)
+      shareUrl: SHARE_URL,
+      copyOnPhone: true,
     }),
     h(SharedGone, { key: showing.value, url: SHARE_URL }),
   ]);
@@ -112,5 +115,39 @@ export const Frame17jGoneGerman: Story = {
     await entranceDone();
     await parkPointer();
     await stillForThePicture(canvasElement);
+  },
+};
+
+// Frame 17j on a phone (17j-phone, #672): the header keeps Copy link and the theme control at 44px (D51), the card fits.
+export const Frame17jGonePhone: Story = {
+  name: "17j Gone, phone",
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  render: () => () => gonePage(),
+  async play({ canvasElement }) {
+    const header = canvasElement.querySelector("header")!;
+    const buttons = within(header).getAllByRole("button").filter(b => b.checkVisibility());
+    expect(buttons.map(b => b.getAttribute("aria-label") ?? b.textContent.trim())).toEqual([
+      t("shared.copyLink.copy"),
+      t("settings.name"),
+    ]);
+    expect(within(header).queryByText(t("shared.header.viewOnly"))).toBeNull();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    const card = within(canvasElement).getByRole("region", {
+      name: heading(),
+    });
+    expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+    await entranceDone();
+    await parkPointer();
+    await settled();
   },
 };
