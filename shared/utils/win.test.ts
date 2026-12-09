@@ -10,7 +10,7 @@ import {
 import { stoppedTimer, unwonChallenge, wonChallenge } from "./win";
 
 // What a Won and an un-win do to a Challenge (spec #517): the rules the server's queries apply (`winChallengeIn`,
-// `unwinChallenge`, `stopEverything`), so the Workspace can show a change before the server answers.
+// `unwinChallengeIn`, `stopEverything`), so the Workspace can show a change before the server answers.
 
 const NOW = Date.parse("2026-10-03T18:10:00.000Z");
 const TEN_SECONDS_AGO = "2026-10-03T18:09:50.000Z";

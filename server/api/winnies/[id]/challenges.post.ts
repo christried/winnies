@@ -1,21 +1,16 @@
 import { createChallenge } from "~~/server/db/queries/challenge";
-import { winnieBelongsTo, winnieIsGivenUp } from "~~/server/db/queries/ownership";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { insertChallengeSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: winnieId } = routeParams(event, idParamSchema);
+  const ownerId = event.context.user.id;
 
   const requestBody = await readValidatedBody(event, insertChallengeSchema.safeParse);
   if (!requestBody.success)
     throwValidationError(requestBody.error);
+  const values = requestBody.data;
 
-  const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
-  if (!ownsWinnie)
-    throw apiError("not-your-winnie");
-
-  // A Given up Winnie stands still (spec #165)
-  if (await winnieIsGivenUp(winnieId))
-    throw apiError("winnie-given-up");
-
-  return createChallenge(event.context.user.id, winnieId, requestBody.data);
+  // Another Owner's Winnie is refused, and so is a Given up one, which stands still (spec #165)
+  return writeToRun({ winnieId }, ownerId, tx => createChallenge(tx, ownerId, winnieId, values));
 });

@@ -1,4 +1,4 @@
-import { winnieBelongsTo, winnieIsGivenUp } from "~~/server/db/queries/ownership";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { pauseWinnieAsOfAloneSince, startWinnieTimer, stopWinnieTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
@@ -9,29 +9,23 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!requestBody.success)
     throwValidationError(requestBody.error);
 
-  const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
-
-  if (!ownsWinnie)
-    throw apiError("not-your-winnie");
-
-  // A Given up Winnie stands still (spec #165)
-  if (await winnieIsGivenUp(winnieId))
-    throw apiError("winnie-given-up");
-
   const { action, aloneSince } = requestBody.data;
-  let touched: { id: string } | undefined;
 
-  // Pause from Still running? (#622): only as of the stored alone-since moment
-  if (action === "stop" && aloneSince !== undefined) {
-    touched = await pauseWinnieAsOfAloneSince(winnieId, new Date(aloneSince));
-    if (!touched)
-      throw apiError("not-alone-since");
-  }
-  else {
-    [touched] = action === "start"
-      ? await startWinnieTimer(winnieId)
-      : await stopWinnieTimer(winnieId);
-  }
+  // Another Owner's Winnie is refused, and so is a Given up one, which stands still (spec #165)
+  const touched = await writeToRun({ winnieId }, event.context.user.id, async (tx) => {
+    // Pause from Still running? (#622): only as of the stored alone-since moment
+    if (action === "stop" && aloneSince !== undefined) {
+      const paused = await pauseWinnieAsOfAloneSince(tx, winnieId, new Date(aloneSince));
+      if (!paused)
+        throw apiError("not-alone-since");
+      return paused;
+    }
+
+    const [started] = action === "start"
+      ? await startWinnieTimer(tx, winnieId)
+      : await stopWinnieTimer(tx, winnieId);
+    return started;
+  });
 
   return {
     changed: Boolean(touched),

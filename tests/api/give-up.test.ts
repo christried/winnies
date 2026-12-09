@@ -358,6 +358,31 @@ describe("a Given up Winnie stands still", () => {
     expect(await readWinnie(owner, still.winnie.id)).toEqual(still.winnie);
   });
 
+  it("lets no write cross the give up: once Given up, no timer runs", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [, celeste] } = await runningWinnie(owner);
+    const start = () => api(`/api/challenges/${celeste.id}/timer`, {
+      as: owner,
+      method: "POST",
+      json: { action: "start" },
+    });
+
+    // Starts sent before, with and after the give up: each one comes first and is banked, or comes after and is refused
+    const writes = [
+      start(),
+    ];
+    const givingUp = giveUp(owner, winnie.id);
+    for (let sent = 0; sent < 30; sent++) {
+      writes.push(start());
+      await sleep(3);
+    }
+
+    await ok(givingUp);
+    for (const write of await Promise.all(writes))
+      expect([200, 409]).toContain(write.status);
+    expectStopped(await readWinnie(owner, winnie.id));
+  });
+
   it("still takes a rename, its Winnie settings and its Discord settings", async () => {
     const owner = await signInAsOwner();
     const { winnie } = await givenUpWinnie(owner);

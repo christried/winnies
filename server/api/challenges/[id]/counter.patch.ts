@@ -1,5 +1,5 @@
 import { adjustChallengeCount, setChallengeCounter, setChallengeTarget } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -8,21 +8,15 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const requestBody = await readValidatedBody(event, counterSchema.safeParse);
   if (!requestBody.success)
     throwValidationError(requestBody.error);
+  const counter = requestBody.data;
 
-  const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
-  if (!ownsChallenge)
-    throw apiError("not-your-challenge");
-
-  // A Given up Winnie stands still (spec #165)
-  if (await challengeIsGivenUp(challengeId))
-    throw apiError("winnie-given-up");
-
+  // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165).
   // Reaching the Target wins the Challenge (and maybe the Winnie) in the same write
-  const updatedChallenge = requestBody.data.op === "step"
-    ? await adjustChallengeCount(challengeId, requestBody.data.delta)
-    : requestBody.data.op === "set"
-      ? await setChallengeCounter(challengeId, requestBody.data.count)
-      : await setChallengeTarget(challengeId, requestBody.data.target ?? 0);
+  const updatedChallenge = await writeToRun({ challengeId }, event.context.user.id, tx => counter.op === "step"
+    ? adjustChallengeCount(tx, challengeId, counter.delta)
+    : counter.op === "set"
+      ? setChallengeCounter(tx, challengeId, counter.count)
+      : setChallengeTarget(tx, challengeId, counter.target ?? 0));
 
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");

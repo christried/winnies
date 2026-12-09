@@ -52,7 +52,7 @@ export type ExampleChange
     | { kind: "win"; id: string }
   /** A Challenge Timer pauses, and the Total Timer too once nothing runs (#463). */
     | { kind: "pause"; id: string }
-  /** A Won Challenge is Open again, by the server's rule (`unwinChallenge`): its timer is not restarted (#463). */
+  /** A Won Challenge is Open again, by the server's rule (`unwinChallengeIn`): its timer is not restarted (#463). */
     | { kind: "unwin"; id: string }
   /** Pause Winnie: every running timer stops, and the ones that ran are kept for Start Winnie (#463). */
     | { kind: "pause-winnie" }

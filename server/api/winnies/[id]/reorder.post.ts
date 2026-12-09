@@ -1,4 +1,4 @@
-import { winnieBelongsTo, winnieIsGivenUp } from "~~/server/db/queries/ownership";
+import { writeToRun } from "~~/server/db/queries/ownership";
 import { reorderChallenges } from "~~/server/db/queries/reorder";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -8,15 +8,8 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!requestBody.success)
     throwValidationError(requestBody.error);
 
-  const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
-  if (!ownsWinnie)
-    throw apiError("not-your-winnie");
-
-  // A Given up Winnie stands still (spec #165)
-  if (await winnieIsGivenUp(winnieId))
-    throw apiError("winnie-given-up");
-
   const challengeIds = requestBody.data.ids;
 
-  return reorderChallenges(winnieId, challengeIds);
+  // Another Owner's Winnie is refused, and so is a Given up one, which stands still (spec #165)
+  return writeToRun({ winnieId }, event.context.user.id, tx => reorderChallenges(tx, winnieId, challengeIds));
 });
