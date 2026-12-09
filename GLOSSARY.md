@@ -15,16 +15,28 @@ One game plus an optional Win Condition that has to be won inside a Winnie. It h
 _Avoid_: task, entry, item
 
 **Game**:
-One game as the Catalog knows it. Every Challenge whose game reads the same points to it, across all Owners; the Challenge keeps the text its Owner typed, and the Game has a name of its own.
+One game as the Catalog knows it. Every Challenge whose game reads the same points to it, across all Owners; the Challenge keeps the text its Owner typed, and the Game has a name of its own, which an Admin can fix without changing any Challenge. When an Admin merges two Games that are one game (CS2 and Counter-Strike 2), their Challenges point to the one kept, and so does whatever is typed later as either.
 _Avoid_: title, entry
 
 **Catalog**:
-Every Game, and every Win Condition played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first.
+Every Game, and every Win Condition played in it, that any Owner has put in a Challenge, offered as suggestions while an Owner types a Challenge, the most played first. What an Admin rejected is never offered.
 _Avoid_: library, database, suggestions (what the Catalog offers, not the Catalog)
 
 **Win Condition**:
-Free text that says what winning a Challenge's game means (e.g. "no hits").
+What winning a Challenge's game means (e.g. "no hits"). A Challenge holds it as text; the Catalog knows each Win Condition played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
 _Avoid_: spec (the code name), rule
+
+**Expected time**:
+How long a Win Condition of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, or set by an Admin. Nobody outside the admin panel ever sees it.
+_Avoid_: estimate, average time, duration
+
+**Review**:
+An Admin's decision on a Game or on a Win Condition of a Game: **Approved** or **Rejected**; until then it is **Unreviewed**, and an Admin can change it at any time. Rejected is never suggested and its Challenges stay in their Winnies as they are. Approving a Win Condition approves its Game; rejecting a Game takes its Win Conditions out with it.
+_Avoid_: moderation, approval (one of its outcomes), vetting
+
+**Time check**:
+An Admin's look at the time of one Won Challenge: it **Counts** towards its Win Condition's Expected time or it **Doesn't count** (a forgotten timer, a test, a joke). A Won Challenge with no time, or whose Game or Win Condition is Rejected, gets none. A Challenge won again with another time, or moved to another Win Condition, is checked again; a time that counts stays counted after its Challenge is deleted.
+_Avoid_: time review, verification
 
 **Note**:
 A Challenge's optional plain text for its Viewers, up to 200 characters, written by the Owner. It shows on the Workspace and the Shared View, never on the Overlay, and a Copy carries it.
@@ -226,46 +238,53 @@ The app's words in German (spec #483, user story 29), the same everywhere: in th
 and in specs and tickets that write German. A German speaker is addressed with "du". The names stay English where the
 table says so; what an Owner typed and the Example run's sample are never translated.
 
-| Term                         | German                             |
-| ---------------------------- | ---------------------------------- |
-| Winnie                       | Winnie (die Winnie)                |
-| Challenge                    | Challenge (die Challenge)          |
-| Overlay                      | Overlay (das Overlay)              |
-| Won                          | Gewonnen                           |
-| Open                         | Offen                              |
-| Pinned                       | Angepinnt                          |
-| Complete                     | Fertig (never „komplett“)          |
-| Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
-| Total Timer                  | Gesamt-Timer                       |
-| Challenge Timer              | Challenge-Timer                    |
-| Counter                      | Zähler                             |
-| Target                       | Ziel                               |
-| Overshoot                    | über dem Ziel („12 über dem Ziel“) |
-| Loss                         | Niederlage (die Niederlage)        |
-| Win Condition                | Siegbedingung                      |
-| Note                         | Notiz (die Notiz)                  |
-| Copy                         | Kopie                              |
-| Shared View                  | Zuschauer-Ansicht                  |
-| My Winnies (the Workspace)   | Meine Winnies                      |
-| Workspace (specs and code)   | Workspace (der Workspace)          |
-| Example run                  | Beispiel-Run                       |
-| Changelog                    | Changelog                          |
-| Release                      | Release (das Release)              |
-| What's new                   | Was ist neu                        |
-| Owner                        | Owner                              |
-| Admin                        | Admin (der Admin)                  |
-| Display name                 | Anzeigename                        |
-| Avatar                       | Avatar (der Avatar)                |
-| Player                       | Spieler (der Spieler)              |
-| Bench                        | Bank (die Bank)                    |
-| All (on a Challenge)         | Alle                               |
-| Profile                      | Profil (das Profil)                |
-| Winniebert, Boop             | Winniebert, anstupsen              |
-| Reduce motion                | Weniger Bewegung                   |
-| Settings (the cog)           | Einstellungen                      |
-| Winnie settings              | Winnie-Einstellungen               |
-| Advanced settings            | Erweiterte Einstellungen           |
-| Overlay settings             | Overlay-Einstellungen              |
+| Term                           | German                             |
+| ------------------------------ | ---------------------------------- |
+| Winnie                         | Winnie (die Winnie)                |
+| Challenge                      | Challenge (die Challenge)          |
+| Overlay                        | Overlay (das Overlay)              |
+| Won                            | Gewonnen                           |
+| Open                           | Offen                              |
+| Pinned                         | Angepinnt                          |
+| Complete                       | Fertig (never „komplett“)          |
+| Not started, Running, Paused   | Nicht gestartet, Läuft, Pausiert   |
+| Total Timer                    | Gesamt-Timer                       |
+| Challenge Timer                | Challenge-Timer                    |
+| Counter                        | Zähler                             |
+| Target                         | Ziel                               |
+| Overshoot                      | über dem Ziel („12 über dem Ziel“) |
+| Loss                           | Niederlage (die Niederlage)        |
+| Win Condition                  | Siegbedingung                      |
+| Game                           | Spiel (das Spiel)                  |
+| Catalog                        | Katalog (der Katalog)              |
+| Expected time                  | Erwartungszeit                     |
+| Review                         | Prüfung                            |
+| Unreviewed, Approved, Rejected | Ungeprüft, Freigegeben, Abgelehnt  |
+| Time check                     | Zeitprüfung                        |
+| Counts, Doesn't count          | Zählt, Zählt nicht                 |
+| Note                           | Notiz (die Notiz)                  |
+| Copy                           | Kopie                              |
+| Shared View                    | Zuschauer-Ansicht                  |
+| My Winnies (the Workspace)     | Meine Winnies                      |
+| Workspace (specs and code)     | Workspace (der Workspace)          |
+| Example run                    | Beispiel-Run                       |
+| Changelog                      | Changelog                          |
+| Release                        | Release (das Release)              |
+| What's new                     | Was ist neu                        |
+| Owner                          | Owner                              |
+| Admin                          | Admin (der Admin)                  |
+| Display name                   | Anzeigename                        |
+| Avatar                         | Avatar (der Avatar)                |
+| Player                         | Spieler (der Spieler)              |
+| Bench                          | Bank (die Bank)                    |
+| All (on a Challenge)           | Alle                               |
+| Profile                        | Profil (das Profil)                |
+| Winniebert, Boop               | Winniebert, anstupsen              |
+| Reduce motion                  | Weniger Bewegung                   |
+| Settings (the cog)             | Einstellungen                      |
+| Winnie settings                | Winnie-Einstellungen               |
+| Advanced settings              | Erweiterte Einstellungen           |
+| Overlay settings               | Overlay-Einstellungen              |
 
 ## Relationships
 
