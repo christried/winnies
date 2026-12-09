@@ -22,8 +22,8 @@ const actions = useTemplateRef<HTMLElement>("actions");
 
 const advancedOpen = ref(false);
 const advancedId = useId();
-// What the collapsed disclosure says holds only while nothing has been changed.
-const untouched = computed(() => !settings.value.trackLosses && props.form.discord.summary.value === null);
+// What the collapsed disclosure says holds only while every setting is still its default.
+const defaultsKept = computed(() => !settings.value.trackLosses && props.form.discord.summary.value === null);
 
 // The form goes from under the focus when the Quota state replaces it: the focus moves to "Got it", its one action.
 onQuotaReplacesForm(props.form, () => actions.value?.querySelector("button")?.focus());
@@ -91,7 +91,7 @@ defineExpose({
         >
           {{ t("workspace.createModal.advanced") }}
         </UiButton>
-        <p v-if="!advancedOpen && untouched" class="m-0 px-2 text-sm leading-normal font-semibold text-text-muted">
+        <p v-if="!advancedOpen && defaultsKept" class="m-0 px-2 text-sm leading-normal font-semibold text-text-muted">
           {{ t("workspace.createModal.advancedSummary") }}
         </p>
         <div v-show="advancedOpen" :id="advancedId">
