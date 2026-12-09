@@ -1,5 +1,5 @@
 import { deleteChallenge } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
 import { postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -11,6 +11,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsChallenge) {
     throw apiError("not-your-challenge");
   }
+
+  // A Given up Winnie stands still (spec #165)
+  if (await challengeIsGivenUp(challengeId))
+    throw apiError("winnie-given-up");
 
   const deleted = await deleteChallenge(challengeId);
   if (!deleted)

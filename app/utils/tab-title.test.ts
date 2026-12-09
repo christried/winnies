@@ -33,12 +33,18 @@ describe("tabTitle", () => {
       { name: NAME, state: "not-started", totalSeconds: 0 },
       "Kitty vs. the world · Winnies",
     ],
+    [
+      "Given up",
+      { name: NAME, state: "given-up", totalSeconds: 3725 },
+      "⚑ Given up · Kitty vs. the world",
+    ],
   ] as const)("%s reads %s", (_case, winnie, title) => {
     expect(tabTitle(en, winnie, "Winnies")).toBe(title);
   });
 
-  it("says Complete in German, the rest as in English", () => {
+  it("says Complete and Given up in German, the rest as in English", () => {
     expect(tabTitle(de, { name: NAME, state: "complete", totalSeconds: 3725 }, "Winnies")).toBe("✿ Fertig · Kitty vs. the world");
+    expect(tabTitle(de, { name: NAME, state: "given-up", totalSeconds: 3725 }, "Winnies")).toBe("⚑ Aufgegeben · Kitty vs. the world");
     expect(tabTitle(de, { name: NAME, state: "running", totalSeconds: 125 }, "Winnies")).toBe("▶ 02:05 · Kitty vs. the world");
   });
 
@@ -62,6 +68,7 @@ describe("sharedTabWinnie", () => {
       name: NAME,
       totalAccumulatedSeconds: 0,
       totalRunningSince: null,
+      givenUpAt: null,
       challenges: [open],
     }, false, NOW))
       .toEqual({ name: NAME, state: "not-started", totalSeconds: 0 });
@@ -72,6 +79,7 @@ describe("sharedTabWinnie", () => {
       name: NAME,
       totalAccumulatedSeconds: 60,
       totalRunningSince: "2026-01-01T09:59:30Z",
+      givenUpAt: null,
       challenges: [open],
     }, false, NOW))
       .toEqual({ name: NAME, state: "running", totalSeconds: 90 });
@@ -82,6 +90,7 @@ describe("sharedTabWinnie", () => {
       name: NAME,
       totalAccumulatedSeconds: 75,
       totalRunningSince: null,
+      givenUpAt: null,
       challenges: [open],
     }, false, NOW))
       .toEqual({ name: NAME, state: "paused", totalSeconds: 75 });
@@ -92,9 +101,21 @@ describe("sharedTabWinnie", () => {
       name: NAME,
       totalAccumulatedSeconds: 75,
       totalRunningSince: null,
+      givenUpAt: null,
       challenges: [won, won],
     }, false, NOW))
       .toEqual({ name: NAME, state: "complete", totalSeconds: 75 });
+  });
+
+  it("a Winnie given up is Given up at its accumulated seconds", () => {
+    expect(sharedTabWinnie({
+      name: NAME,
+      totalAccumulatedSeconds: 75,
+      totalRunningSince: null,
+      givenUpAt: "2026-01-01T09:59:30Z",
+      challenges: [open],
+    }, false, NOW))
+      .toEqual({ name: NAME, state: "given-up", totalSeconds: 75 });
   });
 
   it("a Gone Share Link shows no Winnie, whatever the last snapshot said", () => {
@@ -102,6 +123,7 @@ describe("sharedTabWinnie", () => {
       name: NAME,
       totalAccumulatedSeconds: 75,
       totalRunningSince: null,
+      givenUpAt: null,
       challenges: [won],
     }, true, NOW))
       .toBeNull();

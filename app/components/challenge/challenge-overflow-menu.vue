@@ -6,10 +6,13 @@ import type { ChallengeRow } from "~/stores/winnies";
 // counter, Add note or Edit note, Pin or Unpin, Reset timer, Duplicate, a rule,
 // Delete. Presentational: each item only asks, and `WorkspaceChallengeMenu` does it, so the stories need no store.
 // `UiMenu` gives the focus back to the trigger when it closes, by a choice, by Esc or by Tab. It keeps the side it opened
-// on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side.
+// on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side. On a Given up
+// Winnie (spec #165, frame 23c) it still opens, with every item off: the Challenge stands still.
 const props = defineProps<{
   /** The Challenge the menu acts on: its game names the trigger, its Target, its Note and its pin pick the words of the pairs */
   challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note"> & Partial<Pick<ChallengeRow, "spec">>;
+  /** Every item is off: its Winnie is Given up. */
+  disabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -55,12 +58,17 @@ const hasCounter = computed(() => props.challenge.target > 0);
       />
     </template>
 
-    <UiMenuItem icon="edit" @click="emit('edit')">
+    <UiMenuItem
+      icon="edit"
+      :disabled
+      @click="emit('edit')"
+    >
       {{ t("workspace.challengeMenu.edit") }}
     </UiMenuItem>
     <UiMenuItem
       v-if="hasCounter"
       icon="exposure_neg_1"
+      :disabled
       @click="emit('removeCounter')"
     >
       {{ t("workspace.challengeMenu.removeCounter") }}
@@ -68,26 +76,44 @@ const hasCounter = computed(() => props.challenge.target > 0);
     <UiMenuItem
       v-else
       icon="exposure_plus_1"
+      :disabled
       @click="emit('addCounter')"
     >
       {{ t("workspace.challengeMenu.addCounter") }}
     </UiMenuItem>
-    <UiMenuItem icon="sticky_note_2" @click="emit('editNote')">
+    <UiMenuItem
+      icon="sticky_note_2"
+      :disabled
+      @click="emit('editNote')"
+    >
       {{ challenge.note ? t("workspace.challengeMenu.editNote") : t("workspace.challengeMenu.addNote") }}
     </UiMenuItem>
-    <UiMenuItem icon="push_pin" @click="emit('pin', !challenge.pinned)">
+    <UiMenuItem
+      icon="push_pin"
+      :disabled
+      @click="emit('pin', !challenge.pinned)"
+    >
       {{ challenge.pinned ? t("workspace.challengeMenu.unpin") : t("workspace.challengeMenu.pin") }}
     </UiMenuItem>
-    <UiMenuItem icon="restart_alt" @click="emit('resetTimer')">
+    <UiMenuItem
+      icon="restart_alt"
+      :disabled
+      @click="emit('resetTimer')"
+    >
       {{ t("workspace.challengeMenu.resetTimer") }}
     </UiMenuItem>
-    <UiMenuItem icon="control_point_duplicate" @click="emit('duplicate')">
+    <UiMenuItem
+      icon="control_point_duplicate"
+      :disabled
+      @click="emit('duplicate')"
+    >
       {{ t("workspace.challengeMenu.duplicate") }}
     </UiMenuItem>
     <UiMenuItem separator />
     <UiMenuItem
       icon="delete"
       danger
+      :disabled
       @click="emit('delete')"
     >
       {{ t("workspace.challengeMenu.delete") }}

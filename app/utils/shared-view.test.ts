@@ -35,6 +35,7 @@ function winnie(fields: Partial<SharedWinnie> = {}): SharedWinnie {
     trackLosses: false,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
+    givenUpAt: null,
     firstCompletedAt: null,
     createdAt: AT,
     challenges: [],

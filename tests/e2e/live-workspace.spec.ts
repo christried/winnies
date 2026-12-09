@@ -175,6 +175,30 @@ live("Still running? answered in one context closes in the other", async ({ owne
   await expect(otherPage.getByRole("button", { name: "Start Winnie" })).toBeVisible();
 });
 
+// Given up (spec #165, story 96): a give up and a pick up made on one device show on the other, as any change does.
+live("a give up and a pick up made in one context show in the other", async ({ ownerPage, otherPage }) => {
+  test.setTimeout(60_000);
+  const winnie = await seedWinnie(ownerPage.request, {
+    name: "Given up run",
+    challenges: [
+      { game: "Speedrun" },
+    ],
+  });
+  await ownerRequest(ownerPage.request, "POST", `/api/challenges/${winnie.challengeIds[0]!}/timer`, { action: "start" });
+  await visit(otherPage, `/?winnie=${winnie.id}`);
+  await expect(row(otherPage, "Speedrun").getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
+
+  await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/give-up`);
+
+  await expect(otherPage.getByRole("button", { name: "Pick up again" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(row(otherPage, "Speedrun").getByRole("button", { name: "Start, Speedrun" })).toBeDisabled();
+
+  await ownerRequest(ownerPage.request, "POST", `/api/winnies/${winnie.id}/pick-up`);
+
+  await expect(otherPage.getByRole("button", { name: "Start Winnie" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(row(otherPage, "Speedrun").getByRole("button", { name: "Start, Speedrun" })).toBeEnabled();
+});
+
 live("what is typed in the edit card, the add row, the rename and a dialog survives a poll that changes them", async ({ ownerPage, otherPage }) => {
   test.setTimeout(90_000);
   const winnie = await seedWinnie(ownerPage.request, {

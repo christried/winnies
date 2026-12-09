@@ -7,7 +7,9 @@
     "myWinnies": "Meine Winnies",
     "tryAgain": "Nochmal versuchen",
     "aboutField": "Info zu {name}",
-    "tabTitleComplete": "✿ Fertig · {name}"
+    "tabTitleComplete": "✿ Fertig · {name}",
+    "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
+    "givenUp": "Aufgegeben"
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -141,6 +143,9 @@
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
+    "cannotGiveUp": "Nur eine laufende oder pausierte Winnie kann aufgegeben werden.",
+    "notGivenUp": "Diese Winnie ist nicht aufgegeben.",
+    "winnieGivenUp": "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
     "noDiscordWebhook": "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
@@ -187,7 +192,9 @@
       "nameLabel": "Name der Winnie",
       "progress": "Fortschritt",
       "start": "Winnie starten",
-      "pause": "Winnie pausieren"
+      "pause": "Winnie pausieren",
+      "pickUp": "Weitermachen",
+      "givenUpLine": "Alles bleibt stehen, bis du weitermachst."
     },
     "complete": {
       "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
@@ -212,6 +219,8 @@
       "rename": "Umbenennen",
       "duplicate": "Duplizieren",
       "settings": "Einstellungen",
+      "giveUp": "Aufgeben",
+      "pickUp": "Weitermachen",
       "attention": "Discord-Benachrichtigungen sind pausiert.",
       "delete": "Löschen"
     },
@@ -244,6 +253,7 @@
       "label": "Challenge hinzufügen",
       "full": "Diese Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
       "fullLink": "starte eine neue Winnie",
+      "givenUp": "Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.",
       "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
     },
@@ -399,6 +409,11 @@
       "error": "Die Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
       "deleted": "{name} gelöscht."
     },
+    "giveUp": {
+      "title": "{name} aufgeben?",
+      "body": "Alle Timer stoppen und die Winnie bleibt genau so stehen, wie sie jetzt ist. Du kannst jederzeit weitermachen.",
+      "action": "Aufgeben"
+    },
     "deleteChallenge": {
       "title": "{game} löschen?",
       "action": "Challenge löschen",
@@ -440,6 +455,8 @@
       "started": "Winnie gestartet.",
       "paused": "Winnie pausiert.",
       "complete": "Fertig. Jede Challenge gewonnen!",
+      "givenUp": "Winnie aufgegeben.",
+      "pickedUp": "Weiter geht’s mit der Winnie.",
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
       "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}."
@@ -491,6 +508,7 @@
         "paused": "pausiert",
         "running": "läuft",
         "complete": "fertig",
+        "givenUp": "aufgegeben",
         "won": "gewonnen"
       }
     },
@@ -766,7 +784,8 @@
         "notStarted": "Nicht gestartet",
         "running": "Läuft",
         "paused": "Pausiert",
-        "complete": "Fertig"
+        "complete": "Fertig",
+        "givenUp": "Aufgegeben"
       }
     },
     "nav": {
@@ -849,7 +868,8 @@
         "notStarted": "Nicht gestartet",
         "running": "Läuft",
         "paused": "Pausiert",
-        "complete": "Fertig"
+        "complete": "Fertig",
+        "givenUp": "Aufgegeben"
       },
       "empty": {
         "title": "Noch keine Winnies",

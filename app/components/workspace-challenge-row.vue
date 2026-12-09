@@ -5,7 +5,8 @@ import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
 // shows while the Winnie tracks Losses (#619), the Counter is the handoff's (#417), the menu the Workspace's (#418), the
-// editor the edit card (#419), which a click on the game opens.
+// editor the edit card (#419), which a click on the game opens. On a Given up Winnie (spec #165) the slots' controls are
+// off as the row's own are: the Loss counter, the Counter and the menu's items.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -20,6 +21,7 @@ const row = useTemplateRef("row");
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
+const still = computed(() => state.value === "given-up");
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -76,13 +78,17 @@ function win(next: boolean) {
     @edit="winnieStore.startEdit(challenge.id)"
   >
     <template v-if="currentWinnie?.trackLosses" #losses>
-      <ChallengeLosses :challenge="challenge" />
+      <ChallengeLosses :challenge="challenge" :disabled="still" />
     </template>
     <template v-if="challenge.target > 0" #counter>
-      <ChallengeCounter :challenge="challenge" @won="playWonMoment" />
+      <ChallengeCounter
+        :challenge="challenge"
+        :disabled="still"
+        @won="playWonMoment"
+      />
     </template>
     <template #menu>
-      <WorkspaceChallengeMenu :challenge="challenge" />
+      <WorkspaceChallengeMenu :challenge="challenge" :disabled="still" />
     </template>
     <template v-if="isEditing" #editor="{ mood }">
       <WorkspaceChallengeEditCard

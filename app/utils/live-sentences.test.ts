@@ -14,6 +14,10 @@ describe("winnieStateSentence", () => {
     ["running", "paused", "Winnie paused."],
     // A pause in the Total Timer's first second leaves nothing on it: the Winnie reads as Not started, and was paused.
     ["running", "not-started", "Winnie paused."],
+    // Given up (spec #165): giving up, from Running or Paused, and picking up again
+    ["running", "given-up", "Winnie given up."],
+    ["paused", "given-up", "Winnie given up."],
+    ["given-up", "paused", "Winnie picked up again."],
   ] as const)("%s to %s says %s", (from, to, sentence) => {
     expect(winnieStateSentence(en, from, to)).toBe(sentence);
   });
@@ -41,6 +45,8 @@ describe("winnieStateSentence", () => {
     expect(winnieStateSentence(de, "paused", "running")).toBe("Winnie gestartet.");
     expect(winnieStateSentence(de, "running", "paused")).toBe("Winnie pausiert.");
     expect(winnieStateSentence(de, "running", "complete")).toBe("Fertig. Jede Challenge gewonnen!");
+    expect(winnieStateSentence(de, "paused", "given-up")).toBe("Winnie aufgegeben.");
+    expect(winnieStateSentence(de, "given-up", "paused")).toBe("Weiter geht’s mit der Winnie.");
   });
 });
 

@@ -27,6 +27,10 @@ export interface WorkspaceFrameOptions {
   renaming?: boolean;
   /** The Winnie's Discord notifications are paused: the menu's warning dot shows (#624) */
   attention?: boolean;
+  /** Hears the Give up dialog held to the end (spec #165) */
+  onGiveUp?: () => void;
+  /** Hears Pick up again, the summary's or the menu's (spec #165) */
+  onPickUp?: () => void;
 }
 
 /**
@@ -37,9 +41,14 @@ export interface WorkspaceFrameOptions {
  * @returns the render function
  */
 export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, options: WorkspaceFrameOptions = {}): () => VNode {
-  const { rows, renaming = false, attention = false } = options;
-  const Summary = summaryHarness(winnie, { renaming, attention });
-  const AddRow = addRowHarness(added, { empty: false });
+  const { rows, renaming = false, attention = false, onGiveUp, onPickUp } = options;
+  const Summary = summaryHarness(winnie, {
+    renaming,
+    attention,
+    onGiveUp,
+    onPickUp,
+  });
+  const AddRow = addRowHarness(added, { empty: false, givenUp: winnieState(winnie) === "given-up" });
   return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
       h("header", [

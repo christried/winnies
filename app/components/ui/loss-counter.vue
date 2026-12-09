@@ -8,7 +8,8 @@ import { lossCounterView } from "~/utils/loss-counter";
 // is the one way down (#619). Controlled like `UiCounter`: the count it shows is always `losses`.
 //
 // Locked (a Won Challenge) it shows its count, keeps its focus and says why it does not react in its tooltip ("Won.
-// Losses are locked in."), as the play toggle does (#510). At 9999 a press asks nothing and shakes the counter, as a
+// Losses are locked in."), as the play toggle does (#510). Off (a Given up Winnie, spec #165) it shows its count and
+// takes no focus and no press: the Winnie's add row says why, and the not-allowed cursor shows on it (#726). At 9999 a press asks nothing and shakes the counter, as a
 // Counter's button at its bound does.
 //
 // Motion (04-motion-and-sound.md, "Loss counter"): a Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the
@@ -24,8 +25,11 @@ const props = withDefaults(defineProps<{
   subject: string;
   /** The Challenge is Won: the counter shows its count and asks nothing. */
   locked?: boolean;
+  /** Its Winnie is Given up: the counter shows its count, takes no focus and asks nothing. */
+  disabled?: boolean;
 }>(), {
   locked: false,
+  disabled: false,
 });
 
 const emit = defineEmits<{
@@ -39,7 +43,8 @@ const frame = useTemplateRef<HTMLElement>("frame");
 const icon = useTemplateRef<HTMLElement>("icon");
 const count = useTemplateRef<HTMLElement>("count");
 
-const view = computed(() => lossCounterView(t, props));
+// Off, it is named as a locked one: its count and its game, with no action.
+const view = computed(() => lossCounterView(t, { ...props, locked: props.locked || props.disabled }));
 
 /**
  * A press. `UiButton` swallows it while locked; at 9999 the counter shakes and asks nothing.
@@ -73,14 +78,16 @@ watch(() => props.losses, (now, before) => {
     <UiTooltip
       v-slot="{ trigger }"
       :text="view.tooltip.text"
-      :describes="view.tooltip.describes"
+      :describes="view.tooltip.describes && !disabled"
+      :enabled="!disabled"
     >
       <UiButton
         v-bind="trigger"
         variant="danger"
         size="sm"
-        :disabled="locked"
-        focusable-when-disabled
+        :disabled="locked || disabled"
+        :focusable-when-disabled="!disabled"
+        :class="disabled && 'cursor-not-allowed'"
         :aria-label="view.label"
         class="gap-1.5! pr-[13px]! pl-[9px]! max-sm:min-w-[60px] max-sm:gap-[5px]! max-sm:pr-3! max-sm:pl-2.5! max-sm:text-base"
         @click="press"

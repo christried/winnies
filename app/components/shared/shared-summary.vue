@@ -24,6 +24,9 @@ import { progressLine } from "~/utils/progress-bar";
 // Below 640px (17b-phone; #672) the card is one column: Winniebert at 80px beside the name (28px, up to two lines,
 // balanced), the progress bar and its line across the card's full width, then the Total Timer's well, full width,
 // 84px tall with 50px digits. Nothing in it is wider than the phone.
+//
+// A Given up Winnie (spec #165) shows the Given up pill above the Total Timer: its word and its flag. Its designed look
+// and its highlight are #723's.
 const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
@@ -56,6 +59,7 @@ const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
   "paused": "paused",
+  "given-up": "givenUp",
   "complete": "complete",
 } as const)[props.state]);
 
@@ -135,7 +139,12 @@ defineExpose({
     </div>
 
     <!-- On a phone the well takes the card's width, 84px tall with 50px digits. -->
-    <div class="relative ml-auto flex flex-none flex-col items-end max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
+    <div class="relative ml-auto flex flex-none flex-col items-end gap-3 max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
+      <UiStatePill
+        v-if="state === 'given-up'"
+        variant="given-up"
+        class="max-sm:self-start"
+      />
       <UiTotalTimer
         ref="timer"
         class="max-sm:flex max-sm:justify-center"

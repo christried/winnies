@@ -21,6 +21,9 @@ import { softCounter } from "~/utils/winnie-name";
 // from them: its well is two digits wide and grows with the number, its gaps on both sides stay the row's, and the switch
 // stays put either way. The gap above the row clears the Winnie card's lip (12px).
 //
+// Given up (spec #165, frame 23c, `phone-part5.md` `add-challenge-row`): the row is locked and draws no field, only
+// `lock` and the line that says how to add Challenges again. What was typed before stays in the form.
+//
 // On a phone (#673, frame 04b-phone, 03-components.md December 2026 `add-challenge-row`) Game and Win Condition stand one
 // under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
 // width. The keyboard's Next in Game goes to the Win Condition and its Done adds; with the keyboard up the page scrolls
@@ -31,7 +34,9 @@ const props = withDefaults(defineProps<{
   form: AddChallengeForm;
   /** The Winnie holds 50 Challenges: the row is locked. */
   full?: boolean;
-}>(), { full: false });
+  /** The Winnie is Given up: the row is locked and says why. */
+  givenUp?: boolean;
+}>(), { full: false, givenUp: false });
 
 defineEmits<{
   /** "start a new Winnie" was pressed: the caller opens Create Winnie. */
@@ -136,7 +141,22 @@ defineExpose({ focus });
 </script>
 
 <template>
+  <p
+    v-if="givenUp"
+    data-stag
+    data-add-locked
+    class="relative z-2 m-0 mt-3 flex items-center gap-3 rounded-(--row-radius) bg-surface px-5.5 py-4 font-body text-base leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] text-text shadow-raised"
+  >
+    <UiIcon
+      name="lock"
+      fill
+      :weight="600"
+      class="flex-none text-text-muted"
+    />
+    {{ t("workspace.add.givenUp") }}
+  </p>
   <form
+    v-else
     ref="bar"
     data-stag
     :aria-label="t('workspace.add.label')"

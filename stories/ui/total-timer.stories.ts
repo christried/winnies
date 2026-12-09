@@ -39,6 +39,7 @@ const ROW_SURFACE: Record<TimerState, string> = {
   paused: "var(--color-surface)",
   running: "var(--color-running-surface)",
   complete: "var(--color-won-surface)",
+  givenUp: "var(--color-surface)",
 };
 
 function timerOf(c: Case): TimerStatus {
@@ -291,6 +292,7 @@ const INK: Record<TimerState, string> = {
   paused: "--color-text",
   running: "--color-running-text",
   complete: "--color-won-text",
+  givenUp: "--color-text",
 };
 
 const DISC: Record<TimerState, string> = {
@@ -298,6 +300,7 @@ const DISC: Record<TimerState, string> = {
   paused: "--color-control",
   running: "--color-accent",
   complete: "--color-complete",
+  givenUp: "--color-gone-surface",
 };
 
 function play(cases: Case[]): NonNullable<StoryObj<typeof meta>["play"]> {

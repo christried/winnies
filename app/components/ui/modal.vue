@@ -20,8 +20,13 @@ const props = defineProps<{
   /** When action is destructive, render button in other colour than primary */
   destructive?: boolean;
   /**
-   * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry. The action
-   * button leads with the same icon.
+   * Given up's look (spec #165, `phone-part5.md` `give-up-modal`): the disc is Mist with its 2px ring, and the action is
+   * the plain control colour, since nothing is lost. The safe action takes the first focus, as with `destructive`.
+   */
+  mist?: boolean;
+  /**
+   * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry, or Mist when
+   * `mist`. The action button leads with the same icon.
    */
   icon?: MaterialIconName;
   /** A muted line under the title, cut with an ellipsis when it is longer than the card (Play this myself!, #489). */
@@ -123,7 +128,9 @@ const action = computed(() => ({
   "data-modal-action": "",
   "variant": props.destructive
     ? "danger" as const
-    : "primary" as const,
+    : props.mist
+      ? "secondary" as const
+      : "primary" as const,
   "icon": props.icon,
   "busy": props.pending,
   "busyLabel": props.busyLabel,
@@ -135,7 +142,7 @@ function focusInitial() {
   if (!root)
     return;
   const target = root.querySelector<HTMLElement>("[autofocus]")
-    ?? (props.destructive
+    ?? (props.destructive || props.mist
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
     ?? tabbables()[0];
@@ -328,19 +335,22 @@ defineExpose({ open, close, focusAction });
                  The settings size's is 52px on the sunken surface, without a lip (frame 20a). -->
             <span
               v-if="icon"
+              data-modal-disc
               aria-hidden="true"
               class="flex flex-none items-center justify-center rounded-full"
               :class="settingsSize
                 ? 'size-[52px] bg-surface-sunken text-text'
                 : ['size-12', destructive
                   ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                  : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
+                  : mist
+                    ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
+                    : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
             >
               <UiIcon
                 :name="icon"
                 size="lg"
                 :weight="settingsSize ? 600 : 700"
-                :fill="destructive || settingsSize"
+                :fill="destructive || mist || settingsSize"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">

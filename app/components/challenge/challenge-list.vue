@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
+import { winnieState } from "#shared/utils/winnie-state";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
 import { REORDER_FAILED } from "~/utils/reorder";
@@ -94,6 +95,8 @@ const form = addChallengeForm<ChallengeRow>({
 
 // At 50 the row is locked (#415). The Challenge Quota never locks it ahead: the refusal of an add says so.
 const full = computed(() => totalCount.value >= MAX_CHALLENGES_PER_WINNIE);
+// A Given up Winnie takes no new Challenge either (spec #165): the row is locked and says why.
+const givenUp = computed(() => currentWinnie.value !== null && winnieState(currentWinnie.value) === "given-up");
 
 // Another Winnie gets an empty row: half-typed text belongs to the Winnie it was typed for.
 watch(() => currentWinnie.value?.id, () => form.reset());
@@ -158,6 +161,7 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
       ref="addRow"
       :form
       :full
+      :given-up
       @create="$emit('create')"
     />
   </template>

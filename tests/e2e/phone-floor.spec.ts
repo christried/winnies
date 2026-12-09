@@ -776,6 +776,30 @@ test("Delete Winnie: the modal fits and its actions are reached", async ({ phone
   expect(await phone.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
 });
 
+// Giving up on a phone (spec #165 story 95): Give up, its dialog held by a finger, the Given up Workspace and Pick up
+// again all fit and are reached by a tap.
+test("Give up: the dialog fits, the Given up Workspace too, and Pick up again is reached", async ({ phone }) => {
+  await seedMidwayWinnie(phone, NAME);
+  await visit(phone, "/");
+
+  await tap(phone.getByRole("button", { name: "More Winnie options" }).first());
+  await tap(phone.getByRole("menuitem", { name: "Give up" }));
+  const dialog = phone.getByRole("dialog", { name: `Give up ${NAME}?` });
+  await expectInsideWidth(dialog);
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
+  await holdByFinger(dialog.getByRole("button", { name: "Give up" }));
+  await expect(dialog).toBeHidden();
+
+  const pickUp = phone.getByRole("button", { name: "Pick up again" });
+  await expectReachable(pickUp);
+  await expectInsideWidth(phone.getByText("Everything stands still until you pick it up again."));
+  await expectInsideWidth(phone.getByText("Given up: pick this Winnie up again to add Challenges."));
+  await expectNoSidewaysScroll(phone);
+  await tap(pickUp);
+  await expect(phone.getByRole("button", { name: "Start Winnie" })).toBeVisible();
+});
+
 test("the welcome and its no-winnies nav: every action, without hover", async ({ phone }) => {
   await visit(phone, "/");
   const welcome = phone.getByRole("region", { name: "Welcome, Test Owner!" });

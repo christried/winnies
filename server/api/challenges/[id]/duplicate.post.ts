@@ -1,5 +1,5 @@
 import { duplicateChallenge } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
 
 export default defineAuthenticatedEventHandler(async (event) => {
   const { id: challengeId } = routeParams(event, idParamSchema);
@@ -10,6 +10,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!ownsChallenge) {
     throw apiError("not-your-challenge");
   }
+
+  // A Given up Winnie stands still (spec #165)
+  if (await challengeIsGivenUp(challengeId))
+    throw apiError("winnie-given-up");
 
   return duplicateChallenge(ownerId, challengeId);
 });

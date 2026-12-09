@@ -4,7 +4,7 @@ import { winnieStateSentence } from "~/utils/live-sentences";
 import { isWonNews } from "~/utils/won-news";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename (the store's, shown at once,
-// #523) and Start or Pause Winnie out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
+// #523), Start or Pause Winnie and a Given up Winnie's Pick up again (spec #165) out. `WinnieSummary` draws. A Won makes Winniebert Cheer, and the live region says when the Winnie starts,
 // pauses or becomes Complete, whatever caused it (the summary's button, a Challenge's play or Won, another device's
 // change).
 
@@ -68,6 +68,7 @@ defineExpose({
     :toggling="timerInFlight"
     @rename="winnieStore.rename($event)"
     @toggle="winnieStore.toggleTotalTimer()"
+    @pick-up="winnieStore.pickUp()"
   >
     <template #menu>
       <WorkspaceWinnieMenu />

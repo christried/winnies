@@ -536,6 +536,55 @@ export const useWinnieStore = defineStore("winnies", () => {
     });
   }
 
+  // GIVE UP AND PICK UP AGAIN (spec #165)
+
+  /**
+   * Gives the shown Winnie up: it shows at once, as the server does it. Every timer stops and banks its time, which ones
+   * ran is not remembered, and Last played and the moment are now. A refusal goes back with the toast.
+   * @returns whether the server gave it up
+   */
+  async function giveUp(): Promise<boolean> {
+    const id = currentWinnie.value?.id;
+
+    return optimistic({
+      apply: (winnie) => {
+        const now = useServerClock().now();
+        const at = new Date(now).toISOString();
+        winnie.totalAccumulatedSeconds = elapsedSeconds(
+          { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
+          now,
+        );
+        winnie.totalRunningSince = null;
+        for (const challenge of winnie.challenges) {
+          challenge.accumulatedSeconds = elapsedSeconds(challenge, now);
+          challenge.runningSince = null;
+          challenge.resumeOnStart = false;
+        }
+        winnie.lastPlayedAt = at;
+        winnie.givenUpAt = at;
+      },
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/give-up`, { method: "POST" }),
+      commit: takeTimerAnswer,
+    });
+  }
+
+  /**
+   * Picks the shown Given up Winnie up again, at once: it is Paused, its timers and Last played as they were. A refusal
+   * goes back with the toast.
+   * @returns whether the server picked it up again
+   */
+  async function pickUp(): Promise<boolean> {
+    const id = currentWinnie.value?.id;
+
+    return optimistic({
+      apply: (winnie) => {
+        winnie.givenUpAt = null;
+      },
+      request: () => $fetch<TimerAnswer>(`/api/winnies/${id}/pick-up`, { method: "POST" }),
+      commit: takeTimerAnswer,
+    });
+  }
+
   // THE LIVE WORKSPACE (#669, spec #165)
 
   /** This device's writes: an answer to a poll asked before the latest of them was answered is never shown. */
@@ -1120,6 +1169,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     toggleTotalTimer,
     pauseStillRunning,
     keepRunning,
+    giveUp,
+    pickUp,
 
     // CHALLENGE Exports
     challenges,
