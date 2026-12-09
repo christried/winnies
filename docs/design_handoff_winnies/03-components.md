@@ -10,7 +10,7 @@ Conventions for every component:
 - **Busy:** `aria-busy="true"`, icon swaps to `progress_activity` spinning (R35), label changes to the “…ing” word.
 - **State = colour + shape/icon + word**, always all three.
 
-Legend for tokens: only the main ones are listed; all values come from `tokens/winnies-tokens.css`.
+Legend for tokens: only the main ones are listed; all values come from `app/assets/css/winnies-tokens.css`.
 
 ---
 
@@ -49,6 +49,25 @@ Icon button that swaps `play_arrow` ⇄ `pause` with the morph (R25). **States:*
 
 ### `text-input`
 Pill well. 54px, inset well shadow. **Variants:** default, number (110px, Mochiy, centred), inline (inside rows/edit cards). **Props:** label (visible or `aria-label`), placeholder, value, maxlength, counter (shows `n / max`, turns Cherry above max), error (message id), disabled. **States:** default / hover (2px border ring) / focus (3px focus ring) / error (3px Cherry ring + shake R33 + message) / disabled. Game and Win Condition: design for 80 chars (`maxlength` follows product limits, currently 30/40). **Tokens:** `--input-*`, `--shadow-well`, `--color-surface-sunken`, `--color-danger`.
+
+### `combobox` (Catalog suggestions)
+A `text-input` with a list of suggestions from the Catalog under it. Used by the Game and Win Condition fields of the `add-challenge-row` and of the row's edit card. Boards 24a–d.
+**Anatomy:** the field (`text-input`, unchanged; `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` while an option is highlighted) · the list (`role="listbox"`, labelled “Game suggestions” / „Spielvorschläge“ or “Win Condition suggestions” / „Vorschläge für die Siegbedingung“) · up to 8 options (`role="option"`, `aria-selected` on the highlighted one). No heading, no footer, no icon per game, no counts, no names of who played what.
+**What it offers:**
+- *Game:* while the Owner types, the games with a word that starts with the typed text (case and accents ignored; “count” → Counter-Strike, Counter-Strike 2, Count Lucanor; “ark” finds nothing), the most played first, at most 8.
+- *Win Condition:* only once the Game field holds a known game (whole name, case ignored). Focus (click, tap, Tab, Next) opens that game's most played Win Conditions at once, at most 8; typing filters them by the same word-start rule. If the field already holds text on focus, the list opens unfiltered and filters from the first key typed.
+- A list with no matches doesn't show; it comes back as soon as something matches.
+**Keys:** ↓ / ↑ move the highlight (↓ from none = first, ↑ from none = last, wrapping). Nothing is highlighted while typing, so Enter with no highlight does what it did before (adds the Challenge, saves the edit card). Enter picks the highlighted option. Esc closes the list and keeps the typed text (in the edit card a second Esc cancels the edit). Tab / the keyboard's Next moves on without picking and closes the list. Click or tap picks (on release inside the option; scrolling the list never picks). Every other key goes to the field: the list never blocks typing. Picking fills the field, closes the list and keeps the focus in the field; nothing else changes (Counter, Target, Note stay).
+**Layout:** the list belongs to its field: it opens under it, 10 px below (8 px on a phone), left edges aligned, as wide as the field and at least 360 px on desktop (the add row's game field is narrower than many names), exactly the field's width on a phone. It lies over whatever is below (the rows, the edit card's Note, on a phone the add row's own next fields), `z-index: var(--z-popover)`; nothing moves to make room. **Max height** = the visual viewport's bottom (above the on-screen keyboard, and on a phone above the edit card's Cancel / Save bar) − the list's top − 12 px; taller content scrolls inside the list with a 34 px fade at the bottom, and the highlighted option is kept in view (`scrollIntoView({block: 'nearest'})`). On a phone, opening a list scrolls the page so the focused field (with its label, in the edit card) sits 12 px under the top of the visible area.
+**Option:** text left, 16 px start / 14 px end padding, radius 22 px. Games in the display face 17 px (as on a row), Win Conditions in the body face 700 16 px. Long text wraps to two lines, then ends in an ellipsis (`-webkit-line-clamp: 2`); the full text stays the accessible name and the `title`. The typed part is marked: `<mark>` in `--color-complete` (Butter) with `--color-on-accent` (Cocoa) in both themes, radius 6 px; only the first word-start match.
+**States (option):**
+- rest: no fill, on `--color-surface-raised`.
+- hovered (pointer): `--color-surface-sunken` fill. Nothing lifts: the list stays still under the pointer. Hover does not move the keyboard highlight.
+- highlighted (keyboard): `--color-surface-sunken` + a 3 px `--color-focus` ring inside the option + `keyboard_return` (20 px, `--color-focus`) at its end. One at a time. Wins over hovered.
+- pressed: `--color-surface-sunken` + `--shadow-well`, the text 2 px down (it sinks like every pressed thing in the kit).
+**Sizes:** desktop option min 48 px, phone min 52 px (at least 44 px to tap). List padding 8 px, option gap 2 px, radius 30 px (as `menu`), `--shadow-popover`. Eight one-line options take 446 px on a phone.
+**Screen readers:** when the list opens or its count changes, the page's polite live region says its size, debounced 500 ms: “8 suggestions” / „8 Vorschläge“ (one: “1 suggestion” / „1 Vorschlag“); nothing when it closes.
+**Tokens:** `--color-surface-raised`, `--color-surface-sunken`, `--shadow-popover`, `--shadow-well`, `--color-focus`, `--color-complete`, `--color-on-accent`, `--color-text`, `--z-popover`, `--radius-xl`. Contrast: text on the sunken fill 10.3 : 1 light / 15.0 : 1 dark; the focus ring on the sunken fill 5.3 / 9.5; Cocoa on Butter 10.7.
 
 ### `field-message`
 Small line under an input. **Variants:** hint (muted), error (Cherry text + `error` icon), success. Linked with `aria-describedby`; errors also `role="alert"` on submit.
@@ -94,7 +113,7 @@ Fixed-slot digits in a pill well (`role="timer"`, static `aria-label="Total Time
 28–30px pill with icon + word. **Variants:** running (Bubblegum, `timer`), paused (sunken + border, `pause`), complete (Butter, `emoji_events`), won (Matcha, `check_circle`), pinned (Lilac, `push_pin`), gone (dashed Mist, `link_off`), error (Cherry, `error`), offline (Mist, `cloud_off`), loading (spinner). Note: the summary shows a state pill instead of the brief’s “N running” text (see 08 · open questions).
 
 ### `add-challenge-row`
-Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. 6b adds autocomplete + wheel button. Enter submits.
+Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. Game and Win Condition are `combobox`es (Catalog suggestions). Enter submits when no suggestion is highlighted.
 
 ### `challenge-row`
 The core list item. Grid: drag-handle · face-disc · title (game Mochiy 19px, ellipsis; Win Condition 14px muted, ellipsis) · counter · challenge-timer · play-toggle · win-toggle · more (`more_vert`). 76px tall (Broadcast 60–66), radius 38px. **Variants:** workspace (interactive), broadcast (read-only, no grip/controls, status word visible), compact (Overlay row). **Props:** challenge, pinned, running, won, editing, dragging, readOnly. **States:**
@@ -106,7 +125,7 @@ The core list item. Grid: drag-handle · face-disc · title (game Mochiy 19px, e
 - editing (expands into an edit card: Game, Win Condition, Target, Cancel / Save)
 - dragging (scale 1.04, rotate −1.2°, z-raised) · drop slot (dashed Lilac outline)
 - long content: in the Workspace, game (Mochiy 19px) and Win Condition (14px) each ellipsize on one line; the full text shows in a tooltip (`data-tip`) and in the edit card. Clicking the game name opens inline edit. On the Overlay, game names wrap to 2 lines, then ellipsize.
-- 6a: notes button, loss chip, player marker · 6b: mode signals (losses, curse chips, confirm pending, chain links, locked)
+- 6a: notes button, loss chip, player marker
 **Sorting:** Pinned first, then open, Won last; manual order inside each group; drag across groups reverts (R22) with “Won Challenges stay in the Won group.” / “Pinned Challenges stay on top. Unpin to move it.” **Tokens:** `--row-*`, `--color-running-*`, `--color-won-*`, `--color-tape*`, `--shadow-raised(-hover)`.
 
 ### `challenge-list`
@@ -117,7 +136,7 @@ Butter card shown once the Winnie is Complete: trophy, “Complete” / “Every
 
 ### `menu` + `menu-item`
 Raised popover (radius 30, `--shadow-popover`), 260px wide (share menu 452px). `role="menu"` with arrow-key navigation, Home/End, type-ahead, Esc returns focus to the trigger. **Item variants:** default, current (sunken + check), danger (Cherry text), disabled, with meta (right-aligned date/shortcut), separator. **Instances:**
-- `winnie-picker` — name + created dd.mm.yy + `timer` icon when running; current marked; “Create Winnie” at the bottom; 6b “Archive”.
+- `winnie-picker` — name + created dd.mm.yy + `timer` icon when running; current marked; “Create Winnie” at the bottom
 - `share-menu` — `role="dialog"` (contains copy fields): Shared View (“A read-only page for chat, mods and friends.”) and Overlay (“Add it to OBS as a Browser Source. Keep this link private.”), each with URL, Copy (→ Copied), Open in a new tab. “Both links update live while you play.”
 - `account-menu` — avatar/initials, “Signed in as {name}”, theme-switch, Language, Settings, Sign out.
 - `winnie-overflow` — Rename, Duplicate Winnie, Reset all timers, Delete Winnie (danger); 6a Winnie settings.
@@ -126,8 +145,8 @@ Motion R04/R05.
 
 ### `modal`
 Card 480px, radius 48, raised-lg, Cocoa 45 % / black 60 % scrim. `role="dialog"` `aria-modal="true"`, labelled by its title, focus trapped, Esc and scrim click close (except while busy). **Instances:**
-- `create-winnie-modal` — title “Create Winnie”, body “Name it after the run. You can rename it any time.”, Winnie name input (30, counter), quota line, Cancel / Create Winnie. States 13a–e. 6b: tabs Start empty / Generate one + Game Mode picker.
-- `delete-winnie-modal` — “Delete {name}?”, “This also deletes its {n} Challenges. This cannot be undone.” (or “This cannot be undone.” when empty), Cancel / Delete Winnie (danger). States 14a–c. 6b copy: “Moves to the Archive for 30 days.”
+- `create-winnie-modal` — title “Create Winnie”, body “Name it after the run. You can rename it any time.”, Winnie name input (30, counter), quota line, Cancel / Create Winnie. States 13a–e.
+- `delete-winnie-modal` — “Delete {name}?”, “This also deletes its {n} Challenges. This cannot be undone.” (or “This cannot be undone.” when empty), Cancel / Delete Winnie (danger). States 14a–c.
 - `delete-challenge` confirm uses the same component: “Delete {game}?”, “Its timer and counter go with it.”
 Motion R06/R07.
 
@@ -209,46 +228,20 @@ One absolutely positioned, `pointer-events:none` layer per surface for particles
 
 ---
 
-## 6. Planned features (6a)
+## 6. Features added after launch
 
 | Component | Variants / states | Notes |
 |---|---|---|
-| `tabs` | Challenges / Settings; badge on Settings for Discord failures | Pill tabs under the Winnie card, `role="tablist"`. |
-| `settings-section` | Players, Discord, Overlay, Game Mode (locked) | Card with title, description, controls; saves on change. |
-| `player-chip` / `player-bench` | on bench / on a Challenge / dragging / focus; “Put on…” menu | Player palette P1–P8, always with number/initial. |
 | `webhook-field` | empty / invalid / saved (masked) / replacing | Write-only once saved. Remove, Send test message. |
 | `delivery-log` | sent / failed rows | Timestamp, event, status word + icon. |
-| `overlay-preview` | live 1920 × 1080 scaled | Mirrors `overlay-card` with current settings. |
 | `play-myself-prompt` | signed in / signed out (3 steps) / redirecting / returned / name error / copying / done / quota | Modal on the Shared View; prefilled name. |
-| `completion-stats` | Workspace / Broadcast; sort fastest ⇄ slowest | Count-up numbers, bars, #1 sparkle. |
 | `loss-counter` | off / on (count chip) / recording / undo | `heart_broken` icon; never affects completion. |
 | `overshoot-sticker` | +n gold sticker | On counters past Target. |
 | `note-button` + `note-popover` | edit (200 chars) / preview on hover / pinned / closed | Shared View reveal. |
 | `live-region` | polite | Announces keyboard reorder steps, copy results, Won/Complete. |
 
-## 7. Future features (6b, proposals)
-
-| Component | What it is |
-|---|---|
-| `mode-ribbon` | Tilted ribbon under the Winnie name with the mode name + icon (`--mode-*-disc/ink`); Overlay variant = tab on the card’s top edge. |
-| `mode-meter` | Mode status on the progress line: Gauntlet shields, Timeboxed countdown, Cursed skull pips, Confirmation pending. |
-| `house-rules-band` | Shared View band explaining the mode in one sentence + meter at broadcast size. |
-| `mode-picker` | Radio list of 5 modes + detail panel (3 lines, one setting, what Viewers see). |
-| `confirm-prompt` | Sky prompt tucked under a just-won row: Confirmed / Failed. |
-| `reset-announcement` | Blocking card (Workspace), banner (Shared View), centre-screen card (Overlay) for a Gauntlet reset. |
-| `countdown-well` | Total Timer counting down; Cherry under 60 s with “Last minute!” chip; vignette pulse. |
-| `lost-panel` | Permanent dashed Mist panel, frozen timers with lock icons. |
-| `randomizer-wheel` | Wheel with genre slices, pointer, result card. |
-| `chain-rail` | Ink rail with numbered links joining linked rows. |
-| `autocomplete-popover` | Suggestions with Butter match highlight, year, genre, usage count, “Use as typed”; Win Condition suggestions with average time + hide-hint switch. |
-| `generate-panel` | Time budget, genres, generated list with estimates, reroll per row / all. |
-| `archive-card` | Archived Winnie with ribbon, Complete badge, frozen Total, days left (Cherry under 3), Restore. |
-
-
----
-
 ## December 2026 · Phone layouts, Given up, Profile sort and filter, wider settings
-Added from the December 2026 design pass. Frames: `phone/frames/` (open in a browser next to `support.js`), captures: `phone/screenshots/`, the full notes of each part: `phone/notes/`. Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
+Added from the December 2026 design pass. Frames: `frames/` (open in a browser from a local static server). Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
 
 ### Part 1 · Phone · the Workspace
 

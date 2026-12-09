@@ -2,7 +2,7 @@
 
 Targets (from the brief, final): WCAG 2.2 AA for all text and controls. **Stricter** for timers, the Overlay and focus rings: timers and all Overlay text ≥ 7:1 (AAA), focus ring ≥ 4.5:1 against every surface it can sit on, control boundaries ≥ 3:1. Decoration and motion never carry meaning alone.
 
-## Contrast (computed from `tokens/winnies-tokens.css` v1.2)
+## Contrast (computed from `app/assets/css/winnies-tokens.css`)
 Ratios are WCAG 2.x relative-luminance ratios, foreground / background hex shown. All pairs pass.
 
 | Foreground on background | Use | Target | Light | Dark |
