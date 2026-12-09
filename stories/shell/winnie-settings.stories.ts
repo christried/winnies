@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { DiscordSummaryRow } from "../../app/utils/discord-settings";
 import type { WinnieSettings } from "../../app/utils/winnie-settings";
 import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -6,9 +7,10 @@ import { defineComponent, h, ref } from "vue";
 import WinnieSettingsModal from "../../app/components/winnie/winnie-settings-modal.vue";
 import { defaultWinnieSettings } from "../../app/utils/winnie-settings";
 import { expectDialogClosed, finish, parkPointer, settled } from "../support/component-checks";
-import { storyDiscord } from "../support/discord-fixtures";
+import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { t } from "../support/words";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it, and each change saves on its own.
@@ -18,16 +20,17 @@ import { t } from "../support/words";
 /**
  * The container the stories render: the dialog over settings the story keeps.
  * @param saves whether the server takes a change
+ * @param webhook the saved webhook when it opens, null for none
  * @returns the component
  */
-function harness(saves: boolean) {
+function harness(saves: boolean, webhook: DiscordSummaryRow | null = null) {
   return defineComponent({
     name: "WinnieSettingsHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
       const settings = ref<WinnieSettings>(defaultWinnieSettings());
       // The Discord notifications (#623) have stories of their own (`discord-notifications.stories.ts`)
-      const discord = storyDiscord();
+      const discord = storyDiscord({ initial: webhook });
       const taken = ref(0);
       const error = ref<string>();
       expose({
@@ -68,13 +71,14 @@ function harness(saves: boolean) {
  * A full-screen frame: the page with the menu's entry as a button that opens the dialog.
  * @param title the page's heading
  * @param saves whether the server takes a change
+ * @param webhook the saved webhook when it opens, null for none
  * @returns the render function
  */
-function frame(title: string, saves = true) {
+function frame(title: string, saves = true, webhook: DiscordSummaryRow | null = null) {
   return modalFrame(title, {
     label: () => t("workspace.winnieMenu.settings"),
     icon: "settings",
-  }, harness(saves));
+  }, harness(saves, webhook));
 }
 
 const meta = {
@@ -226,23 +230,80 @@ export const DefaultGerman: Story = {
   },
 };
 
-// Below 640px nothing breaks (#727): the groups stack and nothing scrolls sideways, the page, the dialog or its body.
-// The designed phone layout follows in #674.
+/**
+ * Checks that nothing scrolls sideways: the page, the dialog, or a part of the sheet.
+ * @param dialog the open dialog
+ */
+function expectNoSidewaysScroll(dialog: HTMLElement) {
+  const root = document.documentElement;
+  expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+  expect(dialog.scrollWidth, "the dialog scrolls sideways").toBeLessThanOrEqual(dialog.clientWidth);
+  for (const part of dialog.querySelectorAll<HTMLElement>("[data-sheet] > *"))
+    expect(part.scrollWidth, "a part of the sheet scrolls sideways").toBeLessThanOrEqual(part.clientWidth);
+}
+
+// On a phone (20a-phone, D33, D36; #674): a sheet docked to the bottom edge, its body scrolling inside it, the groups
+// stacked (heading and line over the settings at full width), and Done at full width at the foot.
 export const Phone: Story = {
-  name: "Winnie settings, on a phone",
-  parameters: {
-    viewport: { defaultViewport: "phone" },
-  },
+  name: "20a Winnie settings, phone",
+  parameters: PHONE,
   render: frame("Winnie settings, on a phone"),
   async play({ canvasElement }) {
-    const { dialog } = await open(canvasElement);
+    const { dialog, trackLosses } = await open(canvasElement);
+    const card = await expectSheet(dialog);
     await settled();
     await document.fonts.ready;
-    const root = document.documentElement;
-    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-    expect(dialog.scrollWidth, "the dialog scrolls sideways").toBeLessThanOrEqual(dialog.clientWidth);
-    for (const part of dialog.querySelectorAll<HTMLElement>("[data-card] > *"))
-      expect(part.scrollWidth, "a part of the dialog scrolls sideways").toBeLessThanOrEqual(part.clientWidth);
+    expectNoSidewaysScroll(dialog);
+    expect(dialog.querySelector("[data-modal-disc]")!.className).toContain("bg-surface-sunken");
+    const losses = within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    });
+    const heading = within(losses).getByRole("heading", {
+      name: t("workspace.winnieSettings.losses.title"),
+    });
+    expect(heading.getBoundingClientRect().bottom).toBeLessThanOrEqual(trackLosses.getBoundingClientRect().top);
+    const done = within(dialog).getByRole("button", {
+      name: t("workspace.winnieSettings.done"),
+    });
+    expectStackedActions(card, [done]);
+    await userEvent.click(trackLosses);
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+    await userEvent.click(done);
+    await expectDialogClosed(canvasElement, triggerOf);
+    await open(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The saved webhook on a phone (20a-phone, D33): Send test message runs full width, Replace webhook and Remove under it.
+export const PhoneWebhookSaved: Story = {
+  name: "20a Winnie settings, webhook saved, phone",
+  parameters: PHONE,
+  render: frame("Winnie settings, webhook saved, on a phone", true, savedDiscord({ notifyWon: true })),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await expectSheet(dialog);
+    await settled();
+    await document.fonts.ready;
+    expectNoSidewaysScroll(dialog);
+    const discord = within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    });
+    const test = within(discord).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.test"),
+    }).getBoundingClientRect();
+    const replace = within(discord).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.replace"),
+    }).getBoundingClientRect();
+    const remove = within(discord).getByRole("button", {
+      name: t("workspace.winnieSettings.discord.remove"),
+    }).getBoundingClientRect();
+    const row = discord.querySelector("[data-webhook-masked]")!.getBoundingClientRect();
+    expect(test.width).toBeCloseTo(row.width, 0);
+    expect(replace.top).toBeGreaterThanOrEqual(test.bottom);
+    expect(remove.top).toBe(replace.top);
+    expect(remove.left).toBeGreaterThan(replace.right);
     await parkPointer();
     await finish(canvasElement);
   },

@@ -633,12 +633,15 @@
       "started": "Gestartet",
       "paused": "Pausiert",
       "new": "Neu",
-      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen"
+      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
+      "givenUp": "Aufgegeben"
     },
     "live": {
       "won": "{game} gewonnen.",
       "progress": "{won} von {total}.",
-      "complete": "Fertig. Jede Challenge gewonnen!"
+      "complete": "Fertig. Jede Challenge gewonnen!",
+      "givenUp": "Die Winnie wurde aufgegeben.",
+      "pickedUp": "Mit der Winnie geht es weiter, sie ist pausiert."
     },
     "gone": {
       "title": "Diese Winnie gibt’s nicht (mehr).",
@@ -879,6 +882,25 @@
       "empty": {
         "title": "Noch keine Winnies",
         "body": "Erstell eine, dann steht sie hier."
+      },
+      "count": "{shown} von {total} sichtbar",
+      "filter": {
+        "label": "Winnies nach Zustand zeigen",
+        "all": "Alle"
+      },
+      "sort": {
+        "button": "Sortieren:",
+        "name": "Sortieren: {sort}",
+        "title": "Sortieren nach",
+        "playedNewest": "Zuletzt gespielt, neueste zuerst",
+        "playedOldest": "Zuletzt gespielt, älteste zuerst",
+        "createdNewest": "Erstellt, neueste zuerst",
+        "createdOldest": "Erstellt, älteste zuerst"
+      },
+      "noMatch": {
+        "title": "Keine Winnie passt",
+        "body": "Keine deiner Winnies hat einen der gewählten Zustände.",
+        "showAll": "Alle zeigen"
       }
     },
     "accounts": {

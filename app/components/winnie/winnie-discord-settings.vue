@@ -184,6 +184,7 @@ async function remove() {
     </div>
 
     <!-- The webhook: saved, the hidden address over its three actions in one row, which wraps where a language needs it;
+         on a phone Send test message runs full width with Replace webhook and Remove under it (20a-phone, D33);
          not set up or being replaced, the field and Save webhook on one line, "Where do I find this?" over the field. -->
     <div class="relative flex flex-col gap-3">
       <template v-if="saved && !replacing">
@@ -204,6 +205,7 @@ async function remove() {
         >
           <UiButton
             data-send-test
+            class="max-sm:w-full"
             variant="primary"
             size="sm"
             icon="send"

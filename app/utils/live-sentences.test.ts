@@ -156,6 +156,18 @@ describe("sharedSentence", () => {
     })).toBeNull();
   });
 
+  it("says a give up and a pick up again in one sentence each (spec #165, #723)", () => {
+    expect(sharedSentence(en, { ...news, to: "given-up" })).toBe("The Winnie was given up.");
+    expect(sharedSentence(en, { ...news, from: "paused", to: "given-up" })).toBe("The Winnie was given up.");
+    expect(sharedSentence(en, { ...news, from: "given-up", to: "paused" })).toBe("The Winnie was picked up again and is paused.");
+    expect(sharedSentence(de, { ...news, to: "given-up" })).toBe("Die Winnie wurde aufgegeben.");
+    expect(sharedSentence(de, { ...news, from: "given-up", to: "paused" })).toBe("Mit der Winnie geht es weiter, sie ist pausiert.");
+  });
+
+  it("says nothing for a Winnie that stays Given up", () => {
+    expect(sharedSentence(en, { ...news, from: "given-up", to: "given-up" })).toBeNull();
+  });
+
   it("says the Won, the progress and Complete in the Viewer's German", () => {
     expect(sharedSentence(de, {
       ...news,

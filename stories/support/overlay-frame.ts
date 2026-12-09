@@ -43,6 +43,14 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
 };
 
+/** Frame 23e's Winnie (spec #165, #723): frame 18b's page given up, every timer stopped where it stood. */
+export const GIVEN_UP_OVERLAY_WINNIE: OverlayFixtureWinnie = {
+  ...SINGLE_PAGE_WINNIE,
+  totalRunningSince: null,
+  givenUpAt: "2026-01-01T09:30:00.000Z",
+  challenges: (SINGLE_PAGE_WINNIE.challenges as OverlayFixtureChallenge[]).map(c => ({ ...c, runningSince: null })),
+};
+
 /**
  * Frame 07a on the Overlay (#621, OverlayFrameP6.dc.html): the single page with Super Mario 64 past its Target, 132 / 120
  * and so Won, and Tetris Effect at its Target. 4 / 5 Won, Elden Ring running.

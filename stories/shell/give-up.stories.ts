@@ -7,6 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 import { colourOf, cutMarkup } from "../support/ui-kit";
 
@@ -184,31 +185,24 @@ export const Frame23bConfirmGerman: Story = {
   },
 };
 
-// On a phone (spec #165 story 95): the dialog fits the 390px screen, nothing scrolls sideways, and the hold works there.
+// On a phone (spec #165 story 95; D36, D44, #674): the dialog is a sheet docked to the bottom edge, its Mist disc kept,
+// Cancel over the held Give up at full width with the hold line under it, and the hold works there.
 export const Frame23bConfirmPhone: Story = {
   name: "23b confirm, phone",
-  parameters: {
-    viewport: { defaultViewport: "phone" },
-  },
+  parameters: PHONE,
   render: () => () => frame(),
   async play({ canvasElement }) {
     const root = document.documentElement;
     expect(root.clientWidth).toBe(390);
     const dialog = await open(canvasElement);
-    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
-    await waitFor(() => expect(confirm).toBeVisible());
-    const card = dialog.querySelector<HTMLElement>("[data-card]")!.getBoundingClientRect();
-    expect(card.left).toBeGreaterThanOrEqual(0);
-    expect(card.right).toBeLessThanOrEqual(390);
+    const card = await expectSheet(dialog);
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-    for (const button of [
-      confirm,
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    ]) {
-      const box = button.getBoundingClientRect();
-      expect(box.left).toBeGreaterThanOrEqual(card.left);
-      expect(box.right).toBeLessThanOrEqual(card.right);
-    }
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    expectStackedActions(card, [cancel, confirm]);
+    expectHoldLine(dialog, confirm);
+    expectLook(dialog, confirm);
 
     await holdButton(confirm);
     expect(current?.confirms()).toBe(1);

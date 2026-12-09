@@ -1,4 +1,4 @@
-import type { SnapshotChip, SnapshotComparison } from "./snapshot-comparison";
+import type { SnapshotChip, SnapshotComparison, SummaryChip } from "./snapshot-comparison";
 import type { Translate } from "./translate";
 
 // The Shared View's change highlight (B01, #438, spec #432; frame 17c): which rows of a new snapshot get the gold ring,
@@ -16,10 +16,10 @@ export interface RowHighlight {
 /**
  * The words of a chip, in the Viewer's language.
  * @param t the Viewer's translate function
- * @param chip the comparison's chip of a row
- * @returns its words: "Won", "Open", "87 → 88", "31 → 32 losses", "Reset", "Started", "Paused" or "New"
+ * @param chip the comparison's chip of a row, or of the summary
+ * @returns its words: "Won", "Open", "87 → 88", "31 → 32 losses", "Reset", "Started", "Paused", "New" or "Given up"
  */
-export function chipWords(t: Translate, chip: SnapshotChip): string {
+export function chipWords(t: Translate, chip: SnapshotChip | SummaryChip): string {
   switch (chip.kind) {
     case "won":
       return t("shared.highlight.won");
@@ -37,6 +37,8 @@ export function chipWords(t: Translate, chip: SnapshotChip): string {
       return t("shared.highlight.paused");
     case "new":
       return t("shared.highlight.new");
+    case "givenUp":
+      return t("shared.highlight.givenUp");
   }
 }
 

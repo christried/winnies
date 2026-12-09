@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Give up dialog (spec #165, frame 23b, `phone-part5.md` `give-up-modal`): the kit's modal as Delete Winnie's, its
 // confirm held for a second (#507), but on Mist with the flag and in the plain control colour, since nothing is lost. Its
-// line says the Winnie can be picked up again. Presentational: the container (`WorkspaceGiveUpModal`) gives up and closes
+// line says the Winnie can be picked up again. On a phone it is a sheet with the Mist disc (D36, #674). Presentational: the container (`WorkspaceGiveUpModal`) gives up and closes
 // it at once, as the give up shows at once (spec #517), so the dialog is never busy and shows no error: a refused give up
 // goes back with the toast. The stories render it without the store.
 defineProps<{
@@ -33,6 +33,7 @@ defineExpose({
     :busy-label="t('workspace.giveUp.action')"
     mist
     hold
+    sheet
     @action="emit('confirm')"
   >
     <p class="m-0">

@@ -410,7 +410,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #507 · Delete Winnie's confirm is held for a second instead of clicked
 
-**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509); Delete Challenge, Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
+**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509), and since #674 Delete Challenge's confirm and its "Delete and complete" (`app/components/challenge/delete-challenge-modal.vue`; spec #165, D45, frame 20c-phone); Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
 
 **Why.** Spec #495: a stray click deleted a Winnie, which nothing brings back.
 
@@ -914,7 +914,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
-**What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+**What the handoff needs to take it in.** A Still running? frame at 1440 in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line; 20d-phone draws only the phone's sheet (#674). Then this entry goes.
 
 ## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
 
@@ -999,7 +999,7 @@ This is an engine and component change, not a token block.
 
 **Why.** Ticket #631 of spec #640 (1.6.2 – Was ist neu, stories 9 to 28): after a Release an Owner sees what's new without looking for the Changelog. The spec builds it from the existing kit (dialog, card, Winniebert) and asks for no new design.
 
-**What the handoff needs to take it in.** A What's new frame in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog. Then this entry goes.
+**What the handoff needs to take it in.** A What's new frame at 1440 in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog; 20e-phone draws only the phone's sheet with one Release (#674). Then this entry goes.
 
 ## 2026-12-08 · #650 · The Landing arrives piece by piece, and its sections as they scroll in
 
@@ -1066,7 +1066,7 @@ This is an engine and component change, not a token block.
 
 ## 2026-12-09 · #722 · Giving up: every Face asleep, every row control off, no toast, and the words the export leaves out
 
-**What changed.** A Given up Winnie (spec #165, frames 23a to 23c, `phone/notes/phone-part5.md`) differs from the export in these ways. Every Face of its rows shows Snooze, the Won ones and the never started ones too (`shared/utils/mood.ts`), where frame 23c draws Hollow Knight's Won Face and Celeste's Ready one. Besides the controls the export turns off (start and pause, Won, the Counter, the Loss counter, the grip, Pin and Edit), the Note button and the click on the game are off too, and the Challenge menu's every item is off, Add counter, Remove counter, Add note, Edit note and Duplicate included (`app/components/challenge/challenge-row.vue`, `challenge-overflow-menu.vue`, `ui/note-button.vue`, `ui/drag-handle.vue`, `ui/loss-counter.vue`). No toast follows a give up: the export's "Given up. Pick it up again whenever you like." (F8) is not built. The Give up dialog is the kit's modal as Delete Winnie's is built, 520 px with its 40 px radius (`ui/modal.vue`'s `mist`), where the export draws 480 px and 48 px; its hold line under the confirm comes with the shared hold button (#672). The Given up pill is the kit's 34 px `state-pill` (`ui/state-pill.vue`), where the summary of frame 23c draws it at 32 px. The tab title reads "⚑ Given up · {name}" („⚑ Aufgegeben · {name}“), beside "✿ Complete · {name}", and the admin panel names the state "Given up" („Aufgegeben“), neither of which the export draws (`app/utils/tab-title.ts`, `app/utils/admin-winnies.ts`). Until #723 and #725 build their designed looks, the Shared View shows the pill above its Total Timer without its highlight, the Overlay's Total Timer shows Given up on its disc (Mist, `flag`) with its digits in the paused ink and no chip, and the Profile's card shows the word and the `flag` in Mist ink on its usual card. On a phone the summary gains only the pill and its line above Winniebert's row; the rest of the summary on a phone is #673's. This is a component change, not a token block.
+**What changed.** A Given up Winnie (spec #165, frames 23a to 23c, `phone/notes/phone-part5.md`) differs from the export in these ways. Every Face of its rows shows Snooze, the Won ones and the never started ones too (`shared/utils/mood.ts`), where frame 23c draws Hollow Knight's Won Face and Celeste's Ready one. Besides the controls the export turns off (start and pause, Won, the Counter, the Loss counter, the grip, Pin and Edit), the Note button and the click on the game are off too, and the Challenge menu's every item is off, Add counter, Remove counter, Add note, Edit note and Duplicate included (`app/components/challenge/challenge-row.vue`, `challenge-overflow-menu.vue`, `ui/note-button.vue`, `ui/drag-handle.vue`, `ui/loss-counter.vue`). No toast follows a give up: the export's "Given up. Pick it up again whenever you like." (F8) is not built. The Give up dialog is the kit's modal as Delete Winnie's is built, 520 px with its 40 px radius (`ui/modal.vue`'s `mist`), where the export draws 480 px and 48 px; its hold line under the confirm comes with the shared hold button (#672). The Given up pill is the kit's 34 px `state-pill` (`ui/state-pill.vue`), where the summary of frame 23c draws it at 32 px. The tab title reads "⚑ Given up · {name}" („⚑ Aufgegeben · {name}“), beside "✿ Complete · {name}", and the admin panel names the state "Given up" („Aufgegeben“), neither of which the export draws (`app/utils/tab-title.ts`, `app/utils/admin-winnies.ts`). Until #723 and #725 build their designed looks, the Shared View shows the pill above its Total Timer without its highlight, the Overlay's Total Timer shows Given up on its disc (Mist, `flag`) with its digits in the paused ink and no chip; the Profile's card is #725's. On a phone the summary gains only the pill and its line above Winniebert's row; the rest of the summary on a phone is #673's. This is a component change, not a token block.
 
 **Why.** The spec wins over the export: a Given up Winnie's Mood is Snooze for Winniebert and every Face, and its run stands still, Notes and editing included (spec #165; D17 of the design notes). Chris decided against the toast (D13). The tab title and the admin panel are the spec's, and the export does not cover them (D19, D20).
 
@@ -1107,6 +1107,38 @@ This is a component change, not a token block.
 
 **What the handoff needs to take it in.** Frame 13a at Create Winnie's 520px with the groups stacked, a dimmed row whose words keep their contrast, the saved feedback beside Done, the paused state in the grouped layout, and `--color-complete-text`. Then this entry goes.
 
+## 2026-12-09 · #725 · The Profile's sort and filter: the spec's four sorts, the kit's menu items, no fade for cards that come and go
+
+**What changed.** The Profile's Your Winnies gains the sort button, the filter chips and the count line of frames 21d and 21d-phone (`app/components/profile/profile-winnies.vue`, `profile-sort.vue`, `app/components/ui/filter-chips.vue`, the rules in `app/utils/profile-view.ts`), and a Given up Winnie's card is 23f's Mist with its 2px ring and no lip. It differs from the export in these ways:
+
+- The sort offers the spec's four orders, "Last played, newest first" (the default), "Last played, oldest first", "Created, newest first" and "Created, oldest first" („Zuletzt gespielt, neueste zuerst“, „Zuletzt gespielt, älteste zuerst“, „Erstellt, neueste zuerst“, „Erstellt, älteste zuerst“), where the export has Last played, Newest first, Name A–Z and Most progress (D1). Under both Last played orders a Winnie never played comes last, newest created first (D2).
+- The chips go Running, Paused, Not started, Given up, Complete, where the export puts Complete before Given up (D3).
+- The choice lives in the address only (`?sort=…&state=…`), each change a new history entry; nothing is stored (D10, the export's open question).
+- The sort's menu is the kit's `UiMenu` at its 260px, with the kit's 44px items (now also `menuitemradio`, `UiMenuItem`'s `radio`), where 21d draws 270px and 52px items in 16px text. The sheet on a phone (`UiSheet`) has no icon beside "Sort by", where 21d-phone draws `swap_vert` there: the sheet's icon is a disc.
+- Cards that stay glide to their new place with the list's FLIP (`m.flip`, vertical only); cards that leave or arrive go and come at once, where the export fades them: the engine has no fade recipe for a list, and 04-motion-and-sound.md names none.
+- The count line is a polite live region that stays in the page when nothing matches, read by a screen reader only, and says "No Winnies match" then, so the empty result is heard too.
+- The Profile's card keeps its layout (the state's word and icon beside the name, no chevron), where 21d and 23f draw a state pill above the name with a chevron for all five states: the state pill has only its offline and Given up variants, and the card's layout on a phone is #675's.
+  This is a component change, not a token block.
+
+**Why.** Ticket #725 of spec #165 (1.7.0 – Pocket, stories 108 to 116). The maintainer decided to build the export's sort button with its menu and sheet, its count line and its extra no-match line, and to keep the spec's four orders.
+
+**What the handoff needs to take it in.** Frames 21d and 21d-phone with the four orders, Given up before Complete, the kit's menu and item sizes, a fade recipe for a list's cards that come and go, and the Profile card with a pill for every state. Then this entry goes.
+
+## 2026-12-09 · #674 · The Workspace's dialogs on a phone: sheets, a held Delete Challenge, and what stays the desktop's
+
+**What changed.** Below 640px the Workspace's dialogs open as the phone's sheet (`UiSheet`, through `UiModal`'s `sheet`), as frames 13a-phone, 14a-phone and 20a-phone to 20e-phone draw them: Create Winnie, Winnie settings, Duplicate (the Copy dialog), Delete Winnie, Delete Challenge, Give up, Still running? and What's new. The sheet keeps the disc of the dialog's desktop form: Mist for Give up, the sunken surface for Winnie settings (`UiSheet`'s `mist` and `quiet`). Delete Challenge's confirm and its "Delete and complete" are held for a second on the desktop too (spec #165, D45). On a phone the saved webhook's Send test message runs full width with Replace webhook and Remove under it (`winnie-discord-settings.vue`). While the on-screen keyboard is up, the sheet is padded by what the keyboard and the browser's scroll hide (`app/utils/keyboard-inset.ts`), so it stays above the keyboard with its field and its actions in sight. It differs from the frames in these points:
+
+- Create Winnie's sheet has Cancel above Create Winnie, as `phone-part1.md`'s `sheet` and 13a-phone's note say ("the confirm lowest"), where 13a-phone's picture draws Create Winnie above Cancel.
+- Still running? keeps Pinned's disc with `timer`, where 20d-phone draws a Butter disc; What's new keeps no disc, where 20e-phone draws a Butter disc with a badge. Both stay as on the desktop, whose frames do not exist (#622 and #631 entries).
+- What's new's Full changelog is the kit's ghost button at the sheet's full width, as every sheet action is, where 20e-phone draws it as a link at the right.
+- Winnie settings' Done stays the kit's primary button with `check` (#727 entry), where 20a-phone draws a control button; "Saved." stands over it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #674 of spec #165 (1.7.0 – Pocket, stories 11 to 15): the dialogs fit a 390px phone with the keyboard open, their actions in thumb reach, and from 640px up nothing changes but Delete Challenge's hold, which the maintainer decided for both (D45). The discs keep the dialogs' desktop forms, which the phone frames redraw without saying why.
+
+**What the handoff needs to take it in.** 13a-phone with Cancel above Create Winnie; 20d-phone and 20e-phone with the desktop's discs, or desktop frames with theirs; 20e-phone's Full changelog as a full-width button; 20a-phone's Done as the primary button with `check`. Then this entry goes.
+
 ## 2026-12-09 · #671 · The change highlight in the Workspace
 
 **What changed.** A change from another device rings its row and, when the progress changed, the summary (`workspace-highlight.vue`), as `phone-part4.md` (`update-highlight`, Workspace form) and frames 04c and 04c-phone draw it. It differs in these points:
@@ -1119,3 +1151,16 @@ This is a component change, not a token block.
 **Why.** Ticket #671 of spec #165 (1.7.0 – Pocket, stories 59 to 67).
 
 **What the handoff needs to take it in.** The chip's icon at 18px in a shipped cut, and the rows' spacing as a margin on the row that carries the chip. Then this entry goes.
+
+## 2026-12-09 · #723 · Given up for Viewers: the summary's chip and ring, and the Overlay's Given up
+
+**What changed.** The Shared View's summary and the Overlay show a Given up Winnie (`shared-summary.vue`, `shared-highlight.vue`, `overlay-given-up-chip.vue`, `total-timer.vue`) as frames 23d and 23e draw it. It differs in these points:
+
+- The summary's highlight for a give up or a pick up again is the rows' B01 (`SharedHighlight`): the 5px gold ring with its glow, 14px outside the card (10px on a phone), and the rows' Butter chip with the `bolt` icon, on the card's top edge 40px from its right (22px on a phone). 23d draws a 4px gold outline 8px out (6px on a phone) and the chip with the `sync` icon in Butter with the on-accent ink and the sticker shadow; the icon set ships no `sync`, and the summary's chip reads as the rows' chips do.
+- The summary gets no ring for its other changes (a Won, a start or a pause): 23d's note that "its other changes keep the ring alone (17c)" describes a summary ring the Shared View has never had.
+- The Overlay's Total well's Given up disc has the 3px Mist ring and no lip, where 23e draws a lip under it: `phone-part5.md` gives Given up "a 2 px ring, no lip (it stands still)" everywhere. The Overlay stays light only, so 23e's dark card is not built.
+  This is a component change, not a token block.
+
+**Why.** Ticket #723 of spec #165 (1.7.0 – Pocket, stories 97 to 101); the Overlay's Given up chip is D24, which Chris took.
+
+**What the handoff needs to take it in.** 23d's summary highlight drawn as the rows' B01 with the `bolt` chip, the summary's ring for Given up and Paused only, and 23e's disc without its lip and on the light card alone. Then this entry goes.

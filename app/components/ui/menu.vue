@@ -51,6 +51,9 @@ const sheetMenu = useTemplateRef<HTMLElement>("sheetMenu");
 const sheetMounted = ref(false);
 const sheetOpen = ref(false);
 
+// An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
+const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+
 /**
  * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
  * @returns the item buttons of the open panel
@@ -60,7 +63,7 @@ function items() {
     ? sheetMenu.value
     : panel.value;
   return [
-    ...root?.querySelectorAll<HTMLElement>("[role=\"menuitem\"]") ?? [],
+    ...root?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? [],
   ];
 }
 
@@ -72,7 +75,7 @@ const enabledOf = (list: HTMLElement[]) => list.map(el => !el.matches(":disabled
  */
 function focusInitialItem(el: HTMLElement) {
   const list = items();
-  const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true"));
+  const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true" || item.getAttribute("aria-checked") === "true"));
   (index >= 0
     ? list[index]
     : el)?.focus();
@@ -173,7 +176,7 @@ function focusItem(list: HTMLElement[], index: number) {
  * @param event the click, at its target
  */
 function onChoose(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest("[role=\"menuitem\"]"))
+  if ((event.target as Element | null)?.closest(MENU_ITEMS))
     close({ focusTrigger: true });
 }
 
