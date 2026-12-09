@@ -4,7 +4,8 @@ import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // What the surface clock must keep doing for an Owner and a Viewer, pinned on the old clocks first (#304, ADR-0001:
-// behaviour stays): a Winnie refreshed on return, a tab title that counts, a Viewer's timers that tick. The one
+// behaviour stays): a Winnie refreshed on a return to the tab (since #669 a window focus asks for nothing; the
+// poll every 5 s is `live-workspace.spec.ts`'s), a tab title that counts, a Viewer's timers that tick. The one
 // intended change, row timers that now keep counting in a hidden tab, is never asserted here.
 
 const NAME = "Clock swap Winnie";
@@ -27,25 +28,6 @@ async function setHidden(page: Page, hidden: boolean) {
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden);
 }
-
-test("the Workspace shows a Challenge started elsewhere once the window is focused again", async ({ ownerPage }) => {
-  const winnie = await seedWinnie(ownerPage.request, {
-    name: NAME,
-    challenges: [
-      { game: "Speedrun" },
-    ],
-  });
-  await visit(ownerPage, "/");
-  const row = ownerPage.getByRole("listitem").filter({ hasText: "Speedrun" });
-  await expect(row.getByRole("button", { name: "Start, Speedrun" })).toBeVisible();
-
-  // The page does not know about this start.
-  await startTimer(ownerPage, winnie.challengeIds[0]!);
-  await ownerPage.evaluate(() => window.dispatchEvent(new Event("focus")));
-
-  await expect(row.getByRole("button", { name: "Pause, Speedrun" })).toBeVisible();
-  await expect(ownerPage.locator("[data-hero]").getByRole("timer", { name: "Total Timer" })).toHaveText(/, running$/);
-});
 
 test("the Workspace shows a Challenge started elsewhere once the tab is visible again", async ({ ownerPage }) => {
   const winnie = await seedWinnie(ownerPage.request, {
