@@ -6,6 +6,7 @@ import StillRunningModal from "../../app/components/winnie/still-running-modal.v
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { t } from "../support/words";
 
 // Still running? (#622, spec #603), which the hand-off doesn't have: the app's confirm dialog with the question's two
@@ -187,6 +188,27 @@ export const AskedDaysLaterGerman: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Läuft noch?" });
     expect(dialog).toHaveTextContent("Seit dem 06.12.26, 09:30 Uhr läuft nur noch der Gesamt-Timer, kein Challenge-Timer.");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (20d-phone, D36; #674): a sheet docked to the bottom edge, Keep running over Pause, Pause lowest, nearest
+// the thumb.
+export const AskedPhone: Story = {
+  name: "20d asked, phone",
+  parameters: PHONE,
+  render: () => () => frame(TODAY),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    expect(dialog).toHaveTextContent(NAME);
+    const keep = within(dialog).getByRole("button", { name: "Keep running" });
+    await waitFor(() => expect(keep).toHaveFocus());
+    expectStackedActions(card, [
+      keep,
+      within(dialog).getByRole("button", { name: "Pause" }),
+    ]);
     await parkPointer();
     await finish(canvasElement);
   },

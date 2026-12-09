@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { setReleaseSeen } from "../support/release-seen";
 import { goneSharePath, shareApiPath, sharePath } from "../support/share-address";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
@@ -427,7 +428,8 @@ test("Delete Challenge: the modal fits and its actions are reached", async ({ ph
   await expectInsideWidth(dialog);
   await expectNoSidewaysScroll(phone);
   await expectReachable(dialog.getByRole("button", { name: "Cancel" }));
-  await tap(dialog.getByRole("button", { name: "Delete Challenge" }));
+  // Held by a finger (spec #165, D45): a tap only hints.
+  await holdByFinger(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(dialog).toBeHidden();
   await expect(phone.locator("li [data-name]")).toHaveCount(3);
   await expectNoSidewaysScroll(phone);
@@ -1383,5 +1385,205 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
   await expectInsideWidth(chip);
   await expectInsideWidth(back.locator("[data-card]"));
   await expectReachable(back.getByRole("button", { name: "Make my copy" }));
+  await expectNoSidewaysScroll(phone);
+});
+
+// The Workspace's dialogs on a phone (spec #165 stories 11 to 15, D36; #674): each opens as a sheet docked to the bottom
+// edge at the full width, is filled and confirmed by taps, its confirm lowest; a held confirm is held by a finger.
+
+/**
+ * Checks that the open dialog is the phone's sheet: docked to the bottom edge, as wide as the phone, once it has slid in.
+ * @param dialog the open dialog
+ * @returns the sheet's card
+ */
+async function expectSheet(dialog: Locator) {
+  const card = dialog.locator("[data-sheet]");
+  await expect(card).toBeVisible();
+  await expect.poll(async () => {
+    const box = (await card.boundingBox())!;
+    return [
+      Math.round(box.x),
+      Math.round(box.width),
+      Math.round(box.y + box.height),
+    ];
+  }).toEqual([0, WIDTH, 844]);
+  await expectNoSidewaysScroll(dialog.page());
+  return card;
+}
+
+/**
+ * Checks that one control stands under the other in the sheet: the confirm comes last, nearest the thumb.
+ * @param upper the upper control
+ * @param lower the lower control
+ */
+async function expectAbove(upper: Locator, lower: Locator) {
+  const a = (await upper.boundingBox())!;
+  const b = (await lower.boundingBox())!;
+  expect(b.y, "the lower control under the upper one").toBeGreaterThanOrEqual(a.y + a.height);
+}
+
+/**
+ * Opens Create Winnie: from the nav's button, or from the foot of the Winnie picker where a phone has it (D37).
+ * @param page the Owner's phone
+ * @returns the dialog
+ */
+async function openCreateWinnie(page: Page) {
+  const nav = navOf(page);
+  const inNav = nav.getByRole("button", { name: "Create Winnie" });
+  if (await inNav.isVisible()) {
+    await tap(inNav);
+  }
+  else {
+    await tap(nav.getByRole("button", { name: /^Switch Winnie, / }));
+    await tap(page.getByRole("menuitem", { name: "Create Winnie" }));
+  }
+  return page.getByRole("dialog", { name: "Create Winnie" });
+}
+
+/**
+ * Picks an item of the Winnie's menu.
+ * @param page the Owner's phone
+ * @param item the item's name
+ */
+async function winnieMenu(page: Page, item: string) {
+  await tap(page.getByRole("button", { name: "More Winnie options" }).first());
+  await tap(page.getByRole("menuitem", { name: item }));
+}
+
+test("the dialogs: Create Winnie with Advanced settings, a sheet filled and confirmed by taps", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: OTHER });
+  await visit(phone, "/");
+
+  const dialog = await openCreateWinnie(phone);
+  await expectSheet(dialog);
+  const create = dialog.getByRole("button", { name: "Create Winnie" });
+  await expectAbove(dialog.getByRole("button", { name: "Cancel" }), create);
+  await tap(dialog.getByRole("button", { name: "Advanced settings" }));
+  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  await tap(trackLosses);
+  await expect(trackLosses).toBeChecked();
+  const field = dialog.getByRole("textbox", { name: "Winnie name" });
+  await tap(field);
+  await field.fill(NAME);
+  await tap(create);
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the dialogs: Winnie settings, a sheet of stacked groups, a switch and Done by taps", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+    ],
+  });
+  await visit(phone, "/");
+
+  await winnieMenu(phone, "Settings");
+  const dialog = phone.getByRole("dialog", { name: "Winnie settings" });
+  await expectSheet(dialog);
+  const trackLosses = dialog.getByRole("switch", { name: "Track losses" });
+  await tap(trackLosses);
+  await expect(trackLosses).toBeChecked();
+  await expect(dialog.getByRole("status")).toHaveText("Saved.");
+  // The webhook's field and Save webhook are reached in the body, which scrolls inside the sheet.
+  await expectReachable(dialog.getByRole("textbox", { name: "Webhook URL" }));
+  await expectReachable(dialog.getByRole("button", { name: "Save webhook" }));
+  await tap(dialog.getByRole("button", { name: "Done" }));
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("button", { name: /Record a loss for Speedrun/ })).toBeVisible();
+});
+
+test("the dialogs: Duplicate, a sheet named and held by a finger", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun", spec: "Any%" },
+    ],
+  });
+  await visit(phone, "/");
+
+  await winnieMenu(phone, "Duplicate");
+  const dialog = phone.getByRole("dialog", { name: "Duplicate Winnie" });
+  await expectSheet(dialog);
+  const field = dialog.getByRole("textbox", { name: "Name your copy" });
+  await tap(field);
+  await field.fill("Rematch");
+  const confirm = dialog.getByRole("button", { name: "Duplicate" });
+  await expectAbove(dialog.getByRole("button", { name: "Cancel" }), confirm);
+  await expect(dialog.getByText("Hold for a second to confirm")).toBeVisible();
+  await holdByFinger(confirm);
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("heading", { level: 1, name: "Rematch", exact: true })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the dialogs: Delete Winnie and Delete and complete, sheets held by a finger", async ({ phone }) => {
+  const winnie = await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun" },
+      { game: "Hades" },
+    ],
+  });
+  await ownerRequest(phone.request, "PATCH", `/api/challenges/${winnie.challengeIds[1]}`, { status: "won" });
+  await visit(phone, "/");
+
+  // Delete and complete: Speedrun is the last Challenge left to win.
+  await tap(phone.getByRole("button", { name: "More options for Speedrun" }));
+  await tap(phone.getByRole("menuitem", { name: "Delete" }));
+  let dialog = phone.getByRole("dialog", { name: "Delete Speedrun?" });
+  await expectSheet(dialog);
+  const complete = dialog.getByRole("button", { name: "Delete and complete" });
+  await expectAbove(dialog.getByRole("button", { name: "Cancel" }), complete);
+  await expect(dialog.getByText("Hold for a second to confirm")).toBeVisible();
+  await holdByFinger(complete);
+  await expect(dialog).toBeHidden();
+  await expect(phone.locator("li [data-name]")).toHaveText(["Hades"]);
+
+  await winnieMenu(phone, "Delete");
+  dialog = phone.getByRole("dialog", { name: `Delete ${NAME}?` });
+  await expectSheet(dialog);
+  const confirm = dialog.getByRole("button", { name: "Delete Winnie" });
+  await expectAbove(dialog.getByRole("button", { name: "Cancel" }), confirm);
+  await holdByFinger(confirm);
+  await expect(dialog).toBeHidden();
+});
+
+test("the dialogs: Still running?, a sheet answered by a tap on Pause", async ({ phone }) => {
+  const winnie = await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun" },
+    ],
+  });
+  await ownerRequest(phone.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  // The phone's clock is half an hour on: the Total Timer has run alone for 30 minutes, so it asks.
+  await phone.clock.setFixedTime(Date.now() + 31 * 60_000);
+  await visit(phone, `/?winnie=${winnie.id}`);
+
+  const dialog = phone.getByRole("dialog", { name: "Still running?" });
+  await expectSheet(dialog);
+  const pause = dialog.getByRole("button", { name: "Pause" });
+  await expectAbove(dialog.getByRole("button", { name: "Keep running" }), pause);
+  await tap(pause);
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("button", { name: "Start Winnie" })).toBeVisible();
+});
+
+test("the dialogs: What's new, a sheet closed by a tap on Got it", async ({ phone, owner }) => {
+  // The Owner last saw an older Release, so What's new opens on the page load.
+  await setReleaseSeen(owner, "1.6.3");
+  await seedWinnie(phone.request, { name: NAME });
+  await visit(phone, "/");
+
+  const dialog = phone.getByRole("dialog", { name: "What’s new" });
+  await expectSheet(dialog);
+  const gotIt = dialog.getByRole("button", { name: "Got it" });
+  await expectAbove(dialog.getByRole("link", { name: "Full changelog" }), gotIt);
+  await tap(gotIt);
+  await expect(dialog).toBeHidden();
+  await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
 });

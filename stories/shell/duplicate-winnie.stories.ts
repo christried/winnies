@@ -10,6 +10,7 @@ import { finish, openNameDialog, parkPointer } from "../support/component-checks
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 
 // The Duplicate dialog (#508): Play this myself!'s Copy dialog in its Workspace form, opened as the Winnie's menu and
@@ -260,6 +261,36 @@ export const ChallengeQuotaGerman: Story = {
     ));
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Alles klar" })).toHaveFocus());
     expect(current?.made()).toEqual([]);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (20b-phone, D36, D44; #674): the Copy dialog is a sheet docked to the bottom edge, its body scrolling, Cancel
+// over the held Duplicate at full width, and the hold line under it.
+export const DialogPhone: Story = {
+  name: "20b Duplicate dialog, phone",
+  parameters: PHONE,
+  render: () => () => frame(async name => ({ id: "winnie-copy", name, challengeCount: 8 })),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    expectStackedActions(card, [
+      within(dialog).getByRole("button", { name: "Cancel" }),
+      confirm,
+    ]);
+    expectHoldLine(dialog, confirm);
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+
+    await userEvent.clear(fieldOf(dialog));
+    await userEvent.type(fieldOf(dialog), "Rematch");
+    await holdButton(confirm);
+    await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
+    expect(current?.made()).toEqual(["Rematch"]);
+
+    await open(canvasElement);
     await parkPointer();
     await finish(canvasElement);
   },

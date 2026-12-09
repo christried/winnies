@@ -6,7 +6,7 @@ import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 // Under the name, Advanced settings (#618) is a disclosure, collapsed whenever the modal opens: opened, it shows the
 // Winnie settings in the same groups as the Winnie settings dialog (#727, frame 13a), which Create sends with the name.
 // Collapsed, it says what a new Winnie gets, for as long as that is still so: Losses off and no Discord. The dialog keeps
-// the kit's 520px, so the groups stack.
+// the kit's 520px, so the groups stack. On a phone it is a sheet, Create Winnie lowest (13a-phone, #674).
 
 const props = defineProps<{
   /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
@@ -45,6 +45,7 @@ defineExpose({
     :action-label="t('workspace.createModal.title')"
     :busy-label="t('workspace.createModal.busy')"
     :pending="pending"
+    sheet
     @action="form.submit()"
   >
     <WinnieQuotaNotice

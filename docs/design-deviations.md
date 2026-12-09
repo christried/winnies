@@ -410,7 +410,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #507 · Delete Winnie's confirm is held for a second instead of clicked
 
-**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509); Delete Challenge, Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
+**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509), and since #674 Delete Challenge's confirm and its "Delete and complete" (`app/components/challenge/delete-challenge-modal.vue`; spec #165, D45, frame 20c-phone); Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
 
 **Why.** Spec #495: a stray click deleted a Winnie, which nothing brings back.
 
@@ -914,7 +914,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
-**What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+**What the handoff needs to take it in.** A Still running? frame at 1440 in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line; 20d-phone draws only the phone's sheet (#674). Then this entry goes.
 
 ## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
 
@@ -999,7 +999,7 @@ This is an engine and component change, not a token block.
 
 **Why.** Ticket #631 of spec #640 (1.6.2 – Was ist neu, stories 9 to 28): after a Release an Owner sees what's new without looking for the Changelog. The spec builds it from the existing kit (dialog, card, Winniebert) and asks for no new design.
 
-**What the handoff needs to take it in.** A What's new frame in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog. Then this entry goes.
+**What the handoff needs to take it in.** A What's new frame at 1440 in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog; 20e-phone draws only the phone's sheet with one Release (#674). Then this entry goes.
 
 ## 2026-12-08 · #650 · The Landing arrives piece by piece, and its sections as they scroll in
 
@@ -1098,3 +1098,18 @@ This is a component change, not a token block.
 **Why.** Ticket #727 of spec #165 (1.7.0 – Pocket, stories 117 to 120): the Winnie settings get room, and groups leave room for more settings without tabs. The maintainer decided to keep Create Winnie's width and to show the Loss message with Track losses off.
 
 **What the handoff needs to take it in.** Frame 13a at Create Winnie's 520px with the groups stacked, a dimmed row whose words keep their contrast, the saved feedback beside Done, the paused state in the grouped layout, and `--color-complete-text`. Then this entry goes.
+
+## 2026-12-09 · #674 · The Workspace's dialogs on a phone: sheets, a held Delete Challenge, and what stays the desktop's
+
+**What changed.** Below 640px the Workspace's dialogs open as the phone's sheet (`UiSheet`, through `UiModal`'s `sheet`), as frames 13a-phone, 14a-phone and 20a-phone to 20e-phone draw them: Create Winnie, Winnie settings, Duplicate (the Copy dialog), Delete Winnie, Delete Challenge, Give up, Still running? and What's new. The sheet keeps the disc of the dialog's desktop form: Mist for Give up, the sunken surface for Winnie settings (`UiSheet`'s `mist` and `quiet`). Delete Challenge's confirm and its "Delete and complete" are held for a second on the desktop too (spec #165, D45). On a phone the saved webhook's Send test message runs full width with Replace webhook and Remove under it (`winnie-discord-settings.vue`). While the on-screen keyboard is up, the sheet is padded by what the keyboard and the browser's scroll hide (`app/utils/keyboard-inset.ts`), so it stays above the keyboard with its field and its actions in sight. It differs from the frames in these points:
+
+- Create Winnie's sheet has Cancel above Create Winnie, as `phone-part1.md`'s `sheet` and 13a-phone's note say ("the confirm lowest"), where 13a-phone's picture draws Create Winnie above Cancel.
+- Still running? keeps Pinned's disc with `timer`, where 20d-phone draws a Butter disc; What's new keeps no disc, where 20e-phone draws a Butter disc with a badge. Both stay as on the desktop, whose frames do not exist (#622 and #631 entries).
+- What's new's Full changelog is the kit's ghost button at the sheet's full width, as every sheet action is, where 20e-phone draws it as a link at the right.
+- Winnie settings' Done stays the kit's primary button with `check` (#727 entry), where 20a-phone draws a control button; "Saved." stands over it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #674 of spec #165 (1.7.0 – Pocket, stories 11 to 15): the dialogs fit a 390px phone with the keyboard open, their actions in thumb reach, and from 640px up nothing changes but Delete Challenge's hold, which the maintainer decided for both (D45). The discs keep the dialogs' desktop forms, which the phone frames redraw without saying why.
+
+**What the handoff needs to take it in.** 13a-phone with Cancel above Create Winnie; 20d-phone and 20e-phone with the desktop's discs, or desktop frames with theirs; 20e-phone's Full changelog as a full-width button; 20a-phone's Done as the primary button with `check`. Then this entry goes.

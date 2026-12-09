@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { keyboardInset } from "~/utils/keyboard-inset";
 import { sheetDragOffset, swipeCloses } from "~/utils/sheet-swipe";
 
 // The handoff's `sheet` (phone-part1.md, D36; #672): the kit's surface docked to the bottom edge, full width, its top
@@ -19,10 +20,14 @@ const props = defineProps<{
   title: string;
   /** A muted line under the title */
   subtitle?: string;
-  /** The leading disc beside the title, Pinned or, when `destructive`, Cherry */
+  /** The leading disc beside the title, Pinned or, when `destructive`, Cherry, Mist when `mist`, sunken when `quiet` */
   icon?: MaterialIconName;
-  /** The disc in the danger colours */
+  /** The disc in the danger colours; the safe action takes the first focus */
   destructive?: boolean;
+  /** Given up's disc: Mist with its 2px ring (`UiModal`'s `mist`); the safe action takes the first focus */
+  mist?: boolean;
+  /** The Winnie settings' disc: on the sunken surface, without a lip (`UiModal`'s `wide-settings`, 20a-phone) */
+  quiet?: boolean;
   /** Busy: the close button is disabled, and Esc, the scrim and a swipe do nothing */
   pending?: boolean;
 }>();
@@ -46,6 +51,34 @@ const titleId = useId();
 // As in `UiModal`: the <dialog> stays open until the leave has played, the content is mounted only while `shown`.
 const shown = ref(false);
 
+// The on-screen keyboard (#674): a phone's browser shrinks only the visual viewport for it, so the frame is padded by
+// what lies out of sight above and below. The sheet stays docked to the keyboard's top edge, no taller than what is left,
+// and its body scrolls behind its header and actions: the field and the actions stay in sight.
+const inset = ref({ top: 0, bottom: 0 });
+/** Reads the two viewports again. */
+function measureKeyboard() {
+  const visual = window.visualViewport;
+  if (!visual)
+    return;
+  inset.value = keyboardInset({
+    layoutHeight: window.innerHeight,
+    visualHeight: visual.height,
+    visualTop: visual.offsetTop,
+  });
+}
+/** Follows the visual viewport while the sheet is open. */
+function watchKeyboard() {
+  measureKeyboard();
+  window.visualViewport?.addEventListener("resize", measureKeyboard);
+  window.visualViewport?.addEventListener("scroll", measureKeyboard);
+}
+/** Stops following it. */
+function unwatchKeyboard() {
+  window.visualViewport?.removeEventListener("resize", measureKeyboard);
+  window.visualViewport?.removeEventListener("scroll", measureKeyboard);
+  inset.value = { top: 0, bottom: 0 };
+}
+
 /**
  * The two elements the slide animates.
  * @param el the Transition's element
@@ -68,7 +101,7 @@ function focusInitial() {
   if (!root)
     return;
   const target = root.querySelector<HTMLElement>("[autofocus]")
-    ?? (props.destructive
+    ?? (props.destructive || props.mist
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
     ?? tabbablesIn(root)[0];
@@ -119,6 +152,7 @@ async function open() {
     el.showModal();
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
+  watchKeyboard();
   await nextTick();
   focusInitial();
 }
@@ -128,6 +162,7 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
+  unwatchKeyboard();
   dialog.value?.close();
   emit("closed");
 }
@@ -138,9 +173,13 @@ function onNativeClose() {
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
+  unwatchKeyboard();
 }
 
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKeydown);
+  unwatchKeyboard();
+});
 
 // The swipe on the grabber: the card follows the finger down, and a swipe far or quick enough closes the sheet
 // (`swipeCloses`); a shorter one lets it go back to the bottom edge.
@@ -227,7 +266,11 @@ defineExpose({ open, close, focusAction });
       v-bind="hooks"
       @after-leave="finish"
     >
-      <div v-if="shown" class="relative flex h-full flex-col justify-end">
+      <div
+        v-if="shown"
+        class="relative flex h-full flex-col justify-end"
+        :style="{ paddingTop: `${inset.top}px`, paddingBottom: `${inset.bottom}px` }"
+      >
         <div
           data-scrim
           aria-hidden="true"
@@ -260,17 +303,22 @@ defineExpose({ open, close, focusAction });
             <div class="flex min-w-0 items-center gap-3">
               <span
                 v-if="icon"
+                data-modal-disc
                 aria-hidden="true"
                 class="flex size-11 flex-none items-center justify-center rounded-full"
-                :class="destructive
-                  ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                  : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
+                :class="quiet
+                  ? 'bg-surface-sunken text-text'
+                  : destructive
+                    ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
+                    : mist
+                      ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
+                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]'"
               >
                 <UiIcon
                   :name="icon"
                   size="md"
-                  :weight="700"
-                  :fill="destructive"
+                  :weight="quiet ? 600 : 700"
+                  :fill="destructive || mist || quiet"
                 />
               </span>
               <div class="flex min-w-0 flex-1 flex-col gap-px">
