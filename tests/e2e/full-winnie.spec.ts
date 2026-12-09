@@ -13,6 +13,9 @@ test("a Winnie with 50 Challenges locks the add row, and its link opens Create W
   await expect(row.getByRole("textbox", { name: "Game" })).toBeDisabled();
   await expect(row.getByRole("textbox", { name: "Game" })).toHaveAttribute("aria-disabled", "true");
   await expect(row.getByRole("button", { name: "Add Challenge" })).toBeDisabled();
+  // Each control that is off says why in the line below, and shows the clay not-allowed cursor: the controls, not the row (#726).
+  await expect(row.getByRole("textbox", { name: "Game" })).toHaveCSS("cursor", /cursor-not-allowed\.png/);
+  await expect(row.getByRole("button", { name: "Add Challenge" })).toHaveCSS("cursor", /cursor-not-allowed\.png/);
   await expect(row).toContainText("This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.");
 
   await row.getByRole("button", { name: "start a new Winnie" }).click();

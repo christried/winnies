@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The Kawaii clay cursors (#630): `cursors.css` gives the arrow, the pointer, the text bar, the open and closed hand
-// (#642) and the pencil over a Challenge's game (#665) the Claude Design export's pictures, each at its hotspot with the system's cursor last, as the export's
-// `cursors.md` writes them. Wait, progress and not-allowed stay the system's, and the Overlay, which sets
-// `data-cursor="system"`, keeps the system's cursor everywhere. The look itself is Chris's to check (ADR 0006).
+// (#642), the pencil over a Challenge's game (#665), and help, not-allowed and progress (#726) the Claude Design export's
+// pictures, each at its hotspot with the system's cursor last, as the export's `cursors.md` writes them. Wait stays the
+// system's (the export has none), and the Overlay, which sets `data-cursor="system"`, keeps the system's cursor everywhere. The look itself is Chris's to check (ADR 0006).
 
 const root = new URL("../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -12,7 +12,7 @@ const bytes = (path: string) => readFileSync(new URL(path, root));
 
 /** The export's table: file stem, CSS fallback and hotspot of each cursor. */
 const exported = [
-  ...read("docs/design_handoff_winnies/cursors/cursors.md").matchAll(/^\| `(cursor-[a-z]+)` \| [^|]+ \| `([a-z]+)` \| \*\*(\d+), (\d+)\*\* \|/gm),
+  ...read("docs/design_handoff_winnies/cursors/cursors.md").matchAll(/^\| `(cursor-[a-z-]+)` \| [^|]+ \| `([a-z-]+)` \| \*\*(\d+), (\d+)\*\* \|/gm),
 ]
   .map(([, stem, keyword, x, y]) => ({ stem: stem!, keyword: keyword!, hotspot: `${x} ${y}` }));
 
@@ -71,15 +71,26 @@ const rules = rulesOf(sheet);
 const plainRules = rulesOf(supports.reduce((css, { block }) => css.replace(block, ""), sheet));
 
 describe("the clay cursors", () => {
-  it("are the export's six", () => {
+  it("are the export's nine", () => {
     expect(exported.map(cursor => cursor.stem).sort()).toEqual([
       "cursor-arrow",
       "cursor-grab",
       "cursor-grabbing",
+      "cursor-help",
+      "cursor-not-allowed",
       "cursor-pencil",
       "cursor-pointer",
+      "cursor-progress",
       "cursor-text",
     ]);
+  });
+
+  it("have the hotspots the export gives help, not-allowed and progress", () => {
+    expect(Object.fromEntries(exported.map(({ stem, hotspot, keyword }) => [stem, `${hotspot} ${keyword}`]))).toMatchObject({
+      "cursor-help": "3 2 help",
+      "cursor-not-allowed": "16 15 not-allowed",
+      "cursor-progress": "3 2 progress",
+    });
   });
 
   it.each(exported)("$stem is the export's picture at its hotspot, sharp at 2×, with the system's cursor last, written once", ({ stem, keyword, hotspot }) => {
@@ -156,9 +167,16 @@ describe("the clay cursors", () => {
     expect(pencil).toBeLessThan(dragging);
   });
 
-  it("leave wait, progress and not-allowed to the system", () => {
+  it("are help, not-allowed and progress on the utilities of the same name, which the controls carry", () => {
+    for (const name of ["help", "not-allowed", "progress"]) {
+      const rule = rules.find(({ selectors }) => selectors.includes(`:root:not([data-cursor="system"]) .cursor-${name}`));
+      expect(rule?.declarations).toEqual([`cursor: var(--clay-cursor-${name})`]);
+    }
+  });
+
+  it("leave wait to the system", () => {
     for (const selector of rules.flatMap(rule => rule.selectors))
-      expect(selector).not.toMatch(/cursor-(?:wait|progress|not-allowed|help)/);
+      expect(selector).not.toMatch(/cursor-wait/);
   });
 
   it("stay off the Overlay, which keeps the system's cursor", () => {
