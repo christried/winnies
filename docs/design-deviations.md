@@ -1054,3 +1054,11 @@ This is an engine and component change, not a token block.
 **Why.** Ticket #662 of spec #656 (1.6.3 – Tidy up): the lip covered the ring's bottom, so the card looked unfinished, and the Target took a fifth digit, a sign or a point that the app then refused.
 
 **What the handoff needs to take it in.** `data-editcard` with the ring first in its `box-shadow`, and `03-components.md`'s `challenge-row` editing with a Target of four digits. Then this entry goes.
+
+## 2026-12-09 · #664 · Every field's explanation in the info popover, and a hint line without an icon
+
+**What changed.** The hint lines with the info icon under a field are gone; their words are the info popover (`UiInfoPopover`, entry #632) beside the field's label. The edit card's Note (`UiTextArea`'s `info`, frame 09a) has "Anything the others should know." there, where the #581 entry put its hint under the field. The Discord webhook's field, while replacing, has "Paste the new webhook. The current one keeps working until you save." there, before where to find a webhook, where the #623 entry put it under the field. The Profile's Avatar (entry #614) has its file hint beside its heading, where it stood under the buttons. The field message's `hint` variant (03-components.md `field-message`) has no icon now: the only hint line left, the rename field's "Enter saves, Esc cancels", is muted text alone. Error and success lines keep theirs. This is a component change, not a token block.
+
+**Why.** Ticket #664 of spec #656 (1.6.3 – Tidy up): the old hint lines sat beside the popovers 1.6.1 brought, so the app explained fields two ways.
+
+**What the handoff needs to take it in.** `03-components.md`'s `field-message` hint without its icon, and frames 09a and 02a to 02e with the Note's and the replaced webhook's words behind the info icon. Then this entry goes.
