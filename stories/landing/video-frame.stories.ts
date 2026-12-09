@@ -172,15 +172,7 @@ export const ReducedBySwitch: Story = {
 // clip (#472); until then this story is where it is seen at 390px. The page is the Landing's on a phone: 12px each side.
 export const Phone: Story = {
   parameters: {
-    viewport: {
-      options: {
-        phone: {
-          name: "Phone",
-          styles: { width: "390px", height: "844px" },
-        },
-      },
-      defaultViewport: "phone",
-    },
+    viewport: { defaultViewport: "phone" },
   },
   render: () => () => h("div", { class: "px-3" }, [
     h(LandingVideoFrame, { videos: VIDEOS, poster: POSTER, reduced: true }),
@@ -190,6 +182,7 @@ export const Phone: Story = {
     const video = await theVideo(canvasElement);
     const root = document.documentElement;
     expect(root.clientWidth).toBe(390);
+    expect(window.innerHeight).toBe(844);
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
 
     // The control lies whole inside the well, and the well inside the page.
