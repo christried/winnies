@@ -1,6 +1,8 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
+import type { SignedInOwner } from "../support/owner";
 import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { ownerPhone, swipe } from "./support/phone";
 
 // Reordering in the built app: a row dragged by its grip lands in the slot and the order is stored (#421), the keyboard
 // picks a row up, moves and drops it from its grip (#422), and a save that fails puts the row back with the sticky toast. The slot, the clamp inside a Group and the
@@ -297,4 +299,125 @@ test("a press on a row's control drags nothing, and the control still works", as
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Celeste", "Cuphead"]);
   await saved;
   expect(reorders).toBe(1);
+});
+
+// Touch (#670): a finger drags a row by its grip alone, and a swipe on the row's body scrolls the page. A row carried to
+// the window's top or bottom edge scrolls the page with it, by a finger or a mouse. A tap shows no tooltip, and a tap on
+// the game opens its edit card.
+
+/** Games enough for a list taller than the phone's window. */
+const MANY = Array.from({ length: 14 }, (_, index) => `Game ${String(index + 1).padStart(2, "0")}`);
+
+/**
+ * The Owner's phone with a Winnie of `games`, its Workspace open.
+ * @param browser the test's browser
+ * @param owner the signed-in Owner
+ * @param games the Challenges' games, in order
+ * @returns the phone's context and page
+ */
+async function phoneWith(browser: Browser, owner: SignedInOwner, games: string[]) {
+  const phone = await ownerPhone(browser, owner);
+  await seedWinnie(phone.page.request, {
+    name: "Reorder test Winnie",
+    challenges: games.map(game => ({ game })),
+  });
+  await visit(phone.page, "/");
+  await expect.poll(() => gamesOf(phone.page)).toEqual(games);
+  return phone;
+}
+
+test("on touch, a drag on the grip moves the row and saves the order, and a tap shows no tooltip", async ({ browser, owner }) => {
+  const { context, page } = await phoneWith(browser, owner, GAMES);
+  const tooltips = page.locator("[role=tooltip]:popover-open");
+
+  // A tap on a control with a tooltip, and on the grip, shows no bubble.
+  await page.getByRole("button", { name: "More options for Hades" }).tap();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.getByRole("button", { name: "Drag to reorder, Cuphead" }).tap();
+  await page.waitForTimeout(1000);
+  await expect(tooltips).toHaveCount(0);
+
+  // A tap on the game opens its edit card.
+  await gameOf(page, "Cuphead").tap();
+  const card = page.getByRole("group", { name: "Edit Challenge" });
+  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Cuphead");
+  await card.getByRole("button", { name: "Cancel" }).tap();
+  await expect(card).toHaveCount(0);
+
+  const saved = page.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  const from = (await rowOf(page, "Celeste").boundingBox())!;
+  const onto = (await rowOf(page, "Cuphead").boundingBox())!;
+  await swipe(page.getByRole("button", { name: "Drag to reorder, Celeste" }), onto.y - from.y);
+  await expect.poll(() => gamesOf(page)).toEqual(["Hades", "Cuphead", "Celeste"]);
+  await saved;
+
+  await visit(page, "/");
+  await expect.poll(() => gamesOf(page)).toEqual(["Hades", "Cuphead", "Celeste"]);
+  await context.close();
+});
+
+test("on touch, a swipe on a row's body scrolls the page and moves nothing", async ({ browser, owner }) => {
+  const { context, page } = await phoneWith(browser, owner, MANY);
+  let reorders = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/reorder"))
+      reorders++;
+  });
+
+  await swipe(page.getByRole("timer", { name: `Challenge Timer, ${MANY[2]}` }), -300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await expect(page.locator("[data-drop-slot]")).toBeHidden();
+  expect(await gamesOf(page)).toEqual(MANY);
+  expect(reorders).toBe(0);
+  await context.close();
+});
+
+test("on touch, a row carried to the window's bottom edge scrolls the page with it", async ({ browser, owner }) => {
+  const { context, page } = await phoneWith(browser, owner, MANY);
+  const [first] = MANY;
+  const grip = page.getByRole("button", { name: `Drag to reorder, ${first}` });
+  // The Workspace's summary fills the phone's first screen: the first row is scrolled to.
+  await grip.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  const at = (await grip.boundingBox())!;
+
+  const saved = page.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  // Down to 10 px above the window's bottom, and rested there while the page scrolls to its end.
+  await swipe(grip, 844 - 10 - (at.y + at.height / 2), { hold: 3000 });
+  await saved;
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled + 300);
+  await expect.poll(() => gamesOf(page)).toEqual([
+    ...MANY.slice(1),
+    first,
+  ]);
+  await context.close();
+});
+
+test("with a mouse, a row carried to the window's top edge scrolls the page with it", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Reorder test Winnie",
+    challenges: MANY.map(game => ({ game })),
+  });
+  await ownerPage.setViewportSize({ width: 1280, height: 600 });
+  await visit(ownerPage, "/");
+  await expect.poll(() => gamesOf(ownerPage)).toEqual(MANY);
+  const last = MANY.at(-1)!;
+  await gameOf(ownerPage, last).scrollIntoViewIfNeeded();
+  await ownerPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+  const saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
+  const timer = ownerPage.getByRole("timer", { name: `Challenge Timer, ${last}` });
+  const at = (await timer.boundingBox())!;
+  // Up to 5 px below the window's top, and rested there while the page scrolls to its start.
+  await hold(ownerPage, timer, 5 - (at.y + at.height / 2));
+  await ownerPage.waitForTimeout(3000);
+  await ownerPage.mouse.up();
+  await saved;
+  expect(await ownerPage.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(() => gamesOf(ownerPage)).toEqual([
+    last,
+    ...MANY.slice(0, -1),
+  ]);
 });
