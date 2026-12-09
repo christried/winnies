@@ -12,8 +12,14 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // The Challenge row (#416): the handoff's `challenge-row` (03-components.md), drawn on the prototype's grid
 // (WinniesWorkspace.dc.html, which wins over the reference CSS): grip · Face · game and Win Condition · Counter ·
 // Challenge Timer · play toggle · Win toggle · menu. Presentational: props in, emits out, no store, so its stories need
-// no Nuxt app; `WorkspaceChallengeRow` is its container. Below the `sm` breakpoint the grid's 448px do not fit, so the
-// row wraps: grip, Face and title on the first line, the rest under them (the 390px floor, #430).
+// no Nuxt app; `WorkspaceChallengeRow` is its container.
+//
+// On a phone (#673, frame 04-phone, 03-components.md December 2026 `challenge-row`) the row has up to three lines, its
+// parts always in the same places: (1) the grip (30 × 44, always in sight), the Face at 44px, the game and the Win
+// Condition (each one line, cut), the Note button and the menu; (2) the play bar: the Challenge Timer on the left and, on
+// the right where the thumb is, the Loss button, start or pause and Win (48px each); (3) only with a Counter, the
+// Counter, centred. The parts keep the desktop's order in the page, so the keyboard's order is the same; the grid places
+// them, with the text's boxes as `contents` below 640px.
 //
 // Every state has a colour, a shape or icon, and a word (07-accessibility.md, "Non-colour cues"; `challengeRowLook`):
 // running is the pink surface with its ring and glow, Won the Matcha surface with the ★ sticker, Pinned the tape. No
@@ -188,7 +194,7 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
           SURFACE_CLASSES[look.state],
           draggable ? 'cursor-grab' : undefined,
@@ -212,11 +218,12 @@ defineExpose({
           v-if="look.tape"
           data-tape
           aria-hidden="true"
-          class="pointer-events-none absolute -top-2.5 -left-3 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
+          class="pointer-events-none absolute -top-2.5 -left-3 z-1 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
         >{{ t("workspace.row.pinned") }}</span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
-             always where nothing can hover. It is a Tab stop: the keyboard picks the row up with it (#422). -->
+             always where nothing can hover, and always on a phone (#673). It is a Tab stop: the keyboard picks the row
+             up with it (#422). -->
         <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
           v-else
@@ -225,20 +232,29 @@ defineExpose({
           :picked="!!pickedUp"
           :describedby="gripDescription"
           :disabled="still"
-          class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
+          class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 max-sm:row-span-2 max-sm:row-start-1 max-sm:-me-1 max-sm:h-11 max-sm:w-[30px] max-sm:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
           :class="dragging ? 'opacity-100' : 'opacity-0'"
           @grab="emit('grab', $event)"
         />
 
-        <UiFace ref="face" :mood="mood" />
+        <!-- At 44px on a phone: the Face's own 50px drawing, zoomed, keeps its lip and shine in proportion. -->
+        <UiFace
+          ref="face"
+          :mood="mood"
+          class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:[zoom:0.88]"
+        />
 
-        <div class="flex min-w-0 flex-col gap-0.5 max-sm:basis-[calc(100%-88px)]">
-          <div class="flex min-w-0 items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1">
+        <div class="flex min-w-0 flex-col gap-0.5 max-sm:contents">
+          <div class="flex min-w-0 items-center gap-2 max-sm:contents">
             <ChallengeClippedText
               :text="challenge.game"
               :hint="editable ? t('workspace.row.clickToEdit') : undefined"
               data-name
-              class="font-display text-[19px]/[1.45]"
+              class="font-display text-[19px]/[1.45] max-sm:col-start-3 max-sm:row-start-1 max-sm:self-end max-sm:text-[17px]/[1.35]"
+              :class="[
+                challenge.note ? 'max-sm:col-end-5' : 'max-sm:col-end-6',
+                challenge.spec ? undefined : 'max-sm:row-span-2 max-sm:self-center',
+              ]"
               @click="editable && emit('edit')"
             />
             <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
@@ -251,7 +267,7 @@ defineExpose({
             <span
               v-if="challenge.note"
               data-no-drag
-              class="flex"
+              class="flex max-sm:col-start-5 max-sm:row-span-2 max-sm:row-start-1 max-sm:justify-center"
             >
               <UiNoteButton
                 :note="challenge.note"
@@ -263,20 +279,35 @@ defineExpose({
           <ChallengeClippedText
             v-if="challenge.spec"
             :text="challenge.spec"
+            :class="challenge.note ? 'max-sm:col-end-5' : 'max-sm:col-end-6'"
             data-spec
-            class="font-body text-[14px]/[1.3] font-[500] text-text-muted"
+            class="font-body text-[14px]/[1.3] font-[500] text-text-muted max-sm:col-start-3 max-sm:row-start-2 max-sm:mt-px max-sm:self-start max-sm:text-[13.5px] max-sm:font-[600]"
           />
         </div>
 
         <div
           data-no-drag
-          class="flex items-center justify-end gap-2 max-sm:ms-auto"
+          class="flex items-center justify-end gap-2 max-sm:contents"
         >
-          <slot name="losses" />
-          <slot name="counter" />
+          <span
+            v-if="slots.losses"
+            data-no-drag
+            data-row-losses
+            class="flex max-sm:col-start-4 max-sm:row-start-3 max-sm:mt-2"
+          >
+            <slot name="losses" />
+          </span>
+          <span
+            v-if="slots.counter"
+            data-no-drag
+            data-row-counter
+            class="flex max-sm:col-span-full max-sm:row-start-4 max-sm:mt-2 max-sm:justify-center"
+          >
+            <slot name="counter" />
+          </span>
         </div>
 
-        <div class="flex justify-end">
+        <div class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-start">
           <UiTotalTimer
             variant="row"
             :timer="challenge"
@@ -291,7 +322,7 @@ defineExpose({
           :busy="busy"
           :disabled="still"
           :subject="game"
-          class="justify-self-center"
+          class="justify-self-center max-sm:col-start-5 max-sm:row-start-3 max-sm:mt-2"
           :class="still && 'cursor-not-allowed'"
           @toggle="emit('play', $event)"
         />
@@ -300,13 +331,13 @@ defineExpose({
           :disabled="still"
           :subject="game"
           :counter="challenge.target > 0"
-          class="justify-self-center"
+          class="justify-self-center max-sm:col-start-6 max-sm:row-start-3 max-sm:mt-2"
           :class="still && 'cursor-not-allowed'"
           @toggle="emit('win', $event)"
         />
         <div
           data-no-drag
-          class="flex justify-center"
+          class="flex justify-center max-sm:col-start-6 max-sm:row-span-2 max-sm:row-start-1"
         >
           <slot name="menu" />
         </div>
@@ -341,7 +372,7 @@ defineExpose({
           v-loop="'stick'"
           data-sticker
           aria-hidden="true"
-          class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)]"
+          class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)] max-sm:left-[54px]"
         >★</span>
 
         <slot name="highlight" />

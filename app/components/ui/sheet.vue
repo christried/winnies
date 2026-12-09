@@ -14,6 +14,12 @@ import { sheetDragOffset, swipeCloses } from "~/utils/sheet-swipe";
 //
 // It is a dialog in its own right, for a menu that becomes a sheet on a phone, and `UiModal` opens as one below 640px
 // when asked (`sheet`). The caller decides when it shows: the sheet has no breakpoint of its own.
+//
+// A menu or a popover that opens as a sheet (`UiMenu`, `UiPopover`, #673) opens it `modeless`: the page behind is not
+// made inert, so what a choice does at once, such as Rename putting the caret into the Winnie's name while the sheet still
+// slides away, reaches the page. The scrim still takes every press, and Tab still stays in the sheet. It is then a
+// `popover="manual"` box with the dialog's role, not a `<dialog>`: a non-modal dialog is not in the top layer, and the
+// menu's card (the Winnie summary's) would hold it under the nav.
 const props = defineProps<{
   /** The title */
   title: string;
@@ -25,6 +31,8 @@ const props = defineProps<{
   destructive?: boolean;
   /** Busy: the close button is disabled, and Esc, the scrim and a swipe do nothing */
   pending?: boolean;
+  /** Opened without making the page inert: a menu's or a popover's sheet (#673) */
+  modeless?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -39,7 +47,18 @@ defineSlots<{
   actions?: () => unknown;
 }>();
 
-const dialog = useTemplateRef<HTMLDialogElement>("dialog");
+const dialog = useTemplateRef<HTMLElement>("dialog");
+
+/**
+ * Whether the dialog, or the modeless sheet's popover, is up.
+ * @param el the root
+ * @returns true while it shows
+ */
+function isUp(el: HTMLElement) {
+  return props.modeless
+    ? el.matches(":popover-open")
+    : (el as HTMLDialogElement).open;
+}
 const card = useTemplateRef<HTMLElement>("card");
 const titleId = useId();
 
@@ -115,8 +134,12 @@ async function open() {
   const el = dialog.value;
   if (!el || shown.value)
     return;
-  if (!el.open)
-    el.showModal();
+  if (!isUp(el)) {
+    if (props.modeless)
+      el.showPopover();
+    else
+      (el as HTMLDialogElement).showModal();
+  }
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
   await nextTick();
@@ -128,13 +151,17 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
-  dialog.value?.close();
+  const el = dialog.value;
+  if (el && props.modeless && isUp(el))
+    el.hidePopover();
+  else if (el && !props.modeless)
+    (el as HTMLDialogElement).close();
   emit("closed");
 }
 
 /** The dialog closed some way we did not start. */
 function onNativeClose() {
-  if (dialog.value?.open)
+  if (dialog.value && isUp(dialog.value))
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
@@ -210,15 +237,25 @@ function focusAction() {
   card.value?.querySelector<HTMLElement>("[data-modal-action]")?.focus();
 }
 
-defineExpose({ open, close, focusAction });
+defineExpose({
+  open,
+  close,
+  focusAction,
+  /** The docked card: what counts as inside the sheet. */
+  card,
+});
 </script>
 
 <template>
-  <dialog
+  <component
+    :is="modeless ? 'div' : 'dialog'"
     ref="dialog"
+    :role="modeless ? 'dialog' : undefined"
+    :popover="modeless ? 'manual' : undefined"
     :aria-labelledby="titleId"
     data-sheet-dialog
     class="m-0 h-full max-h-none w-full max-w-none overflow-clip border-0 bg-transparent p-0 text-text backdrop:bg-transparent"
+    :class="modeless && '[inset:0]'"
     @cancel.prevent="requestClose"
     @close="onNativeClose"
   >
@@ -314,5 +351,5 @@ defineExpose({ open, close, focusAction });
         </div>
       </div>
     </Transition>
-  </dialog>
+  </component>
 </template>

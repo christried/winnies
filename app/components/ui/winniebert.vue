@@ -2,6 +2,7 @@
 import type { FatigueStage } from "~/utils/motion/types";
 import type { WinniebertFace } from "~/utils/winniebert";
 import { FATIGUE_STAGES } from "#shared/utils/mood";
+import { isPhoneWidth } from "~/utils/phone-width";
 import { winniebertLook } from "~/utils/winniebert";
 
 // Winniebert (#409): the handoff's mascot (03-components.md `nini`, 05-assets.md § Mascot) built in layers as
@@ -79,11 +80,13 @@ async function cheer() {
     cheering.value = false;
 }
 
-/** The Complete moment's part of Winniebert (C02): the double jump and the burst around it. */
+/** The Complete moment's part of Winniebert (C02): the double jump and the burst around it, 30 particles on a phone (#673). */
 function celebrate() {
   m.winniebertJump(outer.value);
   m.burst("cel", outer.value, {
-    n: 50,
+    n: isPhoneWidth()
+      ? 30
+      : 50,
     size: 30,
     spread: 520,
     cone: 3,

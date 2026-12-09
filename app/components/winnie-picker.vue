@@ -52,15 +52,15 @@ function meta(winnie: WinnieRow) {
   >
     <template #trigger="{ trigger }">
       <!-- A name and a caret. The name is in the accessible name after the control's own, so the label is in the name. On a
-           phone (#497) only the caret shows, so the nav keeps one row; the accessible name still holds the name. -->
+           phone (#673, frame 04-phone) the name is cut with an ellipsis as far as the nav's row needs, in a smaller face. -->
       <UiButton
         v-bind="trigger"
         variant="secondary"
         trailing-icon="expand_more"
         :aria-label="t('workspace.picker.trigger', { name: currentWinnie.name })"
-        class="max-w-full max-sm:px-2"
+        class="max-w-full max-sm:gap-1 max-sm:px-3 max-sm:text-[13px]"
       >
-        <span class="max-w-56 min-w-0 truncate max-sm:hidden">{{ currentWinnie.name }}</span>
+        <span class="max-w-56 min-w-0 truncate">{{ currentWinnie.name }}</span>
       </UiButton>
     </template>
 
@@ -91,7 +91,7 @@ function meta(winnie: WinnieRow) {
           icon="add"
           role="menuitem"
           tabindex="-1"
-          class="w-full [--btn-h-sm:2.75rem]"
+          class="w-full [--btn-h-sm:2.75rem] max-sm:text-base max-sm:[--btn-h-sm:3.25rem]"
         >
           <span data-menu-label>{{ t("nav.createWinnie") }}</span>
         </UiButton>

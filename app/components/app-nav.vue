@@ -13,9 +13,10 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 // - `no-winnies`: the wordmark, the settings cog and the avatar (#326; the handoff's frame 02 differs).
 // - `signed-out`: the wordmark, the settings cog and Sign in, a menu with Discord and Twitch (spec #384, user story 72; #575).
 //
-// No version badge and no Report an issue (#497): the footer has both. The nav keeps one row on a phone, where
-// the picker shows only its caret and Create Winnie and Share are icon buttons with their names as tooltips (#497). From
-// `sm` up the controls keep their words, and where they and the wordmark with the picker do not fit one row, as with
+// No version badge and no Report an issue (#497): the footer has both. On a phone the nav is one row 70px tall
+// (#673, frame 04-phone, 03-components.md December 2026 `site-nav`): the wordmark at 65%, the picker with the Winnie's
+// name cut, Share as a Pink icon button, the cog and the Avatar, every control 44px. Create Winnie is not in the nav on
+// a phone: it sits at the foot of the picker and in the welcome. From `sm` up the controls keep their words, and where they and the wordmark with the picker do not fit one row, as with
 // German's longer words on a tablet (#549), the controls drop to a second row. The kit's
 // forms are props, not breakpoints, so each width renders its own and the other is `display: none`, out of the tab order
 // and the accessibility tree.
@@ -93,14 +94,14 @@ defineExpose({
 <template>
   <nav
     :aria-label="$t('nav.main')"
-    class="relative z-20 flex min-h-(--nav-h) flex-wrap items-center gap-x-2.5 gap-y-2 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised max-sm:flex-nowrap max-sm:gap-1 max-sm:pr-2 max-sm:pl-4"
+    class="relative z-20 flex min-h-(--nav-h) flex-wrap items-center gap-x-2.5 gap-y-2 rounded-(--nav-radius) bg-surface py-3 pr-3 pl-6 shadow-raised max-sm:min-h-[70px] max-sm:flex-nowrap max-sm:gap-1.5 max-sm:py-2 max-sm:pr-2.5 max-sm:pl-3.5 max-sm:[--btn-h:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:44px]"
   >
     <!-- Two groups, so the row can break between them (spec #483, #549): the wordmark and the picker, whose name gives
          way first, and the controls, which keep their words. Where both do not fit on a row the controls drop to a second
          row at the right, as a tablet's width needs for German's longer words; on a phone the row never breaks. -->
-    <div class="flex min-w-0 flex-[1_1_0] items-center gap-2.5 max-sm:gap-1 sm:min-w-[17rem]">
-      <!-- On a phone the wordmark is smaller, as the Landing's is (#464), so the row has room for every control. -->
-      <AppWordmark class="max-sm:[zoom:0.75]" />
+    <div class="flex min-w-0 flex-[1_1_0] items-center gap-2.5 max-sm:gap-1.5 sm:min-w-[17rem]">
+      <!-- On a phone the wordmark is drawn at 65% (frame 04-phone), so the row has room for the picker's name. -->
+      <AppWordmark class="flex-none max-sm:[zoom:0.65]" />
 
       <WinniePicker
         v-if="owner && currentWinnie"
@@ -112,25 +113,16 @@ defineExpose({
       />
     </div>
 
-    <div class="ms-auto flex items-center gap-2.5 max-sm:gap-1">
-      <template v-if="owner">
-        <UiButton
-          variant="pinned"
-          icon="add"
-          class="max-sm:hidden"
-          @click="$emit('create')"
-        >
-          {{ $t("nav.createWinnie") }}
-        </UiButton>
-        <UiIconButton
-          variant="pinned"
-          icon="add"
-          :label="$t('nav.createWinnie')"
-          size="sm"
-          class="sm:hidden"
-          @click="$emit('create')"
-        />
-      </template>
+    <div class="ms-auto flex flex-none items-center gap-2.5 max-sm:gap-1.5">
+      <UiButton
+        v-if="owner"
+        variant="pinned"
+        icon="add"
+        class="max-sm:hidden"
+        @click="$emit('create')"
+      >
+        {{ $t("nav.createWinnie") }}
+      </UiButton>
 
       <template v-if="owner && currentWinnie && shareUrl">
         <ShareMenu :share-url="shareUrl" class="max-sm:hidden" />

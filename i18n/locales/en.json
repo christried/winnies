@@ -525,6 +525,10 @@
       "over": "{count} over target",
       "atTarget": "At target"
     },
+    "inlineEdit": {
+      "cancel": "Cancel",
+      "save": "Save"
+    },
     "modal": {
       "cancel": "Cancel"
     },

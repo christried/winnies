@@ -44,6 +44,20 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const noteField = useTemplateRef("noteField");
+// On a phone (#673, frame 06b-phone) the keyboard's Next walks Game, Win Condition and Target, Cancel and Save ride on
+// the keyboard at the card's foot, and "Enter saves, Esc cancels" is not said: a phone has neither key in sight.
+const phone = usePhone();
+
+/**
+ * The keyboard's Next on a phone: from a one-line field to the card's next field, in the page's order.
+ * @param from the field the Enter was pressed in
+ */
+function focusNext(from: HTMLInputElement) {
+  const fields = [
+    ...card.value?.querySelectorAll<HTMLElement>("input, textarea") ?? [],
+  ];
+  fields[fields.indexOf(from) + 1]?.focus();
+}
 
 /**
  * The field a refusal or the opening is about.
@@ -123,6 +137,10 @@ function onKeydown(event: KeyboardEvent) {
     event.stopPropagation();
     emit("cancel");
   }
+  else if (phone.value && event.key === "Enter" && !event.isComposing && event.target instanceof HTMLInputElement) {
+    event.preventDefault();
+    focusNext(event.target);
+  }
   else if (savesOn(event)) {
     event.preventDefault();
     void save();
@@ -149,6 +167,7 @@ function onKeydown(event: KeyboardEvent) {
         variant="inline"
         :label="t('workspace.fields.game')"
         autocomplete="off"
+        :enterkeyhint="phone ? 'next' : undefined"
         :counter="counterOf(game)"
         :readonly="pending"
         :error="errors.game"
@@ -161,6 +180,7 @@ function onKeydown(event: KeyboardEvent) {
         :label="t('workspace.fields.winConditionOptional')"
         :placeholder="t('workspace.fields.winConditionExample')"
         autocomplete="off"
+        :enterkeyhint="phone ? 'next' : undefined"
         :counter="counterOf(spec)"
         :readonly="pending"
         :error="errors.spec"
@@ -175,6 +195,7 @@ function onKeydown(event: KeyboardEvent) {
         :label="t('workspace.fields.target')"
         :min="MIN_TARGET"
         :max="MAX_TARGET"
+        :enterkeyhint="phone ? 'next' : undefined"
         :readonly="pending"
         :error="errors.target"
         :info="t('workspace.fields.counterHint')"
@@ -194,8 +215,9 @@ function onKeydown(event: KeyboardEvent) {
         @update:model-value="form.input('note', String($event ?? ''))"
       />
     </div>
-    <div class="flex flex-wrap items-center justify-end gap-2.5">
-      <span class="mr-auto pl-16 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:pl-0">{{ t("ui.keys.saveCancel") }}</span>
+    <!-- On a phone the actions stick to the bottom of what the keyboard leaves, and the card scrolls behind them. -->
+    <div class="flex flex-wrap items-center justify-end gap-2.5 max-sm:sticky max-sm:bottom-0 max-sm:z-2 max-sm:-mx-4 max-sm:-mb-4.5 max-sm:flex-nowrap max-sm:rounded-b-(--row-radius) max-sm:bg-surface max-sm:px-4 max-sm:pt-2.5 max-sm:pb-4.5 max-sm:[--btn-h:44px] max-sm:*:flex-1">
+      <span class="mr-auto pl-16 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:hidden">{{ t("ui.keys.saveCancel") }}</span>
       <UiButton :disabled="pending" @click="emit('cancel')">
         {{ t("workspace.edit.cancel") }}
       </UiButton>

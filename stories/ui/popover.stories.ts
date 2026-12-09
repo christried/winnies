@@ -192,7 +192,7 @@ export const NoScrollbarWhileOpening: Story = {
 };
 
 export const TallerThanThePhone: Story = {
-  render: () => () => page("Popover, taller than the phone", { trapFocus: true }, true),
+  render: () => () => page("Popover, taller than the phone", { trapFocus: true, sheetTitle: "Popover title" }, true),
   parameters: {
     viewport: {
       options: {

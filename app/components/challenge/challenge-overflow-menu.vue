@@ -10,7 +10,7 @@ import type { ChallengeRow } from "~/stores/winnies";
 // Winnie (spec #165, frame 23c) it still opens, with every item off: the Challenge stands still.
 const props = defineProps<{
   /** The Challenge the menu acts on: its game names the trigger, its Target, its Note and its pin pick the words of the pairs */
-  challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note">;
+  challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note"> & Partial<Pick<ChallengeRow, "spec">>;
   /** Every item is off: its Winnie is Given up. */
   disabled?: boolean;
 }>();
@@ -41,7 +41,13 @@ const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <UiMenu hold-side @toggle="open => emit('toggle', open)">
+  <!-- On a phone the sheet is named after the game, with the Win Condition under it (frame 08e-phone). -->
+  <UiMenu
+    hold-side
+    :sheet-title="challenge.game"
+    :sheet-subtitle="challenge.spec || undefined"
+    @toggle="open => emit('toggle', open)"
+  >
     <template #trigger="{ trigger }">
       <UiIconButton
         v-bind="trigger"
