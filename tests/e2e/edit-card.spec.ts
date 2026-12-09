@@ -130,3 +130,17 @@ test("a failed save keeps the card open with what was typed, and nothing is stor
   await visit(ownerPage, "/");
   await expect(ownerPage.getByText("Heat 16")).toBeVisible();
 });
+
+test("an info icon on the card shows the clay help cursor", async ({ ownerPage }) => {
+  await seedWinnie(ownerPage.request, {
+    name: "Help cursor Winnie",
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await visit(ownerPage, "/");
+
+  await ownerPage.locator("li [data-name]", { hasText: "Celeste" }).click();
+  const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
+  await expect(card.getByRole("button", { name: /^About / }).first()).toHaveCSS("cursor", /cursor-help\.png/);
+});

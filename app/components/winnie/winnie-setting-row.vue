@@ -55,7 +55,7 @@ function press(event: MouseEvent) {
   <div
     data-setting-row
     class="flex min-h-16 items-center gap-3.5 px-1.5 py-2.5 max-sm:gap-3"
-    :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
+    :class="disabled ? 'cursor-default' : 'cursor-pointer'"
     @click="press"
   >
     <span class="flex min-w-0 flex-1 items-center gap-3.5 max-sm:gap-3">
@@ -96,6 +96,7 @@ function press(event: MouseEvent) {
         :model-value="modelValue"
         :label="title"
         :disabled="disabled"
+        :class="disabled && 'cursor-not-allowed'"
         :aria-describedby="note ? `${descriptionId} ${noteId}` : descriptionId"
         @update:model-value="emit('update:modelValue', $event)"
       />

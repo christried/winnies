@@ -128,7 +128,7 @@ const hasLeading = computed(() => !props.iconOnly && (props.busy || !!props.icon
 const inert = computed(() => props.busy || props.disabled);
 // A link, and a disabled button that keeps its focus, say it with `aria-disabled`; the click guard does the rest.
 const ariaDisabled = computed(() => !!props.href || (props.disabled && props.focusableWhenDisabled));
-const cursor = computed(() => clayCursor(props.disabled, props.busy));
+const cursor = computed(() => clayCursor(props.disabled, props.busy, props.focusableWhenDisabled));
 const clay = computed(() => props.variant !== "ghost");
 const clayFinish = computed(() => CLAY_FINISH[props.variant] ?? "glossy");
 // The box: the text form by size, or the round form by size. The avatar's round form is the icon button's (#638).
