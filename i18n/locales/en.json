@@ -321,7 +321,8 @@
       "busy": "Creating…",
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
-      "advanced": "Advanced settings"
+      "advanced": "Advanced settings",
+      "advancedSummary": "Losses off, no Discord. You can change both later in Winnie settings."
     },
     "winnieSettings": {
       "title": "Winnie settings",
@@ -330,6 +331,10 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "losses": {
+        "title": "Losses",
+        "description": "Count the tries that didn’t work out."
+      },
       "trackLosses": {
         "title": "Track losses",
         "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
@@ -390,7 +395,8 @@
           },
           "loss": {
             "title": "A Loss is recorded",
-            "description": "One message per Loss."
+            "description": "One message per Loss.",
+            "needsTracking": "Turn on Track losses to use this."
           }
         }
       }

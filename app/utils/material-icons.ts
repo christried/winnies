@@ -83,6 +83,7 @@ export const MATERIAL_ICON_NAMES = [
   "swap_vert",
   "sync_problem",
   "timer",
+  "tune",
   "undo",
   "videocam",
   "view_carousel",
