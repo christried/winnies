@@ -14,6 +14,7 @@ export const ADMIN_STATE_WORDS: Record<WinnieState, MessageKey> = {
   "not-started": "admin.winnies.state.notStarted",
   "running": "admin.winnies.state.running",
   "paused": "admin.winnies.state.paused",
+  "given-up": "admin.winnies.state.givenUp",
   "complete": "admin.winnies.state.complete",
 };
 

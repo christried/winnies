@@ -7,10 +7,11 @@ import { h } from "vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
-import { t } from "../support/words";
+import { control, t } from "../support/words";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
 // app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`stories/support/run-rows.ts`).
@@ -196,9 +197,13 @@ export const States: Story = {
 
     await step("the toggles ask the container, and change nothing themselves", async () => {
       const celeste = within(rowOf(canvasElement, "Celeste"));
-      await userEvent.click(celeste.getByRole("button", { name: "Start, Celeste" }));
+      await userEvent.click(celeste.getByRole("button", {
+        name: control("ui.playToggle.start", "Celeste"),
+      }));
       expect(spied(args).onPlay).toHaveBeenLastCalledWith(CELESTE.id, true);
-      await userEvent.click(celeste.getByRole("switch", { name: "Mark Won, Celeste" }));
+      await userEvent.click(celeste.getByRole("switch", {
+        name: control("ui.winToggle.markWon", "Celeste"),
+      }));
       expect(spied(args).onWin).toHaveBeenLastCalledWith(CELESTE.id, true);
 
       const elden = within(rowOf(canvasElement, "Elden Ring"));
@@ -220,6 +225,31 @@ export const States: Story = {
       }
     }));
 
+    stillLoops(canvasElement);
+    await pointerOnHeading(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Every state on a phone (#673, frame 04-phone): each row in its three lines, the grip always in sight, the toggles by a
+// press as on a desktop.
+export const StatesPhone: Story = {
+  name: "States, on a phone",
+  parameters: PHONE,
+  render: rows("Challenge row states on a phone", STATES, "running"),
+  async play({ canvasElement, args }) {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(STATES.length));
+    expectPhoneWidth();
+    for (const row of canvas.getAllByRole("listitem")) {
+      expectPhoneRowLines(row);
+      expect(getComputedStyle(row.querySelector("[data-grip]")!).opacity, "the grip in sight").toBe("1");
+    }
+    const celeste = within(rowOf(canvasElement, "Celeste"));
+    await userEvent.click(celeste.getByRole("button", { name: "Start, Celeste" }));
+    expect(spied(args).onPlay).toHaveBeenLastCalledWith(CELESTE.id, true);
+    await userEvent.click(celeste.getByRole("switch", { name: "Mark Won, Celeste" }));
+    expect(spied(args).onWin).toHaveBeenLastCalledWith(CELESTE.id, true);
     stillLoops(canvasElement);
     await pointerOnHeading(canvasElement);
     await finish(canvasElement);

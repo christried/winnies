@@ -9,6 +9,8 @@ import { winsByCount } from "~/utils/win-motion";
 const props = defineProps<{
   /** The Challenge this Counter counts for */
   challenge: ChallengeRow;
+  /** Its Winnie is Given up: the Counter is off (spec #165). */
+  disabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -56,6 +58,7 @@ async function set(count: number) {
     :value="challenge.count"
     :target="challenge.target"
     :subject="challenge.game"
+    :disabled="disabled"
     @step="apply(nextCount(challenge, $event))"
     @set="set"
   />

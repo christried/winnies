@@ -83,16 +83,16 @@ function submit() {
   <section
     data-profile-part="display-name"
     aria-labelledby="profile-display-name-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
     <div class="flex flex-col gap-1.5 px-1">
       <h2
         id="profile-display-name-heading"
-        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:text-[24px]"
       >
         {{ $t("profile.displayName.heading") }}
       </h2>
-      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted max-sm:text-[15px] max-sm:leading-normal">
         {{ $t("profile.displayName.lead") }}
       </p>
     </div>

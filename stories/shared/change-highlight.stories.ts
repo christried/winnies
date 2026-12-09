@@ -10,6 +10,7 @@ import { challenge } from "../support/run-fixtures";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_SAMPLE, sharedChallenge } from "../support/shared-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The Shared View's change highlight (B01, #438, spec #432): a new snapshot rings each changed and each new row in gold
 // with one chip, "87 → 88", "Reset", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Win Condition
@@ -152,7 +153,7 @@ export const EachChip: Story = {
         await frames();
         expect(chipOf(canvasElement, "Super Mario 64")).toBe("87 → 88");
         expect(chipOf(canvasElement, "Celeste")).toBe("Started");
-        expect(chipOf(canvasElement, "Elden Ring")).toBe("Paused");
+        expect(chipOf(canvasElement, "Elden Ring")).toBe(t("shared.highlight.paused"));
         expect(chipOf(canvasElement, NEW_CHALLENGE.game)).toBe("New");
         expect(ringed(canvasElement, "Dark Souls III")).toBe(true);
         expect(chipOf(canvasElement, "Dark Souls III")).toBeNull();
@@ -270,6 +271,99 @@ export const WonAndOpen: Story = {
         ]);
         expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(1);
         expect(moving(canvasElement)).toHaveLength(0);
+      });
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The summary's chip, if any.
+ * @param canvasElement the story's root
+ * @returns its words, or null
+ */
+const summaryChip = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-hero] [data-chip]")?.textContent.trim() ?? null;
+
+/**
+ * Whether the summary has the gold ring of a change.
+ * @param canvasElement the story's root
+ * @returns true when ringed
+ */
+const summaryRinged = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-hero] [data-highlight]") !== null;
+
+/**
+ * The sample, given up: every timer stopped where it stood, the moment stored.
+ * @returns the next snapshot
+ */
+function givenUp(): SharedWinnie {
+  return {
+    ...SHARED_SAMPLE,
+    totalRunningSince: null,
+    givenUpAt: "2026-01-01T09:30:00.000Z",
+    challenges: SHARED_SAMPLE.challenges.map(c => ({ ...c, runningSince: null })),
+  };
+}
+
+/**
+ * The sample, given up and then picked up again: Paused.
+ * @returns the next snapshot
+ */
+function pickedUp(): SharedWinnie {
+  return {
+    ...givenUp(),
+    givenUpAt: null,
+  };
+}
+
+// Giving up and picking up again (spec #165, #723; frame 23d): the summary gets the gold ring with the chip "Given up",
+// and "Paused" when it is picked up again; the rows whose timers stopped get Paused. It fades as every highlight does,
+// and under reduced motion it stays until the next change.
+export const GivenUpAndPickedUp: Story = {
+  render: sharedView(),
+  async play({ canvasElement, step }) {
+    await step("giving up rings the summary with Given up, and it fades over 3 s", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = givenUp();
+        await frames();
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.givenUp"));
+        expect(canvasElement.querySelector("[data-hero] [data-highlight]")!.getAnimations()).toHaveLength(1);
+        expect(chipOf(canvasElement, "Elden Ring")).toBe("Paused");
+        await waitFor(() => expect(summaryRinged(canvasElement)).toBe(false), { timeout: 5000 });
+      });
+    });
+
+    await step("picking up again rings the summary with Paused", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = pickedUp();
+        await frames();
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.paused"));
+        await waitFor(() => expect(summaryRinged(canvasElement)).toBe(false), { timeout: 5000 });
+      });
+    });
+
+    await step("a snapshot that leaves the Winnie as it was rings no summary", async () => {
+      await withMotion("full", async () => {
+        snapshot.value = { ...snapshot.value };
+        await frames();
+        expect(summaryRinged(canvasElement)).toBe(false);
+      });
+    });
+
+    await step("under reduced motion Given up shows at once and stays until the next change, which brings Paused", async () => {
+      await withMotion("reduce", async () => {
+        snapshot.value = SHARED_SAMPLE;
+        await frames();
+        snapshot.value = givenUp();
+        await frames();
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.givenUp"));
+        expect(moving(canvasElement)).toHaveLength(0);
+        snapshot.value = pickedUp();
+        await frames();
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.paused"));
+        expect(canvasElement.querySelectorAll("[data-hero] [data-highlight]")).toHaveLength(1);
       });
     });
 

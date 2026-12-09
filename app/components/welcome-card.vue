@@ -48,7 +48,7 @@ onQuotaReplacesForm(props.form, () => notice.value?.focus());
     </div>
     <h1
       id="welcome-title"
-      class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance]"
+      class="m-0 [font-family:var(--font-display)] text-[44px] leading-[1.25] [font-weight:var(--font-weight-display)] [text-wrap:balance] [overflow-wrap:break-word] max-sm:text-[28px]"
     >
       {{ t("workspace.welcome.title", { name: ownerName }) }}
     </h1>

@@ -5,6 +5,7 @@
 // refuses shows the link in a field beside the button, selected and ringed, and says so (`refused`: the page shows the
 // sticky error toast that names the key to press), so the Viewer can copy it by hand. Where the frames draw the link and the button in the freshness bar,
 // the spec puts Copy link in the header and the field appears only when it is needed (`docs/design-deviations.md`).
+// On a phone the button is the header's 44px round icon button (17b-phone, #672).
 const props = defineProps<{
   /** The absolute Share Link */
   url: string;
@@ -41,7 +42,7 @@ async function copyLink(event: MouseEvent) {
     <UiButton
       :variant="isCopied ? 'won' : 'primary'"
       :icon="isCopied ? 'check' : 'content_copy'"
-      class="min-w-[170px] flex-none max-lg:min-w-0"
+      class="min-w-[170px] flex-none max-lg:min-w-0 max-sm:size-11 max-sm:p-0"
       @click="copyLink"
     >
       <span class="max-lg:sr-only">{{ isCopied ? $t("shared.copyLink.copied") : $t("shared.copyLink.copy") }}</span>

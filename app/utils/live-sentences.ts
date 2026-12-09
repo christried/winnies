@@ -6,13 +6,13 @@ import type { Translate } from "./translate";
 // maintainer's (#412): the Winnie's name is not in it.
 
 /**
- * The sentence for a change of the Winnie state that starts, pauses or completes the Winnie.
+ * The sentence for a change of the Winnie state that starts, pauses, completes, gives up or picks up the Winnie.
  * @param t the Owner's translate function
  * @param from the Winnie state before
  * @param to the Winnie state after
  * @returns "Winnie started." when it starts running, "Winnie paused." when a Running Winnie stops without completing
  * (Paused, or Not started when it ran for less than a second), "Complete. Every Challenge Won!" (the maintainer's wording,
- * #424) when it becomes Complete, else null:
+ * #424) when it becomes Complete, "Winnie given up." and "Winnie picked up again." (spec #165), else null:
  * the Pause an un-win of a Complete Winnie leaves is not a pause
  */
 export function winnieStateSentence(t: Translate, from: WinnieState, to: WinnieState): string | null {
@@ -21,6 +21,13 @@ export function winnieStateSentence(t: Translate, from: WinnieState, to: WinnieS
       ? null
       : t("workspace.live.complete");
   }
+  if (to === "given-up") {
+    return from === "given-up"
+      ? null
+      : t("workspace.live.givenUp");
+  }
+  if (from === "given-up" && to === "paused")
+    return t("workspace.live.pickedUp");
   if (to === "running" && (from === "not-started" || from === "paused"))
     return t("workspace.live.started");
   if (from === "running" && (to === "paused" || to === "not-started"))
@@ -83,9 +90,14 @@ export interface SharedNews {
  * @param t the Viewer's translate function
  * @param news the Wons and the Winnie state the snapshot brings
  * @returns "{game} won. {won} of {total}.", with every Won of the snapshot; "{game} won. Complete. Every Challenge
- * Won!" when it completes the Winnie, the Complete sentence alone when it becomes Complete with no Won; else null
+ * Won!" when it completes the Winnie, the Complete sentence alone when it becomes Complete with no Won; "The Winnie was
+ * given up." and "The Winnie was picked up again and is paused." (spec #165, #723), one sentence each; else null
  */
 export function sharedSentence(t: Translate, news: SharedNews): string | null {
+  if (news.to === "given-up" && news.from !== "given-up")
+    return t("shared.live.givenUp");
+  if (news.from === "given-up" && news.to !== "given-up")
+    return t("shared.live.pickedUp");
   const wons = news.wonGames.map(game => t("shared.live.won", { game }));
   if (news.to === "complete" && news.from !== "complete") {
     return [

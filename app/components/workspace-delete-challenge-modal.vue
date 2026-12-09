@@ -33,6 +33,14 @@ const shown = ref<Asked | null>(null);
 // Ends the wait of the confirmed delete's row for the modal's leave.
 let closed: (() => void) | null = null;
 
+// The Winnie it asks about. Once another is shown, its Winnie was deleted on another device (#669): it closes, as every
+// dialog open for that Winnie does.
+let askedOn: string | undefined;
+watch(() => currentWinnie.value?.id, (id) => {
+  if (id !== askedOn)
+    modal.value?.close();
+});
+
 /** Closes at once, without waiting for the server: the list deletes. */
 function confirmDelete() {
   if (!shown.value || closed)
@@ -57,6 +65,7 @@ defineExpose({
   open: (challenge: ChallengeRow) => {
     // Opened again during the leave of a confirmed delete: that leave never ends, so its row leaves now.
     onClosed();
+    askedOn = currentWinnie.value?.id;
     shown.value = {
       id: challenge.id,
       game: challenge.game,

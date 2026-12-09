@@ -247,7 +247,8 @@ export const Disabled: Story = {
     for (const el of [open, won]) {
       expect(el).toBeDisabled();
       expect(getComputedStyle(el).opacity).toBe("0.45");
-      expect(getComputedStyle(el).cursor).toBe("not-allowed");
+      // Off with no line to say why: the clay arrow, and the not-allowed is only for one that does (#726).
+      expect(getComputedStyle(el).cursor).toMatch(/cursor-arrow\.png.* auto$/);
       // No lift, though the story says it is hovered.
       expect(getComputedStyle(el).translate).toBe("none");
       await userEvent.click(el);
@@ -278,7 +279,7 @@ export const Busy: Story = {
       expect(el).toHaveAttribute("aria-busy", "true");
       // A busy toggle stays focusable: it is not `disabled`.
       expect(el).not.toBeDisabled();
-      expect(getComputedStyle(el).cursor).toBe("progress");
+      expect(getComputedStyle(el).cursor).toMatch(/cursor-progress\.png.* progress$/);
       expect(getComputedStyle(el).translate).toBe("none");
       el.focus();
       expect(el).toHaveFocus();

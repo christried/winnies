@@ -303,8 +303,8 @@
       m.burst('cel', face || mid, { ox: 0.5, size: 24, spread: 240, cone: 2, k: ov && calm() ? 0 : 1 });
       m.cue('won.yay', 'C01', T.D.jelly * 0.18);
     };
-    m.niniJump = (el, n = 2) => m.play('cel', el, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(0) scale(1.2,.8)', offset: 0.15 }, { transform: `translateY(${-90 * g()}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 }, { transform: 'translateY(0) scale(1.15,.85)', offset: 0.75 }, { transform: 'none' }], { duration: 1100, easing: T.E['in-out'], iterations: n });
-    m.niniHop = (el) => m.play('cel', el, [{ transform: 'none' }, { transform: `translateY(${-24 * g()}px) scale(.95,1.06)`, offset: 0.4 }, { transform: 'scale(1.06,.94)', offset: 0.75 }, { transform: 'none' }], { duration: T.D.jelly, easing: T.E.out });
+    m.winniebertJump = (el, n = 2) => m.play('cel', el, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(0) scale(1.2,.8)', offset: 0.15 }, { transform: `translateY(${-90 * g()}px) scale(.9,1.15) rotate(-10deg)`, offset: 0.45 }, { transform: 'translateY(0) scale(1.15,.85)', offset: 0.75 }, { transform: 'none' }], { duration: 1100, easing: T.E['in-out'], iterations: n });
+    m.winniebertHop = (el) => m.play('cel', el, [{ transform: 'none' }, { transform: `translateY(${-24 * g()}px) scale(.95,1.06)`, offset: 0.4 }, { transform: 'scale(1.06,.94)', offset: 0.75 }, { transform: 'none' }], { duration: T.D.jelly, easing: T.E.out });
     m.unfurl = (el) => m.play('cel', el, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: T.D.land * 1.2, easing: T.E.bouncy });
     m.flash = (el) => m.play('cel', el, [{ filter: 'brightness(1.35)' }, { filter: 'brightness(1)' }], { duration: T.D.celebrate * 0.5, easing: T.E.out });
     m.bannerDrop = (el) => calm()

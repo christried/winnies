@@ -2,20 +2,21 @@
 import type { Language } from "~~/shared/constants";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
-import { PROVIDER_MARKS } from "~/utils/provider-marks";
 
-// The Discord notifications of the Winnie settings (#623, spec #603), as frames 02a to 02e draw their section: the
-// webhook field (empty, refused, an invite link), the saved webhook shown only masked with Send test message, Replace
-// and Remove, the test message's outcome, and the switches of what posts, locked until a webhook is saved. Remove asks
-// first, in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame
-// 02g's banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch
-// (spec #629) shows only while the Winnie tracks Losses; switching tracking off keeps its stored value. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each
-// action in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
+// The Discord notifications of the Winnie settings (#623, spec #603), a group of their own (#727, frames 20a and 13a):
+// the heading, its line and the status (Not set up, Configured, Failing) on the left; on the right the webhook field
+// (empty, refused, an invite link), the saved webhook shown only masked with Send test message, Replace and Remove in
+// one row, the test message's outcome, and the list of what posts, locked until a webhook is saved. Remove asks first,
+// in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame 02g's
+// banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch (spec #629)
+// is out of reach and off while the Winnie tracks no Losses, and says why (#727); switching tracking off keeps its
+// stored value. The give up switch (spec #165, #724) is the fourth row, a Mist disc with `flag`. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
+// in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
 
 const props = defineProps<{
   /** The Discord notifications' state and actions. */
   discord: DiscordSettingsForm;
-  /** Whether the Winnie tracks Losses: only then is there a Loss to post, and its switch shows. */
+  /** Whether the Winnie tracks Losses: only then is there a Loss to post, and its switch takes a press. */
   trackLosses: boolean;
   /** Nothing takes a press, e.g. while the Winnie is being created. */
   disabled?: boolean;
@@ -36,14 +37,14 @@ const confirmingRemove = ref(false);
 const field = useTemplateRef("field");
 const confirmActions = useTemplateRef<HTMLElement>("confirmActions");
 const savedActions = useTemplateRef<HTMLElement>("savedActions");
-const headingId = useId();
 
 const saved = computed(() => summary.value !== null);
 const editing = computed(() => !saved.value || replacing.value);
 // The switches that post: the Loss switch only while it shows.
 const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
   + Number(summary.value?.notifyComplete ?? false)
-  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false)));
+  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false))
+  + Number(summary.value?.notifyGiveUp ?? false));
 // The field's info popover: while replacing, what replacing does comes first, then where to find a webhook (#664).
 const fieldInfo = computed(() => t(replacing.value
   ? "workspace.winnieSettings.discord.infoReplace"
@@ -116,42 +117,20 @@ async function remove() {
 </script>
 
 <template>
-  <section
+  <WinnieSettingsGroup
     data-discord-settings
-    class="flex flex-col gap-3.5"
-    :aria-labelledby="`${headingId}-title`"
+    :title="t('workspace.winnieSettings.discord.title')"
+    :description="t('workspace.winnieSettings.discord.description')"
   >
-    <header class="flex flex-wrap items-center gap-3.5">
-      <span
-        aria-hidden="true"
-        class="flex size-[52px] flex-none items-center justify-center rounded-[18px] bg-surface-raised text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          focusable="false"
-          class="size-[30px]"
-        >
-          <path :d="PROVIDER_MARKS.discord" />
-        </svg>
-      </span>
-      <div class="flex min-w-0 flex-[1_1_200px] flex-col gap-0.5">
-        <h3 :id="`${headingId}-title`" class="m-0 [font-family:var(--font-display)] text-[21px] leading-[1.4] [font-weight:var(--font-weight-display)] text-text">
-          {{ t("workspace.winnieSettings.discord.title") }}
-        </h3>
-        <p class="m-0 text-sm leading-[1.45] font-semibold [text-wrap:pretty] text-text-muted">
-          {{ t("workspace.winnieSettings.discord.description") }}
-        </p>
-      </div>
+    <template #status>
       <span
         data-discord-status
-        class="flex h-9 flex-none items-center gap-1.5 rounded-full pr-[15px] pl-2.5 text-sm font-extrabold"
+        class="flex h-8 flex-none items-center gap-1.5 rounded-full px-3 text-[13px] font-extrabold whitespace-nowrap"
         :class="pausedWords
           ? 'bg-danger-surface text-danger-text shadow-[0_0_0_2px_var(--color-danger)]'
           : saved
             ? 'bg-won text-on-accent shadow-[0_3px_0_-1px_var(--color-won-lip)]'
-            : 'bg-surface-sunken text-text shadow-[inset_0_0_0_2px_var(--color-border)]'"
+            : 'text-text-muted shadow-[inset_0_0_0_2px_var(--color-border)]'"
       >
         <UiIcon
           :name="pausedWords ? 'error' : saved ? 'check_circle' : 'link_off'"
@@ -162,7 +141,7 @@ async function remove() {
           ? t("workspace.winnieSettings.discord.failing")
           : saved ? t("workspace.winnieSettings.discord.configured") : t("workspace.winnieSettings.discord.notSetUp") }}
       </span>
-    </header>
+    </template>
 
     <div
       v-if="pausedWords"
@@ -204,35 +183,29 @@ async function remove() {
       </div>
     </div>
 
-    <div class="relative flex flex-col gap-3 rounded-[26px] bg-surface-raised p-4 shadow-[0_4px_0_-1px_var(--color-lip)]">
+    <!-- The webhook: saved, the hidden address over its three actions in one row, which wraps where a language needs it;
+         on a phone Send test message runs full width with Replace webhook and Remove under it (20a-phone, D33);
+         not set up or being replaced, the field and Save webhook on one line, "Where do I find this?" over the field. -->
+    <div class="relative flex flex-col gap-3">
       <template v-if="saved && !replacing">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="flex h-9 flex-none items-center gap-1.5 rounded-full bg-won pr-[15px] pl-2.5 text-sm font-extrabold text-on-accent shadow-[0_3px_0_-1px_var(--color-won-lip)]">
-            <UiIcon
-              name="link"
-              size="sm"
-              fill
-            />
-            {{ t("workspace.winnieSettings.discord.configured") }}
-          </span>
-          <p data-webhook-masked class="m-0 flex h-11 min-w-0 flex-[1_1_220px] items-center gap-2 rounded-full bg-surface-sunken px-4 text-sm font-bold text-text">
-            <UiIcon
-              name="lock"
-              size="sm"
-              fill
-              class="flex-none text-text-muted"
-            />
-            <span class="sr-only">{{ t("workspace.winnieSettings.discord.masked") }}</span>
-            <span class="truncate">{{ masked }}</span>
-          </p>
-        </div>
+        <p data-webhook-masked class="m-0 flex h-11 min-w-0 items-center gap-2 rounded-full bg-surface-sunken px-4 text-sm font-bold text-text shadow-well">
+          <UiIcon
+            name="lock"
+            size="sm"
+            fill
+            class="flex-none text-text-muted"
+          />
+          <span class="sr-only">{{ t("workspace.winnieSettings.discord.masked") }}</span>
+          <span class="truncate">{{ masked }}</span>
+        </p>
         <div
           v-if="!confirmingRemove"
           ref="savedActions"
-          class="flex flex-wrap items-center gap-2.5"
+          class="flex flex-wrap items-center gap-2"
         >
           <UiButton
             data-send-test
+            class="max-sm:w-full"
             variant="primary"
             size="sm"
             icon="send"
@@ -303,7 +276,7 @@ async function remove() {
         @submit.prevent="save"
       >
         <a
-          class="absolute top-4 right-4 flex items-center gap-1 rounded-xs text-xs font-bold text-text-accent underline underline-offset-3 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
+          class="absolute top-0 right-0 flex items-center gap-1 rounded-xs text-xs font-bold text-text-accent underline underline-offset-3 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid"
           :href="HELP_URL"
           target="_blank"
           rel="noopener"
@@ -395,13 +368,14 @@ async function remove() {
       </UiFieldMessage>
     </div>
 
-    <div class="flex flex-col gap-3 rounded-[26px] bg-surface-raised p-4 shadow-[0_4px_0_-1px_var(--color-lip)]">
-      <div class="flex items-center justify-between gap-3">
-        <h4 class="m-0 [font-family:var(--font-display)] text-[17px] leading-[1.4] [font-weight:var(--font-weight-display)] text-text">
+    <!-- What posts: one raised list of the messages, locked until a webhook is saved. -->
+    <div class="flex flex-col gap-2">
+      <div class="flex min-h-11 items-center justify-between gap-3 pl-1.5">
+        <h4 class="m-0 text-base leading-[1.3] font-extrabold text-text">
           {{ t("workspace.winnieSettings.discord.events.title") }}
         </h4>
         <span v-if="saved" class="flex items-center gap-1.5">
-          <span class="text-xs font-extrabold text-text-muted">
+          <span class="text-sm font-extrabold text-text-muted">
             {{ t("workspace.winnieSettings.discord.events.count", { count: onCount }) }}
           </span>
           <UiInfoPopover
@@ -413,40 +387,57 @@ async function remove() {
       <p
         v-if="!saved"
         data-switches-locked
-        class="m-0 flex items-center gap-1.5 text-xs font-bold text-text-muted"
+        class="m-0 flex items-start gap-1.5 px-1.5 text-sm leading-normal font-semibold text-text-muted"
       >
         <UiIcon
           name="lock"
           size="sm"
           fill
+          class="mt-0.5 flex-none"
         />
         {{ t("workspace.winnieSettings.discord.events.locked") }}
       </p>
-      <WinnieSettingRow
-        icon="check_circle"
-        :title="t('workspace.winnieSettings.discord.events.won.title')"
-        :description="t('workspace.winnieSettings.discord.events.won.description')"
-        :model-value="summary?.notifyWon ?? false"
-        :disabled="disabled || !saved"
-        @update:model-value="discord.changeSwitches({ notifyWon: $event })"
-      />
-      <WinnieSettingRow
-        icon="emoji_events"
-        :title="t('workspace.winnieSettings.discord.events.complete.title')"
-        :description="t('workspace.winnieSettings.discord.events.complete.description')"
-        :model-value="summary?.notifyComplete ?? false"
-        :disabled="disabled || !saved"
-        @update:model-value="discord.changeSwitches({ notifyComplete: $event })"
-      />
-      <WinnieSettingRow
-        v-if="trackLosses"
-        icon="heart_broken"
-        :title="t('workspace.winnieSettings.discord.events.loss.title')"
-        :description="t('workspace.winnieSettings.discord.events.loss.description')"
-        :model-value="summary?.notifyLoss ?? false"
-        :disabled="disabled || !saved"
-        @update:model-value="discord.changeSwitches({ notifyLoss: $event })"
-      />
+      <WinnieSettingList>
+        <WinnieSettingRow
+          icon="check_circle"
+          tone="won"
+          :title="t('workspace.winnieSettings.discord.events.won.title')"
+          :description="t('workspace.winnieSettings.discord.events.won.description')"
+          :model-value="summary?.notifyWon ?? false"
+          :disabled="disabled || !saved"
+          @update:model-value="discord.changeSwitches({ notifyWon: $event })"
+        />
+        <WinnieSettingRow
+          icon="emoji_events"
+          tone="complete"
+          :title="t('workspace.winnieSettings.discord.events.complete.title')"
+          :description="t('workspace.winnieSettings.discord.events.complete.description')"
+          :model-value="summary?.notifyComplete ?? false"
+          :disabled="disabled || !saved"
+          @update:model-value="discord.changeSwitches({ notifyComplete: $event })"
+        />
+        <!-- Without tracking there is no Loss to post: the switch stays in the list, off and out of reach, and says why
+             (#727). Its stored value is kept for when tracking is on again. -->
+        <WinnieSettingRow
+          icon="heart_broken"
+          tone="danger"
+          :title="t('workspace.winnieSettings.discord.events.loss.title')"
+          :description="t('workspace.winnieSettings.discord.events.loss.description')"
+          :note="trackLosses ? undefined : t('workspace.winnieSettings.discord.events.loss.needsTracking')"
+          :model-value="trackLosses && (summary?.notifyLoss ?? false)"
+          :disabled="disabled || !saved || !trackLosses"
+          @update:model-value="discord.changeSwitches({ notifyLoss: $event })"
+        />
+        <WinnieSettingRow
+          icon="flag"
+          tone="mist"
+          :title="t('workspace.winnieSettings.discord.events.giveUp.title')"
+          :description="t('workspace.winnieSettings.discord.events.giveUp.description')"
+          :model-value="summary?.notifyGiveUp ?? false"
+          :disabled="disabled || !saved"
+          @update:model-value="discord.changeSwitches({ notifyGiveUp: $event })"
+        />
+      </WinnieSettingList>
     </div>
-  </section>
+  </WinnieSettingsGroup>
 </template>

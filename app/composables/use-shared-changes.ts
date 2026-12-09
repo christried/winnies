@@ -1,11 +1,11 @@
 import type { Ref } from "vue";
-import type { TickKind } from "../utils/motion/types";
 import type { SharedWinnie } from "../utils/shared-view";
-import type { SnapshotChip } from "../utils/snapshot-comparison";
+import type { SnapshotChip, SummaryChip } from "../utils/snapshot-comparison";
 // Vue and the modules are imported explicitly, as `use-row-travel.ts` does, so a story can import this file.
 import { nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { chipWords, rowHighlights } from "../utils/change-highlight";
+import { holdDigits } from "../utils/changed-digits";
 import { groupMoves, travelRows } from "../utils/row-travel";
 import { snapshotComparison } from "../utils/snapshot-comparison";
 import { useWinniesMotion } from "./use-winnies-motion";
@@ -14,6 +14,14 @@ import { useWinniesMotion } from "./use-winnies-motion";
 export interface ShownHighlight {
   /** The chip, which the list words in the Viewer's language (`chipWords`), or null for the ring alone */
   chip: SnapshotChip | null;
+  /** Which snapshot it came with: a new one remounts the highlight, so it plays again */
+  key: number;
+}
+
+/** The summary's highlight as the Shared View shows it (spec #165, #723). */
+export interface ShownSummaryHighlight {
+  /** The chip, "Given up" or "Paused", which the summary words in the Viewer's language (`chipWords`) */
+  chip: SummaryChip;
   /** Which snapshot it came with: a new one remounts the highlight, so it plays again */
   key: number;
 }
@@ -27,37 +35,6 @@ export interface SharedChangesList {
 }
 
 /**
- * The text of every slot of the timers in an element, by the timer and the slot.
- * @param root the element
- * @returns each slot's character, keyed "{timer}:{pos}"
- */
-function timerSlots(root: Element): Map<string, string> {
-  const slots = new Map<string, string>();
-  root.querySelectorAll("[data-digits]").forEach((digits, timer) => {
-    digits.querySelectorAll<HTMLElement>("[data-pos]").forEach(slot => slots.set(`${timer}:${slot.dataset.pos}`, slot.textContent));
-  });
-  return slots;
-}
-
-/**
- * The slots of the timers in an element whose character differs from before.
- * @param root the element
- * @param before its slots before (`timerSlots`)
- * @returns the slots that changed
- */
-function changedSlots(root: Element, before: Map<string, string>): HTMLElement[] {
-  const changed: HTMLElement[] = [];
-  root.querySelectorAll("[data-digits]").forEach((digits, timer) => {
-    digits.querySelectorAll<HTMLElement>("[data-pos]").forEach((slot) => {
-      const was = before.get(`${timer}:${slot.dataset.pos}`);
-      if (was !== undefined && was !== slot.textContent)
-        changed.push(slot);
-    });
-  });
-  return changed;
-}
-
-/**
  * Plays what a new snapshot changed on the Shared View (B01, #438, spec #432; SharedView.dc.html `applyChange`). Every
  * changed and every new row gets the gold ring and its chip (`rowHighlights`); a changed count or Losses roll (R23) and the
  * changed digits of its Challenge Timer and of the Total Timer hop as at a minute (T03). The rows travel with R3b's row
@@ -65,15 +42,19 @@ function changedSlots(root: Element, before: Map<string, string>): HTMLElement[]
  * un-won one carries "Open" back up (R18, #439), a reordered, pinned or unpinned row travels with no ring, the rows below a deleted one close
  * up, and the rows make room for a new one. A rename changes in place. A snapshot that changes nothing plays nothing.
  *
+ * A give up and a pick up again (spec #165, #723) ring the summary with the chip "Given up" or "Paused".
+ *
  * Under reduced motion nothing moves and the ring and the chip stay until the next change: B01's reduced end state.
  * @param o the snapshot and the Shared View's element
  * @returns the rows' highlights by Challenge id; `chipOf`, a row's chip in the language the page speaks now; and `faded`,
- *   which lets a highlight go once its fade has ended
+ *   which lets a highlight go once its fade has ended; and the same for the summary: `summary`, `summaryChip` and
+ *   `summaryFaded`
  */
 export function useSharedChanges(o: SharedChangesList) {
   const m = useWinniesMotion();
   const { t } = useI18n();
   const highlights: Ref<Record<string, ShownHighlight>> = ref({});
+  const summary: Ref<ShownSummaryHighlight | null> = ref(null);
   let snapshots = 0;
 
   const rowEls = (): [string, HTMLElement][] => [
@@ -91,8 +72,7 @@ export function useSharedChanges(o: SharedChangesList) {
     const moves = groupMoves(before.challenges, after.challenges);
     const rows = rowHighlights(comparison);
     // Only what the comparison saw changing hops: a running timer's own second is its clock's to move.
-    const timers: { el: Element; kind: TickKind; slots: Map<string, string> }[] = [];
-    const watched = rows.length
+    const hop = holdDigits(rows.length
       ? [
           {
             el: root.querySelector("[data-hero]"),
@@ -103,23 +83,17 @@ export function useSharedChanges(o: SharedChangesList) {
             kind: "row" as const,
           })),
         ]
-      : [];
-    for (const { el, kind } of watched) {
-      if (el) {
-        timers.push({
-          el,
-          kind,
-          slots: timerSlots(el),
-        });
-      }
-    }
+      : []);
 
-    if (comparison.challenges.length) {
+    if (comparison.challenges.length || comparison.summary) {
       snapshots += 1;
       highlights.value = Object.fromEntries(rows.map(({ id, chip }) => [
         id,
         { chip, key: snapshots },
       ]));
+      summary.value = comparison.summary
+        ? { chip: comparison.summary, key: snapshots }
+        : null;
     }
 
     void nextTick(() => {
@@ -135,17 +109,30 @@ export function useSharedChanges(o: SharedChangesList) {
           m.roll(root.querySelector<HTMLElement>(`[data-row="${change.id}"] [data-losses]`), Math.sign(losses.to - losses.from));
       }
 
-      for (const { el, kind, slots } of timers) {
-        const digits = changedSlots(el, slots);
-        m.tick(digits, kind, "min", kind === "total"
-          ? el.querySelector<HTMLElement>("[role=timer]")
-          : undefined);
-      }
+      hop(m);
     });
   }, { flush: "pre" });
 
   return {
     highlights,
+    summary,
+    /**
+     * The words of the summary's chip, in the language the page speaks now.
+     * @returns "Given up" or "Paused", or null while the summary has no highlight
+     */
+    summaryChip(): string | null {
+      return summary.value
+        ? chipWords(t, summary.value.chip)
+        : null;
+    },
+    /**
+     * Lets the summary's highlight go once its fade has ended, unless a newer one has taken its place.
+     * @param key the snapshot the highlight came with
+     */
+    summaryFaded(key: number) {
+      if (summary.value?.key === key)
+        summary.value = null;
+    },
     /**
      * The words of a row's chip, in the language the page speaks now: a language chosen while it shows words it anew.
      * @param id the Challenge's id

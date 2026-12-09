@@ -1,6 +1,8 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import type { Translate } from "./translate";
+import type { MaterialIconName } from "./material-icons";
+import type { TimerState } from "./total-timer";
+import type { MessageKey, Translate } from "./translate";
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
 
@@ -32,6 +34,8 @@ export interface SharedWinnie {
   trackLosses: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  /** When the Owner gave it up: null unless it is Given up (spec #165). */
+  givenUpAt: string | null;
   firstCompletedAt: string | null;
   createdAt: string;
   challenges: SharedChallenge[];
@@ -74,4 +78,34 @@ export function sharedCompleteLine(t: Translate, won: number, totalSeconds: numb
     count: won,
     time: formatDuration(totalSeconds),
   }, won);
+}
+
+/** The status chip of a Shared View row on a phone. */
+export interface StatusChip {
+  /** Its word */
+  word: MessageKey;
+  /** Its icon */
+  icon: MaterialIconName;
+  /** Its colours: the accent for running, the sunken well for paused, Matcha for Won */
+  tone: "running" | "paused" | "won";
+}
+
+/**
+ * The status chip a Shared View row leads its chips with on a phone (17b-phone, D52; #672): Running, Paused or Won,
+ * each with its icon, read off the Challenge Timer's state as the row's look gives it. A Challenge never started has
+ * none, as the desktop row has no word for it (#435).
+ * @param timer the row's Challenge Timer state, from `challengeRowLook`
+ * @returns the chip, or null
+ */
+export function statusChip(timer: TimerState): StatusChip | null {
+  switch (timer) {
+    case "running":
+      return { word: "shared.list.status.running", icon: "timer", tone: "running" };
+    case "paused":
+      return { word: "shared.list.status.paused", icon: "pause", tone: "paused" };
+    case "complete":
+      return { word: "shared.list.status.won", icon: "check_circle", tone: "won" };
+    default:
+      return null;
+  }
 }

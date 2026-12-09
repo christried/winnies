@@ -1,5 +1,5 @@
+import type { db } from "..";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { db } from "..";
 import { challenge, winnie } from "../schema";
 import { followAloneSince } from "./timer";
 
@@ -14,18 +14,9 @@ export interface CompletionResult {
 }
 
 /**
- * Wins a single Challenge and, if it was the last one, completes the whole Winnie.
- * @param challengeId The Challenge being won.
- * @returns The won challenge row with the Winnie's first completed at, or undefined when no row matched.
- */
-export function winChallenge(challengeId: string) {
-  return db.transaction(tx => winWhenReached(tx, challengeId));
-}
-
-/**
  * Runs a write that may move a Challenge to Won and, when it did, wins it in the same transaction, which
- * may complete the Winnie. Without a write, it wins the Challenge. A Challenge that was Won already is won
- * again as it was and completes nothing.
+ * may complete the Winnie. Without a write, it wins the Challenge and, if it was the last one, completes the whole
+ * Winnie. A Challenge that was Won already is won again as it was and completes nothing.
  * @param tx The open transaction of the write.
  * @param challengeId The Challenge the write moves.
  * @param write The write, which returns the updated row or undefined when no row matched.
@@ -125,19 +116,11 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
 }
 
 /**
- * Reopens a Challenge without restarting its timer. Only a Won Challenge's Counter moves: un-winning
+ * Reopens a Challenge without restarting its timer, inside a write that is already open: the Owner's (`writeToRun`) or
+ * the admin edit (#585). Only a Won Challenge's Counter moves: un-winning
  * puts it one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. A Challenge that isn't
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
- * @param challengeId The Challenge being un-won.
- * @returns The updated row, or undefined when no row matched.
- */
-export function unwinChallenge(challengeId: string) {
-  return db.transaction(tx => unwinChallengeIn(tx, challengeId));
-}
-
-/**
- * Un-wins a Challenge as `unwinChallenge` does, inside a write that is already open, such as the admin edit (#585).
  * @param tx The open transaction of the write.
  * @param challengeId The Challenge being un-won.
  * @returns The updated row, or undefined when no row matched.

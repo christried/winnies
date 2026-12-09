@@ -34,13 +34,20 @@ describe("reading a Share Link", () => {
       "challenges",
       "createdAt",
       "firstCompletedAt",
+      // The Winnie state reads Given up off it (spec #165)
+      "givenUpAt",
       "name",
       "totalAccumulatedSeconds",
       "totalRunningSince",
       // Whether the Shared View and the Overlay show Losses (#618)
       "trackLosses",
     ]);
-    expect(body.winnie).toMatchObject({ name: "Share me", totalAccumulatedSeconds: 0, firstCompletedAt: null });
+    expect(body.winnie).toMatchObject({
+      name: "Share me",
+      totalAccumulatedSeconds: 0,
+      firstCompletedAt: null,
+      givenUpAt: null,
+    });
     expect(body.winnie.createdAt).toMatch(ISO);
     expect(body.winnie.totalRunningSince).toMatch(ISO);
 

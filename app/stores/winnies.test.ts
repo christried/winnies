@@ -1,4 +1,4 @@
-import type { ChallengeRow, WinnieWithChallenges } from "./winnies";
+import type { ChallengeRow, WinnieRow, WinnieWithChallenges } from "./winnies";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, watch } from "vue";
@@ -78,6 +78,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     totalRunningSince: null,
     firstCompletedAt: null,
     lastPlayedAt: null,
+    givenUpAt: null,
     totalAloneSince: null,
     keepRunningUntil: null,
     createdAt: MADE,
@@ -98,6 +99,7 @@ function storeShowing(shown: WinnieWithChallenges) {
   store.winnies = [row];
   store.currentWinnie = shown;
   store.currentWinnieId = shown.id;
+  store.loadState = "loaded";
   return store;
 }
 
@@ -823,6 +825,33 @@ describe("two writes in flight", () => {
     await vi.waitFor(() => expect(store.currentWinnie).toEqual(held));
   });
 
+  it("a Loss's Undo shows at once, and goes to the server only once the Loss it takes back was answered", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { trackLosses: true }));
+    const recorded = deferred<ChallengeRow>();
+    api.mockReturnValueOnce(recorded.promise).mockResolvedValueOnce(challenge("a"));
+    // Once both have answered, the page takes what the server holds.
+    reload.mockResolvedValue(winnie([
+      challenge("a"),
+    ], { trackLosses: true }));
+
+    const recording = store.recordLoss("a");
+    const undoing = store.undoLoss("a");
+
+    expect(store.challenges[0]?.losses).toBe(0);
+    await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenLastCalledWith("/api/challenges/a/loss", { method: "POST" });
+
+    recorded.resolve(challenge("a", { losses: 1 }));
+    expect(await recording).toBe(true);
+    expect(await undoing).toBe(true);
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(api).toHaveBeenLastCalledWith("/api/challenges/a/loss", { method: "DELETE" });
+    await vi.waitFor(() => expect(store.challenges[0]?.losses).toBe(0));
+  });
+
   it("a Won's answer does not take away the pin made meanwhile", async () => {
     const store = storeShowing(winnie([
       challenge("a"),
@@ -1268,5 +1297,422 @@ describe("the alone-since moment", () => {
       expect(store.currentWinnie?.keepRunningUntil).toBe(HALF_AN_HOUR_ON);
       expect(toastMessages()).toEqual([]);
     });
+  });
+});
+
+// THE LIVE WORKSPACE (#669, spec #165): every poll asks for the Owner's Winnies and the open Winnie, and the store shows
+// what they answered, but for what this device is doing itself.
+
+/**
+ * A Winnie's entry in the Owner's list, as `GET /api/winnies` answers it.
+ * @param shown the Winnie with its Challenges
+ * @returns its own fields
+ */
+function listed(shown: WinnieWithChallenges): WinnieRow {
+  const { challenges: _challenges, ...row } = shown;
+  return row;
+}
+
+/**
+ * What the server answers the poll's two requests: the Owner's Winnies, and each of them with its Challenges.
+ * @param winnies every Winnie of the Owner, with its Challenges
+ */
+function serverHolds(...winnies: WinnieWithChallenges[]) {
+  reload.mockImplementation(async (path: string) => {
+    if (path === "/api/winnies")
+      return winnies.map(listed);
+    const found = winnies.find(w => path === `/api/winnies/${w.id}`);
+    if (!found)
+      throw apiError("not-your-winnie");
+    return found;
+  });
+}
+
+describe("a poll of the live Workspace", () => {
+  it("shows what another device changed, in the open Winnie and in the list of Winnies", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    const changed = winnie([
+      challenge("a", { status: "won" }),
+      challenge("b", { position: 1, count: 2, target: 5 }),
+      challenge("c", { position: 2 }),
+    ], { name: "Renamed elsewhere", trackLosses: true });
+    const madeElsewhere = winnie([], { id: "v", name: "Made elsewhere" });
+    serverHolds(madeElsewhere, changed);
+
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(changed);
+    expect(store.winnies).toEqual([
+      listed(madeElsewhere),
+      listed(changed),
+    ]);
+    expect(store.currentWinnieId).toBe("w");
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("drops an answer to a poll asked before this device's latest write was answered, and shows the next one", async () => {
+    const shown = winnie([
+      challenge("a", { status: "won" }),
+    ]);
+    const store = storeShowing(structuredClone(shown));
+    // The server read the Winnie before it took this device's Won.
+    const before = winnie([
+      challenge("a"),
+    ]);
+    const list = deferred<WinnieRow[]>();
+    reload.mockReturnValueOnce(list.promise).mockResolvedValueOnce(before);
+
+    const asked = store.poll();
+    // The connection reports this device's write and its answer.
+    const answered = store.writeSent();
+    answered();
+    list.resolve([
+      listed(before),
+    ]);
+    await asked;
+
+    expect(store.currentWinnie).toEqual(shown);
+
+    serverHolds(shown);
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(shown);
+    expect(reload).toHaveBeenLastCalledWith("/api/winnies/w", expect.anything());
+  });
+
+  it("drops an answer while a write of this device is on its way", async () => {
+    const shown = winnie([
+      challenge("a", { status: "won" }),
+    ]);
+    const store = storeShowing(structuredClone(shown));
+    serverHolds(winnie([
+      challenge("a"),
+    ], { name: "Renamed elsewhere" }));
+
+    const answered = store.writeSent();
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(shown);
+    expect(store.winnies).toEqual([
+      listed(shown),
+    ]);
+
+    answered();
+    await store.poll();
+
+    expect(store.currentWinnie?.name).toBe("Renamed elsewhere");
+  });
+
+  it("keeps the open edit card and the open rename with what they hold, when the answer changes their Challenge and Winnie", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    store.startEdit("a", "note");
+    store.startRename();
+    store.renameDraft = "Souls run, but faster";
+    store.renameError = "Keep it under 80 characters.";
+    serverHolds(winnie([
+      challenge("a", { game: "Renamed elsewhere", status: "won" }),
+      challenge("b", { position: 1 }),
+    ], { name: "Renamed elsewhere" }));
+
+    await store.poll();
+
+    expect(store.currentWinnie?.name).toBe("Renamed elsewhere");
+    expect(store.editingChallengeId).toBe("a");
+    expect(store.editingFocus).toBe("note");
+    expect(store.renaming).toBe(true);
+    expect(store.renameDraft).toBe("Souls run, but faster");
+    expect(store.renameError).toBe("Keep it under 80 characters.");
+  });
+
+  it("closes the open edit card of a Challenge deleted on another device, with the toast", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ]));
+    store.startEdit("a");
+    serverHolds(winnie([
+      challenge("b", { position: 1 }),
+    ]));
+
+    await store.poll();
+
+    expect(store.challenges.map(c => c.id)).toEqual(["b"]);
+    expect(store.editingChallengeId).toBeNull();
+    expect(toastMessages()).toEqual([
+      ["info", "This Challenge was deleted on another device."],
+    ]);
+  });
+
+  it("says nothing of a Challenge this device deleted itself", async () => {
+    const store = storeShowing(winnie([
+      challenge("b", { position: 1 }),
+    ]));
+    // The card of a Challenge this device has deleted meanwhile: it is no longer shown.
+    store.startEdit("a");
+    serverHolds(winnie([
+      challenge("b", { position: 1 }),
+    ]));
+
+    await store.poll();
+
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("says so when the Challenge of the open menu was deleted on another device, and not once the menu has closed", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+      challenge("c", { position: 2 }),
+    ]));
+    store.menuToggled("b", true);
+    store.menuToggled("b", false);
+    store.menuToggled("a", true);
+    serverHolds(winnie([
+      challenge("c", { position: 2 }),
+    ]));
+
+    await store.poll();
+
+    expect(toastMessages()).toEqual([
+      ["info", "This Challenge was deleted on another device."],
+    ]);
+  });
+
+  it("moves on to the first other Winnie when the open one was deleted on another device, closing what was open for it", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    const other = winnie([
+      challenge("x", { winnieId: "v" }),
+    ], { id: "v", name: "Other run" });
+    store.winnies = [
+      listed(store.currentWinnie!),
+      listed(other),
+    ];
+    store.startEdit("a");
+    store.startRename();
+    serverHolds(other);
+
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(other);
+    expect(store.currentWinnieId).toBe("v");
+    expect(store.winnies).toEqual([
+      listed(other),
+    ]);
+    expect(store.editingChallengeId).toBeNull();
+    expect(store.renaming).toBe(false);
+    expect(toastMessages()).toEqual([
+      ["info", "This Winnie was deleted on another device."],
+    ]);
+  });
+
+  it("shows the welcome when the Owner's last Winnie was deleted on another device", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    serverHolds();
+
+    await store.poll();
+
+    expect(store.currentWinnie).toBeNull();
+    expect(store.currentWinnieId).toBeNull();
+    expect(store.winnies).toEqual([]);
+    expect(toastMessages()).toEqual([
+      ["info", "This Winnie was deleted on another device."],
+    ]);
+  });
+
+  it("opens a Winnie made on another device while the welcome shows", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    const madeElsewhere = winnie([
+      challenge("a", { winnieId: "v" }),
+    ], { id: "v", name: "Made elsewhere" });
+    serverHolds(madeElsewhere);
+
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(madeElsewhere);
+    expect(store.currentWinnieId).toBe("v");
+    expect(store.winnies).toEqual([
+      listed(madeElsewhere),
+    ]);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("keeps the welcome while a name is typed in it, and opens the Winnie made elsewhere once its field is empty", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    const madeElsewhere = winnie([], { id: "v", name: "Made elsewhere" });
+    serverHolds(madeElsewhere);
+
+    store.welcomeTyped(true);
+    await store.poll();
+
+    expect(store.currentWinnie).toBeNull();
+    expect(store.winnies).toEqual([]);
+
+    store.welcomeTyped(false);
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(madeElsewhere);
+  });
+
+  it("asks for the list alone while the welcome shows and the Owner still has no Winnie", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    serverHolds();
+
+    await store.poll();
+
+    expect(store.currentWinnie).toBeNull();
+    expect(store.winnies).toEqual([]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith("/api/winnies", expect.anything());
+  });
+
+  it("drops an answer about the Winnie the Owner has switched away from meanwhile", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    const other = winnie([
+      challenge("x", { winnieId: "v" }),
+    ], { id: "v", name: "Other run" });
+    store.winnies = [
+      listed(store.currentWinnie!),
+      listed(other),
+    ];
+    const list = deferred<WinnieRow[]>();
+    const wonElsewhere = winnie([
+      challenge("a", { status: "won" }),
+    ]);
+    reload.mockImplementation(async (path: string) => {
+      if (path === "/api/winnies")
+        return list.promise;
+      return path === "/api/winnies/v"
+        ? other
+        : wonElsewhere;
+    });
+
+    const asked = store.poll();
+    await store.selectWinnie("v");
+    list.resolve([...store.winnies]);
+    await asked;
+
+    expect(store.currentWinnie).toEqual(other);
+    expect(store.currentWinnieId).toBe("v");
+  });
+});
+
+// THE CHANGE HIGHLIGHT IN THE WORKSPACE (#671, spec #165 stories 59–67): what a poll brings from another device is held
+// against what the Workspace shows, so this device's own changes, already shown, are no change.
+
+describe("a change from another device", () => {
+  it("is told before the answer shows, so the Won row's moment starts where the row still is", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { game: "Speedrun" }),
+      challenge("b", { position: 1, target: 5, count: 1 }),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { game: "Speedrun", status: "won" }),
+      challenge("b", { position: 1, target: 5, count: 2 }),
+    ]));
+    const statusWhenTold: string[] = [];
+    watch(() => store.changedElsewhere, () => statusWhenTold.push(store.currentWinnie!.challenges[0]!.status), { flush: "sync" });
+
+    await store.poll();
+
+    expect(statusWhenTold).toEqual(["todo"]);
+    expect(store.changedElsewhere).toMatchObject({
+      // In Workspace order: the Won row is in the Won Group, below.
+      rows: [
+        {
+          id: "b",
+          chip: { kind: "count", from: 1, to: 2 },
+        },
+        {
+          id: "a",
+          chip: { kind: "won" },
+        },
+      ],
+      wons: ["a"],
+      summary: true,
+    });
+    expect(store.currentWinnie!.challenges[0]!.status).toBe("won");
+  });
+
+  it("is none when the answer holds only what this device did itself", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+    ]));
+    serverHolds(JSON.parse(JSON.stringify(store.currentWinnie)) as WinnieWithChallenges);
+
+    await store.poll();
+
+    expect(store.changedElsewhere).toBeNull();
+  });
+
+  it("each one is a new one, so the same chip on the next change plays again", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { target: 5, count: 1 }),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { target: 5, count: 2 }),
+    ]));
+    await store.poll();
+    const first = store.changedElsewhere!.key;
+    serverHolds(winnie([
+      challenge("a", { target: 5, count: 3 }),
+    ]));
+
+    await store.poll();
+
+    expect(store.changedElsewhere!.key).not.toBe(first);
+  });
+
+  it("celebrates a Winnie made Complete elsewhere once, and not again after an un-win and a second Complete", async () => {
+    const at = "2026-10-03T18:09:00.000Z";
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { status: "won" }),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+    expect(store.firstCompletions).toBe(1);
+
+    serverHolds(winnie([
+      challenge("a"),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+    serverHolds(winnie([
+      challenge("a", { status: "won" }),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+
+    expect(store.firstCompletions).toBe(1);
+  });
+
+  it("is forgotten on a switch of Winnie", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { target: 5, count: 1 }),
+    ]));
+    const other = winnie([], { id: "v", name: "Other run" });
+    serverHolds(other, winnie([
+      challenge("a", { target: 5, count: 2 }),
+    ]));
+    await store.poll();
+    expect(store.changedElsewhere).not.toBeNull();
+
+    await store.selectWinnie("v");
+
+    expect(store.changedElsewhere).toBeNull();
   });
 });

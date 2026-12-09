@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { ProfileView } from "../../app/utils/profile-view";
 import type { ProfileWinnie } from "../../app/utils/profile-winnies";
+import type { MessageKey } from "../../app/utils/translate";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
+import { defineComponent, h, ref } from "vue";
 import ProfileWinnies from "../../app/components/profile/profile-winnies.vue";
-import { finish, parkPointer } from "../support/component-checks";
+import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectRowsInside } from "../support/profile-part";
 import { inLanguage, t } from "../support/words";
 
 // The Profile's Winnies at a glance (#612, spec #602 stories 49 to 53), as the page hands them what `/api/winnies`
 // answered: each Winnie with its name, its Winnie state, "N / M won" with its bar, its Total Timer and its two dates,
-// Last played first. The hand-off has no Profile: it is built from the kit in the Workspace's look
-// (`docs/design-deviations.md`). Every name here is made up.
+// Last played first. Above them the sort, the filter chips and how many show (#725, frames 21d and 21d-phone); the page
+// holds them in the address, the story in a ref. Every name here is made up.
 
 /** The clock's first reading: noon, so every date below is the same day in any time zone a runner has. */
 const NOW = Date.UTC(2026, 0, 10, 12, 0, 0);
@@ -46,6 +48,7 @@ function listed(n: number, fields: Partial<ProfileWinnie>): ProfileWinnie {
     lastPlayedAt: null,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
+    givenUpAt: null,
     wonCount: 0,
     challengeCount: 0,
     ...fields,
@@ -80,6 +83,15 @@ const COMPLETE = listed(4, {
   challengeCount: 2,
 });
 const EMPTY_WINNIE = listed(5, { name: "Untitled", createdAt: "2025-10-01T12:00:00.000Z" });
+const GIVEN_UP = listed(6, {
+  name: "Hollow Knight Any%",
+  createdAt: "2025-10-26T12:00:00.000Z",
+  lastPlayedAt: "2025-11-30T12:00:00.000Z",
+  totalAccumulatedSeconds: 5 * 3600 + 12 * 60 + 40,
+  givenUpAt: "2025-11-30T12:00:00.000Z",
+  wonCount: 2,
+  challengeCount: 6,
+});
 
 const EVERY_STATE = [
   NOT_STARTED,
@@ -87,6 +99,7 @@ const EVERY_STATE = [
   RUNNING,
   COMPLETE,
   EMPTY_WINNIE,
+  GIVEN_UP,
 ];
 
 // The longest name a Winnie can have (30 characters), once with blanks and once as one word; in the Profile's order.
@@ -112,18 +125,35 @@ const PHONE = {
   },
 };
 
+/** Today's order and no chip on, as an address without a query. */
+const DEFAULT_VIEW: ProfileView = { sort: "played-newest", states: [] };
+
 /**
- * The part as the Profile shows it: in the page's `main`, under its heading.
+ * The part as the Profile shows it: in the page's `main`, under its heading, its sort and chips held as the page holds
+ * them in the address.
  *
  * @param winnies what `/api/winnies` answered
  * @param args the story's spies
+ * @param start the sort and the chips the page starts with
  * @returns the page
  */
-function page(winnies: ProfileWinnie[], args: Record<string, unknown>) {
-  return h("main", { style: "box-sizing:border-box;width:100%;max-width:1080px;padding:16px" }, [
-    h("h1", { class: "sr-only" }, t("profile.heading")),
-    h(ProfileWinnies, { winnies, ...args }),
-  ]);
+function page(winnies: ProfileWinnie[], args: Record<string, unknown>, start: ProfileView = DEFAULT_VIEW) {
+  return defineComponent({
+    setup() {
+      const view = ref<ProfileView>(start);
+      return () => h("main", { style: "box-sizing:border-box;width:100%;max-width:1080px;padding:16px" }, [
+        h("h1", { class: "sr-only" }, t("profile.heading")),
+        h(ProfileWinnies, {
+          winnies,
+          "view": view.value,
+          ...args,
+          "onUpdate:view": (next: ProfileView) => {
+            view.value = next;
+          },
+        }),
+      ]);
+    },
+  });
 }
 
 function cardsOf(canvasElement: HTMLElement) {
@@ -133,9 +163,10 @@ function cardsOf(canvasElement: HTMLElement) {
 }
 const nameOf = (card: HTMLElement) => within(card).getByRole("link").textContent?.trim();
 const digitsOf = (card: HTMLElement) => card.querySelector("[data-digits]")?.textContent;
+const stateWordOf = (card: HTMLElement) => card.querySelector<HTMLElement>("[data-state-word]");
 
 export const EveryState: Story = {
-  render: args => () => page(EVERY_STATE, args),
+  render: args => page(EVERY_STATE, args),
   async play({ canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -151,6 +182,7 @@ export const EveryState: Story = {
       RUNNING.name,
       COMPLETE.name,
       PAUSED.name,
+      GIVEN_UP.name,
       NOT_STARTED.name,
       EMPTY_WINNIE.name,
     ]);
@@ -158,16 +190,26 @@ export const EveryState: Story = {
       "running",
       "complete",
       "paused",
+      "given-up",
       "not-started",
       "not-started",
     ]);
+    // Given up has its own word and the flag; its card stands still: Mist, with a 2px ring and no lip.
+    const givenUp = cards[3]!;
+    expect(stateWordOf(givenUp)).toHaveTextContent(t("profile.winnies.state.givenUp"));
+    expect(getComputedStyle(givenUp).boxShadow).toMatch(/inset/);
 
     // Each with its state's word, "N / M won" with its bar, its Total Timer and its two dates.
-    const [running, complete, paused, notStarted] = cards as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    expect(within(running).getByText(t("profile.winnies.state.running"))).toBeVisible();
-    expect(within(complete).getByText(t("profile.winnies.state.complete"))).toBeVisible();
-    expect(within(paused).getByText(t("profile.winnies.state.paused"))).toBeVisible();
-    expect(within(notStarted).getByText(t("profile.winnies.state.notStarted"))).toBeVisible();
+    const [running, complete, paused, , notStarted] = cards as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(stateWordOf(running)).toHaveTextContent(t("profile.winnies.state.running"));
+    expect(stateWordOf(complete)).toHaveTextContent(t("profile.winnies.state.complete"));
+    expect(stateWordOf(paused)).toHaveTextContent(t("profile.winnies.state.paused"));
+    expect(stateWordOf(notStarted)).toHaveTextContent(t("profile.winnies.state.notStarted"));
+    // From 640px up the card keeps the word beside the name: the phone's pill and chevron are not drawn (#675).
+    for (const card of cards) {
+      expect(stateWordOf(card)).toBeVisible();
+      expect(card.querySelector("[data-card-top]")).not.toBeVisible();
+    }
 
     expect(within(paused).getByText(t("profile.winnies.won", { won: 3, total: 8 }))).toBeVisible();
     const bar = within(paused).getByRole("progressbar", {
@@ -200,7 +242,7 @@ export const EveryState: Story = {
 };
 
 export const LongNames: Story = {
-  render: args => () => page(LONG, args),
+  render: args => page(LONG, args),
   async play({ canvasElement }) {
     expect(cardsOf(canvasElement).map(nameOf)).toEqual(LONG.map(w => w.name));
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
@@ -211,7 +253,7 @@ export const LongNames: Story = {
 
 export const LongNamesPhone: Story = {
   parameters: PHONE,
-  render: args => () => page([
+  render: args => page([
     ...LONG,
     ...EVERY_STATE,
   ], args),
@@ -223,8 +265,44 @@ export const LongNamesPhone: Story = {
   },
 };
 
+// On a phone (#675, frame 21a-phone, `phone-part2.md` `winnie-card`) a card's top line holds the state pill, its word
+// and icon, and a chevron; the name follows under it in full, then the bar, then the dates and the Total Timer.
+export const EveryStatePhone: Story = {
+  parameters: PHONE,
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    const cards = cardsOf(canvasElement);
+    for (const card of cards) {
+      const top = card.querySelector<HTMLElement>("[data-card-top]")!;
+      expect(top).toBeVisible();
+      const pill = top.querySelector<HTMLElement>("[data-state]")!;
+      expect(pill.dataset.state).toBe(card.dataset.state);
+      expect(getComputedStyle(pill).height).toBe("30px");
+      // The word beside the name is the desktop's: on a phone only the pill says the state.
+      expect(stateWordOf(card)).not.toBeVisible();
+      const chevron = top.querySelector<HTMLElement>("[data-chevron]")!;
+      expect(chevron).toBeVisible();
+      expect(chevron).toHaveAttribute("aria-hidden", "true");
+      // The pill at the left, the chevron at the right, both above the name.
+      const name = within(card).getByRole("heading", { level: 3 }).getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      expect(pill.getBoundingClientRect().bottom).toBeLessThanOrEqual(name.top);
+      expect(chevron.getBoundingClientRect().right).toBeGreaterThan(box.right - 30);
+      expect(pill.getBoundingClientRect().left).toBeLessThan(box.left + 30);
+      // The name takes the card's whole width.
+      expect(name.width).toBeGreaterThan(box.width - 50);
+    }
+    const running = cards.find(card => card.dataset.state === "running")!;
+    expect(running.querySelector("[data-card-top] [data-state]")).toHaveTextContent(t("profile.winnies.state.running"));
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
 export const NoWinnies: Story = {
-  render: args => () => page([], args),
+  render: args => page([], args),
   async play({ args, canvasElement }) {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", {
@@ -238,6 +316,189 @@ export const NoWinnies: Story = {
       name: t("nav.createWinnie"),
     }));
     expect((args as { onCreate: ReturnType<typeof fn> }).onCreate).toHaveBeenCalledOnce();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+const chip = (canvasElement: HTMLElement, name: string) => within(canvasElement).getByRole("button", { name });
+const countOf = (canvasElement: HTMLElement) => canvasElement.querySelector("[data-profile-count]");
+function sortName(sort: MessageKey) {
+  return t("profile.winnies.sort.name", {
+    sort: t(sort),
+  });
+}
+
+export const FilterByState: Story = {
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    const canvas = within(canvasElement);
+    const group = canvas.getByRole("group", {
+      name: t("profile.winnies.filter.label"),
+    });
+    // All, then the five Winnie states, Given up before Complete; with none on, All is on and every Winnie shows.
+    expect(within(group).getAllByRole("button").map(b => b.textContent?.trim())).toEqual([
+      t("profile.winnies.filter.all"),
+      t("profile.winnies.state.running"),
+      t("profile.winnies.state.paused"),
+      t("profile.winnies.state.notStarted"),
+      t("profile.winnies.state.givenUp"),
+      t("profile.winnies.state.complete"),
+    ]);
+    const all = chip(canvasElement, t("profile.winnies.filter.all"));
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.count", { shown: 6, total: 6 }));
+
+    // Two states on show the Winnies in either, and All goes off.
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.running")));
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.paused")));
+    expect(all).toHaveAttribute("aria-pressed", "false");
+    expect(chip(canvasElement, t("profile.winnies.state.paused"))).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual([RUNNING.name, PAUSED.name]));
+    expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.count", { shown: 2, total: 6 }));
+
+    // Turning the last one off turns All back on.
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.running")));
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.paused")));
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(6));
+
+    // All turns every state off.
+    await userEvent.click(chip(canvasElement, t("profile.winnies.state.givenUp")));
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual([GIVEN_UP.name]));
+    await userEvent.click(all);
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(6));
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const SortMenu: Story = {
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    const trigger = within(canvasElement).getByRole("button", {
+      name: sortName("profile.winnies.sort.playedNewest"),
+    });
+    const menu = await openMenu(trigger);
+    // One menuitemradio per sort, the current one ticked and focused.
+    const items = within(menu).getAllByRole("menuitemradio");
+    expect(items.map(i => i.textContent?.trim())).toEqual([
+      t("profile.winnies.sort.playedNewest"),
+      t("profile.winnies.sort.playedOldest"),
+      t("profile.winnies.sort.createdNewest"),
+      t("profile.winnies.sort.createdOldest"),
+    ]);
+    expect(items[0]).toHaveAttribute("aria-checked", "true");
+    expect(items[0]).toHaveFocus();
+
+    // Choosing one closes the menu and sorts the Winnies.
+    await userEvent.click(items[3]!);
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual([
+      EMPTY_WINNIE.name,
+      GIVEN_UP.name,
+      COMPLETE.name,
+      RUNNING.name,
+      PAUSED.name,
+      NOT_STARTED.name,
+    ]));
+    expect(within(canvasElement).getByRole("button", {
+      name: sortName("profile.winnies.sort.createdOldest"),
+    })).toBeVisible();
+
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * Checks the empty result, and that Show all turns every chip off.
+ *
+ * @param canvasElement the story's canvas
+ */
+async function expectNoMatch(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  expect(canvas.getByRole("heading", {
+    level: 3,
+    name: t("profile.winnies.noMatch.title"),
+  })).toBeVisible();
+  expect(canvas.getByText(t("profile.winnies.noMatch.body"))).toBeVisible();
+  expect(canvas.queryByRole("list")).toBeNull();
+  // The count line is hidden but to a screen reader: its live region says that nothing matches.
+  expect(countOf(canvasElement)!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.noMatch.title"));
+}
+
+export const NoMatch: Story = {
+  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
+    sort: "played-newest",
+    states: ["given-up"],
+  }),
+  async play({ canvasElement }) {
+    await expectNoMatch(canvasElement);
+    await userEvent.click(within(canvasElement).getByRole("button", {
+      name: t("profile.winnies.noMatch.showAll"),
+    }));
+    await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(3));
+    expect(chip(canvasElement, t("profile.winnies.filter.all"))).toHaveAttribute("aria-pressed", "true");
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const NoMatchPhone: Story = {
+  parameters: PHONE,
+  render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
+    sort: "played-newest",
+    states: ["given-up"],
+  }),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    await expectNoMatch(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const RowPhone: Story = {
+  parameters: PHONE,
+  render: args => page(EVERY_STATE, args, {
+    sort: "played-newest",
+    states: ["running", "paused"],
+  }),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
+    // On a phone the order is the heading, the chips, the sort at full width, then the count.
+    const group = within(canvasElement).getByRole("group", {
+      name: t("profile.winnies.filter.label"),
+    }).getBoundingClientRect();
+    const trigger = within(canvasElement).getByRole("button", {
+      name: sortName("profile.winnies.sort.playedNewest"),
+    });
+    const sort = trigger.getBoundingClientRect();
+    const count = countOf(canvasElement)!.getBoundingClientRect();
+    expect(sort.top).toBeGreaterThanOrEqual(group.bottom);
+    expect(count.top).toBeGreaterThanOrEqual(sort.bottom);
+    const part = canvasElement.querySelector("[data-profile-part]")!.getBoundingClientRect();
+    expect(sort.width).toBeGreaterThan(part.width - 60);
+
+    // The sort opens as a sheet titled "Sort by", the current sort ticked and focused; choosing one closes it.
+    await userEvent.click(trigger);
+    const sheet = await within(document.body).findByRole("dialog", {
+      name: t("profile.winnies.sort.title"),
+    });
+    await settled();
+    const items = within(sheet).getAllByRole("menuitemradio");
+    expect(items).toHaveLength(4);
+    expect(items[0]).toHaveAttribute("aria-checked", "true");
+    expect(items[0]).toHaveFocus();
+    await userEvent.click(items[1]!);
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    // Last played, oldest first: Paused was played before Running.
+    await waitFor(() => expect(cardsOf(canvasElement).map(nameOf)).toEqual([PAUSED.name, RUNNING.name]));
 
     await parkPointer();
     await finish(canvasElement);

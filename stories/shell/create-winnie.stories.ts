@@ -14,6 +14,8 @@ import { WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
@@ -144,6 +146,11 @@ export const Default: Story = {
 // settings, and Create sends them with the name.
 const ADVANCED = "Advanced settings";
 const TRACK_LOSSES = "Track losses";
+/**
+ * What the collapsed Advanced settings say a new Winnie gets, in the story's language.
+ * @returns the summary line
+ */
+const summaryLine = () => t("workspace.createModal.advancedSummary");
 
 /** What the stories' server was sent last, by the Advanced settings stories. */
 let sent: { name: string; settings: WinnieSettings; discord: DiscordDraft | null } | null = null;
@@ -168,8 +175,9 @@ export const AdvancedSettings: Story = {
     let dialog = await open(canvasElement);
     let disclosure = within(dialog).getByRole("button", { name: ADVANCED });
 
-    // Collapsed at first: it says so, and the settings are not there.
+    // Collapsed at first: it says so and what a new Winnie gets, and the settings are not there.
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
 
     // Opened by keyboard, it says so and shows Track losses, off.
@@ -180,6 +188,14 @@ export const AdvancedSettings: Story = {
     expect(document.getElementById(disclosure.getAttribute("aria-controls")!)).toContainElement(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
     expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
+    // The same groups as the Winnie settings (#727), and the summary gives way to them.
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    })).toContainElement(trackLosses);
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
+    expect(within(dialog).queryByText(summaryLine())).toBeNull();
 
     // Switched on, Create sends it with the name.
     await userEvent.click(trackLosses);
@@ -192,18 +208,30 @@ export const AdvancedSettings: Story = {
       discord: null,
     });
 
-    // Opened again, it is collapsed and the settings are a new Winnie's.
+    // Opened again, it is collapsed and the settings are a new Winnie's. Its entrance ends first: until then the card is
+    // still fading in, and a line in it is not yet visible.
     dialog = await open(canvasElement);
+    await settled();
     disclosure = within(dialog).getByRole("button", { name: ADVANCED });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(disclosure);
     trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
 
-    // Closed again by a press, and opened to the frame: Track losses on.
+    // Closed again by a press, it says what a new Winnie gets; once Track losses is on, that is no longer so, and it
+    // says nothing. Opened to the frame: Track losses on.
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
+    expect(within(dialog).getByText(summaryLine())).toBeVisible();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    await userEvent.click(disclosure);
+    expect(within(dialog).queryByText(summaryLine())).toBeNull();
+    await userEvent.click(disclosure);
+    await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
+    await userEvent.click(disclosure);
+    expect(within(dialog).getByText(summaryLine())).toBeVisible();
     await userEvent.click(disclosure);
     await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
     fieldOf(dialog).focus();
@@ -243,6 +271,7 @@ export const Discord: Story = {
         notifyWon: true,
         notifyComplete: false,
         notifyLoss: false,
+        notifyGiveUp: false,
       },
     });
 
@@ -431,9 +460,16 @@ export const AdvancedSettingsGerman: Story = {
     const dialog = await openGerman(canvasElement);
     const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
     const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    })).toContainElement(trackLosses);
     expect(trackLosses).toHaveAccessibleDescription(/^Jede Challenge bekommt einen Zähler für Niederlagen\./);
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "true");
@@ -487,6 +523,50 @@ export const BusyGerman: Story = {
     await userEvent.type(within(dialog).getByRole("textbox", { name: DE_FIELD }), `${NAME}{Enter}`);
     expect(await within(dialog).findByRole("button", { name: "Wird erstellt…" })).toHaveAttribute("aria-busy", "true");
     expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeDisabled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (13a-phone, D36; #674): a sheet docked to the bottom edge, Advanced settings open shows the groups stacked
+// in its scrolling body, and Create Winnie stays the lowest button, nearest the thumb, Cancel above it.
+export const AdvancedSettingsPhone: Story = {
+  name: "13a Create Winnie, Advanced settings open, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, on a phone", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
+    const create = within(dialog).getByRole("button", { name: TITLE });
+    expectStackedActions(card, [cancel, create]);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    const trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    const losses = t("workspace.winnieSettings.losses.title");
+    const heading = within(within(dialog).getByRole("region", { name: losses })).getByRole("heading", { name: losses });
+    expect(heading.getBoundingClientRect().bottom).toBeLessThanOrEqual(trackLosses.getBoundingClientRect().top);
+    // The body scrolls inside the sheet; the actions stay at its foot, once it has slid in.
+    await settled();
+    expect(create.getBoundingClientRect().bottom).toBeLessThanOrEqual(844);
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+
+    await userEvent.click(trackLosses);
+    await userEvent.type(fieldOf(dialog), NAME);
+    await userEvent.click(create);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: true },
+      discord: null,
+    });
+
+    await open(canvasElement);
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },

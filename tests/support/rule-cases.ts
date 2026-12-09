@@ -2,7 +2,7 @@ import type { ChallengeStatus } from "../../shared/constants";
 
 // The rules the Workspace predicts a change by, as one table of cases (spec #517: client and server use one
 // definition). The server writes them in SQL (`targetChange` in `server/db/queries/challenge.ts`; `winChallengeIn`,
-// `unwinChallenge` and `stopEverything` in `server/db/queries/completion.ts`), the Workspace in the shared functions
+// `unwinChallengeIn` and `stopEverything` in `server/db/queries/completion.ts`), the Workspace in the shared functions
 // (`retargetedChallenge`, `wonChallenge`, `unwonChallenge`, `stoppedTimer`). Both run every case here: the shared
 // functions in their unit tests, the server in `tests/api/prediction-rule.test.ts`. A rule changed on one side only
 // fails the other side's test.

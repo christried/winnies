@@ -99,7 +99,10 @@ async function expectOneRow(nav: HTMLElement, controls: HTMLElement[]) {
   const root = document.documentElement;
   expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
   const box = nav.getBoundingClientRect();
-  expect(box.height, "the nav wrapped").toBe(76);
+  // 70px on a phone (#673, frame 04-phone), so its 44px controls and their lips sit inside the card.
+  expect(box.height, "the nav wrapped").toBe(root.clientWidth < 640
+    ? 70
+    : 76);
   expect(nav.scrollWidth, "the nav's content is cut").toBeLessThanOrEqual(nav.clientWidth);
   const boxes = controls.map(c => c.getBoundingClientRect());
   for (const [i, b] of boxes.entries()) {
@@ -122,7 +125,9 @@ export const SignedOut: Story = {
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
     expectNoBadgeNoReport(nav);
     expect(within(nav).getByRole("button", { name: "Sign in" })).toBeVisible();
-    expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
+    expect(within(nav).queryByRole("button", {
+      name: t("nav.createWinnie"),
+    })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
     // The wordmark, the theme control and Sign in only (spec #384, user story 72), Sign in a menu of both (#575).
     expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
@@ -452,8 +457,9 @@ export const ClayControls: Story = {
   },
 };
 
-// The phone floor (#497): one row at 390px. The picker hides the name, which its accessible name keeps; Create Winnie and
-// Share are icon buttons with their names as tooltips. The current Winnie has the longest name a Winnie can have.
+// The phone (#497, #673, frame 04-phone): one row at 390px, 70px tall. The picker shows the Winnie's name, cut; Share is
+// an icon button with its name as its tooltip; every control is 44px. Create Winnie is not in the nav: it sits at the
+// foot of the picker, which opens as a sheet. The current Winnie has the longest name a Winnie can have.
 export const OwnerPhone: Story = {
   parameters: PHONE,
   render: args => () => shell("Nav, an Owner, on a phone", {
@@ -470,40 +476,46 @@ export const OwnerPhone: Story = {
     expectNoBadgeNoReport(nav);
     const wordmark = within(nav).getByRole("link", { name: "winnies, home" });
     const picker = within(nav).getByRole("button", { name: `Switch Winnie, ${LONG_NAME_WINNIE.name}` });
-    const create = within(nav).getByRole("button", { name: "Create Winnie" });
     const share = within(nav).getByRole("button", { name: "Share" });
     const theme = within(nav).getByRole("button", { name: "Settings" });
     const avatar = within(nav).getByRole("button", { name: `Account, ${OWNER.name}` });
     await expectOneRow(nav, [
       wordmark,
       picker,
-      create,
       share,
       theme,
       avatar,
     ]);
+    for (const control of [picker, share, theme, avatar])
+      expect(control.getBoundingClientRect().height, "a thumb's 44px").toBe(44);
+    expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
 
-    // The picker draws no name; Create Winnie and Share draw no word.
-    expect(within(picker).getByText(LONG_NAME_WINNIE.name)).not.toBeVisible();
-    expect(create).toHaveTextContent(/^$/);
+    // The picker draws the name, cut; Share draws no word and has its name as its tooltip.
+    const name = within(picker).getByText(LONG_NAME_WINNIE.name);
+    expect(name).toBeVisible();
+    expect(name.scrollWidth, "the name is cut").toBeGreaterThan(name.clientWidth);
     expect(share).toHaveTextContent(/^$/);
-
-    // Each icon button has its name as its tooltip.
     const tips = [
       ...nav.querySelectorAll("[data-tooltip]"),
     ].map(tip => tip.textContent?.trim());
-    expect(tips).toContain("Create Winnie");
     expect(tips).toContain("Share");
 
-    // They still do what they did: the picker opens and switches, Create Winnie is reported, Share opens its menu.
-    const menu = await openMenu(picker);
+    // The picker opens as a sheet docked to the bottom edge, and switches; Create Winnie is at its foot.
+    let menu = await openMenu(picker);
+    const sheet = menu.closest<HTMLElement>("[data-sheet]")!;
+    await waitFor(() => expect(Math.round(sheet.getBoundingClientRect().bottom)).toBe(844));
+    expect(sheet.getBoundingClientRect().width).toBe(390);
     await userEvent.click(within(menu).getByRole("menuitem", {
       name: new RegExp(CURRENT_WINNIE.name),
     }));
     expect(spied(args).onSelect).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
-    await userEvent.click(create);
+    menu = await openMenu(picker);
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("nav.createWinnie"),
+    }));
     expect(spied(args).onCreate).toHaveBeenCalledOnce();
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
     await userEvent.click(share);
     await within(document.body).findByRole("dialog", { name: "Share this Winnie" });
     await userEvent.keyboard("{Escape}");

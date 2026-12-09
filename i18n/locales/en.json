@@ -7,7 +7,9 @@
     "myWinnies": "My Winnies",
     "tryAgain": "Try again",
     "aboutField": "About {name}",
-    "tabTitleComplete": "✿ Complete · {name}"
+    "tabTitleComplete": "✿ Complete · {name}",
+    "tabTitleGivenUp": "⚑ Given up · {name}",
+    "givenUp": "Given up"
   },
   "clipboard": {
     "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
@@ -141,6 +143,9 @@
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
+    "cannotGiveUp": "Only a Running or Paused Winnie can be given up.",
+    "notGivenUp": "That Winnie isn’t given up.",
+    "winnieGivenUp": "This Winnie is given up: pick it up again to change it.",
     "noDiscordWebhook": "This Winnie has no webhook saved. Save one first.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "noAvatarUpload": "You have no uploaded picture to choose.",
@@ -187,7 +192,9 @@
       "nameLabel": "Winnie name",
       "progress": "Progress",
       "start": "Start Winnie",
-      "pause": "Pause Winnie"
+      "pause": "Pause Winnie",
+      "pickUp": "Pick up again",
+      "givenUpLine": "Everything stands still until you pick it up again."
     },
     "complete": {
       "line": "{n} Challenge Won in {time} on the Total Timer. Share it, or run it again. | {n} Challenges Won in {time} on the Total Timer. Share it, or run it again.",
@@ -212,6 +219,8 @@
       "rename": "Rename",
       "duplicate": "Duplicate",
       "settings": "Settings",
+      "giveUp": "Give up",
+      "pickUp": "Pick up again",
       "attention": "Discord notifications are paused.",
       "delete": "Delete"
     },
@@ -244,6 +253,7 @@
       "label": "Add Challenge",
       "full": "This Winnie is full: {limit} / {limit} Challenges. Delete one to add another, or {link}.",
       "fullLink": "start a new Winnie",
+      "givenUp": "Given up: pick this Winnie up again to add Challenges.",
       "emptyGame": "Type a game first, then add it.",
       "quota": "You can create {limit} Challenges per day."
     },
@@ -311,7 +321,8 @@
       "busy": "Creating…",
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
-      "advanced": "Advanced settings"
+      "advanced": "Advanced settings",
+      "advancedSummary": "Losses off, no Discord. You can change both later in Winnie settings."
     },
     "winnieSettings": {
       "title": "Winnie settings",
@@ -320,6 +331,10 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "losses": {
+        "title": "Losses",
+        "description": "Count the tries that didn’t work out."
+      },
       "trackLosses": {
         "title": "Track losses",
         "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
@@ -380,7 +395,12 @@
           },
           "loss": {
             "title": "A Loss is recorded",
-            "description": "One message per Loss."
+            "description": "One message per Loss.",
+            "needsTracking": "Turn on Track losses to use this."
+          },
+          "giveUp": {
+            "title": "When you give up",
+            "description": "Once, when you give up this Winnie."
           }
         }
       }
@@ -392,6 +412,11 @@
       "body": "This cannot be undone. | This also deletes its {count} Challenge. This cannot be undone. | This also deletes its {count} Challenges. This cannot be undone.",
       "error": "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.",
       "deleted": "Deleted {name}."
+    },
+    "giveUp": {
+      "title": "Give up {name}?",
+      "body": "Every timer stops and the Winnie stands still, just as it is now. You can pick it up again any time.",
+      "action": "Give up"
     },
     "deleteChallenge": {
       "title": "Delete {game}?",
@@ -434,13 +459,20 @@
       "started": "Winnie started.",
       "paused": "Winnie paused.",
       "complete": "Complete. Every Challenge Won!",
+      "givenUp": "Winnie given up.",
+      "pickedUp": "Winnie picked up again.",
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
-      "lossUndone": "Loss taken back. {game} is at {count}."
+      "lossUndone": "Loss taken back. {game} is at {count}.",
+      "elsewhere": "Changed on another device: {game}, {from} of {to}."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",
       "lastSaved": "Last saved {time} ago"
+    },
+    "elsewhere": {
+      "challengeDeleted": "This Challenge was deleted on another device.",
+      "winnieDeleted": "This Winnie was deleted on another device."
     },
     "losses": {
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
@@ -481,6 +513,7 @@
         "paused": "paused",
         "running": "running",
         "complete": "complete",
+        "givenUp": "given up",
         "won": "won"
       }
     },
@@ -496,12 +529,17 @@
       "over": "{count} over target",
       "atTarget": "At target"
     },
+    "inlineEdit": {
+      "cancel": "Cancel",
+      "save": "Save"
+    },
     "modal": {
       "cancel": "Cancel"
     },
     "hold": {
       "hint": "Hold to confirm",
-      "label": "{label}, hold to confirm"
+      "label": "{label}, hold to confirm",
+      "line": "Hold for a second to confirm"
     },
     "controlName": "{label}, {game}",
     "lossCounter": {
@@ -551,7 +589,12 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note"
+      "closeNote": "Close note",
+      "status": {
+        "running": "Running",
+        "paused": "Paused",
+        "won": "Won"
+      }
     },
     "empty": {
       "title": "Nothing to watch yet",
@@ -590,12 +633,15 @@
       "started": "Started",
       "paused": "Paused",
       "new": "New",
-      "losses": "{from} → {to} loss | {from} → {to} losses"
+      "losses": "{from} → {to} loss | {from} → {to} losses",
+      "givenUp": "Given up"
     },
     "live": {
       "won": "{game} won.",
       "progress": "{won} of {total}.",
-      "complete": "Complete. Every Challenge Won!"
+      "complete": "Complete. Every Challenge Won!",
+      "givenUp": "The Winnie was given up.",
+      "pickedUp": "The Winnie was picked up again and is paused."
     },
     "gone": {
       "title": "This Winnie doesn’t exist (anymore).",
@@ -746,7 +792,8 @@
         "notStarted": "Not started",
         "running": "Running",
         "paused": "Paused",
-        "complete": "Complete"
+        "complete": "Complete",
+        "givenUp": "Given up"
       }
     },
     "nav": {
@@ -829,11 +876,31 @@
         "notStarted": "Not started",
         "running": "Running",
         "paused": "Paused",
-        "complete": "Complete"
+        "complete": "Complete",
+        "givenUp": "Given up"
       },
       "empty": {
         "title": "No Winnies yet",
         "body": "Create one and it shows up here."
+      },
+      "count": "{shown} of {total} shown",
+      "filter": {
+        "label": "Show Winnies by state",
+        "all": "All"
+      },
+      "sort": {
+        "button": "Sort:",
+        "name": "Sort: {sort}",
+        "title": "Sort by",
+        "playedNewest": "Last played, newest first",
+        "playedOldest": "Last played, oldest first",
+        "createdNewest": "Created, newest first",
+        "createdOldest": "Created, oldest first"
+      },
+      "noMatch": {
+        "title": "No Winnies match",
+        "body": "None of your Winnies is in the states you picked.",
+        "showAll": "Show all"
       }
     },
     "accounts": {
@@ -941,6 +1008,7 @@
       "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
       "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
     },
-    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!"
+    "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
+    "giveUp": "🏳️ {winnie} was given up. {won} / {total} Challenges won, then it was over after {time}. Skill issue? 🫠"
   }
 }

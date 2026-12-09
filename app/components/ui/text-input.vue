@@ -283,9 +283,10 @@ defineExpose({
       :maxlength="maxlength"
       :disabled="disabled"
       :readonly="readonly"
-      class="box-border block min-w-0 appearance-none border-0 caret-focus outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
+      class="box-border block min-w-0 appearance-none border-0 caret-focus outline-none placeholder:text-text-muted disabled:opacity-50"
       :style="{ width: bareWidth ?? digitsWidth }"
       :class="{
+        'cursor-not-allowed': disabled && attrs['aria-disabled'] === 'true',
         'w-full rounded-pill bg-surface-sunken text-text shadow-well focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-focus)] focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-transparent focus-visible:outline-solid enabled:not-aria-invalid:not-focus-visible:hover:shadow-[var(--shadow-well),0_0_0_var(--border-thin)_var(--color-border)] aria-invalid:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)] aria-invalid:focus-visible:shadow-[var(--shadow-well),0_0_0_var(--focus-width)_var(--color-danger)]': !isBare,
         'h-auto rounded-[6px] bg-transparent p-0 text-center focus-visible:outline-[length:var(--border-thin)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid': isBare,
         'h-(--input-h) px-(--input-pad-x) text-base leading-none [font-weight:var(--font-weight-strong)]': variant === 'default',

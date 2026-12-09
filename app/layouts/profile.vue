@@ -2,7 +2,7 @@
 // The Profile's surface (#612, spec #602): the Workspace's look with no Dialect, under the nav of an Owner without a
 // current Winnie (wordmark, settings, avatar: no picker, no Create Winnie, no Share), as the admin panel's. A layout of
 // its own, not `default`: that one loads the Owner's Winnies into the Workspace's store and selects one, which the
-// Profile shows none of. The hand-off has no Profile (`docs/design-deviations.md`); it is built from the kit and is
+// Profile shows none of. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop (`docs/design-deviations.md`) it is built from the kit and is
 // usable on a phone.
 useDialect(null);
 

@@ -8,6 +8,8 @@ const WIDTH = 1440;
 const MIN_HEIGHT = 900;
 /** The Overlay's browser source (#184): a story that picks the viewport `source` is rendered at its size. */
 const SOURCE = { width: 1920, height: 1080 };
+/** The phone the layouts are designed at (spec #165): a story that picks the viewport `phone` is rendered at its size. */
+const PHONE = { width: 390, height: 844 };
 
 // A found `setProjectAnnotations` replaces addon-vitest's own provisioning of the preview and the addons' annotations,
 // which is how the desktop width gets in without a viewport option in Storybook's toolbar: the addon sets the
@@ -22,6 +24,10 @@ setProjectAnnotations([
           desktop: {
             name: "Desktop",
             styles: { width: `${WIDTH}px`, height: `${MIN_HEIGHT}px` },
+          },
+          phone: {
+            name: "Phone",
+            styles: { width: `${PHONE.width}px`, height: `${PHONE.height}px` },
           },
           source: {
             name: "Browser source",

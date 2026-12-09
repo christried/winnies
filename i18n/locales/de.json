@@ -7,7 +7,9 @@
     "myWinnies": "Meine Winnies",
     "tryAgain": "Nochmal versuchen",
     "aboutField": "Info zu {name}",
-    "tabTitleComplete": "✿ Fertig · {name}"
+    "tabTitleComplete": "✿ Fertig · {name}",
+    "tabTitleGivenUp": "⚑ Aufgegeben · {name}",
+    "givenUp": "Aufgegeben"
   },
   "clipboard": {
     "blocked": "Kopieren ging nicht. Der Link ist markiert: Drück ⌘C oder Strg+C.",
@@ -141,6 +143,9 @@
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
     "notAloneSince": "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
+    "cannotGiveUp": "Nur eine laufende oder pausierte Winnie kann aufgegeben werden.",
+    "notGivenUp": "Diese Winnie ist nicht aufgegeben.",
+    "winnieGivenUp": "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
     "noDiscordWebhook": "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",
     "noChallenges": "Diese Winnie hat keine Challenges zum Kopieren.",
     "noAvatarUpload": "Du hast kein hochgeladenes Bild, das du wählen könntest.",
@@ -187,7 +192,9 @@
       "nameLabel": "Name der Winnie",
       "progress": "Fortschritt",
       "start": "Winnie starten",
-      "pause": "Winnie pausieren"
+      "pause": "Winnie pausieren",
+      "pickUp": "Weitermachen",
+      "givenUpLine": "Alles bleibt stehen, bis du weitermachst."
     },
     "complete": {
       "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
@@ -212,6 +219,8 @@
       "rename": "Umbenennen",
       "duplicate": "Duplizieren",
       "settings": "Einstellungen",
+      "giveUp": "Aufgeben",
+      "pickUp": "Weitermachen",
       "attention": "Discord-Benachrichtigungen sind pausiert.",
       "delete": "Löschen"
     },
@@ -244,6 +253,7 @@
       "label": "Challenge hinzufügen",
       "full": "Diese Winnie ist voll: {limit} / {limit} Challenges. Lösch eine, um eine neue hinzuzufügen, oder {link}.",
       "fullLink": "starte eine neue Winnie",
+      "givenUp": "Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.",
       "emptyGame": "Erst ein Spiel eintippen, dann hinzufügen.",
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
     },
@@ -311,7 +321,8 @@
       "busy": "Wird erstellt…",
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
-      "advanced": "Erweiterte Einstellungen"
+      "advanced": "Erweiterte Einstellungen",
+      "advancedSummary": "Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern."
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -320,6 +331,10 @@
       "saved": "Gespeichert.",
       "on": "An",
       "off": "Aus",
+      "losses": {
+        "title": "Niederlagen",
+        "description": "Wie oft ein Versuch nicht geklappt hat."
+      },
       "trackLosses": {
         "title": "Niederlagen zählen",
         "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
@@ -380,7 +395,12 @@
           },
           "loss": {
             "title": "Eine Niederlage gezählt wird",
-            "description": "Eine Nachricht pro Niederlage."
+            "description": "Eine Nachricht pro Niederlage.",
+            "needsTracking": "Schalte „Niederlagen zählen“ ein, um das zu nutzen."
+          },
+          "giveUp": {
+            "title": "Wenn du aufgibst",
+            "description": "Einmal, wenn du diese Winnie aufgibst."
           }
         }
       }
@@ -392,6 +412,11 @@
       "body": "Das lässt sich nicht rückgängig machen. | Damit wird auch ihre {count} Challenge gelöscht. Das lässt sich nicht rückgängig machen. | Damit werden auch ihre {count} Challenges gelöscht. Das lässt sich nicht rückgängig machen.",
       "error": "Die Winnie ließ sich nicht löschen. Es wurde nichts entfernt. Prüf deine Verbindung und versuch es nochmal.",
       "deleted": "{name} gelöscht."
+    },
+    "giveUp": {
+      "title": "{name} aufgeben?",
+      "body": "Alle Timer stoppen und die Winnie bleibt genau so stehen, wie sie jetzt ist. Du kannst jederzeit weitermachen.",
+      "action": "Aufgeben"
     },
     "deleteChallenge": {
       "title": "{game} löschen?",
@@ -434,13 +459,20 @@
       "started": "Winnie gestartet.",
       "paused": "Winnie pausiert.",
       "complete": "Fertig. Jede Challenge gewonnen!",
+      "givenUp": "Winnie aufgegeben.",
+      "pickedUp": "Weiter geht’s mit der Winnie.",
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
-      "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}."
+      "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
+      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
       "lastSaved": "Zuletzt gespeichert vor {time}"
+    },
+    "elsewhere": {
+      "challengeDeleted": "Diese Challenge wurde auf einem anderen Gerät gelöscht.",
+      "winnieDeleted": "Diese Winnie wurde auf einem anderen Gerät gelöscht."
     },
     "losses": {
       "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
@@ -481,6 +513,7 @@
         "paused": "pausiert",
         "running": "läuft",
         "complete": "fertig",
+        "givenUp": "aufgegeben",
         "won": "gewonnen"
       }
     },
@@ -496,12 +529,17 @@
       "over": "{count} über dem Ziel",
       "atTarget": "Ziel erreicht"
     },
+    "inlineEdit": {
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
     "modal": {
       "cancel": "Abbrechen"
     },
     "hold": {
       "hint": "Zum Bestätigen halten",
-      "label": "{label}, zum Bestätigen halten"
+      "label": "{label}, zum Bestätigen halten",
+      "line": "Zum Bestätigen eine Sekunde halten"
     },
     "controlName": "{label}, {game}",
     "lossCounter": {
@@ -551,7 +589,12 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen"
+      "closeNote": "Notiz schließen",
+      "status": {
+        "running": "Läuft",
+        "paused": "Pausiert",
+        "won": "Gewonnen"
+      }
     },
     "empty": {
       "title": "Noch nichts zu sehen",
@@ -590,12 +633,15 @@
       "started": "Gestartet",
       "paused": "Pausiert",
       "new": "Neu",
-      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen"
+      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
+      "givenUp": "Aufgegeben"
     },
     "live": {
       "won": "{game} gewonnen.",
       "progress": "{won} von {total}.",
-      "complete": "Fertig. Jede Challenge gewonnen!"
+      "complete": "Fertig. Jede Challenge gewonnen!",
+      "givenUp": "Die Winnie wurde aufgegeben.",
+      "pickedUp": "Mit der Winnie geht es weiter, sie ist pausiert."
     },
     "gone": {
       "title": "Diese Winnie gibt’s nicht (mehr).",
@@ -746,7 +792,8 @@
         "notStarted": "Nicht gestartet",
         "running": "Läuft",
         "paused": "Pausiert",
-        "complete": "Fertig"
+        "complete": "Fertig",
+        "givenUp": "Aufgegeben"
       }
     },
     "nav": {
@@ -829,11 +876,31 @@
         "notStarted": "Nicht gestartet",
         "running": "Läuft",
         "paused": "Pausiert",
-        "complete": "Fertig"
+        "complete": "Fertig",
+        "givenUp": "Aufgegeben"
       },
       "empty": {
         "title": "Noch keine Winnies",
         "body": "Erstell eine, dann steht sie hier."
+      },
+      "count": "{shown} von {total} sichtbar",
+      "filter": {
+        "label": "Winnies nach Zustand zeigen",
+        "all": "Alle"
+      },
+      "sort": {
+        "button": "Sortieren:",
+        "name": "Sortieren: {sort}",
+        "title": "Sortieren nach",
+        "playedNewest": "Zuletzt gespielt, neueste zuerst",
+        "playedOldest": "Zuletzt gespielt, älteste zuerst",
+        "createdNewest": "Erstellt, neueste zuerst",
+        "createdOldest": "Erstellt, älteste zuerst"
+      },
+      "noMatch": {
+        "title": "Keine Winnie passt",
+        "body": "Keine deiner Winnies hat einen der gewählten Zustände.",
+        "showAll": "Alle zeigen"
       }
     },
     "accounts": {
@@ -941,6 +1008,7 @@
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
       "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
     },
-    "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!"
+    "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
+    "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
   }
 }

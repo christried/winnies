@@ -106,11 +106,33 @@ describe("faceMood", () => {
   ])("is Party for a %s Challenge while the Winnie is Complete", (_, challenge) => {
     expect(faceMood(challenge, { state: "complete", now: NOW })).toBe("party");
   });
+
+  // Spec #165: a Given up Winnie is at rest, every Face asleep, whatever its Challenge was
+  it.each([
+    [
+      "never started",
+      stopped(0),
+    ],
+    [
+      "stopped",
+      stopped(HOUR),
+    ],
+    [
+      "Won",
+      stopped(2 * HOUR, "won"),
+    ],
+  ])("is Snooze for a %s Challenge while the Winnie is Given up", (_, challenge) => {
+    expect(faceMood(challenge, { state: "given-up", now: NOW })).toBe("snooze");
+  });
 });
 
-// A Winnie whose Total Timer is running (since a minute ago), paused, or never ran, with these Challenges
-function winnie(total: "running" | "paused" | "never", challenges: MoodChallenge[]): MoodWinnie {
+// A Winnie whose Total Timer is running (since a minute ago), paused, or never ran, with these Challenges, given up a
+// minute ago or not
+function winnie(total: "running" | "paused" | "never", challenges: MoodChallenge[], givenUp = false): MoodWinnie {
   return {
+    givenUpAt: givenUp
+      ? new Date(NOW - 60 * 1000)
+      : null,
     totalAccumulatedSeconds: total === "never"
       ? 0
       : HOUR,
@@ -159,6 +181,13 @@ describe("winniebertMood", () => {
       stopped(3 * HOUR),
       stopped(0),
     ]), NOW)).toBe("snooze");
+  });
+
+  it("is Snooze when the Winnie is Given up, also with a Challenge that never started", () => {
+    expect(winniebertMood(winnie("paused", [
+      stopped(3 * HOUR),
+      stopped(0),
+    ], true), NOW)).toBe("snooze");
   });
 
   it.each([
