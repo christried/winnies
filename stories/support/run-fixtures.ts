@@ -57,6 +57,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   totalRunningSince: null,
   firstCompletedAt: null,
   lastPlayedAt: null,
+  givenUpAt: null,
   createdAt: MADE,
   updatedAt: MADE,
   challenges: [],
@@ -378,5 +379,23 @@ export const COMPLETE_WINNIE: FixtureRunWinnie = {
     accumulatedSeconds: c.runningSince
       ? hms(3, 12, 34)
       : c.accumulatedSeconds,
+  })),
+};
+
+/**
+ * Frame 23c's (spec #165): the sample Winnie given up a while ago, every timer stopped as it stood, its Losses tracked as
+ * the frame draws them, and Celeste with a Note, whose button is off too.
+ */
+export const GIVEN_UP_WINNIE: FixtureRunWinnie = {
+  ...LOSSES_WINNIE,
+  totalRunningSince: null,
+  lastPlayedAt: "2026-01-01T09:30:00.000Z",
+  givenUpAt: "2026-01-01T09:30:00.000Z",
+  challenges: LOSSES_WINNIE.challenges.map(c => ({
+    ...c,
+    runningSince: null,
+    note: c.game === "Celeste"
+      ? "Golden strawberries only"
+      : c.note,
   })),
 };

@@ -104,6 +104,7 @@ describe("profileWinnieState", () => {
     lastPlayedAt: null,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
+    givenUpAt: null,
     wonCount: 0,
     challengeCount: 2,
     ...fields,
@@ -119,6 +120,10 @@ describe("profileWinnieState", () => {
 
   it("is Paused once the Total Timer has run and stopped", () => {
     expect(profileWinnieState(listed({ totalAccumulatedSeconds: 61, wonCount: 1 }))).toBe("paused");
+  });
+
+  it("is Given up once given up (spec #165)", () => {
+    expect(profileWinnieState(listed({ totalAccumulatedSeconds: 61, wonCount: 1, givenUpAt: "2026-12-05T11:00:00.000Z" }))).toBe("given-up");
   });
 
   it("is Complete when every Challenge is Won", () => {

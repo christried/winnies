@@ -16,6 +16,8 @@ export interface ProfileWinnie {
   lastPlayedAt: string | null;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  /** When it was given up: null unless it is Given up (spec #165). */
+  givenUpAt: string | null;
   /** How many of its Challenges are Won. */
   wonCount: number;
   /** How many Challenges it has. */
@@ -96,8 +98,8 @@ export function profileDates(t: Translate, language: Language, winnie: ProfileOr
 }
 
 /**
- * A listed Winnie's Winnie state, read off its counts and its Total Timer as `winnieState` reads a whole Winnie: Complete
- * when it has Challenges and every one is Won.
+ * A listed Winnie's Winnie state, read off its counts, its Total Timer and when it was given up, as `winnieState` reads a
+ * whole Winnie: Complete when it has Challenges and every one is Won.
  * @param winnie the Winnie, as the Owner's list has it
  * @returns its Winnie state
  */
@@ -105,6 +107,7 @@ export function profileWinnieState(winnie: ProfileWinnie): WinnieState {
   return winnieState({
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
+    givenUpAt: winnie.givenUpAt,
     challenges: Array.from({ length: winnie.challengeCount }, (_, i) => ({
       status: i < winnie.wonCount
         ? "won" as const

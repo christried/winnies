@@ -29,6 +29,7 @@ const STATE_WORDS = {
   "not-started": "profile.winnies.state.notStarted",
   "running": "profile.winnies.state.running",
   "paused": "profile.winnies.state.paused",
+  "given-up": "profile.winnies.state.givenUp",
   "complete": "profile.winnies.state.complete",
 } as const satisfies Record<WinnieState, string>;
 
@@ -36,6 +37,7 @@ const STATE_ICONS = {
   "not-started": "radio_button_unchecked",
   "running": "timer",
   "paused": "pause",
+  "given-up": "flag",
   "complete": "emoji_events",
 } as const satisfies Record<WinnieState, string>;
 
@@ -44,6 +46,7 @@ const STATE_INK = {
   "not-started": "text-text-muted",
   "running": "text-running-text",
   "paused": "text-text",
+  "given-up": "text-gone-text",
   "complete": "text-won-text",
 } as const satisfies Record<WinnieState, string>;
 
@@ -51,6 +54,7 @@ const TIMER_STATES = {
   "not-started": "notStarted",
   "running": "running",
   "paused": "paused",
+  "given-up": "givenUp",
   "complete": "complete",
 } as const satisfies Record<WinnieState, TimerState>;
 

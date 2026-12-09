@@ -29,6 +29,15 @@ export const API_ERROR_STATUS = {
    * later one, or the timers have changed since the question showed.
    */
   "not-alone-since": 409,
+  /** A give up of a Winnie that is not Running or Paused: Not started, Complete, or Given up already (spec #165). */
+  "cannot-give-up": 409,
+  /** A pick up again of a Winnie that is not Given up (spec #165). */
+  "not-given-up": 409,
+  /**
+   * A write to the run of a Given up Winnie (spec #165): its timers, Won, Counters, Losses, Notes and Challenges stand
+   * still until it is picked up again.
+   */
+  "winnie-given-up": 409,
   /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */
   "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */

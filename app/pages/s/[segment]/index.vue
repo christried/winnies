@@ -184,8 +184,11 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
   <div class="contents">
     <!-- One root for the page: `contents` leaves the layout's own flow as it was. -->
     <div v-if="gone" class="relative flex flex-col gap-6">
-      <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. -->
+      <!-- Gone (#443, frame 17j): the Shared View's header without "View only", over the Gone card. On a phone it keeps
+           Copy link (D51, #672), which copies the address that led here. -->
       <SharedHeader
+        :share-url="shareUrl"
+        copy-on-phone
         :theme-preference="themePreference"
         :system-theme="systemTheme"
         :reduce-motion="reduceMotion"
@@ -195,6 +198,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
         @theme="setTheme"
         @motion="setReduceMotion"
         @language="setLanguage"
+        @copy-refused="onCopyRefused"
       />
       <SharedGone :url="shareUrl" />
     </div>

@@ -39,6 +39,10 @@ export const winnie = pgTable("winnie", {
   // Last played (GLOSSARY.md): set by every write that starts or stops the Total Timer or makes the Winnie Complete, and by nothing else (#569)
   lastPlayedAt: timestamp({ withTimezone: true }),
 
+  // Given up (GLOSSARY.md, spec #165): the moment the Owner gave it up, empty unless it is Given up. Giving up sets it,
+  // picking it up again empties it; the Winnie state reads it (`winnieState`). A Copy starts without it.
+  givenUpAt: timestamp({ withTimezone: true }),
+
   // Still running? (GLOSSARY.md, #622). Since when the Total Timer has run with no Challenge Timer running: every write
   // that starts or stops a timer ends on `followAloneSince`, which sets or clears it.
   totalAloneSince: timestamp({ withTimezone: true }),
@@ -83,6 +87,7 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   totalRunningSince: true,
   firstCompletedAt: true,
   lastPlayedAt: true,
+  givenUpAt: true,
   totalAloneSince: true,
   keepRunningUntil: true,
   createdAt: true,

@@ -261,6 +261,8 @@ export async function findWinnieByShareCode(shareCode: string) {
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       firstCompletedAt: true,
+      // Given up (spec #165): the Shared View and the Overlay read the Winnie state off it
+      givenUpAt: true,
       createdAt: true,
     },
     with: {

@@ -198,8 +198,10 @@ export const AdvancedSettings: Story = {
       discord: null,
     });
 
-    // Opened again, it is collapsed and the settings are a new Winnie's.
+    // Opened again, it is collapsed and the settings are a new Winnie's. Its entrance ends first: until then the card is
+    // still fading in, and a line in it is not yet visible.
     dialog = await open(canvasElement);
+    await settled();
     disclosure = within(dialog).getByRole("button", { name: ADVANCED });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(disclosure);

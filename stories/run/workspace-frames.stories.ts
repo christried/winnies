@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
+import { GIVEN_UP_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
-import { rowOf } from "../support/run-rows";
+import { moodOf, rowOf } from "../support/run-rows";
 import { colourOf } from "../support/ui-kit";
 import { holdStill } from "../support/winniebert-picture";
 import { control, endsWith, startsWith, t } from "../support/words";
@@ -209,19 +209,28 @@ async function openWinnieMenu(canvasElement: HTMLElement) {
   return menu;
 }
 
+/**
+ * The words of a menu's items, in order.
+ * @param menu the open menu
+ * @returns each item's text
+ */
+function menuWords(menu: HTMLElement) {
+  return within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim());
+}
+
 export const Frame08dWinnieMenu: Story = {
   name: "08d Winnie menu",
   render: () => workspaceFrame(SAMPLE_WINNIE),
   async play({ canvasElement }) {
     let menu = await openWinnieMenu(canvasElement);
-    // Reset all timers is cut (#177).
-    expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim()))
-      .toEqual([
-        t("workspace.winnieMenu.rename"),
-        t("workspace.winnieMenu.duplicate"),
-        t("workspace.winnieMenu.settings"),
-        t("workspace.winnieMenu.delete"),
-      ]);
+    // Reset all timers is cut (#177). A Running Winnie can be given up (spec #165).
+    expect(menuWords(menu)).toEqual([
+      t("workspace.winnieMenu.rename"),
+      t("workspace.winnieMenu.duplicate"),
+      t("workspace.winnieMenu.settings"),
+      t("workspace.winnieMenu.giveUp"),
+      t("workspace.winnieMenu.delete"),
+    ]);
 
     // Rename opens the summary's rename; Esc closes it again.
     await userEvent.click(within(menu).getByRole("menuitem", {
@@ -265,6 +274,228 @@ export const WinnieMenuDiscordPaused: Story = {
     });
     expect(settings.querySelector("[data-attention-dot]")).toBeVisible();
     expect(within(menu).getAllByRole("menuitem").filter(item => item.querySelector("[data-attention-dot]"))).toEqual([settings]);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Giving up (spec #165, frames 23a and 23c, `phone-part5.md`). The Winnie menu of a Running or Paused Winnie offers Give
+// up after the divider, before Delete, and it asks first in the Give up dialog; a Given up Winnie's menu offers Pick up
+// again in its place, which acts at once. A Given up Winnie stands still: the summary says Given up with Pick up again,
+// the add row is locked and says why, every row's controls are off, and Winniebert and every Face sleep.
+
+export const Frame23aWinnieMenuGiveUp: Story = {
+  name: "23a Winnie menu, Give up",
+  render: () => workspaceFrame(PAUSED_WINNIE),
+  async play({ canvasElement }) {
+    let menu = await openWinnieMenu(canvasElement);
+    expect(menuWords(menu)).toEqual([
+      t("workspace.winnieMenu.rename"),
+      t("workspace.winnieMenu.duplicate"),
+      t("workspace.winnieMenu.settings"),
+      t("workspace.winnieMenu.giveUp"),
+      t("workspace.winnieMenu.delete"),
+    ]);
+    // Nothing is lost: Give up is no danger item, Delete is.
+    const giveUp = within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.giveUp"),
+    });
+    const remove = within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.delete"),
+    });
+    expect(getComputedStyle(giveUp).color).not.toBe(getComputedStyle(remove).color);
+
+    // It asks first, in the Give up dialog, whose Cancel gives nothing up.
+    await userEvent.click(giveUp);
+    const dialog = await within(canvasElement).findByRole("dialog", {
+      name: t("workspace.giveUp.title", { name: PAUSED_WINNIE.name }),
+    });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    await userEvent.click(cancel);
+    await waitFor(() => expect(canvasElement.querySelector("dialog")?.open).toBe(false));
+
+    // The picture is the open menu over the Paused Winnie.
+    menu = await openWinnieMenu(canvasElement);
+    expect(menu).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+const pickedUp = fn();
+
+export const Frame23aWinnieMenuPickUp: Story = {
+  name: "23a Winnie menu, Pick up again",
+  render: () => workspaceFrame(GIVEN_UP_WINNIE, {}, { onPickUp: pickedUp }),
+  async play({ canvasElement }) {
+    pickedUp.mockClear();
+    let menu = await openWinnieMenu(canvasElement);
+    // Pick up again stands in Give up's place; Rename, Duplicate, Settings and Delete still work.
+    expect(menuWords(menu)).toEqual([
+      t("workspace.winnieMenu.rename"),
+      t("workspace.winnieMenu.duplicate"),
+      t("workspace.winnieMenu.settings"),
+      t("workspace.winnieMenu.pickUp"),
+      t("workspace.winnieMenu.delete"),
+    ]);
+    for (const item of within(menu).getAllByRole("menuitem"))
+      expect(item).toBeEnabled();
+
+    // It acts at once: no dialog.
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("workspace.winnieMenu.pickUp"),
+    }));
+    expect(pickedUp).toHaveBeenCalledTimes(1);
+    expect(within(canvasElement).queryByRole("dialog")).toBeNull();
+
+    menu = await openWinnieMenu(canvasElement);
+    expect(menu).toBeVisible();
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+const onRow = {
+  onPlay: fn(),
+  onWin: fn(),
+  onCount: fn(),
+  onLoss: fn(),
+  onEdit: fn(),
+  onMenu: fn(),
+};
+
+/**
+ * What a Given up Winnie's Workspace shows in every width: the summary's Given up with Pick up again, the locked add
+ * row, and the rows standing still.
+ * @param canvasElement the story's canvas
+ */
+async function checkGivenUp(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await waitFor(() => expect(canvas.getAllByRole("listitem")).toHaveLength(GIVEN_UP_WINNIE.challenges.length));
+  const summary = summaryOf(canvasElement);
+  expect(summary.getByRole("button", {
+    name: t("workspace.summary.pickUp"),
+  })).toBeEnabled();
+  expect(summary.queryByRole("button", {
+    name: t("workspace.summary.start"),
+  })).toBeNull();
+  expect(summary.getByRole("timer", {
+    name: t("ui.timer.total"),
+  }))
+    .toHaveTextContent(endsWith(`, ${t("ui.timer.state.givenUp")}`));
+  expect(canvasElement.querySelector("[data-hero] [data-winniebert]")).toHaveAttribute("data-mood", "snooze");
+
+  // The add row is locked and says why.
+  expect(canvas.getByText(t("workspace.add.givenUp"))).toBeVisible();
+  expect(canvas.queryByRole("textbox", {
+    name: t("workspace.fields.game"),
+  })).toBeNull();
+
+  // Every row stands still: its controls are off, and every Face sleeps.
+  for (const challenge of GIVEN_UP_WINNIE.challenges) {
+    const row = rowOf(canvasElement, challenge.game);
+    expect(moodOf(row), challenge.game).toBe("snooze");
+    // Every control but the menu's trigger: the grip, the toggles, the Counter, the Loss counter and the Note.
+    const controls = [
+      ...row.querySelectorAll<HTMLElement>("button, input"),
+    ].filter(el => !el.matches("[aria-haspopup=menu]"));
+    expect(controls.length, challenge.game).toBeGreaterThanOrEqual(4);
+    for (const off of controls) {
+      const name = `${challenge.game}: ${off.getAttribute("aria-label") ?? off.tagName}`;
+      expect(off, name).toBeDisabled();
+      // The not-allowed cursor on the control, the add row's line saying why (#726).
+      expect(getComputedStyle(off).cursor, name).toMatch(/not-allowed$/);
+    }
+    // The row itself is no drag: the arrow.
+    expect(getComputedStyle(row.querySelector("[data-mid] > div")!).cursor, challenge.game).not.toMatch(/grab/);
+    // The game opens no edit card and offers none.
+    expect(row.querySelector("[data-edit]")).toBeNull();
+  }
+  expect(canvasElement.querySelectorAll("[data-note-button]")).toHaveLength(1);
+
+  // The game's click asks for nothing, and neither does anything else of a row.
+  await userEvent.click(within(rowOf(canvasElement, "Celeste")).getByText("Celeste"));
+  for (const spy of Object.values(onRow))
+    expect(spy).not.toHaveBeenCalled();
+}
+
+export const Frame23cGivenUp: Story = {
+  name: "23c Given up",
+  render: () => workspaceFrame(GIVEN_UP_WINNIE, onRow, { onPickUp: pickedUp }),
+  async play({ canvasElement }) {
+    pickedUp.mockClear();
+    for (const spy of Object.values(onRow))
+      spy.mockClear();
+    await checkGivenUp(canvasElement);
+    // The desktop has the pill alone, before the progress line.
+    const summary = summaryOf(canvasElement);
+    const pills = summary.getAllByText(t("common.givenUp")).filter(pill => pill.checkVisibility());
+    expect(pills).toHaveLength(1);
+    // Before the progress line, on its row.
+    const progress = summary.getByRole("progressbar");
+    expect(pills[0]!.getBoundingClientRect().right).toBeLessThanOrEqual(progress.getBoundingClientRect().left);
+    expect(summary.getByText(t("workspace.summary.givenUpLine"))).not.toBeVisible();
+
+    // A row's menu still opens, with every item off.
+    await userEvent.click(within(rowOf(canvasElement, "Elden Ring")).getByRole("button", {
+      name: t("workspace.challengeMenu.trigger", { game: "Elden Ring" }),
+    }));
+    const menu = await within(document.body).findByRole("menu", {
+      name: t("workspace.challengeMenu.trigger", { game: "Elden Ring" }),
+    });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items)
+      expect(item, item.textContent ?? "").toBeDisabled();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+
+    // Pick up again acts at once.
+    await userEvent.click(summary.getByRole("button", {
+      name: t("workspace.summary.pickUp"),
+    }));
+    expect(pickedUp).toHaveBeenCalledTimes(1);
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (spec #165 story 95): the pill sits above Winniebert's row with its line.
+export const Frame23cGivenUpPhone: Story = {
+  name: "23c Given up, phone",
+  parameters: {
+    viewport: { defaultViewport: "phone" },
+  },
+  render: () => workspaceFrame(GIVEN_UP_WINNIE, onRow, { onPickUp: pickedUp }),
+  async play({ canvasElement }) {
+    for (const spy of Object.values(onRow))
+      spy.mockClear();
+    const root = document.documentElement;
+    expect(root.clientWidth).toBe(390);
+    await checkGivenUp(canvasElement);
+    const summary = summaryOf(canvasElement);
+    const line = summary.getByText(t("workspace.summary.givenUpLine"));
+    expect(line).toBeVisible();
+    const pills = summary.getAllByText(t("common.givenUp")).filter(pill => pill.checkVisibility());
+    expect(pills).toHaveLength(1);
+    // Above Winniebert's row, beside its line.
+    const winniebert = canvasElement.querySelector<HTMLElement>("[data-hero] [data-winniebert]")!;
+    expect(pills[0]!.getBoundingClientRect().bottom).toBeLessThanOrEqual(winniebert.getBoundingClientRect().top);
+    // Both lie inside the phone, and so does the add row's: the rest of the run on a phone is #673's.
+    for (const part of [
+      line.parentElement!,
+      canvasElement.querySelector<HTMLElement>("[data-add-locked]")!,
+    ])
+      expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(root.clientWidth);
 
     await parkPointer();
     holdStill(canvasElement);

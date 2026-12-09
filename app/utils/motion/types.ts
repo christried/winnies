@@ -228,6 +228,8 @@ export interface WinniesMotion {
   menuOut: (el: MaybeEl) => Promise<unknown>;
   modalIn: (scrim: MaybeEl, card: MaybeEl) => void;
   modalOut: (scrim: MaybeEl, card: MaybeEl) => Promise<unknown>;
+  sheetIn: (scrim: MaybeEl, card: MaybeEl) => void;
+  sheetOut: (scrim: MaybeEl, card: MaybeEl) => Promise<unknown>;
   toastIn: (el: MaybeEl, error?: boolean) => void;
   toastOut: (el: MaybeEl) => Promise<unknown>;
   tipIn: (el: MaybeEl) => Animation | null;

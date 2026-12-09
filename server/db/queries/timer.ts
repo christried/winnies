@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { STILL_RUNNING_MINUTES } from "../../../shared/constants";
+import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, winnie } from "../schema";
 
 // Last played (#569) in a write that starts the Total Timer: now when it was stopped, untouched when it ran already.
@@ -113,6 +114,68 @@ export function stopWinnieTimer(winnieId: string) {
       .where(and(eq(winnie.id, winnieId), isNotNull(winnie.totalRunningSince)))
       .returning({ id: winnie.id });
   });
+}
+
+/**
+ * Gives a Running or Paused Winnie up (spec #165): every Challenge Timer and the Total Timer stop and bank their time,
+ * as a pause does, but which ones ran is not remembered (picking it up again starts nothing), and an earlier pause's
+ * memory goes too. Last played and the moment it was given up are set to now. The Quota is not touched.
+ * @param winnieId The Winnie being given up.
+ * @returns The Winnie's id, or undefined when it is not Running or Paused (Not started, Complete, Given up) or gone.
+ */
+export function giveUpWinnie(winnieId: string) {
+  return db.transaction(async (tx) => {
+    // Locked, so the Winnie state checked is the one given up: no other write of the Winnie's row lands in between
+    const [locked] = await tx.select({ id: winnie.id }).from(winnie).where(eq(winnie.id, winnieId)).for("update");
+    if (!locked)
+      return undefined;
+    const found = await tx.query.winnie.findFirst({
+      where: eq(winnie.id, winnieId),
+      columns: { totalAccumulatedSeconds: true, totalRunningSince: true, givenUpAt: true },
+      with: {
+        challenges: {
+          columns: { status: true },
+        },
+      },
+    });
+    const state = found && winnieState(found);
+    if (state !== "running" && state !== "paused")
+      return undefined;
+
+    await tx.update(challenge)
+      .set({
+        accumulatedSeconds: sql`${challenge.accumulatedSeconds} + extract(epoch from (now() - ${challenge.runningSince}))::int`,
+        runningSince: null,
+      })
+      .where(and(eq(challenge.winnieId, winnieId), isNotNull(challenge.runningSince)));
+    await forgetPause(tx, winnieId);
+
+    await tx.update(winnie)
+      .set({
+        // A Paused Winnie's Total Timer has nothing to bank
+        totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0)`,
+        totalRunningSince: null,
+        totalAloneSince: null,
+        lastPlayedAt: sql`now()`,
+        givenUpAt: sql`now()`,
+      })
+      .where(eq(winnie.id, winnieId));
+
+    return locked.id;
+  });
+}
+
+/**
+ * Picks a Given up Winnie up again (spec #165): it is Paused, with every timer and Last played as they were, so nothing
+ * starts by itself. The Quota is not touched.
+ * @param winnieId The Winnie being picked up again.
+ * @returns The touched Winnie rows: empty when it is not Given up.
+ */
+export function pickUpWinnie(winnieId: string) {
+  return db.update(winnie)
+    .set({ givenUpAt: null })
+    .where(and(eq(winnie.id, winnieId), isNotNull(winnie.givenUpAt)))
+    .returning({ id: winnie.id });
 }
 
 /**

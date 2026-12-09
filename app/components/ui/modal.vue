@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
-import { nextFocusIndex } from "~/utils/focus-trap";
+import UiSheet from "~/components/ui/sheet.vue";
+import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { isPhoneWidth } from "~/utils/phone-width";
 
 const props = defineProps<{
   /** Heading text */
@@ -18,8 +20,13 @@ const props = defineProps<{
   /** When action is destructive, render button in other colour than primary */
   destructive?: boolean;
   /**
-   * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry. The action
-   * button leads with the same icon.
+   * Given up's look (spec #165, `phone-part5.md` `give-up-modal`): the disc is Mist with its 2px ring, and the action is
+   * the plain control colour, since nothing is lost. The safe action takes the first focus, as with `destructive`.
+   */
+  mist?: boolean;
+  /**
+   * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry, or Mist when
+   * `mist`. The action button leads with the same icon.
    */
   icon?: MaterialIconName;
   /** A muted line under the title, cut with an ellipsis when it is longer than the card (Play this myself!, #489). */
@@ -42,6 +49,11 @@ const props = defineProps<{
    * name here (#509).
    */
   mayHold?: () => boolean;
+  /**
+   * Below 640px it opens as the phone's bottom sheet (`UiSheet`, D36, #672): the same title, body and actions, the
+   * actions stacked full width with the confirm last. The width is read when it opens.
+   */
+  sheet?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -73,6 +85,9 @@ interface HoldButtonRef {
   cancel: () => void;
 }
 const holdButton = useTemplateRef<HoldButtonRef>("holdButton");
+const sheetPart = useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart");
+// Opened as a sheet this time: decided by `open()` and kept until the next one.
+const asSheet = ref(false);
 
 // The content is mounted only while `shown`. The <dialog> itself stays open until R07 has played: a native `close()`
 // takes it out of the top layer at once, and the leave would play on nothing. So `close()` flips the flag, the
@@ -97,18 +112,12 @@ const hooks = useMotionTransition({
   leave: (m, el) => m.modalOut(...parts(el)),
 });
 
-const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), "
-  + "textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
-
 /**
  * The card's stops in document order. The close button is last in the DOM, so it is last here too.
  * @returns the tabbable elements that are rendered
  */
 function tabbables(): HTMLElement[] {
-  return [
-    ...card.value?.querySelectorAll<HTMLElement>(TABBABLE) ?? [],
-  ]
-    .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+  return tabbablesIn(card.value);
 }
 
 /** The `wide-settings` size: the header and the actions stay put, the body between them scrolls. */
@@ -119,7 +128,9 @@ const action = computed(() => ({
   "data-modal-action": "",
   "variant": props.destructive
     ? "danger" as const
-    : "primary" as const,
+    : props.mist
+      ? "secondary" as const
+      : "primary" as const,
   "icon": props.icon,
   "busy": props.pending,
   "busyLabel": props.busyLabel,
@@ -131,7 +142,7 @@ function focusInitial() {
   if (!root)
     return;
   const target = root.querySelector<HTMLElement>("[autofocus]")
-    ?? (props.destructive
+    ?? (props.destructive || props.mist
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
     ?? tabbables()[0];
@@ -171,6 +182,11 @@ function requestClose() {
 
 /** Programmatic, so it never looks at `pending`: the callers close the modal from inside their request. */
 function close() {
+  if (asSheet.value) {
+    holdButton.value?.cancel();
+    sheetPart.value?.close();
+    return;
+  }
   if (!shown.value)
     return;
   // The leave keeps the button in the page for a moment: a hold must not confirm in it.
@@ -180,6 +196,17 @@ function close() {
 
 /** Opens the dialog, then mounts the content and moves the focus into it. */
 async function open() {
+  if (props.sheet && isPhoneWidth()) {
+    asSheet.value = true;
+    await nextTick();
+    await sheetPart.value?.open();
+    return;
+  }
+  if (asSheet.value) {
+    // Opened as a sheet before, on a narrower window: the dialog comes back first.
+    asSheet.value = false;
+    await nextTick();
+  }
   const el = dialog.value;
   if (!el || shown.value)
     return;
@@ -216,6 +243,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 /** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
 function focusAction() {
+  if (asSheet.value) {
+    sheetPart.value?.focusAction();
+    return;
+  }
   card.value?.querySelector<HTMLElement>("[data-modal-action]")?.focus();
 }
 
@@ -224,7 +255,48 @@ defineExpose({ open, close, focusAction });
 
 <template>
   <!-- No `display` on the dialog: it would override the UA's `dialog:not([open]) { display: none }`. The grid is the frame's. -->
+  <UiSheet
+    v-if="asSheet"
+    ref="sheetPart"
+    :title="title"
+    :subtitle="subtitle"
+    :icon="icon"
+    :destructive="destructive"
+    :pending="pending"
+    @closed="emit('closed')"
+  >
+    <slot />
+    <template #actions>
+      <slot name="actions">
+        <UiButton
+          data-modal-cancel
+          variant="ghost"
+          type="button"
+          :disabled="pending"
+          @click="requestClose"
+        >
+          {{ $t("ui.modal.cancel") }}
+        </UiButton>
+        <UiHoldButton
+          v-if="hold"
+          ref="holdButton"
+          v-bind="action"
+          :label="actionLabel"
+          :may-start="mayHold"
+          @confirm="emit('action')"
+        />
+        <UiButton
+          v-else
+          v-bind="action"
+          @click="emit('action')"
+        >
+          {{ actionLabel }}
+        </UiButton>
+      </slot>
+    </template>
+  </UiSheet>
   <dialog
+    v-else
     ref="dialog"
     :aria-labelledby="titleId"
     class="m-0 h-full max-h-none w-full max-w-none overflow-auto border-0 bg-transparent p-0 text-text backdrop:bg-transparent"
@@ -263,19 +335,22 @@ defineExpose({ open, close, focusAction });
                  The settings size's is 52px on the sunken surface, without a lip (frame 20a). -->
             <span
               v-if="icon"
+              data-modal-disc
               aria-hidden="true"
               class="flex flex-none items-center justify-center rounded-full"
               :class="settingsSize
                 ? 'size-[52px] bg-surface-sunken text-text'
                 : ['size-12', destructive
                   ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                  : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
+                  : mist
+                    ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
+                    : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
             >
               <UiIcon
                 :name="icon"
                 size="lg"
                 :weight="settingsSize ? 600 : 700"
-                :fill="destructive || settingsSize"
+                :fill="destructive || mist || settingsSize"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">

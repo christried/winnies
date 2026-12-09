@@ -78,6 +78,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     totalRunningSince: null,
     firstCompletedAt: null,
     lastPlayedAt: null,
+    givenUpAt: null,
     totalAloneSince: null,
     keepRunningUntil: null,
     createdAt: MADE,
@@ -1566,7 +1567,7 @@ describe("a change from another device", () => {
         },
       ],
       wons: ["a"],
-      progress: true,
+      summary: true,
     });
     expect(store.currentWinnie!.challenges[0]!.status).toBe("won");
   });

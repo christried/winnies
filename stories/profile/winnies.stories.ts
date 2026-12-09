@@ -46,6 +46,7 @@ function listed(n: number, fields: Partial<ProfileWinnie>): ProfileWinnie {
     lastPlayedAt: null,
     totalAccumulatedSeconds: 0,
     totalRunningSince: null,
+    givenUpAt: null,
     wonCount: 0,
     challengeCount: 0,
     ...fields,

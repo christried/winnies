@@ -24,9 +24,10 @@ interface AddRowApi { focus: () => void }
  * @param options.empty whether the heading and the empty state are drawn
  * @param options.full the Winnie holds 50 Challenges: the row is locked and the empty state is not drawn
  * @param options.onCreate what "start a new Winnie" of the full row does
+ * @param options.givenUp the Winnie is Given up: the row is locked and says why (spec #165)
  * @returns the component
  */
-export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void } = {}) {
+export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void; givenUp?: boolean } = {}) {
   return defineComponent({
     name: "AddRowHarness",
     setup() {
@@ -46,6 +47,7 @@ export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureCh
           },
           form,
           full: options.full ?? false,
+          givenUp: options.givenUp ?? false,
           onCreate: options.onCreate ?? (() => {}),
         }),
         ...options.empty === false

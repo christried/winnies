@@ -61,6 +61,8 @@ export interface RowDrag {
  * @returns the row
  */
 export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on: RowListeners = {}, drag?: RowDrag): VNode {
+  // A Given up Winnie's row stands still (spec #165): its slots' controls are off, as the Workspace's container has them.
+  const still = state === "given-up";
   return h(ChallengeRow, {
     challenge,
     winnieState: state,
@@ -74,12 +76,13 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onEdit: () => on.onEdit?.(challenge.id),
   }, {
     losses: on.trackLosses
-      ? rowLosses(challenge, on.onLoss)
+      ? rowLosses(challenge, on.onLoss, still)
       : undefined,
-    counter: rowCounter(challenge, on.onCount),
+    counter: rowCounter(challenge, on.onCount, still),
     menu: () => on.onMenu
       ? h(ChallengeOverflowMenu, {
           challenge,
+          disabled: still,
           onEdit: () => on.onMenu?.(challenge.id, "edit"),
           onAddCounter: () => on.onMenu?.(challenge.id, "addCounter"),
           onRemoveCounter: () => on.onMenu?.(challenge.id, "removeCounter"),
@@ -107,13 +110,15 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
  * locked while the Challenge is Won.
  * @param challenge the Challenge
  * @param onLoss hears a press that asks for one Loss
+ * @param disabled its Winnie is Given up: the counter is off
  * @returns the slot
  */
-export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["onLoss"]): () => VNode {
+export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["onLoss"], disabled = false): () => VNode {
   return () => h(UiLossCounter, {
     losses: challenge.losses,
     subject: challenge.game,
     locked: challenge.status === "won",
+    disabled,
     onRecord: () => onLoss?.(challenge.id),
   });
 }
@@ -123,15 +128,17 @@ export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["on
  * Target.
  * @param challenge the Challenge
  * @param onCount hears the count asked for: a step already by `nextCount`, a typed one not clamped
+ * @param disabled its Winnie is Given up: the Counter is off
  * @returns the slot, or undefined for a Challenge without a Counter
  */
-export function rowCounter(challenge: FixtureChallenge, onCount?: RowListeners["onCount"]): (() => VNode) | undefined {
+export function rowCounter(challenge: FixtureChallenge, onCount?: RowListeners["onCount"], disabled = false): (() => VNode) | undefined {
   if (challenge.target <= 0)
     return undefined;
   return () => h(UiCounter, {
     value: challenge.count,
     target: challenge.target,
     subject: challenge.game,
+    disabled,
     onStep: (delta: 1 | -1) => onCount?.(challenge.id, nextCount(challenge, delta)),
     onSet: (count: number) => onCount?.(challenge.id, count),
   });

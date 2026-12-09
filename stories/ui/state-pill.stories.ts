@@ -9,7 +9,8 @@ import { labelled, page, row } from "../support/ui-kit";
 
 // The app's own UiStatePill (#321): the handoff's `state-pill` (03-components.md; `.w-status` in the reference CSS and
 // the status card, where the prototypes win: 34px with `--text-sm`). Since 1.1.1 only the Overlay's offline chip draws
-// it, so `offline` is its one variant (#499). The word is written out, as the handoff has it (06-copy.md section B).
+// it (#499), and since 1.7 a Given up Winnie's summary (spec #165, `phone-part5.md` `state-pill`): Mist with its 2px
+// ring and the flag. The words are written out, as the handoff has them (06-copy.md sections B and F).
 
 const meta = {
   title: "UI/State pill",
@@ -37,6 +38,13 @@ export const Default: Story = {
     expect(pill).not.toHaveAttribute("tabindex");
     expect(pill).not.toHaveAttribute("role");
     expect(pill.getAnimations({ subtree: true })).toHaveLength(0);
+
+    // Given up: the word with the flag, on Mist inside its 2px ring, and no lip: it stands still.
+    const givenUp = within(canvasElement).getByText("Given up");
+    expect(givenUp).toHaveAttribute("data-state", "given-up");
+    expect(givenUp.textContent?.trim()).toBe("Given up");
+    expect(getComputedStyle(givenUp).height).toBe("34px");
+    expect(getComputedStyle(givenUp).boxShadow).toMatch(/ 0px 0px 0px 2px inset$/);
     await finish(canvasElement);
   },
 };

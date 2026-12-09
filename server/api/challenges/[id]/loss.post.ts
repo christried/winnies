@@ -1,5 +1,5 @@
 import { stepLosses } from "~~/server/db/queries/losses";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
 import { postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 // Records one Loss on a Challenge of a Winnie that tracks Losses (#619): the Workspace's Loss counter.
@@ -11,6 +11,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
   if (!ownsChallenge)
     throw apiError("not-your-challenge");
+
+  // A Given up Winnie stands still (spec #165)
+  if (await challengeIsGivenUp(challengeId))
+    throw apiError("winnie-given-up");
 
   const updatedChallenge = await stepLosses(challengeId, 1);
   if (!updatedChallenge)

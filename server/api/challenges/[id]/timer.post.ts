@@ -1,5 +1,5 @@
 import { findChallengeWinnieId } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
 import { resetChallengeTimer, startChallengeAndWinnieTimers, stopChallengeTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
@@ -13,6 +13,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
   if (!ownsChallenge)
     throw apiError("not-your-challenge");
+
+  // A Given up Winnie stands still (spec #165)
+  if (await challengeIsGivenUp(challengeId))
+    throw apiError("winnie-given-up");
 
   if (requestBody.data.action === "reset") {
     const resetChallenge = await resetChallengeTimer(challengeId);

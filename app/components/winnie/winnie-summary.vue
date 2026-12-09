@@ -10,7 +10,9 @@ import { progressLine } from "~/utils/progress-bar";
 // The Winnie's summary (#412; frames 04, 05 and 06a; 03-components.md `winnie-summary`; WinniesWorkspace.dc.html's
 // `data-hero` section): Winniebert with the Winnie's Mood, the name as an inline edit, the progress line, the Total
 // Timer, Start or Pause Winnie and the Winnie's menu. No state pill and no "created" (#499): the Total Timer's spoken
-// state and Winniebert say where the Winnie stands. It only draws: its props carry the Winnie and its emits ask for the
+// state and Winniebert say where the Winnie stands. A Given up Winnie (spec #165, frame 23c) is the exception: its pill
+// sits before the progress line, and on a phone above Winniebert's row with the line that says it stands still, and
+// Pick up again takes Start Winnie's place. It only draws: its props carry the Winnie and its emits ask for the
 // rename and the start or pause. The Workspace's container is `WorkspaceWinnieSummary`.
 //
 // Winniebert is the button "Boop Winniebert" (#536), resting in the Winnie's Mood. The summary says when a moment of its
@@ -53,6 +55,8 @@ const emit = defineEmits<{
   rename: [name: string];
   /** Start Winnie or Pause Winnie was pressed */
   toggle: [];
+  /** Pick up again was pressed, on a Given up Winnie */
+  pickUp: [];
 }>();
 
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
@@ -79,9 +83,11 @@ const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
   "paused": "paused",
+  "given-up": "givenUp",
   "complete": "complete",
 } as const)[props.state]);
 const running = computed(() => props.state === "running");
+const givenUp = computed(() => props.state === "given-up");
 
 // The moments playing on Winniebert: while there is one, a Boop does nothing.
 const moments = ref(0);
@@ -154,6 +160,19 @@ defineExpose({
     data-hero
     class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
   >
+    <!-- A Given up Winnie on a phone (frame 23c, 390): the pill above Winniebert's row, with the line that says why
+         nothing reacts. The desktop has the pill alone, before the progress line. -->
+    <div
+      v-if="givenUp"
+      data-given-up-line
+      class="flex w-full items-center gap-2.5 sm:hidden"
+    >
+      <UiStatePill variant="given-up" />
+      <p class="m-0 min-w-0 flex-1 font-body text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
+        {{ t("workspace.summary.givenUpLine") }}
+      </p>
+    </div>
+
     <div class="flex flex-none justify-center pt-3.5">
       <UiWinniebert
         v-if="togglesOnly"
@@ -200,6 +219,11 @@ defineExpose({
       </div>
 
       <div class="flex flex-wrap items-center gap-3.5">
+        <UiStatePill
+          v-if="givenUp"
+          variant="given-up"
+          class="max-sm:hidden"
+        />
         <UiProgressBar
           ref="progress"
           class="max-w-[360px] min-w-40 flex-1"
@@ -226,7 +250,16 @@ defineExpose({
       />
       <div class="flex gap-3 @min-[944px]:items-end">
         <UiButton
-          v-if="state !== 'complete'"
+          v-if="givenUp"
+          variant="primary"
+          size="lg"
+          icon="play_arrow"
+          @click="emit('pickUp')"
+        >
+          {{ t("workspace.summary.pickUp") }}
+        </UiButton>
+        <UiButton
+          v-else-if="state !== 'complete'"
           variant="primary"
           size="lg"
           :icon="running ? 'pause' : 'play_arrow'"

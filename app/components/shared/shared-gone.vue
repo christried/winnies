@@ -25,7 +25,7 @@ onBeforeUnmount(() => entrance.forEach(clearTimeout));
   <section
     aria-labelledby="shared-gone-title"
     data-gone
-    class="relative mt-10 flex flex-col items-center gap-[18px] rounded-(--card-radius) bg-gone-surface px-6 pt-14 pb-[60px] text-center outline-4 -outline-offset-4 outline-gone-border outline-dashed sm:px-12"
+    class="relative mt-10 flex flex-col items-center gap-[18px] rounded-(--card-radius) bg-gone-surface px-6 pt-14 pb-[60px] text-center outline-4 -outline-offset-4 outline-gone-border outline-dashed max-sm:mt-0 max-sm:gap-3.5 max-sm:rounded-[30px] max-sm:px-5 max-sm:pt-8 max-sm:pb-8 sm:px-12"
   >
     <span
       ref="disc"

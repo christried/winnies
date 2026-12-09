@@ -6,7 +6,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // lines that say how old the page's data is. What it reads is `freshnessLine`'s (`~/utils/freshness-line`); this draws
 // it, in the raised bar under the list. No live region: a
 // screen reader never hears the seconds or the stale state; Reconnecting and Back live are announced by the banner
-// (#173, #441).
+// (#173, #441). On a phone (17b-phone, D54; #672) it is a card under the list: a 40px disc, the state in the display face
+// at 17px and its detail under it, both wrapping.
 const props = defineProps<{
   /** What the line shows */
   look: FreshnessLook;
@@ -50,13 +51,13 @@ watch(() => props.look.tone, (tone, before) => {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised">
+  <div class="flex flex-wrap items-center gap-[18px] rounded-[40px] bg-surface py-3 pr-3 pl-3.5 shadow-raised max-sm:rounded-[28px] max-sm:px-4 max-sm:py-3.5 max-sm:shadow-(--shadow-raised-shared)">
     <div
       data-freshness
       :data-tone="look.tone"
-      class="flex min-w-0 items-center gap-[18px]"
+      class="flex min-w-0 items-center gap-[18px] max-sm:gap-3"
     >
-      <span class="relative size-[50px] flex-none">
+      <span class="relative size-[50px] flex-none max-sm:size-10">
         <!-- The fresh disc's ring breathes (SharedView.dc.html `data-amb="ring"`). -->
         <span
           v-if="look.tone === 'fresh'"
@@ -86,9 +87,9 @@ watch(() => props.look.tone, (tone, before) => {
           />
         </span>
       </span>
-      <div class="flex min-w-0 flex-col gap-0.5">
-        <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap max-sm:whitespace-normal">{{ look.text }}</span>
-        <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted max-sm:whitespace-normal">{{ look.detail }}</span>
+      <div class="flex min-w-0 flex-col gap-0.5 max-sm:gap-px">
+        <span data-fresh-text class="font-display text-[19px]/[1.4] whitespace-nowrap max-sm:text-[17px]/[1.3] max-sm:whitespace-normal">{{ look.text }}</span>
+        <span class="overflow-hidden font-body text-[15px]/[1.4] font-bold text-ellipsis whitespace-nowrap text-text-muted max-sm:text-[14px]/[1.5] max-sm:font-semibold max-sm:text-pretty max-sm:whitespace-normal">{{ look.detail }}</span>
       </div>
     </div>
   </div>

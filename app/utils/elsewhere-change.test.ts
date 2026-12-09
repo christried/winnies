@@ -87,7 +87,7 @@ describe("changeElsewhere", () => {
         },
       ],
       wons: [],
-      progress: false,
+      summary: false,
       firstCompletion: false,
     });
   });
@@ -103,7 +103,7 @@ describe("changeElsewhere", () => {
         },
       ],
       wons: ["b"],
-      progress: true,
+      summary: true,
     });
   });
 
@@ -121,9 +121,19 @@ describe("changeElsewhere", () => {
           chip: { kind: "new" },
         },
       ],
-      progress: true,
+      summary: true,
     });
-    expect(deleted).toMatchObject({ rows: [], progress: true });
+    expect(deleted).toMatchObject({ rows: [], summary: true });
+  });
+
+  it("rings the summary alone for a give up and a pick up elsewhere (#722): no row changed, so nothing is said", () => {
+    const given = { ...SHOWN, givenUpAt: "2026-03-01T12:00:00.000Z" };
+    const gaveUp = changeElsewhere({ ...SHOWN, givenUpAt: null }, given);
+    const pickedUp = changeElsewhere(given, { ...SHOWN, givenUpAt: null });
+
+    expect(gaveUp).toMatchObject({ rows: [], summary: true });
+    expect(pickedUp).toMatchObject({ rows: [], summary: true });
+    expect(elsewhereSentence(translatorFor("en"), gaveUp!, given)).toBeNull();
   });
 
   it("is the first completion when the answer set first completed at", () => {
