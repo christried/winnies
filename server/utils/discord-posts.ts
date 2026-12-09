@@ -2,7 +2,7 @@ import type { Translate } from "../../app/utils/translate";
 import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
 
 // The words of the Discord notifications (#624, spec #603; new words in spec #629): the test message, a Won, the
-// Celebration and a Loss. Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
+// Celebration, a Loss and a give up (spec #165). Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
 // languages. Each post ends with the Share Link on its own line, so that Discord unfolds the Shared View's Preview Card.
 // Names are the Owner's words, never translated; `discordMessage` keeps any mention in them from pinging anyone.
 
@@ -62,6 +62,8 @@ export interface GiveUpPostFacts {
   total: number;
   /** Its Total Timer, in seconds, as it stood when it was given up. */
   totalSeconds: number;
+  /** Its Share Link. */
+  link: string;
 }
 
 /**
@@ -160,16 +162,18 @@ export function discordLossPost(t: Translate, facts: LossPostFacts): string {
 
 /**
  * The post of a give up (spec #165, #724): always the same words per language, naming the Winnie, how many Challenges
- * are Won of how many, and the Total Timer. No Share Link, as the draft has none.
+ * are Won of how many, and the Total Timer, with the Share Link as every post has it.
  * @param t the Owner's translate function
  * @param facts what the post names
  * @returns the message's text
  */
 export function discordGiveUpPost(t: Translate, facts: GiveUpPostFacts): string {
-  return t("discord.giveUp", {
-    winnie: facts.winnie,
-    won: facts.won,
-    total: facts.total,
-    time: formatDuration(facts.totalSeconds),
-  });
+  return withLink([
+    t("discord.giveUp", {
+      winnie: facts.winnie,
+      won: facts.won,
+      total: facts.total,
+      time: formatDuration(facts.totalSeconds),
+    }),
+  ], facts.link);
 }

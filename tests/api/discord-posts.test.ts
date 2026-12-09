@@ -474,7 +474,7 @@ async function giveUpOk(owner: SignedInOwner, winnieId: string): Promise<void> {
 }
 
 describe("a give up (spec #165, #724)", () => {
-  it("posts the Winnie, the Won count, the Challenge count and the Total Timer, with mentions off and no Share Link", async () => {
+  it("posts the Winnie, the Won count, the Challenge count and the Total Timer, with the Share Link and mentions off", async () => {
     const owner = await signInAsOwner();
     const { winnie, webhook } = await runningWithWebhook(owner, { notifyGiveUp: true });
 
@@ -482,7 +482,7 @@ describe("a give up (spec #165, #724)", () => {
 
     const posts = await postsOnceThere(webhook, 1);
     expect(posts[0]!.body).toEqual({
-      content: expect.stringMatching(/^🏳️ Kitty vs\. the world was given up\. 1 \/ 2 Challenges won, then it was over after (\d+:)?\d\d:\d\d\. Skill issue\? 🫠$/),
+      content: expect.stringMatching(new RegExp(`^🏳️ Kitty vs\\. the world was given up\\. 1 / 2 Challenges won, then it was over after (\\d+:)?\\d\\d:\\d\\d\\. Skill issue\\? 🫠\\nhttps?://[^/]+/s/kitty-vs-the-world-${winnie.shareCode}$`)),
       allowed_mentions: { parse: [] },
     });
   });
@@ -499,7 +499,7 @@ describe("a give up (spec #165, #724)", () => {
     await giveUpOk(german, winnie.id);
 
     expect(contents(await postsOnceThere(webhook, 1))).toEqual([
-      expect.stringMatching(/^🏳️ Kätzchen wurde aufgegeben\. 1 \/ 2 Challenges gewonnen, nach (\d+:)?\d\d:\d\d war Schluss\. Skill Issue\? 🫠$/),
+      expect.stringMatching(new RegExp(`^🏳️ Kätzchen wurde aufgegeben\\. 1 / 2 Challenges gewonnen, nach (\\d+:)?\\d\\d:\\d\\d war Schluss\\. Skill Issue\\? 🫠\\nhttps?://[^/]+/s/[a-z0-9-]+-${winnie.shareCode}$`)),
     ]);
   });
 

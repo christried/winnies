@@ -133,6 +133,7 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
         won: found.won,
         total: found.total,
         totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
+        link,
       });
   }
 }
