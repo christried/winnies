@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiChoiceGroup from "../../app/components/ui/choice-group.vue";
+import { PHONE } from "../support/phone";
 import { labelled, page } from "../support/ui-kit";
 
 // The app's own UiChoiceGroup (#614): a radiogroup of a few named choices in the theme switch's look, for any list of
@@ -107,17 +108,7 @@ export const Disabled: Story = {
 // Below 640px (#675, `phone-part2.md` "Avatar choice"): a list of 52px rows in the well, each with a radio dot, instead
 // of the pills, which wrap on a phone. The chosen row is the raised control with the focus-coloured dot.
 export const Phone: Story = {
-  parameters: {
-    viewport: {
-      options: {
-        phone: {
-          name: "Phone",
-          styles: { width: "390px", height: "844px" },
-        },
-      },
-      defaultViewport: "phone",
-    },
-  },
+  parameters: PHONE,
   render: args => stage("Choice group, phone", "upload", args),
   async play({ args, canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);

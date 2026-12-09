@@ -8,6 +8,7 @@ import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { finish, parkPointer, withClipboard } from "../support/component-checks";
 import { runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { PHONE } from "../support/phone";
 import { sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { holdStill } from "../support/winniebert-picture";
@@ -173,15 +174,7 @@ export const Frame17aLoadingPhone: Story = {
   name: "17a Loading, phone",
   parameters: {
     ...Frame17aLoading.parameters,
-    viewport: {
-      options: {
-        phone: {
-          name: "Phone",
-          styles: { width: "390px", height: "844px" },
-        },
-      },
-      defaultViewport: "phone",
-    },
+    ...PHONE,
   },
   async play({ canvasElement }) {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);

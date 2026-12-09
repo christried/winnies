@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { finish, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
+import { PHONE } from "../support/phone";
 import { GIVEN_UP_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { moodOf, rowOf } from "../support/run-rows";
@@ -485,9 +486,7 @@ export const Frame23cGivenUp: Story = {
 // On a phone (spec #165 story 95): the pill sits above Winniebert's row with its line.
 export const Frame23cGivenUpPhone: Story = {
   name: "23c Given up, phone",
-  parameters: {
-    viewport: { defaultViewport: "phone" },
-  },
+  parameters: PHONE,
   render: () => workspaceFrame(GIVEN_UP_WINNIE, onRow, { onPickUp: pickedUp }),
   async play({ canvasElement }) {
     for (const spy of Object.values(onRow))

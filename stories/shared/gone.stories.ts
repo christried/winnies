@@ -7,6 +7,7 @@ import SharedHeader from "../../app/components/shared/shared-header.vue";
 import { expectQuietAfter, parkPointer, settled } from "../support/component-checks";
 import { withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { PHONE } from "../support/phone";
 import { sharedPage } from "../support/shared-frame";
 import { SHARE_URL } from "../support/shell-fixtures";
 import { stillForThePicture } from "../support/winniebert-picture";
@@ -121,17 +122,7 @@ export const Frame17jGoneGerman: Story = {
 // Frame 17j on a phone (17j-phone, #672): the header keeps Copy link and the theme control at 44px (D51), the card fits.
 export const Frame17jGonePhone: Story = {
   name: "17j Gone, phone",
-  parameters: {
-    viewport: {
-      options: {
-        phone: {
-          name: "Phone",
-          styles: { width: "390px", height: "844px" },
-        },
-      },
-      defaultViewport: "phone",
-    },
-  },
+  parameters: PHONE,
   render: () => () => gonePage(),
   async play({ canvasElement }) {
     const header = canvasElement.querySelector("header")!;

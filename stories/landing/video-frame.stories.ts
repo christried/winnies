@@ -8,6 +8,7 @@ import { browserEnv } from "../../app/utils/motion/env";
 import { finish } from "../support/component-checks";
 import { browserPrefersReduced, frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { PHONE } from "../support/phone";
 
 // The Landing's video frame (#460, frame 19c, spec #456): the clay bezel, a 16:9 well, the poster, a muted looping video
 // and its one Play and Pause control. The clip is #472's; these stories play a 2-second, 31 KB WebM that
@@ -171,9 +172,7 @@ export const ReducedBySwitch: Story = {
 // the clip's one control sits whole inside the well and plays and pauses. On the Landing the control comes with the
 // clip (#472); until then this story is where it is seen at 390px. The page is the Landing's on a phone: 12px each side.
 export const Phone: Story = {
-  parameters: {
-    viewport: { defaultViewport: "phone" },
-  },
+  parameters: PHONE,
   render: () => () => h("div", { class: "px-3" }, [
     h(LandingVideoFrame, { videos: VIDEOS, poster: POSTER, reduced: true }),
   ]),

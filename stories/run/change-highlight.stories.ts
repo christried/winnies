@@ -6,6 +6,7 @@ import WorkspaceHighlight from "../../app/components/workspace-highlight.vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { PHONE } from "../support/phone";
 import { SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { challengeRow, rowOf } from "../support/run-rows";
 import { summaryHarness } from "../support/summary-harness";
@@ -143,9 +144,7 @@ export const Desktop: Story = {
 // At 390 px (04c-phone): the chip sits 58 px from the row's right, clear of its menu, and inside the page. The summary's and
 // the row's own phone layouts are #673's.
 export const Phone: Story = {
-  parameters: {
-    viewport: { defaultViewport: "phone" },
-  },
+  parameters: PHONE,
   render: highlighted(),
   async play({ canvasElement, step }) {
     const root = document.documentElement;
