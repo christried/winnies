@@ -159,7 +159,7 @@ A Challenge's mark that the whole team plays it, in place of single Players: it 
 _Avoid_: everyone, team (as a name)
 
 **Preference**:
-A person's choice of theme, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
+A person's choice of theme, of Look, of Reduce motion and of language (English or German). A signed-in Owner's is their account's; anyone signed out has their browser's. A language nobody chose follows the browser: German if it lists German first, English otherwise.
 _Avoid_: setting (see Winnie settings), option
 
 ### Surfaces
@@ -184,7 +184,7 @@ The compact, auto-paging view of a Winnie made to sit in an OBS browser source o
 _Avoid_: widget, stream view
 
 **Overlay settings**:
-An Owner's choices of how their Overlay looks on stream: what it shows, where it sits, its font, size, colours, background, paging and motion. They are the Owner's, not a Winnie's: one look for every Winnie they put on stream.
+An Owner's choices of how their Overlay looks on stream: what it shows, where it sits, its Look, font, size, colours, background, paging and motion. They are the Owner's, not a Winnie's: the same for every Winnie they put on stream, whatever the Owner's own Preference.
 _Avoid_: Overlay theme, Winnie settings (a Winnie's own), Preference (how the app looks to a person)
 
 **Gone**:
@@ -214,6 +214,10 @@ _Avoid_: release pop-up, news, changelog popup
 The picture and text a chat app or social network shows when someone posts a link to the Landing, the Changelog or a Shared View. It is a snapshot of the moment it was made, never live, so it shows no running timer. A Shared View's speaks its Owner's chosen language, English if they chose none; the Changelog's speaks the page's language.
 _Avoid_: OG image, thumbnail, embed
 
+**Look**:
+How loud Winnies looks: **Kawaii** (pastel clay, Winniebert, Faces, confetti; the default) or **Minimal** (calm and plain, none of those). In the app it is a Preference and holds on every surface but the Landing and the Changelog, which stay Kawaii; a Viewer's own Look holds on the Shared View. On the Overlay its Owner's Overlay settings choose it. It sits across the Dialects, which say where a surface is read.
+_Avoid_: theme (light or dark), style, skin, Calm (the Overlay's motion), No-Kawaii, Less-Kawaii
+
 **Dialect**:
 The look a surface speaks: Broadcast (the Shared View and the Overlay, built to be read at a distance on stream) or Showcase (the Landing and the Changelog, the poster-like look). The Workspace speaks none. A page speaks one Dialect; a part of it can speak another, as the three parts of the Example run do on the Landing.
 _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
@@ -221,7 +225,7 @@ _Avoid_: theme (the light or dark preference), skin, mode (Game Mode), variant
 ### Character
 
 **Winniebert**:
-The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog, and small on the Overlay when its Owner's Overlay settings show him.
+The Winnies mascot, a white mochi whose face shows how the Winnie is going. Appears on the Workspace, the Shared View, the Landing and the Changelog, and small on the Overlay when its Owner's Overlay settings show him; never in the Minimal Look.
 _Avoid_: Nini (the design handoff's name for it), mascot as a name
 
 **Boop**:
@@ -229,7 +233,7 @@ A press on Winniebert: he hops, throws confetti and shows Cheer for a moment, th
 _Avoid_: poke, tap, click as a name
 
 **Face**:
-The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay.
+The small face on a Challenge's row that shows how that Challenge is going. It appears on the Workspace, the Shared View and the Overlay, never in the Minimal Look.
 _Avoid_: face-disc (the design handoff's name for it), emoji, avatar
 
 **Mood**:
@@ -295,6 +299,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Winnie settings                | Winnie-Einstellungen                              |
 | Advanced settings              | Erweiterte Einstellungen                          |
 | Overlay settings               | Overlay-Einstellungen                             |
+| Look: Kawaii, Minimal          | Look (der Look): Kawaii, Minimal                  |
 
 ## Relationships
 
