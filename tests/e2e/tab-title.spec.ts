@@ -4,8 +4,8 @@ import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 
 // The Workspace's tab title reads the selected Winnie's state (#176, #426); the favicon stays one still icon (#556).
-// The state is changed through the API and picked up by the refresh on return (a window focus), so this spec pins the
-// tab, not the controls.
+// The state is changed through the API while the tab is away, and picked up by the live Workspace's poll at once on the
+// return to the tab (#669), so this spec pins the tab, not the controls.
 // The Shared View's (#444) reads the same state off the poll's snapshot: a signed-out Viewer's `page` watches while the
 // Owner acts through the API, and the poll brings each change within its cadence.
 
@@ -16,8 +16,25 @@ async function winnieTimer(page: Page, winnieId: string, action: "start" | "stop
   await ownerRequest(page.request, "POST", `/api/winnies/${winnieId}/timer`, { action });
 }
 
+// Headless Chromium has no hidden state to enter, so the tab is made to say it is hidden, and to come back. A return to
+// the tab polls at once (#669); a window focus no longer asks anything. Away first, so no poll asked before the change
+// is shown after the return.
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => value,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+
+async function goAway(page: Page) {
+  await setHidden(page, true);
+}
+
 async function comeBack(page: Page) {
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await setHidden(page, false);
 }
 
 // One still favicon on every page, whatever the state (#556).
@@ -40,16 +57,19 @@ test("the tab title reads each Winnie state of the selected Winnie", async ({ ow
   await visit(ownerPage, "/");
   await expect.poll(() => ownerPage.title()).toBe(`${FIRST} · Winnies`);
 
+  await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "start");
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^▶ \\d{2}:\\d{2} · ${FIRST}$`));
   const running = await ownerPage.title();
   await expect.poll(() => ownerPage.title(), { timeout: 10_000 }).not.toBe(running);
 
+  await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "stop");
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toMatch(new RegExp(`^❚❚ \\d{2}:\\d{2} · ${FIRST}$`));
 
+  await goAway(ownerPage);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
@@ -75,17 +95,20 @@ test("the favicon stays the one still icon whatever the Winnie's state", async (
   await visit(ownerPage, "/");
   await expect.poll(() => favicons(ownerPage)).toEqual([ICON]);
 
+  await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "start");
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toMatch(/^▶ /);
   await ownerPage.waitForTimeout(2500);
   expect(await favicons(ownerPage)).toEqual([ICON]);
 
+  await goAway(ownerPage);
   await winnieTimer(ownerPage, winnie.id, "stop");
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toMatch(/^❚❚ /);
   expect(await favicons(ownerPage)).toEqual([ICON]);
 
+  await goAway(ownerPage);
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { status: "won" });
   await comeBack(ownerPage);
   await expect.poll(() => ownerPage.title()).toBe(`✿ Complete · ${FIRST}`);
