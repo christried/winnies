@@ -5,11 +5,12 @@ import ProfileDeleteAccountPanel from "../../app/components/profile/profile-dele
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { t } from "../support/words";
 
 // The Profile's Delete account part (#616, spec #602 stories 73 to 77), as its container hands it the Owner's Winnies:
 // the part in the danger colour, its confirm with one and with many Winnies, and an Admin's sentence instead of the
-// button. A small harness plays the container, with a delete that fails. The hand-off has no Profile: it is built from
+// button. A small harness plays the container, with a delete that fails. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is built from
 // the kit in the Workspace's look (`docs/design-deviations.md`).
 
 /** What the harness hands out: how many deletes were asked for. */
@@ -194,6 +195,40 @@ export const Admin: Story = {
     expect(shown).toHaveTextContent(t("profile.deleteAccount.admin"));
     expect(within(shown).queryByRole("button")).toBeNull();
 
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (#675, frame 21c-phone; D36, D44): Delete account runs at the part's width, and its confirm is the sheet,
+// Cancel over the held confirm at full width with the hold line under it. A failure keeps the sheet.
+export const ConfirmPhone: Story = {
+  parameters: PHONE,
+  render: () => page(12),
+  async play({ canvasElement }) {
+    const shown = part(canvasElement);
+    const button = within(shown).getByRole("button", {
+      name: t("profile.deleteAccount.action"),
+    });
+    expect(button.getBoundingClientRect().width).toBeGreaterThan(shown.getBoundingClientRect().width - 60);
+
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    expect(dialog).toHaveTextContent(t("profile.deleteAccount.body", { count: 12 }, 12));
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    const confirm = within(dialog).getByRole("button", {
+      name: held(t("profile.deleteAccount.action")),
+    });
+    expectStackedActions(card, [cancel, confirm]);
+    expectHoldLine(dialog, confirm);
+
+    await holdButton(confirm);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(t("profile.deleteAccount.error"));
+    await expectSheet(dialog);
+    expect(current?.attempts()).toBe(1);
+    await parkPointer();
     await finish(canvasElement);
   },
 };

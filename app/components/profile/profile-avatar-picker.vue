@@ -10,7 +10,7 @@ import { shrinkAvatar } from "~/utils/avatar-shrink";
 // sign-in picture, their uploaded picture and their initial, and the upload. A picked file is checked here, before
 // anything is sent (type, then the 5 MB), and refused with the reason; one that passes is cut to its centred square
 // and shrunk (`shrinkAvatar`), and the disc previews exactly what Save picture will send. A drawing only: its
-// container (`profile-avatar.vue`) saves, chooses and removes. The hand-off has no Profile; it is built from the kit
+// container (`profile-avatar.vue`) saves, chooses and removes. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is built from the kit
 // in the Workspace's look (`docs/design-deviations.md`).
 const props = withDefaults(defineProps<{
   /** The Owner as the session carries them: their name, sign-in picture, choice and upload. */
@@ -126,14 +126,14 @@ onBeforeUnmount(clear);
   <section
     data-profile-part="avatar"
     aria-labelledby="profile-avatar-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
     <div class="flex flex-col gap-1.5 px-1">
       <!-- The file hint is the info popover beside the heading (#664), the Avatar's label. -->
       <div class="flex items-center gap-2">
         <h2
           id="profile-avatar-heading"
-          class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text"
+          class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:text-[24px]"
         >
           {{ $t("profile.avatar.heading") }}
         </h2>
@@ -142,12 +142,18 @@ onBeforeUnmount(clear);
           :text="$t('profile.avatar.hint', { megabytes: MAX_MEGABYTES })"
         />
       </div>
-      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted max-sm:text-[15px] max-sm:leading-normal">
         {{ $t("profile.avatar.lead") }}
       </p>
     </div>
 
-    <div class="flex items-center gap-6 px-1 max-sm:flex-col max-sm:items-start">
+    <!-- On a phone (#675, frames 21a-phone and 21b-phone) the disc sits beside Upload picture and Remove picture, and the
+         choices run under both as a list (the column below lets its parts into this row); a preview fills the part,
+         centred with its caption, Save picture and Cancel at the part's width under it. -->
+    <div
+      class="flex items-center gap-6 px-1 max-sm:gap-4"
+      :class="picked ? 'max-sm:flex-col' : 'max-sm:flex-wrap'"
+    >
       <!-- The disc: the nav's avatar (03-components.md `avatar`), twice its size. It shows the Avatar in force, or the
            preview of a picked picture. -->
       <span
@@ -156,6 +162,7 @@ onBeforeUnmount(clear);
         :data-preview="picked ? '' : undefined"
         :aria-label="picked ? $t('profile.avatar.preview') : $t('profile.avatar.current')"
         class="flex size-24 flex-none items-center justify-center overflow-hidden rounded-full bg-pinned [font-family:var(--font-display)] text-[38px] leading-none [font-weight:var(--font-weight-display)] text-on-accent shadow-[0_var(--lip-sm)_0_0_var(--color-pinned-lip)]"
+        :class="picked ? 'max-sm:size-32' : 'max-sm:size-22'"
       >
         <img
           v-if="picked"
@@ -165,16 +172,26 @@ onBeforeUnmount(clear);
         >
         <AvatarFace v-else :owner />
       </span>
+      <!-- The phone's caption under the preview. The disc carries the same name, so a screen reader hears it once. -->
+      <p
+        v-if="picked"
+        data-preview-caption
+        aria-hidden="true"
+        class="m-0 hidden text-[13px] [font-weight:var(--font-weight-strong)] text-text-muted max-sm:-mt-1 max-sm:block"
+      >
+        {{ $t("profile.avatar.preview") }}
+      </p>
 
-      <div class="flex min-w-0 flex-col items-start gap-4">
+      <div class="flex min-w-0 flex-col items-start gap-4 max-sm:contents">
         <!-- A picked picture waits for Save picture or Cancel; the choice and the rest come back after. -->
         <template v-if="picked">
-          <div class="flex flex-wrap gap-2.5">
+          <div class="flex flex-wrap gap-2.5 max-sm:flex-col max-sm:self-stretch">
             <UiButton
               variant="primary"
               icon="check"
               :busy
               :busy-label="$t('profile.avatar.saving')"
+              class="max-sm:w-full"
               @click="emit('save', picked.picture)"
             >
               {{ $t("profile.avatar.save") }}
@@ -182,6 +199,7 @@ onBeforeUnmount(clear);
             <UiButton
               variant="ghost"
               :disabled="busy"
+              class="max-sm:w-full"
               @click="clear"
             >
               {{ $t("profile.avatar.cancel") }}
@@ -194,9 +212,10 @@ onBeforeUnmount(clear);
             :options
             :label="$t('profile.avatar.choice.label')"
             :disabled="busy"
+            class="max-sm:order-1 max-sm:basis-full"
             @update:model-value="value => emit('choose', value)"
           />
-          <div class="flex flex-wrap gap-2.5">
+          <div class="flex flex-wrap gap-2.5 max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:items-start max-sm:gap-2">
             <UiFileButton
               :accept="ACCEPT"
               :disabled="busy"
@@ -219,14 +238,14 @@ onBeforeUnmount(clear);
         <UiFieldMessage
           v-if="refusal"
           variant="error"
-          class="mt-0 pl-1"
+          class="mt-0 pl-1 max-sm:order-2 max-sm:basis-full"
         >
           {{ $t(REFUSAL_WORDS[refusal], { megabytes: MAX_MEGABYTES }) }}
         </UiFieldMessage>
         <UiFieldMessage
           v-else-if="serverError"
           variant="error"
-          class="mt-0 pl-1"
+          class="mt-0 pl-1 max-sm:order-2 max-sm:basis-full"
         >
           {{ serverError }}
         </UiFieldMessage>

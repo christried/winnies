@@ -4,7 +4,8 @@
 // 14a to 14c): it names how many Winnies go and that their Share Links and Overlays show Gone, holds the focus, Esc
 // cancels, and the delete is held for a second (#507). An Admin gets no button, but the sentence that an Admin can't
 // delete their own account. A drawing only: its container (`profile-delete-account.vue`) deletes and says whether the
-// delete is `pending` or has `failed`. The hand-off has no Profile (`docs/design-deviations.md`).
+// delete is `pending` or has `failed`. On a phone (#675, frame 21c-phone) the button runs at the part's width and the
+// confirm opens as the sheet, still held, with the hold line under it (D44).
 const props = withDefaults(defineProps<{
   /** How many Winnies go with the account, in the confirm's body. */
   winnieCount: number;
@@ -34,16 +35,16 @@ const body = computed(() => deleteAccountBody(t, props.winnieCount));
   <section
     data-profile-part="delete-account"
     aria-labelledby="profile-delete-account-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
     <div class="flex flex-col gap-1.5 px-1">
       <h2
         id="profile-delete-account-heading"
-        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-danger-text"
+        class="m-0 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-danger-text max-sm:text-[24px]"
       >
         {{ t("profile.deleteAccount.heading") }}
       </h2>
-      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
+      <p class="m-0 text-sm [font-weight:var(--font-weight-strong)] text-text-muted max-sm:text-[15px] max-sm:leading-normal">
         {{ admin ? t("profile.deleteAccount.admin") : t("profile.deleteAccount.lead") }}
       </p>
     </div>
@@ -52,6 +53,7 @@ const body = computed(() => deleteAccountBody(t, props.winnieCount));
       <UiButton
         variant="danger"
         icon="delete"
+        class="max-sm:w-full"
         @click="modal?.open()"
       >
         {{ t("profile.deleteAccount.action") }}
@@ -67,6 +69,7 @@ const body = computed(() => deleteAccountBody(t, props.winnieCount));
       :busy-label="t('profile.deleteAccount.busy')"
       destructive
       hold
+      sheet
       :pending
       @action="emit('confirm')"
     >

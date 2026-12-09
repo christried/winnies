@@ -1,6 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
+import { Buffer } from "node:buffer";
 import { apiErrorBody } from "../support/fetch-error";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { plainPicture } from "../support/pictures";
 import { setReleaseSeen } from "../support/release-seen";
 import { goneSharePath, shareApiPath, sharePath } from "../support/share-address";
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
@@ -1779,4 +1781,106 @@ test("the dialogs: What's new, a sheet closed by a tap on Got it", async ({ phon
   await expect(dialog).toBeHidden();
   await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
   await expectNoSidewaysScroll(phone);
+});
+
+// The Profile on a phone (#675, frames 21a-phone to 21c-phone): every part's action by a tap, nothing sideways. A Winnie
+// card's top line holds its state pill and a chevron; the Avatar's choices are a list; Delete account's confirm is a
+// sheet held by a finger, with the hold line.
+test("the Profile: every part's action by a tap, and Delete account a sheet held by a finger", async ({ phone }) => {
+  const running = await seedWinnie(phone.request, {
+    name: LONG_NAME,
+    challenges: [
+      { game: "Speedrun" },
+    ],
+  });
+  await ownerRequest(phone.request, "POST", `/api/winnies/${running.id}/timer`, { action: "start" });
+  await seedWinnie(phone.request, { name: OTHER });
+  // A Link's trip to its provider is answered, so the page stays where it is.
+  await phone.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
+  await phone.route("https://id.twitch.tv/**", route => route.fulfill({ status: 204 }));
+  await visit(phone, "/profile");
+  await expectNoSidewaysScroll(phone);
+  await expectReachable(navOf(phone).getByRole("button", { name: "Settings" }));
+  await expectReachable(navOf(phone).getByRole("button", { name: /^Account, / }));
+
+  // Your Winnies: a chip, the sort's sheet and a card, each by a tap.
+  const winnies = phone.getByRole("region", { name: "Your Winnies" });
+  const names = winnies.locator("[data-profile-winnie] h3");
+  await expect(names).toHaveText([LONG_NAME, OTHER]);
+  const card = winnies.locator("[data-profile-winnie]").first();
+  await expect(card.locator("[data-card-top] [data-state]")).toHaveText("Running");
+  await tap(winnies.getByRole("button", { name: "Not started" }));
+  await expect(names).toHaveText([OTHER]);
+  await tap(winnies.getByRole("button", { name: "All" }));
+  await tap(winnies.getByRole("button", { name: "Sort: Last played, newest first" }));
+  const sort = phone.getByRole("menuitemradio", { name: "Created, oldest first" });
+  await expectSheet(sort);
+  await tap(sort);
+  await expect(names).toHaveText([LONG_NAME, OTHER]);
+  await expectNoSidewaysScroll(phone);
+  await tap(card.getByRole("link", { name: LONG_NAME }));
+  await expect(phone).toHaveURL(new RegExp(`[?&]winnie=${running.id}`));
+  await visit(phone, "/profile");
+
+  // Display name: the field and Save.
+  const name = phone.getByRole("region", { name: "Display name" });
+  await tap(name.getByRole("textbox", { name: "Display name" }));
+  await name.getByRole("textbox", { name: "Display name" }).fill("Kitty");
+  await tap(name.getByRole("button", { name: "Save" }));
+  await expect(name.getByRole("status")).toHaveText("Display name saved.");
+
+  // Avatar: the info, an upload from the phone's picker with its preview, the choices as rows, and Remove picture.
+  const avatar = phone.getByRole("region", { name: "Avatar" });
+  await tap(avatar.getByRole("button", { name: "About Avatar" }));
+  const hint = phone.getByRole("tooltip", { name: /^A JPEG, PNG, WebP or GIF of at most \d+ MB\./ });
+  await expect(hint).toBeVisible();
+  await tap(avatar.getByRole("heading", { name: "Avatar" }));
+  await expect(hint).toBeHidden();
+  const picture = await plainPicture("png");
+  const chooser = phone.waitForEvent("filechooser");
+  await tap(avatar.getByRole("button", { name: "Upload picture" }));
+  await (await chooser).setFiles({
+    name: "avatar.png",
+    mimeType: picture.type,
+    buffer: Buffer.from(picture.bytes),
+  });
+  await expect(avatar.getByRole("img", { name: "Preview of your new picture" })).toBeVisible();
+  await tap(avatar.getByRole("button", { name: "Save picture" }));
+  const choices = avatar.getByRole("radiogroup", { name: "Avatar shown" });
+  await expect(choices.getByRole("radio", { name: "Uploaded picture" })).toHaveAttribute("aria-checked", "true");
+  for (const radio of await choices.getByRole("radio").all())
+    expect((await radio.boundingBox())!.height).toBeGreaterThanOrEqual(52);
+  await tap(choices.getByRole("radio", { name: "Initial" }));
+  await expect(choices.getByRole("radio", { name: "Initial" })).toHaveAttribute("aria-checked", "true");
+  await tap(avatar.getByRole("button", { name: "Remove picture" }));
+  await expect(choices.getByRole("radio", { name: "Uploaded picture" })).toHaveCount(0);
+  await expectNoSidewaysScroll(phone);
+
+  // Linked accounts: each provider's button is reached; a Link shows its redirecting state.
+  const accounts = phone.getByRole("region", { name: "Linked accounts" });
+  for (const button of await accounts.getByRole("button").all())
+    await expectReachable(button);
+  const link = accounts.getByRole("button", { name: /^Link / }).first();
+  if (await link.count()) {
+    await tap(link);
+    await expect(accounts.getByRole("button", { name: /^Redirecting to / })).toBeVisible();
+  }
+
+  // Delete account: a sheet, Cancel over the held confirm with the hold line; held by a finger, it deletes.
+  await visit(phone, "/profile");
+  const remove = phone.getByRole("region", { name: "Delete account" });
+  await tap(remove.getByRole("button", { name: "Delete account" }));
+  let dialog = phone.getByRole("dialog", { name: "Delete your account?" });
+  await expectSheet(dialog);
+  await tap(dialog.getByRole("button", { name: "Cancel" }));
+  await expect(dialog).toBeHidden();
+  await tap(remove.getByRole("button", { name: "Delete account" }));
+  dialog = phone.getByRole("dialog", { name: "Delete your account?" });
+  await expectSheet(dialog);
+  const confirm = dialog.getByRole("button", { name: /Delete account/ });
+  await expectAbove(dialog.getByRole("button", { name: "Cancel" }), confirm);
+  await expect(dialog.getByText("Hold for a second to confirm")).toBeVisible();
+  await holdByFinger(confirm);
+  await expect(phone).toHaveURL(/\/$/);
+  await expect(phone.getByRole("status").filter({ hasText: "Your account is deleted." })).toBeVisible();
 });

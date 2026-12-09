@@ -7,10 +7,17 @@ import { STATE_PILL_VARIANTS, STATE_PILLS } from "./state-pill";
 // The icon and the word are the handoff's (03-components.md `state-pill`, 06-copy.md section B, 07-accessibility.md
 // § Non-colour cues). The literals below are written out, not read from the table, so the test can disagree with it.
 describe("state pill table", () => {
-  // The Overlay's offline chip draws a pill (#499), and Given up does wherever a Given up Winnie is summed up (spec
-  // #165): the variants nothing draws are gone.
-  it("has the offline and the Given up variants only", () => {
-    expect([...STATE_PILL_VARIANTS]).toEqual(["offline", "given-up"]);
+  // The Overlay's offline chip draws a pill (#499), Given up does wherever a Given up Winnie is summed up (spec #165),
+  // and a Winnie card on the Profile on a phone draws one for each Winnie state (#675, `phone-part2.md` `winnie-card`).
+  it("has the offline variant and one for each Winnie state", () => {
+    expect([...STATE_PILL_VARIANTS]).toEqual([
+      "offline",
+      "not-started",
+      "running",
+      "paused",
+      "given-up",
+      "complete",
+    ]);
   });
 
   it("offline has the icon cloud_off and the word Offline, in English and in German (#545)", () => {
@@ -23,6 +30,34 @@ describe("state pill table", () => {
     expect(STATE_PILLS["given-up"].icon).toBe("flag");
     expect(translatorFor("en")(STATE_PILLS["given-up"].word)).toBe("Given up");
     expect(translatorFor("de")(STATE_PILLS["given-up"].word)).toBe("Aufgegeben");
+  });
+
+  // Frame 21a-phone: Running with `timer`, Paused with `pause`, Not started with `radio_button_unchecked`, Complete
+  // with `emoji_events`; the words are the Profile's, in German too.
+  it.each([
+    ["running", "timer", "Running", "Läuft"],
+    [
+      "paused",
+      "pause",
+      "Paused",
+      "Pausiert",
+    ],
+    [
+      "not-started",
+      "radio_button_unchecked",
+      "Not started",
+      "Nicht gestartet",
+    ],
+    [
+      "complete",
+      "emoji_events",
+      "Complete",
+      "Fertig",
+    ],
+  ] as const)("%s has the icon %s and the word %s, %s in German (#675)", (variant, icon, en, de) => {
+    expect(STATE_PILLS[variant].icon).toBe(icon);
+    expect(translatorFor("en")(STATE_PILLS[variant].word)).toBe(en);
+    expect(translatorFor("de")(STATE_PILLS[variant].word)).toBe(de);
   });
 
   it("only uses icons that ship", () => {

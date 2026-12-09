@@ -163,6 +163,7 @@ function cardsOf(canvasElement: HTMLElement) {
 }
 const nameOf = (card: HTMLElement) => within(card).getByRole("link").textContent?.trim();
 const digitsOf = (card: HTMLElement) => card.querySelector("[data-digits]")?.textContent;
+const stateWordOf = (card: HTMLElement) => card.querySelector<HTMLElement>("[data-state-word]");
 
 export const EveryState: Story = {
   render: args => page(EVERY_STATE, args),
@@ -195,15 +196,20 @@ export const EveryState: Story = {
     ]);
     // Given up has its own word and the flag; its card stands still: Mist, with a 2px ring and no lip.
     const givenUp = cards[3]!;
-    expect(within(givenUp).getByText(t("profile.winnies.state.givenUp"))).toBeVisible();
+    expect(stateWordOf(givenUp)).toHaveTextContent(t("profile.winnies.state.givenUp"));
     expect(getComputedStyle(givenUp).boxShadow).toMatch(/inset/);
 
     // Each with its state's word, "N / M won" with its bar, its Total Timer and its two dates.
     const [running, complete, paused, , notStarted] = cards as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    expect(within(running).getByText(t("profile.winnies.state.running"))).toBeVisible();
-    expect(within(complete).getByText(t("profile.winnies.state.complete"))).toBeVisible();
-    expect(within(paused).getByText(t("profile.winnies.state.paused"))).toBeVisible();
-    expect(within(notStarted).getByText(t("profile.winnies.state.notStarted"))).toBeVisible();
+    expect(stateWordOf(running)).toHaveTextContent(t("profile.winnies.state.running"));
+    expect(stateWordOf(complete)).toHaveTextContent(t("profile.winnies.state.complete"));
+    expect(stateWordOf(paused)).toHaveTextContent(t("profile.winnies.state.paused"));
+    expect(stateWordOf(notStarted)).toHaveTextContent(t("profile.winnies.state.notStarted"));
+    // From 640px up the card keeps the word beside the name: the phone's pill and chevron are not drawn (#675).
+    for (const card of cards) {
+      expect(stateWordOf(card)).toBeVisible();
+      expect(card.querySelector("[data-card-top]")).not.toBeVisible();
+    }
 
     expect(within(paused).getByText(t("profile.winnies.won", { won: 3, total: 8 }))).toBeVisible();
     const bar = within(paused).getByRole("progressbar", {
@@ -253,6 +259,42 @@ export const LongNamesPhone: Story = {
   ], args),
   async play({ canvasElement }) {
     expect(document.documentElement.clientWidth).toBe(390);
+    await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (#675, frame 21a-phone, `phone-part2.md` `winnie-card`) a card's top line holds the state pill, its word
+// and icon, and a chevron; the name follows under it in full, then the bar, then the dates and the Total Timer.
+export const EveryStatePhone: Story = {
+  parameters: PHONE,
+  render: args => page(EVERY_STATE, args),
+  async play({ canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    const cards = cardsOf(canvasElement);
+    for (const card of cards) {
+      const top = card.querySelector<HTMLElement>("[data-card-top]")!;
+      expect(top).toBeVisible();
+      const pill = top.querySelector<HTMLElement>("[data-state]")!;
+      expect(pill.dataset.state).toBe(card.dataset.state);
+      expect(getComputedStyle(pill).height).toBe("30px");
+      // The word beside the name is the desktop's: on a phone only the pill says the state.
+      expect(stateWordOf(card)).not.toBeVisible();
+      const chevron = top.querySelector<HTMLElement>("[data-chevron]")!;
+      expect(chevron).toBeVisible();
+      expect(chevron).toHaveAttribute("aria-hidden", "true");
+      // The pill at the left, the chevron at the right, both above the name.
+      const name = within(card).getByRole("heading", { level: 3 }).getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      expect(pill.getBoundingClientRect().bottom).toBeLessThanOrEqual(name.top);
+      expect(chevron.getBoundingClientRect().right).toBeGreaterThan(box.right - 30);
+      expect(pill.getBoundingClientRect().left).toBeLessThan(box.left + 30);
+      // The name takes the card's whole width.
+      expect(name.width).toBeGreaterThan(box.width - 50);
+    }
+    const running = cards.find(card => card.dataset.state === "running")!;
+    expect(running.querySelector("[data-card-top] [data-state]")).toHaveTextContent(t("profile.winnies.state.running"));
     await expectRowsInside(canvasElement, "[data-profile-winnie]", nameOf);
     await parkPointer();
     await finish(canvasElement);

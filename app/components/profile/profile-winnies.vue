@@ -14,7 +14,7 @@ import { profileDates, profileWinnieState } from "~/utils/profile-winnies";
 // the page in the address (`ProfileView`); when the chips leave nothing, "No Winnies match" with Show all. A Given up
 // Winnie's card is Mist with a 2px Mist ring and no lip, since it stands still (frame 23f). A press opens the Winnie in the Workspace through its address (#490), a
 // whole page load, so the Workspace selects it whether or not it has loaded before. Without Winnies the empty state
-// offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off has no Profile; it is
+// offers Create Winnie. A drawing only: the page fetches and opens Create Winnie. The hand-off draws the Profile only on a phone (21a-phone to 21c-phone, #675); on the desktop it is
 // built from the kit in the Workspace's look (`docs/design-deviations.md`).
 const props = defineProps<{
   /** The Owner's Winnies, in any order: the part sorts them. */
@@ -131,14 +131,14 @@ function dates(winnie: ProfileWinnie) {
   <section
     data-profile-part="winnies"
     aria-labelledby="profile-winnies-heading"
-    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:px-4"
+    class="flex flex-col gap-5 rounded-(--card-radius) bg-surface px-7 py-8 shadow-raised-lg max-sm:gap-3.5 max-sm:px-[18px] max-sm:pt-5 max-sm:pb-[22px]"
   >
     <!-- Desktop: the heading, the count and the sort on one line, the chips under it. Phone: the heading, the chips,
          the sort at full width, the count. -->
     <div class="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-1">
       <h2
         id="profile-winnies-heading"
-        class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:basis-full"
+        class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-[28px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:basis-full max-sm:text-[24px]"
       >
         {{ $t("profile.winnies.heading") }}
       </h2>
@@ -225,11 +225,24 @@ function dates(winnie: ProfileWinnie) {
         data-profile-winnie
         :data-id="winnie.id"
         :data-state="state"
-        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 py-4.5"
+        class="relative flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 py-4.5 max-sm:gap-3 max-sm:rounded-[26px] max-sm:px-4 max-sm:pt-4 max-sm:pb-4.5"
         :class="state === 'given-up'
           ? 'bg-gone-surface shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
           : 'bg-surface-raised shadow-raised transition-shadow duration-(--dur-fast) hover:shadow-raised-hover'"
       >
+        <!-- A phone's top line (#675, frame 21a-phone): the state pill and a chevron, above the name. The desktop keeps
+             the word beside the name; each form is hidden at the other's width. -->
+        <div data-card-top class="flex items-center gap-2.5 sm:hidden">
+          <UiStatePill :variant="state" size="sm" />
+          <span class="min-w-0 flex-1" />
+          <UiIcon
+            data-chevron
+            name="chevron_right"
+            :weight="700"
+            class="text-text-muted"
+          />
+        </div>
+
         <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
           <h3 class="m-0 min-w-0 flex-1 [font-family:var(--font-display)] text-xl leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text">
             <!-- The press: the link's box covers the whole card, so a press anywhere on it opens the Winnie; its name
@@ -241,7 +254,7 @@ function dates(winnie: ProfileWinnie) {
           </h3>
           <span
             data-state-word
-            class="inline-flex flex-none items-center gap-1 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap"
+            class="inline-flex flex-none items-center gap-1 text-sm leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap max-sm:hidden"
             :class="STATE_INK[state]"
           >
             <UiIcon

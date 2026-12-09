@@ -103,3 +103,57 @@ export const Disabled: Story = {
     (document.activeElement as HTMLElement).blur();
   },
 };
+
+// Below 640px (#675, `phone-part2.md` "Avatar choice"): a list of 52px rows in the well, each with a radio dot, instead
+// of the pills, which wrap on a phone. The chosen row is the raised control with the focus-coloured dot.
+export const Phone: Story = {
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  render: args => stage("Choice group, phone", "upload", args),
+  async play({ args, canvasElement }) {
+    expect(document.documentElement.clientWidth).toBe(390);
+    expectRest(canvasElement, "Uploaded picture");
+    const group = within(canvasElement).getByRole("radiogroup", { name: "Avatar shown" });
+    const radios = within(group).getAllByRole("radio");
+    const width = group.getBoundingClientRect().width;
+    let above = -Infinity;
+    for (const radio of radios) {
+      const box = radio.getBoundingClientRect();
+      // One row each, under the one before, across the well.
+      expect(box.height).toBeGreaterThanOrEqual(52);
+      expect(box.top).toBeGreaterThanOrEqual(above);
+      expect(box.width).toBeGreaterThan(width - 12);
+      above = box.bottom;
+      const dot = radio.querySelector<HTMLElement>("[data-radio-dot]")!;
+      expect(dot).toBeVisible();
+      expect(dot).toHaveAttribute("aria-hidden", "true");
+      // The dot leads the word.
+      expect(dot.getBoundingClientRect().right).toBeLessThan(within(radio).getByText(radio.textContent!.trim()).getBoundingClientRect().right);
+    }
+    // The chosen one's dot is filled in the focus colour; the others are empty.
+    expect(radios[1]!.querySelector("[data-radio-dot] > span")).toBeVisible();
+    expect(radios[0]!.querySelector("[data-radio-dot] > span")).toBeNull();
+
+    // A tap chooses, as on the desktop.
+    await userEvent.click(radios[2]!);
+    expect(spy(args)).toHaveBeenLastCalledWith("initial");
+  },
+};
+
+// From 640px up the pills keep no dot.
+export const NoDotOnDesktop: Story = {
+  render: args => stage("Choice group, no dot", "sign-in", args),
+  play({ canvasElement }) {
+    for (const dot of canvasElement.querySelectorAll("[data-radio-dot]"))
+      expect(dot).not.toBeVisible();
+  },
+};

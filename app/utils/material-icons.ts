@@ -27,6 +27,7 @@ export const MATERIAL_ICON_NAMES = [
   "celebration",
   "check",
   "check_circle",
+  "chevron_right",
   "close",
   "cloud_off",
   "content_copy",

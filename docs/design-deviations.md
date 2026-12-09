@@ -802,7 +802,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 47 to 53, 79 and 81): an Owner's own page with their Winnies at a glance, and later their Display name, Avatar, linked accounts and Delete account. The spec builds it from the kit, in the Workspace's look; the handoff has no frame for it.
 
-**What the handoff needs to take it in.** Frames for the Profile in `01-screen-index.md`: the page with its parts, the Winnie card with each Winnie state and the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
+**What the handoff needs to take it in.** The phone's Profile is drawn since 1.7.0 (frames 21a-phone to 21c-phone, built in #675, whose entry logs what still differs). Left: the desktop's frames of the Profile in `01-screen-index.md`, the page with its parts and the Winnie card with each Winnie state, the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
 
 ## 2026-12-08 · #615 · The Profile's linked accounts
 
@@ -810,7 +810,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **Why.** Ticket #615 of spec #602 (stories 68 to 72): an Owner links their other provider after the fact and unlinks one of two. The spec builds the Profile from the kit; the handoff has no frame for it.
 
-**What the handoff needs to take it in.** With the Profile's frames (the #612 entry): the accounts part with one linked, with both linked, and with a refusal. Then this entry goes.
+**What the handoff needs to take it in.** Frame 21a-phone draws the part with both linked at 390px (#675). Left: the desktop's frame of the part, and the part with one linked and with a refusal. Then this entry goes.
 
 ## 2026-12-07 · #607 · The menu's footer: Create Winnie stays in sight in the Winnie picker
 
@@ -850,15 +850,15 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 54 to 58 and 80): an Owner changes their Display name on the Profile, with the counter and the message the other fields have, saved with Enter or the field's button and announced. The handoff has no Profile, so it is built from the kit.
 
-**What the handoff needs to take it in.** The Display name part in the Profile's frames of `01-screen-index.md`, with its counter, refusal and saved states. Then this entry goes.
+**What the handoff needs to take it in.** Frame 21a-phone draws the part saved at 390px (#675). Left: the desktop's frame of the part, with its counter and refusal. Then this entry goes.
 
 ## 2026-12-07 · #614 · The Profile's Avatar part, a choice group and a file button
 
-**What changed.** The Profile gains its Avatar part (`app/components/profile/profile-avatar-picker.vue`), which the hand-off doesn't have, in the card of the #612 entry: the heading and a muted lead, then the Owner's Avatar on a 96px disc, the nav's `avatar` (03-components.md) at twice its size, with Lilac's fill and lip and the initial in the display font at 38px, beside the controls; on a phone the disc sits above them. The controls are a radiogroup of the Avatar's choices ("Sign-in picture", "Uploaded picture" once there is one, "Initial"), "Upload picture" as the kit's secondary button, "Remove picture" as its ghost button with the delete icon once there is an upload, and under them the field message as a hint of what an upload may be, or as the error that says why a picked file is refused. A picked picture shows on the disc as the preview, with "Save picture" (primary, the check icon) and "Cancel" (ghost) in place of the other controls. Two components of the kit are new. `UiChoiceGroup` (`app/components/ui/choice-group.vue`) is the theme switch (03-components.md `theme-switch`) without icons and without the reveal, for any list of choices, as the language switch is for the languages; its pills wrap where the row is too narrow, in a 25px radius. `UiFileButton` (`app/components/ui/file-button.vue`) is `UiButton` over a file input that is not shown and not focusable. The nav's avatar (`account-control.vue`) draws the Owner's Avatar, the uploaded picture, the sign-in picture or the initial, where 03-components.md has the provider's picture or the initial. This is a component change, not a token block.
+**What changed.** The Profile gains its Avatar part (`app/components/profile/profile-avatar-picker.vue`), which the hand-off doesn't have, in the card of the #612 entry: the heading and a muted lead, then the Owner's Avatar on a 96px disc, the nav's `avatar` (03-components.md) at twice its size, with Lilac's fill and lip and the initial in the display font at 38px, beside the controls (on a phone #675's layout). The controls are a radiogroup of the Avatar's choices ("Sign-in picture", "Uploaded picture" once there is one, "Initial"), "Upload picture" as the kit's secondary button, "Remove picture" as its ghost button with the delete icon once there is an upload, and under them the field message as a hint of what an upload may be, or as the error that says why a picked file is refused. A picked picture shows on the disc as the preview, with "Save picture" (primary, the check icon) and "Cancel" (ghost) in place of the other controls. Two components of the kit are new. `UiChoiceGroup` (`app/components/ui/choice-group.vue`) is the theme switch (03-components.md `theme-switch`) without icons and without the reveal, for any list of choices, as the language switch is for the languages; its pills wrap where the row is too narrow, in a 25px radius (below 640px the list of `phone-part2.md`, #675). `UiFileButton` (`app/components/ui/file-button.vue`) is `UiButton` over a file input that is not shown and not focusable. The nav's avatar (`account-control.vue`) draws the Owner's Avatar, the uploaded picture, the sign-in picture or the initial, where 03-components.md has the provider's picture or the initial. This is a component change, not a token block.
 
 **Why.** Ticket #614 of spec #602 (1.5.0 – Make it yours, stories 59 to 66): an Owner picks their Avatar on their Profile. The spec builds the Profile from the kit and asks for no new design; the hand-off has no control to pick a file with and no radiogroup beside the theme switch.
 
-**What the handoff needs to take it in.** A Profile frame with the Avatar part in its states (each choice, the preview, a refusal), a choice group and a file button in `03-components.md`, and `avatar` there with the uploaded picture. Then this entry goes.
+**What the handoff needs to take it in.** Frames 21a-phone and 21b-phone draw the part at 390px with each choice and the preview, and `phone-part2.md` the choice group's phone form (#675). Left: the desktop's frame of the part with a refusal, the choice group's pills and a file button in `03-components.md`, and `avatar` there with the uploaded picture. Then this entry goes.
 
 ## 2026-12-07 · #611 · The Shared View's Preview Card: Winniebert, three Challenges, the Total Timer, the footer, the Owner's language
 
@@ -883,7 +883,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `s
 
 **Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
 
-**What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.
+**What the handoff needs to take it in.** Frames 21a-phone and 21c-phone draw the part and its confirm with many Winnies at 390px (#675). Left: the desktop's frame of the part, the Admin's part, and the confirm with none and one Winnie. Then this entry goes.
 
 ## 2026-12-08 · #618 · The Winnie settings in two dialogs, and Track losses for the whole Winnie
 
@@ -1117,12 +1117,12 @@ This is a component change, not a token block.
 - The sort's menu is the kit's `UiMenu` at its 260px, with the kit's 44px items (now also `menuitemradio`, `UiMenuItem`'s `radio`), where 21d draws 270px and 52px items in 16px text. The sheet on a phone (`UiSheet`) has no icon beside "Sort by", where 21d-phone draws `swap_vert` there: the sheet's icon is a disc.
 - Cards that stay glide to their new place with the list's FLIP (`m.flip`, vertical only); cards that leave or arrive go and come at once, where the export fades them: the engine has no fade recipe for a list, and 04-motion-and-sound.md names none.
 - The count line is a polite live region that stays in the page when nothing matches, read by a screen reader only, and says "No Winnies match" then, so the empty result is heard too.
-- The Profile's card keeps its layout (the state's word and icon beside the name, no chevron), where 21d and 23f draw a state pill above the name with a chevron for all five states: the state pill has only its offline and Given up variants, and the card's layout on a phone is #675's.
+- From 640px up the Profile's card keeps its layout (the state's word and icon beside the name, no chevron), where 21d and 23f draw a state pill above the name with a chevron for all five states: from 640px up nothing changes in 1.7.0. Below 640px the card has the pill and the chevron (#675).
   This is a component change, not a token block.
 
 **Why.** Ticket #725 of spec #165 (1.7.0 – Pocket, stories 108 to 116). The maintainer decided to build the export's sort button with its menu and sheet, its count line and its extra no-match line, and to keep the spec's four orders.
 
-**What the handoff needs to take it in.** Frames 21d and 21d-phone with the four orders, Given up before Complete, the kit's menu and item sizes, a fade recipe for a list's cards that come and go, and the Profile card with a pill for every state. Then this entry goes.
+**What the handoff needs to take it in.** Frames 21d and 21d-phone with the four orders, Given up before Complete, the kit's menu and item sizes, a fade recipe for a list's cards that come and go, and 21d's desktop card with the state's word beside the name. Then this entry goes.
 
 ## 2026-12-09 · #674 · The Workspace's dialogs on a phone: sheets, a held Delete Challenge, and what stays the desktop's
 
@@ -1164,3 +1164,16 @@ This is a component change, not a token block.
 **Why.** Ticket #723 of spec #165 (1.7.0 – Pocket, stories 97 to 101); the Overlay's Given up chip is D24, which Chris took.
 
 **What the handoff needs to take it in.** 23d's summary highlight drawn as the rows' B01 with the `bolt` chip, the summary's ring for Given up and Paused only, and 23e's disc without its lip and on the light card alone. Then this entry goes.
+
+## 2026-12-09 · #675 · The Profile on a phone: the brand discs, the file hint in its popover, the kit's small state pill
+
+**What changed.** Below 640px the Profile follows frames 21a-phone to 21c-phone and `phone-part2.md` (`app/components/profile/`, `app/components/ui/choice-group.vue`, `ui/state-pill.vue`): a Winnie card's top line holds the state pill and a chevron (`chevron_right`, new in the app's icons) above the name; the parts are the phone's cards with 24px headings; the Avatar's disc sits beside Upload picture and Remove picture, its choices are a list of 52px rows with a radio dot, and a preview fills the part with its caption, Save picture and Cancel at full width; a linked account's "Linked since …" has its own line under the name; Delete account runs at the part's width and its confirm is the sheet, held, with the hold line (D44). The state pill (`UiStatePill`) has a variant for each Winnie state now and a small size, 30px with 13px words, for the card. It differs from the frames in these points:
+
+- A linked account's mark is the app's white mark on a 40px disc of the brand's colour, as on the desktop, where 21a-phone draws the brand's own coloured mark without a disc.
+- The Avatar's file hint stays in its info popover beside the heading (#664), where 21a-phone and 21b-phone print it under the choices as well.
+- The phone's caption under a preview is hidden from a screen reader: the disc carries the same words as its name.
+  This is a component change, not a token block.
+
+**Why.** Ticket #675 of spec #165 (1.7.0 – Pocket, stories 24 to 28): the Profile on a phone, every action by a tap; from 640px up nothing changes. The marks keep one drawing for both widths, and the hint has its one place since #664.
+
+**What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
