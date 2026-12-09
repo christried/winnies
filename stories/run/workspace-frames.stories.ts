@@ -407,8 +407,14 @@ async function checkGivenUp(canvasElement: HTMLElement) {
       ...row.querySelectorAll<HTMLElement>("button, input"),
     ].filter(el => !el.matches("[aria-haspopup=menu]"));
     expect(controls.length, challenge.game).toBeGreaterThanOrEqual(4);
-    for (const off of controls)
-      expect(off, `${challenge.game}: ${off.getAttribute("aria-label") ?? off.tagName}`).toBeDisabled();
+    for (const off of controls) {
+      const name = `${challenge.game}: ${off.getAttribute("aria-label") ?? off.tagName}`;
+      expect(off, name).toBeDisabled();
+      // The not-allowed cursor on the control, the add row's line saying why (#726).
+      expect(getComputedStyle(off).cursor, name).toMatch(/not-allowed$/);
+    }
+    // The row itself is no drag: the arrow.
+    expect(getComputedStyle(row.querySelector("[data-mid] > div")!).cursor, challenge.game).not.toMatch(/grab/);
     // The game opens no edit card and offers none.
     expect(row.querySelector("[data-edit]")).toBeNull();
   }

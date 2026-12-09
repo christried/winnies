@@ -50,7 +50,8 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 //
 // A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip, play and Win toggles and
 // Note are off and nothing drags it, and its game opens no edit card. The slots' controls are the container's to turn
-// off; the menu still opens, with its items off.
+// off; the menu still opens, with its items off. Each off control shows the not-allowed cursor, the row the arrow
+// (#726): the add row's line says why.
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -289,6 +290,7 @@ defineExpose({
           :disabled="still"
           :subject="game"
           class="justify-self-center"
+          :class="still && 'cursor-not-allowed'"
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
@@ -297,6 +299,7 @@ defineExpose({
           :subject="game"
           :counter="challenge.target > 0"
           class="justify-self-center"
+          :class="still && 'cursor-not-allowed'"
           @toggle="emit('win', $event)"
         />
         <div

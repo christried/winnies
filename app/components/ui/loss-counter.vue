@@ -9,7 +9,7 @@ import { lossCounterView } from "~/utils/loss-counter";
 //
 // Locked (a Won Challenge) it shows its count, keeps its focus and says why it does not react in its tooltip ("Won.
 // Losses are locked in."), as the play toggle does (#510). Off (a Given up Winnie, spec #165) it shows its count and
-// takes no focus and no press: the Winnie's add row says why. At 9999 a press asks nothing and shakes the counter, as a
+// takes no focus and no press: the Winnie's add row says why, and the not-allowed cursor shows on it (#726). At 9999 a press asks nothing and shakes the counter, as a
 // Counter's button at its bound does.
 //
 // Motion (04-motion-and-sound.md, "Loss counter"): a Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the
@@ -84,6 +84,7 @@ watch(() => props.losses, (now, before) => {
         size="sm"
         :disabled="locked || disabled"
         :focusable-when-disabled="!disabled"
+        :class="disabled && 'cursor-not-allowed'"
         :aria-label="view.label"
         class="gap-1.5! pr-[13px]! pl-[9px]!"
         @click="press"

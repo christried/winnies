@@ -17,7 +17,8 @@ import { NOTE_PREVIEW_DELAY_MS } from "~/utils/note-button";
 // an arrow towards the button and, while pinned, a close button. Neither names the Owner (spec #566, #184): the note is
 // the panel's only text.
 //
-// Off (a Given up Winnie's row, spec #165, where Notes stand still too), it shows at 45 % and opens nothing.
+// Off (a Given up Winnie's row, spec #165, where Notes stand still too), it shows at 45 % with the not-allowed cursor
+// (#726) and opens nothing.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
@@ -143,8 +144,8 @@ const buttonClass = computed(() => {
       :aria-controls="id"
       :disabled="disabled"
       :style="anchorStyle"
-      class="flex flex-none cursor-pointer items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45"
-      :class="buttonClass"
+      class="flex flex-none items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid disabled:opacity-45"
+      :class="[buttonClass, disabled ? 'cursor-not-allowed' : 'cursor-pointer']"
       v-bind="attrs"
       @pointerenter="onPointerenter"
       @pointerleave="onPointerleave"
