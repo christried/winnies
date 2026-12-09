@@ -83,7 +83,7 @@ _Avoid_: section, bucket, category
 A ruleset a Winnie is created with, changing how Challenges are won, lost or reset (e.g. Confirmation, Gauntlet, Timeboxed). Planned; today every Winnie is Standard.
 
 **Winnie settings**:
-A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Winnie settings in its menu. A Copy carries them, except the Discord notifications.
+A Winnie's own choices beyond its name and its Challenges: whether it tracks Losses, whether it has Players and whether a Player can be on several Challenges at once, and its Discord notifications. The Owner sets them under Advanced settings when creating the Winnie, and later through Winnie settings in its menu. A Copy carries them, except the Discord notifications; a Copy made with Play this myself! starts with Players off and no Players, while Duplicate brings the Players along on the Bench.
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
