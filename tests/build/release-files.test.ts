@@ -107,7 +107,7 @@ describe("the release files in content/releases", () => {
     .filter(name => name.endsWith(".md"))
     .map(name => `${language}/${name}`));
 
-  it("include 1.6.2, named Was ist neu, 1.6.1, named Feinschliff, 1.6.0, named Keep score, 1.5.0, named Make it yours, 1.4.0, named Notes, 1.3.0, named Hello, Twitch, 1.2.1, named Polish, 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0, named Go Live", () => {
+  it("include 1.6.3, named Tidy up, 1.6.2, named Was ist neu, 1.6.1, named Feinschliff, 1.6.0, named Keep score, 1.5.0, named Make it yours, 1.4.0, named Notes, 1.3.0, named Hello, Twitch, 1.2.1, named Polish, 1.2.0, named Auf Deutsch, 1.1.4, named Front door, 1.1.3, named Snappy, 1.1.2, named Hold on, 1.1.1, named Tidy up, 1.1.0, named Play this myself!, 1.0.0, named Winniebert, and 0.9.0, named Go Live", () => {
     expect(files).toEqual(expect.arrayContaining([
       "0.9.0.md",
       "1.0.0.md",
@@ -124,7 +124,10 @@ describe("the release files in content/releases", () => {
       "1.6.0.md",
       "1.6.1.md",
       "1.6.2.md",
+      "1.6.3.md",
     ]));
+    expect(readFileSync(join(en, "1.6.3.md"), "utf8")).toMatch(/^name: Tidy up$/m);
+    expect(readFileSync(join(de, "1.6.3.md"), "utf8")).toMatch(/^name: Tidy up$/m);
     expect(readFileSync(join(en, "1.6.2.md"), "utf8")).toMatch(/^name: Was ist neu$/m);
     expect(readFileSync(join(en, "1.6.1.md"), "utf8")).toMatch(/^name: Feinschliff$/m);
     expect(readFileSync(join(en, "1.6.0.md"), "utf8")).toMatch(/^name: Keep score$/m);
@@ -142,12 +145,12 @@ describe("the release files in content/releases", () => {
     expect(readFileSync(join(en, "0.9.0.md"), "utf8")).toMatch(/^name: Go Live$/m);
   });
 
-  it("have 1.6.2 open the version package.json carries", () => {
+  it("have 1.6.3 open the version package.json carries", () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
 
-    expect(pkg.version).toBe("1.6.2");
+    expect(pkg.version).toBe("1.6.3");
     for (const language of LANGUAGE_FOLDERS)
-      expect(frontMatterField(readFileSync(join(RELEASES, language, "1.6.2.md"), "utf8"), "version")).toBe("1.6.2");
+      expect(frontMatterField(readFileSync(join(RELEASES, language, "1.6.3.md"), "utf8"), "version")).toBe("1.6.3");
   });
 
   it.each(files)("%s is written in German too, with the same version, date and name, and notes of its own", (name) => {
