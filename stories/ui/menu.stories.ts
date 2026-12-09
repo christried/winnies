@@ -11,7 +11,7 @@ import { expectQuietAfter, finish, overflowWhileOpening, parkPointer, settled } 
 import { headingCss } from "../support/html";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, PHONE_STORY } from "../support/phone";
+import { expectDockedSheet, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { colourOf } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -624,12 +624,12 @@ export const Fallback: Story = {
 // focus goes back to the trigger.
 export const SheetOnAPhone: Story = {
   render: () => () => page("Menu on a phone", menu({ heading: "Logged in as Kitty" }, fullItems())),
-  parameters: PHONE_STORY,
+  parameters: PHONE,
   async play({ canvasElement }) {
     const trigger = triggerOf(canvasElement);
     let panel = await openByClick(canvasElement);
     await settled();
-    expectSheet(panel);
+    await expectDockedSheet(panel);
     const sheet = panel.closest<HTMLElement>("[data-sheet-dialog]")!;
     expect(sheet).toHaveAccessibleName("Logged in as Kitty");
     // The heading is the sheet's title, not a line of the list.

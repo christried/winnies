@@ -6,7 +6,7 @@ import StillRunningModal from "../../app/components/winnie/still-running-modal.v
 import { finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { t } from "../support/words";
 
 // Still running? (#622, spec #603), which the hand-off doesn't have: the app's confirm dialog with the question's two

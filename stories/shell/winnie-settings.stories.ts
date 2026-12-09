@@ -10,7 +10,7 @@ import { expectDialogClosed, finish, parkPointer, settled } from "../support/com
 import { savedDiscord, storyDiscord } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { t } from "../support/words";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it, and each change saves on its own.

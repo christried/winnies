@@ -10,7 +10,7 @@ import { finish, openNameDialog, parkPointer } from "../support/component-checks
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 
 // The Duplicate dialog (#508): Play this myself!'s Copy dialog in its Workspace form, opened as the Winnie's menu and

@@ -10,7 +10,7 @@ import { RELEASES } from "../support/changelog-fixtures";
 import { expectQuietAfter, finish, parkPointer } from "../support/component-checks";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { inLanguage, t } from "../support/words";
 
 // What's new (#631, spec #640), which the handoff doesn't have: the app's dialog with Winniebert and one card per Release

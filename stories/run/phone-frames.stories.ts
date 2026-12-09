@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { finish, openMenu, parkPointer, repaint, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneRowLines, expectPhoneWidth, expectSheet, PHONE_STORY } from "../support/phone";
+import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { LOSSES_WINNIE, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { workspaceFrame } from "../support/run-frame";
 import { holdStill } from "../support/winniebert-picture";
@@ -18,7 +18,7 @@ const meta = {
   tags: ["frame:workspace"],
   decorators: [withMotionSurface],
   parameters: {
-    ...PHONE_STORY,
+    ...PHONE,
     motion: { rate: 0.000001 },
   },
 } satisfies Meta;
@@ -162,7 +162,7 @@ export const Frame08aPickerPhone: Story = {
       name: t("workspace.picker.trigger", { name: SAMPLE_WINNIE.name }),
     });
     const menu = await openMenu(picker);
-    expectSheet(menu);
+    await expectDockedSheet(menu);
     // The list, and Create Winnie under it at the sheet's width.
     expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(1);
     const create = within(menu).getByRole("menuitem", {

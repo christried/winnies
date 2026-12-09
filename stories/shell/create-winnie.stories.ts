@@ -14,7 +14,7 @@ import { WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.

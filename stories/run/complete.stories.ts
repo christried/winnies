@@ -9,7 +9,7 @@ import { shareLinks } from "../../shared/utils/share-links";
 import { sortChallenges } from "../../shared/utils/sort-challenge";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, PHONE_STORY } from "../support/phone";
+import { expectPhoneWidth, PHONE } from "../support/phone";
 import { COMPLETE_WINNIE, SAMPLE_WINNIES } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
 import { OWNER, STORY_ORIGIN, VERSION } from "../support/shell-fixtures";
@@ -131,7 +131,7 @@ export const Frame10Complete: Story = {
 // first screen; the page never scrolls sideways.
 export const Frame10CompletePhone: Story = {
   name: "10-phone Complete",
-  parameters: PHONE_STORY,
+  parameters: PHONE,
   render: args => frame(args),
   async play(context) {
     expectPhoneWidth();

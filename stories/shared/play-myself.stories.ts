@@ -9,7 +9,7 @@ import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
 import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectSheet, PHONE } from "../support/phone-sheet";
+import { expectSheet, PHONE } from "../support/phone";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
 import { t } from "../support/words";

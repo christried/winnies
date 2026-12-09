@@ -7,7 +7,7 @@ import { h } from "vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { runningLoops, stillLoops, withDialect, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneRowLines, expectPhoneWidth, PHONE_STORY } from "../support/phone";
+import { expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
@@ -231,7 +231,7 @@ export const States: Story = {
 // press as on a desktop.
 export const StatesPhone: Story = {
   name: "States, on a phone",
-  parameters: PHONE_STORY,
+  parameters: PHONE,
   render: rows("Challenge row states on a phone", STATES, "running"),
   async play({ canvasElement, args }) {
     const canvas = within(canvasElement);

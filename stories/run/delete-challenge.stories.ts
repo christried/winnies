@@ -8,7 +8,7 @@ import { finish, parkPointer, settled } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList, rowOf } from "../support/run-rows";
 import { page } from "../support/ui-kit";

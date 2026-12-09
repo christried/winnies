@@ -9,7 +9,7 @@ import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { SEVERAL_CHALLENGES } from "../support/shell-fixtures";
 
 // The Delete Winnie modal of #400, one story per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog

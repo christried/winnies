@@ -5,7 +5,7 @@ import ProfileDeleteAccountPanel from "../../app/components/profile/profile-dele
 import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { t } from "../support/words";
 
 // The Profile's Delete account part (#616, spec #602 stories 73 to 77), as its container hands it the Owner's Winnies:

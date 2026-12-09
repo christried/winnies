@@ -11,7 +11,7 @@ import { fakeFetchError } from "../../tests/support/fetch-error";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { cardAccentsStarted, editCardSlot } from "../support/edit-card-harness";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectPhoneWidth, PHONE_STORY } from "../support/phone";
+import { expectPhoneWidth, PHONE } from "../support/phone";
 import { challengeList, sample } from "../support/run-rows";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
@@ -209,7 +209,7 @@ export const Open: Story = {
 // walking Game, Win Condition and Target, and Cancel and Save a thumb's size at the card's foot.
 export const OpenPhone: Story = {
   name: "Open, on a phone",
-  parameters: PHONE_STORY,
+  parameters: PHONE,
   render: args => editablePage("Edit card on a phone", args),
   async play({ canvasElement, args }) {
     expectPhoneWidth();

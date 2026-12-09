@@ -7,7 +7,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
-import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 import { colourOf, cutMarkup } from "../support/ui-kit";
 
