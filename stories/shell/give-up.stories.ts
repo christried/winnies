@@ -10,6 +10,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
 import { colourOf, cutMarkup } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The Give up dialog of spec #165 (frame 23b, `phone-part5.md` `give-up-modal`): the kit's modal, as Delete Winnie's, with
 // its confirm held for a second, but on Mist with the flag and in the plain control colour, since nothing is lost. Its
@@ -79,10 +80,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const TITLE = `Give up ${CURRENT_WINNIE.name}?`;
-const LINE = "Every timer stops and the Winnie stands still, just as it is now. You can pick it up again any time.";
-// The confirm is held, not clicked, as Delete Winnie's (#507), and its name says so.
-const CONFIRM = "Give up, hold to confirm";
+/**
+ * The dialog's name, in the story's language.
+ * @returns its title for the frame's Winnie
+ */
+const title = () => t("workspace.giveUp.title", { name: CURRENT_WINNIE.name });
+/**
+ * The confirm's name: it is held, not clicked, as Delete Winnie's (#507), and its name says so.
+ * @returns the held Give up's name
+ */
+function confirmName() {
+  return t("ui.hold.label", {
+    label: t("workspace.giveUp.action"),
+  });
+}
 const dialogOf = (canvasElement: HTMLElement) => canvasElement.querySelector("dialog")!;
 
 /**
@@ -103,12 +114,13 @@ function drawsFlag(el: Element): boolean {
 /**
  * Opens the dialog with the trigger and waits for its content.
  * @param canvasElement the story's canvas
- * @param title the dialog's name
  * @returns the dialog
  */
-async function open(canvasElement: HTMLElement, title = TITLE) {
+async function open(canvasElement: HTMLElement) {
   await userEvent.click(within(canvasElement).getByRole("button", { name: TRIGGER }));
-  return within(canvasElement).findByRole("dialog", { name: title });
+  return within(canvasElement).findByRole("dialog", {
+    name: title(),
+  });
 }
 
 /**
@@ -130,17 +142,23 @@ export const Frame23bConfirm: Story = {
   render: () => () => frame(),
   async play({ canvasElement }) {
     const dialog = await open(canvasElement);
-    expect(within(dialog).getByRole("heading", { name: TITLE })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(LINE);
+    expect(within(dialog).getByRole("heading", {
+      name: title(),
+    })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(t("workspace.giveUp.body"));
     // The safe action takes the first focus, as on Delete Winnie.
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     await waitFor(() => expect(cancel).toHaveFocus());
-    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    const confirm = within(dialog).getByRole("button", {
+      name: confirmName(),
+    });
     expectLook(dialog, confirm);
 
     // A click gives nothing up: it shows the hint.
     await userEvent.click(confirm);
-    expect(await within(dialog).findByText("Hold to confirm")).toBeInTheDocument();
+    expect(await within(dialog).findByText(t("ui.hold.hint"))).toBeInTheDocument();
     expect(current?.confirms()).toBe(0);
 
     // Esc takes the hint first, as with any tooltip; the next Esc is Cancel: the dialog closes, the focus back on what
@@ -153,7 +171,9 @@ export const Frame23bConfirm: Story = {
 
     // Held for a second, it gives up once and the container closes it.
     const again = await open(canvasElement);
-    await holdButton(within(again).getByRole("button", { name: CONFIRM }));
+    await holdButton(within(again).getByRole("button", {
+      name: confirmName(),
+    }));
     expect(current?.confirms()).toBe(1);
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
 
@@ -164,21 +184,23 @@ export const Frame23bConfirm: Story = {
   },
 };
 
-// The Give up dialog in German (spec #165 story 94): "du" and "die Winnie".
+// The Give up dialog in German (spec #165 story 94): its words, "du" and "die Winnie", are the German message file's.
 export const Frame23bConfirmGerman: Story = {
   name: "23b confirm, auf Deutsch",
   globals: { locale: "de" },
   render: () => () => frame(),
   async play({ canvasElement }) {
-    const dialog = await open(canvasElement, `${CURRENT_WINNIE.name} aufgeben?`);
-    expect(dialog).toHaveTextContent(
-      "Alle Timer stoppen und die Winnie bleibt genau so stehen, wie sie jetzt ist. Du kannst jederzeit weitermachen.",
-    );
-    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toHaveFocus());
-    const confirm = within(dialog).getByRole("button", { name: "Aufgeben, zum Bestätigen halten" });
+    const dialog = await open(canvasElement);
+    expect(dialog).toHaveTextContent(t("workspace.giveUp.body"));
+    await waitFor(() => expect(within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    })).toHaveFocus());
+    const confirm = within(dialog).getByRole("button", {
+      name: confirmName(),
+    });
     expectLook(dialog, confirm);
     await userEvent.click(confirm);
-    expect(await within(canvasElement).findByText("Zum Bestätigen halten")).toBeInTheDocument();
+    expect(await within(canvasElement).findByText(t("ui.hold.hint"))).toBeInTheDocument();
     expect(current?.confirms()).toBe(0);
     await parkPointer();
     await finish(canvasElement);
@@ -197,8 +219,12 @@ export const Frame23bConfirmPhone: Story = {
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
-    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const confirm = within(dialog).getByRole("button", {
+      name: confirmName(),
+    });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     await waitFor(() => expect(cancel).toHaveFocus());
     expectStackedActions(card, [cancel, confirm]);
     expectHoldLine(dialog, confirm);

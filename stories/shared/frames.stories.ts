@@ -18,6 +18,7 @@ import { createFakeClock } from "../support/fake-clock";
 import { frames, particleCount, withMotion } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { noteShown } from "../support/note-checks";
+import { PHONE } from "../support/phone";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_LOSSES, SHARED_LOSSES_OFF, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { sharedPage } from "../support/shared-frame";
@@ -905,19 +906,6 @@ export const Frame09bNoteRevealedGerman: Story = {
 // rows whose game and Win Condition wrap in full, with their chips on one wrapping line and the Challenge Timer at the
 // right. Nothing scrolls sideways at 390px.
 
-/** The phone viewport the layouts are designed at (spec #165). */
-const PHONE_VIEWPORT = {
-  viewport: {
-    options: {
-      phone: {
-        name: "Phone",
-        styles: { width: "390px", height: "844px" },
-      },
-    },
-    defaultViewport: "phone",
-  },
-};
-
 /** Long content on a phone: Celeste with a game and a Win Condition of the full 80 characters, and two notes. */
 const PHONE_LONG: SharedWinnie = changed(
   changed(SHARED_LOSSES, "Celeste", {
@@ -951,7 +939,7 @@ function headerButtons(canvasElement: HTMLElement) {
 
 export const Frame17bMidRunPhone: Story = {
   name: "17b Mid-run, phone",
-  parameters: PHONE_VIEWPORT,
+  parameters: PHONE,
   render: sharedFrame(PHONE_LONG),
   async play({ canvasElement, step }) {
     expectPhoneFloor(canvasElement);
@@ -1016,7 +1004,7 @@ function canvas(canvasElement: HTMLElement) {
 
 export const Frame09bNoteOpenedPhone: Story = {
   name: "6a-09b A Note opened, phone",
-  parameters: PHONE_VIEWPORT,
+  parameters: PHONE,
   render: sharedFrame(PHONE_LONG),
   async play({ canvasElement, step }) {
     const row = rowOf(canvasElement, "Elden Ring");
@@ -1057,7 +1045,7 @@ export const Frame09bNoteOpenedPhone: Story = {
 
 export const Frame17cNewDataArrivesPhone: Story = {
   name: "17c New data arrives, phone",
-  parameters: PHONE_VIEWPORT,
+  parameters: PHONE,
   render: (args) => {
     update.value = SHARED_SAMPLE;
     return sharedFrame(() => update.value)(args);
@@ -1070,7 +1058,9 @@ export const Frame17cNewDataArrivesPhone: Story = {
       await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe("87 → 88"));
       // The chip sits inside the phone, and the rows stand 26px apart while it shows.
       expect(row.querySelector("[data-chip]")!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
-      expect(getComputedStyle(within(canvasElement).getByRole("list", { name: "Challenges" })).rowGap).toBe("26px");
+      expect(getComputedStyle(within(canvasElement).getByRole("list", {
+        name: t("shared.list.heading"),
+      })).rowGap).toBe("26px");
     });
     expectPhoneFloor(canvasElement);
     await parkPointer();
@@ -1084,7 +1074,7 @@ export const Frame17eReconnectingPhone: Story = {
   name: "17e Reconnecting, phone",
   parameters: {
     ...Frame17eReconnecting.parameters,
-    ...PHONE_VIEWPORT,
+    ...PHONE,
   },
   async play({ canvasElement, step }) {
     const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
@@ -1116,7 +1106,7 @@ export const Frame17eReconnectingPhone: Story = {
 
 export const Frame17iCompletePhone: Story = {
   name: "17i Complete, phone",
-  parameters: PHONE_VIEWPORT,
+  parameters: PHONE,
   render: sharedFrame(SHARED_COMPLETE),
   async play({ canvasElement }) {
     const card = within(canvasElement).getByRole("region", {
@@ -1136,7 +1126,7 @@ export const Frame17iCompletePhone: Story = {
 
 export const Frame17hNoChallengesPhone: Story = {
   name: "17h No Challenges, phone",
-  parameters: PHONE_VIEWPORT,
+  parameters: PHONE,
   render: sharedFrame(SHARED_EMPTY),
   async play({ canvasElement }) {
     expect(within(canvasElement).getByRole("heading", {

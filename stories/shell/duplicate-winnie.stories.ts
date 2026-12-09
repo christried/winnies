@@ -12,6 +12,7 @@ import { headingCss } from "../support/html";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { CURRENT_WINNIE } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Duplicate dialog (#508): Play this myself!'s Copy dialog in its Workspace form, opened as the Winnie's menu and
 // "Run it again" open it. The dialog is the product's (`duplicateDialog`); its request is a fixture. A small harness plays
@@ -277,7 +278,9 @@ export const DialogPhone: Story = {
     const card = await expectSheet(dialog);
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
     expectStackedActions(card, [
-      within(dialog).getByRole("button", { name: "Cancel" }),
+      within(dialog).getByRole("button", {
+        name: t("ui.modal.cancel"),
+      }),
       confirm,
     ]);
     expectHoldLine(dialog, confirm);

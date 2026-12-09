@@ -42,9 +42,9 @@ export const Default: Story = {
     expect(pill.getAnimations({ subtree: true })).toHaveLength(0);
 
     // Given up: the word with the flag, on Mist inside its 2px ring, and no lip: it stands still.
-    const givenUp = within(canvasElement).getByText("Given up");
+    const givenUp = within(canvasElement).getByText(t("common.givenUp"));
     expect(givenUp).toHaveAttribute("data-state", "given-up");
-    expect(givenUp.textContent?.trim()).toBe("Given up");
+    expect(givenUp.textContent?.trim()).toBe(t("common.givenUp"));
     expect(getComputedStyle(givenUp).height).toBe("34px");
     expect(getComputedStyle(givenUp).boxShadow).toMatch(/ 0px 0px 0px 2px inset$/);
     await finish(canvasElement);

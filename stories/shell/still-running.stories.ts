@@ -122,7 +122,9 @@ export const Asked: Story = {
     expect(dialog).toHaveTextContent("Only the Total Timer has been running since 20:05. No Challenge Timer is.");
     expect(dialog).toHaveTextContent("Pause stops the Winnie as of then, so the time since doesn’t count.");
     // Keep running takes the first focus: a key meant for the page behind the question pauses nothing.
-    const keep = within(dialog).getByRole("button", { name: "Keep running" });
+    const keep = within(dialog).getByRole("button", {
+      name: t("workspace.stillRunning.keepRunning"),
+    });
     await waitFor(() => expect(keep).toHaveFocus());
     expect(within(dialog).getByRole("button", { name: "Pause" })).toBeEnabled();
     expect(within(dialog).queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -207,7 +209,9 @@ export const AskedPhone: Story = {
     await waitFor(() => expect(keep).toHaveFocus());
     expectStackedActions(card, [
       keep,
-      within(dialog).getByRole("button", { name: "Pause" }),
+      within(dialog).getByRole("button", {
+        name: t("workspace.stillRunning.pause"),
+      }),
     ]);
     await parkPointer();
     await finish(canvasElement);

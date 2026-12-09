@@ -431,8 +431,6 @@ async function expectNoMatch(canvasElement: HTMLElement) {
   expect(countOf(canvasElement)).toHaveTextContent(t("profile.winnies.noMatch.title"));
 }
 
-const SHOW_ALL = { en: "Show all", de: "Alle zeigen" };
-
 export const NoMatch: Story = {
   render: args => page([RUNNING, PAUSED, NOT_STARTED], args, {
     sort: "played-newest",
@@ -441,7 +439,7 @@ export const NoMatch: Story = {
   async play({ canvasElement }) {
     await expectNoMatch(canvasElement);
     await userEvent.click(within(canvasElement).getByRole("button", {
-      name: inLanguage(SHOW_ALL),
+      name: t("profile.winnies.noMatch.showAll"),
     }));
     await waitFor(() => expect(cardsOf(canvasElement)).toHaveLength(3));
     expect(chip(canvasElement, t("profile.winnies.filter.all"))).toHaveAttribute("aria-pressed", "true");

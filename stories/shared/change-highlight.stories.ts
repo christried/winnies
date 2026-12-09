@@ -10,6 +10,7 @@ import { challenge } from "../support/run-fixtures";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_SAMPLE, sharedChallenge } from "../support/shared-fixtures";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The Shared View's change highlight (B01, #438, spec #432): a new snapshot rings each changed and each new row in gold
 // with one chip, "87 → 88", "Reset", "Started", "Paused" or "New", or the ring alone for an edit of the game, the Win Condition
@@ -152,7 +153,7 @@ export const EachChip: Story = {
         await frames();
         expect(chipOf(canvasElement, "Super Mario 64")).toBe("87 → 88");
         expect(chipOf(canvasElement, "Celeste")).toBe("Started");
-        expect(chipOf(canvasElement, "Elden Ring")).toBe("Paused");
+        expect(chipOf(canvasElement, "Elden Ring")).toBe(t("shared.highlight.paused"));
         expect(chipOf(canvasElement, NEW_CHALLENGE.game)).toBe("New");
         expect(ringed(canvasElement, "Dark Souls III")).toBe(true);
         expect(chipOf(canvasElement, "Dark Souls III")).toBeNull();
@@ -327,7 +328,7 @@ export const GivenUpAndPickedUp: Story = {
       await withMotion("full", async () => {
         snapshot.value = givenUp();
         await frames();
-        expect(summaryChip(canvasElement)).toBe("Given up");
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.givenUp"));
         expect(canvasElement.querySelector("[data-hero] [data-highlight]")!.getAnimations()).toHaveLength(1);
         expect(chipOf(canvasElement, "Elden Ring")).toBe("Paused");
         await waitFor(() => expect(summaryRinged(canvasElement)).toBe(false), { timeout: 5000 });
@@ -338,7 +339,7 @@ export const GivenUpAndPickedUp: Story = {
       await withMotion("full", async () => {
         snapshot.value = pickedUp();
         await frames();
-        expect(summaryChip(canvasElement)).toBe("Paused");
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.paused"));
         await waitFor(() => expect(summaryRinged(canvasElement)).toBe(false), { timeout: 5000 });
       });
     });
@@ -357,11 +358,11 @@ export const GivenUpAndPickedUp: Story = {
         await frames();
         snapshot.value = givenUp();
         await frames();
-        expect(summaryChip(canvasElement)).toBe("Given up");
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.givenUp"));
         expect(moving(canvasElement)).toHaveLength(0);
         snapshot.value = pickedUp();
         await frames();
-        expect(summaryChip(canvasElement)).toBe("Paused");
+        expect(summaryChip(canvasElement)).toBe(t("shared.highlight.paused"));
         expect(canvasElement.querySelectorAll("[data-hero] [data-highlight]")).toHaveLength(1);
       });
     });

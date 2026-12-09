@@ -12,6 +12,7 @@ import { renameFails, summaryHarness } from "../support/summary-harness";
 import { expectTooltip } from "../support/tooltip";
 import { pageWithoutCaret } from "../support/ui-kit";
 import { HoldClock, holdStill } from "../support/winniebert-picture";
+import { t } from "../support/words";
 
 // The Winnie's summary (#412, 03-components.md `winnie-summary`): Winniebert with the Winnie's Mood, the name as an
 // inline edit, the progress line, the Total Timer and Start or Pause Winnie; no state pill and no "created" (#499). The
@@ -329,41 +330,30 @@ export const MenuByState: Story = {
     ].map(winnie => summaryHarness(winnie)),
   ),
   async play({ canvasElement }) {
-    const plain = [
-      "Rename",
-      "Duplicate",
-      "Settings",
-      "Delete",
-    ];
+    /**
+     * A Winnie menu's items, top to bottom.
+     * @param state Give up or Pick up again, between Settings and Delete, where the state has one
+     * @returns the items' words
+     */
+    const items = (...state: ("giveUp" | "pickUp")[]) => ([
+      "rename",
+      "duplicate",
+      "settings",
+      ...state,
+      "delete",
+    ] as const).map(item => t(`workspace.winnieMenu.${item}`));
     const expected = [
-      plain,
-      [
-        "Rename",
-        "Duplicate",
-        "Settings",
-        "Give up",
-        "Delete",
-      ],
-      [
-        "Rename",
-        "Duplicate",
-        "Settings",
-        "Give up",
-        "Delete",
-      ],
-      [
-        "Rename",
-        "Duplicate",
-        "Settings",
-        "Pick up again",
-        "Delete",
-      ],
-      plain,
-      plain,
+      items(),
+      items("giveUp"),
+      items("giveUp"),
+      items("pickUp"),
+      items(),
+      items(),
     ];
+    const trigger = t("workspace.winnieMenu.trigger");
     for (const [i, summary] of summaries(canvasElement).entries()) {
-      await userEvent.click(within(summary).getByRole("button", { name: "More Winnie options" }));
-      const menu = await within(document.body).findByRole("menu", { name: "More Winnie options" });
+      await userEvent.click(within(summary).getByRole("button", { name: trigger }));
+      const menu = await within(document.body).findByRole("menu", { name: trigger });
       expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim()), `summary ${i}`).toEqual(expected[i]);
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());

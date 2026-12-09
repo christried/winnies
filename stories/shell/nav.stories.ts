@@ -125,7 +125,9 @@ export const SignedOut: Story = {
     expect(within(nav).getByRole("link", { name: "winnies, home" })).toHaveAttribute("href", "/");
     expectNoBadgeNoReport(nav);
     expect(within(nav).getByRole("button", { name: "Sign in" })).toBeVisible();
-    expect(within(nav).queryByRole("button", { name: "Create Winnie" })).toBeNull();
+    expect(within(nav).queryByRole("button", {
+      name: t("nav.createWinnie"),
+    })).toBeNull();
     expect(within(nav).queryByRole("button", { name: /^Account/ })).toBeNull();
     // The wordmark, the theme control and Sign in only (spec #384, user story 72), Sign in a menu of both (#575).
     expect(within(nav).getByRole("button", { name: "Settings" })).toBeVisible();
@@ -509,7 +511,9 @@ export const OwnerPhone: Story = {
     expect(spied(args).onSelect).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
     menu = await openMenu(picker);
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Create Winnie" }));
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("nav.createWinnie"),
+    }));
     expect(spied(args).onCreate).toHaveBeenCalledOnce();
     await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
     await userEvent.click(share);

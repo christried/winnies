@@ -546,7 +546,9 @@ export const SignedOutPhone: Story = {
     const keep = within(dialog).getByRole("button", {
       name: t("shared.copyDialog.play.dismiss"),
     });
-    const discord = within(dialog).getByRole("button", { name: "Sign in with Discord" });
+    const discord = within(dialog).getByRole("button", {
+      name: t("account.signInWithDiscord"),
+    });
     // Full width, Keep watching under the two sign-ins
     expect(keep.getBoundingClientRect().width).toBe(discord.getBoundingClientRect().width);
     expect(discord.getBoundingClientRect().width).toBeGreaterThan(card.getBoundingClientRect().width - 40);
@@ -566,7 +568,9 @@ export const PromptPhone: Story = {
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     // The confirm is lowest and full width, with the hold line under it at all times
     expect(confirm.getBoundingClientRect().top).toBeGreaterThan(cancel.getBoundingClientRect().bottom);
     expect(confirm.getBoundingClientRect().width).toBeGreaterThan(card.getBoundingClientRect().width - 40);

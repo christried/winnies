@@ -11,7 +11,7 @@ import { expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { challenge, LONG_GAME, LONG_SPEC, SAMPLE_CHALLENGES } from "../support/run-fixtures";
 import { challengeList, expectTapeWord, moodOf, pointerOnHeading, ringGaps, rowOf, sample, spokenStates } from "../support/run-rows";
 import { page } from "../support/ui-kit";
-import { t } from "../support/words";
+import { control, t } from "../support/words";
 
 // The Challenge row (#416): the handoff's `challenge-row` on the prototype's grid, in each state it has. The rows are the
 // app's presentational `ChallengeRow` with its slots filled as the Workspace fills them (`stories/support/run-rows.ts`).
@@ -197,9 +197,13 @@ export const States: Story = {
 
     await step("the toggles ask the container, and change nothing themselves", async () => {
       const celeste = within(rowOf(canvasElement, "Celeste"));
-      await userEvent.click(celeste.getByRole("button", { name: "Start, Celeste" }));
+      await userEvent.click(celeste.getByRole("button", {
+        name: control("ui.playToggle.start", "Celeste"),
+      }));
       expect(spied(args).onPlay).toHaveBeenLastCalledWith(CELESTE.id, true);
-      await userEvent.click(celeste.getByRole("switch", { name: "Mark Won, Celeste" }));
+      await userEvent.click(celeste.getByRole("switch", {
+        name: control("ui.winToggle.markWon", "Celeste"),
+      }));
       expect(spied(args).onWin).toHaveBeenLastCalledWith(CELESTE.id, true);
 
       const elden = within(rowOf(canvasElement, "Elden Ring"));

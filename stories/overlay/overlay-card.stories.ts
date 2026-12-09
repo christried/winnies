@@ -8,6 +8,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
 import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 import { colourOf } from "../support/ui-kit";
+import { speaking } from "../support/words";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
 // source over the handoff's busy gameplay stand-in, 18b also over the bright and the dark one, and the Winnie with no
@@ -731,12 +732,16 @@ export const Frame23eGivenUp: Story = {
   },
   async play({ canvasElement, step }) {
     const canvas = within(canvasElement);
+    // The card speaks its Owner's language, English here, whatever the story's (#545).
+    const t = speaking("en");
     await restingCard(canvasElement);
     const chip = () => canvasElement.querySelector<HTMLElement>("[data-given-up-chip]");
-    const timer = () => canvas.getByRole("timer", { name: "Total Timer" });
+    const timer = () => canvas.getByRole("timer", {
+      name: t("overlay.totalTimer"),
+    });
 
     expect(headerParts(canvasElement)).toEqual(["H1", "given up", "pill"]);
-    expect(chip()).toHaveTextContent("Given up");
+    expect(chip()).toHaveTextContent(t("common.givenUp"));
     expect(chip()!.querySelector("svg")).not.toBeNull();
     expect(getComputedStyle(chip()!).fontSize).toBe("20px");
     expect(timer()).toHaveAttribute("data-state", "givenUp");
@@ -783,7 +788,7 @@ export const Frame23eGivenUpGerman: Story = {
   render: overlayFrame(GIVEN_UP_OVERLAY_WINNIE, "busy", undefined, {}, "de"),
   async play({ canvasElement }) {
     await restingCard(canvasElement);
-    expect(canvasElement.querySelector("[data-given-up-chip]")).toHaveTextContent("Aufgegeben");
+    expect(canvasElement.querySelector("[data-given-up-chip]")).toHaveTextContent(speaking("de")("common.givenUp"));
     await picture(canvasElement);
   },
 };

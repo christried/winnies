@@ -12,6 +12,7 @@ import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../sup
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList, rowOf } from "../support/run-rows";
 import { page } from "../support/ui-kit";
+import { t } from "../support/words";
 
 // The Delete Challenge modal of #423: the look of Delete Winnie's frames 14a to 14c with #187's copy, asked from a row's
 // menu. It has no frame of its own. The modal is presentational: the Workspace's container (`WorkspaceDeleteChallengeModal`)
@@ -21,8 +22,16 @@ import { page } from "../support/ui-kit";
 
 const WINNIE = PAUSED_WINNIE.name;
 // The confirm is held for a second, on the desktop and on a phone (spec #165, D45), and its name says so.
-const CONFIRM = "Delete Challenge, hold to confirm";
-const CONFIRM_COMPLETES = "Delete and complete, hold to confirm";
+function confirmName() {
+  return t("ui.hold.label", {
+    label: t("workspace.deleteChallenge.action"),
+  });
+}
+function confirmCompletesName() {
+  return t("ui.hold.label", {
+    label: t("workspace.deleteChallenge.actionCompletes"),
+  });
+}
 
 /** A paused sample Challenge. */
 const paused = (game: string) => PAUSED_WINNIE.challenges.find(c => c.game === game)!;
@@ -137,14 +146,18 @@ export const Confirm: Story = {
     const cuphead = await askDelete(canvasElement, "Cuphead");
     expect(within(cuphead.dialog).getByRole("heading", { name: "Delete Cuphead?" })).toBeInTheDocument();
     expect(cuphead.dialog).toHaveTextContent("Its timer and Counter go with it. This cannot be undone.");
-    expect(within(cuphead.dialog).queryByRole("button", { name: CONFIRM_COMPLETES })).toBeNull();
+    expect(within(cuphead.dialog).queryByRole("button", {
+      name: confirmCompletesName(),
+    })).toBeNull();
     await userEvent.click(within(cuphead.dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
     expect(attempts).toBe(0);
 
     // The picture is of Cuphead's modal.
     const shown = await askDelete(canvasElement, "Cuphead");
-    expect(within(shown.dialog).getByRole("button", { name: CONFIRM })).toBeEnabled();
+    expect(within(shown.dialog).getByRole("button", {
+      name: confirmName(),
+    })).toBeEnabled();
     expect(within(shown.dialog).queryByRole("alert")).toBeNull();
     await picture(canvasElement);
   },
@@ -155,7 +168,9 @@ export const DeleteAndComplete: Story = {
   async play({ canvasElement }) {
     // A Won Challenge's delete does not complete the Winnie: the normal modal.
     const hades = await askDelete(canvasElement, "Hades");
-    expect(within(hades.dialog).getByRole("button", { name: CONFIRM })).toBeInTheDocument();
+    expect(within(hades.dialog).getByRole("button", {
+      name: confirmName(),
+    })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
 
@@ -165,8 +180,12 @@ export const DeleteAndComplete: Story = {
       `It’s the last Challenge left to win, so ${WINNIE} becomes Complete and the Total Timer stops. `
       + "Its timer goes with it. This cannot be undone.",
     );
-    expect(within(dialog).getByRole("button", { name: CONFIRM_COMPLETES })).toBeEnabled();
-    expect(within(dialog).queryByRole("button", { name: CONFIRM })).toBeNull();
+    expect(within(dialog).getByRole("button", {
+      name: confirmCompletesName(),
+    })).toBeEnabled();
+    expect(within(dialog).queryByRole("button", {
+      name: confirmName(),
+    })).toBeNull();
     await picture(canvasElement);
   },
 };
@@ -176,10 +195,14 @@ export const Confirmed: Story = {
   async play({ canvasElement }) {
     const { dialog } = await askDelete(canvasElement, "Cuphead");
     // A click is too short: it confirms nothing.
-    await userEvent.click(within(dialog).getByRole("button", { name: CONFIRM }));
+    await userEvent.click(within(dialog).getByRole("button", {
+      name: confirmName(),
+    }));
     expect(attempts).toBe(0);
     expect(dialogOf(canvasElement).open).toBe(true);
-    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
+    await holdButton(within(dialog).getByRole("button", {
+      name: confirmName(),
+    }));
 
     // The confirm closes the modal at once: no busy button, and nothing to ask a second time.
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
@@ -206,7 +229,9 @@ export const DeleteAndCompleteGerman: Story = {
       `Das ist die letzte offene Challenge, also ist ${WINNIE} fertig und der Gesamt-Timer stoppt. `
       + "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
     );
-    expect(within(dialog).getByRole("button", { name: "Löschen und abschließen, zum Bestätigen halten" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", {
+      name: confirmCompletesName(),
+    })).toBeEnabled();
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeVisible());
     await picture(canvasElement);
   },
@@ -221,9 +246,13 @@ export const ConfirmPhone: Story = {
   async play({ canvasElement }) {
     const { dialog } = await askDelete(canvasElement, "Cuphead");
     const card = await expectSheet(dialog);
-    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    const confirm = within(dialog).getByRole("button", {
+      name: confirmName(),
+    });
     expectStackedActions(card, [
-      within(dialog).getByRole("button", { name: "Cancel" }),
+      within(dialog).getByRole("button", {
+        name: t("ui.modal.cancel"),
+      }),
       confirm,
     ]);
     expectHoldLine(dialog, confirm);
@@ -241,7 +270,9 @@ export const DeleteAndCompletePhone: Story = {
   async play({ canvasElement }) {
     const { dialog } = await askDelete(canvasElement, "Celeste");
     await expectSheet(dialog);
-    expectHoldLine(dialog, within(dialog).getByRole("button", { name: CONFIRM_COMPLETES }));
+    expectHoldLine(dialog, within(dialog).getByRole("button", {
+      name: confirmCompletesName(),
+    }));
     await picture(canvasElement);
   },
 };

@@ -214,9 +214,13 @@ export const DefaultGerman: Story = {
     await settled();
     expect(within(dialog).getByText("Nur du siehst das. Änderungen speichern sich von selbst.")).toBeVisible();
     // The groups' headings (#727)
-    expect(within(dialog).getByRole("region", { name: "Niederlagen" })).toContainElement(trackLosses);
-    expect(within(dialog).getByText("Wie oft ein Versuch nicht geklappt hat.")).toBeVisible();
-    expect(within(dialog).getByRole("region", { name: "Discord-Benachrichtigungen" })).toBeVisible();
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    })).toContainElement(trackLosses);
+    expect(within(dialog).getByText(t("workspace.winnieSettings.losses.description"))).toBeVisible();
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
     // Track losses' word, beside its switch; the Discord switches below say theirs (#623)
     const row = trackLosses.parentElement!;
     expect(within(row).getByText("Aus")).toBeVisible();

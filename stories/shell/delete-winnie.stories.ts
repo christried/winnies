@@ -11,6 +11,7 @@ import { frames } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone";
 import { SEVERAL_CHALLENGES } from "../support/shell-fixtures";
+import { t } from "../support/words";
 
 // The Delete Winnie modal of #400, one story per frame of the handoff: 14a asks, 14b is busy, 14c has failed. The dialog
 // is presentational: the Workspace's container deletes and tells it `pending` and `failed`. Here a small harness plays
@@ -126,7 +127,9 @@ export const Frame14aConfirm: Story = {
     expect(within(dialog).getByRole("heading", { name: TITLE })).toBeInTheDocument();
     expect(dialog).toHaveTextContent("This also deletes its 8 Challenges. This cannot be undone.");
     // The safe action takes the first focus (07-accessibility.md, Delete Winnie).
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     await waitFor(() => expect(cancel).toHaveFocus());
     const confirm = within(dialog).getByRole("button", { name: CONFIRM });
     expect(confirm).toBeEnabled();

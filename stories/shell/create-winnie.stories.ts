@@ -15,6 +15,7 @@ import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectSheet, expectStackedActions, PHONE } from "../support/phone";
+import { t } from "../support/words";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
@@ -145,7 +146,11 @@ export const Default: Story = {
 // settings, and Create sends them with the name.
 const ADVANCED = "Advanced settings";
 const TRACK_LOSSES = "Track losses";
-const SUMMARY = "Losses off, no Discord. You can change both later in Winnie settings.";
+/**
+ * What the collapsed Advanced settings say a new Winnie gets, in the story's language.
+ * @returns the summary line
+ */
+const summaryLine = () => t("workspace.createModal.advancedSummary");
 
 /** What the stories' server was sent last, by the Advanced settings stories. */
 let sent: { name: string; settings: WinnieSettings; discord: DiscordDraft | null } | null = null;
@@ -172,7 +177,7 @@ export const AdvancedSettings: Story = {
 
     // Collapsed at first: it says so and what a new Winnie gets, and the settings are not there.
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(within(dialog).getByText(SUMMARY)).toBeVisible());
+    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
 
     // Opened by keyboard, it says so and shows Track losses, off.
@@ -184,9 +189,13 @@ export const AdvancedSettings: Story = {
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
     expect(trackLosses).toHaveAccessibleDescription(/Every Challenge gets a Loss counter\./);
     // The same groups as the Winnie settings (#727), and the summary gives way to them.
-    expect(within(dialog).getByRole("region", { name: "Losses" })).toContainElement(trackLosses);
-    expect(within(dialog).getByRole("region", { name: "Discord notifications" })).toBeVisible();
-    expect(within(dialog).queryByText(SUMMARY)).toBeNull();
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    })).toContainElement(trackLosses);
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
+    expect(within(dialog).queryByText(summaryLine())).toBeNull();
 
     // Switched on, Create sends it with the name.
     await userEvent.click(trackLosses);
@@ -214,15 +223,15 @@ export const AdvancedSettings: Story = {
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
     expect(within(dialog).queryByRole("switch", { name: TRACK_LOSSES })).toBeNull();
-    expect(within(dialog).getByText(SUMMARY)).toBeVisible();
+    expect(within(dialog).getByText(summaryLine())).toBeVisible();
     await userEvent.click(disclosure);
     await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
     await userEvent.click(disclosure);
-    expect(within(dialog).queryByText(SUMMARY)).toBeNull();
+    expect(within(dialog).queryByText(summaryLine())).toBeNull();
     await userEvent.click(disclosure);
     await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
     await userEvent.click(disclosure);
-    expect(within(dialog).getByText(SUMMARY)).toBeVisible();
+    expect(within(dialog).getByText(summaryLine())).toBeVisible();
     await userEvent.click(disclosure);
     await userEvent.click(within(dialog).getByRole("switch", { name: TRACK_LOSSES }));
     fieldOf(dialog).focus();
@@ -451,12 +460,16 @@ export const AdvancedSettingsGerman: Story = {
     const dialog = await openGerman(canvasElement);
     const disclosure = within(dialog).getByRole("button", { name: "Erweiterte Einstellungen" });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(within(dialog).getByText("Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.")).toBeVisible());
+    await waitFor(() => expect(within(dialog).getByText(summaryLine())).toBeVisible());
     await userEvent.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
-    expect(within(dialog).getByRole("region", { name: "Discord-Benachrichtigungen" })).toBeVisible();
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    })).toBeVisible();
     const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
-    expect(within(dialog).getByRole("region", { name: "Niederlagen" })).toContainElement(trackLosses);
+    expect(within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.losses.title"),
+    })).toContainElement(trackLosses);
     expect(trackLosses).toHaveAccessibleDescription(/^Jede Challenge bekommt einen Zähler für Niederlagen\./);
     await userEvent.click(trackLosses);
     expect(trackLosses).toHaveAttribute("aria-checked", "true");
@@ -525,13 +538,16 @@ export const AdvancedSettingsPhone: Story = {
     sent = null;
     const dialog = await open(canvasElement);
     const card = await expectSheet(dialog);
-    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const cancel = within(dialog).getByRole("button", {
+      name: t("ui.modal.cancel"),
+    });
     const create = within(dialog).getByRole("button", { name: TITLE });
     expectStackedActions(card, [cancel, create]);
 
     await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
     const trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
-    const heading = within(within(dialog).getByRole("region", { name: "Losses" })).getByRole("heading", { name: "Losses" });
+    const losses = t("workspace.winnieSettings.losses.title");
+    const heading = within(within(dialog).getByRole("region", { name: losses })).getByRole("heading", { name: losses });
     expect(heading.getBoundingClientRect().bottom).toBeLessThanOrEqual(trackLosses.getBoundingClientRect().top);
     // The body scrolls inside the sheet; the actions stay at its foot, once it has slid in.
     await settled();
