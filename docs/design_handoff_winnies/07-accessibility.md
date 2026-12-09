@@ -68,6 +68,36 @@ Notes:
 - **Overlay over gameplay:** the card is opaque, so all text pairs above apply. The light card (default) separates from any footage: Cocoa keyline vs white footage 12.4:1, Milk card vs black footage 20.07:1. **Dark card caveat:** on very dark footage the Night card (#352230) vs black is only 1.42:1, and the black keyline doesn’t help. Content still reads (AAA text), but the card edge doesn’t. Proposed fix (not in the prototypes): in dark, add an outer 2px ring in `--color-control-lip` (#A07890, 5.58:1 on black). See Q7.
 - Players: always colour + number/initial; over gameplay a 3px surface ring + 1px keyline.
 
+## Focus ring candidates (#696 · frames 28a–28c)
+The rule stays: at least 4.5:1 against every surface the ring can sit on, light and dark; no layout shift; never reads as selected or running. Ratios computed as above. All candidates pass; the lowest figure per ring is in bold.
+
+| Ring | Theme | Colour | Page | Card | Sunken well | Running row | Won row | Menu (raised) | Lowest |
+|---|---|---|---|---|---|---|---|---|---|
+| A Hug · C Halo (ring) · E Keyline | light | #4A2B3A | 10.28 | 11.82 | 10.28 | 9.19 | 10.60 | 12.37 | **9.19** |
+| A Hug · C Halo (ring) · E Keyline | dark | #FFEEF5 | 15.67 | 13.21 | 15.00 | 11.92 | 11.10 | 9.88 | **9.88** |
+| B Tint · on white and neutral controls | light | #6E4558 | 6.57 | 7.56 | 6.57 | 5.88 | 6.78 | 7.91 | **5.88** |
+| B Tint · on white and neutral controls | dark | #CFA9BB | 8.37 | 7.06 | 8.02 | 6.37 | 5.93 | 5.28 | **5.28** |
+| B Tint · on Bubblegum controls | light | #9E1450 | 6.54 | 7.52 | 6.54 | 5.84 | 6.74 | 7.87 | **5.84** |
+| B Tint · on Bubblegum controls | dark | #FF9FC8 | 9.21 | 7.76 | 8.81 | 7.00 | 6.52 | 5.81 | **5.81** |
+| B Tint · on Won controls | light | #2E6B45 | 5.28 | 6.07 | 5.28 | 4.72 | 5.44 | 6.35 | **4.72** |
+| B Tint · on Won controls | dark | #9BE3B4 | 11.70 | 9.87 | 11.20 | 8.90 | 8.29 | 7.38 | **7.38** |
+| Today (`--color-focus`) | light | #6A44C9 | 5.32 | 6.11 | 5.32 | 4.75 | 5.48 | 6.40 | **4.75** |
+| Today (`--color-focus`) | dark | #CDB8FF | 9.92 | 8.36 | 9.49 | 7.54 | 7.02 | 6.25 | **6.25** |
+
+| D Lift · inner ring on the control fill | Light | Dark |
+|---|---|---|
+| White / neutral control (`--color-control`) | 12.37 (#4A2B3A / #FFFFFF) | 9.88 (#FFEEF5 / #4A3644) |
+| Bubblegum (`--color-accent`), ring `--focus-inner-on-accent` | 4.79 (#4A2B3A / #FF6FAE) | 4.79 (#4A2B3A / #FF6FAE) |
+| Won toggle (`--color-won`) | 8.27 (#4A2B3A / #9BE3B4) | 8.27 (#4A2B3A / #9BE3B4) |
+| Text field (`--color-surface-sunken`) | 10.28 (#4A2B3A / #FFE3EC) | 15.00 (#FFEEF5 / #2A1823) |
+| Switch on (`--color-ready`), ring `--focus-inner-on-accent` | 8.57 (#4A2B3A / #A8DEFF) | 8.57 (#4A2B3A / #A8DEFF) |
+| Focused menu item (`--color-surface-sunken`) | 10.28 (#4A2B3A / #FFE3EC) | 15.00 (#FFEEF5 / #2A1823) |
+
+C Halo, ring on its halo: light 12.37 (#4A2B3A / #FFFFFF), dark 17.39 (#FFEEF5 / #140A11).
+E Keyline, ring on the clay it touches: light white 12.37, Bubblegum 4.79; dark control 9.88, Bubblegum 2.31.
+
+Notes: B's Bubblegum ring round a Bubblegum button on a running row sits next to the 4 px running ring (pink on pink) and is the one most likely to read as running. D's ring is inside the control, so it is measured on the fill; Bubblegum (4.79) is its lowest. E touches the clay: in dark, Night ink on Bubblegum is 2.31, so the ring separates from the button only by its outer side (≥9.88). A, C and E are Cocoa / Night ink everywhere, far from the running Bubblegum and the Lilac Pinned colour.
+
 ## Non-colour cues (every state has a shape/icon/word)
 Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen readers · Running: pink ring + `timer` badge + Running pill + pink timer · Won: Matcha, `check_circle`, filled check, ★ sticker, sorted last, word “Won” · Pinned: tape + `push_pin` + sorted first + “Pinned” · Complete: Butter banner, `emoji_events`, “Complete” · Gone: dashed outline, no lip, `link_off` · Error: Cherry ring + `error` + message · Offline: `cloud_off` + freshness line · Loading: spinner + `aria-busy` + “Loading…”.
 
