@@ -532,3 +532,105 @@ export const FailedGerman: Story = {
     await finish(canvasElement);
   },
 };
+
+// Play this myself! on a phone (6a-04-phone, D55 and D44; #672): the prompt is a sheet docked to the bottom edge, its
+// steps one under the other and every button full width, the confirm last. Make my copy has the hold line under it.
+const PHONE = {
+  viewport: {
+    options: {
+      phone: {
+        name: "Phone",
+        styles: { width: "390px", height: "844px" },
+      },
+    },
+    defaultViewport: "phone",
+  },
+};
+
+/**
+ * Checks that the open prompt is the phone's sheet: docked to the bottom, as wide as the screen, with its grabber.
+ * @param dialog the open dialog
+ * @returns the sheet's card
+ */
+async function expectSheet(dialog: HTMLElement) {
+  const card = dialog.querySelector<HTMLElement>("[data-sheet]")!;
+  expect(card).not.toBeNull();
+  // Its offsets, which the slide and the jelly of the made step do not move.
+  await waitFor(() => expect(card.offsetTop + card.offsetHeight).toBe(844));
+  expect(card.offsetLeft).toBe(0);
+  expect(card.offsetWidth).toBe(390);
+  expect(dialog.querySelector("[data-sheet-grabber]")).not.toBeNull();
+  // The 44px close at the header's right, inside the sheet
+  const close = within(dialog).getByRole("button", {
+    name: t("common.close"),
+  });
+  expect(close.offsetWidth).toBe(44);
+  expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+  expect(close.getBoundingClientRect().top - card.getBoundingClientRect().top).toBeLessThan(40);
+  return card;
+}
+
+export const SignedOutPhone: Story = {
+  name: "6a-04 Play this myself!, sign in, phone",
+  parameters: PHONE,
+  render: frame(copied, {}),
+  async play({ canvasElement }) {
+    const dialog = await openSignedOut(canvasElement);
+    const card = await expectSheet(dialog);
+    const keep = within(dialog).getByRole("button", {
+      name: t("shared.copyDialog.play.dismiss"),
+    });
+    const discord = within(dialog).getByRole("button", { name: "Sign in with Discord" });
+    // Full width, Keep watching under the two sign-ins
+    expect(keep.getBoundingClientRect().width).toBe(discord.getBoundingClientRect().width);
+    expect(discord.getBoundingClientRect().width).toBeGreaterThan(card.getBoundingClientRect().width - 40);
+    expect(keep.getBoundingClientRect().top).toBeGreaterThan(discord.getBoundingClientRect().bottom);
+    await userEvent.click(keep);
+    await waitFor(() => expect(within(canvasElement).queryByRole("dialog")).toBeNull());
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const PromptPhone: Story = {
+  name: "6a-04 Play this myself!, name the Copy, phone",
+  parameters: PHONE,
+  render: frame(copied),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    // The confirm is lowest and full width, with the hold line under it at all times
+    expect(confirm.getBoundingClientRect().top).toBeGreaterThan(cancel.getBoundingClientRect().bottom);
+    expect(confirm.getBoundingClientRect().width).toBeGreaterThan(card.getBoundingClientRect().width - 40);
+    const line = within(dialog).getByText(t("ui.hold.line"));
+    expect(line).toBeVisible();
+    expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(confirm.getBoundingClientRect().bottom);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const ReadyPhone: Story = {
+  name: "6a-04 Play this myself!, made, phone",
+  parameters: PHONE,
+  render: frame(copied),
+  async play({ canvasElement }) {
+    const dialog = await open(canvasElement);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
+    const ready = await within(canvasElement).findByRole("dialog", {
+      name: t("shared.copyDialog.readyTitle"),
+    });
+    await expectSheet(ready);
+    const openWinnie = within(ready).getByRole("link", {
+      name: t("shared.copyDialog.openWinnie"),
+    });
+    const keep = within(ready).getByRole("button", {
+      name: t("shared.copyDialog.play.dismiss"),
+    });
+    expect(openWinnie.getBoundingClientRect().top).toBeGreaterThan(keep.getBoundingClientRect().bottom);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
