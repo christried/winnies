@@ -14,6 +14,7 @@ import { WEBHOOK } from "../support/discord-fixtures";
 import { modalFrame } from "../support/modal-frame";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 
 // Create Winnie, frames 13a to 13e (#398): the modal over the page, each story ending in its frame's state, reached the
 // way an Owner reaches it. The form is the product's (`createWinnieForm`); its request is a fixture.
@@ -508,6 +509,47 @@ export const BusyGerman: Story = {
     await userEvent.type(within(dialog).getByRole("textbox", { name: DE_FIELD }), `${NAME}{Enter}`);
     expect(await within(dialog).findByRole("button", { name: "Wird erstellt…" })).toHaveAttribute("aria-busy", "true");
     expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeDisabled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (13a-phone, D36; #674): a sheet docked to the bottom edge, Advanced settings open shows the groups stacked
+// in its scrolling body, and Create Winnie stays the lowest button, nearest the thumb, Cancel above it.
+export const AdvancedSettingsPhone: Story = {
+  name: "13a Create Winnie, Advanced settings open, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, on a phone", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    const dialog = await open(canvasElement);
+    const card = await expectSheet(dialog);
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const create = within(dialog).getByRole("button", { name: TITLE });
+    expectStackedActions(card, [cancel, create]);
+
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    const trackLosses = within(dialog).getByRole("switch", { name: TRACK_LOSSES });
+    const heading = within(within(dialog).getByRole("region", { name: "Losses" })).getByRole("heading", { name: "Losses" });
+    expect(heading.getBoundingClientRect().bottom).toBeLessThanOrEqual(trackLosses.getBoundingClientRect().top);
+    // The body scrolls inside the sheet; the actions stay at its foot, once it has slid in.
+    await settled();
+    expect(create.getBoundingClientRect().bottom).toBeLessThanOrEqual(844);
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+
+    await userEvent.click(trackLosses);
+    await userEvent.type(fieldOf(dialog), NAME);
+    await userEvent.click(create);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: true },
+      discord: null,
+    });
+
+    await open(canvasElement);
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },

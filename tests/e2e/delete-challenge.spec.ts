@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { hold } from "./support/hold";
 import { answered } from "./support/rows";
 
 // Delete Challenge in the built app (#423): a row's Delete always asks first, and the focus keeps its place after a
-// delete. The modal's busy and error states and the choice of its body are pinned in its stories and the unit tests of
+// delete. Its confirm is held for a second (spec #165, D45). The modal's busy and error states and the choice of its body are pinned in its stories and the unit tests of
 // `app/utils/delete-challenge.ts`.
 
 /**
@@ -41,11 +42,15 @@ test("Delete asks first, Cancel keeps the Challenge, and after a delete the focu
   await expect(dialog).toBeHidden();
   await expect(names).toHaveText(["Cuphead", "Celeste", "Hades"]);
 
-  // A delete takes the row away, also after a reload, and the focus goes to the next row's menu button. The row leaves
-  // before the server answered (#524), so the reload waits for the answer.
+  // A click is too short: it deletes nothing. A hold takes the row away, also after a reload, and the focus goes to the
+  // next row's menu button. The row leaves before the server answered (#524), so the reload waits for the answer.
   dialog = await askDelete(ownerPage, "Celeste");
-  const celesteDeleted = answered(ownerPage, "deleteChallenge");
   await dialog.getByRole("button", { name: "Delete Challenge" }).click();
+  await expect(dialog.getByText("Hold to confirm")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(names).toHaveText(["Cuphead", "Celeste", "Hades"]);
+  const celesteDeleted = answered(ownerPage, "deleteChallenge");
+  await hold(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(dialog).toBeHidden();
   await expect(names).toHaveText(["Cuphead", "Hades"]);
   await expect(ownerPage.getByRole("button", { name: "More options for Hades" })).toBeFocused();
@@ -55,14 +60,14 @@ test("Delete asks first, Cancel keeps the Challenge, and after a delete the focu
 
   // The last row's delete gives the focus to the previous row.
   dialog = await askDelete(ownerPage, "Hades");
-  await dialog.getByRole("button", { name: "Delete Challenge" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(names).toHaveText(["Cuphead"]);
   await expect(ownerPage.getByRole("button", { name: "More options for Cuphead" })).toBeFocused();
 
   // With a Counter the body names it; the only row's delete gives the focus to the add row.
   dialog = await askDelete(ownerPage, "Cuphead");
   await expect(dialog).toContainText("Its timer and Counter go with it. This cannot be undone.");
-  await dialog.getByRole("button", { name: "Delete Challenge" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(names).toHaveCount(0);
   await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeFocused();
 });
@@ -84,7 +89,7 @@ test("deleting the last Open Challenge while a Won one remains asks to Delete an
     + "Its timer goes with it. This cannot be undone.",
   );
   const deleted = answered(ownerPage, "deleteChallenge");
-  await dialog.getByRole("button", { name: "Delete and complete" }).click();
+  await hold(dialog.getByRole("button", { name: "Delete and complete" }));
 
   // The response to the Owner's own delete sets the first completed at, so the Workspace celebrates it.
   expect(await (await deleted).json()).toMatchObject({ firstCompletedNow: true });

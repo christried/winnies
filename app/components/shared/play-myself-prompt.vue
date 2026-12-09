@@ -35,8 +35,8 @@ const emit = defineEmits<{
 // sign-in, no ready step and no way to another tab. The footnote "The original never changes." is gone on both.
 // Its confirm, "Make my copy", "Duplicate" or "Try again", is held for one second (#509): the name is checked before a
 // hold starts, and Enter in the field moves the focus to the confirm instead of submitting.
-// On a phone Play this myself! is a sheet (6a-04-phone, D55; #672): its steps stand one under the other and every
-// button is full width, the confirm last. Its sign-in has Keep watching under the two sign-ins there.
+// On a phone both are a sheet (6a-04-phone, D55, #672; Duplicate's 20b-phone, #674): its steps stand one under the other
+// and every button is full width, the confirm last. Its sign-in has Keep watching under the two sign-ins there.
 
 const { t } = useI18n();
 
@@ -151,7 +151,7 @@ defineExpose({
     :pending="locked"
     wide
     hold
-    :sheet="kind === 'play'"
+    sheet
     :may-hold="prompt.check"
     @action="prompt.submit()"
   >

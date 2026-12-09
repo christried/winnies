@@ -9,6 +9,7 @@ import { playMyselfPrompt } from "../../app/utils/play-myself-prompt";
 import { finish, openNameDialog, parkPointer, settled } from "../support/component-checks";
 import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectSheet, PHONE } from "../support/phone-sheet";
 import { sharedPage } from "../support/shared-frame";
 import { CURRENT_WINNIE, SHARE_URL } from "../support/shell-fixtures";
 import { t } from "../support/words";
@@ -535,41 +536,6 @@ export const FailedGerman: Story = {
 
 // Play this myself! on a phone (6a-04-phone, D55 and D44; #672): the prompt is a sheet docked to the bottom edge, its
 // steps one under the other and every button full width, the confirm last. Make my copy has the hold line under it.
-const PHONE = {
-  viewport: {
-    options: {
-      phone: {
-        name: "Phone",
-        styles: { width: "390px", height: "844px" },
-      },
-    },
-    defaultViewport: "phone",
-  },
-};
-
-/**
- * Checks that the open prompt is the phone's sheet: docked to the bottom, as wide as the screen, with its grabber.
- * @param dialog the open dialog
- * @returns the sheet's card
- */
-async function expectSheet(dialog: HTMLElement) {
-  const card = dialog.querySelector<HTMLElement>("[data-sheet]")!;
-  expect(card).not.toBeNull();
-  // Its offsets, which the slide and the jelly of the made step do not move.
-  await waitFor(() => expect(card.offsetTop + card.offsetHeight).toBe(844));
-  expect(card.offsetLeft).toBe(0);
-  expect(card.offsetWidth).toBe(390);
-  expect(dialog.querySelector("[data-sheet-grabber]")).not.toBeNull();
-  // The 44px close at the header's right, inside the sheet
-  const close = within(dialog).getByRole("button", {
-    name: t("common.close"),
-  });
-  expect(close.offsetWidth).toBe(44);
-  expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(390);
-  expect(close.getBoundingClientRect().top - card.getBoundingClientRect().top).toBeLessThan(40);
-  return card;
-}
-
 export const SignedOutPhone: Story = {
   name: "6a-04 Play this myself!, sign in, phone",
   parameters: PHONE,

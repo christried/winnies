@@ -5,8 +5,10 @@ import { defineComponent, h, ref } from "vue";
 import DeleteChallengeModal from "../../app/components/challenge/delete-challenge-modal.vue";
 import { deleteCompletes } from "../../app/utils/delete-challenge";
 import { finish, parkPointer, settled } from "../support/component-checks";
+import { holdButton } from "../support/hold";
 import { stillLoops } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
+import { expectHoldLine, expectSheet, expectStackedActions, PHONE } from "../support/phone-sheet";
 import { PAUSED_WINNIE } from "../support/run-fixtures";
 import { challengeList, rowOf } from "../support/run-rows";
 import { page } from "../support/ui-kit";
@@ -18,6 +20,9 @@ import { page } from "../support/ui-kit";
 // paused sample Winnie's, so no timer runs under the picture.
 
 const WINNIE = PAUSED_WINNIE.name;
+// The confirm is held for a second, on the desktop and on a phone (spec #165, D45), and its name says so.
+const CONFIRM = "Delete Challenge, hold to confirm";
+const CONFIRM_COMPLETES = "Delete and complete, hold to confirm";
 
 /** A paused sample Challenge. */
 const paused = (game: string) => PAUSED_WINNIE.challenges.find(c => c.game === game)!;
@@ -132,14 +137,14 @@ export const Confirm: Story = {
     const cuphead = await askDelete(canvasElement, "Cuphead");
     expect(within(cuphead.dialog).getByRole("heading", { name: "Delete Cuphead?" })).toBeInTheDocument();
     expect(cuphead.dialog).toHaveTextContent("Its timer and Counter go with it. This cannot be undone.");
-    expect(within(cuphead.dialog).queryByRole("button", { name: "Delete and complete" })).toBeNull();
+    expect(within(cuphead.dialog).queryByRole("button", { name: CONFIRM_COMPLETES })).toBeNull();
     await userEvent.click(within(cuphead.dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
     expect(attempts).toBe(0);
 
     // The picture is of Cuphead's modal.
     const shown = await askDelete(canvasElement, "Cuphead");
-    expect(within(shown.dialog).getByRole("button", { name: "Delete Challenge" })).toBeEnabled();
+    expect(within(shown.dialog).getByRole("button", { name: CONFIRM })).toBeEnabled();
     expect(within(shown.dialog).queryByRole("alert")).toBeNull();
     await picture(canvasElement);
   },
@@ -150,7 +155,7 @@ export const DeleteAndComplete: Story = {
   async play({ canvasElement }) {
     // A Won Challenge's delete does not complete the Winnie: the normal modal.
     const hades = await askDelete(canvasElement, "Hades");
-    expect(within(hades.dialog).getByRole("button", { name: "Delete Challenge" })).toBeInTheDocument();
+    expect(within(hades.dialog).getByRole("button", { name: CONFIRM })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
 
@@ -160,8 +165,8 @@ export const DeleteAndComplete: Story = {
       `It’s the last Challenge left to win, so ${WINNIE} becomes Complete and the Total Timer stops. `
       + "Its timer goes with it. This cannot be undone.",
     );
-    expect(within(dialog).getByRole("button", { name: "Delete and complete" })).toBeEnabled();
-    expect(within(dialog).queryByRole("button", { name: "Delete Challenge" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: CONFIRM_COMPLETES })).toBeEnabled();
+    expect(within(dialog).queryByRole("button", { name: CONFIRM })).toBeNull();
     await picture(canvasElement);
   },
 };
@@ -170,7 +175,11 @@ export const Confirmed: Story = {
   render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT]),
   async play({ canvasElement }) {
     const { dialog } = await askDelete(canvasElement, "Cuphead");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete Challenge" }));
+    // A click is too short: it confirms nothing.
+    await userEvent.click(within(dialog).getByRole("button", { name: CONFIRM }));
+    expect(attempts).toBe(0);
+    expect(dialogOf(canvasElement).open).toBe(true);
+    await holdButton(within(dialog).getByRole("button", { name: CONFIRM }));
 
     // The confirm closes the modal at once: no busy button, and nothing to ask a second time.
     await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
@@ -197,8 +206,42 @@ export const DeleteAndCompleteGerman: Story = {
       `Das ist die letzte offene Challenge, also ist ${WINNIE} fertig und der Gesamt-Timer stoppt. `
       + "Ihr Timer verschwindet mit. Das lässt sich nicht rückgängig machen.",
     );
-    expect(within(dialog).getByRole("button", { name: "Löschen und abschließen" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Löschen und abschließen, zum Bestätigen halten" })).toBeEnabled();
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toBeVisible());
+    await picture(canvasElement);
+  },
+};
+
+// Delete Challenge on a phone (20c-phone, D36, D44, D45; #674): a sheet docked to the bottom edge, Cancel over the held
+// confirm at full width, and the hold line under it.
+export const ConfirmPhone: Story = {
+  name: "20c Delete Challenge, phone",
+  parameters: PHONE,
+  render: () => deleting([CUPHEAD, CELESTE, HOLLOW_KNIGHT]),
+  async play({ canvasElement }) {
+    const { dialog } = await askDelete(canvasElement, "Cuphead");
+    const card = await expectSheet(dialog);
+    const confirm = within(dialog).getByRole("button", { name: CONFIRM });
+    expectStackedActions(card, [
+      within(dialog).getByRole("button", { name: "Cancel" }),
+      confirm,
+    ]);
+    expectHoldLine(dialog, confirm);
+    await holdButton(confirm);
+    await waitFor(() => expect(dialogOf(canvasElement).open).toBe(false));
+    expect(attempts).toBe(1);
+    await picture(canvasElement);
+  },
+};
+
+export const DeleteAndCompletePhone: Story = {
+  name: "20c Delete and complete, phone",
+  parameters: PHONE,
+  render: () => deleting([CELESTE, HOLLOW_KNIGHT, HADES]),
+  async play({ canvasElement }) {
+    const { dialog } = await askDelete(canvasElement, "Celeste");
+    await expectSheet(dialog);
+    expectHoldLine(dialog, within(dialog).getByRole("button", { name: CONFIRM_COMPLETES }));
     await picture(canvasElement);
   },
 };

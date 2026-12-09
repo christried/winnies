@@ -4,7 +4,7 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it. It is the kit's modal in its wide settings
 // size (#727, frame 20a) with the Winnie settings in groups, in place of the hand-off's Settings tab (frames 01a, 01b;
-// `docs/design-deviations.md`). Each change saves on its own, so its one action is Done; beside it, where the scrolling
+// `docs/design-deviations.md`). On a phone it is a sheet with the groups stacked (20a-phone, #674). Each change saves on its own, so its one action is Done; beside it, where the scrolling
 // settings never take it out of view, the saved feedback says once per save that it went through, or why it did not. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
 defineProps<{
   /** The shown Winnie's settings. */
@@ -38,6 +38,7 @@ defineExpose({
     :subtitle="t('workspace.winnieSettings.lead')"
     icon="settings"
     size="wide-settings"
+    sheet
     :action-label="t('workspace.winnieSettings.done')"
     :busy-label="t('workspace.winnieSettings.done')"
   >

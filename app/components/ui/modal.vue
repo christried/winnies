@@ -262,6 +262,8 @@ defineExpose({ open, close, focusAction });
     :subtitle="subtitle"
     :icon="icon"
     :destructive="destructive"
+    :mist="mist"
+    :quiet="settingsSize"
     :pending="pending"
     @closed="emit('closed')"
   >
