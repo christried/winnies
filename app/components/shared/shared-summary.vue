@@ -140,7 +140,11 @@ defineExpose({
 
     <!-- On a phone the well takes the card's width, 84px tall with 50px digits. -->
     <div class="relative ml-auto flex flex-none flex-col items-end gap-3 max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
-      <UiStatePill v-if="state === 'given-up'" variant="given-up" class="max-sm:self-start" />
+      <UiStatePill
+        v-if="state === 'given-up'"
+        variant="given-up"
+        class="max-sm:self-start"
+      />
       <UiTotalTimer
         ref="timer"
         class="max-sm:flex max-sm:justify-center"

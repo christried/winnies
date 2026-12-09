@@ -1063,6 +1063,7 @@ This is an engine and component change, not a token block.
 **Why.** The spec wins over the export: a Given up Winnie's Mood is Snooze for Winniebert and every Face, and its run stands still, Notes and editing included (spec #165; D17 of the design notes). Chris decided against the toast (D13). The tab title and the admin panel are the spec's, and the export does not cover them (D19, D20).
 
 **What the handoff needs to take it in.** Frame 23c with every Face asleep, the Note button off, and the Challenge menu with every item off; no toast in frame 23b and F8 dropped; the Give up dialog on the kit's modal at its built size; the summary's pill at the kit's 34 px; and the tab title and the admin panel's word for Given up. Then this entry goes.
+
 ## 2026-12-09 · #672 · The Shared View on a phone: Gone keeps Copy link, the parts keep 24px, the Complete card has no eyebrow, the Copy dialog keeps Cancel
 
 **What changed.** Below 640px the Shared View follows the phone frames 17a, 17b, 17c, 17e, 17h, 17i, 17j, 6a-04 and 6a-09b, with these differences:
