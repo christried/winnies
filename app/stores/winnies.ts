@@ -1067,8 +1067,12 @@ export const useWinnieStore = defineStore("winnies", () => {
     return stepLoss(challengeId, -1);
   }
 
+  /** Each Challenge's last Loss write, until it is answered: the next one goes to the server after it. */
+  const lossWrites = new Map<string, Promise<unknown>>();
+
   /**
-   * A Loss's write either way, predicted by the Loss rule (`predictLoss`).
+   * A Loss's write either way, predicted by the Loss rule (`predictLoss`). It shows at once, and goes to the server once
+   * the Challenge's Loss write before it was answered, so an Undo never reaches the server before the Loss it takes back.
    * @param challengeId The Challenge.
    * @param step 1 records a Loss, −1 undoes one.
    * @param failed says the failure in place of the API error toast
@@ -1079,11 +1083,20 @@ export const useWinnieStore = defineStore("winnies", () => {
       return false;
     return optimistic({
       apply: winnie => predictLoss(winnie, challengeId, step),
-      request: () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
-        method: step > 0
-          ? "POST"
-          : "DELETE",
-      }),
+      request: () => {
+        const sent = (lossWrites.get(challengeId) ?? Promise.resolve()).then(() => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
+          method: step > 0
+            ? "POST"
+            : "DELETE",
+        }));
+        const answered = sent.catch(() => {});
+        lossWrites.set(challengeId, answered);
+        void answered.then(() => {
+          if (lossWrites.get(challengeId) === answered)
+            lossWrites.delete(challengeId);
+        });
+        return sent;
+      },
       commit: replaceChallenge,
       failed,
     });

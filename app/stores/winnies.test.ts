@@ -825,6 +825,33 @@ describe("two writes in flight", () => {
     await vi.waitFor(() => expect(store.currentWinnie).toEqual(held));
   });
 
+  it("a Loss's Undo shows at once, and goes to the server only once the Loss it takes back was answered", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { trackLosses: true }));
+    const recorded = deferred<ChallengeRow>();
+    api.mockReturnValueOnce(recorded.promise).mockResolvedValueOnce(challenge("a"));
+    // Once both have answered, the page takes what the server holds.
+    reload.mockResolvedValue(winnie([
+      challenge("a"),
+    ], { trackLosses: true }));
+
+    const recording = store.recordLoss("a");
+    const undoing = store.undoLoss("a");
+
+    expect(store.challenges[0]?.losses).toBe(0);
+    await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenLastCalledWith("/api/challenges/a/loss", { method: "POST" });
+
+    recorded.resolve(challenge("a", { losses: 1 }));
+    expect(await recording).toBe(true);
+    expect(await undoing).toBe(true);
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(api).toHaveBeenLastCalledWith("/api/challenges/a/loss", { method: "DELETE" });
+    await vi.waitFor(() => expect(store.challenges[0]?.losses).toBe(0));
+  });
+
   it("a Won's answer does not take away the pin made meanwhile", async () => {
     const store = storeShowing(winnie([
       challenge("a"),
