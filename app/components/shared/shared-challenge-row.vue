@@ -5,6 +5,7 @@ import type { SharedChallenge } from "~/utils/shared-view";
 import { overshoot } from "#shared/utils/counter";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
+import { statusChip } from "~/utils/shared-view";
 
 // A Challenge's row on the Shared View (#435, frame 17b; 03-components.md `challenge-row`, variant broadcast:
 // read-only, no grip and no controls; SharedView.dc.html's rows). The grid is the prototype's without its state word
@@ -32,6 +33,14 @@ import { challengeRowLook, controlName } from "~/utils/challenge-row";
 // only (`--row-h`, `--row-radius`, `--row-ring`). The change highlight (B01, #438) goes in the `highlight` slot, over
 // the row; the travel to a new Group (#439) finds the row's parts by their data attributes (`data-mid`,
 // `data-sticker`, `data-tape`, `data-count`).
+//
+// Below 640px (17b-phone, D52 and D53; #672) the row has two parts: the Face beside the game (18px) and the Win
+// Condition (14px), each wrapping onto as many lines as it needs and never cut (spec #165 "The Shared View's lines on a
+// phone"); then one wrapping line of chips, the status (Running, Paused or Won with its icon, `statusChip`; a visible
+// word the Challenge Timer's spoken state already says), the Losses pill with its word, the Counter and the Note button
+// (44px), with the Challenge Timer at the right. The Note opens inside the row under its chips, with a 44px close; Esc,
+// the close or a press elsewhere closes it, and there is no hover preview. Each width renders its own Note button and
+// the other is `display: none`.
 const props = defineProps<{
   /** The Challenge, as the snapshot carries it */
   challenge: SharedChallenge;
@@ -60,6 +69,80 @@ const face = useTemplateRef<FaceHandle>("face");
 const mid = useTemplateRef<HTMLElement>("mid");
 
 const look = computed(() => challengeRowLook(props.challenge));
+const chip = computed(() => statusChip(look.value.timer));
+
+const CHIP_TONES = {
+  running: "bg-accent text-on-accent",
+  paused: "bg-surface-sunken text-text",
+  won: "bg-won text-on-accent",
+} as const;
+
+// The phone's Note (D53): open inside the row, said once in the page's polite live region as the popover's is.
+const noteOpen = ref(false);
+const noteId = useId();
+/** What `UiNotePill` exposes. */
+interface NotePillHandle {
+  /** Moves the focus to the pill */
+  focus: () => void;
+  /** The pill's element */
+  el: () => HTMLButtonElement | null;
+}
+const noteButton = useTemplateRef<NotePillHandle>("noteButton");
+const notePanel = useTemplateRef<HTMLElement>("notePanel");
+const { announce } = useLiveRegion();
+
+/** A tap on the Note button: opens the note, or closes it. */
+function toggleNote() {
+  if (noteOpen.value) {
+    closeNote(false);
+    return;
+  }
+  noteOpen.value = true;
+  announce(props.challenge.note ?? "");
+  document.addEventListener("pointerdown", onPressElsewhere);
+  window.addEventListener("keydown", onNoteKeydown);
+}
+
+/**
+ * Closes the note.
+ * @param focusButton the focus goes back to the Note button (Esc and the close button)
+ */
+function closeNote(focusButton: boolean) {
+  noteOpen.value = false;
+  document.removeEventListener("pointerdown", onPressElsewhere);
+  window.removeEventListener("keydown", onNoteKeydown);
+  if (focusButton)
+    noteButton.value?.focus();
+}
+
+/**
+ * A press anywhere but the note and its button closes it.
+ * @param event the pointer going down somewhere on the page
+ */
+function onPressElsewhere(event: PointerEvent) {
+  const target = event.target as Node | null;
+  if (notePanel.value?.contains(target) || noteButton.value?.el()?.contains(target))
+    return;
+  closeNote(false);
+}
+
+/**
+ * Esc closes the note, the focus back on its button.
+ * @param event the key press
+ */
+function onNoteKeydown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || event.defaultPrevented)
+    return;
+  event.preventDefault();
+  closeNote(true);
+}
+
+// A note the Owner removed closes with its button.
+watch(() => props.challenge.note, (note) => {
+  if (!note && noteOpen.value)
+    closeNote(false);
+});
+onBeforeUnmount(() => closeNote(false));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const hasCounter = computed(() => props.challenge.target > 0);
 const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
@@ -101,7 +184,7 @@ defineExpose({
       class="origin-bottom"
     >
       <div
-        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3 max-sm:pr-3.5"
+        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3"
         :class="SURFACE_CLASSES[look.state]"
       >
         <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. It
@@ -128,11 +211,11 @@ defineExpose({
           :size="44"
         />
 
-        <div class="flex min-w-0 flex-col gap-px max-sm:basis-[calc(100%-56px)]">
+        <div class="flex min-w-0 flex-col gap-px max-sm:col-span-2 max-sm:gap-0.5">
           <div class="flex min-w-0 items-center gap-2">
             <span
               data-name
-              class="line-clamp-2 min-w-0 font-display text-[20px]/[1.4] [overflow-wrap:anywhere]"
+              class="min-w-0 font-display text-[20px]/[1.4] [overflow-wrap:anywhere] max-sm:text-[18px]/[1.35] sm:line-clamp-2"
             >{{ challenge.game }}</span>
             <!-- No pill (#499): the pin's word, for a screen reader only; the tape shows it. -->
             <span
@@ -142,27 +225,43 @@ defineExpose({
             >{{ $t("shared.list.pinned") }}</span>
             <!-- The Note (#582, frame 09b): the pill after the game previews it on a resting mouse, a click pins it. It
                  names no Owner (#184). -->
-            <UiNoteButton
-              v-if="challenge.note"
-              variant="broadcast"
-              :note="challenge.note"
-              :label="$t('shared.list.note', { note: challenge.note })"
-              :word="$t('shared.list.noteWord')"
-              :close-label="$t('shared.list.closeNote')"
-            />
+            <span v-if="challenge.note" class="flex max-sm:hidden">
+              <UiNoteButton
+                variant="broadcast"
+                :note="challenge.note"
+                :label="$t('shared.list.note', { note: challenge.note })"
+                :word="$t('shared.list.noteWord')"
+                :close-label="$t('shared.list.closeNote')"
+              />
+            </span>
           </div>
           <span
             v-if="challenge.spec"
             data-spec
-            class="line-clamp-2 font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted"
+            class="font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted max-sm:text-[14px]/[1.4] max-sm:font-[600] sm:line-clamp-2"
           >{{ challenge.spec }}</span>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 max-sm:empty:hidden">
+        <div class="flex items-center justify-end gap-2.5 max-sm:col-span-2 max-sm:flex-wrap max-sm:justify-start max-sm:gap-2 max-sm:self-center max-sm:empty:hidden">
+          <!-- The phone's status chip (D52): its word is the Challenge Timer's spoken state, so it is not said twice. -->
+          <span
+            v-if="chip"
+            data-status-chip
+            :data-tone="chip.tone"
+            aria-hidden="true"
+            class="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill px-3 font-body text-[14px] leading-none font-[800] whitespace-nowrap sm:hidden"
+            :class="CHIP_TONES[chip.tone]"
+          >
+            <UiIcon
+              :name="chip.icon"
+              fill
+              style="font-size: 18px"
+            />{{ $t(chip.word) }}
+          </span>
           <span
             v-if="trackLosses"
             data-losses-pill
-            class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
+            class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
           >
             <UiIcon
               name="heart_broken"
@@ -173,7 +272,7 @@ defineExpose({
             <span class="inline-flex h-5 items-center overflow-hidden"><span data-losses class="inline-block">{{ challenge.losses }}</span></span>
             <!-- The space keeps "31 losses" one phrase in the text; the flex box draws none. -->
             {{ " " }}
-            <span class="font-body text-[13px] font-[800]">{{ t("ui.lossCounter.word", {}, challenge.losses) }}</span>
+            <span class="font-body text-[13px] font-[800] max-sm:text-[14px]">{{ t("ui.lossCounter.word", {}, challenge.losses) }}</span>
           </span>
           <!-- The well clips its count, so the sticker of the Overshoot (#621, 07a) sits beside it, on the frame the two share. -->
           <span
@@ -182,7 +281,7 @@ defineExpose({
           >
             <span
               data-counter
-              class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap"
+              class="relative box-border flex h-10 min-w-[104px] flex-none items-center justify-center gap-[5px] overflow-hidden rounded-[20px] px-3.5 font-display text-[18px] leading-none whitespace-nowrap max-sm:h-8 max-sm:min-w-0 max-sm:rounded-pill max-sm:px-3 max-sm:text-[16px]"
               :class="over > 0
                 ? 'bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]'
                 : full
@@ -200,14 +299,46 @@ defineExpose({
               class="pointer-events-none absolute -top-4 -right-3.5 flex h-[26px] rotate-8 items-center rounded-[13px] bg-highlight-gold px-[9px] font-display text-[14px] leading-none whitespace-nowrap text-(--p-cocoa-900) [box-shadow:0_0_0_3px_var(--color-keyline)]"
             >+{{ over }}</span>
           </span>
+          <!-- The phone's Note button (D53): 44px, it opens the note inside the row. -->
+          <UiNotePill
+            v-if="challenge.note"
+            ref="noteButton"
+            class="sm:hidden"
+            data-note-phone
+            :label="$t('shared.list.note', { note: challenge.note })"
+            :word="$t('shared.list.noteWord')"
+            :open="noteOpen"
+            :controls="noteId"
+            @toggle="toggleNote"
+          />
         </div>
 
-        <div class="flex justify-end max-sm:ms-auto">
+        <div class="flex justify-end max-sm:self-center">
           <UiTotalTimer
             variant="row"
             :timer="challenge"
             :state="look.timer"
             :label="controlName(t, t('shared.list.challengeTimer'), challenge.game)"
+          />
+        </div>
+
+        <!-- The phone's open Note (6a-09b-phone): under the chips, the row's full width, with its 44px close. -->
+        <div
+          v-if="challenge.note && noteOpen"
+          :id="noteId"
+          ref="notePanel"
+          role="note"
+          data-note-inline
+          class="col-span-3 flex items-center gap-2 rounded-[22px] bg-surface-raised py-2 pr-1.5 pl-4 text-text shadow-[0_0_0_3px_var(--color-keyline),0_5px_0_0_var(--color-keyline)] sm:hidden"
+        >
+          <span class="min-w-0 flex-1 py-1.5 font-body text-[15px] leading-normal [font-weight:var(--font-weight-strong)] [text-wrap:pretty] [overflow-wrap:anywhere] whitespace-pre-line">{{ challenge.note }}</span>
+          <UiIconButton
+            class="size-11! flex-none"
+            icon="close"
+            variant="ghost"
+            size="sm"
+            :label="$t('shared.list.closeNote')"
+            @click="closeNote(true)"
           />
         </div>
 

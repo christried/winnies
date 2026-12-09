@@ -19,3 +19,20 @@ export function nextFocusIndex(count: number, index: number, shift: boolean): nu
     ? -1
     : 1) + count) % count;
 }
+
+/** What a Tab press can land on inside a trapped dialog. */
+const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), "
+  + "textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
+
+/**
+ * The stops of a trapped dialog's card in document order: the tabbable elements that are rendered and visible. A
+ * modal's (`UiModal`) and a sheet's (`UiSheet`) close button is last in their DOM, so it is last here too.
+ * @param root the card, or nothing before it is mounted
+ * @returns the tabbable elements
+ */
+export function tabbablesIn(root: HTMLElement | null | undefined): HTMLElement[] {
+  return [
+    ...root?.querySelectorAll<HTMLElement>(TABBABLE) ?? [],
+  ]
+    .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+}

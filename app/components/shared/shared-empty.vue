@@ -18,19 +18,19 @@ onBeforeUnmount(() => clearTimeout(entrance));
 <template>
   <div
     data-shared-empty
-    class="relative z-1 flex flex-col items-center gap-3.5 rounded-(--card-radius) bg-surface-sunken px-6 pt-12 pb-[52px] text-center shadow-well sm:px-10"
+    class="relative z-1 flex flex-col items-center gap-3.5 rounded-(--card-radius) bg-surface-sunken px-6 pt-12 pb-[52px] text-center shadow-well max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:bg-surface max-sm:px-5 max-sm:pt-6 max-sm:pb-7 max-sm:shadow-(--shadow-raised-shared) sm:px-10"
   >
     <span
       ref="face"
       v-loop="'bob'"
-      class="flex"
+      class="flex max-sm:[zoom:0.8]"
     >
       <UiFace mood="ready" :size="80" />
     </span>
-    <h3 class="m-0 mt-1.5 [font-family:var(--font-display)] text-[30px] leading-[1.3] [font-weight:var(--font-weight-display)]">
+    <h3 class="m-0 mt-1.5 [font-family:var(--font-display)] text-[30px] leading-[1.3] [font-weight:var(--font-weight-display)] max-sm:text-[24px]">
       {{ $t("shared.empty.title") }}
     </h3>
-    <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted">
+    <p class="m-0 max-w-[560px] text-[19px] leading-[1.55] font-medium [text-wrap:pretty] text-text-muted max-sm:text-[15px] max-sm:font-semibold">
       {{ $t("shared.empty.body") }}
     </p>
   </div>

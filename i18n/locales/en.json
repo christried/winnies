@@ -505,7 +505,8 @@
     },
     "hold": {
       "hint": "Hold to confirm",
-      "label": "{label}, hold to confirm"
+      "label": "{label}, hold to confirm",
+      "line": "Hold for a second to confirm"
     },
     "controlName": "{label}, {game}",
     "lossCounter": {
@@ -555,7 +556,12 @@
       "pinned": "Pinned",
       "note": "Note: {note}",
       "noteWord": "Note",
-      "closeNote": "Close note"
+      "closeNote": "Close note",
+      "status": {
+        "running": "Running",
+        "paused": "Paused",
+        "won": "Won"
+      }
     },
     "empty": {
       "title": "Nothing to watch yet",

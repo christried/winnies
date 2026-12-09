@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
-import { nextFocusIndex } from "~/utils/focus-trap";
+import UiSheet from "~/components/ui/sheet.vue";
+import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { isPhoneWidth } from "~/utils/phone-width";
 
 const props = defineProps<{
   /** Heading text */
@@ -36,6 +38,11 @@ const props = defineProps<{
    * name here (#509).
    */
   mayHold?: () => boolean;
+  /**
+   * Below 640px it opens as the phone's bottom sheet (`UiSheet`, D36, #672): the same title, body and actions, the
+   * actions stacked full width with the confirm last. The width is read when it opens.
+   */
+  sheet?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -67,6 +74,9 @@ interface HoldButtonRef {
   cancel: () => void;
 }
 const holdButton = useTemplateRef<HoldButtonRef>("holdButton");
+const sheetPart = useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart");
+// Opened as a sheet this time: decided by `open()` and kept until the next one.
+const asSheet = ref(false);
 
 // The content is mounted only while `shown`. The <dialog> itself stays open until R07 has played: a native `close()`
 // takes it out of the top layer at once, and the leave would play on nothing. So `close()` flips the flag, the
@@ -91,18 +101,12 @@ const hooks = useMotionTransition({
   leave: (m, el) => m.modalOut(...parts(el)),
 });
 
-const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), "
-  + "textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
-
 /**
  * The card's stops in document order. The close button is last in the DOM, so it is last here too.
  * @returns the tabbable elements that are rendered
  */
 function tabbables(): HTMLElement[] {
-  return [
-    ...card.value?.querySelectorAll<HTMLElement>(TABBABLE) ?? [],
-  ]
-    .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+  return tabbablesIn(card.value);
 }
 
 /** What the action button is, held or clicked: its look, its icon and its busy state. */
@@ -162,6 +166,11 @@ function requestClose() {
 
 /** Programmatic, so it never looks at `pending`: the callers close the modal from inside their request. */
 function close() {
+  if (asSheet.value) {
+    holdButton.value?.cancel();
+    sheetPart.value?.close();
+    return;
+  }
   if (!shown.value)
     return;
   // The leave keeps the button in the page for a moment: a hold must not confirm in it.
@@ -171,6 +180,17 @@ function close() {
 
 /** Opens the dialog, then mounts the content and moves the focus into it. */
 async function open() {
+  if (props.sheet && isPhoneWidth()) {
+    asSheet.value = true;
+    await nextTick();
+    await sheetPart.value?.open();
+    return;
+  }
+  if (asSheet.value) {
+    // Opened as a sheet before, on a narrower window: the dialog comes back first.
+    asSheet.value = false;
+    await nextTick();
+  }
   const el = dialog.value;
   if (!el || shown.value)
     return;
@@ -207,6 +227,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 /** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
 function focusAction() {
+  if (asSheet.value) {
+    sheetPart.value?.focusAction();
+    return;
+  }
   card.value?.querySelector<HTMLElement>("[data-modal-action]")?.focus();
 }
 
@@ -215,7 +239,48 @@ defineExpose({ open, close, focusAction });
 
 <template>
   <!-- No `display` on the dialog: it would override the UA's `dialog:not([open]) { display: none }`. The grid is the frame's. -->
+  <UiSheet
+    v-if="asSheet"
+    ref="sheetPart"
+    :title="title"
+    :subtitle="subtitle"
+    :icon="icon"
+    :destructive="destructive"
+    :pending="pending"
+    @closed="emit('closed')"
+  >
+    <slot />
+    <template #actions>
+      <slot name="actions">
+        <UiButton
+          data-modal-cancel
+          variant="ghost"
+          type="button"
+          :disabled="pending"
+          @click="requestClose"
+        >
+          {{ $t("ui.modal.cancel") }}
+        </UiButton>
+        <UiHoldButton
+          v-if="hold"
+          ref="holdButton"
+          v-bind="action"
+          :label="actionLabel"
+          :may-start="mayHold"
+          @confirm="emit('action')"
+        />
+        <UiButton
+          v-else
+          v-bind="action"
+          @click="emit('action')"
+        >
+          {{ actionLabel }}
+        </UiButton>
+      </slot>
+    </template>
+  </UiSheet>
   <dialog
+    v-else
     ref="dialog"
     :aria-labelledby="titleId"
     class="m-0 h-full max-h-none w-full max-w-none overflow-auto border-0 bg-transparent p-0 text-text backdrop:bg-transparent"

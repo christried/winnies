@@ -11,7 +11,8 @@ import { t } from "../support/words";
 
 // The Shared View's header (#498): one row at every width, on a Winnie with Challenges, so with Play this myself!. Below
 // `lg` (#549; a phone's `sm` before) Play this myself! is an icon button whose name is its tooltip, and Copy link and View
-// only show their icons alone. The header's and the summary's shadows end
+// only show their icons alone. On a phone (17b-phone, #672) the row is 70px, "View only" keeps its word, and Copy link,
+// the theme control and Play this myself! follow at 44px. The header's and the summary's shadows end
 // above what follows them: the summary, and the "Challenges" heading.
 
 const meta = {
@@ -75,8 +76,9 @@ const phone = viewport("Phone", 390);
 /**
  * Checks that the header is one row: every control lies inside it, centred on one line, side by side without overlap.
  * @param header the header
+ * @param height its height: 76px, and 70px on a phone (17b-phone, #672)
  */
-function expectOneRow(header: HTMLElement) {
+function expectOneRow(header: HTMLElement, height = 76) {
   const outer = header.getBoundingClientRect();
   const parts = [...header.children]
     .map(child => child.getBoundingClientRect())
@@ -92,7 +94,7 @@ function expectOneRow(header: HTMLElement) {
     if (next)
       expect(box.right, "overlaps the next control").toBeLessThanOrEqual(next.left);
   }
-  expect(outer.height, "the header's one row").toBe(76);
+  expect(outer.height, "the header's one row").toBe(height);
 }
 
 /**
@@ -214,12 +216,20 @@ export const Phone: Story = {
     expect(root.clientWidth).toBe(390);
     const header = within(canvasElement).getByRole("banner");
     expect(header.getBoundingClientRect().right, "the header ends right of the screen").toBeLessThanOrEqual(root.clientWidth);
-    expectOneRow(header);
+    expectOneRow(header, 70);
+    // 17b-phone (D50): "View only" keeps its word, and Copy link, the theme control and Play this myself! follow at 44px
+    expect(within(header).getByText(t("shared.header.viewOnly")).getBoundingClientRect().width, "the word shows").toBeGreaterThan(1);
+    const buttons = within(header).getAllByRole("button").filter(button => button.checkVisibility());
+    expect(buttons.map(button => button.getAttribute("aria-label") ?? button.textContent.trim())).toEqual([
+      t("shared.copyLink.copy"),
+      t("settings.name"),
+      playLabel(),
+    ]);
+    for (const button of buttons)
+      expect(button.getBoundingClientRect().height).toBe(44);
 
     // An icon button: no visible label, its name in its tooltip
-    const play = within(header).getByRole("button", {
-      name: playLabel(),
-    });
+    const play = buttons.at(-1)!;
     expect(play).toHaveAttribute("aria-haspopup", "dialog");
     expect(play.textContent?.trim()).not.toContain(playLabel());
     const tooltip = play.nextElementSibling as HTMLElement;
