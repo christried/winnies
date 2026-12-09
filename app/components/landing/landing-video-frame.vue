@@ -80,8 +80,12 @@ function toggle() {
     :aria-label="$t('landing.video.label')"
     class="flex justify-center pt-2 pr-6 pb-6 pl-6 max-sm:px-0"
   >
-    <!-- The bezel: the card's clay, 20px of it around the well, with the clay's grain over it. -->
-    <div class="relative box-border w-[1240px] max-w-full rounded-(--card-radius) bg-surface p-5 shadow-raised-lg max-sm:p-2.5">
+    <!-- The bezel: the card's clay, 20px of it around the well, with the clay's grain over it. It comes in after the
+         hero's Winniebert, rising from where its top peeks in (#650, `useLandingEntrance`). -->
+    <div
+      data-entrance="rise"
+      class="relative box-border w-[1240px] max-w-full rounded-(--card-radius) bg-surface p-5 shadow-raised-lg max-sm:p-2.5"
+    >
       <span
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 rounded-[inherit] [background:var(--grain)]"

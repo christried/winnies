@@ -1,20 +1,25 @@
 <script setup lang="ts">
-import { textTags } from "#shared/utils/text-tags";
-import { changelogReleases } from "~/utils/changelog";
+import { unseenReleases } from "#shared/utils/release-seen";
+import { changelogTextTags } from "#shared/utils/text-tags";
+import { queryReleases } from "~/utils/release-query";
 
 // The Changelog (#465, frame CL-a, #190): one content file per release, newest first, and What's next? above them. It
-// shares the Landing's Showcase layout (#458), which leaves the footer to the page.
+// shares the Landing's Showcase layout (#458), which leaves the footer to the page. The Releases and What's next? speak
+// the reader's language (#641), `content/releases/<language>/` and `content/whats-next/<language>.md`, as the legal
+// pages do, and a choice in the cog fetches the other language's in place.
 definePageMeta({ layout: "showcase" });
 
 const { t } = useI18n();
+const { language } = usePreference();
 
-const { data: changelog, status, refresh } = await useAsyncData("changelog", async () => {
-  const [files, whatsNext] = await Promise.all([
-    queryCollection("releases").all(),
-    queryCollection("whatsNext").first(),
+// Keyed by the language, so a choice in the cog fetches the other language's files.
+const { data: changelog, status, refresh } = await useAsyncData(() => `changelog-${language.value}`, async () => {
+  const [releases, whatsNext] = await Promise.all([
+    queryReleases(language.value),
+    queryCollection("whatsNext").path(`/whats-next/${language.value}`).first(),
   ]);
   return {
-    releases: changelogReleases(files),
+    releases,
     whatsNext,
   };
 });
@@ -34,24 +39,37 @@ async function retry() {
     failedRetries.value++;
 }
 
+// What's new (#631): a signed-in Owner who opens the Changelog has seen its newest Release. A page load is marked by the
+// server before it renders (`server/middleware/changelog-seen.ts`), so the session is up to date here and nothing is
+// sent; a visit from inside the app loads no page, and is marked from here.
+const user = useCurrentUser();
+const { markSeen } = useReleaseSeen();
+onMounted(() => {
+  const newest = changelog.value?.releases[0];
+  if (user.value && newest && unseenReleases(user.value.releaseSeen, [newest]).length > 0)
+    markSeen(newest.version).catch(() => {});
+});
+
 const { brand } = useAppConfig();
 const { appVersion } = useRuntimeConfig().public;
 
-// Text tags (#469, #189): its own title, in the page's language, and line, and indexable. The search result's line is
-// the link preview's, English whatever the language (spec #483).
-const tags = textTags({ page: "changelog" });
+// Text tags (#469, #189): its own title and line, and indexable, in the page's language as its notes (#641). The search
+// result's line is the link preview's.
+const tags = computed(() => changelogTextTags(t));
 useSeoMeta({
   title: () => t("changelog.title", { brand: brand.name }),
-  description: tags.description,
+  description: () => tags.value.description,
 });
 /** A link to a release (#466): the clipboard refused and the link is selected; the sticky toast names the key to press. */
 function onCopyRefused() {
   useToast().error(clipboardBlockedMessage(t));
 }
 
-useTextTags(() => tags);
-// The Landing's Preview Card (#470, #189): the Changelog has no card of its own.
-usePreviewCard(() => "landing");
+useTextTags(() => tags.value);
+// The Landing's Preview Card (#470, #189), in the page's language (#641): the Changelog has no card of its own.
+usePreviewCard(() => "landing", {
+  language: () => language.value,
+});
 </script>
 
 <template>

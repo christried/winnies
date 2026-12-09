@@ -1,4 +1,5 @@
 import { makeSignature } from "better-auth/crypto";
+import { APP_VERSION } from "../constants";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { auth } from "../utils/auth";
@@ -24,12 +25,14 @@ export default defineEventHandler(async (event) => {
   // The dev Owner `admin` is made an Admin, also one who existed before; no other Owner's role is written.
   const role = devOwnerRole(ownerName);
   // The email's domain marks a dev Owner. Insert-or-find in one statement, so parallel agents opening the
-  // same name cannot collide on the unique email.
+  // same name cannot collide on the unique email. A new dev Owner has seen the current Release, as a new account has
+  // (`accountFields`); one that exists keeps what it has seen.
   const [owner] = await db.insert(user)
     .values({
       name: displayName,
       email: `${ownerName}@dev.winnies.invalid`,
       emailVerified: true,
+      releaseSeen: APP_VERSION,
       ...role,
     })
     .onConflictDoUpdate({

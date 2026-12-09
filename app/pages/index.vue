@@ -42,6 +42,8 @@ const loading = useDelayed(pending);
 const body = computed(() => workspaceBody(loadState.value, winnies.value.length));
 const route = useRoute();
 const retrying = ref(false);
+// What's new waits for a page load on which Still running? does not ask (#631).
+const stillRunningAsks = useStillRunningAsks();
 const header = useTemplateRef("header");
 
 /** Try again: fetches the Owner's Winnies again. */
@@ -91,5 +93,8 @@ async function retry() {
       <!-- Outside the hidden part: a dialog under `display: none` would not show. -->
       <WorkspaceStillRunning />
     </template>
+
+    <!-- Whatever the body shows: an Owner with no Winnies is greeted with it too (#631). -->
+    <WhatsNew :other-dialog-due="stillRunningAsks" />
   </div>
 </template>

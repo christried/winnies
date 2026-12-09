@@ -41,5 +41,7 @@ async function created() {
     <ProfileDeleteAccount :winnie-count="winnies.length" />
 
     <WorkspaceCreateWinnieModal ref="createWinnie" @created="created" />
+
+    <WhatsNew />
   </div>
 </template>

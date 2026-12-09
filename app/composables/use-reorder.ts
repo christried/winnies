@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import type { Group } from "#shared/utils/sort-challenge";
 import type { GroupPlace, ReorderRow } from "~/utils/reorder";
-import { nextTick, onScopeDispose, ref } from "vue";
+import { nextTick, onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   cancelledSentence,
@@ -133,6 +133,11 @@ export function useReorder(o: ReorderOptions): Reorder {
   let grabbing: { pointerId: number } | null = null;
   // The drag-over animations still running, so a row that turns round starts from where it is.
   const overs = new Map<HTMLElement, Animation>();
+
+  // While a pointer drags a row (the slot is open), the whole page shows the closed hand, since the pointer leaves the
+  // grip on the way (#630, `cursors.css`, the export's `cursors.md`).
+  const showDragging = (dragging: boolean) => document.documentElement.toggleAttribute("data-dragging", dragging);
+  watch(() => slot.value !== null, showDragging);
 
   /**
    * Sends a neighbour or the slot to its place (R20), from wherever it is now.
@@ -535,6 +540,8 @@ export function useReorder(o: ReorderOptions): Reorder {
   }
 
   onScopeDispose(() => {
+    if (slot.value)
+      showDragging(false);
     stopListening();
     grabbing = null;
     drag?.pick?.cancel();

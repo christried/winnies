@@ -1,9 +1,9 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { AVATAR_CHOICES, LANGUAGES, ROLES, THEME_PREFERENCE } from "../../shared/constants";
-import { COOKIE_MAX_AGE } from "../constants";
+import { APP_VERSION, COOKIE_MAX_AGE } from "../constants";
 import { db } from "../db";
 import * as schema from "../db/schema";
+import { accountFields } from "./account-fields";
 import env from "./env";
 import { signInOptions } from "./sign-in-options";
 
@@ -39,46 +39,7 @@ export const auth = betterAuth(
     },
 
     user: {
-      additionalFields: {
-        theme: {
-          type: [...THEME_PREFERENCE],
-          required: false,
-          defaultValue: "system",
-          input: false,
-        },
-        reduceMotion: {
-          type: "boolean",
-          required: false,
-          defaultValue: false,
-          input: false,
-        },
-        // No default: an Owner who never chose a language has none (ADR 0008).
-        language: {
-          type: [...LANGUAGES],
-          required: false,
-          input: false,
-        },
-        // The client can't write it (#584): Better Auth refuses the field on sign-up and on update-user.
-        role: {
-          type: [...ROLES],
-          required: false,
-          defaultValue: "user",
-          input: false,
-        },
-        // The Avatar (#614): which one the Owner chose and their upload's content hash, so every page draws the
-        // Avatar from the session. Only the Owner's own routes (`server/api/user/avatar*`) write them.
-        avatar: {
-          type: [...AVATAR_CHOICES],
-          required: false,
-          defaultValue: "sign-in",
-          input: false,
-        },
-        avatarHash: {
-          type: "string",
-          required: false,
-          input: false,
-        },
-      },
+      additionalFields: accountFields(APP_VERSION),
     },
   },
 );

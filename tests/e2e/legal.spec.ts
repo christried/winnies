@@ -24,6 +24,9 @@ const PAGES = [
   },
 ] as const;
 
+/** The operator's contact address on their own domain (#625, spec #640). */
+const CONTACT_ADDRESS = "winnies@christried.me";
+
 const BINDING = "This English text is a translation. Only the German text is binding.";
 
 /** A browser set to German: its pages' requests and `navigator.languages` come from `locale`. */
@@ -128,6 +131,18 @@ test("the Privacy Policy, opened by its address, shows its sections up to its da
   await expect(text.getByText("Twitch (Twitch Interactive, Inc., USA)")).toBeVisible();
   await expect(text.getByText("your display name, your email address, the URL of your profile picture, your user ID at that provider")).toBeVisible();
   await expect(text.getByText("Date of this Privacy Policy: December 2026.")).toBeVisible();
+  // The account remembers the newest Release its Owner has seen, so What's new shows each Release once (#625, spec #640).
+  await expect(text.getByText("Your account also remembers the version number of the newest Release you have seen")).toBeVisible();
+});
+
+test("the Imprint and the Privacy Policy name winnies@christried.me as the contact address and no other", async ({ page }) => {
+  for (const path of ["/imprint", "/privacy"]) {
+    await visit(page, path);
+
+    const text = textOf(page);
+    await expect(text.getByText(CONTACT_ADDRESS).first()).toBeVisible();
+    await expect(text.getByText(/@gmail\./)).toHaveCount(0);
+  }
 });
 
 test.describe("in a German browser", () => {
@@ -154,5 +169,16 @@ test.describe("in a German browser", () => {
     await expect(text.getByText("Twitch (Twitch Interactive, Inc., USA)")).toBeVisible();
     await expect(text.getByText("Anzeigename, E-Mail-Adresse, die URL Ihres Profilbilds, Ihre Benutzerkennung bei diesem Anbieter")).toBeVisible();
     await expect(text.getByText("Stand dieser Datenschutzerklärung: Dezember 2026.")).toBeVisible();
+    await expect(text.getByText("Außerdem merkt sich Ihr Konto die Versionsnummer des neuesten Releases, das Sie gesehen haben")).toBeVisible();
+  });
+
+  test("the Imprint and the Privacy Policy name winnies@christried.me as the contact address and no other", async ({ page }) => {
+    for (const path of ["/imprint", "/privacy"]) {
+      await visit(page, path);
+
+      const text = textOf(page);
+      await expect(text.getByText(CONTACT_ADDRESS).first()).toBeVisible();
+      await expect(text.getByText(/@gmail\./)).toHaveCount(0);
+    }
   });
 });

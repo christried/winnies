@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { Language } from "#shared/constants";
+import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { materialIconBody } from "~/utils/material-icons";
 import { SITE_HOST } from "~/utils/site-links";
 
@@ -11,6 +13,18 @@ import { SITE_HOST } from "~/utils/site-links";
 // Accent `--p-pink-500`, its lip `--p-pink-600`, the ink on it `--p-cocoa-900`. The font is named here as well as on
 // the frame: nuxt-og-image reads a template's fonts from its own file only, and with none named it fetches the
 // default sans stack's fonts at build time.
+
+// Its line speaks a language (#641): English on the Landing and Gone, the page's on the Changelog, the Landing hero's
+// headline in that language (`landing.hero.headline`). Each language's card is its own prerendered picture
+// (`landingCardPath`).
+const props = withDefaults(defineProps<{
+  /** The language of the line. */
+  language?: Language;
+}>(), { language: DEFAULT_LANGUAGE });
+
+// The card's language, which the page that renders the picture may not have loaded.
+useMessagesOf(() => props.language);
+const t = useTranslateIn(() => props.language);
 
 // The filled timer at the template's weight, the icon of the address chip.
 const timer = materialIconBody("timer", "w500-fill");
@@ -33,7 +47,7 @@ const timer = materialIconBody("timer", "w500-fill");
       <div :style="{ display: 'flex', paddingBottom: '20px', marginLeft: '-6px' }">
         <PreviewCardWordmark :size="128" />
       </div>
-      <span :style="{ maxWidth: '560px', fontSize: '46px', lineHeight: 1.3 }">Challenge runs, but make it a party.</span>
+      <span :style="{ maxWidth: '560px', fontSize: '46px', lineHeight: 1.3 }">{{ t("landing.hero.headline") }}</span>
       <div :style="{ display: 'flex', alignItems: 'center', marginTop: '14px' }">
         <div
           :style="{

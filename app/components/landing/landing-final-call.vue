@@ -7,6 +7,8 @@ import type { SignInProvider } from "#shared/utils/sign-in-provider";
 // Landing's container starts the sign-in. Dropped from the prototype (#187, #189, spec #456): the "Free during beta.
 // Up to 10 new Winnies a day…" line, which no copy of the Landing says any more.
 // For a signed-in Owner (#533) "My Winnies", a link to the Workspace, stands where the sign-ins were.
+// As it scrolls into view the card rises in, and its Faces drop in one after another as the hero wordmark's letters do
+// (#650, `useLandingEntrance`).
 withDefaults(defineProps<{
   /** The provider the browser is leaving for, while a sign-in is under way. */
   signingInWith?: SignInProvider;
@@ -45,7 +47,10 @@ const lineup = [
     aria-labelledby="landing-final-heading"
     class="scroll-mt-(--landing-nav-clearance) px-6 pt-24 pb-10 outline-none max-sm:px-0 max-sm:pt-16"
   >
-    <div class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg max-sm:px-5 max-sm:pt-10 max-sm:pb-10">
+    <div
+      data-entrance="rise"
+      class="relative flex flex-col items-center gap-[22px] rounded-(--card-radius) bg-surface px-16 pt-[60px] pb-16 text-center shadow-raised-lg max-sm:px-5 max-sm:pt-10 max-sm:pb-10"
+    >
       <div
         aria-hidden="true"
         class="relative mb-1.5 flex items-end gap-3.5 max-sm:[zoom:0.42]"
@@ -56,10 +61,16 @@ const lineup = [
           v-loop="{ name: 'bob', delay: k * 140 }"
           class="flex"
         >
-          <UiFace
-            :mood
-            :size
-          />
+          <!-- Its own box for the drop: the bob moves the one around it. -->
+          <span
+            data-entrance="drop"
+            class="flex origin-bottom"
+          >
+            <UiFace
+              :mood
+              :size
+            />
+          </span>
         </span>
       </div>
       <h2
