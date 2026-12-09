@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { setHidden } from "./support/live";
 
 // What the surface clock must keep doing for an Owner and a Viewer, pinned on the old clocks first (#304, ADR-0001:
 // behaviour stays): a Winnie refreshed on a return to the tab (since #669 a window focus asks for nothing; the
@@ -16,17 +17,6 @@ const RUNNING_TITLE = /^▶ \d+:\d{2}(:\d{2})? · /;
 
 async function startTimer(page: Page, challengeId: string) {
   await ownerRequest(page.request, "POST", `/api/challenges/${challengeId}/timer`, { action: "start" });
-}
-
-// Headless Chromium has no hidden state to enter, so the tab is made to say it is hidden, and to come back.
-async function setHidden(page: Page, hidden: boolean) {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      get: () => value,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, hidden);
 }
 
 test("the Workspace shows a Challenge started elsewhere once the tab is visible again", async ({ ownerPage }) => {

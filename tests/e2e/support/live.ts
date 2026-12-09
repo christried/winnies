@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test } from "../fixtures";
 
 // The live Workspace (#669, spec #165) in the e2e suite: the same Owner in a second browser context, and a tab that goes
-// away and comes back. Shared by the live Workspace's specs and the tab title's.
+// away and comes back. Shared by the live Workspace's specs, the tab title's and the clock swap's.
 
 /** The same Owner in two browser contexts, as on a PC and a phone: `otherPage` is the second. */
 export const live = test.extend<{ otherPage: Page }>({
