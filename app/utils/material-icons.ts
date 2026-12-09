@@ -84,6 +84,7 @@ export const MATERIAL_ICON_NAMES = [
   "sync_problem",
   "timer",
   "touch_app",
+  "tune",
   "undo",
   "videocam",
   "view_carousel",
