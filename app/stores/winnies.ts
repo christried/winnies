@@ -628,18 +628,31 @@ export const useWinnieStore = defineStore("winnies", () => {
       menuChallengeId.value = null;
   }
 
+  /** A name is typed in the welcome's field: the welcome stays, with it (the forms rule of the live Workspace). */
+  let welcomeHoldsName = false;
+
+  /**
+   * The welcome's field holds a name, or is empty again.
+   * @param typed whether a name is typed in it
+   */
+  function welcomeTyped(typed: boolean) {
+    welcomeHoldsName = typed;
+  }
+
   /**
    * One poll of the live Workspace: asks for the Owner's Winnies and the open Winnie, and shows what they answered. Which
    * Winnie is open stays this device's own. An answer to a poll asked before this device's latest write was answered is
    * dropped, and so is one about a Winnie the Owner has switched away from: the next poll brings the newer state. The
-   * welcome asks nothing: it is the Create Winnie form, and what is typed in it stays.
+   * welcome, where no Winnie is open, asks for the Owner's Winnies alone (`pollWelcome`).
    * @param signal aborts the requests: a poll that timed out, or a Workspace that was left
    * @returns once the answer is shown or dropped; rejects when a request failed
    */
   async function poll(signal?: AbortSignal): Promise<void> {
-    const openId = currentWinnie.value?.id;
-    if (loadState.value !== "loaded" || !openId)
+    if (loadState.value !== "loaded")
       return;
+    const openId = currentWinnie.value?.id;
+    if (!openId)
+      return pollWelcome(signal);
     const ticket = fence.ask();
     // Both at once, within the poll's one timeout. No retry of ofetch's own: when a failed poll is asked again is the
     // poll rules' call.
@@ -662,6 +675,31 @@ export const useWinnieStore = defineStore("winnies", () => {
       takeAnswer(listed, open);
     else
       await leaveDeletedWinnie(openId, listed);
+  }
+
+  /**
+   * A poll while the welcome shows, the Owner having no Winnie on this device: asks for the Owner's Winnies, and opens one
+   * made on another device as a load does (the selected one, else the first), so the Workspace shows it with its picker.
+   * The welcome is the Create Winnie form: while a name is typed in it, it stays with the name, and a later poll opens
+   * the Winnie once the field is empty again.
+   * @param signal aborts the requests: a poll that timed out, or a Workspace that was left
+   * @returns once the answer is shown or dropped; rejects when a request failed
+   */
+  async function pollWelcome(signal?: AbortSignal): Promise<void> {
+    const ticket = fence.ask();
+    const listed = await request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
+    const pick = [currentWinnieId.value].find(id => id && listed.some(w => w.id === id)) ?? listed[0]?.id;
+    if (!pick || welcomeHoldsName)
+      return;
+    const open = await request<WinnieWithChallenges>(`/api/winnies/${pick}`, { signal, retry: 0 });
+    signal?.throwIfAborted();
+    // This device has made a Winnie meanwhile, or a name has been typed: the welcome's own doing comes first.
+    if (!fence.fresh(ticket) || currentWinnie.value || welcomeHoldsName)
+      return;
+
+    winnies.value = listed;
+    show(open);
+    currentWinnieId.value = pick;
   }
 
   /**
@@ -1187,6 +1225,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     refreshCurrentWinnie,
     writeSent,
     poll,
+    welcomeTyped,
     menuToggled,
     changedElsewhere,
 

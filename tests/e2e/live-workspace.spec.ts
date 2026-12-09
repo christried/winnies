@@ -143,6 +143,27 @@ live("a Winnie created, renamed or deleted in one context shows in the other's p
   await expect(listed().filter({ hasText: /^(?:First|Second) run/ })).toHaveCount(2);
 });
 
+live("a Winnie created in one context opens in the other's welcome, once no name is typed there", async ({ ownerPage, otherPage }) => {
+  test.setTimeout(90_000);
+  await visit(otherPage, "/");
+  const welcome = otherPage.getByRole("region", { name: "Welcome, Test Owner!" });
+  const field = welcome.getByRole("textbox", { name: "Winnie name" });
+  await field.fill("Typed here");
+  const polled = otherPage.waitForResponse(async response => response.url().endsWith("/api/winnies")
+    && response.request().method() === "GET"
+    && (await response.text()).includes("Made elsewhere"), { timeout: POLL_WAIT_MS });
+  await ownerRequest<WinnieRow>(ownerPage.request, "POST", "/api/winnies", { name: "Made elsewhere" });
+
+  // A poll has found it, and the welcome keeps the name typed in it.
+  await polled;
+  await expect(field).toHaveValue("Typed here");
+
+  // Emptied, the field lets the next poll open the Winnie made elsewhere, with the picker.
+  await field.fill("");
+  await expect(title(otherPage, "Made elsewhere")).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(otherPage.getByRole("button", { name: "Switch Winnie, Made elsewhere" })).toBeVisible();
+});
+
 live("Still running? answered in one context closes in the other", async ({ ownerPage, otherPage }) => {
   test.setTimeout(60_000);
   const winnie = await seedWinnie(ownerPage.request, {

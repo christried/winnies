@@ -1502,6 +1502,55 @@ describe("a poll of the live Workspace", () => {
     ]);
   });
 
+  it("opens a Winnie made on another device while the welcome shows", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    const madeElsewhere = winnie([
+      challenge("a", { winnieId: "v" }),
+    ], { id: "v", name: "Made elsewhere" });
+    serverHolds(madeElsewhere);
+
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(madeElsewhere);
+    expect(store.currentWinnieId).toBe("v");
+    expect(store.winnies).toEqual([
+      listed(madeElsewhere),
+    ]);
+    expect(toastMessages()).toEqual([]);
+  });
+
+  it("keeps the welcome while a name is typed in it, and opens the Winnie made elsewhere once its field is empty", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    const madeElsewhere = winnie([], { id: "v", name: "Made elsewhere" });
+    serverHolds(madeElsewhere);
+
+    store.welcomeTyped(true);
+    await store.poll();
+
+    expect(store.currentWinnie).toBeNull();
+    expect(store.winnies).toEqual([]);
+
+    store.welcomeTyped(false);
+    await store.poll();
+
+    expect(store.currentWinnie).toEqual(madeElsewhere);
+  });
+
+  it("asks for the list alone while the welcome shows and the Owner still has no Winnie", async () => {
+    const store = useWinnieStore();
+    store.loadState = "loaded";
+    serverHolds();
+
+    await store.poll();
+
+    expect(store.currentWinnie).toBeNull();
+    expect(store.winnies).toEqual([]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledWith("/api/winnies", expect.anything());
+  });
+
   it("drops an answer about the Winnie the Owner has switched away from meanwhile", async () => {
     const store = storeShowing(winnie([
       challenge("a"),
