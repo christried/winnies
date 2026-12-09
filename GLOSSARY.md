@@ -223,6 +223,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Copy                         | Kopie                              |
 | Shared View                  | Zuschauer-Ansicht                  |
 | My Winnies (the Workspace)   | Meine Winnies                      |
+| Workspace (specs and code)   | Workspace (der Workspace)          |
 | Example run                  | Beispiel-Run                       |
 | Changelog                    | Changelog                          |
 | Release                      | Release (das Release)              |
