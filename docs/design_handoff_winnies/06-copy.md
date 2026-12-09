@@ -1,6 +1,6 @@
 # 06 · Copy changes
 
-Voice: playful and a little unhinged at the edges (empty states, gone states, Nini, Complete, the clipboard failure); plain and specific when something went wrong (“Couldn’t save the new order. It’s back where it was.”). Speaks to **you**. Product nouns capitalised: Winnie, Challenge, Win Condition, Counter, Target, Total Timer, Challenge Timer, Won, Complete, Pinned, Overlay, Shared View, Owner, Viewer, Game Mode. **Won** is a Challenge state, **Complete** is the Winnie state — never swapped. No emoji in UI copy. Typographic apostrophes and quotes (’ “ ”), real ellipsis (…), middle dot separators ( · ). Every label has ~30 % headroom for German (proved in 6a · 11).
+Voice: playful and a little unhinged at the edges (empty states, gone states, Winniebert, Complete, the clipboard failure); plain and specific when something went wrong (“Couldn’t save the new order. It’s back where it was.”). Speaks to **you**. Product nouns capitalised: Winnie, Challenge, Win Condition, Counter, Target, Total Timer, Challenge Timer, Won, Complete, Pinned, Overlay, Shared View, Owner, Viewer, Game Mode. **Won** is a Challenge state, **Complete** is the Winnie state — never swapped. No emoji in UI copy. Typographic apostrophes and quotes (’ “ ”), real ellipsis (…), middle dot separators ( · ). Every label has ~30 % headroom for German (proved in 6a · 11).
 
 `copy/strings-by-surface.md` lists **every** string in the final prototypes (generated). This file lists what changed against the functionality brief, and the important new strings with their exact templates.
 
@@ -91,3 +91,37 @@ Link preview meta: `og:title` “{winnie} · {owner} on Winnies” · `og:descri
 ## E. Planned and future features
 - 6a: Settings, Discord, Overlay settings, Play this myself!, statistics, losses, overshoot, Players, notes, keyboard reorder announcements, and the complete **German** string set (6a · 11) — all in `copy/strings-by-surface.md` under “P6a”. German strings live in the `L` tables of `WorkspaceP6.dc.html`, `WinnieSettings.dc.html`, `CompletionStats.dc.html`.
 - 6b: Game Mode names and one-line rules, e.g. “Win every Challenge. That’s it.” (Standard), “One special Challenge has to confirm every win.” (Confirmation), “Shared attempts. Run out and everything resets.” (Gauntlet), “Beat it all before the clock hits zero.” (Timeboxed), “Every loss makes what’s left harder.” (Cursed). Archive changes the Delete modal body to “Moves to the Archive for 30 days.” All under “P6b”.
+
+
+## F. December 2026 · new strings (Given up, Profile sort and filter, wider settings, phone)
+Every other string in these frames is the app's (`i18n/locales/`). The owner reviewed the full English wording on 9 December 2026 and changed nothing. Keep `{placeholders}` as they are. The Discord post for “When you give up” is not written yet: it goes with the server's other Discord messages (`discord.*`).
+
+| # | Where | English | Deutsch |
+|---|---|---|---|
+| F1 | Workspace · phone, under a held confirm | “Hold for a second to confirm” | „Zum Bestätigen eine Sekunde halten“ |
+| F2 | Winnie menu | “Give up” | „Aufgeben“ |
+| F3 | Winnie menu · on a Given up Winnie | “Pick up again” | „Weitermachen“ |
+| F4 | Winnie state (pill, Profile, Overlay chip, Shared View chip) | “Given up” | „Aufgegeben“ |
+| F5 | Give up dialog · title | “Give up {name}?” | „{name} aufgeben?“ |
+| F6 | Give up dialog · line | “Every timer stops and the Winnie stands still, just as it is now. You can pick it up again any time.” | „Alle Timer stoppen und die Winnie bleibt genau so stehen, wie sie jetzt ist. Du kannst jederzeit weitermachen.“ |
+| F7 | Give up dialog · confirm (held) | “Give up” | „Aufgeben“ |
+| F8 | Toast after giving up | “Given up. Pick it up again whenever you like.” | „Aufgegeben. Mach weiter, wann immer du willst.“ |
+| F9 | Summary · Given up line (phone) | “Everything stands still until you pick it up again.” | „Alles bleibt stehen, bis du weitermachst.“ |
+| F10 | Summary · primary button when Given up | “Pick up again” | „Weitermachen“ |
+| F11 | Add row · locked when Given up | “Given up: pick this Winnie up again to add Challenges.” | „Aufgegeben: Mach mit der Winnie weiter, um Challenges hinzuzufügen.“ |
+| F12 | Shared View · highlight chip, picked up again | “Paused” | „Pausiert“ |
+| F13 | Workspace · screen reader, change from another device | “Changed on another device: {game}, {from} of {to}.” | „Auf einem anderen Gerät geändert: {game}, {from} von {to}.“ |
+| F14 | Profile · filter group name (screen readers) | “Show Winnies by state” | „Winnies nach Zustand zeigen“ |
+| F15 | Profile · filter chip | “All” | „Alle“ |
+| F16 | Profile · sort button prefix | “Sort:” | „Sortieren:“ |
+| F17 | Profile · sort sheet title (phone) | “Sort by” | „Sortieren nach“ |
+| F18 | Profile · sort orders | “Last played · Newest first · Name A–Z · Most progress” | „Zuletzt gespielt · Neueste zuerst · Name A–Z · Größter Fortschritt“ |
+| F19 | Profile · count line | “{n} of {m} shown” | „{n} von {m} sichtbar“ |
+| F20 | Profile · no match, title | “No Winnies match” | „Keine Winnie passt“ |
+| F21 | Profile · no match, line | “None of your Winnies is in the states you picked.” | „Keine deiner Winnies hat einen der gewählten Zustände.“ |
+| F22 | Profile · no match, button | “Show all” | „Alle zeigen“ |
+| F23 | Winnie settings · Losses group line | “Count the tries that didn’t work out.” | „Wie oft ein Versuch nicht geklappt hat.“ |
+| F24 | Winnie settings · Discord message | “When you give up” | „Wenn du aufgibst“ |
+| F25 | Winnie settings · its line | “Once, when you give up this Winnie.” | „Einmal, wenn du diese Winnie aufgibst.“ |
+| F26 | Winnie settings · Loss message with Track losses off | “Turn on Track losses to use this.” | „Schalte „Niederlagen zählen“ ein, um das zu nutzen.“ |
+| F27 | Create Winnie · Advanced settings closed | “Losses off, no Discord. You can change both later in Winnie settings.” | „Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.“ |

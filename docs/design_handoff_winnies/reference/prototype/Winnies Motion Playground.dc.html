@@ -129,9 +129,9 @@
       <sc-if value="{{ onWs }}" hint-placeholder-val="{{ true }}">
         <section data-stag="1" data-hero="1" style="position:relative;display:flex;flex-wrap:wrap;gap:22px 26px;align-items:center;padding:24px 30px 24px 22px;border-radius:var(--card-radius);background:var(--color-surface);box-shadow:var(--shadow-raised-lg)">
           <span style="position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none"><span data-amb="shimmer" style="position:absolute;top:-10%;bottom:-10%;left:0;width:20%;background:linear-gradient(100deg,transparent,{{ gloss }},transparent)"></span><span style="position:absolute;inset:0;background:var(--fingerprint);-webkit-mask-image:var(--texture-fingerprint-mask);mask-image:var(--texture-fingerprint-mask)"></span></span>
-          <sc-if value="{{ showNini }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ showWinniebert }}" hint-placeholder-val="{{ true }}">
             <div style="position:relative;flex:none;width:160px;display:flex;justify-content:center;padding-top:14px">
-              <div data-nini="1" data-amb="{{ niniAmb }}" style="transform-origin:50% 100%"><div data-nbeat="{{ niniBeat }}" style="transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ niniMood }}" shape="mochi" mascot="{{ true }}" size="150" hint-size="150px,129px"></dc-import></div></div>
+              <div data-winniebert="1" data-amb="{{ winniebertAmb }}" style="transform-origin:50% 100%"><div data-nbeat="{{ winniebertBeat }}" style="transform-origin:50% 100%"><dc-import name="ClayFace" mood="{{ winniebertMood }}" shape="mochi" mascot="{{ true }}" size="150" hint-size="150px,129px"></dc-import></div></div>
             </div>
           </sc-if>
           <div style="position:relative;flex:1 1 300px;display:flex;flex-direction:column;gap:14px;min-width:0">
@@ -469,8 +469,8 @@ class Component extends DCLogic {
     const tb = this.q('[data-timer="total"]'); const mb = tb && tb.dataset.beat !== 'sec';
     this.qa('[data-fbeat]').forEach((el) => { if (el.dataset.fbeat !== '') m.beat(el, +el.dataset.fbeat, mb); });
     this.qa('[data-nbeat]').forEach((el) => { if (el.dataset.nbeat !== '') m.beat(el, +el.dataset.nbeat, mb); });
-    const nini = this.q('[data-nini]');
-    if (tb && tb.dataset.beat === 'hour' && nini) m.niniHop(nini);
+    const winniebert = this.q('[data-winniebert]');
+    if (tb && tb.dataset.beat === 'hour' && winniebert) m.winniebertHop(winniebert);
     w.ch.forEach((x) => {
       if (!x.running || x.won) return;
       const st = this.stage(x.secs);
@@ -657,7 +657,7 @@ class Component extends DCLogic {
     }
     const out = this.q(`[data-row="${id}"]`);
     m.won(out && out.querySelector('[data-mid]'), this.q(`[data-face="${id}"]`), false);
-    if (this.q('[data-nini]')) { this.setState({ cheerUntil: Date.now() + 1800 }); m.niniHop(this.q('[data-nini]')); }
+    if (this.q('[data-winniebert]')) { this.setState({ cheerUntil: Date.now() + 1800 }); m.winniebertHop(this.q('[data-winniebert]')); }
     await m.wait(m.on('cel') ? this.T().D.jelly * 0.9 : 0);
     const prev = m.capture(this.rowEls());
     let fire = false;
@@ -683,8 +683,8 @@ class Component extends DCLogic {
     m.unfurl(this.q('[data-banner]'));
     m.rain('cel', { k: sc ? 1.5 : 1 });
     if (sc) { setTimeout(() => m.rain('cel'), 900); setTimeout(() => m.rain('cel'), 1800); }
-    const nini = this.q('[data-nini]');
-    if (nini) { m.niniJump(nini); m.burst('cel', nini, { n: 50, size: 30, spread: 520, cone: 3, gravity: 160, dur: this.T().D.celebrate }); m.cue('complete.fanfare', 'C02', 1100 * 0.45); }
+    const winniebert = this.q('[data-winniebert]');
+    if (winniebert) { m.winniebertJump(winniebert); m.burst('cel', winniebert, { n: 50, size: 30, spread: 520, cone: 3, gravity: 160, dur: this.T().D.celebrate }); m.cue('complete.fanfare', 'C02', 1100 * 0.45); }
     else { m.wave(this.qa('[data-timer="total"] > span'), 1.4); m.cue('shared.complete', 'C05', this.T().D.land * 0.4); }
     m.flash(this.q('[data-track]')); m.jelly('cel', this.q('[data-well]'), 0.6);
   }
@@ -960,7 +960,7 @@ class Component extends DCLogic {
       blobA: dark ? '#4A2140' : '#FFC2DA', blobB: dark ? '#2E2350' : '#E3D4FF', gloss,
       viewOpts: seg('view', [['workspace', 'Workspace'], ['overlay', 'Overlay']], (v) => this.setView(v)),
       dialectOpts: seg('dialect', [['workspace', 'Workspace'], ['broadcast', 'Shared View'], ['showcase', 'Showcase']]), dialectOp: isOv ? 0.45 : 1,
-      dialectNote: isOv ? 'The Overlay is always Broadcast.' : shared ? 'Broadcast dialect: read-only, louder ticks, no Nini.' : showcase ? 'Showcase: everything jellies, ×1.6.' : 'Workspace: calm enough for hours.',
+      dialectNote: isOv ? 'The Overlay is always Broadcast.' : shared ? 'Broadcast dialect: read-only, louder ticks, no Winniebert.' : showcase ? 'Showcase: everything jellies, ×1.6.' : 'Workspace: calm enough for hours.',
       presetOpts: seg('preset', [['standard', 'Standard'], ['calm', 'Calm']]),
       themeOpts: seg('theme', [['light', 'Light'], ['dark', 'Dark']], (v) => v !== s.theme && this.switchTheme()),
       tierOpts: [['amb', 'Ambient'], ['resp', 'Responsive'], ['cel', 'Celebratory'], ['reduced', 'Reduced motion']].map(([k, label], i) => { const on = !!s[k]; return { k: i, label, sel: on, icon: on ? 'check_circle' : 'radio_button_unchecked', on: () => this.setState({ [k]: !on }), bg: on ? (k === 'reduced' ? 'var(--color-ready)' : 'var(--color-won)') : 'var(--color-control)', c: on ? 'var(--color-on-accent)' : 'var(--color-text)', sh: on ? `0 3px 0 -1px ${k === 'reduced' ? 'var(--color-ready-lip)' : 'var(--color-won-lip)'}` : '0 3px 0 -1px var(--color-control-lip)' }; }),
@@ -975,8 +975,8 @@ class Component extends DCLogic {
       onLog: () => this.goPage(s.page === 'ws' ? 'log' : 'ws'), logIcon: s.page === 'ws' ? 'history' : 'arrow_back', logLabel: s.page === 'ws' ? 'Changelog' : 'Back to Winnie',
       shareIcon: s.copied ? 'check' : 'link', shareLabel: s.copied ? 'Link copied' : 'Share', onCopy: () => this.copyLink(),
       onThemeBtn: (e) => this.switchTheme(e), themeIcon: dark ? 'bedtime' : 'light_mode',
-      heroCols: shared ? 'minmax(0,1fr) auto' : '160px minmax(0,1fr) auto', showNini: !shared,
-      niniMood: complete ? 'party' : cheer ? 'cheer' : stg >= 0 ? moods[stg] : 'snooze', niniAmb: live || complete ? 'breathe' : 'snooze', niniBeat: stg >= 0 && !cheer ? String(stg) : '',
+      heroCols: shared ? 'minmax(0,1fr) auto' : '160px minmax(0,1fr) auto', showWinniebert: !shared,
+      winniebertMood: complete ? 'party' : cheer ? 'cheer' : stg >= 0 ? moods[stg] : 'snooze', winniebertAmb: live || complete ? 'breathe' : 'snooze', winniebertBeat: stg >= 0 && !cheer ? String(stg) : '',
       fillX: -(100 - pct) + '%', stripesAmb: live ? 'stripes' : '', wonStr: won + ' / ' + n, pctStr: pct + '%',
       totalC: complete ? 'var(--color-won-text)' : live ? 'var(--color-running-text)' : 'var(--color-text)', totalBeat: beat(w.total),
       totalDigits: this.digits(tt, live ? fmtT(w.total - 1) : null), changedTotal: s.changedTotal && shared, live,

@@ -331,7 +331,7 @@ All of these strings are new (written during this project) unless `06-copy.md` l
 - winnies v0.9.2 · beta · made by people who should be asleep
 - Main
 - winnies
-- Boop Nini
+- Boop Winniebert
 - Winnies in action, video
 - Hero video poster · 1920 × 1080. Drop the poster frame here. The muted, looping video plays on top of it.
 - Count down

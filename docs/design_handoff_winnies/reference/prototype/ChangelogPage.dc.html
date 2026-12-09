@@ -55,7 +55,7 @@
           <h1 id="cl-h1" data-h1="1" style="margin:0;font:400 92px/1.15 var(--font-display);letter-spacing:-0.01em;transform-origin:0 100%">{{ docTitle }}</h1>
           <p style="margin:0;max-width:620px;font:500 21px/1.55 var(--font-body);color:var(--color-text-muted);text-wrap:pretty">Everything new in Winnies, newest first. Written by humans, mostly. Proofread by a cat, occasionally.</p>
         </div>
-        <button data-nini="1" onClick="{{ onBoop }}" aria-label="Boop Nini" title="Boop Nini" style="flex:none;padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;margin-right:24px">
+        <button data-winniebert="1" onClick="{{ onBoop }}" aria-label="Boop Winniebert" title="Boop Winniebert" style="flex:none;padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;margin-right:24px">
           <span data-amb="breathe" style="display:block;transform-origin:50% 100%"><span data-nhop="1" style="display:block;transform-origin:50% 100%"><dc-import name="ClayFace" mood="cheer" shape="mochi" size="230" hint-size="230px,198px"></dc-import></span></span>
         </button>
       </section>
@@ -129,7 +129,7 @@
         <span aria-hidden="true" style="position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none"><span style="position:absolute;inset:0;background:var(--grain)"></span><span style="position:absolute;inset:0;background:var(--fingerprint);-webkit-mask-image:var(--texture-fingerprint-mask);mask-image:var(--texture-fingerprint-mask)"></span><span data-amb="shimmer" style="position:absolute;top:-10%;bottom:-10%;left:0;width:18%;background:linear-gradient(100deg,transparent,{{ gloss }},transparent)"></span></span>
         <div aria-hidden="true" style="position:relative;display:flex;align-items:center;justify-content:center;gap:22px">
           <span data-dg="1" style="display:inline-block;transform-origin:50% 100%"><span data-amb="bob" data-ad="0" style="display:inline-block"><span style="display:inline-block;transform:rotate(-6deg);font:400 190px/1.2 var(--font-display);color:var(--color-accent);text-shadow:0 4px 0 var(--color-accent-lip),0 8px 0 var(--color-accent-lip),0 13px 0 var(--color-accent-lip),0 22px 26px rgba(0,0,0,.18)">4</span></span></span>
-          <span data-dg="1" style="display:inline-block;transform-origin:50% 100%;margin-top:34px"><span data-nini="1" data-amb="breathe" style="display:inline-block;transform-origin:50% 100%"><dc-import name="ClayFace" mood="sweat" shape="mochi" size="170" hint-size="170px,146px"></dc-import></span></span>
+          <span data-dg="1" style="display:inline-block;transform-origin:50% 100%;margin-top:34px"><span data-winniebert="1" data-amb="breathe" style="display:inline-block;transform-origin:50% 100%"><dc-import name="ClayFace" mood="sweat" shape="mochi" size="170" hint-size="170px,146px"></dc-import></span></span>
           <span data-dg="1" style="display:inline-block;transform-origin:50% 100%"><span data-amb="bob" data-ad="1300" style="display:inline-block"><span style="display:inline-block;transform:rotate(5deg);font:400 190px/1.2 var(--font-display);color:var(--color-pinned);text-shadow:0 4px 0 var(--color-pinned-lip),0 8px 0 var(--color-pinned-lip),0 13px 0 var(--color-pinned-lip),0 22px 26px rgba(0,0,0,.18)">4</span></span></span>
         </div>
         <h1 id="cl-nf" style="position:relative;margin:0;font:400 54px/1.25 var(--font-display);text-wrap:balance">Changelog not found</h1>
@@ -399,9 +399,9 @@ class Component extends DCLogic {
   boop() {
     if (!this.m) return;
     const n = this.q('[data-nhop]');
-    this.m.niniHop(n);
+    this.m.winniebertHop(n);
     this.m.burst('cel', n, { n: 14, shapes: ['circle', 'spark'], colors: ['#FF6FAE', '#FFC23D', '#CDB8FF', '#A8DEFF'], size: 16, spread: 170 });
-    this.m.cue('nini.boop', 'S02');
+    this.m.cue('winniebert.boop', 'S02');
   }
   openLink(e, href) {
     if (e) e.preventDefault();
@@ -420,7 +420,7 @@ class Component extends DCLogic {
     if (this.state.failOnce) {
       this.setState({ busy: false, failOnce: false, retryMsg: true }, () => {
         if (!this.m) return;
-        this.m.shake(this.q('[data-nfcard]')); this.m.jelly('resp', this.q('[data-nini]'), 0.7); this.m.cue('error.shake', 'R33');
+        this.m.shake(this.q('[data-nfcard]')); this.m.jelly('resp', this.q('[data-winniebert]'), 0.7); this.m.cue('error.shake', 'R33');
       });
       return;
     }
