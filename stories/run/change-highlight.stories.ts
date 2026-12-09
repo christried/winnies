@@ -1,10 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { SnapshotChip } from "../../app/utils/snapshot-comparison";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect } from "storybook/test";
 import { h, ref } from "vue";
 import WorkspaceHighlight from "../../app/components/workspace-highlight.vue";
-import { chipWords } from "../../app/utils/change-highlight";
 import { finish, parkPointer } from "../support/component-checks";
 import { frames, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -31,39 +29,42 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Each chip a row can carry, on a sample row: the Counter's step first, as frame 04c shows it. */
-const CHIPS: readonly { game: string; chip: SnapshotChip }[] = [
+/**
+ * Each chip a row can carry, on a sample row, with its words (`chipWords`): the Counter's step first, as frame 04c shows
+ * it.
+ */
+const CHIPS: readonly { game: string; words: () => string }[] = [
   {
     game: "Super Mario 64",
-    chip: { kind: "count", from: 87, to: 88 },
+    words: () => "87 → 88",
   },
   {
     game: "Celeste",
-    chip: { kind: "started" },
+    words: () => t("shared.highlight.started"),
   },
   {
     game: "Dark Souls III",
-    chip: { kind: "losses", from: 2, to: 3 },
+    words: () => t("shared.highlight.losses", { from: 2, to: 3 }, 3),
   },
   {
     game: "Hollow Knight",
-    chip: { kind: "won" },
+    words: () => t("shared.highlight.won"),
   },
   {
     game: "Elden Ring",
-    chip: { kind: "paused" },
+    words: () => t("shared.highlight.paused"),
   },
   {
     game: "Cuphead",
-    chip: { kind: "open" },
+    words: () => t("shared.highlight.open"),
   },
   {
     game: "Hades",
-    chip: { kind: "reset" },
+    words: () => t("shared.highlight.reset"),
   },
   {
     game: "Tetris Effect",
-    chip: { kind: "new" },
+    words: () => t("shared.highlight.new"),
   },
 ];
 
@@ -86,7 +87,7 @@ function highlighted() {
         challengeRow(row, "running", {
           highlight: () => () => h(WorkspaceHighlight, {
             key: change.value,
-            chip: chipWords(t, CHIPS.find(c => c.game === row.game)!.chip),
+            chip: CHIPS.find(c => c.game === row.game)!.words(),
           }),
         }),
       ]))),
@@ -116,9 +117,9 @@ async function playHighlights(canvasElement: HTMLElement, step: (name: string, r
       await frames();
       expect(canvasElement.querySelectorAll("[data-hero] [data-highlight]")).toHaveLength(1);
       expect(canvasElement.querySelector("[data-hero] [data-chip]")).toBeNull();
-      for (const { game, chip } of CHIPS) {
+      for (const { game, words } of CHIPS) {
         const row = rowOf(canvasElement, game);
-        expect(row.querySelector("[data-chip]")).toHaveTextContent(chipWords(t, chip));
+        expect(row.querySelector("[data-chip]")).toHaveTextContent(words());
         expect(row.querySelector("[data-chip] svg")).not.toBeNull();
       }
       expect(canvasElement.querySelectorAll("[data-highlight]")).toHaveLength(CHIPS.length + 1);
