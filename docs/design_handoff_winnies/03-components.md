@@ -378,3 +378,25 @@ Kit classes: `pchip`, `seat`, `seat-add`, `bench`, `pfield`, `legend`, `set-sec`
 - **Drop target**: an Open row under a dragged chip gets a 3 px dashed `--color-focus` outline 5 px outside it and a slot at the end of its chips. Won rows, the summary and the add row take nothing (not-allowed cursor).
 - **`player-legend`** (Shared View, new): a raised card under the summary, “Players” / „Spieler“, then every Player in the order added as chip (30 px) and full name; desktop one wrapping line, phone two columns. No All. Hidden with Players off or no Players.
 - **`settings-group` Players**: heading “Players” / „Spieler“, line “Who plays this Winnie with you.”; a `setting-list` with **Players** (Lilac disc, `groups`) and, only while on, **A Player can be on several Challenges at once** (`call_split`); under the list, with `visibility`, “Viewers see the Players’ names on the Shared View.” The same group in Create Winnie's Advanced settings.
+
+### Part 9 · Overlay settings (frames 29a–29e)
+
+Kit classes: `seg`, `slider`, `opt` / `mini` / `pal-sw` (tiles), `acc` / `hex`, `live`, `pv`, and the Overlay as `ov`, `ov-head`, `ov-bert`, `ov-prog`, `ov-total`, `ov-row`, `ov-pill`, `ov-players`, `ov-dots`, `ov-stamp` on a `stage` in `frames/kit/winnies-kit.css`; specimens on `00 Design System`.
+
+- **Overlay settings page** (new, `/overlay`): the app header with “Back to the Workspace”; the title “Overlay settings” and its line; two columns at 1440 (settings 600 px, preview the rest, 32 px apart); on a phone one column with the preview first. Groups reuse the 20a `settings-group` (`set-sec--phone` stacking: heading and line above a `set-card`).
+  - **What shows**: a `setting-list` of switches (with their icon discs): Winnie name, Total Timer, Progress, Challenge Timers, Win Conditions, Counters, Losses, Faces, Pinned marker, Players, Winniebert (off); then Won Challenges as a `seg` “At the end / Hidden”.
+  - **Placement**: six picture tiles (bottom right, bottom left, top right, top left, sidebar left, sidebar right), then Width as a `seg`.
+  - **Font**: six tiles, each “Bär 1:24” in its font with its name and a one-line character.
+  - **Size**: a `seg` S M L XL. **Paging**: two sliders in a card. **Background**: three picture tiles and the Opacity slider (disabled under Transparent). **Colours**: six palette tiles and the Own accent switch, which opens eight swatches and a hex field. **Motion**: a `seg` Full / Calm and the Confetti switch.
+  - **Reset to default** (control button, `restart_alt`) at the end; it opens the kit `dialog` as an alert dialog.
+- **`overlay-preview`** (new): a raised card, sticky (24 px from the top on a desktop, 0 on a phone): the Winnie picker (“Preview: {Winnie}” on a desktop) and the `live` chip, then the real Overlay rendered at 1920 × 1080 and scaled to fit, over the Example run's gameplay footage. No pointer reaches the Overlay inside it.
+- **`segmented`** (new, `seg`): a sunken pill well with 40 px options; the chosen one is a raised control with its lip. `radiogroup` / `radio`, arrow keys move.
+- **`slider`** (new): a 14 px well with an accent fill and a 32 px clay thumb (44 px target), the value in the display face beside it, the ends under it. Writes when let go. `role="slider"` with `aria-valuetext` (“5 Challenges”, “10 seconds”, “60 %”).
+- **`choice-tile`** (new, `opt`): a raised tile with a picture (mini 16:9 screen, font sample or palette swatch), its name and an optional line; chosen: a 3 px running-ring outline and a check badge. `radio` in a `radiogroup`.
+- **The Overlay card** (changed): every length times `--s`; colours from `--ov-*`; the theme comes from Background.
+  - **Header**: Winniebert (when on, 76 px at M, poking 34 px above the card's top), the name (2 lines, then ellipsis), the progress pill. Parts that are off leave no gap.
+  - **Row**: Face (48) with its badge · game (2 lines) with, under it, the Win Condition (17 px body 800, one line, ellipsis) and the Players' chips · Losses and Counter pills · Challenge Timer. The **Pinned marker** is a 30 px Lilac disc with `keep` before the game name. In the sidebar the row takes two lines (game block; then pills left and timer right).
+  - **Players' chips**: 34 px (14 px initials) in the order put on, overlapping from the sixth; All is a pill on the row colour; fills deepened for 7:1 (`--pc-ov`). Won rows have none.
+  - **Background**: light card (`data-theme="light"`); dark card (`data-theme="dark"` plus a 5 px outer ring in `--ov-outer` outside the black keyline); transparent (no plates on the card, rows or well; text white with a 7 px `#1A0F17` outline; pills, Faces and the running ring keep their fills).
+  - **Opacity** applies to the card's plate only; below 100 % the name gets a 6 px halo in `--ov-card`.
+- **Words** for the page are in the PR body.

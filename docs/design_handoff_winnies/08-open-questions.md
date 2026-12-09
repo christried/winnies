@@ -59,3 +59,18 @@ What the frames assume where the spec and tickets leave it open:
 - **The legend** lists the whole team in the order added, also Players on no Challenge, and never All.
 - **All's menu** holds Put on… only; taking All off a row is Put on… → Bench, or dragging it off the list.
 
+
+## Overlay settings (29a–29e, #477)
+What the frames assume where the spec and tickets leave it open (the spec wins; Chris decides):
+
+- **Defaults vs today's look.** The spec says every part is on by default *and* the default looks exactly like today. Today's Overlay shows no Win Condition and no Pinned marker (overlay-row.vue). The frames draw both on by default as the spec lists them; if the default must equal today, Win Conditions and Pinned marker should default to off. Recommended: off.
+- **Rows per page vs screen height.** At L and XL (and with Win Conditions on), 8 rows a page do not fit in 1080 px. Assumed: a page holds the chosen count or as many as fit, whichever is less (XL with Win Conditions: 4; M: 7). The page doesn't warn about it.
+- **Sidebar rows take two lines** (game, then pills and timer), at every sidebar width; corners keep one line.
+- **Opacity is the plate's only.** Rows, wells and pills stay solid, so 7:1 holds over any footage; the name gets a halo below 100 %. Transparent has no opacity.
+- **Transparent's text** is white with a dark outline, for every palette; the palette then colours only the ring, the progress and the running row's glow.
+- **Own accent safety.** The ring takes the colour as picked; the progress pill's fill is deepened automatically for 7:1 and the Owner sees the deepened pill in the preview (no warning text).
+- **Players' chips on the Overlay** are deepened copies of 30a's colours (7:1 for initials, 02-tokens). Overlap from the sixth chip and no chips on Won rows follow #743 (30c); if #743 changes, the Overlay follows.
+- **Fonts change the display face only.** Win Conditions, the Losses word for screen readers and other small text stay in M PLUS Rounded 1c.
+- **Winniebert's Ready** drawing: the artifact has no Ready Winniebert, the frames show run-0 as a stand-in; the build uses the Workspace's Ready.
+- **Preview's Winnie** is a device-local choice (the Workspace's last open Winnie), not saved with the settings.
+- **The “Live in OBS” chip** is static: it says the settings are live, not that an OBS source is connected (the app can't know).

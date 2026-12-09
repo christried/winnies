@@ -27,9 +27,10 @@ This project holds the Winnies look as it is today and the frames of features de
 | `21d`, `21d-phone` | Profile sort and filter | #725 |
 | `20a`, `13a`, `20a-phone`, `13a-phone` | Wider Winnie settings, Create Winnie | #727 |
 | `24a` … `24d`, `24a-phone` … `24c-phone` | Catalog suggestions, the combobox | 2.0 Showtime (#679, #680) |
+| `29a` … `29e`, `29a-phone` | Overlay settings: the page, backgrounds, placements and sizes, fonts and palettes, motion, Players and Winniebert on the Overlay | 2.0 Showtime (#477, #688–#695) |
 | `30a` … `30g`, `30b-phone` … `30g-phone` | Players: the colours, the Bench, chips on rows, menu, drag, settings, Shared View legend | 2.0 Showtime (#681, #682–#685) |
 
-Frame series 25–30 are held by the open `Claude Design:` issues (25 Gauntlet, 26 Minimal look, 27 Surprise me, 28 focus ring, 29 Overlay settings, 30 Players). Next free: **31**. One request, one series (31a, 31b …, `-phone` for 390 px).
+Frame series 25–30 are held by the `Claude Design:` issues (25 Gauntlet, 26 Minimal look, 27 Surprise me, 28 focus ring, 29 Overlay settings, 30 Players). Next free: **31**. One request, one series (31a, 31b …, `-phone` for 390 px).
 
 ## How to work here (keep it cheap)
 - Read only this file, `00 Design System` and the pages the request names. Never list or read the whole project.
