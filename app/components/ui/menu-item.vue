@@ -22,6 +22,10 @@ const props = withDefaults(defineProps<{
   meta?: string;
   /** The marked item: a sunken fill, a trailing check and `aria-current`. Opening the menu focuses it. */
   current?: boolean;
+  /** One of a menu's radio items (`menuitemradio`, #725), which picks one of several: it says `aria-checked`. */
+  radio?: boolean;
+  /** With `radio`: the one picked, with the look of `current`. Opening the menu focuses it. */
+  checked?: boolean;
   /** Cherry text. The word and the icon carry it too. */
   danger?: boolean;
   /** Takes no focus and no click, and every key skips it. */
@@ -33,6 +37,8 @@ const props = withDefaults(defineProps<{
   icon: undefined,
   meta: undefined,
   current: false,
+  radio: false,
+  checked: false,
   danger: false,
   disabled: false,
   separator: false,
@@ -72,12 +78,13 @@ function onSpace(event: KeyboardEvent) {
     :is="root.is"
     v-else
     v-bind="root.attrs"
-    role="menuitem"
+    :role="radio ? 'menuitemradio' : 'menuitem'"
     tabindex="-1"
     :aria-current="current ? 'true' : undefined"
+    :aria-checked="radio ? String(checked) : undefined"
     class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
-      current ? 'bg-surface-sunken' : 'bg-transparent',
+      current || checked ? 'bg-surface-sunken' : 'bg-transparent',
       danger ? 'text-danger-text' : 'text-text',
       disabled ? '' : 'cursor-pointer',
     ]"
@@ -96,7 +103,7 @@ function onSpace(event: KeyboardEvent) {
       class="flex-none text-2xs [font-weight:var(--font-weight-heavy)] text-text-muted"
     >{{ meta }}</span>
     <UiIcon
-      v-if="current"
+      v-if="current || checked"
       name="check"
       size="md"
       :weight="700"

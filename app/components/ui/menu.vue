@@ -33,19 +33,22 @@ const emit = defineEmits<{
 const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
 
+// An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
+const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+
 /**
  * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
  * @returns the item buttons of the open panel
  */
 function items() {
   return [
-    ...panel.value?.querySelectorAll<HTMLElement>("[role=\"menuitem\"]") ?? [],
+    ...panel.value?.querySelectorAll<HTMLElement>(MENU_ITEMS) ?? [],
   ];
 }
 const enabledOf = (list: HTMLElement[]) => list.map(el => !el.matches(":disabled"));
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
-// the marked item, else the first, else the panel itself.
+// the marked or checked item, else the first, else the panel itself.
 const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish, toggle } = useAnchoredPopover({
   popover,
   panel,
@@ -54,7 +57,7 @@ const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish
   holdSide: () => props.holdSide,
   focusFirst(el) {
     const list = items();
-    const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true"));
+    const index = initialIndex(enabledOf(list), list.map(item => item.getAttribute("aria-current") === "true" || item.getAttribute("aria-checked") === "true"));
     // An empty or all-disabled menu has no item to take the focus: the panel does, so Esc still reaches it.
     (index >= 0
       ? list[index]
@@ -89,7 +92,7 @@ function focusItem(list: HTMLElement[], index: number) {
  * @param event the click, at its target
  */
 function onChoose(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest("[role=\"menuitem\"]"))
+  if ((event.target as Element | null)?.closest(MENU_ITEMS))
     close({ focusTrigger: true });
 }
 

@@ -870,6 +870,25 @@
       "empty": {
         "title": "No Winnies yet",
         "body": "Create one and it shows up here."
+      },
+      "count": "{shown} of {total} shown",
+      "filter": {
+        "label": "Show Winnies by state",
+        "all": "All"
+      },
+      "sort": {
+        "button": "Sort:",
+        "name": "Sort: {sort}",
+        "title": "Sort by",
+        "playedNewest": "Last played, newest first",
+        "playedOldest": "Last played, oldest first",
+        "createdNewest": "Created, newest first",
+        "createdOldest": "Created, oldest first"
+      },
+      "noMatch": {
+        "title": "No Winnies match",
+        "body": "None of your Winnies is in the states you picked.",
+        "showAll": "Show all"
       }
     },
     "accounts": {
