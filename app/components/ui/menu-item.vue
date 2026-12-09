@@ -5,7 +5,7 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // An item of `UiMenu` (#313), also its separator. A real <button role="menuitem">, so Enter and Space are its click and
 // `class`, `data-*` and `@click` of the caller fall through to it: no `click` emit is declared. The menu owns the focus
 // (`tabindex="-1"`, it moves it with the keys) and reads `[data-menu-label]` for type-ahead.
-// The look is the prototype's item: 44px, radius 22px (no token). Hover and focus fill with the sunken colour and the ring
+// The look is the prototype's item: 44px, radius 22px (no token). In a phone's sheet it is 52px at 16px, radius 20px (#673). Hover and focus fill with the sunken colour and the ring
 // sits inside the item (offset -2px), so the panel's `overflow` never clips it. R32: no transition on either. A state's
 // selector matches the real pseudo-class or the story's hook class (`is-hover`, `is-focus`). No comment sits between the
 // two roots of the template: it would make the root a fragment, and `@click` would reach no button.
@@ -82,7 +82,7 @@ function onSpace(event: KeyboardEvent) {
     tabindex="-1"
     :aria-current="current ? 'true' : undefined"
     :aria-checked="radio ? String(checked) : undefined"
-    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
+    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 max-sm:h-13 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
       current || checked ? 'bg-surface-sunken' : 'bg-transparent',
       danger ? 'text-danger-text' : 'text-text',

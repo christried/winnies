@@ -39,6 +39,17 @@ function rig({ cel = true } = {}) {
 const area = { name: "area" } as unknown as HTMLElement;
 
 describe("playCompleteBurst", () => {
+  it("rains 24 particles on a phone, half the desktop's 48 (04-motion-and-sound.md, December 2026)", async () => {
+    const r = rig();
+    await playCompleteBurst(r.m, {
+      area,
+      celebrate: r.celebrate,
+      shown: () => true,
+      phone: true,
+    });
+    expect(r.m.rain).toHaveBeenCalledWith("cel", { n: 24 });
+  });
+
   it("holds the area folded while the row travels, then unfurls it, rains and has the summary celebrate", async () => {
     const r = rig();
     await playCompleteBurst(r.m, {

@@ -18,6 +18,11 @@ import { progressLine } from "~/utils/progress-bar";
 // Winniebert is the button "Boop Winniebert" (#536), resting in the Winnie's Mood. The summary says when a moment of its
 // own plays on him (a Won's Cheer, the Complete celebration), and a Boop does nothing then. With `togglesOnly` (the
 // Landing's example run, where Start or Pause Winnie is the one control) he stays no button.
+//
+// On a phone (#673, frame 04-phone, 03-components.md December 2026 `winnie-summary`) the card is one column: Winniebert
+// at 80px beside the name at 28px, the progress line at the full width, the Total Timer's well at the full width (84px,
+// digits 50px), then Start or Pause Winnie (56px, the rest of the row) and the Winnie's menu (56px). While the name is
+// renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -128,6 +133,16 @@ function celebrate() {
   m.jelly("cel", timer.value?.$el as HTMLElement | undefined, 0.6);
 }
 
+/**
+ * The summary's part of a change from another device (#671, B01 in the Workspace): the Total Timer's digits wave and the
+ * progress flashes. The ring is the `highlight` slot's. Under reduced motion it creates nothing.
+ */
+function highlight() {
+  const well = timer.value?.$el as HTMLElement | undefined;
+  m.wave(well?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1);
+  m.flash(progress.value?.$el as HTMLElement | undefined);
+}
+
 defineExpose({
   /**
    * Winniebert's Cheer, for a Won.
@@ -135,6 +150,7 @@ defineExpose({
    */
   cheer,
   celebrate,
+  highlight,
   /**
    * Winniebert's element, for the Complete moment's burst.
    * @returns the element, or null before the mount
@@ -147,14 +163,14 @@ defineExpose({
   <section
     data-stag
     data-hero
-    class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg"
+    class="@container relative z-3 flex flex-wrap items-center gap-x-7 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-6 shadow-raised-lg max-sm:grid max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
   >
     <!-- A Given up Winnie on a phone (frame 23c, 390): the pill above Winniebert's row, with the line that says why
          nothing reacts. The desktop has the pill alone, before the progress line. -->
     <div
       v-if="givenUp"
       data-given-up-line
-      class="flex w-full items-center gap-2.5 sm:hidden"
+      class="flex w-full items-center gap-2.5 max-sm:col-span-2 sm:hidden"
     >
       <UiStatePill variant="given-up" />
       <p class="m-0 min-w-0 flex-1 font-body text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
@@ -162,7 +178,8 @@ defineExpose({
       </p>
     </div>
 
-    <div class="flex flex-none justify-center pt-3.5">
+    <!-- On a phone Winniebert is drawn at 80px: the zoom keeps his own 180px drawing and its hit area together. -->
+    <div class="flex flex-none justify-center pt-3.5 max-sm:[zoom:0.4445] max-sm:pt-0">
       <UiWinniebert
         v-if="togglesOnly"
         ref="winniebert"
@@ -183,12 +200,15 @@ defineExpose({
          is short or there are no Challenges. The handoff centres the columns. From 944px of the card's inner width the
          three columns share one line even with a Total Timer of hours (180 + 28 + 320 + 28 + the controls' 385px);
          narrower cards wrap and keep the handoff's centring. -->
-    <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 @min-[944px]:self-end">
-      <div class="flex flex-col gap-1">
+    <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 max-sm:contents @min-[944px]:self-end">
+      <div
+        class="flex flex-col gap-1 max-sm:min-w-0"
+        :class="renaming && !togglesOnly ? 'max-sm:col-span-2' : undefined"
+      >
         <h3
           v-if="togglesOnly"
           data-name
-          class="m-0 [font-family:var(--font-display)] text-[46px] leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text"
+          class="m-0 [font-family:var(--font-display)] text-[46px] leading-(--leading-label) [font-weight:var(--font-weight-display)] [overflow-wrap:anywhere] text-text max-sm:text-[28px]"
         >
           {{ name }}
         </h3>
@@ -201,13 +221,13 @@ defineExpose({
           :soft-limit="MAX_WINNIE_NAME_LENGTH"
           :error="renameError"
           :draft="renameDraft"
-          class="text-[46px]"
+          class="text-[46px] max-sm:text-[28px] max-sm:leading-[1.18] max-sm:text-balance"
           @save="emit('rename', $event)"
           @click="renaming = true"
         />
       </div>
 
-      <div class="flex flex-wrap items-center gap-3.5">
+      <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill
           v-if="givenUp"
           variant="given-up"
@@ -215,7 +235,7 @@ defineExpose({
         />
         <UiProgressBar
           ref="progress"
-          class="max-w-[360px] min-w-40 flex-1"
+          class="max-w-[360px] min-w-40 flex-1 max-sm:max-w-none max-sm:min-w-0"
           :won="won"
           :total="challengeCount"
           :label="t('workspace.summary.progress')"
@@ -224,31 +244,37 @@ defineExpose({
         <span
           v-if="challengeCount > 0"
           data-progress-line
-          class="[font-family:var(--font-display)] text-lg leading-[1.45] [font-weight:var(--font-weight-display)] whitespace-nowrap"
+          class="[font-family:var(--font-display)] text-lg leading-[1.45] [font-weight:var(--font-weight-display)] whitespace-nowrap max-sm:font-body max-sm:text-[15px] max-sm:leading-none max-sm:font-[800]"
         >{{ line }}</span>
         <span v-else class="text-base font-bold text-text-muted">{{ line }}</span>
       </div>
     </div>
 
-    <div class="ml-auto flex flex-none flex-col items-end gap-[18px] @min-[944px]:self-end">
+    <div
+      class="ml-auto flex flex-none flex-col items-end gap-[18px] max-sm:col-span-2 max-sm:ml-0 max-sm:items-stretch max-sm:gap-4 @min-[944px]:self-end"
+      :class="renaming && !togglesOnly ? 'max-sm:hidden' : undefined"
+    >
       <UiTotalTimer
         ref="timer"
         variant="workspace"
         :timer="total"
         :state="timerState"
+        class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
       />
-      <div class="flex gap-3 @min-[944px]:items-end">
+      <div class="flex gap-3 max-sm:[--btn-h-lg:56px] max-sm:[--icon-btn:56px] @min-[944px]:items-end">
         <UiButton
           v-if="givenUp"
           variant="primary"
           size="lg"
           icon="play_arrow"
+          class="max-sm:flex-1 max-sm:text-[17px]"
           @click="emit('pickUp')"
         >
           {{ t("workspace.summary.pickUp") }}
         </UiButton>
         <UiButton
           v-else-if="state !== 'complete'"
+          class="max-sm:flex-1 max-sm:text-[17px]"
           variant="primary"
           size="lg"
           :icon="running ? 'pause' : 'play_arrow'"
@@ -261,5 +287,8 @@ defineExpose({
         <slot name="menu" />
       </div>
     </div>
+
+    <!-- The change highlight of a change from another device (#671): its gold ring around the card. -->
+    <slot name="highlight" />
   </section>
 </template>

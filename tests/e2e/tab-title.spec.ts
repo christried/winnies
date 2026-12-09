@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { overlayPath, sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { setHidden } from "./support/live";
 
 // The Workspace's tab title reads the selected Winnie's state (#176, #426); the favicon stays one still icon (#556).
 // The state is changed through the API while the tab is away, and picked up by the live Workspace's poll at once on the
@@ -14,19 +15,6 @@ const SECOND = "Second tab title Winnie";
 
 async function winnieTimer(page: Page, winnieId: string, action: "start" | "stop") {
   await ownerRequest(page.request, "POST", `/api/winnies/${winnieId}/timer`, { action });
-}
-
-// Headless Chromium has no hidden state to enter, so the tab is made to say it is hidden, and to come back. A return to
-// the tab polls at once (#669); a window focus no longer asks anything. Away first, so no poll asked before the change
-// is shown after the return.
-async function setHidden(page: Page, hidden: boolean) {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      get: () => value,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, hidden);
 }
 
 async function goAway(page: Page) {

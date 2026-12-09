@@ -70,6 +70,8 @@ defineExpose({
     ref="popover"
     role="group"
     :label="$t('settings.name')"
+    :sheet-title="$t('settings.name')"
+    sheet-icon="settings"
     close-on-focus-out
     initial-focus="[role=radio][aria-checked=true]"
   >
@@ -83,7 +85,7 @@ defineExpose({
       />
     </template>
 
-    <div class="flex w-max max-w-full flex-col gap-4 p-4">
+    <div class="flex w-max max-w-full flex-col gap-4 p-4 max-sm:w-full max-sm:px-0 max-sm:pt-1">
       <UiThemeSwitch
         :model-value="shown"
         :system-theme="systemTheme"

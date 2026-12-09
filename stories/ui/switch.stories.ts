@@ -94,8 +94,8 @@ export const Disabled: Story = {
     const spy = (args as unknown as Spied)["onUpdate:modelValue"];
     const el = await findSwitch(canvasElement);
     expect(el).toBeDisabled();
-    // A disabled one keeps its not-allowed, the system's.
-    expect(getComputedStyle(el).cursor).toBe("not-allowed");
+    // A disabled one that says nothing about why keeps the clay arrow, not the not-allowed (#726).
+    expect(getComputedStyle(el).cursor).toMatch(/cursor-arrow\.png.* auto$/);
 
     await userEvent.click(el);
     await userEvent.keyboard(" ");

@@ -9,7 +9,7 @@ import { isWonNews } from "~/utils/won-news";
 // change).
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack } = storeToRefs(winnieStore);
+const { currentWinnie, wonCount, totalCount, renaming, renameError, renameDraft, timerInFlight, takenBack, changedElsewhere } = storeToRefs(winnieStore);
 const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const { t } = useI18n();
@@ -43,6 +43,27 @@ watch(() => [currentWinnie.value?.id, state.value, takenBack.value] as const, ([
     announce(sentence);
 });
 
+// A change from another device that changed the progress (#671), or gave the Winnie up or picked it up again (#722),
+// rings the summary, waves the Total Timer's digits and flashes the progress bar, once the summary shows it. A later change that leaves the progress alone takes the ring
+// away: under reduced motion it stays until then.
+const ringed = ref<number | null>(null);
+watch(changedElsewhere, (change) => {
+  ringed.value = change?.summary
+    ? change.key
+    : null;
+  if (change?.summary)
+    summary.value?.highlight();
+}, { flush: "post" });
+
+/**
+ * Lets the ring go once its fade has ended, unless a newer one has taken its place.
+ * @param key the change the ring came with
+ */
+function faded(key: number) {
+  if (ringed.value === key)
+    ringed.value = null;
+}
+
 defineExpose({
   /**
    * The summary's part of the first Complete's burst (C02, #425): `useCompletion` plays it.
@@ -72,6 +93,13 @@ defineExpose({
   >
     <template #menu>
       <WorkspaceWinnieMenu />
+    </template>
+    <template v-if="ringed !== null" #highlight>
+      <WorkspaceHighlight
+        :key="ringed"
+        place="summary"
+        @done="faded(ringed)"
+      />
     </template>
   </WinnieSummary>
 </template>

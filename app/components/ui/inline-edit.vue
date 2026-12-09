@@ -43,6 +43,8 @@ const editing = defineModel<boolean>("editing", { default: false });
 
 const { t } = useI18n();
 const m = useWinniesMotion();
+// A phone has no Esc (#673, frame 06a-phone): the field gets Cancel and Save under it and no "Enter saves, Esc cancels".
+const phone = usePhone();
 const attrs = useAttrs();
 const field = useTemplateRef<InstanceType<typeof UiTextInput>>("field");
 const well = useTemplateRef<HTMLElement>("well");
@@ -152,6 +154,23 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+/** Save under the field on a phone: what Enter does. */
+function saveByButton() {
+  if (settled)
+    return;
+  settled = true;
+  saved = true;
+  emit("save", settle(draft.value, "enter").value);
+}
+
+/** Cancel under the field on a phone: what Esc does. */
+function cancelByButton() {
+  settled = true;
+  saved = false;
+  draft.value = props.value;
+  editing.value = false;
+}
+
 /** A blur saves, unless the text is blank, which gives the edit up. It is ignored when this attempt is already settled, and once the input is gone (Chrome blurs a removed input). */
 function onBlur() {
   if (settled || !editing.value)
@@ -203,7 +222,7 @@ defineExpose({
     <div
       v-if="editing"
       ref="well"
-      class="flex items-start gap-3"
+      class="flex items-start gap-3 max-sm:flex-col max-sm:items-stretch"
     >
       <UiTextInput
         ref="field"
@@ -214,12 +233,33 @@ defineExpose({
         :maxlength="maxlength"
         :counter="counter"
         :error="error"
-        :hint="t('ui.keys.saveCancel')"
+        :hint="phone ? undefined : t('ui.keys.saveCancel')"
+        enterkeyhint="done"
         class="min-w-0 flex-1"
         @update:model-value="onModel"
         @keydown="onKeydown"
         @blur="onBlur"
       />
+      <!-- Phone only. A press keeps the focus in the field (`mousedown.prevent`), so its blur saves nothing first. -->
+      <div class="flex justify-end gap-2.5 font-body text-base [--btn-h-sm:44px] sm:hidden">
+        <UiButton
+          size="sm"
+          icon="close"
+          @mousedown.prevent
+          @click="cancelByButton"
+        >
+          {{ t("ui.inlineEdit.cancel") }}
+        </UiButton>
+        <UiButton
+          size="sm"
+          variant="primary"
+          icon="check"
+          @mousedown.prevent
+          @click="saveByButton"
+        >
+          {{ t("ui.inlineEdit.save") }}
+        </UiButton>
+      </div>
     </div>
     <!-- The padding is negative-margined away, so the text sits where it would without the hover fill. `1lh` keeps one line of height for an empty value. -->
     <component

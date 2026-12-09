@@ -11,7 +11,12 @@ export interface CompleteBurstParts {
   celebrate: () => void;
   /** Whether the Winnie that became Complete is still the one shown once the travel is over */
   shown: () => boolean;
+  /** The screen is a phone's (#673): the rain is 24 particles, not the desktop's 48 */
+  phone?: boolean;
 }
+
+/** C02's rain on a phone (04-motion-and-sound.md, December 2026): a quarter of the desktop's area keeps it readable. */
+const PHONE_RAIN = 24;
 
 /**
  * Plays the first Complete of a Winnie as the handoff plays it (C02, WinniesWorkspace.dc.html's `celebrate()`): the
@@ -38,6 +43,9 @@ export async function playCompleteBurst(m: CompleteBurstMotion, parts: CompleteB
     return;
   }
   unfurl?.play();
-  m.rain("cel");
+  if (parts.phone)
+    m.rain("cel", { n: PHONE_RAIN });
+  else
+    m.rain("cel");
   parts.celebrate();
 }

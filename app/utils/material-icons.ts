@@ -33,6 +33,7 @@ export const MATERIAL_ICON_NAMES = [
   "control_point_duplicate",
   "dark_mode",
   "delete",
+  "devices",
   "drag_indicator",
   "edit",
   "emoji_events",
