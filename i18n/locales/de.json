@@ -442,7 +442,8 @@
       "complete": "Fertig. Jede Challenge gewonnen!",
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
-      "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}."
+      "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
+      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",

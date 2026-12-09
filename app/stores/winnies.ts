@@ -4,10 +4,12 @@ import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
+import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
+import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
@@ -550,6 +552,18 @@ export const useWinnieStore = defineStore("winnies", () => {
     return fence.begin();
   }
 
+  /**
+   * The latest change a poll brought from another device to the open Winnie (#671): its rows' highlights, its Wons, whether
+   * the progress changed and whether it was the first Complete. A new one has a new `key`, so its highlight plays again.
+   * It is told before the answer shows, so a Won row can start its moment where it still is. Forgotten on a switch of
+   * Winnie: its rows are another Winnie's.
+   */
+  const changedElsewhere = ref<(ElsewhereChange & { key: number }) | null>(null);
+  let changesElsewhere = 0;
+  watch(() => currentWinnie.value?.id, () => {
+    changedElsewhere.value = null;
+  }, { flush: "sync" });
+
   /** The Challenge whose menu is open on this device: deleted on another device, the menu goes with its row. */
   const menuChallengeId = ref<string | null>(null);
 
@@ -605,14 +619,25 @@ export const useWinnieStore = defineStore("winnies", () => {
    * Shows a poll's answer: the list of Winnies and the open Winnie as the server holds them, after closing what is open
    * for a Challenge the answer lacks. A form keeps what is typed in it: the edit card, the add row, the rename and the
    * dialogs hold their own text, and the answer leaves which of them is open alone. Every change another device made
-   * passes here, with what this device showed before it.
+   * passes here, with what this device showed before it: what differs is `changedElsewhere` (#671).
    * @param listed the Owner's Winnies
    * @param open the open Winnie with its Challenges
    */
   function takeAnswer(listed: WinnieRow[], open: WinnieWithChallenges) {
+    const shown = currentWinnie.value;
+    const change = shown?.id === open.id
+      ? changeElsewhere(shown, open)
+      : null;
     closeWhatIsGone(open);
     winnies.value = listed;
+    if (change) {
+      changesElsewhere += 1;
+      changedElsewhere.value = { ...change, key: changesElsewhere };
+    }
     show(open);
+    // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once.
+    if (change?.firstCompletion)
+      firstCompletions.value += 1;
   }
 
   /**
@@ -1114,6 +1139,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     writeSent,
     poll,
     menuToggled,
+    changedElsewhere,
 
     // WINNIE Timer Exports
     timerInFlight,

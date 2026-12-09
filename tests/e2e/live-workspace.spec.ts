@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { WinnieRow } from "../support/rows";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
+import { live } from "./support/live";
 import { holdWrite, order } from "./support/rows";
 
 // The live Workspace (#669, spec #165): the same Owner in two browser contexts, as on a PC and a phone. A change made in
@@ -13,16 +14,6 @@ import { holdWrite, order } from "./support/rows";
 // One poll interval (5 s), plus the request and the render, and room for a poll that times out (5 s) on a busy runner and
 // its silent retry (2 s): two browser contexts per test poll the one test server.
 const POLL_WAIT_MS = 15_000;
-
-const live = test.extend<{ otherPage: Page }>({
-  // A second browser context with the same Owner's session: another device of the same Owner.
-  otherPage: async ({ browser, owner, clientAddress }, use) => {
-    const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
-    await context.addCookies(owner.cookies);
-    await use(await context.newPage());
-    await context.close();
-  },
-});
 
 /**
  * The Winnie's name as the summary's heading shows it.

@@ -33,6 +33,8 @@ export interface SummaryHarnessOptions {
   onToggle?: () => void;
   /** The Winnie's Discord notifications are paused: the menu's warning dot shows (#624). */
   attention?: boolean;
+  /** The change highlight the summary lays over itself (#671), or undefined for none. */
+  highlight?: () => unknown;
 }
 
 /**
@@ -101,6 +103,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
             renaming.value = true;
           },
         }),
+        highlight: options.highlight,
       });
     },
   });

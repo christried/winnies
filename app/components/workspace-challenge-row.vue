@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
+import type { SnapshotChip } from "~/utils/snapshot-comparison";
 import { winnieState } from "#shared/utils/winnie-state";
+import { chipWords } from "~/utils/change-highlight";
+import { holdDigits } from "~/utils/changed-digits";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
@@ -12,7 +15,8 @@ const props = defineProps<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { currentWinnie, editingChallengeId, editingFocus, timerRequestsInFlight } = storeToRefs(winnieStore);
+const { currentWinnie, editingChallengeId, editingFocus, timerRequestsInFlight, changedElsewhere } = storeToRefs(winnieStore);
+const { t } = useI18n();
 
 const m = useWinniesMotion();
 const row = useTemplateRef("row");
@@ -52,6 +56,60 @@ function playWonMoment() {
   holdRow(props.challenge.id, playWon(m, row.value?.mid ?? null, row.value?.faceEl ?? null));
 }
 
+// A CHANGE FROM ANOTHER DEVICE (#671)
+
+/** The row's change highlight. */
+interface RowHighlightShown {
+  /** The chip, or null for the ring alone */
+  chip: SnapshotChip | null;
+  /** The change it came with: a new one remounts it, so it plays again */
+  key: number;
+}
+const highlight = ref<RowHighlightShown | null>(null);
+/** The chip's words in the language the page speaks now: a language chosen while it shows words it anew. */
+const chip = computed(() => highlight.value?.chip
+  ? chipWords(t, highlight.value.chip)
+  : null);
+
+/**
+ * Takes a change from another device as the store tells it, before the answer shows (`changedElsewhere`). A Won row plays
+ * C01 and its list holds it in its Group meanwhile, as after the Win toggle; it then travels with its chip and lands
+ * with its sticker. A changed row gets the ring and its chip, and its Challenge Timer's changed digits hop (T03). A
+ * change that leaves the row alone takes its highlight away: under reduced motion it stays until then.
+ * @param change the change, or null once forgotten (a switch of Winnie)
+ */
+function takeChange(change: typeof changedElsewhere.value) {
+  const mine = change?.rows.find(r => r.id === props.challenge.id);
+  if (!change || !mine) {
+    highlight.value = null;
+    return;
+  }
+  if (change.wons.includes(props.challenge.id))
+    playWonMoment();
+  const hop = holdDigits([
+    { el: row.value?.mid ?? null, kind: "row" },
+  ]);
+  highlight.value = { chip: mine.chip, key: change.key };
+  void nextTick(() => hop(m));
+}
+watch(changedElsewhere, takeChange, { flush: "sync" });
+
+// A row that is new in the change mounts after the store told it: it takes its New then.
+onMounted(() => {
+  const mine = changedElsewhere.value?.rows.find(r => r.id === props.challenge.id);
+  if (mine?.chip?.kind === "new")
+    highlight.value = { chip: mine.chip, key: changedElsewhere.value!.key };
+});
+
+/**
+ * Lets the highlight go once its fade has ended, unless a newer one has taken its place.
+ * @param key the change the highlight came with
+ */
+function faded(key: number) {
+  if (highlight.value?.key === key)
+    highlight.value = null;
+}
+
 /**
  * Wins or un-wins the Challenge. The row changes at once, without waiting for the server (#521). A Won plays C01 on the
  * row and the list holds the row in its Group meanwhile: it travels once the jelly has squashed (#420). An un-win travels
@@ -71,6 +129,7 @@ function win(next: boolean) {
     :challenge="challenge"
     :winnie-state="state"
     :busy="isTogglingTimer"
+    :class="chip && 'mt-3 max-sm:mt-3.5'"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
@@ -83,6 +142,13 @@ function win(next: boolean) {
     </template>
     <template #menu>
       <WorkspaceChallengeMenu :challenge="challenge" />
+    </template>
+    <template v-if="highlight" #highlight>
+      <WorkspaceHighlight
+        :key="highlight.key"
+        :chip="chip"
+        @done="faded(highlight.key)"
+      />
     </template>
     <template v-if="isEditing" #editor="{ mood }">
       <WorkspaceChallengeEditCard

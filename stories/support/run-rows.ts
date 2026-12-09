@@ -37,6 +37,8 @@ export interface RowListeners {
   onEdit?: (id: string) => void;
   /** The edit card a row draws in place of itself (#419; `editCardSlot`), or undefined for the plain row. */
   editor?: (challenge: FixtureChallenge) => ((props: { mood: FaceMood }) => VNode) | undefined;
+  /** The change highlight a row lays over itself (#671), or undefined for none. */
+  highlight?: (challenge: FixtureChallenge) => (() => VNode) | undefined;
 }
 
 /** What a list that reorders its rows gives each of them (`ChallengeRows`' slot, #421). */
@@ -96,6 +98,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           size: "sm",
         }),
     editor: on.editor?.(challenge),
+    highlight: on.highlight?.(challenge),
   });
 }
 

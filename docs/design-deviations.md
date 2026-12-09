@@ -1096,3 +1096,16 @@ This is an engine and component change, not a token block.
 **Why.** Ticket #727 of spec #165 (1.7.0 – Pocket, stories 117 to 120): the Winnie settings get room, and groups leave room for more settings without tabs. The maintainer decided to keep Create Winnie's width and to show the Loss message with Track losses off.
 
 **What the handoff needs to take it in.** Frame 13a at Create Winnie's 520px with the groups stacked, a dimmed row whose words keep their contrast, the saved feedback beside Done, the paused state in the grouped layout, and `--color-complete-text`. Then this entry goes.
+
+## 2026-12-09 · #671 · The change highlight in the Workspace
+
+**What changed.** A change from another device rings its row and, when the progress changed, the summary (`workspace-highlight.vue`), as `phone-part4.md` (`update-highlight`, Workspace form) and frames 04c and 04c-phone draw it. It differs in these points:
+
+- The chip's `devices` icon is the kit's 18px filled cut at weight 500 (`UiIcon size="sm" fill`), where 04c draws it at 17px, filled, weight 600: the icon set ships no filled 600 cut and no 17px size.
+- While a chip shows, its own row stands 12px (on a phone 14px) further from the row above, which makes the 26px (28px) of 04c between the two; the other rows keep `--row-gap`.
+- The summary's highlight waves every digit of the Total Timer (`m.wave`), as the Shared View's Complete does, and flashes the progress bar; it plays for a change of the progress, not for a start or a pause.
+  This is a component change, not a token block.
+
+**Why.** Ticket #671 of spec #165 (1.7.0 – Pocket, stories 59 to 67).
+
+**What the handoff needs to take it in.** The chip's icon at 18px in a shipped cut, and the rows' spacing as a margin on the row that carries the chip. Then this entry goes.

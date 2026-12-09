@@ -3,6 +3,7 @@ import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
+import { elsewhereSentence } from "~/utils/elsewhere-change";
 import { REORDER_FAILED } from "~/utils/reorder";
 import { cloneRow } from "~/utils/row-travel";
 
@@ -12,7 +13,7 @@ defineEmits<{
 }>();
 
 const winnieStore = useWinnieStore();
-const { challenges, currentWinnie, totalCount, isComplete, takenBack } = storeToRefs(winnieStore);
+const { challenges, currentWinnie, totalCount, isComplete, takenBack, changedElsewhere } = storeToRefs(winnieStore);
 
 const m = useWinniesMotion();
 const clock = useSurfaceClock();
@@ -53,6 +54,14 @@ const { shown } = useRowTravel({
   announce,
   takenBack: () => takenBack.value,
 });
+
+// A change from another device (#671) is said once, in the Workspace's own sentence (F13): after the render, so it takes
+// the place of what the Won and the Winnie state would say about the same change.
+watch(changedElsewhere, (change) => {
+  const sentence = change && currentWinnie.value && elsewhereSentence(t, change, currentWinnie.value);
+  if (sentence)
+    announce(sentence);
+}, { flush: "post" });
 
 // DUPLICATE (#418)
 
