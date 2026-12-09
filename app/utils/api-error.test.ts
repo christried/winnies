@@ -65,6 +65,15 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
   },
+  "cannot-give-up": {
+    en: "Only a Running or Paused Winnie can be given up.",
+    de: "Nur eine laufende oder pausierte Winnie kann aufgegeben werden.",
+  },
+  "not-given-up": { en: "That Winnie isn’t given up.", de: "Diese Winnie ist nicht aufgegeben." },
+  "winnie-given-up": {
+    en: "This Winnie is given up: pick it up again to change it.",
+    de: "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
+  },
   "no-discord-webhook": {
     en: "This Winnie has no webhook saved. Save one first.",
     de: "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",

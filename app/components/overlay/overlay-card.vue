@@ -112,7 +112,12 @@ const SPARKLES = [
 /** The skeleton rows' bar widths, the prototype's `skel`. */
 const SKELETON_ROWS = ["46%", "38%", "52%", "30%", "42%"];
 
-const state = computed(() => winnieState(props.winnie ?? { totalAccumulatedSeconds: 0, totalRunningSince: null, challenges: [] }));
+const state = computed(() => winnieState(props.winnie ?? {
+  totalAccumulatedSeconds: 0,
+  totalRunningSince: null,
+  givenUpAt: null,
+  challenges: [],
+}));
 const totalTimer = computed(() => ({
   accumulatedSeconds: props.winnie?.totalAccumulatedSeconds ?? 0,
   runningSince: props.winnie?.totalRunningSince ?? null,

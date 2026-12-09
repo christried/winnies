@@ -184,6 +184,7 @@ watch(() => props.value, (now, before) => {
       :label="decreaseLabel"
       :tooltip="takeOne"
       :disabled="disabled"
+      :class="disabled && 'cursor-not-allowed'"
       @click="press(-1)"
     />
     <!-- The well clips the roll (R23), so the sticker sits beside it, on the frame the two share. -->
@@ -211,6 +212,7 @@ watch(() => props.value, (now, before) => {
             :label="countLabel"
             :model-value="draft"
             :disabled="disabled"
+            :aria-disabled="disabled ? 'true' : undefined"
             :described-by="spoken ? spokenId : undefined"
             @update:model-value="onDraft"
             @focus="selectAll"
@@ -252,6 +254,7 @@ watch(() => props.value, (now, before) => {
       :label="increaseLabel"
       :tooltip="addOne"
       :disabled="disabled"
+      :class="disabled && 'cursor-not-allowed'"
       style="background:var(--color-complete);--lip:var(--color-complete-lip);color:var(--color-on-accent)"
       @click="press(1)"
     />

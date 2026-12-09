@@ -53,14 +53,16 @@ const FINALLY_FROM = 10800;
  * The Mood of a Challenge's Face.
  * @param challenge The Challenge: its status and its Challenge Timer.
  * @param winnie Where its Winnie stands.
- * @param winnie.state Not started, Running, Paused or Complete, as `winnieState` reads it; only Complete counts here.
+ * @param winnie.state Where the Winnie stands, as `winnieState` reads it; only Complete and Given up count here.
  * @param winnie.now The time to read a running Challenge Timer at, in ms since the epoch (the surface clock's).
- * @returns Party while the Winnie is Complete; once Won, Too easy under 1 hour, Won from 1 hour, Finally from 3
+ * @returns Party while the Winnie is Complete; Snooze while it is Given up (spec #165); once Won, Too easy under 1 hour, Won from 1 hour, Finally from 3
  * hours; running, its Fatigue stage; Snooze with time and not running; Ready never started (or reset).
  */
 export function faceMood(challenge: MoodChallenge, winnie: { state: WinnieState; now: number }): FaceMood {
   if (winnie.state === "complete")
     return "party";
+  if (winnie.state === "given-up")
+    return "snooze";
 
   const seconds = elapsedSeconds(challenge, winnie.now);
   if (challenge.status === "won") {
@@ -90,13 +92,14 @@ export type WinniebertMood = "ready" | "snooze" | FatigueStageName | "party";
  * @param winnie The Winnie: its Total Timer and its Challenges.
  * @param now The time to read running Challenge Timers at, in ms since the epoch (the surface clock's).
  * @returns Ready when Not started; when Running, the Fatigue stage of the running Challenge with the most
- * accumulated time, or Fired up with none running; Snooze when Paused; Party when Complete.
+ * accumulated time, or Fired up with none running; Snooze when Paused or Given up; Party when Complete.
  */
 export function winniebertMood(winnie: MoodWinnie, now: number): WinniebertMood {
   switch (winnieState(winnie)) {
     case "not-started":
       return "ready";
     case "paused":
+    case "given-up":
       return "snooze";
     case "complete":
       return "party";

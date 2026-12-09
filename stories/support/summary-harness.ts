@@ -2,11 +2,13 @@
 // with the product's rename rule (`renameOutcome`) and a fixture for the rename's request. As in the app (#523), a new
 // name shows at once with the rename closed, and a failed save puts the old one back and reopens with the typed text. The container in the app is
 // `WorkspaceWinnieSummary`; this is its stand-in for a story, which has no store. The Winnie's menu is the product's
-// `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does.
+// `WinnieOverflowMenu` (#413): its Rename opens the rename, as the app's container does, and its Give up opens the
+// product's Give up dialog (spec #165), whose hold reports to the story and closes it.
 
 import type { FixtureRunWinnie } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
 import { i18n } from "../../.storybook/i18n";
+import GiveUpModal from "../../app/components/winnie/give-up-modal.vue";
 import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu.vue";
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
@@ -33,6 +35,10 @@ export interface SummaryHarnessOptions {
   onToggle?: () => void;
   /** The Winnie's Discord notifications are paused: the menu's warning dot shows (#624). */
   attention?: boolean;
+  /** Called when the Give up dialog was held to the end (spec #165). */
+  onGiveUp?: () => void;
+  /** Called with every press of Pick up again, the summary's or the menu's (spec #165). */
+  onPickUp?: () => void;
 }
 
 /**
@@ -50,6 +56,8 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
       const renaming = ref(options.renaming ?? false);
       const error = ref<string>();
       const failedDraft = ref<string>();
+      const giveUp = ref<{ open: () => void; close: () => void } | null>(null);
+      const state = winnieState(winnie);
 
       async function rename(draft: string) {
         const outcome = renameOutcome(i18n.global.t, draft, name.value);
@@ -75,33 +83,47 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
         }
       }
 
-      return () => h(WinnieSummary, {
-        "name": name.value,
-        "state": winnieState(winnie),
-        "mood": winniebertMood(winnie, clock.now.value),
-        "total": { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
-        "won": winnie.challenges.filter(c => c.status === "won").length,
-        "challengeCount": winnie.challenges.length,
-        "renaming": renaming.value,
-        "renameError": error.value,
-        "renameDraft": failedDraft.value,
-        "onUpdate:renaming": (open: boolean) => {
-          renaming.value = open;
-          if (!open) {
-            error.value = undefined;
-            failedDraft.value = undefined;
-          }
-        },
-        "onRename": rename,
-        "onToggle": () => options.onToggle?.(),
-      }, {
-        menu: () => h(WinnieOverflowMenu, {
-          attention: options.attention ?? false,
-          onRename: () => {
-            renaming.value = true;
+      return () => [
+        h(WinnieSummary, {
+          "name": name.value,
+          "state": state,
+          "mood": winniebertMood(winnie, clock.now.value),
+          "total": { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
+          "won": winnie.challenges.filter(c => c.status === "won").length,
+          "challengeCount": winnie.challenges.length,
+          "renaming": renaming.value,
+          "renameError": error.value,
+          "renameDraft": failedDraft.value,
+          "onUpdate:renaming": (open: boolean) => {
+            renaming.value = open;
+            if (!open) {
+              error.value = undefined;
+              failedDraft.value = undefined;
+            }
+          },
+          "onRename": rename,
+          "onToggle": () => options.onToggle?.(),
+          "onPickUp": () => options.onPickUp?.(),
+        }, {
+          menu: () => h(WinnieOverflowMenu, {
+            state,
+            attention: options.attention ?? false,
+            onRename: () => {
+              renaming.value = true;
+            },
+            onGiveUp: () => giveUp.value?.open(),
+            onPickUp: () => options.onPickUp?.(),
+          }),
+        }),
+        h(GiveUpModal, {
+          ref: giveUp,
+          name: name.value,
+          onConfirm: () => {
+            options.onGiveUp?.();
+            giveUp.value?.close();
           },
         }),
-      });
+      ];
     },
   });
 }

@@ -1,5 +1,5 @@
 import { createChallenge } from "~~/server/db/queries/challenge";
-import { winnieBelongsTo } from "~~/server/db/queries/ownership";
+import { winnieBelongsTo, winnieIsGivenUp } from "~~/server/db/queries/ownership";
 import { insertChallengeSchema } from "~~/server/db/schema";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -12,6 +12,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsWinnie = await winnieBelongsTo(winnieId, event.context.user.id);
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
+
+  // A Given up Winnie stands still (spec #165)
+  if (await winnieIsGivenUp(winnieId))
+    throw apiError("winnie-given-up");
 
   return createChallenge(event.context.user.id, winnieId, requestBody.data);
 });

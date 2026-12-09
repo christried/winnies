@@ -29,6 +29,8 @@ export interface ExampleWinnie {
   createdAt: string;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  /** The example is never given up (spec #165): the Winnie state reads its empty moment. */
+  givenUpAt: null;
   firstCompletedAt: string | null;
   challenges: ExampleChallenge[];
 }
@@ -221,6 +223,7 @@ export function exampleRunSample(at: number): ExampleRunState {
       createdAt: MADE,
       totalAccumulatedSeconds: 74980,
       totalRunningSince: iso(at),
+      givenUpAt: null,
       firstCompletedAt: null,
       challenges: SAMPLE.map((challenge, position) => ({
         winnieId: "example",
@@ -560,6 +563,7 @@ export function exampleOverlayCard(state: ExampleRunState): ExampleOverlayCard {
     name: winnie.name,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
+    givenUpAt: winnie.givenUpAt,
     firstCompletedAt: winnie.firstCompletedAt,
     challenges: sortChallenges(winnie.challenges),
   };
@@ -580,6 +584,7 @@ export function exampleSharedView(state: ExampleRunState): SharedWinnie {
     createdAt: winnie.createdAt,
     totalAccumulatedSeconds: winnie.totalAccumulatedSeconds,
     totalRunningSince: winnie.totalRunningSince,
+    givenUpAt: winnie.givenUpAt,
     firstCompletedAt: winnie.firstCompletedAt,
     challenges: sortChallenges(winnie.challenges),
   };

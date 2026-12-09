@@ -61,13 +61,14 @@ export function overlayCompleteLine(t: Translate, won: number, total: number): s
 /**
  * The Total Timer's state for a Winnie state: its ink and its disc.
  * @param state where the Winnie stands
- * @returns notStarted, running, paused or complete
+ * @returns notStarted, running, paused, givenUp or complete
  */
 export function overlayTimerState(state: WinnieState): TimerState {
   return ({
     "not-started": "notStarted",
     "running": "running",
     "paused": "paused",
+    "given-up": "givenUp",
     "complete": "complete",
   } as const)[state];
 }

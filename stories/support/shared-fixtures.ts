@@ -37,6 +37,7 @@ export function sharedWinnie(w: FixtureRunWinnie): SharedWinnie {
     trackLosses: w.trackLosses,
     totalAccumulatedSeconds: w.totalAccumulatedSeconds,
     totalRunningSince: w.totalRunningSince,
+    givenUpAt: w.givenUpAt,
     firstCompletedAt: w.firstCompletedAt,
     createdAt: w.createdAt,
     challenges: w.challenges.map(sharedChallenge),

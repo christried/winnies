@@ -7,6 +7,8 @@ import type { ChallengeRow } from "~/stores/winnies";
 const props = defineProps<{
   /** The Challenge the Losses are for */
   challenge: ChallengeRow;
+  /** Its Winnie is Given up: the counter is off (spec #165). */
+  disabled?: boolean;
 }>();
 
 const winnieStore = useWinnieStore();
@@ -43,6 +45,7 @@ async function record() {
     :losses="challenge.losses"
     :subject="challenge.game"
     :locked="challenge.status === 'won'"
+    :disabled="disabled"
     @record="record"
   />
 </template>
