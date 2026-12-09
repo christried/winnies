@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The Winnie's overflow menu (#413, frame 08d, `03-components.md` `winnie-overflow`): Rename, Duplicate Winnie, Winnie
-// settings… (#618, frame 01b) and Delete Winnie. The handoff's Reset all timers is cut (#177, `docs/design-deviations.md`).
+// The Winnie's overflow menu (#413, frame 08d, `03-components.md` `winnie-overflow`): Rename, Duplicate, Settings
+// (#618, frame 01b) and Delete. The handoff's Reset all timers is cut (#177, `docs/design-deviations.md`).
 // It only draws: the container `WorkspaceWinnieMenu` opens the rename, the Duplicate dialog (#508), the Winnie settings
 // dialog and the Delete Winnie modal. The menu gives the
 // focus back to its trigger before an item's handler runs, which is where the rename's close and the modals return it.
-// While the Winnie's Discord notifications are paused (#624), a warning dot sits on the trigger and on Winnie settings…,
+// While the Winnie's Discord notifications are paused (#624), a warning dot sits on the trigger and on Settings,
 // in place of the handoff's sticky toast and tab badge (02f, 02g, `docs/design-deviations.md`); the words say it to a
 // screen reader.
 
@@ -16,11 +16,11 @@ defineProps<{
 const emit = defineEmits<{
   /** Rename was chosen. */
   rename: [];
-  /** Duplicate Winnie was chosen. */
+  /** Duplicate was chosen. */
   duplicate: [];
-  /** Winnie settings… was chosen. */
+  /** Settings was chosen. */
   settings: [];
-  /** Delete Winnie was chosen. */
+  /** Delete was chosen. */
   delete: [];
 }>();
 

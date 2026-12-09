@@ -380,7 +380,7 @@ test("deletes a Winnie and it is gone from the Workspace", async ({ ownerPage })
   await expect(winnie).toBeVisible();
 
   await ownerPage.getByRole("button", { name: "More Winnie options" }).click();
-  await ownerPage.getByRole("menuitem", { name: "Delete Winnie" }).click();
+  await ownerPage.getByRole("menuitem", { name: "Delete" }).click();
 
   const dialog = ownerPage.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Delete ${NAME}?` })).toBeVisible();

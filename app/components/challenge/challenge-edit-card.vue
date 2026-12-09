@@ -187,7 +187,7 @@ function onKeydown(event: KeyboardEvent) {
         class="col-start-2 col-end-4 max-sm:col-auto"
         icon="sticky_note_2"
         :label="t('workspace.fields.noteOptional')"
-        :hint="t('workspace.fields.noteHint')"
+        :info="t('workspace.fields.noteHint')"
         :counter="counterOf(note, MAX_NOTE_LENGTH)"
         :readonly="pending"
         :error="errors.note"
