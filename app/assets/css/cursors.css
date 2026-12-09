@@ -16,7 +16,7 @@
    there (cursors.test.ts).
 
    Three parts after the values. The page's own, in @layer base: the arrow everywhere, the pointer on links and
-   enabled buttons, the text bar in text fields. Tailwind's utilities sit above the base layer, so a control's
+   enabled buttons, the text bar in text fields and the arrow on disabled ones. Tailwind's utilities sit above the base layer, so a control's
    `cursor-not-allowed` or `cursor-progress` still wins. The utilities', unlayered so they sit above Tailwind's: the
    app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-help` (every info icon), `cursor-not-allowed` (an off control that
    says why it is off, on the control and not its row: `UiButton` with `focusable-when-disabled`, a `UiTextInput` or a
@@ -146,7 +146,7 @@
     cursor: var(--clay-cursor-pointer);
   }
 
-  /* A disabled field keeps what it inherits, the not-allowed of a disabled counter included. */
+  /* The text bar in an enabled field. */
   :root:not([data-cursor="system"])
     :where(
       input:not(
@@ -165,6 +165,27 @@
       [contenteditable]:not([contenteditable="false"])
     ):not(:disabled) {
     cursor: var(--clay-cursor-text);
+  }
+
+  /* A disabled field takes the arrow, where the browser's own sheet would give it the system's (#726). One that says why
+     it is off takes the not-allowed of its own class (`UiTextInput` with an `aria-disabled` of its own). */
+  :root:not([data-cursor="system"])
+    :where(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"],
+        [type="hidden"]
+      ),
+      textarea
+    ):disabled {
+    cursor: var(--clay-cursor-arrow);
   }
 }
 

@@ -456,9 +456,10 @@ export const Disabled: Story = {
     const readonly = await findBox(canvasElement, "Share link");
     expect(disabled).toBeDisabled();
     expect(getComputedStyle(disabled).opacity).toBe("0.5");
-    // A disabled field that says nothing about why is not given the not-allowed (#726); one that says why is, as the add
-    // row's full lock is (an `aria-disabled` of its own).
-    expect(getComputedStyle(disabled).cursor).not.toMatch(/not-allowed/);
+    // A disabled field that says nothing about why keeps the page's clay arrow, neither the not-allowed (#726) nor the
+    // browser's own; one that says why is given the not-allowed, as the add row's full lock is (an `aria-disabled` of its
+    // own).
+    expect(getComputedStyle(disabled).cursor).toMatch(/cursor-arrow\.png.* auto$/);
     const saysWhy = await findBox(canvasElement, "Game, full");
     expect(saysWhy).toBeDisabled();
     expect(getComputedStyle(saysWhy).cursor).toMatch(/cursor-not-allowed\.png.* not-allowed$/);
