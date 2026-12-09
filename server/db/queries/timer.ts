@@ -117,7 +117,9 @@ export async function stopWinnieTimer(tx: Tx, winnieId: string) {
 /**
  * Gives a Running or Paused Winnie up (spec #165): every Challenge Timer and the Total Timer stop and bank their time,
  * as a pause does, but which ones ran is not remembered (picking it up again starts nothing), and an earlier pause's
- * memory goes too. Last played and the moment it was given up are set to now. The Quota is not touched.
+ * memory goes too. Last played and the moment it was given up are set to now. The Total Timer keeps at least a second:
+ * the Winnie has run, so picked up again it is Paused, also when it was given up in the half second after its first
+ * start, which banks no whole second. The Quota is not touched.
  * @param winnieId The Winnie being given up.
  * @returns The Winnie's id, or undefined when it is not Running or Paused (Not started, Complete, Given up) or gone.
  */
@@ -150,8 +152,8 @@ export function giveUpWinnie(winnieId: string) {
 
     await tx.update(winnie)
       .set({
-        // A Paused Winnie's Total Timer has nothing to bank
-        totalAccumulatedSeconds: sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0)`,
+        // A Paused Winnie's Total Timer has nothing to bank, and has a second at least already
+        totalAccumulatedSeconds: sql`greatest(${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0), 1)`,
         totalRunningSince: null,
         totalAloneSince: null,
         lastPlayedAt: sql`now()`,

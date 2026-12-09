@@ -3,6 +3,7 @@ import type { TimerResponse, WinnieRow } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import { MAX_WINNIES_PER_DAY } from "../../shared/constants";
+import { winnieState } from "../../shared/utils/winnie-state";
 import { standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { copyApiPath, shareApiPath } from "../support/share-address";
@@ -183,6 +184,17 @@ describe("picking up again", () => {
     expect(answer.winnie.challenges).toEqual(winnie.challenges);
     expectStopped(answer.winnie);
     expect(await readWinnie(owner, winnie.id)).toEqual(answer.winnie);
+  });
+
+  it("leaves a Winnie given up right after its start Paused, not Not started", async () => {
+    const owner = await signInAsOwner();
+    const { winnie } = await runningWinnie(owner);
+    // At once: its Total Timer has run for less than half a second, which banks no whole second
+    await ok(giveUp(owner, winnie.id));
+
+    const answer = await answered(pickUp(owner, winnie.id));
+
+    expect(winnieState(answer.winnie)).toBe("paused");
   });
 
   it.each([
