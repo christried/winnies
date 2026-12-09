@@ -8,6 +8,7 @@ import AdminWinnieRepair from "../../app/components/admin/admin-winnie-repair.vu
 import { adminPage } from "../support/admin-page";
 import { expectInsideTheLayout } from "../support/admin-table";
 import { finish, parkPointer } from "../support/component-checks";
+import { holdButton } from "../support/hold";
 import { withMotionSurface } from "../support/motion-surface";
 import { t } from "../support/words";
 
@@ -305,11 +306,15 @@ export const DeleteChallengeCompletes: Story = {
     const dialog = await within(canvasElement).findByRole("dialog", {
       name: t("workspace.deleteChallenge.title", { game: "Celeste" }),
     });
-    // The last Open Challenge: deleting it completes the Winnie, and the dialog says so.
+    // The last Open Challenge: deleting it completes the Winnie, and the dialog says so. The confirm is held for a
+    // second (spec #165, D45): a click deletes nothing.
     expect(dialog).toHaveTextContent(t("workspace.deleteChallenge.completes", { name: "Kitty vs. the world" }));
-    await userEvent.click(within(dialog).getByRole("button", {
-      name: t("workspace.deleteChallenge.actionCompletes"),
-    }));
+    const confirm = within(dialog).getByRole("button", {
+      name: held(t("workspace.deleteChallenge.actionCompletes")),
+    });
+    await userEvent.click(confirm);
+    expect(writes).toEqual([]);
+    await holdButton(confirm);
 
     await waitFor(() => expect(writes).toEqual([
       { action: "deleteChallenge", id: WINNIE.challenges[1]!.id },
