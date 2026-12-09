@@ -209,10 +209,10 @@
     "winnieMenu": {
       "trigger": "More Winnie options",
       "rename": "Rename",
-      "duplicate": "Duplicate Winnie",
-      "settings": "Winnie settings…",
+      "duplicate": "Duplicate",
+      "settings": "Settings",
       "attention": "Discord notifications are paused.",
-      "delete": "Delete Winnie"
+      "delete": "Delete"
     },
     "share": {
       "button": "Share",

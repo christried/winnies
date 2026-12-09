@@ -29,7 +29,7 @@ test("an Owner switches on Track losses, records a Loss, undoes it and records i
   await expect(page.getByRole("button", { name: /Record a loss for Elden Ring/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "More Winnie options" }).click();
-  await page.getByRole("menuitem", { name: "Winnie settings…" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Winnie settings" });
   await dialog.getByRole("switch", { name: "Track losses" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Saved.");

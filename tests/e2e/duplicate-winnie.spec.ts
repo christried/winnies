@@ -18,7 +18,7 @@ const NAME = "Kitty vs. the world";
  */
 async function duplicateFromMenu(page: Page) {
   await page.getByRole("button", { name: "More Winnie options" }).click();
-  await page.getByRole("menuitem", { name: "Duplicate Winnie" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
 }
 
 test("Duplicate Winnie selects a copy that is Not started and says so", async ({ ownerPage }) => {
