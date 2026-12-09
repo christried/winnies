@@ -992,7 +992,7 @@ export const Frame17bMidRunPhone: Story = {
     await step("each row's chips say its state and Losses in words, with the timer at the right", () => {
       const elden = rowOf(canvasElement, "Elden Ring");
       expect(elden.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.running"));
-      expect(elden.querySelector("[data-losses-pill]")).toHaveTextContent("31 losses");
+      expect(elden.querySelector("[data-losses-pill]")).toHaveTextContent(`31 ${t("ui.lossCounter.word", {}, 31)}`);
       const won = canvas(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-state=won]"))!;
       expect(won.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.won"));
       const timer = within(elden).getByRole("timer");
