@@ -8,7 +8,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, challengeTimerOk, createChallenge, deleteChallenge, MIN_RUN_MS, patchChallenge, postWinnie, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
+import { afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
 // Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
@@ -467,14 +467,6 @@ async function runningWithWebhook(owner: SignedInOwner, switches: Switches, name
   await win(owner, hades.id);
   await challengeTimerOk(owner, celeste.id, "start");
   return { winnie, webhook: await withWebhook(owner, winnie.id, switches) };
-}
-
-function giveUp(owner: SignedInOwner, winnieId: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/give-up`, { as: owner, method: "POST" });
-}
-
-function pickUp(owner: SignedInOwner, winnieId: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/pick-up`, { as: owner, method: "POST" });
 }
 
 async function giveUpOk(owner: SignedInOwner, winnieId: string): Promise<void> {

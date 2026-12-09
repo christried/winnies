@@ -13,12 +13,14 @@ import {
   duplicateChallenge,
   expectError,
   findChallenge,
+  giveUp,
   ISO,
   listAdminWinnies,
   listWinnies,
   MIN_RUN_MS,
   NOT_SIGNED_IN,
   patchChallenge,
+  pickUp,
   postChallenge,
   postWinnie,
   readWinnie,
@@ -33,14 +35,6 @@ import {
 // Given up (spec #165, #722): the Owner gives up a Running or Paused Winnie, which stops every timer, sets Last played
 // and stores the moment, and picks it up again, which leaves it Paused. While it is Given up its run stands still: the
 // server refuses every write to it, and its name, its settings, a Copy and deleting it still work.
-
-function giveUp(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/give-up`, { as: owner, method: "POST" });
-}
-
-function pickUp(owner: SignedInOwner | undefined, winnieId: string): Promise<Response> {
-  return api(`/api/winnies/${winnieId}/pick-up`, { as: owner, method: "POST" });
-}
 
 async function answered(response: Promise<Response>): Promise<TimerResponse> {
   const settled = await response;
