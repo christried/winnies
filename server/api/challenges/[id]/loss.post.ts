@@ -13,10 +13,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
 
-  postToDiscordAfter(event, updatedChallenge.winnieId, {
-    firstCompleted: false,
-    loss: { challengeId, losses: updatedChallenge.losses },
-  });
+  postToDiscordAfter(event, updatedChallenge.winnieId, { kind: "loss", challengeId, losses: updatedChallenge.losses });
 
   return updatedChallenge;
 });

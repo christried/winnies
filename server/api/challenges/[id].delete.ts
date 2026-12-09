@@ -12,7 +12,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   // The write has committed: deleting the last Open Challenge posts the first Complete to Discord after the answer (#624)
   const { winnieId, ...answer } = deleted;
-  postToDiscordAfter(event, winnieId, { firstCompleted: deleted.firstCompletedNow });
+  postToDiscordAfter(event, winnieId, { kind: "progress", firstCompleted: deleted.firstCompletedNow });
 
   return answer;
 });

@@ -17,17 +17,18 @@ import { serverWords } from "./server-words";
 // and a Won stands however Discord answers. Each post counts as a success or a failure on the webhook; the tenth failure
 // in a row pauses it.
 
-/** What an Owner's write did that may post. */
-export interface DiscordEvents {
-  /** The Challenge the write moved to Won, when it was not Won before: also after an un-win. */
-  wonChallengeId?: string;
-  /** Whether the write made the Winnie Complete for the first time. */
-  firstCompleted: boolean;
-  /** The Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
-  loss?: { challengeId: string; losses: number };
-  /** Whether the write gave the Winnie up. Never for picking it up again. */
-  givenUp?: boolean;
-}
+/** What an Owner's write did that may post, by the kind of write. */
+export type DiscordEvents
+  /**
+   * A write that may win a Challenge or make the Winnie Complete (a Won, a Counter, a Target, a delete): the Challenge it
+   * moved to Won, when it was not Won before (also after an un-win), and whether it made the Winnie Complete for the
+   * first time.
+   */
+  = | { kind: "progress"; wonChallengeId?: string; firstCompleted: boolean }
+    /** A Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
+    | { kind: "loss"; challengeId: string; losses: number }
+    /** The write gave the Winnie up. Never for picking it up again. */
+    | { kind: "giveUp" };
 
 /** A post a write makes, as the switches pick it from what the write did. */
 export type DiscordPost
@@ -48,17 +49,17 @@ export type DiscordPost
  * @returns the posts, in the order they go out
  */
 export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches): DiscordPost[] {
-  if (events.givenUp) {
+  if (events.kind === "giveUp") {
     return switches.notifyGiveUp
       ? [
           { kind: "giveUp" },
         ]
       : [];
   }
-  if (events.loss) {
+  if (events.kind === "loss") {
     return switches.notifyLoss
       ? [
-          { kind: "loss", ...events.loss },
+          { kind: "loss", challengeId: events.challengeId, losses: events.losses },
         ]
       : [];
   }
@@ -184,7 +185,7 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
  * @param events what the write did
  */
 export function postToDiscordAfter(event: H3Event & { context: { user: { language?: Language | null } } }, winnieId: string, events: DiscordEvents): void {
-  if (!events.wonChallengeId && !events.firstCompleted && !events.loss && !events.givenUp)
+  if (events.kind === "progress" && !events.wonChallengeId && !events.firstCompleted)
     return;
   event.waitUntil(postDiscordNotifications(winnieId, event.context.user.language ?? null, events));
 }
@@ -202,6 +203,7 @@ export function discordEventsOf<T extends { id: string; wonNow?: boolean; firstC
   return {
     answer,
     events: {
+      kind: "progress",
       ...(wonNow && { wonChallengeId: written.id }),
       firstCompleted: written.firstCompletedNow ?? false,
     },

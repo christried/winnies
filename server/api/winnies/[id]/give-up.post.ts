@@ -17,7 +17,7 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!givenUp)
     throw apiError("cannot-give-up");
 
-  postToDiscordAfter(event, winnieId, { firstCompleted: false, givenUp: true });
+  postToDiscordAfter(event, winnieId, { kind: "giveUp" });
 
   return {
     changed: true,
