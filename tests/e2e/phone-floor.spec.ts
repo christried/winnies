@@ -1612,26 +1612,6 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
 // edge at the full width, is filled and confirmed by taps, its confirm lowest; a held confirm is held by a finger.
 
 /**
- * Checks that the open dialog is the phone's sheet: docked to the bottom edge, as wide as the phone, once it has slid in.
- * @param dialog the open dialog
- * @returns the sheet's card
- */
-async function expectSheet(dialog: Locator) {
-  const card = dialog.locator("[data-sheet]");
-  await expect(card).toBeVisible();
-  await expect.poll(async () => {
-    const box = (await card.boundingBox())!;
-    return [
-      Math.round(box.x),
-      Math.round(box.width),
-      Math.round(box.y + box.height),
-    ];
-  }).toEqual([0, WIDTH, 844]);
-  await expectNoSidewaysScroll(dialog.page());
-  return card;
-}
-
-/**
  * Checks that one control stands under the other in the sheet: the confirm comes last, nearest the thumb.
  * @param upper the upper control
  * @param lower the lower control
@@ -1643,20 +1623,13 @@ async function expectAbove(upper: Locator, lower: Locator) {
 }
 
 /**
- * Opens Create Winnie: from the nav's button, or from the foot of the Winnie picker where a phone has it (D37).
+ * Opens Create Winnie from the foot of the Winnie picker, where a phone has it (D37).
  * @param page the Owner's phone
  * @returns the dialog
  */
 async function openCreateWinnie(page: Page) {
-  const nav = navOf(page);
-  const inNav = nav.getByRole("button", { name: "Create Winnie" });
-  if (await inNav.isVisible()) {
-    await tap(inNav);
-  }
-  else {
-    await tap(nav.getByRole("button", { name: /^Switch Winnie, / }));
-    await tap(page.getByRole("menuitem", { name: "Create Winnie" }));
-  }
+  await tap(navOf(page).getByRole("button", { name: /^Switch Winnie, / }));
+  await tap(page.getByRole("menu", { name: /^Switch Winnie, / }).getByRole("menuitem", { name: "Create Winnie" }));
   return page.getByRole("dialog", { name: "Create Winnie" });
 }
 
