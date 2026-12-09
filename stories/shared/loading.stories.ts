@@ -63,7 +63,9 @@ export const Frame17aLoading: Story = {
     });
 
     await step("\"Loading…\" stands over the rows, and the freshness line fetches the latest", () => {
-      expect(within(main).getByText(t("workspace.skeleton.loading"))).toBeVisible();
+      // The freshness line says it too, as the main area's last part (#672).
+      const loading = within(main).getAllByText(t("workspace.skeleton.loading")).find(el => !el.closest("[data-freshness]"))!;
+      expect(loading).toBeVisible();
       const line = canvasElement.querySelector<HTMLElement>("[data-freshness]")!;
       expect(line).toHaveAttribute("data-tone", "loading");
       expect(within(line).getByText(t("workspace.skeleton.loading"))).toBeVisible();
@@ -158,6 +160,41 @@ export const Reconnecting: Story = {
       expect(canvasElement.textContent).not.toContain("Last update");
     });
 
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+// Frame 17a on a phone (17a-phone, #672): the phone summary's blocks, the freshness card with Loading… between the
+// summary and the rows, and each row's blocks on two lines. Nothing scrolls sideways.
+export const Frame17aLoadingPhone: Story = {
+  ...Frame17aLoading,
+  name: "17a Loading, phone",
+  parameters: {
+    ...Frame17aLoading.parameters,
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  async play({ canvasElement }) {
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    const lines = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-freshness]"),
+    ].filter(l => l.checkVisibility());
+    expect(lines).toHaveLength(1);
+    const summary = within(canvasElement).getByRole("region", {
+      name: t("shared.loading.label"),
+    });
+    expect(lines[0]!.getBoundingClientRect().top).toBeGreaterThan(summary.getBoundingClientRect().bottom);
+    const firstRow = canvasElement.querySelector<HTMLElement>("main div[aria-hidden=true]")!;
+    expect(lines[0]!.getBoundingClientRect().bottom).toBeLessThan(firstRow.getBoundingClientRect().top);
     await parkPointer();
     holdStill(canvasElement);
     await finish(canvasElement);

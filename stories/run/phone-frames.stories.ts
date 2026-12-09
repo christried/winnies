@@ -170,7 +170,7 @@ export const Frame08aPickerPhone: Story = {
     });
     expect(create.getBoundingClientRect().width).toBeGreaterThan(300);
     // The sheet is named after its title.
-    const sheet = menu.closest<HTMLElement>("[data-sheet]")!;
+    const sheet = menu.closest<HTMLElement>("dialog")!;
     expect(sheet).toHaveAccessibleName(t("workspace.picker.heading"));
 
     await parkPointer();

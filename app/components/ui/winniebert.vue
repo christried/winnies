@@ -2,7 +2,7 @@
 import type { FatigueStage } from "~/utils/motion/types";
 import type { WinniebertFace } from "~/utils/winniebert";
 import { FATIGUE_STAGES } from "#shared/utils/mood";
-import { isPhoneWidth } from "~/utils/phone";
+import { isPhoneWidth } from "~/utils/phone-width";
 import { winniebertLook } from "~/utils/winniebert";
 
 // Winniebert (#409): the handoff's mascot (03-components.md `nini`, 05-assets.md § Mascot) built in layers as

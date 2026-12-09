@@ -20,6 +20,8 @@ const props = defineProps<{
   deviceReducesMotion: boolean;
   /** The language the page speaks. */
   language: Language;
+  /** The cog is 44px below 640px, as the Shared View's header has its controls on a phone (#672). */
+  phoneSize?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -77,6 +79,7 @@ defineExpose({
       <!-- The kit's clay icon button in its default colour and size, as the Winnie card's ⋯ menu (#568). -->
       <UiIconButton
         v-bind="trigger"
+        :class="phoneSize && 'max-sm:size-11'"
         icon="settings"
         :label="$t('settings.name')"
       />

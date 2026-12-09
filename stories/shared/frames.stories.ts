@@ -899,3 +899,252 @@ export const Frame09bNoteRevealedGerman: Story = {
   render: sharedFrame(SHARED_NOTES),
   play: ({ canvasElement }) => pinEldenRingsNote(canvasElement),
 };
+
+// The Shared View on a phone (spec #165 stories 29 to 39, #672; frames 17b-phone, 17c-phone, 17e-phone, 17h-phone,
+// 17i-phone and 6a-09b-phone): the header in one 70px row with every action in reach, the summary in one column, and
+// rows whose game and Win Condition wrap in full, with their chips on one wrapping line and the Challenge Timer at the
+// right. Nothing scrolls sideways at 390px.
+
+/** The phone viewport the layouts are designed at (spec #165). */
+const PHONE_VIEWPORT = {
+  viewport: {
+    options: {
+      phone: {
+        name: "Phone",
+        styles: { width: "390px", height: "844px" },
+      },
+    },
+    defaultViewport: "phone",
+  },
+};
+
+/** Long content on a phone: Celeste with a game and a Win Condition of the full 80 characters, and two notes. */
+const PHONE_LONG: SharedWinnie = changed(
+  changed(SHARED_LOSSES, "Celeste", {
+    game: "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)",
+    spec: "Every boss on Nightmare without upgrades, healing items, summons or a lone death",
+  }),
+  "Elden Ring",
+  { note: "Bleed build only. Chat voted no Mimic Tear either,\nso it’s just me and my ego." },
+);
+const PHONE_LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
+
+/**
+ * Checks the floor of the phone: the page is 390px wide and nothing in it runs past its right edge.
+ * @param canvasElement the story's canvas
+ */
+function expectPhoneFloor(canvasElement: HTMLElement) {
+  expect(document.documentElement.clientWidth).toBe(390);
+  expect(document.documentElement.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(390);
+  for (const part of canvasElement.querySelectorAll<HTMLElement>("header, [data-hero], li, [data-freshness]"))
+    expect(part.getBoundingClientRect().right, "runs past the screen").toBeLessThanOrEqual(390.5);
+}
+
+/**
+ * The controls a Viewer sees in the header, left to right.
+ * @param canvasElement the story's canvas
+ * @returns the visible buttons
+ */
+function headerButtons(canvasElement: HTMLElement) {
+  return within(canvasElement.querySelector("header")!).getAllByRole("button").filter(button => button.checkVisibility());
+}
+
+export const Frame17bMidRunPhone: Story = {
+  name: "17b Mid-run, phone",
+  parameters: PHONE_VIEWPORT,
+  render: sharedFrame(PHONE_LONG),
+  async play({ canvasElement, step }) {
+    expectPhoneFloor(canvasElement);
+
+    await step("the header is one 70px row: View only with its word, then Copy link and the theme control at 44px", () => {
+      const header = canvasElement.querySelector("header")!;
+      expect(header.getBoundingClientRect().height).toBe(70);
+      expect(within(header).getByText(t("shared.header.viewOnly"))).toBeVisible();
+      const buttons = headerButtons(canvasElement);
+      expect(buttons.map(b => b.getAttribute("aria-label") ?? b.textContent.trim())).toEqual([
+        t("shared.copyLink.copy"),
+        t("settings.name"),
+      ]);
+      for (const button of buttons) {
+        expect(button.getBoundingClientRect().width).toBe(44);
+        expect(button.getBoundingClientRect().height).toBe(44);
+      }
+    });
+
+    await step("the summary is one column: the Total Timer's well takes the card's width", () => {
+      const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
+      const timer = within(hero).getByRole("timer", {
+        name: startsWith(t("ui.timer.total")),
+      });
+      expect(timer.getBoundingClientRect().height).toBe(84);
+      expect(timer.getBoundingClientRect().width).toBeGreaterThan(hero.getBoundingClientRect().width - 40);
+    });
+
+    await step("a long game and Win Condition wrap in full and are never cut", () => {
+      const row = rowOf(canvasElement, PHONE_LONG_GAME);
+      for (const line of row.querySelectorAll<HTMLElement>("[data-name], [data-spec]")) {
+        expect(getComputedStyle(line).webkitLineClamp).toBe("none");
+        expect(line.scrollHeight).toBeLessThanOrEqual(line.clientHeight + 1);
+        expect(line.getBoundingClientRect().height, "on more than two lines").toBeGreaterThan(50);
+      }
+    });
+
+    await step("each row's chips say its state and Losses in words, with the timer at the right", () => {
+      const elden = rowOf(canvasElement, "Elden Ring");
+      expect(elden.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.running"));
+      expect(elden.querySelector("[data-losses-pill]")).toHaveTextContent("31 losses");
+      const won = canvas(canvasElement).getAllByRole("listitem").find(li => li.querySelector("[data-state=won]"))!;
+      expect(won.querySelector("[data-status-chip]")).toHaveTextContent(t("shared.list.status.won"));
+      const timer = within(elden).getByRole("timer");
+      expect(timer.getBoundingClientRect().right).toBeGreaterThan(elden.getBoundingClientRect().right - 40);
+    });
+
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+/**
+ * The story's canvas, as Testing Library queries it.
+ * @param canvasElement the story's canvas
+ * @returns the queries
+ */
+function canvas(canvasElement: HTMLElement) {
+  return within(canvasElement);
+}
+
+export const Frame09bNoteOpenedPhone: Story = {
+  name: "6a-09b A Note opened, phone",
+  parameters: PHONE_VIEWPORT,
+  render: sharedFrame(PHONE_LONG),
+  async play({ canvasElement, step }) {
+    const row = rowOf(canvasElement, "Elden Ring");
+    const pill = within(row).getByRole("button", {
+      name: startsWith(t("shared.list.noteWord")),
+    });
+
+    await step("a tap on the 44px Note button opens the note inside its row, under its chips", async () => {
+      expect(pill.getBoundingClientRect().height).toBe(44);
+      await userEvent.click(pill);
+      const note = within(row).getByRole("note");
+      expect(note).toHaveTextContent("Bleed build only.");
+      expect(pill).toHaveAttribute("aria-expanded", "true");
+      expect(note.getBoundingClientRect().top).toBeGreaterThan(pill.getBoundingClientRect().bottom);
+      expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(row.getBoundingClientRect().bottom);
+      expect(within(note).getByRole("button", {
+        name: t("shared.list.closeNote"),
+      }).getBoundingClientRect().height).toBe(44);
+    });
+
+    await step("Esc closes it, the focus back on the Note button; a tap elsewhere closes it too", async () => {
+      await userEvent.keyboard("{Escape}");
+      expect(within(row).queryByRole("note")).toBeNull();
+      expect(pill).toHaveFocus();
+      await userEvent.click(pill);
+      expect(within(row).getByRole("note")).toBeVisible();
+      await userEvent.click(canvasElement.querySelector<HTMLElement>("[data-hero] h1")!);
+      expect(within(row).queryByRole("note")).toBeNull();
+    });
+
+    await userEvent.click(pill);
+    expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17cNewDataArrivesPhone: Story = {
+  name: "17c New data arrives, phone",
+  parameters: PHONE_VIEWPORT,
+  render: (args) => {
+    update.value = SHARED_SAMPLE;
+    return sharedFrame(() => update.value)(args);
+  },
+  async play({ canvasElement }) {
+    await withMotion("reduce", async () => {
+      update.value = changed(SHARED_SAMPLE, "Super Mario 64", { count: 88 });
+      await frames();
+      const row = rowOf(canvasElement, "Super Mario 64");
+      await waitFor(() => expect(row.querySelector("[data-chip]")?.textContent.trim()).toBe("87 → 88"));
+      // The chip sits inside the phone, and the rows stand 26px apart while it shows.
+      expect(row.querySelector("[data-chip]")!.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+      expect(getComputedStyle(within(canvasElement).getByRole("list", { name: "Challenges" })).rowGap).toBe("26px");
+    });
+    expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17eReconnectingPhone: Story = {
+  ...Frame17eReconnecting,
+  name: "17e Reconnecting, phone",
+  parameters: {
+    ...Frame17eReconnecting.parameters,
+    ...PHONE_VIEWPORT,
+  },
+  async play({ canvasElement, step }) {
+    const banner = canvasElement.querySelector<HTMLElement>("[data-reconnect-banner]")!;
+    const header = canvasElement.querySelector("header")!;
+
+    await step("the banner stands above the header and covers none of it, with Retry now at 44px on its line", () => {
+      expect(banner.getBoundingClientRect().bottom).toBeLessThanOrEqual(header.getBoundingClientRect().top);
+      const retry = within(banner).getByRole("button", {
+        name: t("shared.connection.retry"),
+      });
+      expect(retry.getBoundingClientRect().height).toBe(44);
+      const words = within(banner).getByText(t("shared.connection.reconnecting"));
+      expect(retry.getBoundingClientRect().left).toBeGreaterThan(words.getBoundingClientRect().right);
+      for (const button of headerButtons(canvasElement))
+        expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(banner.getBoundingClientRect().bottom);
+    });
+
+    expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await settled();
+    for (const mute of within(canvasElement).getByRole("main").getAnimations()) {
+      mute.commitStyles();
+      mute.cancel();
+    }
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17iCompletePhone: Story = {
+  name: "17i Complete, phone",
+  parameters: PHONE_VIEWPORT,
+  render: sharedFrame(SHARED_COMPLETE),
+  async play({ canvasElement }) {
+    const card = within(canvasElement).getByRole("region", {
+      name: t("workspace.complete.label"),
+    });
+    const trophy = card.querySelector<HTMLElement>("[aria-hidden=true]")!;
+    const heading = within(card).getByRole("heading", { level: 2 });
+    // The trophy stands beside the heading, 56px.
+    expect(trophy.offsetWidth).toBe(56);
+    expect(heading.getBoundingClientRect().left).toBeGreaterThan(trophy.getBoundingClientRect().right);
+    expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};
+
+export const Frame17hNoChallengesPhone: Story = {
+  name: "17h No Challenges, phone",
+  parameters: PHONE_VIEWPORT,
+  render: sharedFrame(SHARED_EMPTY),
+  async play({ canvasElement }) {
+    expect(within(canvasElement).getByRole("heading", {
+      name: t("shared.empty.title"),
+    })).toBeVisible();
+    expectPhoneFloor(canvasElement);
+    await parkPointer();
+    holdStill(canvasElement);
+    await finish(canvasElement);
+  },
+};

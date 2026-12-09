@@ -12,6 +12,10 @@ import { freshnessLoading } from "~/utils/freshness-line";
 //
 // A first load that failed shows it too, while the poll fetches the first snapshot (spec #432 "The poll"): once the poll
 // is Reconnecting the page hands it the banner, and the freshness line reads "Reconnecting…" with no last update.
+//
+// On a phone (17a-phone; #672) the summary's blocks are the phone summary's (Winniebert's disc beside two lines, the
+// progress, the Total Timer's well), the freshness card with "Loading…" stands between the summary and the rows in place
+// of the line, and each row's blocks take two lines, the Face and its words over a chip and the timer.
 defineProps<{
   /** The poll is Reconnecting for the first snapshot */
   reconnecting?: boolean;
@@ -76,21 +80,28 @@ const ROW_WIDTHS = [
       @copy-refused="emit('copyRefused')"
     />
 
-    <main data-loading class="relative flex flex-col gap-6 pb-3">
+    <!-- The freshness line is the last part of the main area, under the rows; on a phone it moves up between the
+         summary and the rows (`order`), where "Loading…" stood. -->
+    <main data-loading class="relative flex flex-col gap-6">
       <section
         aria-busy="true"
         :aria-label="$t('shared.loading.label')"
-        class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[30px] pr-[30px] pl-[34px] shadow-raised"
+        class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[30px] pr-[30px] pl-[34px] shadow-raised max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
       >
-        <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-[18px]">
-          <WinnieSkeletonBlock class="h-6 w-[260px] max-w-full rounded-xl" />
-          <WinnieSkeletonBlock class="h-[46px] w-[52%] min-w-40 rounded-[23px]" />
-          <WinnieSkeletonBlock class="h-7 w-[420px] max-w-full rounded-[14px]" />
+        <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-[18px] max-sm:flex-none">
+          <div class="flex min-w-0 items-center gap-3">
+            <WinnieSkeletonBlock class="size-20 flex-none rounded-full sm:hidden" />
+            <div class="flex min-w-0 flex-1 flex-col gap-[18px] max-sm:gap-2.5">
+              <WinnieSkeletonBlock class="h-6 w-[260px] max-w-full rounded-xl" />
+              <WinnieSkeletonBlock class="h-[46px] w-[52%] min-w-40 rounded-[23px] max-sm:h-6 max-sm:min-w-0" />
+            </div>
+          </div>
+          <WinnieSkeletonBlock class="h-7 w-[420px] max-w-full rounded-[14px] max-sm:h-[22px] max-sm:w-full" />
         </div>
-        <WinnieSkeletonBlock class="ml-auto h-[100px] w-[340px] max-w-full flex-none rounded-[50px]" />
+        <WinnieSkeletonBlock class="ml-auto h-[100px] w-[340px] max-w-full flex-none rounded-[50px] max-sm:ml-0 max-sm:h-[84px] max-sm:w-full" />
       </section>
 
-      <div class="flex items-center gap-2 px-4 font-body text-base font-bold text-text-muted">
+      <div class="flex items-center gap-2 px-4 font-body text-base font-bold text-text-muted max-sm:hidden">
         <UiIcon
           v-loop="'spin'"
           name="progress_activity"
@@ -99,25 +110,29 @@ const ROW_WIDTHS = [
         {{ $t("shared.loading.text") }}
       </div>
 
-      <div class="relative z-1 flex flex-col gap-[26px]">
+      <div class="relative z-1 flex flex-col gap-[26px] max-sm:order-2 max-sm:gap-4">
         <div
           v-for="width in ROW_WIDTHS"
           :key="width"
           aria-hidden="true"
-          class="flex h-(--row-h) items-center gap-[18px] rounded-(--row-radius) bg-surface pr-6 pl-3.5 shadow-raised"
+          class="flex h-(--row-h) items-center gap-[18px] rounded-(--row-radius) bg-surface pr-6 pl-3.5 shadow-raised max-sm:h-auto max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-3 max-sm:rounded-[30px] max-sm:py-4 max-sm:pr-3.5 max-sm:pl-3"
         >
           <WinnieSkeletonBlock class="size-11 flex-none rounded-full" />
-          <span class="flex min-w-0 flex-col gap-[7px]" :style="{ width }">
+          <span class="flex min-w-0 flex-col gap-[7px] max-sm:w-[60%]!" :style="{ width }">
             <WinnieSkeletonBlock class="h-[17px] rounded-[9px]" />
             <WinnieSkeletonBlock class="h-[11px] w-[60%] rounded-[6px]" />
           </span>
           <span class="flex-1" />
           <WinnieSkeletonBlock class="h-8 w-[110px] min-w-0 shrink rounded-2xl max-sm:hidden" />
           <WinnieSkeletonBlock class="h-[22px] w-[120px] min-w-0 shrink rounded-[11px] max-sm:hidden" />
+          <span class="flex basis-full items-center justify-between sm:hidden">
+            <WinnieSkeletonBlock class="h-8 w-[90px] rounded-2xl" />
+            <WinnieSkeletonBlock class="h-[22px] w-[90px] rounded-[11px]" />
+          </span>
         </div>
       </div>
-    </main>
 
-    <SharedFreshnessLine :look="freshnessLoading(t, reconnecting ? 'reconnecting' : 'live')" />
+      <SharedFreshnessLine class="mt-3 max-sm:order-1 max-sm:mt-0" :look="freshnessLoading(t, reconnecting ? 'reconnecting' : 'live')" />
+    </main>
   </div>
 </template>

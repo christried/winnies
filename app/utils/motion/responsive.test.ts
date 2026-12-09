@@ -102,6 +102,7 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement, e2: FakeEleme
       ],
     ],
   ],
+  // The phone's sheet (phone-part1.md, #672): R06's timing turned into a slide from the bottom edge.
   [
     "sheetIn",
     (h, e, e2) => h.m.sheetIn(e, e2),
@@ -139,7 +140,6 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement, e2: FakeEleme
       [
         e2,
         [
-          { transform: "none" },
           { transform: "translateY(100%)" },
         ],
         { duration: 160, easing: EASE.in, fill: "forwards" },

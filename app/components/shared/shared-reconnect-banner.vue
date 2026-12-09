@@ -6,7 +6,9 @@ import type { ReconnectBannerLook } from "~/utils/reconnect-banner";
 // now, that turns Matcha "Back live". What it says is `reconnectBanner`'s (`~/utils/reconnect-banner`); when it shows
 // and when it leaves is the page's. It slides in as it mounts (B02) and its icon morphs as it turns Back live (B03); the
 // page slides it out with `m.bannerOut` on its element. It is no live region: the line under the text counts every
-// second, and the page's one polite region says Reconnecting and Back live once each.
+// second, and the page's one polite region says Reconnecting and Back live once each. On a phone (17e-phone, D54; #672)
+// it takes its own place above the header and pushes it down: the spinner, "Reconnecting…" over "Last update 0:42 ago",
+// and Retry now (44px) on the same line.
 const props = defineProps<{
   /** What the banner shows */
   look: ReconnectBannerLook;
@@ -52,7 +54,7 @@ const TONES = {
       ref="pill"
       data-reconnect-banner
       :data-tone="look.tone"
-      class="pointer-events-auto flex min-h-12 max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-3xl py-[5px] pr-1.5 pl-4 font-body text-base font-[800] shadow-[0_0_0_4px_var(--color-keyline),0_7px_0_2px_var(--color-keyline)]"
+      class="pointer-events-auto flex min-h-12 max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-3xl py-[5px] pr-1.5 pl-4 font-body text-base font-[800] shadow-[0_0_0_4px_var(--color-keyline),0_7px_0_2px_var(--color-keyline)] max-sm:w-full max-sm:flex-nowrap max-sm:justify-start max-sm:rounded-[26px] max-sm:py-2.5 max-sm:pr-2.5 max-sm:pl-4 max-sm:shadow-[inset_0_0_0_2px_var(--color-gone-border)]"
       :class="TONES[look.tone]"
     >
       <span ref="icon" class="flex">
@@ -70,17 +72,21 @@ const TONES = {
           fill
         />
       </span>
-      <span class="pr-2.5">{{ look.text }}</span>
-      <span
-        v-if="look.detail"
-        data-last-update
-        class="flex items-center gap-1.5 pr-2.5 text-sm font-[700]"
-      >
-        <span aria-hidden="true" class="size-2 rounded-full bg-gone-border" />
-        {{ look.detail }}
+      <!-- On a phone the words stand one over the other, beside the spinner and Retry now. -->
+      <span class="contents max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-0.5">
+        <span class="pr-2.5 max-sm:pr-0 max-sm:font-display max-sm:text-[16px]/[1.3] max-sm:font-normal">{{ look.text }}</span>
+        <span
+          v-if="look.detail"
+          data-last-update
+          class="flex items-center gap-1.5 pr-2.5 text-sm font-[700] max-sm:pr-0 max-sm:text-[13px]"
+        >
+          <span aria-hidden="true" class="size-2 rounded-full bg-gone-border max-sm:hidden" />
+          {{ look.detail }}
+        </span>
       </span>
       <UiButton
         v-if="look.retry"
+        class="max-sm:h-11"
         size="sm"
         @click="emit('retry')"
       >

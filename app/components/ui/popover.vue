@@ -2,7 +2,9 @@
 <script setup lang="ts">
 import type { AnchoredPopoverCloseOptions } from "~/composables/use-anchored-popover";
 import type { MaterialIconName } from "~/utils/material-icons";
+import UiSheet from "~/components/ui/sheet.vue";
 import { nextFocusIndex } from "~/utils/focus-trap";
+import { isPhoneWidth } from "~/utils/phone-width";
 
 // A raised popover that is not a menu (#396): the Share menu's dialog of fields and links, and the theme popover's
 // radiogroup plus switch (#397). `UiMenu` is `role="menu"` with the item keys and close-on-choose; this one holds any
@@ -12,9 +14,9 @@ import { nextFocusIndex } from "~/utils/focus-trap";
 // moves elsewhere. The caller draws the trigger and binds `trigger` onto it, and names the panel by `label` or by a
 // heading carrying the `titleId` the default slot hands out.
 //
-// Below 640px it opens as a sheet from the bottom edge (#673, `UiSheet`, frames 08b and 08c -phone): the sheet's surface
-// is the panel, with its role and name, and `sheetTitle` is its header's title. A panel named by its own heading hands
-// that id to the sheet's title, and the slot's `sheet` tells the content to leave its heading out.
+// Below 640px it opens as a sheet from the bottom edge instead (#673, `UiSheet` `modeless`, frames 08b and 08c -phone),
+// titled by `sheetTitle`: a `dialog` is the sheet itself, named by that title, and the slot's `sheet` tells the content
+// to leave its own heading out; a `group` keeps its role and name inside the sheet. `initialFocus` holds there too.
 const props = withDefaults(defineProps<{
   /** The panel's role: `dialog` (the Share menu) or `group`. */
   role?: "dialog" | "group";
@@ -52,15 +54,12 @@ const emit = defineEmits<{
 }>();
 
 const popover = useTemplateRef<HTMLElement>("popover");
-const popoverPanel = useTemplateRef<HTMLElement>("panel");
-/** What `UiSheet` exposes. */
-interface SheetRef {
-  /** The docked surface. */
-  surface: HTMLElement | null;
-}
-const sheetRef = useTemplateRef<SheetRef>("sheetPanel");
-// On a phone the sheet's surface is the panel.
-const panel = computed(() => sheetRef.value?.surface ?? popoverPanel.value);
+const panel = useTemplateRef<HTMLElement>("panel");
+const sheetPart = useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart");
+const sheetBody = useTemplateRef<HTMLElement>("sheetBody");
+// Mounted at its first opening, so a page holds no dialog it never shows.
+const sheetMounted = ref(false);
+const sheetOpen = ref(false);
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiMenu`. The first focus is the popover's own:
 // `initialFocus`, else the first Tab stop, else the panel itself.
@@ -77,7 +76,7 @@ const anchoredPopover = useAnchoredPopover({
   },
   onToggle: open => emit("toggle", open),
 });
-const { id, triggerId, shown, sheet, placement, anchorStyle, hooks, inside, open, finish, toggle } = anchoredPopover;
+const { id, triggerId, shown, placement, anchorStyle, hooks, inside, finish } = anchoredPopover;
 const titleId = `${id}-title`;
 
 /**
@@ -85,8 +84,58 @@ const titleId = `${id}-title`;
  * @param options whether the trigger takes the focus
  */
 function close(options: AnchoredPopoverCloseOptions = { focusTrigger: true }) {
-  anchoredPopover.close(options);
+  if (!sheetOpen.value) {
+    anchoredPopover.close(options);
+    return;
+  }
+  if (options.focusTrigger)
+    document.getElementById(triggerId)?.focus();
+  sheetOpen.value = false;
+  sheetPart.value?.close();
 }
+
+/** Opens the sheet, a phone's form of the popover, with the focus where `initialFocus` asks. */
+async function openSheet() {
+  if (sheetOpen.value)
+    return;
+  sheetMounted.value = true;
+  sheetOpen.value = true;
+  await nextTick();
+  await sheetPart.value?.open();
+  const wanted = props.initialFocus
+    ? sheetBody.value?.querySelector<HTMLElement>(props.initialFocus)
+    : null;
+  wanted?.focus();
+}
+
+/** Opens the panel: as a sheet below 640px, else beside its trigger. */
+async function open() {
+  if (isPhoneWidth())
+    await openSheet();
+  else
+    await anchoredPopover.open();
+}
+
+/** The trigger's click: closes an open panel with the focus on the trigger, opens a closed one. */
+function toggle() {
+  if (shown.value || sheetOpen.value)
+    close({ focusTrigger: true });
+  else
+    void open();
+}
+
+/**
+ * The sheet has slid away, however it was closed. A modeless dialog gives no focus back: where the focus fell to the
+ * page with it, the trigger takes it, as on a desktop.
+ */
+function onSheetClosed() {
+  sheetOpen.value = false;
+  const active = document.activeElement;
+  if (!active || active === document.body)
+    document.getElementById(triggerId)?.focus();
+}
+
+watch(sheetOpen, open => emit("toggle", open));
 
 const origin = computed(() => props.align === "start"
   ? "20% 0"
@@ -138,7 +187,7 @@ const trigger = computed(() => ({
   "aria-haspopup": props.role === "dialog"
     ? "dialog"
     : undefined,
-  "aria-expanded": shown.value
+  "aria-expanded": shown.value || sheetOpen.value
     ? "true"
     : "false",
   "aria-controls": id,
@@ -160,7 +209,7 @@ defineExpose({
     <slot
       name="trigger"
       :trigger="trigger"
-      :open="shown"
+      :open="shown || sheetOpen"
     />
 
     <div
@@ -170,30 +219,7 @@ defineExpose({
       class="[inset:auto] m-0 w-fit overflow-visible border-0 bg-transparent p-0"
       :style="placement"
     >
-      <UiSheet
-        v-if="sheet"
-        ref="sheetPanel"
-        :open="shown"
-        :role="role"
-        :label="label"
-        :title="sheetTitle"
-        :title-id="label ? undefined : titleId"
-        :icon="sheetIcon"
-        @close="close()"
-        @after-leave="finish"
-        @keydown="onKeydown"
-        @focusout="onFocusout"
-      >
-        <div class="-mx-4 min-h-0 overflow-y-auto overscroll-contain px-4">
-          <slot
-            :title-id="titleId"
-            :close="close"
-            :sheet="true"
-          />
-        </div>
-      </UiSheet>
       <Transition
-        v-else
         :css="false"
         v-bind="hooks"
         @after-leave="finish"
@@ -223,5 +249,28 @@ defineExpose({
         </div>
       </Transition>
     </div>
+
+    <!-- On a phone: the sheet. A group keeps its role and name in it; a dialog is the sheet. -->
+    <UiSheet
+      v-if="sheetMounted"
+      ref="sheetPart"
+      modeless
+      :title="sheetTitle ?? label ?? ''"
+      :icon="sheetIcon"
+      @closed="onSheetClosed"
+    >
+      <div
+        ref="sheetBody"
+        :role="role === 'group' ? 'group' : undefined"
+        :aria-label="role === 'group' ? label : undefined"
+        class="text-text"
+      >
+        <slot
+          :title-id="titleId"
+          :close="close"
+          :sheet="!!sheetTitle"
+        />
+      </div>
+    </UiSheet>
   </div>
 </template>

@@ -154,7 +154,8 @@ async function expectNoSidewaysScrollWhileMoving(page: Page, act: () => Promise<
  * @param part the menu, or the popover's panel, inside the sheet
  */
 async function expectSheet(part: Locator) {
-  const sheet = part.locator("xpath=ancestor-or-self::*[@data-sheet][1]");
+  // A menu or a group sits inside the sheet's card; a dialog is the sheet, and holds the card.
+  const sheet = part.locator("xpath=ancestor-or-self::*[@data-sheet][1]").or(part.locator("[data-sheet]")).first();
   await expect(sheet).toBeVisible();
   await expect.poll(async () => {
     const box = (await sheet.boundingBox())!;
@@ -717,7 +718,7 @@ test("a sheet closes by a swipe down on its grabber, by its close button and by 
 
   await tap(trigger);
   await expectSheet(menu);
-  await phone.locator("[data-sheet-scrim]").tap({
+  await phone.locator("[data-sheet-dialog] [data-scrim]").tap({
     position: { x: 195, y: 40 },
   });
   await expect(menu).toBeHidden();
@@ -725,9 +726,9 @@ test("a sheet closes by a swipe down on its grabber, by its close button and by 
   // A short pull springs back; a long one closes. Last: the touch emulation drops a tap that follows a swipe at once.
   await tap(trigger);
   await expectSheet(menu);
-  await swipe(sheetOf().locator("[data-grabber]"), 20);
+  await swipe(sheetOf().locator("[data-sheet-grabber]"), 20);
   await expectSheet(menu);
-  await swipe(sheetOf().locator("[data-grabber]"), 200);
+  await swipe(sheetOf().locator("[data-sheet-grabber]"), 200);
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
 });
@@ -1238,6 +1239,33 @@ test("the Shared View with long content: the rows wrap inside the phone", async 
   const row = visitor.getByRole("listitem").filter({ hasText: "Pinned" });
   await expectInsideWidth(row.getByText("9998 / 9999"));
   await expectInsideWidth(row.getByRole("timer"));
+  // The game and the Win Condition wrap in full: neither is cut (spec #165)
+  for (const [selector, text] of [
+    ["[data-name]", LONG_GAME],
+    ["[data-spec]", LONG_SPEC],
+  ] as const) {
+    const line = row.locator(selector);
+    await expect(line).toHaveText(text);
+    expect(await line.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && getComputedStyle(el).webkitLineClamp === "none"), "cut").toBe(true);
+  }
+});
+
+test("the Shared View's Note on a phone: a tap opens it inside its row, a tap elsewhere closes it", async ({ visitor, ownerPage }) => {
+  const winnie = await seedMidwayWinnie(ownerPage, NAME);
+  await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]!}`, { note: "Farewell needs every golden strawberry." });
+  await visitShared(visitor, sharePath(winnie));
+  const row = visitor.getByRole("listitem").filter({ hasText: "Celeste" });
+  const pill = row.getByRole("button", { name: "Note: Farewell needs every golden strawberry." });
+  await tap(pill);
+  const note = row.getByRole("note");
+  await expectInsideWidth(note);
+  await expect(note).toContainText("Farewell needs every golden strawberry.");
+  await expectNoSidewaysScroll(visitor);
+  await tap(note.getByRole("button", { name: "Close note" }));
+  await expect(note).toHaveCount(0);
+  await tap(pill);
+  await visitor.getByRole("heading", { level: 1, name: NAME }).tap();
+  await expect(row.getByRole("note")).toHaveCount(0);
 });
 
 test("the Shared View of a Complete Winnie", async ({ visitor, ownerPage }) => {
@@ -1292,6 +1320,9 @@ test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visito
   const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expectInsideWidth(gone);
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
+  // The header keeps Copy link on a phone (D51); there is nothing to play
+  await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Copy link" }));
+  await expect(sharedHeader(visitor).getByRole("button", { name: "Play this myself!" })).toHaveCount(0);
   await tap(gone.getByRole("link", { name: "Make your own Winnie" }));
   await expect(visitor).toHaveURL("/");
 });
@@ -1383,7 +1414,7 @@ test("the Changelog's failure state: the card fits, Try again and Back to winnie
   await expectNoSidewaysScroll(visitor);
 });
 
-test("Play this myself! on a phone: the header in one row with the icon button, and each state of the prompt by a tap", async ({ phone }) => {
+test("Play this myself! on a phone: the header in one row with the icon button, and each state of the sheet by a tap", async ({ phone }) => {
   // The Owner copies their own Winnie, which Play this myself! allows (#489)
   const winnie = await seedMidwayWinnie(phone, NAME);
   await visit(phone, sharePath(winnie));
@@ -1391,19 +1422,22 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
   const header = sharedHeader(phone);
   const play = header.getByRole("button", { name: "Play this myself!" });
   await expectReachable(play);
-  // One row (#498): the wordmark, View only, Play this myself! as an icon, Copy link and the theme control side by side,
-  // inside the header and the phone, none over the next
+  // One row of 70px (#498, 17b-phone): the wordmark, View only with its word, then Copy link, the theme control and
+  // Play this myself! as 44px icons, side by side, inside the header and the phone, none over the next
   await expect(play).not.toContainText("Play this myself!");
+  await expect(header.locator("[data-view-only]")).toContainText("View only");
   const headerBox = (await header.boundingBox())!;
-  expect(headerBox.height, "the header's one row").toBe(76);
+  expect(headerBox.height, "the header's one row").toBe(70);
   expect(headerBox.x + headerBox.width, "ends right of the screen").toBeLessThanOrEqual(WIDTH);
   const boxes = await Promise.all([
     header.getByRole("link").first(),
     header.locator("[data-view-only]"),
-    play,
     header.getByRole("button", { name: "Copy link" }),
     header.getByRole("button", { name: "Settings" }),
+    play,
   ].map(async part => (await part.boundingBox())!));
+  for (const box of boxes.slice(2))
+    expect(box.height, "a 44px control").toBe(44);
   const middle = headerBox.y + headerBox.height / 2;
   for (const [index, box] of boxes.entries()) {
     expect(Math.abs(box.y + box.height / 2 - middle), "on the header's one line").toBeLessThan(2);
@@ -1418,6 +1452,12 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
   const dialog = phone.getByRole("dialog", { name: "Play this myself!" });
   await expectInsideWidth(dialog.locator("[data-card]"));
   await expectNoSidewaysScroll(phone);
+  // A sheet docked to the bottom edge (D55), Make my copy with the hold line under it (D44)
+  await expect.poll(async () => {
+    const sheet = (await dialog.locator("[data-sheet]").boundingBox())!;
+    return Math.round(sheet.y + sheet.height);
+  }, { message: "docked to the bottom" }).toBe(844);
+  await expect(dialog.getByText("Hold for a second to confirm")).toBeVisible();
   const field = dialog.getByRole("textbox", { name: "Name your copy" });
   await field.fill("Kitty vs. the world: the rematch edition");
   // The name is checked as the finger goes down (#509): no hold starts, and the field says why.
@@ -1429,11 +1469,21 @@ test("Play this myself! on a phone: the header in one row with the icon button, 
   await field.fill("My rematch");
   await holdByFinger(dialog.getByRole("button", { name: "Make my copy" }));
   const ready = phone.getByRole("dialog", { name: "It’s yours. Go win." });
+  // Once the made step's jelly has played: it scales the full-width sheet for a moment.
+  await ready.locator("[data-card]").evaluate(card => Promise.all(card.getAnimations().map(a => a.finished)));
   await expectInsideWidth(ready.locator("[data-card]"));
   await expectReachable(ready.getByRole("link", { name: "Open my Winnie" }));
   await tap(ready.getByRole("button", { name: "Keep watching" }));
   await expect(ready).toHaveCount(0);
   await expectNoSidewaysScroll(phone);
+
+  // A swipe down on the grabber closes the sheet
+  await tap(play);
+  await expect(dialog).toBeVisible();
+  // Once it has slid in, so the finger goes down on the grabber where it rests
+  await dialog.locator("[data-sheet]").evaluate(card => Promise.all(card.getAnimations().map(a => a.finished)));
+  await swipe(dialog.locator("[data-sheet-grabber]"), 300);
+  await expect(dialog).toHaveCount(0);
 });
 
 test("Play this myself! on a phone: 04i, a Gone Winnie and a failed request fit, and their buttons work by a tap", async ({ phone }) => {
@@ -1509,6 +1559,7 @@ test("Play this myself! signed out on a phone: the sign-in, its redirecting stat
   await expectReachable(signIn);
   await expectInsideWidth(signIn);
   await expectReachable(dialog.getByRole("button", { name: "Close" }));
+  await expectReachable(dialog.getByRole("button", { name: "Keep watching" }));
   await expectNoSidewaysScroll(visitor);
 
   // 04d: the longer label still fits the card

@@ -1,5 +1,5 @@
 import { playCompleteBurst } from "~/utils/complete-burst";
-import { isPhoneWidth } from "~/utils/phone";
+import { isPhoneWidth } from "~/utils/phone-width";
 
 /** What the Workspace hands its Complete moment: the two containers it plays on. */
 export interface CompletionParts {

@@ -630,7 +630,7 @@ export const SheetOnAPhone: Story = {
     let panel = await openByClick(canvasElement);
     await settled();
     expectSheet(panel);
-    const sheet = panel.closest<HTMLElement>("[data-sheet]")!;
+    const sheet = panel.closest<HTMLElement>("dialog")!;
     expect(sheet).toHaveAccessibleName("Logged in as Kitty");
     // The heading is the sheet's title, not a line of the list.
     expect(within(panel).queryByText("Logged in as Kitty")).toBeNull();
@@ -639,15 +639,15 @@ export const SheetOnAPhone: Story = {
     await userEvent.keyboard("{ArrowDown}");
     expect(item(panel, "Delete")).toHaveFocus();
     await userEvent.keyboard("{Escape}");
-    await expectClosed(canvasElement);
+    await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
     expect(trigger).toHaveFocus();
 
     panel = await openByClick(canvasElement);
     await settled();
-    await userEvent.click(within(panel.closest<HTMLElement>("[data-sheet]")!).getByRole("button", {
+    await userEvent.click(within(panel.closest<HTMLElement>("dialog")!).getByRole("button", {
       name: t("common.close"),
     }));
-    await expectClosed(canvasElement);
+    await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
     expect(trigger).toHaveFocus();
 
     await parkPointer();

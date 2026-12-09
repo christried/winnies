@@ -1,4 +1,4 @@
-import { PHONE_QUERY } from "~/utils/phone";
+import { PHONE_QUERY } from "~/utils/phone-width";
 
 /**
  * Whether the window is a phone's width, below 640px (#673): for what a stylesheet cannot switch, such as an input's

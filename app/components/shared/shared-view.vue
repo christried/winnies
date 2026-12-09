@@ -6,6 +6,7 @@ import type { SharedWinnie } from "~/utils/shared-view";
 import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
+import { isPhoneWidth } from "~/utils/phone-width";
 import { sharedSummary } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
@@ -20,6 +21,11 @@ import { sharedSummary } from "~/utils/shared-view";
 // first Complete (C05). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
 // Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
 // (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
+//
+// On a phone (17b-phone; #672) the rows stand 16px apart, but 26px while a change highlight's chip
+// shows (17c-phone), so the chip on a row's top edge never touches the row above. The page's parts keep their 24px, where
+// the frame has 16px: the header's and the summary's shadows end inside the gap below them (#498). The first Complete's rain is 28
+// particles there (C05 on a phone), Broadcast's particle count once, where a desktop rains it twice.
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -104,7 +110,11 @@ const completePart = useTemplateRef<InstanceType<typeof SharedComplete>>("comple
  */
 function celebrate() {
   m.unfurl(completePart.value?.el());
-  m.rain("cel");
+  m.rain("cel", {
+    k: isPhoneWidth()
+      ? 0.5
+      : 1,
+  });
   summaryPart.value?.celebrate();
 }
 
@@ -133,7 +143,7 @@ defineExpose({
       @play="emit('play')"
     />
 
-    <main ref="content" class="relative flex flex-col gap-6 pb-3">
+    <main ref="content" class="relative flex flex-col gap-6 pb-3 max-sm:pb-0">
       <SharedSummary
         ref="summaryPart"
         :name="winnie.name"
@@ -152,8 +162,8 @@ defineExpose({
       />
 
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
-      <div class="relative z-2 px-4 pt-1">
-        <h2 class="m-0 font-display text-[23px]/[1.45]">
+      <div class="relative z-2 px-4 pt-1 max-sm:px-1">
+        <h2 class="m-0 font-display text-[23px]/[1.45] max-sm:text-[22px]/[1.3]">
           {{ $t("shared.list.heading") }}
         </h2>
       </div>
@@ -166,6 +176,7 @@ defineExpose({
         v-else
         :aria-label="$t('shared.list.heading')"
         class="relative z-1 m-0 flex list-none flex-col gap-[26px] p-0"
+        :class="Object.keys(highlights).length ? '' : 'max-sm:gap-4'"
       >
         <li
           v-for="challenge in challenges"

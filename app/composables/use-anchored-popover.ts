@@ -1,15 +1,10 @@
 import type { ShallowRef } from "vue";
 import { anchorPositioningSupported, fallbackPlacement } from "~/utils/anchored-popover";
-import { opensAsSheet } from "~/utils/sheet";
 
 // What `UiMenu` and `UiPopover` share (#393, #396): a `popover="manual"` wrapper beside its trigger whose panel opens
 // with R04 and closes with R05. Here are the open and close order, the placement (anchor positioning, or the measured
 // fallback of `app/utils/anchored-popover.ts`), Esc on the window and the press outside. What differs stays in the
 // component: the panel's role and keys, which element takes the first focus, and R04's origin.
-//
-// Below 640px a panel opens as a sheet instead (#673, `UiSheet`): `sheet` is decided at each opening, the wrapper covers
-// the screen for the sheet's scrim and nothing is placed against the trigger. The component draws the sheet and hands
-// its surface in as `panel`, so a press on the sheet is inside and one on the scrim is outside.
 
 /** What `close` is told. */
 export interface AnchoredPopoverCloseOptions {
@@ -68,9 +63,6 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
   // Where the wrapper goes in a browser without anchor positioning: set by `open()` after it measured the panel.
   const fixed = ref<Placement | null>(null);
 
-  // Whether the panel opened as a sheet: a phone's width at the moment it opened.
-  const sheet = ref(false);
-
   const hooks = useMotionTransition({
     enter: (m, el) => m.menuIn(el),
     leave: (m, el) => m.menuOut(el),
@@ -88,15 +80,13 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
    * is the gap, applied inside the area `position-area` picks next to the anchor. `flip-block` still moves it to the
    * other side where the page scrolls or resizes under an open panel, unless `holdSide` keeps the side of the opening.
    */
-  const placement = computed(() => sheet.value
-    ? "position-area:none;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0"
-    : fixed.value
-      ? `position-area:none;margin:0;top:${fixed.value.top}px;left:${fixed.value.left}px`
-      : `position-anchor:--${id};position-area:${side.value} ${options.align() === "start"
-        ? "span-right"
-        : "span-left"};position-try-fallbacks:${options.holdSide?.()
-        ? "none"
-        : "flip-block"};margin-block:var(--space-3)`);
+  const placement = computed(() => fixed.value
+    ? `position-area:none;margin:0;top:${fixed.value.top}px;left:${fixed.value.left}px`
+    : `position-anchor:--${id};position-area:${side.value} ${options.align() === "start"
+      ? "span-right"
+      : "span-left"};position-try-fallbacks:${options.holdSide?.()
+      ? "none"
+      : "flip-block"};margin-block:var(--space-3)`);
 
   // The trigger element the caller drew, found by the id the slot handed out.
   const triggerEl = () => document.getElementById(triggerId);
@@ -161,7 +151,6 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     // `showPopover` first and the content after: R04 starts when the panel is inserted, and an animation on a
     // `display: none` subtree is not reliably listed.
     const wrapper = options.popover.value;
-    sheet.value = opensAsSheet();
     if (wrapper && !wrapper.matches(":popover-open"))
       wrapper.showPopover();
     shown.value = true;
@@ -174,8 +163,7 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
       return;
     // Closed and opened again before the leave began: the same panel is still there, and `close` made it inert.
     el.inert = false;
-    if (!sheet.value)
-      place(options.anchored() ?? anchorPositioningSupported());
+    place(options.anchored() ?? anchorPositioningSupported());
     await nextTick();
     options.focusFirst(el);
   }
@@ -232,8 +220,6 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions) {
     triggerId,
     /** Whether the panel is open. */
     shown: readonly(shown),
-    /** Whether it opened as a sheet (below 640px). */
-    sheet: readonly(sheet),
     /** The side of the trigger the panel opened on, as measured at the opening. */
     side: readonly(side),
     /** The wrapper's inline style. */

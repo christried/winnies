@@ -20,7 +20,8 @@ export function expectPhoneWidth() {
  * @param part the menu, or the popover's panel, inside the sheet
  */
 export function expectSheet(part: HTMLElement) {
-  const sheet = part.closest<HTMLElement>("[data-sheet]");
+  // A menu or a group sits inside the sheet's card; a dialog is the sheet, and holds the card.
+  const sheet = part.closest<HTMLElement>("[data-sheet]") ?? part.querySelector<HTMLElement>("[data-sheet]");
   expect(sheet, "a sheet").not.toBeNull();
   const box = sheet!.getBoundingClientRect();
   expect(Math.round(box.bottom), "docked to the bottom edge").toBe(document.documentElement.clientHeight);
