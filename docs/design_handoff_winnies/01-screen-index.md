@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Next free frame ID: **25a**.
+Frame series 25–30 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696, 29 Overlay settings #687, 30 Players #681). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.

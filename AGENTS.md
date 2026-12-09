@@ -8,3 +8,4 @@ Nuxt 4, Vue 3, Tailwind 4, Drizzle on Neon Postgres.
   `staging` is the default branch and deploys to staging; `main` deploys to production.
 - Every merge into `main` is Chris's decision.
 - The look comes from `docs/design_handoff_winnies/`. Deliberate differences: `docs/design-deviations.md`.
+- Asking for a design, and a design thread's hand-off: `docs/design_handoff_winnies/PROMPTING.md`.
