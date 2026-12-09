@@ -31,22 +31,26 @@ A Winnie with at least one Challenge, all of them Won. All timers stop. Only the
 _Avoid_: won (reserved for Challenges), finished
 
 **Winnie state**:
-Where a Winnie stands, read off its Total Timer: **Not started** (the Total Timer has never run), **Running** (it runs), **Paused** (it has run and is stopped) or **Complete** (which beats the other three). Un-winning a Challenge of a Complete Winnie makes it Paused.
+Where a Winnie stands, read off its Total Timer: **Not started** (the Total Timer has never run), **Running** (it runs), **Paused** (it has run and is stopped), **Given up** (which beats those three) or **Complete** (which beats the other four). Un-winning a Challenge of a Complete Winnie makes it Paused.
+_Avoid_: idle (it blurs Not started and Paused)
+
+**Given up**:
+A Winnie whose Owner gave it up: only a Running or Paused one can be, never a Complete one. Giving up stops all its timers, and the Winnie stays as it is until the Owner picks it up again, which makes it Paused. Its name, Winnie settings, a Copy and deleting it still work.
+_Avoid_: abandoned, failed, lost, Loss (a Challenge's failed try)
 
 **Copy**:
 A new Winnie made from another Winnie's Challenges, started fresh, with no tie to the original. An Owner makes one with Duplicate in the Workspace, and anyone signed in makes one with Play this myself! on a Shared View.
 _Avoid_: clone, fork, remix
-_Avoid_: idle (it blurs Not started and Paused)
 
 **Total Timer**:
-The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those. A pause from Still running? takes back the time it last ran alone, with no Challenge Timer running.
+The Winnie-wide stopwatch. Starting the Winnie or any Challenge Timer starts it. It keeps running while no Challenge Timer runs; only pausing the Winnie, giving it up or the Winnie becoming Complete stops it. Pausing the Winnie pauses every Challenge Timer and remembers which were running, so starting the Winnie again resumes exactly those. A pause from Still running? takes back the time it last ran alone, with no Challenge Timer running.
 
 **Still running?**:
 The Workspace's question once a Winnie's Total Timer has run for 30 minutes with no Challenge Timer running. Its Pause pauses the Winnie as of the moment the Total Timer began running alone; Keep running asks again 30 minutes later. Nothing pauses without the Owner.
 _Avoid_: idle check, timeout, auto-pause
 
 **Last played**:
-The last moment a Winnie was played: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, or the Winnie becoming Complete. Becoming Complete sets it also when the Total Timer is stopped. A pause from Still running? sets it to the moment it pauses from. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run and that has never become Complete has none. While the Total Timer runs, the Winnie counts as played today.
+The last moment a Winnie was played: starting the Winnie, starting a Challenge Timer while the Total Timer is stopped, pausing the Winnie, giving it up, or the Winnie becoming Complete. Becoming Complete sets it also when the Total Timer is stopped. A pause from Still running? sets it to the moment it pauses from. Nothing else sets it: a rename, a Challenge added, edited, moved, pinned or deleted, picking a Given up Winnie up again, and a Copy being made are not play, and a Copy starts with none. A Winnie whose Total Timer has never run and that has never become Complete has none. While the Total Timer runs, the Winnie counts as played today.
 _Avoid_: last updated, last used, last opened
 
 **Challenge Timer**:
@@ -79,7 +83,7 @@ A Winnie's own choices beyond its name and its Challenges: whether it tracks Los
 _Avoid_: options, configuration, Preference (a person's, not a Winnie's)
 
 **Discord notification**:
-A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner sets the webhook and has three switches, all off at first: a post each time one of its Challenges is Won, the **Celebration**, and a post for each Loss while the Winnie tracks Losses. A Copy never carries the webhook or the switches.
+A message Winnies posts to the Discord channel of a Winnie's webhook. The Owner sets the webhook and has four switches, all off at first: a post each time one of its Challenges is Won, the **Celebration**, a post for each Loss while the Winnie tracks Losses, and a post when the Owner gives the Winnie up. A Copy never carries the webhook or the switches.
 _Avoid_: alert, ping, Discord message
 
 **Celebration**:
@@ -212,6 +216,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Pinned                       | Angepinnt                          |
 | Complete                     | Fertig (never „komplett“)          |
 | Not started, Running, Paused | Nicht gestartet, Läuft, Pausiert   |
+| Given up                     | Aufgegeben                         |
 | Total Timer                  | Gesamt-Timer                       |
 | Challenge Timer              | Challenge-Timer                    |
 | Counter                      | Zähler                             |
