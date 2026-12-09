@@ -2,7 +2,7 @@
 
 Targets (from the brief, final): WCAG 2.2 AA for all text and controls. **Stricter** for timers, the Overlay and focus rings: timers and all Overlay text ≥ 7:1 (AAA), focus ring ≥ 4.5:1 against every surface it can sit on, control boundaries ≥ 3:1. Decoration and motion never carry meaning alone.
 
-## Contrast (computed from `tokens/winnies-tokens.css` v1.2)
+## Contrast (computed from `app/assets/css/winnies-tokens.css`)
 Ratios are WCAG 2.x relative-luminance ratios, foreground / background hex shown. All pairs pass.
 
 | Foreground on background | Use | Target | Light | Dark |
@@ -80,7 +80,7 @@ Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen r
 ## Screen readers
 - Timers: `role="timer"` with a static label (“Total Timer”, “Challenge Timer, {game}”); digits `aria-hidden`; a visually hidden copy updates once per minute and on start/pause so readers aren’t told every second.
 - Live regions (one polite region per page): Won and Complete (“Elden Ring Won. 4 / 8 won.”), Winnie paused/started, copy results, keyboard reorder steps (“Super Mario 64 picked up. Position 2 of 8.” … “Dropped at position 3.”), Shared View state changes (Reconnecting / Back live, not the seconds counter).
-- Icon-only buttons have `aria-label` + tooltip. Decorative icons, faces, Nini (except when it is a button), confetti, sparkles and the backdrop are `aria-hidden`.
+- Icon-only buttons have `aria-label` + tooltip. Decorative icons, faces, Winniebert (except when it is a button), confetti, sparkles and the backdrop are `aria-hidden`.
 - Win toggle: `role="switch"` + `aria-checked`. Menus: `role="menu"` + `menuitem` (share menu is `role="dialog"` because it contains inputs/links). Modals: `role="dialog" aria-modal="true" aria-labelledby`.
 - Wordmark: `aria-label="winnies"`; the nav wordmark link: “winnies, go to your Workspace”.
 - `lang` on `<html>` follows the language setting (en / de).

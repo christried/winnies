@@ -22,10 +22,10 @@ In the UI, prefer the live-text wordmark (spans in Mochiy, so the nav/hero lette
 | `favicon-complete.svg` | Winnie Complete (crown) |
 
 ## Mascot — `assets/mascot/`
-Nini as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `nini-snooze`, `nini-run-0` (Fired up) … `nini-run-5` (Fuming), `nini-cheer`, `nini-party` (crown). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery. In the app, build Nini in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
+Winniebert as static compositions (body + lip + face + accessory), 248 × 252 viewBox, body 200 × 172 at (0,0): `winniebert-snooze`, `winniebert-run-0` (Fired up) … `winniebert-run-5` (Fuming), `winniebert-cheer`, `winniebert-party` (crown). Running moods wear the Bubblegum headband (slips at run-3). Body tints: run-3 greyer, run-4/5 redder, party buttery. In the app, build Winniebert in HTML/CSS (body div with `--radius-mochi` + gradient + lip shadow, face SVG on top, accessories as separate layers) so the beats can animate layers independently; the reference implementation is `reference/prototype/ClayFace.dc.html` (`mochi` + `mascot` props).
 
 ## Faces — `assets/faces/`
-13 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Nini (placed at left 19 %, top 30 %, width 62 % of the body).
+13 transparent face-feature layers, viewBox 0 0 100 100, Cocoa features. They sit on a coloured `face-disc` (rows, Overlay) or on Winniebert (placed at left 19 %, top 30 %, width 62 % of the body).
 `ready` (untouched) · `snooze` (idle) · `run-0-fired-up` · `run-1-locked-in` · `run-2-sweating` · `run-3-fumes` · `run-4-grumpy` · `run-5-fuming` · `won-too-easy` (< 1 h) · `won` (1–3 h) · `won-finally` (≥ 3 h) · `cheer` · `party`.
 Accent layers (zzz, sweat drops, veins, steam, sparkles) animate per A04; in the static SVGs they are part of the face. The prototype (`ClayFace.dc.html`) draws them as separate paths if you need to animate them individually.
 
@@ -38,135 +38,135 @@ Material Symbols Rounded, 125 icons, each in 4 cuts, `viewBox="0 -960 960 960"`,
 - `w500-fill/` — active/primary states (FILL 1)
 - `w600/` — icon buttons (weight 600, outline)
 - `w700-fill/` — inside text buttons (weight 700, FILL 1)
-Sizes used: 18 / 22 / 28 / 30px. No custom icons, no emoji. Alternative: load the variable font (Google Fonts CDN or self-host) and use ligatures, as the prototypes do; then the SVGs are the fallback/reference. Source: fonts.gstatic.com Material Symbols SVG endpoint, downloaded 2026-10-15. Licence: Apache 2.0 (`assets/fonts/licences/MaterialSymbols-Apache-2.0.txt`).
+Sizes used: 18 / 22 / 28 / 30px. No custom icons, no emoji. Alternative: load the variable font (Google Fonts CDN or self-host) and use ligatures; then the SVGs are the fallback/reference. Source: fonts.gstatic.com Material Symbols SVG endpoint, downloaded 2026-10-15. Licence: Apache 2.0 (`assets/fonts/licences/MaterialSymbols-Apache-2.0.txt`).
 
-| Icon | Meaning in Winnies | Used in |
-|---|---|---|
-| `add` | Add / Create | WinniesWorkspace, SharedView, LandingPage, WorkspaceP6, SharedViewP6, P6bWorkspace |
-| `alarm` |  | P6bWorkspace, P6bShared |
-| `archive` | Archive | P6bWorkspace |
-| `arrow_back` |  | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `arrow_forward` |  | SharedViewP6 |
-| `arrow_upward` |  | WinniesWorkspace, WorkspaceP6 |
-| `auto_awesome` |  | LandingPage |
-| `bedtime` | Paused (6b) | P6bWorkspace |
-| `block` | Timeboxed: lost | P6bWorkspace |
-| `bolt` |  | SharedView, CompletionStats, SharedViewP6 |
-| `bug_report` | Report an issue | WinniesWorkspace, ChangelogPage, WorkspaceP6 |
-| `calendar_today` |  | LandingPage, ChangelogPage |
-| `campaign` |  | ChangelogPage |
-| `cancel` | Loss / Failed | CompletionStats, P6bWorkspace |
-| `casino` | Randomizer / Generate | P6bWorkspace |
-| `cast` |  | LandingPage, WinnieSettings |
-| `celebration` |  | SharedViewP6, P6bWorkspace |
-| `check` | Won toggle (outline), copied | WinniesWorkspace, SharedView, OverlayFrame, LandingPage, ChangelogPage, OGCard, WinnieSettings, WorkspaceP6, SharedViewP6, OverlayFrameP6, P6bWorkspace, P6bOverlay |
-| `check_circle` | Won marker / pill | WinniesWorkspace, SharedView, OverlayFrame, LandingPage, OGCard, WinnieSettings, WorkspaceP6, SharedViewP6, OverlayFrameP6, P6bWorkspace, P6bShared, P6bOverlay |
-| `close` | Close / dismiss | WinniesWorkspace, SharedView, LandingPage, ChangelogPage, WinnieSettings, WorkspaceP6, SharedViewP6, P6bWorkspace, P6bShared, P6bOverlay |
-| `cloud` |  | WinnieSettings |
-| `cloud_done` |  | LandingPage, WinnieSettings |
-| `cloud_off` | Offline / reconnecting | WinniesWorkspace, SharedView, WorkspaceP6, SharedViewP6 |
-| `content_copy` | Copy link | WinniesWorkspace, SharedView, LandingPage, WinnieSettings, WorkspaceP6, SharedViewP6, P6bShared |
-| `contrast` | Theme: Match system | readme mapping |
-| `control_point_duplicate` | Duplicate | WinniesWorkspace, WorkspaceP6 |
-| `cyclone` |  | P6bWorkspace |
-| `dark_mode` | Theme: Dark | WinniesWorkspace, SharedView, LandingPage, ChangelogPage, WorkspaceP6, SharedViewP6 |
-| `delete` | Delete | WinniesWorkspace, WinnieSettings, WorkspaceP6 |
-| `done` |  | SharedViewP6 |
-| `donut_large` | Wheel | P6bWorkspace |
-| `drag_indicator` | Drag handle | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `edit` | Edit | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `edit_note` |  | P6bWorkspace |
-| `emoji_events` | Complete / trophy | WinniesWorkspace, SharedView, OverlayFrame, LandingPage, OGCard, WinnieSettings, WorkspaceP6, SharedViewP6, OverlayFrameP6, P6bWorkspace |
-| `error` | Error | WinniesWorkspace, SharedView, ChangelogPage, WinnieSettings, WorkspaceP6, SharedViewP6 |
-| `expand_less` | Caret (menu open) | WinniesWorkspace, WorkspaceP6 |
-| `expand_more` | Caret (menu closed) | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `explore` |  | ChangelogPage |
-| `exposure_neg_1` | Counter −1 | WinniesWorkspace, WorkspaceP6 |
-| `exposure_plus_1` | Counter +1 | WinniesWorkspace, CompletionStats, WorkspaceP6, P6bWorkspace |
-| `exposure_zero` |  | SharedViewP6 |
-| `fact_check` |  | WinnieSettings |
-| `flag` | Standard mode (settings) | WinnieSettings |
-| `format_list_bulleted` |  | WinniesWorkspace, WorkspaceP6, SharedViewP6 |
-| `format_list_numbered` |  | LandingPage |
-| `group` | Players | WinnieSettings |
-| `group_off` |  | WinnieSettings |
-| `heart_broken` | Loss counter | WorkspaceP6, SharedViewP6 |
-| `help` | Confirmation prompt | P6bWorkspace |
-| `history` |  | ChangelogPage |
-| `home` |  | ChangelogPage |
-| `hourglass_bottom` | Timeboxed / fastest-slowest | CompletionStats, P6bWorkspace, P6bOverlay |
-| `hourglass_top` | Timeboxed mode | P6bWorkspace, P6bShared, P6bOverlay |
-| `info` | Info toast | WinnieSettings, P6bWorkspace |
-| `insights` | Statistics placeholder | WinniesWorkspace |
-| `inventory_2` |  | P6bWorkspace |
-| `light_mode` | Theme: Light | WinniesWorkspace, SharedView, LandingPage, ChangelogPage, WorkspaceP6, SharedViewP6 |
-| `link` | Link | LandingPage, ChangelogPage, WinnieSettings, P6bWorkspace |
-| `link_off` | Gone | WinniesWorkspace, SharedView, OverlayFrame, ChangelogPage, WinnieSettings, WorkspaceP6, SharedViewP6, OverlayFrameP6, P6bWorkspace |
-| `local_fire_department` |  | WinnieSettings |
-| `lock` | Locked / private | WinniesWorkspace, LandingPage, WinnieSettings, WorkspaceP6, P6bWorkspace, P6bShared, P6bOverlay |
-| `logout` | Sign out | WinniesWorkspace, WorkspaceP6 |
-| `manage_accounts` |  | WorkspaceP6 |
-| `menu_book` |  | LandingPage |
-| `more_horiz` | Card overflow | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `more_vert` | Row overflow | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `movie` |  | LandingPage |
-| `new_releases` |  | ChangelogPage |
-| `notifications` | Discord notifications | WinnieSettings |
-| `open_in_new` | Open in a new tab | WinniesWorkspace, ChangelogPage, WinnieSettings, WorkspaceP6, SharedViewP6 |
-| `pan_tool` |  | WorkspaceP6 |
-| `pause` | Pause; Paused pill | WinniesWorkspace, LandingPage, WorkspaceP6, P6bWorkspace, P6bOverlay |
-| `pause_circle` | Video pause | LandingPage |
-| `person` | Avatar fallback | readme mapping |
-| `person_add` |  | WinnieSettings |
-| `person_pin` |  | WorkspaceP6 |
-| `person_remove` |  | WinnieSettings |
-| `play_arrow` | Start (Challenge / Winnie) | WinniesWorkspace, LandingPage, WorkspaceP6, P6bWorkspace, P6bOverlay |
-| `play_circle` | Video play | LandingPage |
-| `playlist_add` |  | P6bWorkspace |
-| `priority_high` |  | WinnieSettings, WorkspaceP6 |
-| `progress_activity` | Loading spinner | WinniesWorkspace, SharedView, OverlayFrame, LandingPage, ChangelogPage, WinnieSettings, WorkspaceP6, SharedViewP6, OverlayFrameP6 |
-| `push_pin` | Pinned | WinniesWorkspace, SharedView, OverlayFrame, LandingPage, WorkspaceP6, SharedViewP6, OverlayFrameP6, P6bWorkspace, P6bShared |
-| `radio_button_unchecked` | Not won | LandingPage, P6bWorkspace, P6bShared |
-| `refresh` | Try again | WinniesWorkspace, ChangelogPage, WorkspaceP6 |
-| `remove` | Decrease | WinniesWorkspace, LandingPage, WorkspaceP6, P6bWorkspace |
-| `replay` |  | P6bWorkspace |
-| `restart_alt` | Reset timer / Run it back | WinniesWorkspace, LandingPage, WinnieSettings, WorkspaceP6, SharedViewP6, P6bWorkspace, P6bShared, P6bOverlay |
-| `restore_from_trash` | Restore | P6bWorkspace |
-| `rocket_launch` | Latest release tag | ChangelogPage |
-| `schedule` | Stale / created date | WinniesWorkspace, WorkspaceP6, SharedViewP6, P6bWorkspace, P6bShared |
-| `science` | Closed alpha tag | ChangelogPage |
-| `search` |  | P6bWorkspace |
-| `sell` |  | ChangelogPage |
-| `send` |  | WinnieSettings |
-| `sensors` | Back live | SharedView |
-| `sentiment_satisfied` |  | P6bWorkspace |
-| `settings` | Settings | WinniesWorkspace, WinnieSettings, WorkspaceP6 |
-| `share` | Share | WinniesWorkspace, WorkspaceP6, P6bWorkspace |
-| `shield` | Gauntlet attempts | P6bWorkspace, P6bShared, P6bOverlay |
-| `skull` | Cursed mode | P6bWorkspace, P6bShared |
-| `south` |  | WorkspaceP6, P6bWorkspace, P6bShared |
-| `spa` | Calm preset | LandingPage |
-| `sports_esports` | Standard mode / game | LandingPage, WinnieSettings, WorkspaceP6, P6bWorkspace |
-| `stadia_controller` | Game / Play this myself! | WinnieSettings, SharedViewP6, P6bWorkspace |
-| `star` | Won sticker | LandingPage |
-| `sticky_note_2` | Challenge note | WorkspaceP6, SharedViewP6 |
-| `swap_horiz` |  | WinnieSettings |
-| `swap_vert` |  | SharedViewP6 |
-| `swords` | Gauntlet mode | P6bWorkspace, P6bShared, P6bOverlay |
-| `sync_problem` |  | WinnieSettings |
-| `timer` | Running | WinniesWorkspace, OverlayFrame, LandingPage, OGCard, CompletionStats, WorkspaceP6, OverlayFrameP6, P6bWorkspace, P6bOverlay |
-| `today` |  | P6bWorkspace |
-| `touch_app` |  | P6bWorkspace |
-| `translate` | Language | WinniesWorkspace, WorkspaceP6 |
-| `trending_up` |  | P6bWorkspace |
-| `verified` | Confirmation mode | P6bWorkspace, P6bShared |
-| `videocam` |  | LandingPage |
-| `view_carousel` |  | LandingPage |
-| `visibility` | View only | WinniesWorkspace, SharedView, LandingPage, WinnieSettings, WorkspaceP6, SharedViewP6, P6bWorkspace, P6bShared |
-| `volume_off` | Video muted | LandingPage |
-| `volume_up` | Video sound | LandingPage |
-| `warning` | Warning | readme mapping |
-| `weekend` |  | WinnieSettings, WorkspaceP6 |
+| Icon | Meaning in Winnies |
+|---|---|
+| `add` | Add / Create |
+| `alarm` |  |
+| `archive` | Archive |
+| `arrow_back` |  |
+| `arrow_forward` |  |
+| `arrow_upward` |  |
+| `auto_awesome` |  |
+| `bedtime` |  |
+| `block` | Timeboxed: lost |
+| `bolt` |  |
+| `bug_report` | Report an issue |
+| `calendar_today` |  |
+| `campaign` |  |
+| `cancel` | Loss / Failed |
+| `casino` | Randomizer / Generate |
+| `cast` |  |
+| `celebration` |  |
+| `check` | Won toggle (outline), copied |
+| `check_circle` | Won marker / pill |
+| `close` | Close / dismiss |
+| `cloud` |  |
+| `cloud_done` |  |
+| `cloud_off` | Offline / reconnecting |
+| `content_copy` | Copy link |
+| `contrast` | Theme: Match system |
+| `control_point_duplicate` | Duplicate |
+| `cyclone` |  |
+| `dark_mode` | Theme: Dark |
+| `delete` | Delete |
+| `done` |  |
+| `donut_large` | Wheel |
+| `drag_indicator` | Drag handle |
+| `edit` | Edit |
+| `edit_note` |  |
+| `emoji_events` | Complete / trophy |
+| `error` | Error |
+| `expand_less` | Caret (menu open) |
+| `expand_more` | Caret (menu closed) |
+| `explore` |  |
+| `exposure_neg_1` | Counter −1 |
+| `exposure_plus_1` | Counter +1 |
+| `exposure_zero` |  |
+| `fact_check` |  |
+| `flag` | Standard mode (settings) |
+| `format_list_bulleted` |  |
+| `format_list_numbered` |  |
+| `group` | Players |
+| `group_off` |  |
+| `heart_broken` | Loss counter |
+| `help` | Confirmation prompt |
+| `history` |  |
+| `home` |  |
+| `hourglass_bottom` | Timeboxed / fastest-slowest |
+| `hourglass_top` | Timeboxed mode |
+| `info` | Info toast |
+| `insights` | Statistics placeholder |
+| `inventory_2` |  |
+| `light_mode` | Theme: Light |
+| `link` | Link |
+| `link_off` | Gone |
+| `local_fire_department` |  |
+| `lock` | Locked / private |
+| `logout` | Sign out |
+| `manage_accounts` |  |
+| `menu_book` |  |
+| `more_horiz` | Card overflow |
+| `more_vert` | Row overflow |
+| `movie` |  |
+| `new_releases` |  |
+| `notifications` | Discord notifications |
+| `open_in_new` | Open in a new tab |
+| `pan_tool` |  |
+| `pause` | Pause; Paused pill |
+| `pause_circle` | Video pause |
+| `person` | Avatar fallback |
+| `person_add` |  |
+| `person_pin` |  |
+| `person_remove` |  |
+| `play_arrow` | Start (Challenge / Winnie) |
+| `play_circle` | Video play |
+| `playlist_add` |  |
+| `priority_high` |  |
+| `progress_activity` | Loading spinner |
+| `push_pin` | Pinned |
+| `radio_button_unchecked` | Not won |
+| `refresh` | Try again |
+| `remove` | Decrease |
+| `replay` |  |
+| `restart_alt` | Reset timer / Run it back |
+| `restore_from_trash` | Restore |
+| `rocket_launch` | Latest release tag |
+| `schedule` | Stale / created date |
+| `science` | Closed alpha tag |
+| `search` |  |
+| `sell` |  |
+| `send` |  |
+| `sensors` | Back live |
+| `sentiment_satisfied` |  |
+| `settings` | Settings |
+| `share` | Share |
+| `shield` | Gauntlet attempts |
+| `skull` | Cursed mode |
+| `south` |  |
+| `spa` | Calm preset |
+| `sports_esports` | Standard mode / game |
+| `stadia_controller` | Game / Play this myself! |
+| `star` | Won sticker |
+| `sticky_note_2` | Challenge note |
+| `swap_horiz` |  |
+| `swap_vert` |  |
+| `swords` | Gauntlet mode |
+| `sync_problem` |  |
+| `timer` | Running |
+| `today` |  |
+| `touch_app` |  |
+| `translate` | Language |
+| `trending_up` |  |
+| `verified` | Confirmation mode |
+| `videocam` |  |
+| `view_carousel` |  |
+| `visibility` | View only |
+| `volume_off` | Video muted |
+| `volume_up` | Video sound |
+| `warning` | Warning |
+| `weekend` |  |
 
 ## Fonts — `assets/fonts/`
 | Family | Weights | Role | Source | Licence |
@@ -178,4 +178,4 @@ Sizes used: 18 / 22 / 28 / 30px. No custom icons, no emoji. Alternative: load th
 Self-hosted files: Latin + Latin Extended `woff2` subsets for the two text fonts (covers English and German incl. ä ö ü ß), with `fonts.css` (`font-display: swap`). Japanese subsets are not included. Preload `MochiyPopOne-400-latin.woff2` and `MPLUSRounded1c-700-latin.woff2`. Timers need Mochiy before first paint of digits to avoid slot jumps: the fixed slots (`0.7em`) keep layout stable even with the fallback font. Material Symbols: use the SVGs, or self-host the variable woff2 from Google Fonts (≈ 3–4 MB full; subset with `&icon_names=` to the 125 names above).
 
 ## Imagery
-None. Character comes from faces, Nini and the wordmark. Two image slots are placeholders for real material: the Landing hero video poster and the gameplay stand-in behind Overlay previews (`Gameplay.dc.html`).
+None. Character comes from faces, Winniebert and the wordmark. Two image slots are placeholders for real material: the Landing hero video poster and the gameplay stand-in behind Overlay previews (`Gameplay.dc.html`).

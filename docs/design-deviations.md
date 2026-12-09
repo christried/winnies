@@ -6,6 +6,8 @@ An entry about the engine, or any change that is not a token block, has no block
 
 The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
+Since 2026-12-09 the hand-off holds no prototypes, screenshots or token copy (`docs/design_handoff_winnies/README.md`). Entries that name `reference/…`, `tokens/…`, `06-copy.md` or a `.dc.html` board other than those in `frames/` point at files that are gone: the app is the reference for what they describe, and their "what the handoff needs" part needs nothing more.
+
 ## 2026-11-12 · #268 · Composites resolve under their Dialect
 
 **What changed.** A block at the very end of `app/assets/css/winnies-tokens.css` declares again, under the Dialects, the tokens that hold `var()` and read a token a Dialect changes. Showcase gets `--shadow-raised`, `--shadow-raised-lg`, `--shadow-raised-hover` and `--shadow-popover`, with the light value and, under dark, the dark value. Broadcast gets `--btn-text`. Each has the same value text as in its theme block.
@@ -112,7 +114,7 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
 ## 2026-12-03 · #435 · The Shared View's rows wrap to two lines and have no Idle word
 
-**What changed.** On the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Win Condition each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
+**What changed.** From 640px up, on the Shared View's rows (`app/components/shared/shared-challenge-row.vue`) the game and the Win Condition each wrap to two lines and are then cut with an ellipsis, with no tooltip. SharedView.dc.html keeps each on one line with an ellipsis, and no frame draws a wrapped row. An open row, never started or paused, shows no word in the state column, where the prototype's rows show an "Idle" pill with `pause`; running and Won rows keep their "Running" and "Won" pills, and Pinned keeps its pin and word beside the game. This is a component change, not a token block.
 
 **Why.** Spec #432 decided the wrapping: a Viewer has no edit card and the Broadcast Dialect no tooltip, so two lines are where nearly all of a long text is read. "Idle" is not a glossary word (it blurs Not started and Paused, `GLOSSARY.md`), and the Workspace's row (`challengeRowLook`) has no word for an open Challenge either.
 
@@ -189,14 +191,6 @@ The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 **Why.** #184 § 5 and spec #432 (story 99) put the line in the resting Complete. The Overlay announces nothing (spec #432). Reduced motion makes no particles on any surface (ADR-0003), and #450 lists the sweep among the Complete's sustained loops (C04).
 
 **What the handoff needs to take it in.** Frames 18e and 18f and OverlayFrame.dc.html's corner banner with the line and no `status`; C03's reduced end state in `04-motion-and-sound.md` with the banner fading in and no cannon; the card's gloss only on Complete. Then this entry goes.
-
-## 2026-12-03 · #446 · The Shared View under 640px
-
-**What changed.** Under 640px wide (Tailwind's `sm`), the Shared View is laid out for the 390px floor, which no frame draws (spec #432, "Own builds"). The page's sides are 16px, not 32px (`app/layouts/shared.vue`). The header (`shared-header.vue`) keeps one row, smaller on a phone (#498, below). The Reconnecting banner (`shared-reconnect-banner.vue`) takes its own place above the header instead of lying over it, so the header's actions stay in reach. The summary (`shared-summary.vue`) has 20px sides and the Winnie name 34px, not 48px. Complete's card (`shared-complete.vue`) stacks the trophy over its words, with 24px sides and a 32px heading. A row (`shared-challenge-row.vue`) puts the Face and the game on its first line and the Counter and the Challenge Timer on the next ones, as the Workspace's row does under 640px. The freshness line's two lines (`shared-freshness-line.vue`) wrap instead of being cut. From 640px up nothing changes. This is a component change, not a token block.
-
-**Why.** At 390px the desktop layout scrolls sideways, the banner covers Copy link and the theme control, and the freshness line's sentence and a long name's words are cut (#326, #446). The sizes are the nearest the page already uses; nothing new was drawn.
-
-**What the handoff needs to take it in.** A 390px frame of the Shared View (17b with its Reconnecting banner, 17h, 17i and 17j) with this layout, or another one the code then follows. Then this entry goes.
 
 ## 2026-12-03 · #432 · Loading while the first snapshot cannot be fetched
 
@@ -330,11 +324,11 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-04 · #489 · Play this myself!'s prompt names no Owner and lists only what a Copy carries
 
-**What changed.** The prompt of frames 04b, 04f, 04g and 04h (`app/components/shared/play-myself-prompt.vue`) never names the source Owner: its subtitle reads "Copy “{Winnie name}”" and, once made, "Copied from “{Winnie name}”", where the prototype reads "… by kittyspeedruns" and "Copied from kittyspeedruns". "Comes with you" lists the Challenges, their order ("Exactly as they are here", for "Exactly as kittyspeedruns has it"), the Pins and the Counter Targets with the snapshot's real counts, leaves out a line whose count is 0, and words the Target's example with the first real Target ("Like 0 / {Target}"). "Starts fresh" lists every timer, the Counter counts and the Won states, without "Losses". The footnote is "The original never changes." alone, without "Notes come along too. Players and Discord stay with kittyspeedruns.". 04h has no Winniebert beside the name. The name's counter `n / 30` shows at any length, as the prototype draws it, where Create Winnie's shows only within 10 characters of the limit. The prompt is the kit's modal at 660px with a subtitle under the title (`UiModal`'s `wide` and `subtitle`). On a phone the header's button is the kit's small size without its icon, so it shares the header's second line with Copy link and the theme control; the subtitle wraps there instead of being cut. This is a component change, not a token block.
+**What changed.** The prompt of frames 04b, 04f, 04g and 04h (`app/components/shared/play-myself-prompt.vue`) never names the source Owner: its subtitle reads "Copy “{Winnie name}”" and, once made, "Copied from “{Winnie name}”", where the prototype reads "… by kittyspeedruns" and "Copied from kittyspeedruns". "Comes with you" lists the Challenges, their order ("Exactly as they are here", for "Exactly as kittyspeedruns has it"), the Pins and the Counter Targets with the snapshot's real counts, leaves out a line whose count is 0, and words the Target's example with the first real Target ("Like 0 / {Target}"). "Starts fresh" lists every timer, the Counter counts and the Won states, without "Losses". The footnote is "The original never changes." alone, without "Notes come along too. Players and Discord stay with kittyspeedruns.". 04h has no Winniebert beside the name. The name's counter `n / 30` shows at any length, as the prototype draws it, where Create Winnie's shows only within 10 characters of the limit. The prompt is the kit's modal at 660px with a subtitle under the title (`UiModal`'s `wide` and `subtitle`); on a phone it is the sheet of frame 6a-04-phone (#672). This is a component change, not a token block.
 
-**Why.** Spec #486: the Owner's Discord name stays off public surfaces (#184); a Copy carries no Losses, Notes or Players because they do not exist yet (#479, #480, #481). Winniebert never appears on the Shared View (`GLOSSARY.md`). The phone's header has 326px for its second line, which the medium button with its icon does not leave.
+**Why.** Spec #486: the Owner's Discord name stays off public surfaces (#184); a Copy carries no Losses, Notes or Players because they do not exist yet (#479, #480, #481). Winniebert never appears on the Shared View (`GLOSSARY.md`).
 
-**What the handoff needs to take it in.** Frames 04b to 04h without the Owner's name, the trimmed lists and footnote, no Winniebert in 04h, and a phone header with the small button. Then this entry goes.
+**What the handoff needs to take it in.** Frames 04b to 04h without the Owner's name, the trimmed lists and footnote, no Winniebert in 04h, Then this entry goes.
 
 ## 2026-12-04 · #491 · Play this myself!'s 04i waits a relative time, has a Challenge Quota variant, and no Copy says why
 
@@ -346,11 +340,11 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-04 · #492 · Back from sign-in is a chip in the prompt, with no avatar in the Shared View's header
 
-**What changed.** Frame 04e draws the signed-in Viewer twice: an avatar disc with their initial at the end of the Shared View's header ("Signed in as beanbag"), and the chip "Signed in as {name}. Picking up where you left off." in the prompt. The app shows the chip alone (`app/components/shared/play-myself-prompt.vue`), with the Viewer's own display name and their initial on its Ready disc; the header stays as it is for everyone, signed in or not. The chip shows only on the arrival from the sign-in the prompt started, not when the button opens the prompt later, and it has no pop: `04-motion-and-sound.md` names no moment for it. A display name too long for one line wraps inside the chip, where the prototype's chip is one line of 40px. The steps of 04c stand one under the other on a phone, and its Sign in with Discord is the kit's medium button (50px) where the prototype's is 60px: the large one's "Redirecting to Discord…" is wider than the card at 390px. 04c and 04d have no Owner's name in the subtitle, like the other frames (#489). A sign-in the server refuses to start, which no frame draws, is said under the prompt's Sign in with Discord as the kit's field message, "Couldn’t sign you in with Discord.", and the button starts it again: the app's toast for it would lie under the open prompt, out of reach. This is a component change, not a token block.
+**What changed.** Frame 04e draws the signed-in Viewer twice: an avatar disc with their initial at the end of the Shared View's header ("Signed in as beanbag"), and the chip "Signed in as {name}. Picking up where you left off." in the prompt. The app shows the chip alone (`app/components/shared/play-myself-prompt.vue`), with the Viewer's own display name and their initial on its Ready disc; the header stays as it is for everyone, signed in or not. The chip shows only on the arrival from the sign-in the prompt started, not when the button opens the prompt later, and it has no pop: `04-motion-and-sound.md` names no moment for it. A display name too long for one line wraps inside the chip, where the prototype's chip is one line of 40px. Its Sign in with Discord is the kit's medium button (50px) where the prototype's is 60px: the large one's "Redirecting to Discord…" is wider than the card at 390px. 04c and 04d have no Owner's name in the subtitle, like the other frames (#489). A sign-in the server refuses to start, which no frame draws, is said under the prompt's Sign in with Discord as the kit's field message, "Couldn’t sign you in with Discord.", and the button starts it again: the app's toast for it would lie under the open prompt, out of reach. This is a component change, not a token block.
 
 **Why.** Spec #486: an avatar, a menu or sign-out on the Shared View's header are out of scope, and the Shared View is a view-only page that looks the same to every Viewer. The chip already says which account the Copy goes into.
 
-**What the handoff needs to take it in.** Frame 04e without the header's avatar, a chip that wraps a long name, 04c at 390px, and a frame for a sign-in that could not start. Then this entry goes.
+**What the handoff needs to take it in.** Frame 04e without the header's avatar, a chip that wraps a long name, and a frame for a sign-in that could not start. Then this entry goes.
 
 ## 2026-12-04 · #490 · 04h's celebration follows the motion notes, not the prototype's confetti
 
@@ -368,13 +362,13 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 **What the handoff needs to take it in.** Frames 04, 05, 06a, 10, 17b and 17i, the `challenge-row` and `winnie-summary` components and the `state-pill` component without the pills, the Shared View's row without its state column, and both summaries without "created". Then this entry goes.
 
-## 2026-12-05 · #497 · The nav without version badge and Report an issue, in one row; the footer's Report an issue
+## 2026-12-05 · #497 · The nav without version badge and Report an issue; the footer's Report an issue
 
-**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. It never wraps: its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). Under 640px (Tailwind's `sm`) the wordmark is drawn at 75 %, the gaps are 4px, the picker (`winnie-picker.vue`) shows only its caret, Create Winnie and Share are the kit's small (38px) icon buttons with their names as tooltips (Create Winnie in the Pinned colour), and Sign in with Discord reads "Sign in" (its name stays "Sign in with Discord"), as the Landing's nav does. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
+**What changed.** The Workspace's nav (`app/components/app-nav.vue`, `app-wordmark.vue`) has no version badge beside the wordmark and no Report an issue, in all three of its forms. Its order is the wordmark, the picker, Create Winnie, Share, the theme control and the avatar (or Sign in with Discord). On a phone it is the one row of frame 04-phone (#673), which the hand-off now draws. The footer (`app-footer.vue`) reads Imprint, Privacy Policy, Changelog and Report an issue, a plain link to the new-issue page in a new tab without an icon, and the version at its right; it has no GitHub link. This is a component change, not a token block.
 
-**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker. The 1.1.0 review found the nav wrapping into a second row on a phone; at 390px the six controls fit one row only in their small forms.
+**Why.** Spec #494: the header holds only what an Owner acts on, and the footer's version is the one version marker.
 
-**What the handoff needs to take it in.** The nav's frames without the badge and Report an issue, a frame of the nav at 390px, and the footer with Report an issue in place of GitHub. Then this entry goes.
+**What the handoff needs to take it in.** The nav's desktop frames without the badge and Report an issue, and the footer with Report an issue in place of GitHub. Then this entry goes.
 
 ## 2026-12-05 · #502 · The Target field sits left of the Counter switch, takes room only while the Counter is on, and hugs its digits
 
@@ -391,14 +385,6 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 **Why.** Spec #494: a page of 5 followed by a page of 2 left the second page nearly empty, and the card changed its height on every flip, which moves a lot on stream.
 
 **What the handoff needs to take it in.** Frame 18c and `01-screen-index.md` with eight Challenges as 4 per page, the even split in `03-components.md` `overlay-card`, and the card's one height across its pages. Then this entry goes.
-
-## 2026-12-05 · #498 · The Shared View's header keeps one row on a phone
-
-**What changed.** Below the `sm` breakpoint the Shared View's header (`app/components/shared/shared-header.vue`) stays one row, where frame 04a's phone width wraps it into a second line: the wordmark is drawn at three quarters of its size, as the nav's is; "View only" shows its eye alone, its words kept for a screen reader; and Play this myself! is the kit's small icon button in Pinned with `stadia_controller`, its name as accessible name and tooltip. That tooltip shows although the Broadcast Dialect has none (`UiTooltip`'s `inBroadcast`): a Viewer points at the Shared View, the Overlay is the one with no pointer. This is a component change, not a token block.
-
-**Why.** Spec #494: the header grew a second line on a phone once Play this myself! was added, and every header now keeps one row at every width.
-
-**What the handoff needs to take it in.** Frame 04a at 390px in one row, "View only" as its eye, and a tooltip on the Shared View in `03-components.md` `tooltip`. Then this entry goes.
 
 ## 2026-12-05 · #498 · The Shared View's header and summary cast a smaller shadow
 
@@ -426,7 +412,7 @@ Since #611 the card has the Total Timer's well again, as a still value, and more
 
 ## 2026-12-05 · #507 · Delete Winnie's confirm is held for a second instead of clicked
 
-**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509); Delete Challenge, Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
+**What changed.** The kit's button has a hold form, `app/components/ui/hold-button.vue` (`UiHoldButton`), which `UiModal` (`app/components/ui/modal.vue`) uses for its action when it is given `hold`. Delete Winnie's confirm and its Try again (`app/components/winnie/delete-winnie-modal.vue`) take it, and so do the Copy dialog's "Make my copy", "Duplicate" and Try again (`app/components/shared/play-myself-prompt.vue`, #509), and since #674 Delete Challenge's confirm and its "Delete and complete" (`app/components/challenge/delete-challenge-modal.vue`; spec #165, D45, frame 20c-phone); Create Winnie and "Sign in with Discord" stay a single press. In the Copy dialog the name is checked as a hold would start, so a refused name shows the field's error and no fill (`UiHoldButton`'s `mayStart`), and Enter in the name field moves the focus to the confirm instead of submitting, where frame 04b's form submits on Enter. The button reports "confirmed" once it has been held for one second by a pointer or by Space or Enter (`app/utils/hold-to-confirm.ts`, `HOLD_MS`), and the action starts then, without waiting for the release. While held, a layer inside the button fills from left to right in `currentColor` at 22% over the variant's colour, under the icon and the words; letting go early, moving off, blur or closing the dialog empties it over `--dur-fast`. A press too short shows "Hold to confirm" for a moment in the handoff's tooltip bubble (`UiTooltip`, which now exposes `show` and `hide` for this; its own behaviour is unchanged). The accessible name adds ", hold to confirm". The fill is two engine recipes the handoff does not have, `m.holdFill` and `m.holdEmpty` (`app/utils/motion/engine.ts`); `m.holdFill` plays under reduced motion too (CODING_STANDARDS § Motion). This is a component and engine change, not a token block.
 
 **Why.** Spec #495: a stray click deleted a Winnie, which nothing brings back.
 
@@ -661,21 +647,13 @@ The lines #543 logged (Create Winnie's lead, Delete and complete, a Challenge's 
 
 ## 2026-12-05 · #549 · The Shared View's header takes its compact forms below `lg`; the Workspace's nav breaks onto a second row
 
-**What changed.** The Shared View's header (`app/components/shared/shared-header.vue`, `shared-copy-link.vue`) shows "View only" and Copy link as their icons alone, and Play this myself! as an icon button with its name as its tooltip, below `lg` (1024 px), where #498 did so below `sm` (640 px) only. Each control keeps its words for a screen reader, and the wordmark is smaller below `sm` as before.
+**What changed.** The Shared View's header (`app/components/shared/shared-header.vue`, `shared-copy-link.vue`) shows "View only" and Copy link as their icons alone, and Play this myself! as an icon button with its name as its tooltip, from `sm` (640 px) up to `lg` (1024 px), where #498 did so below `sm` only. Each control keeps its words for a screen reader. Below `sm` the header follows frame 17b-phone (#672).
 
-The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #497's forms: Create Winnie and Share are icon buttons and the picker shows its caret alone below `sm` only. From `sm` up the nav is two groups, the wordmark with the picker and the controls, and where both do not fit on one row (about 640 to 860 px, longer in German) the controls drop to a second row at the right, with their words. The picker's name gives way first: it is cut with an ellipsis as far as the row needs, and its tooltip shows it whole, as it does for a name past 224 px. From about 860 px the nav is one row again, 76 px high. German's words are not shortened. This is a component change, not a token block.
+The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) below `sm` is the phone's one row the hand-off draws (frame 04-phone, #673). From `sm` up the nav is two groups, the wordmark with the picker and the controls, and where both do not fit on one row (about 640 to 860 px, longer in German) the controls drop to a second row at the right, with their words. The picker's name gives way first: it is cut with an ellipsis as far as the row needs, and its tooltip shows it whole, as it does for a name past 224 px. From about 860 px the nav is one row again, 76 px high. German's words are not shortened. This is a component change, not a token block.
 
 **Why.** Spec #483 (story 32): German runs about 30 % longer, and at 640 to 1023 px the words did not fit on the one row. The Shared View's header was 757 px wide in English already and 807 px in German, and the Workspace's nav 996 px in English and 1024 px in German (with the longest name), so the pages scrolled sideways. The header has the compact forms the frames already draw for a phone, up to a laptop. The nav lets its controls wrap instead, as the spec asks ("fixes what breaks by letting text wrap or shortening the German, not by shrinking type"), so no control loses its words.
 
 **What the handoff needs to take it in.** Frames 17b and 04 at a tablet's width with the header's compact forms, `03-components.md`'s `shared-header` with the `lg` breakpoint, and the Workspace frames' nav at 640 to 860 px with the controls on a second row. Then this entry goes.
-
-## 2026-12-05 · #549 · The Shared View's progress line wraps on a phone
-
-**What changed.** On a phone (below `sm`) the progress line in the Shared View's summary (`app/components/shared/shared-summary.vue`) may wrap onto a second line, balanced, where it stays on one line elsewhere. In German, „8 / 8 gewonnen · 100 %“ at 20 px is wider than the summary's column at 390 px. This is a component change, not a token block.
-
-**Why.** Spec #483 ("Room for German"): a line that does not fit wraps; type is not shrunk.
-
-**What the handoff needs to take it in.** Frame 17b at 390 px in German with the line wrapped. Then this entry goes.
 
 ## 2026-12-06 · #571 · The Changelog's rail: three lines per release, 0.9.0 named "Go Live", "Tell me on GitHub"
 
@@ -805,6 +783,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 - The row's spoken label gains no ", has a note": the Shared View's row has no label of its own (#435). The pill, named after the note, says it.
 - Focus on the pill opens nothing; Enter or Space does, as a click (as on the Workspace, #581). SharedViewP6 previews on focus.
 - A changed note lights the row with the change highlight and no chip, as a changed game, Win Condition or Target does (`snapshot-comparison.ts`).
+- Below 640px the note opens inside its row instead, as frame 6a-09b-phone draws it (#672); what the bullets above say of the popover holds from 640px up.
   This is a component change, not a token block.
 
 **Why.** Spec #566, as the maintainer decided on 2026-12-07: story 18 ("Note from {Owner's name}") is dropped, since no public surface names the Owner (#184). The spec builds the popover on the app's existing popover, whose placement is under its trigger. Story 20 opens a note with Enter or Space, not on focus; story 11 shows a note "as other changes do".
@@ -825,7 +804,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 47 to 53, 79 and 81): an Owner's own page with their Winnies at a glance, and later their Display name, Avatar, linked accounts and Delete account. The spec builds it from the kit, in the Workspace's look; the handoff has no frame for it.
 
-**What the handoff needs to take it in.** Frames for the Profile in `01-screen-index.md`: the page with its parts, the Winnie card with each Winnie state and the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
+**What the handoff needs to take it in.** The phone's Profile is drawn since 1.7.0 (frames 21a-phone to 21c-phone, built in #675, whose entry logs what still differs). Left: the desktop's frames of the Profile in `01-screen-index.md`, the page with its parts and the Winnie card with each Winnie state, the empty state, and the account menu's Profile item in frame 08c. Then this entry goes.
 
 ## 2026-12-08 · #615 · The Profile's linked accounts
 
@@ -833,7 +812,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Ticket #615 of spec #602 (stories 68 to 72): an Owner links their other provider after the fact and unlinks one of two. The spec builds the Profile from the kit; the handoff has no frame for it.
 
-**What the handoff needs to take it in.** With the Profile's frames (the #612 entry): the accounts part with one linked, with both linked, and with a refusal. Then this entry goes.
+**What the handoff needs to take it in.** Frame 21a-phone draws the part with both linked at 390px (#675). Left: the desktop's frame of the part, and the part with one linked and with a refusal. Then this entry goes.
 
 ## 2026-12-07 · #607 · The menu's footer: Create Winnie stays in sight in the Winnie picker
 
@@ -873,15 +852,15 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Spec #602 (1.5.0 – Make it yours, stories 54 to 58 and 80): an Owner changes their Display name on the Profile, with the counter and the message the other fields have, saved with Enter or the field's button and announced. The handoff has no Profile, so it is built from the kit.
 
-**What the handoff needs to take it in.** The Display name part in the Profile's frames of `01-screen-index.md`, with its counter, refusal and saved states. Then this entry goes.
+**What the handoff needs to take it in.** Frame 21a-phone draws the part saved at 390px (#675). Left: the desktop's frame of the part, with its counter and refusal. Then this entry goes.
 
 ## 2026-12-07 · #614 · The Profile's Avatar part, a choice group and a file button
 
-**What changed.** The Profile gains its Avatar part (`app/components/profile/profile-avatar-picker.vue`), which the hand-off doesn't have, in the card of the #612 entry: the heading and a muted lead, then the Owner's Avatar on a 96px disc, the nav's `avatar` (03-components.md) at twice its size, with Lilac's fill and lip and the initial in the display font at 38px, beside the controls; on a phone the disc sits above them. The controls are a radiogroup of the Avatar's choices ("Sign-in picture", "Uploaded picture" once there is one, "Initial"), "Upload picture" as the kit's secondary button, "Remove picture" as its ghost button with the delete icon once there is an upload, and under them the field message as a hint of what an upload may be, or as the error that says why a picked file is refused. A picked picture shows on the disc as the preview, with "Save picture" (primary, the check icon) and "Cancel" (ghost) in place of the other controls. Two components of the kit are new. `UiChoiceGroup` (`app/components/ui/choice-group.vue`) is the theme switch (03-components.md `theme-switch`) without icons and without the reveal, for any list of choices, as the language switch is for the languages; its pills wrap where the row is too narrow, in a 25px radius. `UiFileButton` (`app/components/ui/file-button.vue`) is `UiButton` over a file input that is not shown and not focusable. The nav's avatar (`account-control.vue`) draws the Owner's Avatar, the uploaded picture, the sign-in picture or the initial, where 03-components.md has the provider's picture or the initial. This is a component change, not a token block.
+**What changed.** The Profile gains its Avatar part (`app/components/profile/profile-avatar-picker.vue`), which the hand-off doesn't have, in the card of the #612 entry: the heading and a muted lead, then the Owner's Avatar on a 96px disc, the nav's `avatar` (03-components.md) at twice its size, with Lilac's fill and lip and the initial in the display font at 38px, beside the controls (on a phone #675's layout). The controls are a radiogroup of the Avatar's choices ("Sign-in picture", "Uploaded picture" once there is one, "Initial"), "Upload picture" as the kit's secondary button, "Remove picture" as its ghost button with the delete icon once there is an upload, and under them the field message as a hint of what an upload may be, or as the error that says why a picked file is refused. A picked picture shows on the disc as the preview, with "Save picture" (primary, the check icon) and "Cancel" (ghost) in place of the other controls. Two components of the kit are new. `UiChoiceGroup` (`app/components/ui/choice-group.vue`) is the theme switch (03-components.md `theme-switch`) without icons and without the reveal, for any list of choices, as the language switch is for the languages; its pills wrap where the row is too narrow, in a 25px radius (below 640px the list of `phone-part2.md`, #675). `UiFileButton` (`app/components/ui/file-button.vue`) is `UiButton` over a file input that is not shown and not focusable. The nav's avatar (`account-control.vue`) draws the Owner's Avatar, the uploaded picture, the sign-in picture or the initial, where 03-components.md has the provider's picture or the initial. This is a component change, not a token block.
 
 **Why.** Ticket #614 of spec #602 (1.5.0 – Make it yours, stories 59 to 66): an Owner picks their Avatar on their Profile. The spec builds the Profile from the kit and asks for no new design; the hand-off has no control to pick a file with and no radiogroup beside the theme switch.
 
-**What the handoff needs to take it in.** A Profile frame with the Avatar part in its states (each choice, the preview, a refusal), a choice group and a file button in `03-components.md`, and `avatar` there with the uploaded picture. Then this entry goes.
+**What the handoff needs to take it in.** Frames 21a-phone and 21b-phone draw the part at 390px with each choice and the preview, and `phone-part2.md` the choice group's phone form (#675). Left: the desktop's frame of the part with a refusal, the choice group's pills and a file button in `03-components.md`, and `avatar` there with the uploaded picture. Then this entry goes.
 
 ## 2026-12-07 · #611 · The Shared View's Preview Card: Winniebert, three Challenges, the Total Timer, the footer, the Owner's language
 
@@ -906,11 +885,11 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Ticket #616 of spec #602 (1.5.0 – Make it yours, stories 73 to 77): an Owner deletes their account on their Profile, asked first as the Delete Winnie modal asks. The spec builds the Profile from the kit and asks for no new design.
 
-**What the handoff needs to take it in.** A Profile frame with the Delete account part, for an Owner and for an Admin, and its confirm with none, one and many Winnies. Then this entry goes.
+**What the handoff needs to take it in.** Frames 21a-phone and 21c-phone draw the part and its confirm with many Winnies at 390px (#675). Left: the desktop's frame of the part, the Admin's part, and the confirm with none and one Winnie. Then this entry goes.
 
 ## 2026-12-08 · #618 · The Winnie settings in two dialogs, and Track losses for the whole Winnie
 
-**What changed.** The Winnie settings live in two dialogs instead of the Settings tab beside Challenges (frames 01a, 01b). "Winnie settings…" in the Winnie's menu (`winnie-overflow-menu.vue`, after Duplicate Winnie, where 01b has "Winnie settings") opens the kit's modal (`app/components/winnie/winnie-settings-modal.vue`) with the settings disc and the title "Winnie settings", the 01a header's line "Only you see these. Changes save on their own." as its subtitle, the settings, and Done as its one action; each change saves on its own, and the kit's field message under the settings says "Saved." or why a change was not saved. The Create Winnie dialog (frames 13a to 13e) gains "Advanced settings" under the name: the kit's ghost button, small, with the expand icon after it, a disclosure collapsed whenever the dialog opens, which shows the same settings (`app/components/winnie/winnie-settings.vue`). A setting is drawn as 01a's Players row of `settings-section` (`winnie-setting-row.vue`: the raised card, the 46px Pinned disc, the title in the display font at 19px, the muted line, the "On"/"Off" word), with the kit's `UiSwitch` where 01a has its 68px switch with an icon in the knob. Track losses is one switch for the whole Winnie, with `heart_broken` on its disc, instead of 06b's "Track losses" / "Stop tracking losses" in each Challenge's menu; its line under the title ("Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default.") is ours, as the hand-off has none. This is a component change, not a token block.
+**What changed.** The Winnie settings live in two dialogs instead of the Settings tab beside Challenges (frames 01a, 01b). "Winnie settings…" in the Winnie's menu (`winnie-overflow-menu.vue`, after Duplicate Winnie, where 01b has "Winnie settings") opens the kit's modal (`app/components/winnie/winnie-settings-modal.vue`), since #727 in the wide settings size of frame 20a (see the #727 entry), with the settings disc and the title "Winnie settings", the 01a header's line "Only you see these. Changes save on their own." as its subtitle, the settings in groups, and Done as its one action; each change saves on its own, and the kit's field message beside Done says "Saved." or why a change was not saved. The Create Winnie dialog (frames 13a to 13e) gains "Advanced settings" under the name: the kit's ghost button, small, with `tune` before it and the expand icon after it (#727), a disclosure collapsed whenever the dialog opens, which shows the same settings in the same groups (`app/components/winnie/winnie-settings.vue`). A setting is a row of 20a's `setting-list` (`winnie-setting-row.vue`, #727), with the kit's `UiSwitch` where 01a has its 68px switch with an icon in the knob. Track losses is one switch for the whole Winnie, with `heart_broken` on its disc, instead of 06b's "Track losses" / "Stop tracking losses" in each Challenge's menu; its line under the title ("Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default.") is ours, as the hand-off has none. This is a component change, not a token block.
 
 **Why.** Ticket #618 of spec #603 (1.6.0 – Keep score, stories 1 to 7): the run stays the Workspace's only view, so the settings open in dialogs; the maintainer wants one Track losses per run, not one per Challenge. The spec builds the settings from the kit and asks for no new design.
 
@@ -937,7 +916,7 @@ The Workspace's nav (`app/components/app-nav.vue`, `winnie-picker.vue`) keeps #4
 
 **Why.** Ticket #622 of spec #603 (1.6.0 – Keep score, stories 30 to 38): a forgotten Total Timer asks before it counts on, and nothing pauses without the Owner. The spec builds it on the app's confirm dialog and asks for no new design.
 
-**What the handoff needs to take it in.** A Still running? frame in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line. Then this entry goes.
+**What the handoff needs to take it in.** A Still running? frame at 1440 in `01-screen-index.md`, in both themes and languages, with its two actions and the two forms of its first line; 20d-phone draws only the phone's sheet (#674). Then this entry goes.
 
 ## 2026-12-08 · #619 · The Loss counter: the kit's small danger button, its name, and its motion
 
@@ -1022,7 +1001,7 @@ This is an engine and component change, not a token block.
 
 **Why.** Ticket #631 of spec #640 (1.6.2 – Was ist neu, stories 9 to 28): after a Release an Owner sees what's new without looking for the Changelog. The spec builds it from the existing kit (dialog, card, Winniebert) and asks for no new design.
 
-**What the handoff needs to take it in.** A What's new frame in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog. Then this entry goes.
+**What the handoff needs to take it in.** A What's new frame at 1440 in `01-screen-index.md`, in both themes and languages, with one Release and with three, and the notes' sizes inside a dialog; 20e-phone draws only the phone's sheet with one Release (#674). Then this entry goes.
 
 ## 2026-12-08 · #650 · The Landing arrives piece by piece, and its sections as they scroll in
 
@@ -1078,3 +1057,125 @@ This is an engine and component change, not a token block.
 **Why.** Ticket #661 of spec #656 (1.6.3 – Tidy up): the menu belongs to a Winnie, so repeating "Winnie" in each entry said nothing.
 
 **What the handoff needs to take it in.** `03-components.md`'s `winnie-overflow` and frame 01b with the entries Rename, Duplicate, Settings and Delete. Then this entry goes.
+
+## 2026-12-09 · #673 · The Workspace's run on a phone, where the build differs from the phone frames
+
+**What changed.** Below 640px the Workspace follows frames 01-phone to 16b-phone (`app/components/ui/sheet.vue`, `ui/menu.vue`, `ui/popover.vue`, `app-nav.vue`, `winnie/winnie-summary.vue`, `challenge/challenge-row.vue`, `challenge/challenge-add-row.vue`, `challenge/challenge-edit-card.vue`), and differs from them in these places. The account sheet is titled "Signed in as {name}", the account menu's own heading, where frame 08c-phone heads it with the Avatar, the name and "Signed in with Discord". A sheet that opens from a menu puts the focus on its first item, which then shows the sunken fill, as the desktop menu does; the frames draw no item focused. The close button of a sheet is last in its tab order, as the modal's, though it is drawn at the header's right. The Counter's well on a phone is 44px high, the height of its − and + (the frame's well is 36px). Under the edit card, Cancel and Save stick to the bottom of the window and the card scrolls behind them, where frame 06b-phone draws them riding on the keyboard: where the browser does not shrink the page for the keyboard they sit under it until the card is scrolled. The Winnie picker on the nav uses 13px words to keep the longest name's start in sight. Winniebert in the summary and a row's Face are their desktop drawings zoomed to 80px and 44px. This is a component change, not a token block.
+
+**Why.** Spec #165 and ticket #673: the account menu keeps the one menu the desktop has, and the keyboard's focus on a menu's first item is 07-accessibility.md's. A first focus on the close button would take a first Esc for its tooltip, and a screen reader would hear Close before the menu. The Counter's well keeps its buttons' height so the line reads as one control. The page's own scrolling cannot follow the keyboard in every browser without a script that moves the buttons on each frame.
+
+**What the handoff needs to take it in.** Frame 08c-phone's account sheet titled by the menu's heading, the sheets with their first item focused and the close button last in the tab order, frame 04-phone's Counter well at 44px, and frame 06b-phone with Cancel and Save at the bottom of the window. Then this entry goes.
+
+## 2026-12-09 · #722 · Giving up: every Face asleep, every row control off, no toast, and the words the export leaves out
+
+**What changed.** A Given up Winnie (spec #165, frames 23a to 23c, `phone/notes/phone-part5.md`) differs from the export in these ways. Every Face of its rows shows Snooze, the Won ones and the never started ones too (`shared/utils/mood.ts`), where frame 23c draws Hollow Knight's Won Face and Celeste's Ready one. Besides the controls the export turns off (start and pause, Won, the Counter, the Loss counter, the grip, Pin and Edit), the Note button and the click on the game are off too, and the Challenge menu's every item is off, Add counter, Remove counter, Add note, Edit note and Duplicate included (`app/components/challenge/challenge-row.vue`, `challenge-overflow-menu.vue`, `ui/note-button.vue`, `ui/drag-handle.vue`, `ui/loss-counter.vue`). No toast follows a give up: the export's "Given up. Pick it up again whenever you like." (F8) is not built. The Give up dialog is the kit's modal as Delete Winnie's is built, 520 px with its 40 px radius (`ui/modal.vue`'s `mist`), where the export draws 480 px and 48 px; its hold line under the confirm comes with the shared hold button (#672). The Given up pill is the kit's 34 px `state-pill` (`ui/state-pill.vue`), where the summary of frame 23c draws it at 32 px. The tab title reads "⚑ Given up · {name}" („⚑ Aufgegeben · {name}“), beside "✿ Complete · {name}", and the admin panel names the state "Given up" („Aufgegeben“), neither of which the export draws (`app/utils/tab-title.ts`, `app/utils/admin-winnies.ts`). Until #723 and #725 build their designed looks, the Shared View shows the pill above its Total Timer without its highlight, the Overlay's Total Timer shows Given up on its disc (Mist, `flag`) with its digits in the paused ink and no chip; the Profile's card is #725's. On a phone the summary gains only the pill and its line above Winniebert's row; the rest of the summary on a phone is #673's. This is a component change, not a token block.
+
+**Why.** The spec wins over the export: a Given up Winnie's Mood is Snooze for Winniebert and every Face, and its run stands still, Notes and editing included (spec #165; D17 of the design notes). Chris decided against the toast (D13). The tab title and the admin panel are the spec's, and the export does not cover them (D19, D20).
+
+**What the handoff needs to take it in.** Frame 23c with every Face asleep, the Note button off, and the Challenge menu with every item off; no toast in frame 23b and F8 dropped; the Give up dialog on the kit's modal at its built size; the summary's pill at the kit's 34 px; and the tab title and the admin panel's word for Given up. Then this entry goes.
+
+## 2026-12-09 · #672 · The Shared View on a phone: Gone keeps Copy link, the parts keep 24px, the Complete card has no eyebrow, the Copy dialog keeps Cancel
+
+**What changed.** Below 640px the Shared View follows the phone frames 17a, 17b, 17c, 17e, 17h, 17i, 17j, 6a-04 and 6a-09b, with these differences:
+
+- A Gone Winnie's header (`app/components/shared/shared-header.vue`, `copyOnPhone`; `app/pages/s/[segment]/index.vue`) keeps Copy link beside the theme control, which copies the address that led there; 17j-phone has the theme control alone. It has no "View only" and no Play this myself!, as 17j-phone draws it: there is nothing to watch or copy. From 640px up Gone's header is as before.
+- The header, the summary and the list's heading stand 24px apart, as on a desktop, where the frames have 16px: the header's and the summary's `--shadow-raised-shared` reach 22px below them and would lie over the next part (#498). The rows stand 16px apart as drawn, 26px while a change highlight's chip shows.
+- The Complete card (`shared-complete.vue`) has no "Winnie Complete" line over its heading, as 17i-phone draws: the card names itself "Winnie Complete" for a screen reader, as on a desktop (#499).
+- Play this myself!'s name step keeps the modal's Cancel above Make my copy, where 6a-04-phone reads "Keep watching". The sign-in step has Keep watching under the two sign-ins, as drawn. A Winnie with no Challenges has no Play this myself! in its header (#489), where 17h-phone draws it.
+- Each row's status chip (Running, Paused or Won) is hidden from a screen reader: the Challenge Timer's spoken state already says it (#499).
+- The Landing's example run (`landing-example-shared.vue`) draws the Shared View's own summary and rows, so on a phone it takes their phone layout too.
+
+This is a component change, not a token block.
+
+**Why.** Spec #165 (1.7): story 34 asks for Copy link and the theme control in the header's one row, and the maintainer decided the spec wins over 17j-phone (D51). The 24px gap and the hidden words keep earlier decisions (#498, #499) the frames do not repeat. The form's Cancel is the kit's modal's, which the sheet reuses (`UiModal`'s `sheet`, `UiSheet`).
+
+**What the handoff needs to take it in.** Frame 17j-phone with Copy link in the header; the phone frames with 24px between the header, the summary and the heading, or a smaller shadow; 17i-phone without the "Winnie Complete" line; 6a-04-phone's name step with Cancel; 17h-phone without Play this myself!. Then this entry goes.
+
+## 2026-12-09 · #727 · The wider Winnie settings dialog, its groups, and Advanced settings in Create Winnie's width
+
+**What changed.** The Winnie settings dialog (`winnie-settings-modal.vue`) is `UiModal`'s new size `wide-settings` (`app/components/ui/modal.vue`) and its settings sit in groups (`winnie-settings-group.vue`, `winnie-setting-list.vue`, `winnie-setting-row.vue`), as frame 20a and `phone-part7.md` draw them: 800px, radius 48, the header and the actions put and the body scrolling between 2px lines; Losses ("Count the tries that didn't work out.") and Discord notifications, each with its heading and line in a 220px column and its settings in one raised list beside it; the Discord status pill in the left column; the saved webhook's three buttons in one row; and, with Track losses off, "A Loss is recorded" in the list, off and out of reach, with "Turn on Track losses to use this.". Create Winnie's Advanced settings shows the same groups, with `tune`, and closed says "Losses off, no Discord. You can change both later in Winnie settings." (frame 13a). It differs in these points:
+
+- Create Winnie keeps the kit's 520px card, where 13a widens it to 800px with a header and footer that stay put: the maintainer's decision for 1.7.0. In its narrow body the groups stack, heading over settings: the two columns take the room of the 800px dialog, so the group asks its container, not the viewport, for at least 600px.
+- The closed Advanced settings' line shows only while it is true: once Track losses is on or a webhook is kept, it is gone.
+- A switch out of reach fades its disc and the switch, and its title takes `--color-text-muted`, where 20a fades the whole row to half: at half, the title and its line fail the contrast check.
+- "Saved." and the reason a change was not saved sit beside Done, left in the footer, where #618 put them under the settings: in a body that scrolls they would be out of view.
+- Done stays the kit's primary button with `check`, where 20a draws a control button without an icon, and the dialog keeps "Failing" and 02g's paused banner, which 20a does not draw (the ticket keeps the paused state as it is).
+- The Discord group has no Discord mark on a disc: 20a drops the #623 header's. The finish's disc is `--color-complete-surface` with `--color-text`, as the token file has no `--color-complete-text`.
+- The saved webhook's buttons are the kit's small buttons, so in English Remove wraps under Send test message and Replace webhook, where 20a fits the three in a row of 46px buttons.
+- The dashed Players placeholder (20a) is not built: Players is 2.0 (#682). "When you give up" in the Discord list is #724's.
+  This is a component change, not a token block.
+
+**Why.** Ticket #727 of spec #165 (1.7.0 – Pocket, stories 117 to 120): the Winnie settings get room, and groups leave room for more settings without tabs. The maintainer decided to keep Create Winnie's width and to show the Loss message with Track losses off.
+
+**What the handoff needs to take it in.** Frame 13a at Create Winnie's 520px with the groups stacked, a dimmed row whose words keep their contrast, the saved feedback beside Done, the paused state in the grouped layout, and `--color-complete-text`. Then this entry goes.
+
+## 2026-12-09 · #725 · The Profile's sort and filter: the spec's four sorts, the kit's menu items, no fade for cards that come and go
+
+**What changed.** The Profile's Your Winnies gains the sort button, the filter chips and the count line of frames 21d and 21d-phone (`app/components/profile/profile-winnies.vue`, `profile-sort.vue`, `app/components/ui/filter-chips.vue`, the rules in `app/utils/profile-view.ts`), and a Given up Winnie's card is 23f's Mist with its 2px ring and no lip. It differs from the export in these ways:
+
+- The sort offers the spec's four orders, "Last played, newest first" (the default), "Last played, oldest first", "Created, newest first" and "Created, oldest first" („Zuletzt gespielt, neueste zuerst“, „Zuletzt gespielt, älteste zuerst“, „Erstellt, neueste zuerst“, „Erstellt, älteste zuerst“), where the export has Last played, Newest first, Name A–Z and Most progress (D1). Under both Last played orders a Winnie never played comes last, newest created first (D2).
+- The chips go Running, Paused, Not started, Given up, Complete, where the export puts Complete before Given up (D3).
+- The choice lives in the address only (`?sort=…&state=…`), each change a new history entry; nothing is stored (D10, the export's open question).
+- The sort's menu is the kit's `UiMenu` at its 260px, with the kit's 44px items (now also `menuitemradio`, `UiMenuItem`'s `radio`), where 21d draws 270px and 52px items in 16px text. The sheet on a phone (`UiSheet`) has no icon beside "Sort by", where 21d-phone draws `swap_vert` there: the sheet's icon is a disc.
+- Cards that stay glide to their new place with the list's FLIP (`m.flip`, vertical only); cards that leave or arrive go and come at once, where the export fades them: the engine has no fade recipe for a list, and 04-motion-and-sound.md names none.
+- The count line is a polite live region that stays in the page when nothing matches, read by a screen reader only, and says "No Winnies match" then, so the empty result is heard too.
+- From 640px up the Profile's card keeps its layout (the state's word and icon beside the name, no chevron), where 21d and 23f draw a state pill above the name with a chevron for all five states: from 640px up nothing changes in 1.7.0. Below 640px the card has the pill and the chevron (#675).
+  This is a component change, not a token block.
+
+**Why.** Ticket #725 of spec #165 (1.7.0 – Pocket, stories 108 to 116). The maintainer decided to build the export's sort button with its menu and sheet, its count line and its extra no-match line, and to keep the spec's four orders.
+
+**What the handoff needs to take it in.** Frames 21d and 21d-phone with the four orders, Given up before Complete, the kit's menu and item sizes, a fade recipe for a list's cards that come and go, and 21d's desktop card with the state's word beside the name. Then this entry goes.
+
+## 2026-12-09 · #674 · The Workspace's dialogs on a phone: sheets, a held Delete Challenge, and what stays the desktop's
+
+**What changed.** Below 640px the Workspace's dialogs open as the phone's sheet (`UiSheet`, through `UiModal`'s `sheet`), as frames 13a-phone, 14a-phone and 20a-phone to 20e-phone draw them: Create Winnie, Winnie settings, Duplicate (the Copy dialog), Delete Winnie, Delete Challenge, Give up, Still running? and What's new. The sheet keeps the disc of the dialog's desktop form: Mist for Give up, the sunken surface for Winnie settings (`UiSheet`'s `mist` and `quiet`). Delete Challenge's confirm and its "Delete and complete" are held for a second on the desktop too (spec #165, D45). On a phone the saved webhook's Send test message runs full width with Replace webhook and Remove under it (`winnie-discord-settings.vue`). While the on-screen keyboard is up, the sheet is padded by what the keyboard and the browser's scroll hide (`app/utils/keyboard-inset.ts`), so it stays above the keyboard with its field and its actions in sight. It differs from the frames in these points:
+
+- Create Winnie's sheet has Cancel above Create Winnie, as `phone-part1.md`'s `sheet` and 13a-phone's note say ("the confirm lowest"), where 13a-phone's picture draws Create Winnie above Cancel.
+- Still running? keeps Pinned's disc with `timer`, where 20d-phone draws a Butter disc; What's new keeps no disc, where 20e-phone draws a Butter disc with a badge. Both stay as on the desktop, whose frames do not exist (#622 and #631 entries).
+- What's new's Full changelog is the kit's ghost button at the sheet's full width, as every sheet action is, where 20e-phone draws it as a link at the right.
+- Winnie settings' Done stays the kit's primary button with `check` (#727 entry), where 20a-phone draws a control button; "Saved." stands over it.
+
+This is a component change, not a token block.
+
+**Why.** Ticket #674 of spec #165 (1.7.0 – Pocket, stories 11 to 15): the dialogs fit a 390px phone with the keyboard open, their actions in thumb reach, and from 640px up nothing changes but Delete Challenge's hold, which the maintainer decided for both (D45). The discs keep the dialogs' desktop forms, which the phone frames redraw without saying why.
+
+**What the handoff needs to take it in.** 13a-phone with Cancel above Create Winnie; 20d-phone and 20e-phone with the desktop's discs, or desktop frames with theirs; 20e-phone's Full changelog as a full-width button; 20a-phone's Done as the primary button with `check`. Then this entry goes.
+
+## 2026-12-09 · #671 · The change highlight in the Workspace
+
+**What changed.** A change from another device rings its row and, when the progress changed, the summary (`workspace-highlight.vue`), as `phone-part4.md` (`update-highlight`, Workspace form) and frames 04c and 04c-phone draw it. It differs in these points:
+
+- The chip's `devices` icon is the kit's 18px filled cut at weight 500 (`UiIcon size="sm" fill`), where 04c draws it at 17px, filled, weight 600: the icon set ships no filled 600 cut and no 17px size.
+- While a chip shows, its own row stands 12px (on a phone 14px) further from the row above, which makes the 26px (28px) of 04c between the two; the other rows keep `--row-gap`.
+- The summary's highlight waves every digit of the Total Timer (`m.wave`), as the Shared View's Complete does, and flashes the progress bar; it plays for a change of the progress, and as the ring alone, with no chip, for a give up or a pick up from another device (#722, D22: the hand-off words no "Given up" chip for the Workspace), not for a start or a pause.
+  This is a component change, not a token block.
+
+**Why.** Ticket #671 of spec #165 (1.7.0 – Pocket, stories 59 to 67).
+
+**What the handoff needs to take it in.** The chip's icon at 18px in a shipped cut, and the rows' spacing as a margin on the row that carries the chip. Then this entry goes.
+
+## 2026-12-09 · #723 · Given up for Viewers: the summary's chip and ring, and the Overlay's Given up
+
+**What changed.** The Shared View's summary and the Overlay show a Given up Winnie (`shared-summary.vue`, `shared-highlight.vue`, `overlay-given-up-chip.vue`, `total-timer.vue`) as frames 23d and 23e draw it. It differs in these points:
+
+- The summary's highlight for a give up or a pick up again is the rows' B01 (`SharedHighlight`): the 5px gold ring with its glow, 14px outside the card (10px on a phone), and the rows' Butter chip with the `bolt` icon, on the card's top edge 40px from its right (22px on a phone). 23d draws a 4px gold outline 8px out (6px on a phone) and the chip with the `sync` icon in Butter with the on-accent ink and the sticker shadow; the icon set ships no `sync`, and the summary's chip reads as the rows' chips do.
+- The summary gets no ring for its other changes (a Won, a start or a pause): 23d's note that "its other changes keep the ring alone (17c)" describes a summary ring the Shared View has never had.
+- The Overlay's Total well's Given up disc has the 3px Mist ring and no lip, where 23e draws a lip under it: `phone-part5.md` gives Given up "a 2 px ring, no lip (it stands still)" everywhere. The Overlay stays light only, so 23e's dark card is not built.
+  This is a component change, not a token block.
+
+**Why.** Ticket #723 of spec #165 (1.7.0 – Pocket, stories 97 to 101); the Overlay's Given up chip is D24, which Chris took.
+
+**What the handoff needs to take it in.** 23d's summary highlight drawn as the rows' B01 with the `bolt` chip, the summary's ring for Given up and Paused only, and 23e's disc without its lip and on the light card alone. Then this entry goes.
+
+## 2026-12-09 · #675 · The Profile on a phone: the brand discs, the file hint in its popover, the kit's small state pill
+
+**What changed.** Below 640px the Profile follows frames 21a-phone to 21c-phone and `phone-part2.md` (`app/components/profile/`, `app/components/ui/choice-group.vue`, `ui/state-pill.vue`): a Winnie card's top line holds the state pill and a chevron (`chevron_right`, new in the app's icons) above the name; the parts are the phone's cards with 24px headings; the Avatar's disc sits beside Upload picture and Remove picture, its choices are a list of 52px rows with a radio dot, and a preview fills the part with its caption, Save picture and Cancel at full width; a linked account's "Linked since …" has its own line under the name; Delete account runs at the part's width and its confirm is the sheet, held, with the hold line (D44). The state pill (`UiStatePill`) has a variant for each Winnie state now and a small size, 30px with 13px words, for the card. It differs from the frames in these points:
+
+- A linked account's mark is the app's white mark on a 40px disc of the brand's colour, as on the desktop, where 21a-phone draws the brand's own coloured mark without a disc.
+- The Avatar's file hint stays in its info popover beside the heading (#664), where 21a-phone and 21b-phone print it under the choices as well.
+- The phone's caption under a preview is hidden from a screen reader: the disc carries the same words as its name.
+  This is a component change, not a token block.
+
+**Why.** Ticket #675 of spec #165 (1.7.0 – Pocket, stories 24 to 28): the Profile on a phone, every action by a tap; from 640px up nothing changes. The marks keep one drawing for both widths, and the hint has its one place since #664.
+
+**What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
