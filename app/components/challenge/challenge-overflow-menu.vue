@@ -29,6 +29,8 @@ const emit = defineEmits<{
   duplicate: [];
   /** Delete the Challenge */
   delete: [];
+  /** The menu opened or closed */
+  toggle: [open: boolean];
 }>();
 
 const { t } = useI18n();
@@ -36,7 +38,7 @@ const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <UiMenu hold-side>
+  <UiMenu hold-side @toggle="open => emit('toggle', open)">
     <template #trigger="{ trigger }">
       <UiIconButton
         v-bind="trigger"

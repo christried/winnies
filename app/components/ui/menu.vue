@@ -25,6 +25,11 @@ const props = withDefaults(defineProps<{
   holdSide: false,
 });
 
+const emit = defineEmits<{
+  /** The menu opened or closed; one that leaves the page open closes. */
+  toggle: [open: boolean];
+}>();
+
 const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
 
@@ -55,6 +60,12 @@ const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish
       ? list[index]
       : el)?.focus();
   },
+});
+
+watch(shown, open => emit("toggle", open));
+onBeforeUnmount(() => {
+  if (shown.value)
+    emit("toggle", false);
 });
 
 // R04's origin is at the trigger (the prototype): 20% for a menu on the trigger's left edge, 90% for one on its right.

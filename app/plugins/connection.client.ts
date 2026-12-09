@@ -4,7 +4,8 @@ import { apiCallOf, isNetworkFailure } from "~/utils/connection";
 // its own `$fetch` and its own rollback, and Nuxt binds the auto-imported `$fetch` at load, so wrapping `$fetch` would
 // miss them. ofetch calls `globalThis.fetch` on each request, so this wraps the browser's fetch instead and only
 // listens: a request to the app's API that gets an answer means online (a 2xx write is the last save), one that gets
-// none for lack of network means offline. The request itself, its answer and its error pass through untouched.
+// none for lack of network means offline, and a write is this device's for the live Workspace's poll (#669). The request
+// itself, its answer and its error pass through untouched.
 export default defineNuxtPlugin((nuxtApp) => {
   const { record } = useConnection();
   const clock = useServerClock();
@@ -25,6 +26,11 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (!call)
       return browserFetch(input, init);
 
+    // Until a write is answered, and for every poll asked before that, the live Workspace shows no poll's answer
+    // (#669, spec #165): the server may have read the Winnie before it took the write.
+    const answered = call.write
+      ? useWinnieStore().writeSent()
+      : null;
     try {
       const response = await browserFetch(input, init);
       record({
@@ -39,6 +45,9 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (isNetworkFailure(error))
         record({ kind: "network-failure" });
       throw error;
+    }
+    finally {
+      answered?.();
     }
   };
 });

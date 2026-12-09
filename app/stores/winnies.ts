@@ -7,9 +7,11 @@ import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
+import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
+import { writeFence } from "~/utils/write-fence";
 
 /** A Winnie as it arrives as JSON, so its timestamps are ISO strings. */
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
@@ -534,6 +536,120 @@ export const useWinnieStore = defineStore("winnies", () => {
     });
   }
 
+  // THE LIVE WORKSPACE (#669, spec #165)
+
+  /** This device's writes: an answer to a poll asked before the latest of them was answered is never shown. */
+  const fence = writeFence();
+
+  /**
+   * A write of this device goes out: every write to the API (`connection.client.ts` reports them), and a Counter's
+   * clicks from the first one, before their write is sent. No poll asked before it is answered is shown.
+   * @returns its end, for when it is answered or has failed
+   */
+  function writeSent(): () => void {
+    return fence.begin();
+  }
+
+  /** The Challenge whose menu is open on this device: deleted on another device, the menu goes with its row. */
+  const menuChallengeId = ref<string | null>(null);
+
+  /**
+   * A Challenge's menu opened or closed.
+   * @param challengeId the menu's Challenge
+   * @param open whether it is open now
+   */
+  function menuToggled(challengeId: string, open: boolean) {
+    if (open)
+      menuChallengeId.value = challengeId;
+    else if (menuChallengeId.value === challengeId)
+      menuChallengeId.value = null;
+  }
+
+  /**
+   * One poll of the live Workspace: asks for the Owner's Winnies and the open Winnie, and shows what they answered. Which
+   * Winnie is open stays this device's own. An answer to a poll asked before this device's latest write was answered is
+   * dropped, and so is one about a Winnie the Owner has switched away from: the next poll brings the newer state. The
+   * welcome asks nothing: it is the Create Winnie form, and what is typed in it stays.
+   * @param signal aborts the requests: a poll that timed out, or a Workspace that was left
+   * @returns once the answer is shown or dropped; rejects when a request failed
+   */
+  async function poll(signal?: AbortSignal): Promise<void> {
+    const openId = currentWinnie.value?.id;
+    if (loadState.value !== "loaded" || !openId)
+      return;
+    const ticket = fence.ask();
+    // No retry of ofetch's own: when a failed poll is asked again is the poll rules' call.
+    const listed = await request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
+    // The list decides whether the open Winnie is gone: one it lacks is not asked for.
+    const open = listed.some(w => w.id === openId)
+      ? await request<WinnieWithChallenges>(`/api/winnies/${openId}`, { signal, retry: 0 })
+      : null;
+    // A poll let go of (timed out, or the Workspace left) shows nothing.
+    signal?.throwIfAborted();
+    // The Owner has switched Winnie meanwhile, or is switching: what the switch loads is shown.
+    if (!fence.fresh(ticket) || switching.value || currentWinnie.value?.id !== openId)
+      return;
+
+    if (open)
+      takeAnswer(listed, open);
+    else
+      await leaveDeletedWinnie(openId, listed);
+  }
+
+  /**
+   * Shows a poll's answer: the list of Winnies and the open Winnie as the server holds them, after closing what is open
+   * for a Challenge the answer lacks. A form keeps what is typed in it: the edit card, the add row, the rename and the
+   * dialogs hold their own text, and the answer leaves which of them is open alone. Every change another device made
+   * passes here, with what this device showed before it.
+   * @param listed the Owner's Winnies
+   * @param open the open Winnie with its Challenges
+   */
+  function takeAnswer(listed: WinnieRow[], open: WinnieWithChallenges) {
+    closeWhatIsGone(open);
+    winnies.value = listed;
+    show(open);
+  }
+
+  /**
+   * The open Winnie was deleted on another device: the Workspace moves on as after its own Delete Winnie, to the first
+   * Winnie left or the welcome, with the toast. What was open for it closes: the edit card, the menu, the rename and the
+   * dialogs of its summary go with its rows and its summary, the Delete Challenge dialog by itself.
+   * @param deletedId the Winnie that is gone
+   * @param listed the Owner's Winnies as the poll answered them
+   */
+  async function leaveDeletedWinnie(deletedId: string, listed: WinnieRow[]) {
+    useToast().info(useTranslate()(WINNIE_DELETED_ELSEWHERE));
+    stopEdit();
+    menuChallengeId.value = null;
+    renaming.value = false;
+    winnies.value = listed;
+    try {
+      await removeWinnie(deletedId);
+    }
+    catch (error) {
+      // As after its own Delete Winnie: a failed load of the Winnie it falls back to gets its own toast.
+      toastApiError(error);
+    }
+  }
+
+  /**
+   * Closes the edit card and the Challenge menu whose Challenge a poll's answer lacks, with the toast (the menu closes as
+   * its row leaves). Only a Challenge that is shown counts: one this device has deleted itself is no news.
+   * @param answer the open Winnie as the poll answered it
+   */
+  function closeWhatIsGone(answer: WinnieWithChallenges) {
+    const kept = new Set(answer.challenges.map(c => c.id));
+    const gone = (id: string | null) => id !== null && !kept.has(id) && shownChallenge(id) !== undefined;
+    const card = gone(editingChallengeId.value);
+    const menu = gone(menuChallengeId.value);
+    if (card)
+      stopEdit();
+    if (menu)
+      menuChallengeId.value = null;
+    if (card || menu)
+      useToast().info(useTranslate()(CHALLENGE_DELETED_ELSEWHERE));
+  }
+
   // CHALLENGE LEVEL ACTIONS
 
   /**
@@ -990,6 +1106,9 @@ export const useWinnieStore = defineStore("winnies", () => {
     stopRename,
     rename,
     refreshCurrentWinnie,
+    writeSent,
+    poll,
+    menuToggled,
 
     // WINNIE Timer Exports
     timerInFlight,

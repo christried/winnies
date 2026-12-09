@@ -442,6 +442,10 @@
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
       "lastSaved": "Zuletzt gespeichert vor {time}"
     },
+    "elsewhere": {
+      "challengeDeleted": "Diese Challenge wurde auf einem anderen Gerät gelöscht.",
+      "winnieDeleted": "Diese Winnie wurde auf einem anderen Gerät gelöscht."
+    },
     "losses": {
       "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
       "undo": "Rückgängig"

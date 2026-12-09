@@ -19,9 +19,12 @@ useCompletion({
   summary: () => summary.value,
   area: () => completeArea.value,
 });
-useRefreshOnReturn();
 
 const user = useCurrentUser();
+// The live Workspace (#669, spec #165): it follows the Owner's other devices every 5 s, and catches up at once on a
+// return to the tab, which replaces its refresh on return. A visitor's Landing asks nothing.
+if (user.value)
+  useWorkspacePoll();
 // Text tags (#469, #189): the Landing's, indexable, for the visitor an unfurler is. The Workspace carries none.
 useTextTags(() => user.value
   ? null

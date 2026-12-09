@@ -442,6 +442,10 @@
       "banner": "Offline. Changes won’t save until you’re back.",
       "lastSaved": "Last saved {time} ago"
     },
+    "elsewhere": {
+      "challengeDeleted": "This Challenge was deleted on another device.",
+      "winnieDeleted": "This Winnie was deleted on another device."
+    },
     "losses": {
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
       "undo": "Undo"
