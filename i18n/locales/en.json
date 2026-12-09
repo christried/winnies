@@ -625,12 +625,15 @@
       "started": "Started",
       "paused": "Paused",
       "new": "New",
-      "losses": "{from} → {to} loss | {from} → {to} losses"
+      "losses": "{from} → {to} loss | {from} → {to} losses",
+      "givenUp": "Given up"
     },
     "live": {
       "won": "{game} won.",
       "progress": "{won} of {total}.",
-      "complete": "Complete. Every Challenge Won!"
+      "complete": "Complete. Every Challenge Won!",
+      "givenUp": "The Winnie was given up.",
+      "pickedUp": "The Winnie was picked up again and is paused."
     },
     "gone": {
       "title": "This Winnie doesn’t exist (anymore).",

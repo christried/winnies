@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayFramePaging } from "../support/overlay-frame";
+import type { OverlayFixtureWinnie, OverlayFramePaging } from "../support/overlay-frame";
 import { expect, waitFor, within } from "storybook/test";
-import { ref } from "vue";
+import { h, ref } from "vue";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
-import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
+import { animations, frames, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 import { colourOf } from "../support/ui-kit";
 
 // The Overlay's corner card (#447): frames 18a, 18b, 18c (#448), 18d (#449) and 18i (`18*-corner-light-card.jpg`), each a 1920 × 1080 browser
@@ -698,6 +698,92 @@ export const NoChallenges: Story = {
     expect(canvas.getByText("0 / 0 won")).toBeVisible();
     expect(canvas.getByRole("timer", { name: "Total Timer" }).querySelector("[data-digits]")).toHaveTextContent("00:00");
     expect(canvas.queryByRole("list")).toBeNull();
+    await picture(canvasElement);
+  },
+};
+
+/** The Winnie the Given up story's card shows: a play picks it up again and gives it up anew. */
+const givenUpShown = ref<OverlayFixtureWinnie>(GIVEN_UP_OVERLAY_WINNIE);
+
+/**
+ * The header's parts, in order: the name, the Given up chip and the won-count pill.
+ * @param canvasElement the story's canvas
+ * @returns each part's kind
+ */
+function headerParts(canvasElement: HTMLElement): string[] {
+  const header = within(canvasElement).getByRole("heading", { level: 1 }).parentElement!;
+  return [...header.children].map(c => c.hasAttribute("data-given-up-chip")
+    ? "given up"
+    : c.hasAttribute("data-won-pill")
+      ? "pill"
+      : c.tagName);
+}
+
+// Frame 23e (spec #165, #723): a Given up Winnie's Total well has a Mist disc with the flag and Mist digits, and the
+// card's chip slot says "Given up" in words, popping in as the offline chip does. Nothing else changes: no stamp, banner
+// or particles, and the rows show their stopped times with sleeping Faces. Picked up again, the chip goes and the well
+// shows Paused.
+export const Frame23eGivenUp: Story = {
+  name: "23e Given up",
+  render: () => {
+    givenUpShown.value = GIVEN_UP_OVERLAY_WINNIE;
+    return () => h(overlayFrame(givenUpShown.value));
+  },
+  async play({ canvasElement, step }) {
+    const canvas = within(canvasElement);
+    await restingCard(canvasElement);
+    const chip = () => canvasElement.querySelector<HTMLElement>("[data-given-up-chip]");
+    const timer = () => canvas.getByRole("timer", { name: "Total Timer" });
+
+    expect(headerParts(canvasElement)).toEqual(["H1", "given up", "pill"]);
+    expect(chip()).toHaveTextContent("Given up");
+    expect(chip()!.querySelector("svg")).not.toBeNull();
+    expect(getComputedStyle(chip()!).fontSize).toBe("20px");
+    expect(timer()).toHaveAttribute("data-state", "givenUp");
+    expect(getComputedStyle(timer().querySelector("[data-digits] [data-pos='0']")!).color).toBe(colourOf("--color-gone-text"));
+    expect(getComputedStyle(timer().querySelector("[data-disc]")!).backgroundColor).toBe(colourOf("--color-gone-surface", "backgroundColor"));
+    // Nothing else: the rows rest with sleeping Faces, and there is no banner, stamp or particle.
+    const rows = canvas.getAllByRole("listitem");
+    expect(rows).toHaveLength(5);
+    for (const row of rows.filter(r => r.dataset.state !== "won"))
+      expect(row.querySelector<HTMLElement>("[data-face]")!.dataset.mood).toBe("snooze");
+    expect(canvasElement.querySelector("[data-complete-banner]")).toBeNull();
+    expect(particleCount()).toBe(0);
+
+    await step("picked up again, the chip goes and the well shows Paused", async () => {
+      givenUpShown.value = { ...GIVEN_UP_OVERLAY_WINNIE, givenUpAt: null };
+      await waitFor(() => expect(chip()).toBeNull());
+      expect(timer()).toHaveAttribute("data-state", "paused");
+    });
+
+    await step("under reduced motion the chip appears without its pop", () => withMotion("reduce", async () => {
+      givenUpShown.value = GIVEN_UP_OVERLAY_WINNIE;
+      await waitFor(() => expect(chip()).not.toBeNull());
+      await frames(3);
+      expect(chip()!.getAnimations({ subtree: true })).toHaveLength(0);
+      givenUpShown.value = { ...GIVEN_UP_OVERLAY_WINNIE, givenUpAt: null };
+      await waitFor(() => expect(chip()).toBeNull());
+    }));
+
+    await step("given up anew, the chip scale-pops in", () => withMotion("full", async () => {
+      givenUpShown.value = GIVEN_UP_OVERLAY_WINNIE;
+      await waitFor(() => expect(chip()).not.toBeNull());
+      const [pop] = chip()!.getAnimations();
+      expect(pop).toBeDefined();
+      await pop!.finished;
+    }));
+
+    await picture(canvasElement);
+  },
+};
+
+// Frame 23e's chip in German (#545: the card speaks its Owner's language).
+export const Frame23eGivenUpGerman: Story = {
+  name: "23e Given up, German",
+  render: overlayFrame(GIVEN_UP_OVERLAY_WINNIE, "busy", undefined, {}, "de"),
+  async play({ canvasElement }) {
+    await restingCard(canvasElement);
+    expect(canvasElement.querySelector("[data-given-up-chip]")).toHaveTextContent("Aufgegeben");
     await picture(canvasElement);
   },
 };

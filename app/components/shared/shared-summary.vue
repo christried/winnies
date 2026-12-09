@@ -25,8 +25,10 @@ import { progressLine } from "~/utils/progress-bar";
 // balanced), the progress bar and its line across the card's full width, then the Total Timer's well, full width,
 // 84px tall with 50px digits. Nothing in it is wider than the phone.
 //
-// A Given up Winnie (spec #165) shows the Given up pill above the Total Timer: its word and its flag. Its designed look
-// and its highlight are #723's.
+// A Given up Winnie (spec #165, #723; frame 23d) shows the Given up pill, Mist with its flag and its word: on a desktop
+// it leads the progress row, before the bar; on a phone it stands on its own line above the Total Timer's well. The
+// Total Timer stands still and says Given up. The `highlight` slot holds the summary's change highlight, laid over the
+// card: the ring with "Given up" or "Paused" when the Owner gives up or picks up again.
 const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
@@ -43,6 +45,11 @@ const props = withDefaults(defineProps<{
   /** False to draw Winniebert as no button */
   boopable?: boolean;
 }>(), { boopable: true });
+
+defineSlots<{
+  /** The summary's change highlight, laid over the card */
+  highlight?: () => unknown;
+}>();
 
 /** Winniebert's width in px: the Workspace card's 180, scaled to this summary's name and progress rows. */
 const WINNIEBERT_SIZE = 120;
@@ -96,6 +103,8 @@ defineExpose({
       class="pointer-events-none absolute -inset-3.5 rounded-[72px] opacity-0 [box-shadow:0_0_0_5px_var(--color-highlight-gold),0_0_32px_8px_var(--color-highlight-gold)]"
     />
 
+    <slot name="highlight" />
+
     <!-- On a phone a grid: Winniebert and the name on the first row, the progress across the second. -->
     <div class="relative flex min-w-0 flex-[1_1_472px] items-center gap-x-8 max-sm:grid max-sm:flex-none max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4">
       <!-- 120px on a desktop, 80px on a phone. -->
@@ -120,6 +129,12 @@ defineExpose({
           {{ name }}
         </h1>
         <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
+          <!-- The desktop's Given up pill; the phone's stands above the Total Timer. -->
+          <UiStatePill
+            v-if="state === 'given-up'"
+            variant="given-up"
+            class="max-sm:hidden"
+          />
           <UiProgressBar
             ref="progress"
             class="max-w-[360px] min-w-40 flex-1 max-sm:max-w-none max-sm:min-w-0"
@@ -143,7 +158,7 @@ defineExpose({
       <UiStatePill
         v-if="state === 'given-up'"
         variant="given-up"
-        class="max-sm:self-start"
+        class="self-start sm:hidden"
       />
       <UiTotalTimer
         ref="timer"

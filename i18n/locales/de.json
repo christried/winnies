@@ -625,12 +625,15 @@
       "started": "Gestartet",
       "paused": "Pausiert",
       "new": "Neu",
-      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen"
+      "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
+      "givenUp": "Aufgegeben"
     },
     "live": {
       "won": "{game} gewonnen.",
       "progress": "{won} von {total}.",
-      "complete": "Fertig. Jede Challenge gewonnen!"
+      "complete": "Fertig. Jede Challenge gewonnen!",
+      "givenUp": "Die Winnie wurde aufgegeben.",
+      "pickedUp": "Mit der Winnie geht es weiter, sie ist pausiert."
     },
     "gone": {
       "title": "Diese Winnie gibt’s nicht (mehr).",

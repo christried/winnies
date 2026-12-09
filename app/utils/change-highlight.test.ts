@@ -232,3 +232,14 @@ describe("rowHighlights", () => {
       ]);
   });
 });
+
+describe("chipWords for the summary (spec #165, #723)", () => {
+  it.each([
+    ["en", "givenUp", "Given up"],
+    ["en", "paused", "Paused"],
+    ["de", "givenUp", "Aufgegeben"],
+    ["de", "paused", "Pausiert"],
+  ] as const)("in %s words %s as %s", (language, kind, words) => {
+    expect(chipWords(translatorFor(language), { kind })).toBe(words);
+  });
+});
