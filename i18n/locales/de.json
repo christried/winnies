@@ -461,7 +461,7 @@
       "unwinCounter": "Rückgängig: Der Zähler geht eins unter sein Ziel"
     },
     "keys": {
-      "saveCancel": "Enter speichert · Esc bricht ab"
+      "saveCancel": "Enter speichert, Esc bricht ab"
     },
     "textInput": {
       "overLimit": "über dem Limit",
