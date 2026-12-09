@@ -154,9 +154,6 @@ describe("the clay cursors", () => {
     // As specific as the page's closed hand while dragging, so it must come before it.
     const dragging = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
     expect(pencil).toBeLessThan(dragging);
-    // The Workspace's row marks the game it opens the edit card from; the Shared View's row has no edit card.
-    expect(read("app/components/challenge/challenge-row.vue")).toMatch(/data-edit/);
-    expect(read("app/components/shared/shared-challenge-row.vue")).not.toMatch(/data-edit/);
   });
 
   it("leave wait, progress and not-allowed to the system", () => {

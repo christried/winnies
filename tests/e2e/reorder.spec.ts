@@ -200,12 +200,19 @@ test("a row carried from its body or from its game lands in the slot, and a clic
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Hades", "Cuphead", "Celeste"]);
   await saved;
 
-  // The game: the open hand like the rest of the row, a press that moves drags its row, the text stays unselected, and
-  // letting go opens no edit card.
-  await expect(gameOf(ownerPage, "Cuphead")).toHaveCSS("cursor", /cursor-grab\.png/);
+  // The game: the clay pencil, since a click opens the edit card (#665), its tooltip "Click to edit" on hover; a press
+  // that moves drags its row, the text stays unselected, no tooltip shows while the row is dragged, and letting go opens
+  // no edit card.
+  const tooltips = ownerPage.locator("[role=tooltip]:popover-open");
+  await expect(gameOf(ownerPage, "Cuphead")).toHaveCSS("cursor", /cursor-pencil\.png/);
+  await gameOf(ownerPage, "Cuphead").hover();
+  await expect(tooltips.filter({ hasText: "Click to edit" })).toBeVisible();
   saved = ownerPage.waitForResponse(response => response.url().includes("/reorder") && response.ok());
   await hold(ownerPage, gameOf(ownerPage, "Cuphead"), "Hades");
   expect(await ownerPage.evaluate(() => getSelection()?.toString())).toBe("");
+  // Held past the pause a resting mouse waits for a tooltip (450 ms), over the rows the drag moves.
+  await ownerPage.waitForTimeout(1000);
+  await expect(tooltips).toHaveCount(0);
   await ownerPage.mouse.up();
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Hades", "Celeste"]);
   await saved;

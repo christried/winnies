@@ -2,14 +2,14 @@ import { seedWinnie } from "../support/owner-api";
 import { expect, test, visit } from "./fixtures";
 
 // Long content in the built app (#427, frame 12): a game of 80 characters is cut on its row and shows itself whole in a
-// tooltip with "Click to edit" under it (#665), on hover and on the keyboard's focus; a game that fits shows "Click to edit"
-// alone. The Winnie's name of 30 characters wraps in the summary. The rows' columns and the look are pinned in the stories (`stories/run/challenge-row.stories.ts`,
+// tooltip, with "Click to edit" under it on hover (#665) and alone on the keyboard's focus, where Enter edits nothing; a
+// game that fits shows "Click to edit" alone on hover. The Winnie's name of 30 characters wraps in the summary. The rows' columns and the look are pinned in the stories (`stories/run/challenge-row.stories.ts`,
 // `stories/run/long-content.stories.ts`).
 
 const LONG_GAME = "The Legend of Heroes: Trails of Cold Steel IV – The End of Saga (Nightmare Mode)";
 const LONG_NAME = "The Neverending Soulslike Saga";
 
-test("a cut game shows itself whole with \"Click to edit\" on hover and focus, a game that fits only that, and the name wraps", async ({ ownerPage }) => {
+test("a cut game shows itself whole, with \"Click to edit\" on hover only, a game that fits only that, and the name wraps", async ({ ownerPage }) => {
   await seedWinnie(ownerPage.request, {
     name: LONG_NAME,
     challenges: [
@@ -45,12 +45,12 @@ test("a cut game shows itself whole with \"Click to edit\" on hover and focus, a
   await ownerPage.mouse.move(0, 0);
   await expect(tooltipOf(LONG_GAME, "Click to edit")).toBeHidden();
 
-  // The keyboard reaches the cut line, and its focus shows the bubble.
+  // The keyboard reaches the cut line, and its focus shows the bubble: the whole game, without "Click to edit".
   await ownerPage.getByRole("button", { name: "More options for Celeste" }).focus();
   // The row's grip is a Tab stop before its game.
   await ownerPage.keyboard.press("Tab");
   await expect(ownerPage.getByRole("button", { name: `Drag to reorder, ${LONG_GAME}` })).toBeFocused();
   await ownerPage.keyboard.press("Tab");
   await expect(game).toBeFocused();
-  await expect(tooltipOf(LONG_GAME, "Click to edit")).toBeVisible();
+  await expect(tooltipOf(LONG_GAME)).toBeVisible();
 });

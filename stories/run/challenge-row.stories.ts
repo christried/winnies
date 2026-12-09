@@ -367,7 +367,7 @@ export const LongContent: Story = {
         }
       });
 
-      await step("and on the keyboard's focus, which a Tab reaches", async () => {
+      await step("and on the keyboard's focus, which a Tab reaches, the game without \"Click to edit\": Enter edits nothing", async () => {
         // From the row above, whose last control is its menu.
         within(short).getByRole("button", { name: `More options for ${MARIO.game}` }).focus();
         await userEvent.tab();
@@ -376,7 +376,7 @@ export const LongContent: Story = {
         await userEvent.tab();
         expect(lineOf(long, "[data-name]")).toHaveFocus();
         await waitFor(() => expect(openTooltips()).toHaveLength(1));
-        expect(openTooltips()[0]).toHaveTextContent(LONG_GAME);
+        expect(bubbleLines()).toEqual([LONG_GAME]);
         await userEvent.tab();
         expect(lineOf(long, "[data-spec]")).toHaveFocus();
         await waitFor(() => expect(openTooltips()).toHaveLength(1));

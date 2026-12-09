@@ -11,7 +11,9 @@
 //
 // A line that says what a click on it does (`hint`: the game on a Workspace row opens the edit card, #665) has the tooltip
 // whether cut or not: the hint, under the whole text when the line is cut, in one bubble. It is for a mouse, whose click
-// it explains, so it brings no Tab stop of its own; the keyboard has the row's menu.
+// it explains: the line shows the clay pencil (`data-edit`, `cursors.css`), and the hint shows on hover only. It brings
+// no Tab stop of its own, and the focus of a cut line shows the whole text alone, since Enter there does nothing; the
+// keyboard has the row's menu.
 //
 // The root is the tooltip's fragment, so the caller's attributes (`class`, `data-*`, `@click`) go onto the line by hand.
 defineOptions({ inheritAttrs: false });
@@ -27,7 +29,7 @@ const line = useTemplateRef<HTMLElement>("line");
 /** Whether the text is wider than its line. Not known on the server, so false until the mount. */
 const cut = ref(false);
 /** Whether the line has a tooltip: when it is cut, or says what its click does. */
-const tipped = computed(() => cut.value || !!props.hint);
+const hasTooltip = computed(() => cut.value || !!props.hint);
 
 /** Measures the line against its text, now. */
 function measure() {
@@ -62,19 +64,20 @@ watch(() => props.text, async () => {
   <UiTooltip
     :text="text"
     :describes="false"
-    :enabled="tipped"
+    :enabled="hasTooltip"
   >
     <template #default="{ trigger }">
       <span
         ref="line"
-        v-bind="{ ...(tipped ? trigger : {}), ...$attrs }"
+        v-bind="{ ...(hasTooltip ? trigger : {}), ...$attrs }"
         :tabindex="cut ? 0 : undefined"
+        :data-edit="hint ? '' : undefined"
         class="block min-w-0 truncate"
       >{{ text }}</span>
     </template>
-    <template #bubble>
+    <template #bubble="{ focused }">
       <span v-if="cut" class="block">{{ text }}</span>
-      <span v-if="hint" class="block">{{ hint }}</span>
+      <span v-if="hint && !focused" class="block">{{ hint }}</span>
     </template>
   </UiTooltip>
 </template>
