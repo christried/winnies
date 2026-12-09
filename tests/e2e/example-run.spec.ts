@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, visit } from "./fixtures";
+import { chooseLanguageInBrowser } from "./support/preference";
 import { servedHtml } from "./support/served-html";
 
 // The Landing's example run (#462, spec #456): a script that plays itself on the page's clock, shown by three parts
@@ -310,11 +311,9 @@ test("Autoplay and Replay demo sit centred, on the axis of the two disclosure ti
   expect(Math.abs(row - disclosureRow)).toBeLessThanOrEqual(1);
 });
 
-test("the Overlay's card in the example run speaks the visitor's language, not an Owner's (#545)", async ({ browser, clientAddress }) => {
-  const context = await browser.newContext({
-    locale: "de-DE",
-    extraHTTPHeaders: { ...clientAddress, "accept-language": "de-DE,de;q=0.9" },
-  });
+test("the Overlay's card in the example run speaks the visitor's language, not an Owner's (#545)", async ({ browser, clientAddress, baseURL }) => {
+  const context = await browser.newContext({ extraHTTPHeaders: clientAddress });
+  await chooseLanguageInBrowser(context, baseURL!, "de");
   const page = await context.newPage();
   await visit(page, "/");
   await expect(page.locator("html")).toHaveAttribute("lang", "de");

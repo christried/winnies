@@ -106,7 +106,7 @@ export const MOTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const LANGUAGES = ["en", "de"] as const;
 
 /**
- * A language Winnies speaks. A Preference without one is "not chosen" and follows the browser.
+ * A language Winnies speaks. A Preference without one is "not chosen" and speaks English (ADR 0010).
  */
 export type Language = typeof LANGUAGES[number];
 
