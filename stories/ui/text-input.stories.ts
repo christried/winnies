@@ -437,6 +437,13 @@ export const Disabled: Story = {
       hideLabel: true,
       disabled: true,
     })),
+    card("disabled, says why", 360, h(Stateful, {
+      "initial": "Fifty Challenges",
+      "label": "Game, full",
+      "hideLabel": true,
+      "disabled": true,
+      "aria-disabled": "true",
+    })),
     card("readonly", 360, h(Stateful, {
       initial: "https://winnies.example/s/kitty-vs-the-world-x7k2qp",
       label: "Share link",
@@ -449,7 +456,12 @@ export const Disabled: Story = {
     const readonly = await findBox(canvasElement, "Share link");
     expect(disabled).toBeDisabled();
     expect(getComputedStyle(disabled).opacity).toBe("0.5");
-    expect(getComputedStyle(disabled).cursor).toBe("not-allowed");
+    // A disabled field that says nothing about why is not given the not-allowed (#726); one that says why is, as the add
+    // row's full lock is (an `aria-disabled` of its own).
+    expect(getComputedStyle(disabled).cursor).not.toMatch(/not-allowed/);
+    const saysWhy = await findBox(canvasElement, "Game, full");
+    expect(saysWhy).toBeDisabled();
+    expect(getComputedStyle(saysWhy).cursor).toMatch(/cursor-not-allowed\.png.* not-allowed$/);
     expect(readonly).toHaveAttribute("readonly");
     expect(readonly).toBeEnabled();
 
