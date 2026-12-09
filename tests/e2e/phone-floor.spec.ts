@@ -5,6 +5,7 @@ import { goneSharePath, shareApiPath, sharePath } from "../support/share-address
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
+import { ownerPhone, PHONE, PHONE_WIDTH as WIDTH } from "./support/phone";
 import { chooseLanguageInBrowser } from "./support/preference";
 import { expectAnswered } from "./support/rows";
 
@@ -14,13 +15,6 @@ import { expectAnswered } from "./support/rows";
 // The run's screens (spec #406, #430) hold the same floor: an empty Winnie, one mid-way, the edit card, a full Winnie, a
 // Complete one, long content and the Delete Challenge modal; every row's grip shows without a hover. The Shared View
 // (spec #432, #446) holds it in each of its states; the Overlay has no floor.
-
-const WIDTH = 390;
-const PHONE = {
-  viewport: { width: WIDTH, height: 844 },
-  hasTouch: true,
-  isMobile: true,
-};
 
 const NAME = "Kitty vs. the world";
 const OTHER = "Cozy Sunday";
@@ -32,9 +26,8 @@ const LONG_NAME = "The Neverending Soulslike Saga";
 const test = base.extend<{ phone: Page; visitor: Page }>({
   // The Owner on a phone: their session in a touch context of its own.
   phone: async ({ browser, owner }, use) => {
-    const context = await browser.newContext(PHONE);
-    await context.addCookies(owner.cookies);
-    await use(await context.newPage());
+    const { context, page } = await ownerPhone(browser, owner);
+    await use(page);
     await context.close();
   },
   // A visitor on a phone, signed out.
