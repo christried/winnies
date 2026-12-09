@@ -10,7 +10,7 @@ import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
 // in place. While posting is paused after too many failures in a row (#624), the status says Failing and frame 02g's
 // banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch (spec #629)
 // is out of reach and off while the Winnie tracks no Losses, and says why (#727); switching tracking off keeps its
-// stored value. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
+// stored value. The give up switch (spec #165, #724) is the fourth row, a Mist disc with `flag`. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
 // in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
 
 const props = defineProps<{
@@ -43,7 +43,8 @@ const editing = computed(() => !saved.value || replacing.value);
 // The switches that post: the Loss switch only while it shows.
 const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
   + Number(summary.value?.notifyComplete ?? false)
-  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false)));
+  + Number(props.trackLosses && (summary.value?.notifyLoss ?? false))
+  + Number(summary.value?.notifyGiveUp ?? false));
 // The field's info popover: while replacing, what replacing does comes first, then where to find a webhook (#664).
 const fieldInfo = computed(() => t(replacing.value
   ? "workspace.winnieSettings.discord.infoReplace"
@@ -426,6 +427,15 @@ async function remove() {
           :model-value="trackLosses && (summary?.notifyLoss ?? false)"
           :disabled="disabled || !saved || !trackLosses"
           @update:model-value="discord.changeSwitches({ notifyLoss: $event })"
+        />
+        <WinnieSettingRow
+          icon="flag"
+          tone="mist"
+          :title="t('workspace.winnieSettings.discord.events.giveUp.title')"
+          :description="t('workspace.winnieSettings.discord.events.giveUp.description')"
+          :model-value="summary?.notifyGiveUp ?? false"
+          :disabled="disabled || !saved"
+          @update:model-value="discord.changeSwitches({ notifyGiveUp: $event })"
         />
       </WinnieSettingList>
     </div>

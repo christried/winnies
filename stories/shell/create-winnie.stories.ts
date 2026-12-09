@@ -262,6 +262,7 @@ export const Discord: Story = {
         notifyWon: true,
         notifyComplete: false,
         notifyLoss: false,
+        notifyGiveUp: false,
       },
     });
 

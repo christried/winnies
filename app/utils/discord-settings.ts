@@ -8,7 +8,7 @@ import { discordWebhookProblem, readDiscordWebhook } from "../../shared/utils/di
 import { fieldErrorMessage, serverFieldError } from "./api-error";
 
 // The Discord notifications of the Winnie settings (#623, spec #603): the webhook field, the saved webhook's masked
-// state, Replace, Remove, the test message and the three switches. One form for both places the settings are set. In the
+// state, Replace, Remove, the test message and the four switches. One form for both places the settings are set. In the
 // Winnie settings dialog each action is a request (`useSavedDiscord`); in the Create Winnie dialog the webhook is only
 // kept until Create sends it, and only the test message is a request (`draftDiscord`). Pure, so the unit tests drive it.
 
@@ -20,6 +20,7 @@ export interface DiscordSwitchChanges {
   notifyWon?: boolean;
   notifyComplete?: boolean;
   notifyLoss?: boolean;
+  notifyGiveUp?: boolean;
 }
 
 /** What is running: the webhook's save, the test message, the removal, or a switch. */
@@ -213,6 +214,7 @@ export interface DiscordDraft {
   notifyWon: boolean;
   notifyComplete: boolean;
   notifyLoss: boolean;
+  notifyGiveUp: boolean;
 }
 
 /**
@@ -224,12 +226,13 @@ export interface DiscordDraft {
 export function draftDiscord(testAlong: (webhook: string) => Promise<{ delivery: DiscordDelivery }>) {
   let draft: DiscordDraft | null = null;
 
-  function summaryOf({ webhook, notifyWon, notifyComplete, notifyLoss }: DiscordDraft): DiscordSummaryRow {
+  function summaryOf({ webhook, notifyWon, notifyComplete, notifyLoss, notifyGiveUp }: DiscordDraft): DiscordSummaryRow {
     return {
       webhookLastFour: readDiscordWebhook(webhook)?.lastFour ?? "",
       notifyWon,
       notifyComplete,
       notifyLoss,
+      notifyGiveUp,
       pausedAt: null,
       lastAnswer: null,
     };
@@ -243,6 +246,7 @@ export function draftDiscord(testAlong: (webhook: string) => Promise<{ delivery:
           notifyWon: false,
           notifyComplete: false,
           notifyLoss: false,
+          notifyGiveUp: false,
           ...draft,
           webhook,
         };

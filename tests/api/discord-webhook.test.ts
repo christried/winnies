@@ -84,6 +84,7 @@ describe("saving a webhook", () => {
       notifyWon: false,
       notifyComplete: false,
       notifyLoss: false,
+      notifyGiveUp: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -104,6 +105,7 @@ describe("saving a webhook", () => {
       notifyWon: false,
       notifyComplete: false,
       notifyLoss: false,
+      notifyGiveUp: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -260,7 +262,20 @@ describe("the switches", () => {
     await setSwitches(owner, winnie.id, { notifyWon: false });
     const loss = await setSwitches(owner, winnie.id, { notifyLoss: true });
     expect(await loss.json()).toMatchObject({ notifyWon: false, notifyComplete: true, notifyLoss: true });
-    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: true, notifyLoss: true });
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({
+      notifyWon: false,
+      notifyComplete: true,
+      notifyLoss: true,
+      notifyGiveUp: false,
+    });
+    const giveUp = await setSwitches(owner, winnie.id, { notifyGiveUp: true });
+    expect(await giveUp.json()).toMatchObject({
+      notifyWon: false,
+      notifyComplete: true,
+      notifyLoss: true,
+      notifyGiveUp: true,
+    });
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyGiveUp: true });
   });
 
   it("are refused while no webhook is saved", async () => {
@@ -278,7 +293,13 @@ describe("the switches", () => {
     await expectError(await setSwitches(owner, winnie.id, {}), 422, "invalid");
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyWon: "yes" }), "notifyWon", "invalid");
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyLoss: 1 }), "notifyLoss", "invalid");
-    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyWon: false, notifyComplete: false, notifyLoss: false });
+    await expectValidationError(await setSwitches(owner, winnie.id, { notifyGiveUp: "yes" }), "notifyGiveUp", "invalid");
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({
+      notifyWon: false,
+      notifyComplete: false,
+      notifyLoss: false,
+      notifyGiveUp: false,
+    });
   });
 
   it("are refused on another Owner's Winnie", async () => {
@@ -355,6 +376,7 @@ describe("the test message with the saved webhook", () => {
         notifyWon: false,
         notifyComplete: false,
         notifyLoss: false,
+        notifyGiveUp: false,
         pausedAt: null,
         lastAnswer: null,
       },
@@ -497,7 +519,12 @@ describe("creating a Winnie with its Discord notifications", () => {
     const response = await postWinnie(owner, {
       name: "Posted",
       trackLosses: true,
-      discord: { webhook: webhook.url, notifyWon: true, notifyLoss: true },
+      discord: {
+        webhook: webhook.url,
+        notifyWon: true,
+        notifyLoss: true,
+        notifyGiveUp: true,
+      },
     });
 
     expect(response.status).toBe(200);
@@ -509,6 +536,7 @@ describe("creating a Winnie with its Discord notifications", () => {
       notifyWon: true,
       notifyComplete: false,
       notifyLoss: true,
+      notifyGiveUp: true,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -568,7 +596,12 @@ describe("the webhook never leaves the server", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
     await saved(owner, winnie.id, standInWebhook());
-    await setSwitches(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: true });
+    await setSwitches(owner, winnie.id, {
+      notifyWon: true,
+      notifyComplete: true,
+      notifyLoss: true,
+      notifyGiveUp: true,
+    });
 
     const response = await api(`/api/winnies/${winnie.id}/duplicate`, { as: owner, method: "POST" });
 
@@ -584,7 +617,12 @@ describe("the webhook never leaves the server", () => {
     const winnie = await createWinnie(owner);
     await createChallenge(owner, winnie.id, { game: "Celeste" });
     await saved(owner, winnie.id, standInWebhook());
-    await setSwitches(owner, winnie.id, { notifyWon: true, notifyComplete: true, notifyLoss: true });
+    await setSwitches(owner, winnie.id, {
+      notifyWon: true,
+      notifyComplete: true,
+      notifyLoss: true,
+      notifyGiveUp: true,
+    });
 
     const response = await api(copyApiPath(winnie), {
       as: viewer,

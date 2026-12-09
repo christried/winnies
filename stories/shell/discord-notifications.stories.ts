@@ -128,6 +128,11 @@ function completeSwitch(section: HTMLElement) {
     name: t("workspace.winnieSettings.discord.events.complete.title"),
   });
 }
+function giveUpSwitch(section: HTMLElement) {
+  return within(section).getByRole("switch", {
+    name: t("workspace.winnieSettings.discord.events.giveUp.title"),
+  });
+}
 function lossSwitch(section: HTMLElement) {
   return within(section).queryByRole("switch", {
     name: t("workspace.winnieSettings.discord.events.loss.title"),
@@ -164,6 +169,7 @@ export const Empty: Story = {
     for (const control of [
       wonSwitch(section),
       completeSwitch(section),
+      giveUpSwitch(section),
     ]) {
       expect(control).toBeDisabled();
       expect(control).toHaveAttribute("aria-checked", "false");
@@ -247,6 +253,10 @@ export const Saved: Story = {
     expect(within(section).getAllByText(t("workspace.winnieSettings.discord.configured"))).not.toHaveLength(0);
     expect(within(section).queryByRole("textbox")).toBeNull();
     expect(wonSwitch(section)).toBeEnabled();
+    // The give up switch (spec #165, #724) unlocks with the others, off, and says when it posts.
+    expect(giveUpSwitch(section)).toBeEnabled();
+    expect(giveUpSwitch(section)).toHaveAttribute("aria-checked", "false");
+    expect(giveUpSwitch(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.giveUp.description"));
     // The Winnie doesn't track Losses, so the Loss switch stays out of reach (#727).
     expect(lossSwitch(section)).toBeDisabled();
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 0 }))).toBeVisible();
@@ -259,6 +269,9 @@ export const Saved: Story = {
     await userEvent.click(wonSwitch(section));
     await waitFor(() => expect(wonSwitch(section)).toHaveAttribute("aria-checked", "true"));
     expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 1 }))).toBeVisible();
+    await userEvent.click(giveUpSwitch(section));
+    await waitFor(() => expect(giveUpSwitch(section)).toHaveAttribute("aria-checked", "true"));
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 2 }))).toBeVisible();
 
     // Replace shows the field for the new one; Esc keeps the current one and the dialog stays open.
     await userEvent.click(within(section).getByRole("button", {

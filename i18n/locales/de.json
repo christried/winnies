@@ -397,6 +397,10 @@
             "title": "Eine Niederlage gezählt wird",
             "description": "Eine Nachricht pro Niederlage.",
             "needsTracking": "Schalte „Niederlagen zählen“ ein, um das zu nutzen."
+          },
+          "giveUp": {
+            "title": "Wenn du aufgibst",
+            "description": "Einmal, wenn du diese Winnie aufgibst."
           }
         }
       }
@@ -1004,6 +1008,7 @@
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
       "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
     },
-    "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!"
+    "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
+    "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
   }
 }
