@@ -459,7 +459,8 @@
       "pickedUp": "Winnie picked up again.",
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
-      "lossUndone": "Loss taken back. {game} is at {count}."
+      "lossUndone": "Loss taken back. {game} is at {count}.",
+      "elsewhere": "Changed on another device: {game}, {from} of {to}."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",

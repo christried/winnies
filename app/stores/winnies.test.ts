@@ -1534,3 +1534,109 @@ describe("a poll of the live Workspace", () => {
     expect(store.currentWinnieId).toBe("v");
   });
 });
+
+// THE CHANGE HIGHLIGHT IN THE WORKSPACE (#671, spec #165 stories 59–67): what a poll brings from another device is held
+// against what the Workspace shows, so this device's own changes, already shown, are no change.
+
+describe("a change from another device", () => {
+  it("is told before the answer shows, so the Won row's moment starts where the row still is", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { game: "Speedrun" }),
+      challenge("b", { position: 1, target: 5, count: 1 }),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { game: "Speedrun", status: "won" }),
+      challenge("b", { position: 1, target: 5, count: 2 }),
+    ]));
+    const statusWhenTold: string[] = [];
+    watch(() => store.changedElsewhere, () => statusWhenTold.push(store.currentWinnie!.challenges[0]!.status), { flush: "sync" });
+
+    await store.poll();
+
+    expect(statusWhenTold).toEqual(["todo"]);
+    expect(store.changedElsewhere).toMatchObject({
+      // In Workspace order: the Won row is in the Won Group, below.
+      rows: [
+        {
+          id: "b",
+          chip: { kind: "count", from: 1, to: 2 },
+        },
+        {
+          id: "a",
+          chip: { kind: "won" },
+        },
+      ],
+      wons: ["a"],
+      summary: true,
+    });
+    expect(store.currentWinnie!.challenges[0]!.status).toBe("won");
+  });
+
+  it("is none when the answer holds only what this device did itself", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+    ]));
+    serverHolds(JSON.parse(JSON.stringify(store.currentWinnie)) as WinnieWithChallenges);
+
+    await store.poll();
+
+    expect(store.changedElsewhere).toBeNull();
+  });
+
+  it("each one is a new one, so the same chip on the next change plays again", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { target: 5, count: 1 }),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { target: 5, count: 2 }),
+    ]));
+    await store.poll();
+    const first = store.changedElsewhere!.key;
+    serverHolds(winnie([
+      challenge("a", { target: 5, count: 3 }),
+    ]));
+
+    await store.poll();
+
+    expect(store.changedElsewhere!.key).not.toBe(first);
+  });
+
+  it("celebrates a Winnie made Complete elsewhere once, and not again after an un-win and a second Complete", async () => {
+    const at = "2026-10-03T18:09:00.000Z";
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ]));
+    serverHolds(winnie([
+      challenge("a", { status: "won" }),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+    expect(store.firstCompletions).toBe(1);
+
+    serverHolds(winnie([
+      challenge("a"),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+    serverHolds(winnie([
+      challenge("a", { status: "won" }),
+    ], { firstCompletedAt: at }));
+    await store.poll();
+
+    expect(store.firstCompletions).toBe(1);
+  });
+
+  it("is forgotten on a switch of Winnie", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { target: 5, count: 1 }),
+    ]));
+    const other = winnie([], { id: "v", name: "Other run" });
+    serverHolds(other, winnie([
+      challenge("a", { target: 5, count: 2 }),
+    ]));
+    await store.poll();
+    expect(store.changedElsewhere).not.toBeNull();
+
+    await store.selectWinnie("v");
+
+    expect(store.changedElsewhere).toBeNull();
+  });
+});

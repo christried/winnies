@@ -133,6 +133,16 @@ function celebrate() {
   m.jelly("cel", timer.value?.$el as HTMLElement | undefined, 0.6);
 }
 
+/**
+ * The summary's part of a change from another device (#671, B01 in the Workspace): the Total Timer's digits wave and the
+ * progress flashes. The ring is the `highlight` slot's. Under reduced motion it creates nothing.
+ */
+function highlight() {
+  const well = timer.value?.$el as HTMLElement | undefined;
+  m.wave(well?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1);
+  m.flash(progress.value?.$el as HTMLElement | undefined);
+}
+
 defineExpose({
   /**
    * Winniebert's Cheer, for a Won.
@@ -140,6 +150,7 @@ defineExpose({
    */
   cheer,
   celebrate,
+  highlight,
   /**
    * Winniebert's element, for the Complete moment's burst.
    * @returns the element, or null before the mount
@@ -276,5 +287,8 @@ defineExpose({
         <slot name="menu" />
       </div>
     </div>
+
+    <!-- The change highlight of a change from another device (#671): its gold ring around the card. -->
+    <slot name="highlight" />
   </section>
 </template>

@@ -109,6 +109,8 @@ const slots = defineSlots<{
     /** The row's Face, which the card draws */
     mood: FaceMood;
   }) => unknown;
+  /** The change highlight of a change from another device (#671), laid over the row: its gold ring and its chip */
+  highlight?: () => unknown;
 }>();
 
 const { t } = useI18n();
@@ -372,6 +374,8 @@ defineExpose({
           aria-hidden="true"
           class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)] max-sm:left-[54px]"
         >★</span>
+
+        <slot name="highlight" />
       </div>
     </div>
   </div>

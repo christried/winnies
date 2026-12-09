@@ -39,6 +39,8 @@ export interface SummaryHarnessOptions {
   onGiveUp?: () => void;
   /** Called with every press of Pick up again, the summary's or the menu's (spec #165). */
   onPickUp?: () => void;
+  /** The change highlight the summary lays over itself (#671), or undefined for none. */
+  highlight?: () => unknown;
 }
 
 /**
@@ -114,6 +116,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
             onGiveUp: () => giveUp.value?.open(),
             onPickUp: () => options.onPickUp?.(),
           }),
+          highlight: options.highlight,
         }),
         h(GiveUpModal, {
           ref: giveUp,
