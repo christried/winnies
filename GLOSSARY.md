@@ -26,6 +26,10 @@ _Avoid_: library, database, suggestions (what the Catalog offers, not the Catalo
 What winning a Challenge's game means (e.g. "no hits"). A Challenge holds it as text; the Catalog knows each Win Condition played in a Game, none included, the way it knows Games, with a name of its own that an Admin can fix and merge.
 _Avoid_: spec (the code name), rule
 
+**Genre**:
+A kind of game from Winnies' own list, which grows over time (e.g. Platformer). An Approved Game has one to three: Winnies sorts it into them when an Admin asks, or an Admin sets them, and an Admin's choice is never overwritten. A Game that fits none is marked so until the list grows.
+_Avoid_: category, tag, type
+
 **Expected time**:
 How long a Win Condition of a Game usually takes: drawn from the times of its Won Challenges that an Admin let count, or set by an Admin. Nobody outside the admin panel ever sees it.
 _Avoid_: estimate, average time, duration
@@ -258,6 +262,7 @@ table says so; what an Owner typed and the Example run's sample are never transl
 | Game                           | Spiel (das Spiel)                  |
 | Catalog                        | Katalog (der Katalog)              |
 | Expected time                  | Erwartungszeit                     |
+| Genre                          | Genre (das Genre)                  |
 | Review                         | Prüfung                            |
 | Unreviewed, Approved, Rejected | Ungeprüft, Freigegeben, Abgelehnt  |
 | Time check                     | Zeitprüfung                        |
