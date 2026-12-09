@@ -42,7 +42,12 @@ function snapshot(challenges: SnapshotChallenge[], firstCompletedAt: string | nu
   return { name: "Souls run", firstCompletedAt, challenges };
 }
 
-const NOTHING = { challenges: [], wons: [], firstCompletion: false };
+const NOTHING = {
+  challenges: [],
+  wons: [],
+  firstCompletion: false,
+  summary: null,
+};
 
 describe("compareSnapshots", () => {
   it("returns nothing for two equal snapshots", () => {
@@ -553,6 +558,7 @@ describe("compareSnapshots", () => {
         ],
         wons: ["a"],
         firstCompletion: true,
+        summary: null,
       });
     });
 
@@ -573,6 +579,7 @@ describe("compareSnapshots", () => {
         ],
         wons: ["a"],
         firstCompletion: false,
+        summary: null,
       });
     });
   });
@@ -612,6 +619,7 @@ describe("compareSnapshots", () => {
       ],
       wons: ["b"],
       firstCompletion: false,
+      summary: null,
     });
   });
 
@@ -662,6 +670,58 @@ describe("compareSnapshots", () => {
 });
 
 // The Shared View's rows, its live region and its Back live banner each ask about the same two snapshots.
+describe("compareSnapshots and the Winnie state (spec #165, #723)", () => {
+  const GIVEN_UP = "2026-03-01T14:00:00.000Z";
+  const stopped = [
+    challenge("a", 0, { accumulatedSeconds: 120 }),
+  ];
+  const given = (givenUpAt: string | null): Snapshot => ({
+    ...snapshot(stopped),
+    givenUpAt,
+  });
+
+  it("gives the summary the chip Given up when the Winnie is given up", () => {
+    expect(compareSnapshots(given(null), given(GIVEN_UP))).toEqual({
+      ...NOTHING,
+      summary: { kind: "givenUp" },
+    });
+  });
+
+  it("gives the summary the chip Paused when the Winnie is picked up again", () => {
+    expect(compareSnapshots(given(GIVEN_UP), given(null))).toEqual({
+      ...NOTHING,
+      summary: { kind: "paused" },
+    });
+  });
+
+  it("gives the summary no chip while the Winnie stays Given up, or stays not Given up", () => {
+    expect(compareSnapshots(given(GIVEN_UP), given(GIVEN_UP)).summary).toBeNull();
+    expect(compareSnapshots(given(null), given(null)).summary).toBeNull();
+    // A snapshot that does not carry the moment (the Landing's example run) reads as not Given up.
+    expect(compareSnapshots(snapshot(stopped), snapshot(stopped)).summary).toBeNull();
+  });
+
+  it("gives up a running Winnie: the row that stops is Paused, and the summary says Given up", () => {
+    const comparison = compareSnapshots(
+      {
+        ...snapshot([
+          challenge("a", 0, { runningSince: RUNNING }),
+        ]),
+        givenUpAt: null,
+      },
+      {
+        ...snapshot([
+          challenge("a", 0, { accumulatedSeconds: 60 }),
+        ]),
+        givenUpAt: GIVEN_UP,
+      },
+    );
+
+    expect(comparison.challenges[0]?.chip).toEqual({ kind: "paused" });
+    expect(comparison.summary).toEqual({ kind: "givenUp" });
+  });
+});
+
 describe("snapshotComparison", () => {
   const before = snapshot([
     challenge("a", 0),

@@ -80,7 +80,7 @@ const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
-const { highlights, chipOf, faded } = useSharedChanges({
+const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded } = useSharedChanges({
   winnie: () => props.winnie,
   root: () => root.value,
 });
@@ -152,7 +152,18 @@ defineExpose({
         :won="summary.won"
         :challenge-count="summary.count"
         :mood="mood"
-      />
+      >
+        <!-- A give up or a pick up again (spec #165, #723): the summary's ring with "Given up" or "Paused". -->
+        <template #highlight>
+          <SharedHighlight
+            v-if="summaryHighlight"
+            :key="summaryHighlight.key"
+            place="summary"
+            :chip="summaryChip()"
+            @done="summaryFaded(summaryHighlight.key)"
+          />
+        </template>
+      </SharedSummary>
 
       <SharedComplete
         v-if="summary.state === 'complete'"

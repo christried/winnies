@@ -27,6 +27,9 @@ import { travelRows } from "~/utils/row-travel";
 // Places kept for the tickets that build on the card: `#chip` beside the pill (the offline chip, #451), `#above` over
 // the card (the Complete banner, #450) and `#over` on top of it (the WON! stamp, #449).
 //
+// Given up (spec #165, #723; frame 23e): the Total Timer's disc turns Mist with the flag and its digits Mist ink, and the
+// header shows the Given up chip before the won-count pill, popping in as the offline chip does. Nothing else changes.
+//
 // Pages (#448, B04): the page hands the card the rows of the page on show, and `turn` counts up when the card is to flip
 // to them. Then the rows on show flip out (`m.pageFlipOut`), the new page's rows take their place and flip in
 // (`m.pageFlipIn`); under reduced motion the two crossfade. A page that changes without a turn (the page count changed)
@@ -330,6 +333,10 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           <h1 class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere">
             {{ winnie.name }}
           </h1>
+          <OverlayGivenUpChip
+            v-if="state === 'given-up'"
+            :language="language"
+          />
           <slot name="chip" />
           <span
             data-won-pill

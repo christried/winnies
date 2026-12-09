@@ -28,6 +28,8 @@ export interface SnapshotChallenge {
 export interface Snapshot {
   name: string;
   firstCompletedAt: string | Date | null;
+  /** When the Owner gave it up, null unless it is Given up (spec #165); a payload without it reads as not Given up. */
+  givenUpAt?: string | Date | null;
   challenges: SnapshotChallenge[];
 }
 
@@ -47,6 +49,12 @@ export type SnapshotChange
 
 /** The Shared View's chip on a changed row: the most important of its changes, or New for a new Challenge. */
 export type SnapshotChip = Exclude<SnapshotChange, { kind: "edited" }> | { kind: "new" };
+
+/**
+ * The Shared View's chip on its summary (spec #165, #723; frame 23d): "Given up" when the Owner gave the Winnie up, and
+ * "Paused" when they picked it up again, which leaves it Paused. The summary's other changes get no chip.
+ */
+export type SummaryChip = { kind: "givenUp" } | { kind: "paused" };
 
 /** What happened to one Challenge between two snapshots. */
 export type ChallengeChange
@@ -68,6 +76,31 @@ export interface SnapshotComparison {
   wons: string[];
   /** Whether *first completed at* went from empty to set: the Winnie is Complete for the first time. */
   firstCompletion: boolean;
+  /** The summary's chip: the Winnie was given up or picked up again; null for neither. */
+  summary: SummaryChip | null;
+}
+
+/**
+ * Whether a snapshot's Winnie is Given up.
+ * @param winnie the snapshot's Winnie
+ * @returns true while it is Given up
+ */
+function givenUp(winnie: Snapshot): boolean {
+  return (winnie.givenUpAt ?? null) !== null;
+}
+
+/**
+ * The summary's chip between two snapshots: Given up when the Winnie was given up, Paused when it was picked up again.
+ * @param before the snapshot before
+ * @param after the snapshot now
+ * @returns the chip, or null when the Winnie stayed as it was
+ */
+function summaryChip(before: Snapshot, after: Snapshot): SummaryChip | null {
+  if (givenUp(before) === givenUp(after))
+    return null;
+  return givenUp(after)
+    ? { kind: "givenUp" }
+    : { kind: "paused" };
 }
 
 /**
@@ -136,7 +169,8 @@ function changesOf(was: SnapshotChallenge, now: SnapshotChallenge): SnapshotChan
 }
 
 /**
- * Compares two snapshots of one Winnie.
+ * Compares two snapshots of one Winnie: its Challenges, its Wons, its first completion and whether it was given up or
+ * picked up again.
  *
  * @param before the snapshot before
  * @param after the snapshot now
@@ -192,6 +226,7 @@ export function compareSnapshots(before: Snapshot, after: Snapshot): SnapshotCom
     challenges,
     wons,
     firstCompletion: before.firstCompletedAt === null && after.firstCompletedAt !== null,
+    summary: summaryChip(before, after),
   };
 }
 

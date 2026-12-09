@@ -9,7 +9,7 @@ import { finish, parkPointer } from "../support/component-checks";
 import { stillLoops } from "../support/motion-play";
 import { FAKE_START, withMotionSurface } from "../support/motion-surface";
 import { LONG_NAME } from "../support/run-fixtures";
-import { SHARED_COMPLETE, SHARED_EMPTY, SHARED_LONG, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
+import { SHARED_COMPLETE, SHARED_EMPTY, SHARED_GIVEN_UP, SHARED_LONG, SHARED_PAUSED, SHARED_SAMPLE } from "../support/shared-fixtures";
 import { OWNER } from "../support/shell-fixtures";
 import { page } from "../support/ui-kit";
 
@@ -169,6 +169,68 @@ export const Phone: Story = {
       hero.querySelector("[data-progress-line]")!,
     ])
       expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    await end(canvasElement);
+  },
+};
+
+/**
+ * Checks a Given up Winnie's summary (spec #165, #723; frame 23d): the one Given up pill that shows, Mist with its flag,
+ * the Total Timer standing still and saying Given up, Winniebert at Snooze.
+ * @param canvasElement the story's canvas
+ * @returns the summary and its visible pill
+ */
+function checkGivenUp(canvasElement: HTMLElement) {
+  const hero = canvasElement.querySelector<HTMLElement>("[data-hero]")!;
+  const inHero = within(hero);
+  expect(inHero.getByRole("heading", { level: 1, name: SHARED_GIVEN_UP.name })).toBeVisible();
+  const pills = inHero.getAllByText("Given up").filter(pill => pill.checkVisibility());
+  expect(pills).toHaveLength(1);
+  const pill = pills[0]!.closest<HTMLElement>("[data-state]")!;
+  expect(pill).toHaveAttribute("data-state", "given-up");
+  expect(pill.querySelector("svg")).not.toBeNull();
+  const timer = inHero.getByRole("timer", { name: "Total Timer" });
+  expect(timer).toHaveTextContent(/, given up$/);
+  expect(inHero.getByRole("button", { name: "Boop Winniebert" }).querySelector("[data-winniebert]")).toHaveAttribute("data-mood", "snooze");
+  expect(hero.textContent).not.toContain(OWNER.name);
+  return { hero, pill, inHero };
+}
+
+// A Given up Winnie on a desktop (frame 23d, 1440): the Given up pill leads the progress row, before the bar.
+export const GivenUp: Story = {
+  render: summary("Shared View summary, Given up", SHARED_GIVEN_UP),
+  async play({ canvasElement }) {
+    const { pill, inHero } = checkGivenUp(canvasElement);
+    const bar = inHero.getByRole("progressbar", { name: "Progress" }).getBoundingClientRect();
+    const box = pill.getBoundingClientRect();
+    expect(box.right).toBeLessThanOrEqual(bar.left);
+    expect(Math.abs((box.top + box.bottom) / 2 - (bar.top + bar.bottom) / 2)).toBeLessThan(4);
+    await end(canvasElement);
+  },
+};
+
+// On a phone (frame 23d, 390): the pill sits on its own line under the progress, above the Total Timer's well.
+export const GivenUpPhone: Story = {
+  parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "390px", height: "844px" },
+        },
+      },
+      defaultViewport: "phone",
+    },
+  },
+  render: summary("Shared View summary, Given up, phone", SHARED_GIVEN_UP, 358),
+  async play({ canvasElement }) {
+    const { hero, pill, inHero } = checkGivenUp(canvasElement);
+    const line = hero.querySelector("[data-progress-line]")!.getBoundingClientRect();
+    const timer = inHero.getByRole("timer", { name: "Total Timer" }).getBoundingClientRect();
+    const box = pill.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(line.bottom);
+    expect(box.bottom).toBeLessThanOrEqual(timer.top);
+    expect(box.left).toBeLessThan(timer.left + 24);
+    expect(box.right).toBeLessThanOrEqual(hero.getBoundingClientRect().right);
     await end(canvasElement);
   },
 };

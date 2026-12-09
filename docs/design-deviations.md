@@ -1150,3 +1150,16 @@ This is a component change, not a token block.
 **Why.** Ticket #671 of spec #165 (1.7.0 – Pocket, stories 59 to 67).
 
 **What the handoff needs to take it in.** The chip's icon at 18px in a shipped cut, and the rows' spacing as a margin on the row that carries the chip. Then this entry goes.
+
+## 2026-12-09 · #723 · Given up for Viewers: the summary's chip and ring, and the Overlay's Given up
+
+**What changed.** The Shared View's summary and the Overlay show a Given up Winnie (`shared-summary.vue`, `shared-highlight.vue`, `overlay-given-up-chip.vue`, `total-timer.vue`) as frames 23d and 23e draw it. It differs in these points:
+
+- The summary's highlight for a give up or a pick up again is the rows' B01 (`SharedHighlight`): the 5px gold ring with its glow, 14px outside the card (10px on a phone), and the rows' Butter chip with the `bolt` icon, on the card's top edge 40px from its right (22px on a phone). 23d draws a 4px gold outline 8px out (6px on a phone) and the chip with the `sync` icon in Butter with the on-accent ink and the sticker shadow; the icon set ships no `sync`, and the summary's chip reads as the rows' chips do.
+- The summary gets no ring for its other changes (a Won, a start or a pause): 23d's note that "its other changes keep the ring alone (17c)" describes a summary ring the Shared View has never had.
+- The Overlay's Total well's Given up disc has the 3px Mist ring and no lip, where 23e draws a lip under it: `phone-part5.md` gives Given up "a 2 px ring, no lip (it stands still)" everywhere. The Overlay stays light only, so 23e's dark card is not built.
+  This is a component change, not a token block.
+
+**Why.** Ticket #723 of spec #165 (1.7.0 – Pocket, stories 97 to 101); the Overlay's Given up chip is D24, which Chris took.
+
+**What the handoff needs to take it in.** 23d's summary highlight drawn as the rows' B01 with the `bolt` chip, the summary's ring for Given up and Paused only, and 23e's disc without its lip and on the light card alone. Then this entry goes.
