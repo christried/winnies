@@ -1,5 +1,5 @@
-/* The Kawaii clay cursors (#630): the Claude Design export's five (#642, docs/design_handoff_winnies/cursors/), its
-   PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
+/* The Kawaii clay cursors (#630): the Claude Design export's six (#642, and the pencil #665;
+   docs/design_handoff_winnies/cursors/), its PNGs copied into public/cursors/. They are public files, not Vite assets, so a page fetches only the pictures its
    pointer meets and the stylesheet carries no inlined copies. As the export's cursors.md writes them: the PNG at its
    hotspot, then the system's cursor, which a browser shows when it cannot load the picture; or, where the browser
    reads it, with the 64px PNG as the 2× picture of a sharp screen (image-set, and -webkit-image-set for an older
@@ -21,8 +21,10 @@
    app's `cursor-default`, `cursor-pointer`, `cursor-text`, `cursor-grab` (the drag handle, and a Challenge row, which a
    mouse drags from anywhere but its controls, #663) and `cursor-grabbing` (its row is dragged) take the clay picture of
    their keyword. No element carries one of them together with another cursor class. A part of a Challenge row marked
-   `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. And while a Challenge is dragged,
-   the closed hand on the whole page, since the pointer leaves the handle (`data-dragging` on <html>, `useReorder`). */
+   `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. A Challenge's game on the
+   Workspace, whose click opens the edit card, takes the pencil (`data-edit`, #665): over the row's open hand, and before
+   the page's closed hand, which is as specific and so wins while a Challenge is dragged (`data-dragging` on <html>,
+   `useReorder`), since the pointer leaves the handle. */
 
 :root:not([data-cursor="system"]) {
   --clay-cursor-arrow: url("/cursors/cursor-arrow.png") 3 2, auto;
@@ -30,6 +32,7 @@
   --clay-cursor-text: url("/cursors/cursor-text.png") 16 16, text;
   --clay-cursor-grab: url("/cursors/cursor-grab.png") 16 18, grab;
   --clay-cursor-grabbing: url("/cursors/cursor-grabbing.png") 16 18, grabbing;
+  --clay-cursor-pencil: url("/cursors/cursor-pencil.png") 2 29, pointer;
 }
 
 @supports (cursor: -webkit-image-set(url("/cursors/cursor-arrow.png") 1x) 3 2, auto) {
@@ -45,6 +48,8 @@
     --clay-cursor-grabbing:
       -webkit-image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18,
       grabbing;
+    --clay-cursor-pencil:
+      -webkit-image-set(url("/cursors/cursor-pencil.png") 1x, url("/cursors/cursor-pencil-2x.png") 2x) 2 29, pointer;
   }
 }
 
@@ -60,6 +65,8 @@
       image-set(url("/cursors/cursor-grab.png") 1x, url("/cursors/cursor-grab-2x.png") 2x) 16 18, grab;
     --clay-cursor-grabbing:
       image-set(url("/cursors/cursor-grabbing.png") 1x, url("/cursors/cursor-grabbing-2x.png") 2x) 16 18, grabbing;
+    --clay-cursor-pencil:
+      image-set(url("/cursors/cursor-pencil.png") 1x, url("/cursors/cursor-pencil-2x.png") 2x) 2 29, pointer;
   }
 }
 
@@ -157,6 +164,10 @@
 
 :root:not([data-cursor="system"]) .cursor-grab {
   cursor: var(--clay-cursor-grab);
+}
+
+:root:not([data-cursor="system"]) [data-edit] {
+  cursor: var(--clay-cursor-pencil);
 }
 
 :root:not([data-cursor="system"]) .cursor-grabbing,

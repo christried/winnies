@@ -33,8 +33,9 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // A mouse drags the row from anywhere on it but its controls (#663): the row shows the open hand there and says that a
 // pointer went down on it (`press`), and the list (`useReorder`) drags it once the press moves. The Loss counter and the
 // Counter, the Note button and the menu sit in boxes marked `data-no-drag`, which keep the arrow (`cursors.css`): the
-// Counter's well, which is no button, and what the menu and the Note open inside the row never drag. The game shows the
-// open hand too and keeps its click, which opens the edit card.
+// Counter's well, which is no button, and what the menu and the Note open inside the row never drag. The game drags too
+// and keeps its click, which opens the edit card: it shows the clay pencil (`data-edit`, `cursors.css`) and a tooltip
+// "Click to edit", under the whole game when it is cut (#665).
 //
 // The hover pose (lift and tilt) holds while the row's menu is open, whatever the pointer does (#501): the pointer that
 // moves into the menu leaves the row, and the row that came back to rest would move the menu's anchor under it.
@@ -221,7 +222,9 @@ defineExpose({
           <div class="flex min-w-0 items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1">
             <ChallengeClippedText
               :text="challenge.game"
+              :hint="togglesOnly ? undefined : t('workspace.row.clickToEdit')"
               data-name
+              :data-edit="togglesOnly ? undefined : ''"
               class="font-display text-[19px]/[1.45]"
               @click="togglesOnly || emit('edit')"
             />

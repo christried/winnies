@@ -9,17 +9,25 @@
 // game's click opens the edit card for a mouse only. The text is in the DOM whole, so a screen reader reads it all and
 // the bubble repeats it: it does not describe the line.
 //
+// A line that says what a click on it does (`hint`: the game on a Workspace row opens the edit card, #665) has the tooltip
+// whether cut or not: the hint, under the whole text when the line is cut, in one bubble. It is for a mouse, whose click
+// it explains, so it brings no Tab stop of its own; the keyboard has the row's menu.
+//
 // The root is the tooltip's fragment, so the caller's attributes (`class`, `data-*`, `@click`) go onto the line by hand.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
   /** The line's text, which the bubble shows whole */
   text: string;
+  /** What a click on the line does, under the text in the bubble (#665) */
+  hint?: string;
 }>();
 
 const line = useTemplateRef<HTMLElement>("line");
 /** Whether the text is wider than its line. Not known on the server, so false until the mount. */
 const cut = ref(false);
+/** Whether the line has a tooltip: when it is cut, or says what its click does. */
+const tipped = computed(() => cut.value || !!props.hint);
 
 /** Measures the line against its text, now. */
 function measure() {
@@ -54,15 +62,19 @@ watch(() => props.text, async () => {
   <UiTooltip
     :text="text"
     :describes="false"
-    :enabled="cut"
+    :enabled="tipped"
   >
     <template #default="{ trigger }">
       <span
         ref="line"
-        v-bind="{ ...(cut ? trigger : {}), ...$attrs }"
+        v-bind="{ ...(tipped ? trigger : {}), ...$attrs }"
         :tabindex="cut ? 0 : undefined"
         class="block min-w-0 truncate"
       >{{ text }}</span>
+    </template>
+    <template #bubble>
+      <span v-if="cut" class="block">{{ text }}</span>
+      <span v-if="hint" class="block">{{ hint }}</span>
     </template>
   </UiTooltip>
 </template>

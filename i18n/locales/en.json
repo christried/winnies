@@ -255,6 +255,7 @@
     },
     "row": {
       "note": "Note: {note}",
+      "clickToEdit": "Click to edit",
       "pinned": "Pinned",
       "drag": "Drag to reorder",
       "sortable": "sortable",

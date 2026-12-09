@@ -255,6 +255,7 @@
     },
     "row": {
       "note": "Notiz: {note}",
+      "clickToEdit": "Zum Bearbeiten klicken",
       "pinned": "Angepinnt",
       "drag": "Ziehen zum Sortieren",
       "sortable": "sortierbar",
