@@ -6,6 +6,7 @@
     "boopWinniebert": "Winniebert anstupsen",
     "myWinnies": "Meine Winnies",
     "tryAgain": "Nochmal versuchen",
+    "aboutField": "Info zu {name}",
     "tabTitleComplete": "✿ Fertig · {name}"
   },
   "clipboard": {
@@ -336,7 +337,7 @@
         "saving": "Wird geprüft…",
         "keep": "Aktuellen behalten",
         "info": "In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
-        "hintReplace": "Füg den neuen Webhook ein. Der aktuelle funktioniert, bis du speicherst.",
+        "infoReplace": "Füg den neuen Webhook ein. Der aktuelle funktioniert, bis du speicherst. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
         "masked": "Gespeicherter Webhook, größtenteils verborgen",
         "test": "Testnachricht senden",
         "testing": "Wird gesendet…",
@@ -464,8 +465,7 @@
       "saveCancel": "Enter speichert, Esc bricht ab"
     },
     "textInput": {
-      "overLimit": "über dem Limit",
-      "info": "Info zu {name}"
+      "overLimit": "über dem Limit"
     },
     "timer": {
       "total": "Gesamt-Timer",

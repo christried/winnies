@@ -138,7 +138,7 @@ onBeforeUnmount(clear);
           {{ $t("profile.avatar.heading") }}
         </h2>
         <UiInfoPopover
-          :label="$t('ui.textInput.info', { name: $t('profile.avatar.heading') })"
+          :label="$t('common.aboutField', { name: $t('profile.avatar.heading') })"
           :text="$t('profile.avatar.hint', { megabytes: MAX_MEGABYTES })"
         />
       </div>

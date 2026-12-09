@@ -1065,8 +1065,16 @@ This is an engine and component change, not a token block.
 
 ## 2026-12-09 · #663 · A mouse drags a Challenge row from anywhere on it
 
-**What changed.** A mouse or a pen picks a Challenge row up from anywhere on it but its controls, once the press has moved more than 5px (`app/composables/use-reorder.ts`, `app/utils/reorder.ts`); a press that moves less is a click, so a click on the game still opens the edit card. A press on the grip starts the drag at once, as before; one on the play or Win toggle, the Counter, the Loss counter, the Note button or the menu starts none. The row shows the open hand where it drags (`app/components/challenge/challenge-row.vue`), and the game keeps its own cursor. The handoff starts R19 on "pointerdown on the grip" (`04-motion-and-sound.md`) and has the grip as the only way in (`03-components.md` `drag-handle`). On a touch screen only the grip drags, so the list still scrolls, and the keyboard reorders from the grip as before. This is a component change, not a token block.
+**What changed.** A mouse or a pen picks a Challenge row up from anywhere on it but its controls, once the press has moved more than 5px (`app/composables/use-reorder.ts`, `app/utils/reorder.ts`); a press that moves less is a click, so a click on the game still opens the edit card. A press on the grip starts the drag at once, as before; one on the play or Win toggle, the Counter, the Loss counter, the Note button or the menu starts none. The row shows the open hand where it drags (`app/components/challenge/challenge-row.vue`), the game included. The handoff starts R19 on "pointerdown on the grip" (`04-motion-and-sound.md`) and has the grip as the only way in (`03-components.md` `drag-handle`). On a touch screen only the grip drags, so the list still scrolls, and the keyboard reorders from the grip as before. This is a component change, not a token block.
 
 **Why.** Spec #656 (1.6.3), stories 18 to 30: reordering only from the small grip, which shows only on hover, made an Owner hunt for it.
 
 **What the handoff needs to take it in.** R19's trigger in `04-motion-and-sound.md` as a press on the grip, or a mouse's or a pen's press anywhere on the row but its controls once it has moved 5px; `03-components.md`'s `challenge-row` and `drag-handle` with the row's open hand, and the grip as the visible hint and the way in for the keyboard and a finger. Then this entry goes.
+
+## 2026-12-09 · #661 · The Winnie's menu says Rename, Duplicate, Settings and Delete
+
+**What changed.** The Winnie's overflow menu (`app/components/winnie/winnie-overflow-menu.vue`) reads Rename, Duplicate, Settings, a divider, then Delete (Umbenennen, Duplizieren, Einstellungen, Löschen), where `03-components.md`'s `winnie-overflow` has Duplicate Winnie and Delete Winnie, and frame 01b "Winnie settings". Settings has no trailing dots. The dialogs these entries open keep their titles, the trigger keeps its name "More Winnie options", and the paused-webhook attention on Settings stays. This supersedes the menu's words in the #413 and #618 entries, which describe them as built then. This is a copy change, not a token block.
+
+**Why.** Ticket #661 of spec #656 (1.6.3 – Tidy up): the menu belongs to a Winnie, so repeating "Winnie" in each entry said nothing.
+
+**What the handoff needs to take it in.** `03-components.md`'s `winnie-overflow` and frame 01b with the entries Rename, Duplicate, Settings and Delete. Then this entry goes.

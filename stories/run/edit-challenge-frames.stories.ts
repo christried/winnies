@@ -118,7 +118,7 @@ export const Frame09aEditingANote: Story = {
     // The Note's hint is the info popover beside its label (#664), not a line under the field; no placeholder.
     expect(note).not.toHaveAccessibleDescription();
     expect(card.getByRole("button", {
-      name: t("ui.textInput.info", {
+      name: t("common.aboutField", {
         name: t("workspace.fields.noteOptional"),
       }),
     })).toHaveAccessibleDescription(t("workspace.fields.noteHint"));

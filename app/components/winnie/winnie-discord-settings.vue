@@ -45,9 +45,9 @@ const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
   + Number(summary.value?.notifyComplete ?? false)
   + Number(props.trackLosses && (summary.value?.notifyLoss ?? false)));
 // The field's info popover: while replacing, what replacing does comes first, then where to find a webhook (#664).
-const fieldInfo = computed(() => replacing.value
-  ? `${t("workspace.winnieSettings.discord.hintReplace")} ${t("workspace.winnieSettings.discord.info")}`
-  : t("workspace.winnieSettings.discord.info"));
+const fieldInfo = computed(() => t(replacing.value
+  ? "workspace.winnieSettings.discord.infoReplace"
+  : "workspace.winnieSettings.discord.info"));
 const masked = computed(() => `discord.com/api/webhooks/…••••••${summary.value?.webhookLastFour ?? ""}`);
 const testWords = computed(() => test.value && discordTestWords(test.value, t));
 const pausedWords = computed(() => discordPausedWords(summary.value, t, locale.value as Language));

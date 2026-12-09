@@ -1,7 +1,7 @@
 <!-- app/components/ui/text-input.vue -->
 <script setup lang="ts">
 import type { HTMLAttributes, StyleValue } from "vue";
-import { counterState, fitsDigits, numberValue } from "~/utils/text-input";
+import { counterState, fitsDigits, numberValue, onlyDigits } from "~/utils/text-input";
 
 // `class` and `style` land on the root, everything else (`aria-*`, `data-*`, `autofocus`, `min`, vee-validate's
 // `nameAttrs`, `onBlur`, `onKeydown`, ...) on the native input. So the only emit is `update:modelValue`: a declared
@@ -115,7 +115,7 @@ const digitLimit = computed(() => isNumber.value
  * @param event the native `beforeinput` event
  */
 function onBeforeInput(event: InputEvent) {
-  if (digitLimit.value !== undefined && event.data !== null && !/^\d*$/.test(event.data))
+  if (digitLimit.value !== undefined && event.data !== null && !onlyDigits(event.data))
     event.preventDefault();
 }
 
@@ -263,7 +263,7 @@ defineExpose({
         <label :for="inputId" class="text-sm leading-[1.4] [font-weight:var(--font-weight-heavy)]">{{ label }}</label>
         <UiInfoPopover
           v-if="info"
-          :label="t('ui.textInput.info', { name: label })"
+          :label="t('common.aboutField', { name: label })"
           :text="info"
         />
       </span>

@@ -64,7 +64,7 @@ function page(owner: AvatarOwner | (() => AvatarOwner), args: Record<string, unk
 /** The info popover's button beside the heading, which holds the file hint. */
 function hintOf(canvasElement: HTMLElement) {
   return within(canvasElement).getByRole("button", {
-    name: t("ui.textInput.info", {
+    name: t("common.aboutField", {
       name: t("profile.avatar.heading"),
     }),
   });

@@ -127,7 +127,7 @@ defineExpose({
         </label>
         <UiInfoPopover
           v-if="info"
-          :label="t('ui.textInput.info', { name: label })"
+          :label="t('common.aboutField', { name: label })"
           :text="info"
         />
       </span>

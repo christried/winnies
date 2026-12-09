@@ -6,6 +6,7 @@
     "boopWinniebert": "Boop Winniebert",
     "myWinnies": "My Winnies",
     "tryAgain": "Try again",
+    "aboutField": "About {name}",
     "tabTitleComplete": "✿ Complete · {name}"
   },
   "clipboard": {
@@ -336,7 +337,7 @@
         "saving": "Checking…",
         "keep": "Keep current",
         "info": "In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
-        "hintReplace": "Paste the new webhook. The current one keeps working until you save.",
+        "infoReplace": "Paste the new webhook. The current one keeps working until you save. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
         "masked": "Saved webhook, mostly hidden",
         "test": "Send test message",
         "testing": "Sending…",
@@ -464,8 +465,7 @@
       "saveCancel": "Enter saves, Esc cancels"
     },
     "textInput": {
-      "overLimit": "over the limit",
-      "info": "About {name}"
+      "overLimit": "over the limit"
     },
     "timer": {
       "total": "Total Timer",

@@ -122,13 +122,13 @@ function fieldsOf(canvasElement: HTMLElement) {
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
     targetInfo: scope.getByRole("button", {
-      name: t("ui.textInput.info", {
+      name: t("common.aboutField", {
         name: t("workspace.fields.target"),
       }),
     }),
     note: scope.getByRole("textbox", { name: "Note (optional)" }) as HTMLTextAreaElement,
     noteInfo: scope.getByRole("button", {
-      name: t("ui.textInput.info", {
+      name: t("common.aboutField", {
         name: t("workspace.fields.noteOptional"),
       }),
     }),

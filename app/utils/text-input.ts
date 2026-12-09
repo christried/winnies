@@ -10,6 +10,15 @@ export function counterState(value: string, limit: number): { text: string; over
 }
 
 /**
+ * Whether a text is digits only, or empty: no sign, no point, no exponent, no space (#662).
+ * @param text the text to check, a whole value or a piece typed into one
+ * @returns whether every character is a digit
+ */
+export function onlyDigits(text: string): boolean {
+  return /^\d*$/.test(text);
+}
+
+/**
  * Whether a number input with `digits` takes a text: digits only, and at most `max` of them (#662). No sign, no point and
  * no exponent, so a Target can never be typed past what the server takes.
  * @param text the native input's `value`, or `null` for text the browser cannot read as a number
@@ -17,7 +26,7 @@ export function counterState(value: string, limit: number): { text: string; over
  * @returns whether the text stands
  */
 export function fitsDigits(text: string | null, max: number): boolean {
-  return text !== null && /^\d*$/.test(text) && text.length <= max;
+  return text !== null && onlyDigits(text) && text.length <= max;
 }
 
 /**
