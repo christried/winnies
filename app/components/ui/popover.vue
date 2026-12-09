@@ -1,6 +1,7 @@
 <!-- app/components/ui/popover.vue -->
 <script setup lang="ts">
 import type { AnchoredPopoverCloseOptions } from "~/composables/use-anchored-popover";
+import type { MaterialIconName } from "~/utils/material-icons";
 import { nextFocusIndex } from "~/utils/focus-trap";
 
 // A raised popover that is not a menu (#396): the Share menu's dialog of fields and links, and the theme popover's
@@ -10,6 +11,10 @@ import { nextFocusIndex } from "~/utils/focus-trap";
 // and on Esc (the focus back on the trigger); `trapFocus` holds Tab inside it, `closeOnFocusOut` closes it when the focus
 // moves elsewhere. The caller draws the trigger and binds `trigger` onto it, and names the panel by `label` or by a
 // heading carrying the `titleId` the default slot hands out.
+//
+// Below 640px it opens as a sheet from the bottom edge (#673, `UiSheet`, frames 08b and 08c -phone): the sheet's surface
+// is the panel, with its role and name, and `sheetTitle` is its header's title. A panel named by its own heading hands
+// that id to the sheet's title, and the slot's `sheet` tells the content to leave its heading out.
 const props = withDefaults(defineProps<{
   /** The panel's role: `dialog` (the Share menu) or `group`. */
   role?: "dialog" | "group";
@@ -25,7 +30,13 @@ const props = withDefaults(defineProps<{
   initialFocus?: string;
   /** `false` forces the placement fallback; absent means the browser's support for anchor positioning decides. */
   anchored?: boolean;
+  /** The sheet's title on a phone. */
+  sheetTitle?: string;
+  /** The 44px disc before the sheet's title. */
+  sheetIcon?: MaterialIconName;
 }>(), {
+  sheetTitle: undefined,
+  sheetIcon: undefined,
   role: "dialog",
   label: undefined,
   align: "end",
@@ -41,7 +52,15 @@ const emit = defineEmits<{
 }>();
 
 const popover = useTemplateRef<HTMLElement>("popover");
-const panel = useTemplateRef<HTMLElement>("panel");
+const popoverPanel = useTemplateRef<HTMLElement>("panel");
+/** What `UiSheet` exposes. */
+interface SheetRef {
+  /** The docked surface. */
+  surface: HTMLElement | null;
+}
+const sheetRef = useTemplateRef<SheetRef>("sheetPanel");
+// On a phone the sheet's surface is the panel.
+const panel = computed(() => sheetRef.value?.surface ?? popoverPanel.value);
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiMenu`. The first focus is the popover's own:
 // `initialFocus`, else the first Tab stop, else the panel itself.
@@ -58,7 +77,7 @@ const anchoredPopover = useAnchoredPopover({
   },
   onToggle: open => emit("toggle", open),
 });
-const { id, triggerId, shown, placement, anchorStyle, hooks, inside, open, finish, toggle } = anchoredPopover;
+const { id, triggerId, shown, sheet, placement, anchorStyle, hooks, inside, open, finish, toggle } = anchoredPopover;
 const titleId = `${id}-title`;
 
 /**
@@ -151,7 +170,30 @@ defineExpose({
       class="[inset:auto] m-0 w-fit overflow-visible border-0 bg-transparent p-0"
       :style="placement"
     >
+      <UiSheet
+        v-if="sheet"
+        ref="sheetPanel"
+        :open="shown"
+        :role="role"
+        :label="label"
+        :title="sheetTitle"
+        :title-id="label ? undefined : titleId"
+        :icon="sheetIcon"
+        @close="close()"
+        @after-leave="finish"
+        @keydown="onKeydown"
+        @focusout="onFocusout"
+      >
+        <div class="-mx-4 min-h-0 overflow-y-auto overscroll-contain px-4">
+          <slot
+            :title-id="titleId"
+            :close="close"
+            :sheet="true"
+          />
+        </div>
+      </UiSheet>
       <Transition
+        v-else
         :css="false"
         v-bind="hooks"
         @after-leave="finish"
@@ -172,7 +214,11 @@ defineExpose({
                overflow it for those frames and draw a scrollbar that then snaps away (#570): the scroll area is the one
                child, which rises whole, and the slot inside it stays still. -->
           <div class="min-h-0 overflow-y-auto overscroll-contain rounded-[inherit]">
-            <slot :title-id="titleId" :close="close" />
+            <slot
+              :title-id="titleId"
+              :close="close"
+              :sheet="false"
+            />
           </div>
         </div>
       </Transition>

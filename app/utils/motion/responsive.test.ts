@@ -103,6 +103,50 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement, e2: FakeEleme
     ],
   ],
   [
+    "sheetIn",
+    (h, e, e2) => h.m.sheetIn(e, e2),
+    (e, e2) => [
+      [
+        e,
+        [
+          { opacity: 0 },
+          { opacity: 1 },
+        ],
+        { duration: 160, easing: EASE.out },
+      ],
+      [
+        e2,
+        [
+          { transform: "translateY(100%)" },
+          { transform: "none" },
+        ],
+        { duration: 420, easing: EASE.soft },
+      ],
+    ],
+  ],
+  [
+    "sheetOut",
+    (h, e, e2) => void h.m.sheetOut(e, e2),
+    (e, e2) => [
+      [
+        e,
+        [
+          { opacity: 1 },
+          { opacity: 0 },
+        ],
+        { duration: 160, easing: EASE.in, fill: "forwards" },
+      ],
+      [
+        e2,
+        [
+          { transform: "none" },
+          { transform: "translateY(100%)" },
+        ],
+        { duration: 160, easing: EASE.in, fill: "forwards" },
+      ],
+    ],
+  ],
+  [
     "toastIn",
     (h, e) => h.m.toastIn(e),
     e => [

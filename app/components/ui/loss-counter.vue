@@ -12,7 +12,10 @@ import { lossCounterView } from "~/utils/loss-counter";
 // Counter's button at its bound does.
 //
 // Motion (04-motion-and-sound.md, "Loss counter"): a Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the
-// counter (R33); an undone one rolls the count down. They follow the prop, not the click, so a refused Loss that goes back
+// counter (R33); an undone one rolls the count down.
+//
+// On a phone (#673, 03-components.md December 2026 `loss-counter`) it is the broken heart and the count at 16px, at least
+// 60px wide; the word stays in its accessible name, which already starts with "31 losses". They follow the prop, not the click, so a refused Loss that goes back
 // only rolls back. Every recipe returns null under reduced motion: the number changes without its motion.
 const props = withDefaults(defineProps<{
   /** The Challenge's Losses. */
@@ -79,7 +82,7 @@ watch(() => props.losses, (now, before) => {
         :disabled="locked"
         focusable-when-disabled
         :aria-label="view.label"
-        class="gap-1.5! pr-[13px]! pl-[9px]!"
+        class="gap-1.5! pr-[13px]! pl-[9px]! max-sm:min-w-[60px] max-sm:gap-[5px]! max-sm:pr-3! max-sm:pl-2.5! max-sm:text-base"
         @click="press"
       >
         <span
@@ -102,7 +105,7 @@ watch(() => props.losses, (now, before) => {
         </span>
         <!-- The space keeps "31 losses" one phrase in the text, which the name starts with; the flex box draws none. -->
         {{ " " }}
-        <span class="font-body text-[12px]/[1] font-[800]">{{ view.word }}</span>
+        <span class="font-body text-[12px]/[1] font-[800] max-sm:hidden">{{ view.word }}</span>
       </UiButton>
     </UiTooltip>
   </span>

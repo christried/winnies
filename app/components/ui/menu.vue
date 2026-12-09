@@ -6,6 +6,9 @@ import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils
 // trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
 // Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it. The `footer` slot
 // (#607) holds items that sit below the scrolling list, always in view: the Winnie picker's Create Winnie.
+//
+// Below 640px it opens as a sheet from the bottom edge (#673, `UiSheet`, frames 08a to 08e -phone), titled by
+// `sheetTitle` or else the heading, whose line then leaves the list. The keys, the choice and the close are the same.
 const props = withDefaults(defineProps<{
   /** Which edge of the trigger the menu lines up with: `start` is the left edge (the Winnie picker), `end` the right edge. */
   align?: "start" | "end";
@@ -17,7 +20,13 @@ const props = withDefaults(defineProps<{
   anchored?: boolean;
   /** The menu keeps the side it opened on until it closes, whatever moves under it (the Challenge menu, #501). */
   holdSide?: boolean;
+  /** The sheet's title on a phone; absent, the heading is. */
+  sheetTitle?: string;
+  /** The muted line under the sheet's title on a phone. */
+  sheetSubtitle?: string;
 }>(), {
+  sheetTitle: undefined,
+  sheetSubtitle: undefined,
   align: "end",
   wide: false,
   heading: undefined,
@@ -31,7 +40,15 @@ const emit = defineEmits<{
 }>();
 
 const popover = useTemplateRef<HTMLElement>("popover");
-const panel = useTemplateRef<HTMLElement>("panel");
+const menuPanel = useTemplateRef<HTMLElement>("panel");
+/** What `UiSheet` exposes. */
+interface SheetRef {
+  /** The docked surface. */
+  surface: HTMLElement | null;
+}
+const sheetRef = useTemplateRef<SheetRef>("sheetPanel");
+// The panel is the sheet's surface on a phone: a press on its header is inside, and the items are found in it.
+const panel = computed(() => sheetRef.value?.surface ?? menuPanel.value);
 
 /**
  * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
@@ -46,7 +63,7 @@ const enabledOf = (list: HTMLElement[]) => list.map(el => !el.matches(":disabled
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
 // the marked item, else the first, else the panel itself.
-const { id, triggerId, shown, placement, anchorStyle, hooks, open, close, finish, toggle } = useAnchoredPopover({
+const { id, triggerId, shown, sheet, placement, anchorStyle, hooks, open, close, finish, toggle } = useAnchoredPopover({
   popover,
   panel,
   align: () => props.align,
@@ -158,7 +175,44 @@ const trigger = computed(() => ({
       class="[inset:auto] m-0 w-fit overflow-visible border-0 bg-transparent p-0"
       :style="placement"
     >
+      <UiSheet
+        v-if="sheet"
+        ref="sheetPanel"
+        :open="shown"
+        :title="sheetTitle ?? heading"
+        :subtitle="sheetSubtitle"
+        @close="close({ focusTrigger: true })"
+        @after-leave="finish"
+      >
+        <!-- The same two parts as the popover's below: the list scrolls inside the sheet, the footer stays under it. -->
+        <div
+          role="menu"
+          :aria-labelledby="triggerId"
+          tabindex="-1"
+          class="flex min-h-0 flex-col outline-none"
+          @keydown="onKeydown"
+          @click.capture="onChoose"
+        >
+          <div
+            data-menu-part
+            data-menu-list
+            role="none"
+            class="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain"
+          >
+            <slot />
+          </div>
+          <div
+            v-if="$slots.footer"
+            data-menu-part
+            role="none"
+            class="flex flex-none flex-col gap-0.5 pt-2.5"
+          >
+            <slot name="footer" />
+          </div>
+        </div>
+      </UiSheet>
       <Transition
+        v-else
         :css="false"
         v-bind="hooks"
         @after-leave="finish"

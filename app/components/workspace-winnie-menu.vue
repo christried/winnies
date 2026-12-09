@@ -14,6 +14,7 @@ const winnieSettings = useTemplateRef("winnieSettings");
 <template>
   <WinnieOverflowMenu
     :attention="Boolean(winnieStore.currentWinnie?.discord?.pausedAt)"
+    :name="winnieStore.currentWinnie?.name"
     @rename="winnieStore.startRename()"
     @duplicate="duplicateWinnie?.open()"
     @settings="winnieSettings?.open()"

@@ -594,6 +594,31 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "translateY(24px) scale(.92)", opacity: 0 },
     ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
   };
+  // A sheet (phone only, 04-motion-and-sound.md, December 2026): R06's timing turned into a slide from the bottom edge,
+  // the scrim fading in over --dur-fast; it leaves with --ease-in over --dur-fast. Menus that are sheets play it instead
+  // of R04 and R05, so it cues R06 and R07 as a modal does.
+  m.sheetIn = (scrim, sheet) => {
+    m.play("resp", scrim, [
+      { opacity: 0 },
+      { opacity: 1 },
+    ], { duration: tk().D.fast, easing: tk().E.out });
+    m.play("resp", sheet, [
+      { transform: "translateY(100%)" },
+      { transform: "none" },
+    ], { duration: tk().D.modal, easing: tk().E.soft });
+    m.cue("modal.in", "R06", tk().D.modal * 0.25);
+  };
+  m.sheetOut = (scrim, sheet) => {
+    m.cue("modal.out", "R07");
+    m.play("resp", scrim, [
+      { opacity: 1 },
+      { opacity: 0 },
+    ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" });
+    return m.done(m.play("resp", sheet, [
+      { transform: "none" },
+      { transform: "translateY(100%)" },
+    ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
+  };
   m.toastIn = (el, error) => {
     const a = m.play("resp", el, [
       { transform: "translateY(120%) scale(.9)", opacity: 0 },

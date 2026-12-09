@@ -94,13 +94,15 @@ watch(() => props.toasts.map(t => t.id), (ids) => {
 </script>
 
 <template>
+  <!-- On a phone (#673, frame 11-phone) the toasts span the width with 12px sides, newest at the bottom, their Undo and
+       dismiss 44px. -->
   <div
     ref="root"
     data-toast-stack
     role="region"
     :aria-label="$t('common.notifications')"
     aria-live="polite"
-    class="pointer-events-none fixed end-4 bottom-4 z-(--z-toast) flex w-[min(var(--toast-w),calc(100vw-2rem))] flex-col items-end gap-2.5"
+    class="pointer-events-none fixed end-4 bottom-4 z-(--z-toast) flex w-[min(var(--toast-w),calc(100vw-2rem))] flex-col items-end gap-2.5 max-sm:end-3 max-sm:bottom-3 max-sm:w-[calc(100vw-24px)] max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px]"
   >
     <UiToast
       v-for="t in shown"

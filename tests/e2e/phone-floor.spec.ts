@@ -5,7 +5,7 @@ import { goneSharePath, shareApiPath, sharePath } from "../support/share-address
 import { BROKEN_RENDER_PATH } from "../support/test-pages";
 import { test as base, expect, visit } from "./fixtures";
 import { hold } from "./support/hold";
-import { ownerPhone, PHONE, PHONE_WIDTH as WIDTH } from "./support/phone";
+import { ownerPhone, PHONE, swipe, PHONE_WIDTH as WIDTH } from "./support/phone";
 import { chooseLanguageInBrowser } from "./support/preference";
 import { expectAnswered } from "./support/rows";
 
@@ -148,6 +148,33 @@ async function expectNoSidewaysScrollWhileMoving(page: Page, act: () => Promise<
   }
 }
 
+/**
+ * Checks that a menu or popover opened as a sheet (#673, D36): docked to the phone's bottom edge at its full width, once
+ * its slide has played.
+ * @param part the menu, or the popover's panel, inside the sheet
+ */
+async function expectSheet(part: Locator) {
+  const sheet = part.locator("xpath=ancestor-or-self::*[@data-sheet][1]");
+  await expect(sheet).toBeVisible();
+  await expect.poll(async () => {
+    const box = (await sheet.boundingBox())!;
+    return Math.round(box.y + box.height);
+  }, { message: "docked to the bottom edge" }).toBe(PHONE.viewport.height);
+  const box = (await sheet.boundingBox())!;
+  expect(box.x, "from the left edge").toBe(0);
+  expect(box.width, "the phone's full width").toBe(WIDTH);
+}
+
+/**
+ * Checks that a control is a thumb's size on a phone: 44px each way at least.
+ * @param control the control
+ */
+async function expectThumbSize(control: Locator) {
+  const box = (await control.boundingBox())!;
+  expect(box.width, "wide enough for a thumb").toBeGreaterThanOrEqual(44);
+  expect(box.height, "tall enough for a thumb").toBeGreaterThanOrEqual(44);
+}
+
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 /**
@@ -207,7 +234,7 @@ async function expectRowReachable(page: Page, game: string, { counter = false, w
   }
   await tap(page.getByRole("button", { name: `More options for ${game}` }));
   const menu = page.getByRole("menu", { name: `More options for ${game}` });
-  await expectInsideWidth(menu);
+  await expectSheet(menu);
   await expectNoSidewaysScroll(page);
   const items = await menu.getByRole("menuitem").all();
   expect(items.length).toBeGreaterThan(0);
@@ -267,7 +294,7 @@ test("an empty Winnie: the summary and the add row, without hover", async ({ pho
   await expect(start).toBeDisabled();
   await tap(phone.getByRole("button", { name: "More Winnie options" }));
   const menu = phone.getByRole("menu", { name: "More Winnie options" });
-  await expectInsideWidth(menu);
+  await expectSheet(menu);
   for (const item of await menu.getByRole("menuitem").all())
     await expectReachable(item);
   await phone.keyboard.press("Escape");
@@ -309,6 +336,159 @@ test("a Winnie mid-way: every row's controls and menu, the grip always shown, wi
   await tap(phone.getByRole("switch", { name: "Mark Won, Cuphead" }));
   await expect(phone.getByRole("switch", { name: "Won · undo, Cuphead" })).toBeVisible();
   await expectNoSidewaysScroll(phone);
+});
+
+/**
+ * The box of a part that is on the page.
+ * @param part the part
+ * @returns its box
+ */
+async function boxOf(part: Locator) {
+  await expect(part).toBeVisible();
+  return (await part.boundingBox())!;
+}
+
+test("a row on a phone: who it is, then the play bar with its buttons on the right, then the Counter centred", async ({ phone }) => {
+  const winnie = await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Cuphead", spec: "Expert, every boss", target: 19 },
+    ],
+  });
+  await ownerRequest(phone.request, "PATCH", `/api/winnies/${winnie.id}`, { trackLosses: true });
+  await ownerRequest(phone.request, "POST", `/api/challenges/${winnie.challengeIds[0]}/loss`);
+  await visit(phone, "/");
+  const row = phone.getByRole("listitem").filter({
+    has: phone.locator("[data-name]", { hasText: "Cuphead" }),
+  });
+  const card = await boxOf(row.locator("[data-mid]"));
+  const grip = await boxOf(row.getByRole("button", { name: "Drag to reorder, Cuphead" }));
+  const game = await boxOf(row.locator("[data-name]"));
+  const menu = row.getByRole("button", { name: "More options for Cuphead" });
+  const timer = await boxOf(row.getByRole("timer"));
+  const loss = row.getByRole("button", { name: /Record a loss for Cuphead/ });
+  const play = row.getByRole("button", { name: "Start, Cuphead" });
+  const win = row.getByRole("switch", { name: "Mark Won, Cuphead" });
+  const counter = await boxOf(row.getByRole("textbox", { name: "Cuphead count" }));
+
+  // Line 1: the grip, the game and the menu, the grip always shown and 44px tall.
+  expect(grip.height).toBeGreaterThanOrEqual(44);
+  const menuBox = await boxOf(menu);
+  expect(Math.abs((menuBox.y + menuBox.height / 2) - (grip.y + grip.height / 2)), "the menu on the grip's line").toBeLessThanOrEqual(4);
+  expect(menuBox.x + menuBox.width, "the menu at the right").toBeGreaterThan(card.x + card.width - 24);
+  // Line 2, under it: the Challenge Timer on the left; the Loss button, start and Win on the right, in that order.
+  const lossBox = await boxOf(loss);
+  const playBox = await boxOf(play);
+  const winBox = await boxOf(win);
+  expect(timer.y, "the play bar under the game").toBeGreaterThan(game.y + game.height);
+  expect(timer.x, "the timer on the left").toBeLessThan(card.x + 80);
+  expect(lossBox.x + lossBox.width).toBeLessThanOrEqual(playBox.x);
+  expect(playBox.x + playBox.width).toBeLessThanOrEqual(winBox.x);
+  expect(winBox.x + winBox.width, "Win at the right").toBeGreaterThan(card.x + card.width - 24);
+  for (const control of [menu, loss, play, win])
+    await expectThumbSize(control);
+  // The Loss button is the broken heart and the count; its word stays in the name.
+  await expect(loss).toHaveAccessibleName("1 loss. Record a loss for Cuphead.");
+  await expect(loss.getByText("loss", { exact: true })).toBeHidden();
+  // Line 3: the Counter, centred under the play bar, its buttons a thumb's size.
+  expect(counter.y, "the Counter under the play bar").toBeGreaterThan(playBox.y + playBox.height);
+  const decrease = await boxOf(row.getByRole("button", { name: "Decrease Cuphead" }));
+  const increase = await boxOf(row.getByRole("button", { name: "Increase Cuphead" }));
+  const middle = (decrease.x + increase.x + increase.width) / 2;
+  expect(Math.abs(middle - (card.x + card.width / 2)), "the Counter centred").toBeLessThanOrEqual(3);
+  await expectThumbSize(row.getByRole("button", { name: "Decrease Cuphead" }));
+  await expectThumbSize(row.getByRole("button", { name: "Increase Cuphead" }));
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the summary on a phone: the Total Timer and its buttons at the card's width, one under the other", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste" },
+    ],
+  });
+  await visit(phone, "/");
+  const card = await boxOf(phone.locator("[data-hero]"));
+  const timer = await boxOf(phone.locator("[data-hero] [role=timer]"));
+  const start = await boxOf(phone.getByRole("button", { name: "Start Winnie" }));
+  const more = await boxOf(phone.getByRole("button", { name: "More Winnie options" }));
+  expect(timer.width, "the Total Timer at the card's width").toBeGreaterThan(card.width - 60);
+  expect(start.y, "Start Winnie under the Total Timer").toBeGreaterThan(timer.y + timer.height);
+  expect(start.height).toBeGreaterThanOrEqual(56);
+  expect(more.height).toBeGreaterThanOrEqual(56);
+  expect(start.width, "Start Winnie takes the rest of the row").toBeGreaterThan(card.width - 60 - more.width - 24);
+
+  // Rename has Cancel and Save on a phone, which has no Esc.
+  await tap(phone.getByRole("heading", { level: 1, name: NAME }));
+  const field = phone.getByRole("textbox", { name: "Winnie name" });
+  await expect(field).toBeFocused();
+  await field.fill("Cozy run");
+  await tap(phone.getByRole("button", { name: "Cancel" }));
+  await expect(phone.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
+  await tap(phone.getByRole("heading", { level: 1, name: NAME }));
+  await phone.getByRole("textbox", { name: "Winnie name" }).fill("Cozy run");
+  await tap(phone.getByRole("button", { name: "Save" }));
+  await expect(phone.getByRole("heading", { level: 1, name: "Cozy run" })).toBeVisible();
+  await expectNoSidewaysScroll(phone);
+});
+
+test("the add row on a phone: one field under the other, and Add Challenge on its own line at full width", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: NAME });
+  await visit(phone, "/");
+  const row = phone.getByRole("form", { name: "Add Challenge" });
+  const form = await boxOf(row);
+  const game = row.getByRole("textbox", { name: "Game" });
+  const spec = row.getByRole("textbox", { name: "Win Condition" });
+  const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
+  expect((await boxOf(spec)).y, "Win Condition under Game").toBeGreaterThan((await boxOf(game)).y + 20);
+  expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
+  // The keyboard's Next goes to the Win Condition, its Done adds.
+  await expect(game).toHaveAttribute("enterkeyhint", "next");
+  await expect(spec).toHaveAttribute("enterkeyhint", "done");
+  await tap(game);
+  await game.fill("Celeste");
+  await game.press("Enter");
+  await expect(spec).toBeFocused();
+  await spec.fill("Farewell");
+  await spec.press("Enter");
+  await expect(phone.locator("li [data-name]")).toHaveText(["Celeste"]);
+});
+
+test("the edit card on a phone: no Enter and Esc line, and Cancel and Save in reach", async ({ phone }) => {
+  await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Celeste", spec: "Farewell" },
+    ],
+  });
+  await visit(phone, "/");
+  await tap(phone.locator("li [data-name]", { hasText: "Celeste" }));
+  const card = phone.getByRole("group", { name: "Edit Challenge" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Enter saves, Esc cancels")).toBeHidden();
+  const game = card.getByRole("textbox", { name: "Game" });
+  await expect(game).toHaveAttribute("enterkeyhint", "next");
+  // Its opening (R11) has played, so the buttons are their own size.
+  await card.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await expectThumbSize(card.getByRole("button", { name: "Cancel" }));
+  await expectThumbSize(card.getByRole("button", { name: "Save" }));
+});
+
+test("a Complete Winnie on a phone: the Complete area before the list", async ({ phone }) => {
+  const winnie = await seedWinnie(phone.request, {
+    name: NAME,
+    challenges: [
+      { game: "Speedrun" },
+    ],
+  });
+  await ownerRequest(phone.request, "POST", `/api/winnies/${winnie.id}/timer`, { action: "start" });
+  await phone.waitForTimeout(1500);
+  await ownerRequest(phone.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]}`, { status: "won" });
+  await visit(phone, "/");
+  const area = await boxOf(phone.getByRole("region", { name: "Winnie Complete" }));
+  const row = await boxOf(phone.locator("li [data-name]").first());
+  expect(area.y, "the Complete area above the list").toBeLessThan(row.y);
 });
 
 test("a row picked up with the keyboard: its chip stays inside the phone", async ({ phone }) => {
@@ -435,7 +615,7 @@ test("Delete Challenge: the modal fits and its actions are reached", async ({ ph
 
 test("the nav of an Owner with Winnies: every control and every menu, without hover", async ({ phone }) => {
   await seedWinnie(phone.request, { name: OTHER });
-  // The longest name a Winnie can have: the picker draws no name on a phone, so the row holds.
+  // The longest name a Winnie can have: the picker cuts it, so the row holds.
   await seedWinnie(phone.request, {
     name: LONG_NAME,
     challenges: [
@@ -446,23 +626,31 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   const nav = navOf(phone);
   await expectNoSidewaysScroll(phone);
 
-  // One row (#497): the wordmark, the picker, Create Winnie, Share, the theme control and the avatar, side by side,
-  // nothing cut off, the avatar at the far right; no Report an issue.
-  await expectOneRow(nav, [
-    nav.getByRole("link", { name: "winnies, home" }),
-    nav.getByRole("button", { name: /^Switch Winnie, / }),
-    nav.getByRole("button", { name: "Create Winnie" }),
+  // One row (#497, #673): the wordmark, the picker with the Winnie's name, Share, the settings cog and the avatar, side
+  // by side, nothing cut off, the avatar at the far right; each control a thumb's 44px. Create Winnie is in the picker,
+  // not in the nav; no Report an issue.
+  const picker = nav.getByRole("button", { name: /^Switch Winnie, / });
+  const controls = [
+    picker,
     nav.getByRole("button", { name: "Share", exact: true }),
     nav.getByRole("button", { name: "Settings" }),
     nav.getByRole("button", { name: "Account, Test Owner" }),
+  ];
+  await expectOneRow(nav, [
+    nav.getByRole("link", { name: "winnies, home" }),
+    ...controls,
   ]);
+  for (const control of controls)
+    await expectThumbSize(control);
+  await expect(nav.getByRole("button", { name: "Create Winnie" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Report an issue" })).toHaveCount(0);
+  const named = (await picker.getAttribute("aria-label"))!.replace("Switch Winnie, ", "");
+  await expect(picker.getByText(named)).toBeVisible();
 
-  // The Winnie picker: both Winnies and its Create Winnie.
-  const picker = nav.getByRole("button", { name: /^Switch Winnie, / });
+  // The Winnie picker: a sheet with both Winnies and its Create Winnie.
   await tap(picker);
   const pickerMenu = phone.getByRole("menu", { name: /^Switch Winnie, / });
-  await expectInsideWidth(pickerMenu);
+  await expectSheet(pickerMenu);
   await expectNoSidewaysScroll(phone);
   await expectReachable(pickerMenu.getByRole("menuitem", {
     name: new RegExp(LONG_NAME),
@@ -482,7 +670,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   // Share: both addresses, their Copy and their Open in a new tab.
   await tap(nav.getByRole("button", { name: "Share", exact: true }));
   const share = phone.getByRole("dialog", { name: "Share this Winnie" });
-  await expectInsideWidth(share);
+  await expectSheet(share);
   await expectNoSidewaysScroll(phone);
   for (const copy of await share.getByRole("button", { name: "Copy" }).all())
     await expectReachable(copy);
@@ -494,7 +682,7 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   // The theme popover: the three themes and Reduce motion.
   await tap(nav.getByRole("button", { name: "Settings" }));
   const theme = phone.getByRole("group", { name: "Settings" });
-  await expectInsideWidth(theme);
+  await expectSheet(theme);
   await expectNoSidewaysScroll(phone);
   for (const label of ["Light", "Dark", "System"])
     await expectReachable(theme.getByRole("radio", { name: label }));
@@ -507,18 +695,49 @@ test("the nav of an Owner with Winnies: every control and every menu, without ho
   // The account menu: Sign out.
   await tap(nav.getByRole("button", { name: "Account, Test Owner" }));
   const account = phone.getByRole("menu", { name: "Account, Test Owner" });
-  await expectInsideWidth(account);
+  await expectSheet(account);
   await expectNoSidewaysScroll(phone);
   await expectReachable(account.getByRole("menuitem", { name: "Sign out" }));
   await phone.keyboard.press("Escape");
   await expect(account).toBeHidden();
 });
 
-test("Create Winnie from the nav: the modal fits and its actions are reached", async ({ phone }) => {
+test("a sheet closes by a swipe down on its grabber, by its close button and by the scrim", async ({ phone }) => {
+  await seedWinnie(phone.request, { name: NAME });
+  await visit(phone, "/");
+  const trigger = phone.getByRole("button", { name: "More Winnie options" });
+  const menu = phone.getByRole("menu", { name: "More Winnie options" });
+  const sheetOf = () => menu.locator("xpath=ancestor-or-self::*[@data-sheet][1]");
+
+  await tap(trigger);
+  await expectSheet(menu);
+  await tap(sheetOf().getByRole("button", { name: "Close" }));
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await tap(trigger);
+  await expectSheet(menu);
+  await phone.locator("[data-sheet-scrim]").tap({
+    position: { x: 195, y: 40 },
+  });
+  await expect(menu).toBeHidden();
+
+  // A short pull springs back; a long one closes. Last: the touch emulation drops a tap that follows a swipe at once.
+  await tap(trigger);
+  await expectSheet(menu);
+  await swipe(sheetOf().locator("[data-grabber]"), 20);
+  await expectSheet(menu);
+  await swipe(sheetOf().locator("[data-grabber]"), 200);
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("Create Winnie from the picker: the modal fits and its actions are reached", async ({ phone }) => {
   await seedWinnie(phone.request, { name: OTHER });
   await visit(phone, "/");
 
-  await tap(navOf(phone).getByRole("button", { name: "Create Winnie" }));
+  await tap(navOf(phone).getByRole("button", { name: /^Switch Winnie, / }));
+  await tap(phone.getByRole("menu", { name: /^Switch Winnie, / }).getByRole("menuitem", { name: "Create Winnie" }));
   const dialog = phone.getByRole("dialog", { name: "Create Winnie" });
   await expectInsideWidth(dialog);
   await expectNoSidewaysScroll(phone);

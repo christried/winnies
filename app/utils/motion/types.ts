@@ -228,6 +228,10 @@ export interface WinniesMotion {
   menuOut: (el: MaybeEl) => Promise<unknown>;
   modalIn: (scrim: MaybeEl, card: MaybeEl) => void;
   modalOut: (scrim: MaybeEl, card: MaybeEl) => Promise<unknown>;
+  /** A phone's sheet slides up from the bottom edge over its fading scrim (R06's timing). */
+  sheetIn: (scrim: MaybeEl, sheet: MaybeEl) => void;
+  /** A phone's sheet slides back down; resolves when it is gone. */
+  sheetOut: (scrim: MaybeEl, sheet: MaybeEl) => Promise<unknown>;
   toastIn: (el: MaybeEl, error?: boolean) => void;
   toastOut: (el: MaybeEl) => Promise<unknown>;
   tipIn: (el: MaybeEl) => Animation | null;

@@ -1,4 +1,5 @@
 import { playCompleteBurst } from "~/utils/complete-burst";
+import { isPhoneWidth } from "~/utils/phone";
 
 /** What the Workspace hands its Complete moment: the two containers it plays on. */
 export interface CompletionParts {
@@ -38,6 +39,7 @@ export function useCompletion(parts: CompletionParts) {
       celebrate: () => parts.summary()?.celebrate(),
       // A switch begun during the wait stops it, already while its exit plays (#428).
       shown: () => winnieStore.currentWinnieId === id && winnieStore.isComplete && !winnieStore.switching,
+      phone: isPhoneWidth(),
     });
   }, { flush: "post" });
 }

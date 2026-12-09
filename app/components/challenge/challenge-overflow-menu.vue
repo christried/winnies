@@ -9,7 +9,7 @@ import type { ChallengeRow } from "~/stores/winnies";
 // on until it closes (#501): the pointer that moves into it must not see it jump to the row's other side.
 const props = defineProps<{
   /** The Challenge the menu acts on: its game names the trigger, its Target, its Note and its pin pick the words of the pairs */
-  challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note">;
+  challenge: Pick<ChallengeRow, "game" | "target" | "pinned" | "note"> & Partial<Pick<ChallengeRow, "spec">>;
 }>();
 
 const emit = defineEmits<{
@@ -38,7 +38,13 @@ const hasCounter = computed(() => props.challenge.target > 0);
 </script>
 
 <template>
-  <UiMenu hold-side @toggle="open => emit('toggle', open)">
+  <!-- On a phone the sheet is named after the game, with the Win Condition under it (frame 08e-phone). -->
+  <UiMenu
+    hold-side
+    :sheet-title="challenge.game"
+    :sheet-subtitle="challenge.spec || undefined"
+    @toggle="open => emit('toggle', open)"
+  >
     <template #trigger="{ trigger }">
       <UiIconButton
         v-bind="trigger"

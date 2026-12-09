@@ -500,6 +500,10 @@
       "over": "{count} über dem Ziel",
       "atTarget": "Ziel erreicht"
     },
+    "inlineEdit": {
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
     "modal": {
       "cancel": "Abbrechen"
     },

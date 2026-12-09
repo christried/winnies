@@ -117,7 +117,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
 </script>
 
 <template>
-  <UiPopover trap-focus>
+  <UiPopover trap-focus :sheet-title="t('workspace.share.title')">
     <template #trigger="{ trigger, open }">
       <UiIconButton
         v-if="compact"
@@ -138,10 +138,15 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
       </UiButton>
     </template>
 
-    <template #default="{ titleId }">
-      <div class="flex w-[452px] max-w-full flex-col gap-3 p-4.5">
-        <div class="flex flex-col gap-0.5 px-1.5 py-0.5">
-          <h2 :id="titleId" class="m-0 font-display text-lg font-normal">
+    <!-- On a phone the sheet's header carries the title (frame 08b-phone), so the heading here stays out. -->
+    <template #default="{ titleId, sheet }">
+      <div class="flex w-[452px] max-w-full flex-col gap-3 p-4.5 max-sm:w-full max-sm:p-0 max-sm:pb-1">
+        <div class="flex flex-col gap-0.5 px-1.5 py-0.5 max-sm:px-0">
+          <h2
+            v-if="!sheet"
+            :id="titleId"
+            class="m-0 font-display text-lg font-normal"
+          >
             {{ t("workspace.share.title") }}
           </h2>
           <p class="m-0 text-sm font-semibold text-text-muted">
