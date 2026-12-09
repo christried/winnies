@@ -19,11 +19,12 @@ export interface TabTitleWinnie {
 
 /**
  * The tab title for the selected Winnie.
- * @param t the reader's translate function: only the word Complete is translated
+ * @param t the reader's translate function: only the words Complete and Given up are translated
  * @param winnie the selected Winnie, or null with none
  * @param productName the build's name (`brand.name`): "Winnies", or "Winnies Staging" on staging
  * @returns "▶ {total} · {winnie}" Running, "❚❚ {total} · {winnie}" Paused, "✿ Complete · {winnie}" Complete,
- * "{winnie} · {product}" Not started, the product name alone with no Winnie; `{total}` in the Total Timer's format
+ * "⚑ Given up · {winnie}" Given up, "{winnie} · {product}" Not started, the product name alone with no
+ * Winnie; `{total}` in the Total Timer's format
  */
 export function tabTitle(t: Translate, winnie: TabTitleWinnie | null, productName: string): string {
   if (!winnie)
@@ -36,6 +37,8 @@ export function tabTitle(t: Translate, winnie: TabTitleWinnie | null, productNam
       return `❚❚ ${formatDuration(winnie.totalSeconds)} · ${winnie.name}`;
     case "complete":
       return t("common.tabTitleComplete", { name: winnie.name });
+    case "given-up":
+      return t("common.tabTitleGivenUp", { name: winnie.name });
     case "not-started":
       return `${winnie.name} · ${productName}`;
   }

@@ -1,4 +1,4 @@
-import { winnieBelongsTo } from "~~/server/db/queries/ownership";
+import { winnieBelongsTo, winnieIsGivenUp } from "~~/server/db/queries/ownership";
 import { pauseWinnieAsOfAloneSince, startWinnieTimer, stopWinnieTimer } from "~~/server/db/queries/timer";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 
@@ -13,6 +13,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   if (!ownsWinnie)
     throw apiError("not-your-winnie");
+
+  // A Given up Winnie stands still (spec #165)
+  if (await winnieIsGivenUp(winnieId))
+    throw apiError("winnie-given-up");
 
   const { action, aloneSince } = requestBody.data;
   let touched: { id: string } | undefined;

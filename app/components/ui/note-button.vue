@@ -16,6 +16,8 @@ import { NOTE_PREVIEW_DELAY_MS } from "~/utils/note-button";
 // 09b, #582) is the Shared View's: a pill with the icon and the word "Note", gold while its note shows, and a panel with
 // an arrow towards the button and, while pinned, a close button. Neither names the Owner (spec #566, #184): the note is
 // the panel's only text.
+//
+// Off (a Given up Winnie's row, spec #165, where Notes stand still too), it shows at 45 % and opens nothing.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
@@ -29,10 +31,13 @@ const props = withDefaults(defineProps<{
   word?: string;
   /** `broadcast`: the name of a pinned note's close button, e.g. "Close note". */
   closeLabel?: string;
+  /** Off: no preview, no pin, at 45 %. */
+  disabled?: boolean;
 }>(), {
   variant: "workspace",
   word: "",
   closeLabel: "",
+  disabled: false,
 });
 
 const broadcast = computed(() => props.variant === "broadcast");
@@ -82,7 +87,7 @@ function cancelPreview() {
  * @param event the pointer entering the button
  */
 function onPointerenter(event: PointerEvent) {
-  if (event.pointerType !== "mouse" || shown.value)
+  if (event.pointerType !== "mouse" || shown.value || props.disabled)
     return;
   cancelPreview();
   previewTimer = setTimeout(() => {
@@ -136,8 +141,9 @@ const buttonClass = computed(() => {
       :aria-label="label"
       :aria-expanded="shown ? 'true' : 'false'"
       :aria-controls="id"
+      :disabled="disabled"
       :style="anchorStyle"
-      class="flex flex-none cursor-pointer items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid"
+      class="flex flex-none cursor-pointer items-center border-0 focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-45"
       :class="buttonClass"
       v-bind="attrs"
       @pointerenter="onPointerenter"

@@ -32,6 +32,8 @@ export interface SharedWinnie {
   trackLosses: boolean;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
+  /** When the Owner gave it up: null unless it is Given up (spec #165). */
+  givenUpAt: string | null;
   firstCompletedAt: string | null;
   createdAt: string;
   challenges: SharedChallenge[];

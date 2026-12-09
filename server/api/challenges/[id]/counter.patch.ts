@@ -1,5 +1,5 @@
 import { adjustChallengeCount, setChallengeCounter, setChallengeTarget } from "~~/server/db/queries/challenge";
-import { challengeBelongsTo } from "~~/server/db/queries/ownership";
+import { challengeBelongsTo, challengeIsGivenUp } from "~~/server/db/queries/ownership";
 import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
 export default defineAuthenticatedEventHandler(async (event) => {
@@ -12,6 +12,10 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const ownsChallenge = await challengeBelongsTo(challengeId, event.context.user.id);
   if (!ownsChallenge)
     throw apiError("not-your-challenge");
+
+  // A Given up Winnie stands still (spec #165)
+  if (await challengeIsGivenUp(challengeId))
+    throw apiError("winnie-given-up");
 
   // Reaching the Target wins the Challenge (and maybe the Winnie) in the same write
   const updatedChallenge = requestBody.data.op === "step"

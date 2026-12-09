@@ -39,6 +39,7 @@ export const SINGLE_PAGE_WINNIE: OverlayFixtureWinnie = {
   name: "Kitty vs. the world",
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
+  givenUpAt: null,
   challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!),
 };
 
@@ -88,6 +89,7 @@ export const LONG_NAMES_WINNIE: OverlayFixtureWinnie = {
   name: "Kitty vs. absolutely everyone!",
   totalAccumulatedSeconds: SAMPLE_WINNIE.totalAccumulatedSeconds,
   totalRunningSince: SAMPLE_WINNIE.totalRunningSince,
+  givenUpAt: null,
   challenges: SAMPLE_CHALLENGES.map((c, i) => ({ ...c, game: LONG_GAMES[i] ?? c.game })),
 };
 
@@ -96,6 +98,7 @@ export const EMPTY_OVERLAY_WINNIE: OverlayFixtureWinnie = {
   name: "Speedrun Saturday",
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
+  givenUpAt: null,
   challenges: [],
 };
 

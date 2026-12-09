@@ -20,6 +20,9 @@ import { progressLine } from "~/utils/progress-bar";
 // Total Timer's), so a Boop is never refused here. He and the name's column share one row at every width; the Total
 // Timer wraps under them as before. With `boopable` false (the Landing's example run, a hidden and inert copy) he is
 // no button.
+//
+// A Given up Winnie (spec #165) shows the Given up pill above the Total Timer: its word and its flag. Its designed look
+// and its highlight are #723's.
 const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
@@ -52,6 +55,7 @@ const timerState = computed<TimerState>(() => ({
   "not-started": "notStarted",
   "running": "running",
   "paused": "paused",
+  "given-up": "givenUp",
   "complete": "complete",
 } as const)[props.state]);
 
@@ -126,7 +130,8 @@ defineExpose({
       </div>
     </div>
 
-    <div class="relative ml-auto flex flex-none flex-col items-end">
+    <div class="relative ml-auto flex flex-none flex-col items-end gap-3">
+      <UiStatePill v-if="state === 'given-up'" variant="given-up" />
       <UiTotalTimer
         ref="timer"
         variant="workspace"

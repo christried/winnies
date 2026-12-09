@@ -47,6 +47,10 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 //
 // Picked up with the keyboard (#422, 6a frame 10a), the row wears the Lilac focus ring and the chip that says where it
 // stands in its Group and which keys move it; the list pops the chip (`data-pick-chip`) and hears the grip's keys.
+//
+// A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip, play and Win toggles and
+// Note are off and nothing drags it, and its game opens no edit card. The slots' controls are the container's to turn
+// off; the menu still opens, with its items off.
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -117,8 +121,12 @@ const sticker = useTemplateRef<HTMLElement>("sticker");
 const look = computed(() => challengeRowLook(props.challenge));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const game = computed(() => props.challenge.game);
+/** A Given up Winnie's row stands still: its controls are off (spec #165). */
+const still = computed(() => props.winnieState === "given-up");
 /** Whether a click on the game opens the edit card: its pencil, its "Click to edit" and the click itself go together. */
-const editable = computed(() => !props.togglesOnly);
+const editable = computed(() => !props.togglesOnly && !still.value);
+/** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up. */
+const draggable = computed(() => !props.togglesOnly && !still.value);
 
 // The prototype's row surfaces (WinniesWorkspace.dc.html `rowVM`): the running row's 4px ring and deep lip, the Won
 // row's flat Matcha lip, the raised surface otherwise.
@@ -180,10 +188,10 @@ defineExpose({
         class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:flex max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:py-3 hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
           SURFACE_CLASSES[look.state],
-          togglesOnly ? undefined : 'cursor-grab',
+          draggable ? 'cursor-grab' : undefined,
           dragging && 'select-none',
         ]"
-        @pointerdown="togglesOnly || emit('press', $event)"
+        @pointerdown="draggable && emit('press', $event)"
       >
         <!-- A06: the running row's glow breathes. The 26px blur and the 6px spread are the prototype's literals; the ring
              sits 2px out, a third of the prototype's 6px (#500), and its corners follow the row's. At rest, in reduced
@@ -213,6 +221,7 @@ defineExpose({
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
           :describedby="gripDescription"
+          :disabled="still"
           class="group-focus-within/row:opacity-100 group-[.is-hover]/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:none)]:opacity-100"
           :class="dragging ? 'opacity-100' : 'opacity-0'"
           @grab="emit('grab', $event)"
@@ -244,6 +253,7 @@ defineExpose({
               <UiNoteButton
                 :note="challenge.note"
                 :label="t('workspace.row.note', { note: challenge.note })"
+                :disabled="still"
               />
             </span>
           </div>
@@ -276,12 +286,14 @@ defineExpose({
           :running="look.state === 'running'"
           :won="look.state === 'won'"
           :busy="busy"
+          :disabled="still"
           :subject="game"
           class="justify-self-center"
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
           :won="look.state === 'won'"
+          :disabled="still"
           :subject="game"
           :counter="challenge.target > 0"
           class="justify-self-center"

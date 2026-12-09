@@ -148,6 +148,7 @@ describe("timerSpokenValue", () => {
     expect(timerSpokenValue(en, 0, "paused", "row")).toBe("0 minutes, paused");
     expect(timerSpokenValue(en, 0, "running", "row")).toBe("0 minutes, running");
     expect(timerSpokenValue(en, 0, "complete", "workspace")).toBe("0 minutes, complete");
+    expect(timerSpokenValue(en, 0, "givenUp", "workspace")).toBe("0 minutes, given up");
   });
 
   it("calls a complete row won", () => {
@@ -166,6 +167,7 @@ describe("timerSpokenValue", () => {
     expect(timerSpokenValue(de, 2 * 3600 + 60, "running", "overlay")).toBe("2 Stunden 1 Minute, läuft");
     expect(timerSpokenValue(de, 0, "notStarted", "row")).toBe("0 Minuten, nicht gestartet");
     expect(timerSpokenValue(de, 60, "complete", "row")).toBe("1 Minute, gewonnen");
+    expect(timerSpokenValue(de, 3600, "givenUp", "overlay")).toBe("1 Stunde 0 Minuten, aufgegeben");
   });
 
   it("reads a negative or non-finite value as 0", () => {

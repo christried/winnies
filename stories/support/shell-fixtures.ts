@@ -31,6 +31,8 @@ export interface FixtureWinnie {
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   lastPlayedAt: string | null;
+  /** When it was given up: null unless it is Given up (spec #165). */
+  givenUpAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,6 +72,7 @@ function winnie(n: number, name: string, createdAt: string, play: string | null 
     lastPlayedAt: running
       ? RUNNING_SINCE
       : play,
+    givenUpAt: null,
     createdAt,
     updatedAt: createdAt,
   };

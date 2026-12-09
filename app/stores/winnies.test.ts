@@ -78,6 +78,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     totalRunningSince: null,
     firstCompletedAt: null,
     lastPlayedAt: null,
+    givenUpAt: null,
     totalAloneSince: null,
     keepRunningUntil: null,
     createdAt: MADE,

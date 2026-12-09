@@ -9,6 +9,8 @@ import { duplicateRefusalMessage } from "~/utils/duplicate-challenge";
 const props = defineProps<{
   /** The Challenge the menu acts on */
   challenge: ChallengeRow;
+  /** Its Winnie is Given up: every item is off (spec #165). */
+  disabled?: boolean;
 }>();
 
 const winnieStore = useWinnieStore();
@@ -43,6 +45,7 @@ const askDelete = useDeleteChallenge();
 <template>
   <ChallengeOverflowMenu
     :challenge="challenge"
+    :disabled="disabled"
     @edit="winnieStore.startEdit(challenge.id)"
     @add-counter="winnieStore.startEdit(challenge.id, 'target')"
     @edit-note="winnieStore.startEdit(challenge.id, 'note')"

@@ -12,9 +12,12 @@ import { triggerAttrs } from "~/utils/tooltip";
 // Its tooltip (#510) says "Drag to reorder", which repeats its name: it describes nothing, so the keyboard hint stays its
 // only description. No bubble while its row is dragged or picked up: it would sit in the way of the reorder. The tooltip
 // wraps the button in a fragment, so the caller's attributes are bound onto the button by hand.
+//
+// Off (a Given up Winnie's row, spec #165), it shows at 45 % and takes no pointer, no focus and so no key: nothing
+// picks its row up.
 defineOptions({ inheritAttrs: false });
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** The accessible name, set as `aria-label`: "Drag to reorder, {game}" */
   label: string;
   /** Its row is being dragged: the cursor is the closed hand */
@@ -23,7 +26,14 @@ withDefaults(defineProps<{
   picked?: boolean;
   /** The id of the element that says how the keyboard reorders */
   describedby?: string;
-}>(), { held: false, picked: false, describedby: undefined });
+  /** Off: no drag, no focus, at 45 % */
+  disabled?: boolean;
+}>(), {
+  held: false,
+  picked: false,
+  describedby: undefined,
+  disabled: false,
+});
 
 const emit = defineEmits<{
   /** The main pointer button, a finger or a pen went down on the grip */
@@ -41,7 +51,7 @@ const { t } = useI18n();
  * @param event the pointer going down
  */
 function onPointerDown(event: PointerEvent) {
-  if (event.button !== 0)
+  if (event.button !== 0 || props.disabled)
     return;
   event.preventDefault();
   emit("grab", event);
@@ -53,7 +63,7 @@ function onPointerDown(event: PointerEvent) {
     v-slot="{ trigger }"
     :text="t('workspace.row.drag')"
     :describes="false"
-    :enabled="!held && !picked"
+    :enabled="!held && !picked && !disabled"
   >
     <!-- The picked grip's ink is the prototype's literal: white on the light Lilac, cocoa on the dark one. The trigger's
        binding goes first, so the grip's own `aria-describedby` and its pointerdown stand beside it. -->
@@ -65,15 +75,21 @@ function onPointerDown(event: PointerEvent) {
       :aria-roledescription="t('workspace.row.sortable')"
       :aria-describedby="describedby"
       :aria-pressed="picked"
+      :disabled="disabled"
       :data-held="held || undefined"
       class="flex h-9 w-[22px] flex-none touch-none appearance-none items-center justify-center rounded-[8px] border-0 p-0 select-none [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
       :class="[
-        held ? 'cursor-grabbing' : 'cursor-grab',
+        disabled ? 'cursor-not-allowed' : held ? 'cursor-grabbing' : 'cursor-grab',
         picked ? 'bg-focus text-(--p-white) dark:text-(--p-cocoa-900)' : 'bg-transparent text-text-muted',
       ]"
       @pointerdown="onPointerDown"
     >
-      <UiIcon :name="picked ? 'pan_tool' : 'drag_indicator'" size="md" />
+      <!-- Dimmed on the icon: when the grip shows at all is its row's, on the button. -->
+      <UiIcon
+        :name="picked ? 'pan_tool' : 'drag_indicator'"
+        size="md"
+        :class="disabled && 'opacity-45'"
+      />
     </button>
   </UiTooltip>
 </template>

@@ -7,7 +7,9 @@
     "myWinnies": "My Winnies",
     "tryAgain": "Try again",
     "aboutField": "About {name}",
-    "tabTitleComplete": "✿ Complete · {name}"
+    "tabTitleComplete": "✿ Complete · {name}",
+    "tabTitleGivenUp": "⚑ Given up · {name}",
+    "givenUp": "Given up"
   },
   "clipboard": {
     "blocked": "Couldn’t copy. The link is selected: press ⌘C or Ctrl+C.",
@@ -141,6 +143,9 @@
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
     "notAloneSince": "Your timers have changed in the meantime, so nothing was paused.",
+    "cannotGiveUp": "Only a Running or Paused Winnie can be given up.",
+    "notGivenUp": "That Winnie isn’t given up.",
+    "winnieGivenUp": "This Winnie is given up: pick it up again to change it.",
     "noDiscordWebhook": "This Winnie has no webhook saved. Save one first.",
     "noChallenges": "That Winnie has no Challenges to copy.",
     "noAvatarUpload": "You have no uploaded picture to choose.",
@@ -187,7 +192,9 @@
       "nameLabel": "Winnie name",
       "progress": "Progress",
       "start": "Start Winnie",
-      "pause": "Pause Winnie"
+      "pause": "Pause Winnie",
+      "pickUp": "Pick up again",
+      "givenUpLine": "Everything stands still until you pick it up again."
     },
     "complete": {
       "line": "{n} Challenge Won in {time} on the Total Timer. Share it, or run it again. | {n} Challenges Won in {time} on the Total Timer. Share it, or run it again.",
@@ -212,6 +219,8 @@
       "rename": "Rename",
       "duplicate": "Duplicate",
       "settings": "Settings",
+      "giveUp": "Give up",
+      "pickUp": "Pick up again",
       "attention": "Discord notifications are paused.",
       "delete": "Delete"
     },
@@ -244,6 +253,7 @@
       "label": "Add Challenge",
       "full": "This Winnie is full: {limit} / {limit} Challenges. Delete one to add another, or {link}.",
       "fullLink": "start a new Winnie",
+      "givenUp": "Given up: pick this Winnie up again to add Challenges.",
       "emptyGame": "Type a game first, then add it.",
       "quota": "You can create {limit} Challenges per day."
     },
@@ -393,6 +403,11 @@
       "error": "Couldn’t delete this Winnie. Nothing was removed. Check your connection and try again.",
       "deleted": "Deleted {name}."
     },
+    "giveUp": {
+      "title": "Give up {name}?",
+      "body": "Every timer stops and the Winnie stands still, just as it is now. You can pick it up again any time.",
+      "action": "Give up"
+    },
     "deleteChallenge": {
       "title": "Delete {game}?",
       "action": "Delete Challenge",
@@ -434,6 +449,8 @@
       "started": "Winnie started.",
       "paused": "Winnie paused.",
       "complete": "Complete. Every Challenge Won!",
+      "givenUp": "Winnie given up.",
+      "pickedUp": "Winnie picked up again.",
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
       "lossUndone": "Loss taken back. {game} is at {count}."
@@ -485,6 +502,7 @@
         "paused": "paused",
         "running": "running",
         "complete": "complete",
+        "givenUp": "given up",
         "won": "won"
       }
     },
@@ -750,7 +768,8 @@
         "notStarted": "Not started",
         "running": "Running",
         "paused": "Paused",
-        "complete": "Complete"
+        "complete": "Complete",
+        "givenUp": "Given up"
       }
     },
     "nav": {
@@ -833,7 +852,8 @@
         "notStarted": "Not started",
         "running": "Running",
         "paused": "Paused",
-        "complete": "Complete"
+        "complete": "Complete",
+        "givenUp": "Given up"
       },
       "empty": {
         "title": "No Winnies yet",
