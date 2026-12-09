@@ -1513,9 +1513,16 @@ describe("a poll of the live Workspace", () => {
       listed(other),
     ];
     const list = deferred<WinnieRow[]>();
-    reload.mockReturnValueOnce(list.promise).mockResolvedValueOnce(other).mockResolvedValueOnce(winnie([
+    const wonElsewhere = winnie([
       challenge("a", { status: "won" }),
-    ]));
+    ]);
+    reload.mockImplementation(async (path: string) => {
+      if (path === "/api/winnies")
+        return list.promise;
+      return path === "/api/winnies/v"
+        ? other
+        : wonElsewhere;
+    });
 
     const asked = store.poll();
     await store.selectWinnie("v");

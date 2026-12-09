@@ -578,11 +578,16 @@ export const useWinnieStore = defineStore("winnies", () => {
     if (loadState.value !== "loaded" || !openId)
       return;
     const ticket = fence.ask();
-    // No retry of ofetch's own: when a failed poll is asked again is the poll rules' call.
-    const listed = await request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
-    // The list decides whether the open Winnie is gone: one it lacks is not asked for.
+    // Both at once, within the poll's one timeout. No retry of ofetch's own: when a failed poll is asked again is the
+    // poll rules' call.
+    const listing = request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
+    const loading = request<WinnieWithChallenges>(`/api/winnies/${openId}`, { signal, retry: 0 });
+    // Awaited below unless the list lacks the Winnie: a failure of a Winnie that is gone is no failed poll.
+    loading.catch(() => {});
+    const listed = await listing;
+    // The list decides whether the open Winnie is gone.
     const open = listed.some(w => w.id === openId)
-      ? await request<WinnieWithChallenges>(`/api/winnies/${openId}`, { signal, retry: 0 })
+      ? await loading
       : null;
     // A poll let go of (timed out, or the Workspace left) shows nothing.
     signal?.throwIfAborted();

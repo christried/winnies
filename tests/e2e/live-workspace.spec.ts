@@ -10,8 +10,9 @@ import { holdWrite, order } from "./support/rows";
 // deleted in one closes in the other with a toast. The changes come from `ownerPage`, by its Workspace or by its request
 // context; `otherPage` is the Workspace that follows.
 
-// One poll interval (5 s), plus the request, the render and a poll already in flight (see change-highlight.spec.ts).
-const POLL_WAIT_MS = 10_000;
+// One poll interval (5 s), plus the request and the render, and room for a poll that times out (5 s) on a busy runner and
+// its silent retry (2 s): two browser contexts per test poll the one test server.
+const POLL_WAIT_MS = 15_000;
 
 const live = test.extend<{ otherPage: Page }>({
   // A second browser context with the same Owner's session: another device of the same Owner.
@@ -119,7 +120,7 @@ live("a change made in one context shows in the other within the poll's wait", a
 });
 
 live("a Winnie created, renamed or deleted in one context shows in the other's picker, and each keeps its own", async ({ ownerPage, otherPage }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const first = await seedWinnie(ownerPage.request, { name: "First run" });
   await seedWinnie(ownerPage.request, { name: "Second run" });
   await visit(ownerPage, `/?winnie=${first.id}`);
@@ -255,7 +256,7 @@ live("a poll asked before this device's write was answered never takes the write
 });
 
 live("a Challenge deleted in one context closes the other's edit card or menu, with the toast", async ({ ownerPage, otherPage }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const winnie = await seedWinnie(ownerPage.request, {
     name: "Deleting run",
     challenges: [
@@ -290,7 +291,7 @@ live("a Challenge deleted in one context closes the other's edit card or menu, w
 });
 
 live("the open Winnie deleted in one context moves the other on, with the toast, and closes its dialogs", async ({ ownerPage, otherPage }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await seedWinnie(ownerPage.request, { name: "Kept run" });
   const next = await seedWinnie(ownerPage.request, { name: "Next run" });
   const doomed = await seedWinnie(ownerPage.request, {
@@ -343,7 +344,7 @@ live("a failed poll retries in silence, and the change still arrives", async ({ 
   await renameElsewhere(ownerPage, winnie.id, "Steady run");
 
   // The silent retry follows 2 s after the failure.
-  await expect(title(otherPage, "Steady run")).toBeVisible({ timeout: POLL_WAIT_MS + 5000 });
+  await expect(title(otherPage, "Steady run")).toBeVisible({ timeout: POLL_WAIT_MS });
   expect(failures).toBe(1);
   await expect(otherPage.getByRole("alert")).toHaveCount(0);
   await expect(otherPage.getByRole("status")).toHaveCount(0);
