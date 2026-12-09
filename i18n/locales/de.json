@@ -529,7 +529,8 @@
     },
     "hold": {
       "hint": "Zum Bestätigen halten",
-      "label": "{label}, zum Bestätigen halten"
+      "label": "{label}, zum Bestätigen halten",
+      "line": "Zum Bestätigen eine Sekunde halten"
     },
     "controlName": "{label}, {game}",
     "lossCounter": {
@@ -579,7 +580,12 @@
       "pinned": "Angepinnt",
       "note": "Notiz: {note}",
       "noteWord": "Notiz",
-      "closeNote": "Notiz schließen"
+      "closeNote": "Notiz schließen",
+      "status": {
+        "running": "Läuft",
+        "paused": "Pausiert",
+        "won": "Gewonnen"
+      }
     },
     "empty": {
       "title": "Noch nichts zu sehen",

@@ -21,6 +21,10 @@ import { progressLine } from "~/utils/progress-bar";
 // Timer wraps under them as before. With `boopable` false (the Landing's example run, a hidden and inert copy) he is
 // no button.
 //
+// Below 640px (17b-phone; #672) the card is one column: Winniebert at 80px beside the name (28px, up to two lines,
+// balanced), the progress bar and its line across the card's full width, then the Total Timer's well, full width,
+// 84px tall with 50px digits. Nothing in it is wider than the phone.
+//
 // A Given up Winnie (spec #165) shows the Given up pill above the Total Timer: its word and its flag. Its designed look
 // and its highlight are #723's.
 const props = withDefaults(defineProps<{
@@ -82,7 +86,7 @@ defineExpose({
   <section
     data-hero
     :aria-label="$t('shared.summary.label')"
-    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:px-5"
+    class="relative z-3 flex flex-wrap items-center gap-x-8 gap-y-[22px] rounded-(--card-radius) bg-surface py-[26px] pr-[30px] pl-[34px] shadow-(--shadow-raised-shared) max-sm:flex-col max-sm:items-stretch max-sm:gap-4 max-sm:rounded-[30px] max-sm:px-[18px] max-sm:pt-[18px] max-sm:pb-[22px]"
   >
     <!-- Complete's gold ring (C05): hidden at rest, shown and faded by `celebrate()`. -->
     <span
@@ -92,29 +96,33 @@ defineExpose({
       class="pointer-events-none absolute -inset-3.5 rounded-[72px] opacity-0 [box-shadow:0_0_0_5px_var(--color-highlight-gold),0_0_32px_8px_var(--color-highlight-gold)]"
     />
 
-    <div class="relative flex min-w-0 flex-[1_1_472px] items-center gap-x-8 max-sm:gap-x-4">
-      <UiWinniebertButton
-        v-if="boopable"
-        :mood="mood"
-        :size="WINNIEBERT_SIZE"
-      />
-      <UiWinniebert
-        v-else
-        :mood="mood"
-        :size="WINNIEBERT_SIZE"
-      />
+    <!-- On a phone a grid: Winniebert and the name on the first row, the progress across the second. -->
+    <div class="relative flex min-w-0 flex-[1_1_472px] items-center gap-x-8 max-sm:grid max-sm:flex-none max-sm:grid-cols-[80px_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-4">
+      <!-- 120px on a desktop, 80px on a phone. -->
+      <div class="flex flex-none max-sm:[zoom:0.667]">
+        <UiWinniebertButton
+          v-if="boopable"
+          :mood="mood"
+          :size="WINNIEBERT_SIZE"
+        />
+        <UiWinniebert
+          v-else
+          :mood="mood"
+          :size="WINNIEBERT_SIZE"
+        />
+      </div>
 
-      <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <div class="flex min-w-0 flex-1 flex-col gap-3 max-sm:contents">
         <h1
           data-title
-          class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[34px]/[1.25]"
+          class="m-0 font-display text-[48px]/[1.25] [text-wrap:pretty] [overflow-wrap:anywhere] max-sm:text-[28px]/[1.18] max-sm:[text-wrap:balance]"
         >
           {{ name }}
         </h1>
-        <div class="flex flex-wrap items-center gap-3.5">
+        <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
           <UiProgressBar
             ref="progress"
-            class="max-w-[360px] min-w-40 flex-1"
+            class="max-w-[360px] min-w-40 flex-1 max-sm:max-w-none max-sm:min-w-0"
             :won="won"
             :total="challengeCount"
             :label="$t('shared.summary.progress')"
@@ -123,17 +131,19 @@ defineExpose({
           <span
             v-if="challengeCount > 0"
             data-progress-line
-            class="font-display text-[20px] leading-[1.45] [text-wrap:balance] whitespace-nowrap max-sm:whitespace-normal"
+            class="font-display text-[20px] leading-[1.45] whitespace-nowrap max-sm:flex-none max-sm:font-body max-sm:text-[15px] max-sm:leading-none max-sm:font-[800]"
           >{{ line }}</span>
-          <span v-else class="font-body text-lg font-bold text-text-muted">{{ line }}</span>
+          <span v-else class="font-body text-lg font-bold text-text-muted max-sm:flex-none max-sm:text-[15px] max-sm:font-[800] max-sm:text-text">{{ line }}</span>
         </div>
       </div>
     </div>
 
-    <div class="relative ml-auto flex flex-none flex-col items-end gap-3">
-      <UiStatePill v-if="state === 'given-up'" variant="given-up" />
+    <!-- On a phone the well takes the card's width, 84px tall with 50px digits. -->
+    <div class="relative ml-auto flex flex-none flex-col items-end gap-3 max-sm:ml-0 max-sm:items-stretch max-sm:[--timer-total-h:84px] max-sm:[--timer-total-size:50px]">
+      <UiStatePill v-if="state === 'given-up'" variant="given-up" class="max-sm:self-start" />
       <UiTotalTimer
         ref="timer"
+        class="max-sm:flex max-sm:justify-center"
         variant="workspace"
         :timer="total"
         :state="timerState"
