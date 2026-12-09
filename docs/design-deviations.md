@@ -1121,6 +1121,7 @@ This is a component change, not a token block.
 **Why.** Ticket #674 of spec #165 (1.7.0 – Pocket, stories 11 to 15): the dialogs fit a 390px phone with the keyboard open, their actions in thumb reach, and from 640px up nothing changes but Delete Challenge's hold, which the maintainer decided for both (D45). The discs keep the dialogs' desktop forms, which the phone frames redraw without saying why.
 
 **What the handoff needs to take it in.** 13a-phone with Cancel above Create Winnie; 20d-phone and 20e-phone with the desktop's discs, or desktop frames with theirs; 20e-phone's Full changelog as a full-width button; 20a-phone's Done as the primary button with `check`. Then this entry goes.
+
 ## 2026-12-09 · #671 · The change highlight in the Workspace
 
 **What changed.** A change from another device rings its row and, when the progress changed, the summary (`workspace-highlight.vue`), as `phone-part4.md` (`update-highlight`, Workspace form) and frames 04c and 04c-phone draw it. It differs in these points:
