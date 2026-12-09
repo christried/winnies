@@ -92,3 +92,18 @@ What the frames assume where the spec and tickets leave it open (the spec wins; 
 - **In order's “Up now” sticker** takes the Pinned tape's place (nothing is Pinned in order). Locked rows keep More (edit, Notes, delete).
 - **Kit in `next` vs the artifact.** `next`'s kit lacks the 27/28 blocks (#745, #746 into staging); the Gauntlet block is appended at the end of both, so the files differ only by those blocks.
 
+
+## Surprise me (27a–27g, #710)
+- **Heading in lower case.** The prompt's “for about 10 h” is drawn as the list's heading as written. If it reads too bare, “Your Surprise, for about 10 h” is the alternative.
+- **Quick picks show their hours** (“A day · 10 h”). They are the Owner's own hours, not a Challenge's time, so the frames assume the “no time anywhere” rule doesn't cover them.
+- **Hours start at 3** (An evening) when the Surprise opens. The spec gives no default.
+- **Changing hours or Genres keeps the drawn list** until Surprise me is pressed again; the heading keeps the hours it was drawn for. The spec says pressing again draws anew, not whether a change clears the list.
+- **Placeholder shows the default name.** Once a list is drawn the name field's placeholder reads “Surprise · 10 h”, so the default isn't a surprise. The spec only says what an empty name becomes.
+- **Phone footer pins** as one row (Cancel, Create Winnie) once the Surprise is open, where 13a-phone stacks the two buttons at the end of the content. Needed so Create Winnie is always reachable with 50 rows.
+- **The list header sticks** while the rows scroll, so Reroll all stays in reach. Not in the spec.
+- **While a row rerolls** its remove is off too, and Surprise me, Reroll all, the quick picks and the Genres are off while a whole draw is on its way. The spec doesn't say.
+- **Nothing to swap on a reroll** gets no visible notice, only an announcement; the row stays. The spec says “nothing to swap, said so”; a toast or inline line under the row are the alternatives.
+- **Nothing found's hint** says “Try more hours or other Genres.” for every case; with no Genres picked “other Genres” is moot. A second line without Genres is possible.
+- **German Genre names** (Abenteuer, Jump ’n’ Run, Kampfspiel, Rennspiel, Sport, Strategie, Rollenspiel, Rhythmus; the rest unchanged) are proposals; #711 confirms the list.
+- **“Katalog”** is used for the Catalog in German; the glossary has no German entry for it yet.
+- **Icons:** `auto_awesome` for the disclosure, `casino` for Surprise me, Reroll all and a row's reroll, `close` for remove.

@@ -414,3 +414,12 @@ Nothing moves differently on the Profile.
 - **Reduced motion** (and Calm on the Overlay where named): no drain, no pulse, no stamp, no wave, no fill; states change at once, the note, banner and card appear and go without movement.
 - **Sound:** none.
 
+### Part 11 · Surprise me (27a–27g)
+- **Opening the Surprise:** the panel grows open like Advanced settings (height, `--dur-base`, `--ease-out`); the modal grows with it, or the phone sheet rises to the top (`--dur-modal`, `--ease-out`).
+- **List entrance** (Surprise me, Reroll all): rows rise 10 px and fade in, scale .98 → 1, `--dur-base`, `--ease-out`, 40 ms apart for the first ten that are in view; the rest appear at once. A new draw replaces the old list without an exit.
+- **Reroll one:** while waiting, the row sinks into a well and its die turns (`--dur-tick` per turn, `--ease-in-out`, looping). The answer swaps the row's text in place with a small pop (scale .97 → 1, `--ease-spring`, `--dur-base`) and the gold ring of the change highlight, fading over `--dur-highlight`. Nothing to swap: the row comes back as it was.
+- **Row exit** (remove): the row slides 16 px right, shrinks to .98 and fades (`--dur-fast`, `--ease-in`), then the rows below close the gap (`--dur-base`, `--ease-out`).
+- **Notices** fade in (`--dur-fast`).
+- **Reduced motion:** no rise, pop, slide or turning die; the list and rows simply change; the rolling row still sinks and dims (a state, not motion) and the gold ring shows without fading, then goes after 3 s.
+- **Announcements** (polite live region): “Drawn for about 10 h.”, “Now Hades, 32 Heat.”, “Removed Elden Ring, No hits.”, the short and empty notices. No count in any of them.
+- **Sound:** none.

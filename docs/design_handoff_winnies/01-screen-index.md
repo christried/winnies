@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 26–28 are held by the open `Claude Design:` issues (26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696); 25 is the Gauntlet (#733, Part 10 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
+Frame series 26 and 28 are held by the open `Claude Design:` issues (26 Minimal look #716, 28 focus ring #696); 25 is the Gauntlet (#733, Part 10 below); 27 is Surprise me (#710, Part 11 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -197,3 +197,23 @@ A Game Mode with Lives where the last Loss resets the Run: the picker in Create 
 | 25i | Overlay · the Gauntlet line and the Reset card · 1920 × 1080 | The line (chip, Run, Lives) in the corner (light; dark at the last Life) and close up; in the sidebar (Per Challenge; 37 of 50); the centred Reset card on light and dark cards. |
 | 25j | Winnie settings · Discord, the Reset switch · 1440 | The fifth switch “A Run is reset” (Gauntlet only), off and on; the preview of the Reset post; German. |
 | 25j-phone | Winnie settings · Discord · 390 | The switch and the preview in the sheet. |
+
+### Part 11 · Surprise me in Create Winnie (2.2 Unplugged, #710)
+
+Under the name in Create Winnie, “Or let Winnies surprise you” opens the Surprise: the hours (stepper and four quick picks), optional Genres, Surprise me, then the drawn list with reroll and remove per row and Reroll all. One modal, no second dialog; no time, count or person anywhere. Kit: `modal`, `disclose`, `sx`, `stepper`, `seg--picks` / `seg--grid`, `gtog`, `sx-head`, `sx-row`, `sx-note`, `sx-empty`. Light and dark.
+
+| # | Frame | Notes |
+|---|---|---|
+| 27a | Create Winnie · Surprise closed · 1440 | 13a with the new disclosure between the quota line and Advanced settings, and its one-line help. |
+| 27a-phone | Create Winnie · Surprise closed · 390 | The 13a-phone sheet with the same disclosure; Create Winnie and Cancel at the end of the content. |
+| 27b | Create Winnie · open, nothing drawn · 1440 | No Genres with A day picked (10 h); three Genres with 7 h typed into the focused field (no quick pick on). |
+| 27b-phone | Create Winnie · open, nothing drawn · 390 | The same two; the sheet rises to 40 px from the top, quick picks in a 2 × 2 grid, Genre toggles 44 px, footer pinned. |
+| 27c | Create Winnie · a Surprise of six · 1440 | Six rows: an 80-character game (two lines, then ellipsis), one without Win Condition, row 3 rerolling, row 5 just replaced (gold ring); the name's placeholder becomes “Surprise · 10 h”. |
+| 27c-phone | Create Winnie · a Surprise of six · 390 | The same at 390, scrolled to the list. |
+| 27d | Create Winnie · a marathon of fifty · 1440 | Scrolled into the list with the list header stuck under the modal header; scrolled to the end; footer pinned with its shadow. |
+| 27d-phone | Create Winnie · a marathon of fifty · 390 | The same two at 390. |
+| 27e | Create Winnie · when the Catalog has too little · 1440 | Short: three found for 24 h and three Genres, with “That's all the Catalog has for this so far.”; nothing found for 2 h of Rhythm. |
+| 27e-phone | Create Winnie · when the Catalog has too little · 390 | The same two at 390. |
+| 27f | Winnie erstellen · German · 1440 | Ein Tag, three Genres, four drawn, one just replaced; „für etwa 10 Std.“, „Alles neu würfeln“, „Überraschung · 10 Std.“. |
+| 27f-phone | Winnie erstellen · German · 390 | The same at 390; „Ein Nachmittag“ sets the quick picks' width. |
+| 27g | Surprise · the new controls' states | Disclosure, stepper, quick pick (off, on), Genre toggle (off, on), Surprise me, Reroll all, a row's reroll and remove: rest, hover, focus, pressed, disabled; 1440 and the 44 px phone sizes. |
