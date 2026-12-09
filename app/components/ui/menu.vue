@@ -1,16 +1,14 @@
 <!-- app/components/ui/menu.vue -->
 <script setup lang="ts">
-import type { AnchoredPopoverCloseOptions } from "~/composables/use-anchored-popover";
 import UiSheet from "~/components/ui/sheet.vue";
 import { initialIndex, isTypeAheadKey, moveIndex, typeAheadIndex } from "~/utils/menu-nav";
-import { isPhoneWidth } from "~/utils/phone-width";
 
 // The handoff's raised popover (#313, 03-components.md `menu`): a `role="menu"` of `UiMenuItem`s that opens from its
 // trigger with R04, closes with R05, moves the focus by the keys of 07-accessibility.md (arrows, Home and End, a letter,
 // Esc) and gives it back to the trigger. The caller draws the trigger and binds `trigger` onto it. The `footer` slot
 // (#607) holds items that sit below the scrolling list, always in view: the Winnie picker's Create Winnie.
 //
-// Below 640px it opens as a sheet from the bottom edge instead (#673, `UiSheet` `modeless`, frames 08a to 08e -phone),
+// Below 640px it opens as a sheet from the bottom edge instead (#673, `usePhoneSheet`, frames 08a to 08e -phone),
 // titled by `sheetTitle` or else the heading, whose line then leaves the list. The keys and the choice are the same; the
 // sheet's own Esc, scrim, close button and swipe close it too, and the focus goes back to the trigger.
 const props = withDefaults(defineProps<{
@@ -45,14 +43,29 @@ const emit = defineEmits<{
 
 const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
-const sheetPart = useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart");
 const sheetMenu = useTemplateRef<HTMLElement>("sheetMenu");
-// The sheet is mounted at its first opening, so a page of many menus holds no dialog it never shows.
-const sheetMounted = ref(false);
-const sheetOpen = ref(false);
 
 // An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
 const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+
+// Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
+// the marked item, else the first, else the panel itself.
+const anchored = useAnchoredPopover({
+  popover,
+  panel,
+  align: () => props.align,
+  anchored: () => props.anchored,
+  holdSide: () => props.holdSide,
+  focusFirst: focusInitialItem,
+});
+const { id, triggerId, shown, placement, anchorStyle, hooks, finish } = anchored;
+
+// The phone's sheet, which takes the focus on its first item as the popover does.
+const { sheetMounted, sheetOpen, expanded, open, close, toggle, onSheetClosed } = usePhoneSheet(
+  anchored,
+  useTemplateRef<InstanceType<typeof UiSheet>>("sheetPart"),
+  () => sheetMenu.value && focusInitialItem(sheetMenu.value),
+);
 
 /**
  * Every item in DOM order, the disabled ones too: the keys skip them by flag, and the flags have to line up with them.
@@ -81,74 +94,6 @@ function focusInitialItem(el: HTMLElement) {
     : el)?.focus();
 }
 
-// Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
-// the marked item, else the first, else the panel itself.
-const anchored = useAnchoredPopover({
-  popover,
-  panel,
-  align: () => props.align,
-  anchored: () => props.anchored,
-  holdSide: () => props.holdSide,
-  focusFirst: focusInitialItem,
-});
-const { id, triggerId, shown, placement, anchorStyle, hooks, finish } = anchored;
-
-/** Opens the sheet, a phone's form of the menu, and puts the focus on its first item. */
-async function openSheet() {
-  if (sheetOpen.value)
-    return;
-  sheetMounted.value = true;
-  sheetOpen.value = true;
-  await nextTick();
-  await sheetPart.value?.open();
-  if (sheetMenu.value)
-    focusInitialItem(sheetMenu.value);
-}
-
-/**
- * Closes the menu in the form it is open in. With `focusTrigger` the trigger takes the focus first, before anything the
- * caller goes on to do.
- * @param closing whether the trigger takes the focus
- */
-function close(closing: AnchoredPopoverCloseOptions) {
-  if (!sheetOpen.value) {
-    anchored.close(closing);
-    return;
-  }
-  if (closing.focusTrigger)
-    document.getElementById(triggerId)?.focus();
-  sheetOpen.value = false;
-  sheetPart.value?.close();
-}
-
-/** Opens the menu: as a sheet below 640px, else as the popover beside its trigger. */
-function open() {
-  if (isPhoneWidth())
-    void openSheet();
-  else
-    void anchored.open();
-}
-
-/** The trigger's click: closes an open menu with the focus on the trigger, opens a closed one. */
-function toggle() {
-  if (shown.value || sheetOpen.value)
-    close({ focusTrigger: true });
-  else
-    open();
-}
-
-/**
- * The sheet has slid away, however it was closed. A modeless dialog gives no focus back: where the focus fell to the
- * page with it, the trigger takes it, as on a desktop.
- */
-function onSheetClosed() {
-  sheetOpen.value = false;
-  const active = document.activeElement;
-  if (!active || active === document.body)
-    document.getElementById(triggerId)?.focus();
-}
-
-const expanded = computed(() => shown.value || sheetOpen.value);
 watch(expanded, open => emit("toggle", open));
 onBeforeUnmount(() => {
   if (expanded.value)
@@ -216,7 +161,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
   if (event.key !== "ArrowDown")
     return;
   event.preventDefault();
-  open();
+  void open();
 }
 
 // What the caller binds onto its trigger (`UiIconButton` or `UiButton`, `v-bind="trigger"`): the id the panel is named
