@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { challenge } from "./challenge";
 import { player } from "./player";
 
@@ -28,6 +28,11 @@ export const winner = pgTable("winner", {
   playerId: uuid().references(() => player.id, { onDelete: "set null" }),
   // The Player's name when the Challenge was Won: a rename later changes nothing here
   name: text().notNull(),
+  // The row's place in the record, from 0: the Challenge's chips' order, or the team's for All (#686)
+  position: integer().notNull().default(0),
+  // Whether the Challenge had All when it was Won, so that every Player stands here (#686): its Discord post says
+  // "Played by everyone.", which comparing the rows with the team could not tell from a team of single Players
+  viaAll: boolean().notNull().default(false),
 }, tableColumns => [
   index().on(tableColumns.challengeId),
 ]);

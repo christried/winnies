@@ -8,7 +8,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
+import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
 // Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
@@ -589,6 +589,148 @@ describe("a give up (spec #165, #724)", () => {
 
     await new Promise(resolve => setTimeout(resolve, 1_000));
     expect(await postsTo(webhook)).toEqual([]);
+  });
+});
+
+describe("who played (spec #481)", () => {
+  /** Switches the Winnie's Players on or off. */
+  async function players(owner: SignedInOwner, winnieId: string, playersOn: boolean): Promise<void> {
+    expect((await api(`/api/winnies/${winnieId}`, {
+      as: owner,
+      method: "PATCH",
+      json: { playersOn },
+    })).status).toBe(200);
+  }
+
+  /** A Winnie with Players on, tracking Losses, three Challenges and three Players. */
+  async function teamWinnie(owner: SignedInOwner) {
+    const { winnie, challenges } = await winnieWith(owner, [
+      { game: "Hades" },
+      { game: "Celeste" },
+      { game: "Tunic" },
+    ]);
+    await players(owner, winnie.id, true);
+    expect((await setTrackLosses(owner, winnie.id, true)).status).toBe(200);
+    const chris = await addPlayer(owner, winnie.id, "Chris");
+    const lars = await addPlayer(owner, winnie.id, "Lars");
+    const steffi = await addPlayer(owner, winnie.id, "Steffi");
+    return {
+      winnie,
+      challenges,
+      team: [chris, lars, steffi] as const,
+    };
+  }
+
+  it("a Won names the Players who were on the Challenge, as they stood when it was Won", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste, tunic], team: [chris, lars, steffi] } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, lars.id, hades.id);
+    await putOn(owner, winnie.id, chris.id, hades.id);
+    await putOn(owner, winnie.id, steffi.id, celeste.id);
+    await putOn(owner, winnie.id, "all", tunic.id);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true });
+
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await win(owner, tunic.id);
+
+    expect(contents(await postsOnceThere(webhook, 2))).toEqual([
+      expect.stringMatching(/^Hades won in Test Winnie! Played by Lars and Chris\. 1 \/ 3 Challenges won so far\.\n/),
+      expect.stringMatching(/^Tunic won in Test Winnie! Played by everyone\. 2 \/ 3 Challenges won so far\.\n/),
+    ]);
+  });
+
+  it("a Won of a Challenge nobody played says no line", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await teamWinnie(owner);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true });
+
+    await win(owner, hades.id);
+
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^Hades won in Test Winnie! 1 \/ 3 Challenges won so far\.\n/),
+    ]);
+  });
+
+  it("a Won after an un-win names who played it the second time, not \"everyone\" of the first", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades], team: [, , steffi] } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, "all", hades.id);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true });
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await unwin(owner, hades.id);
+    await putOn(owner, winnie.id, steffi.id, hades.id);
+
+    await win(owner, hades.id);
+
+    expect(contents(await postsOnceThere(webhook, 2))[1]).toMatch(/^Hades won in Test Winnie! Played by Steffi\. 1 \/ 3/);
+  });
+
+  it("a Loss names the Players on the Challenge, or everyone for All", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste], team: [chris, lars, steffi] } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, chris.id, hades.id);
+    await putOn(owner, winnie.id, lars.id, hades.id);
+    await putOn(owner, winnie.id, steffi.id, hades.id);
+    await putOn(owner, winnie.id, "all", celeste.id);
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+
+    await lose(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await lose(owner, celeste.id);
+
+    expect(contents(await postsOnceThere(webhook, 2))).toEqual([
+      expect.stringMatching(/^💀 Hades in Test Winnie: Loss #1\. Played by Chris, Lars and Steffi\. Keep going!\n/),
+      expect.stringMatching(/^💀 Celeste in Test Winnie: Loss #1\. Played by everyone\. Keep going!\n/),
+    ]);
+  });
+
+  it("the Celebration names every Player the Winnie has, in German too", async () => {
+    const owner = await signInAsOwner();
+    const german = afterResponse(owner, await api("/api/user/language", {
+      as: owner,
+      method: "PUT",
+      json: { language: "de" },
+    }));
+    const { winnie, challenges: [hades, celeste, tunic], team: [chris] } = await teamWinnie(german);
+    await putOn(german, winnie.id, chris.id, tunic.id);
+    await win(german, hades.id);
+    await win(german, celeste.id);
+    const webhook = await withWebhook(german, winnie.id, { notifyComplete: true });
+
+    await win(german, tunic.id);
+
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/\nTunic war die letzte – alle 3 Challenges gewonnen! 🥳🔥 Gespielt von Chris, Lars und Steffi\. Gesamt-Timer: /),
+    ]);
+  });
+
+  it("with Players off, a Won, a Loss and the Celebration say no line, though the team and its places are kept", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste, tunic], team: [chris, lars] } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, chris.id, hades.id);
+    await putOn(owner, winnie.id, lars.id, celeste.id);
+    await putOn(owner, winnie.id, "all", tunic.id);
+    await players(owner, winnie.id, false);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyLoss: true, notifyComplete: true });
+
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await lose(owner, celeste.id);
+    await postsOnceThere(webhook, 2);
+    await win(owner, celeste.id);
+    await postsOnceThere(webhook, 3);
+    await win(owner, tunic.id);
+
+    const posted = contents(await postsOnceThere(webhook, 4));
+    expect(posted).toEqual([
+      expect.stringMatching(/^Hades won in Test Winnie! 1 \/ 3 Challenges won so far\.\n/),
+      expect.stringMatching(/^💀 Celeste in Test Winnie: Loss #1\. Keep going!\n/),
+      expect.stringMatching(/^Celeste won in Test Winnie! 2 \/ 3 Challenges won so far\.\n/),
+      expect.stringMatching(/\nTunic was the last one – all 3 Challenges won! 🥳🔥 Total Timer: /),
+    ]);
+    expect(posted.join("")).not.toMatch(/Played by/);
   });
 });
 

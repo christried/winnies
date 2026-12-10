@@ -279,7 +279,8 @@ async function openChallenge(tx: Tx, winnieId: string, challengeId: string): Pro
 /**
  * A Challenge has just been Won (it was not Won before): its Players are recorded as its winners, with their names at
  * this moment, and go back to the Bench. A Challenge with All records every Player the Winnie has, in the team's order,
- * and its All ends (#684). A record of an earlier Won is replaced. Called by `winChallengeIn`, the one place every Won
+ * and its All ends (#684), marked as All's so the Won's post can say "everyone" (#686). A record of an earlier Won is
+ * replaced. Called by `winChallengeIn`, the one place every Won
  * goes through, in the Won's transaction; the rows stay readable once it has committed, for the Won's Discord post
  * (#686).
  * @param tx the Won's transaction
@@ -302,8 +303,14 @@ export async function recordWinners(tx: Tx, challengeId: string): Promise<void> 
         .innerJoin(player, eq(assignment.playerId, player.id))
         .where(eq(assignment.challengeId, challengeId))
         .orderBy(asc(assignment.assignedAt), asc(assignment.playerId));
-  if (players.length)
-    await tx.insert(winner).values(players.map(p => ({ challengeId, ...p })));
+  if (players.length) {
+    await tx.insert(winner).values(players.map((p, position) => ({
+      challengeId,
+      ...p,
+      position,
+      viaAll: won.allPlayers,
+    })));
+  }
   await tx.delete(assignment).where(eq(assignment.challengeId, challengeId));
   if (won.allPlayers)
     await tx.update(challenge).set({ allPlayers: false }).where(eq(challenge.id, challengeId));
