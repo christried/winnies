@@ -69,7 +69,7 @@ test("Delete asks first, Cancel keeps the Challenge, and after a delete the focu
   await expect(dialog).toContainText("Its timer and Counter go with it. This cannot be undone.");
   await hold(dialog.getByRole("button", { name: "Delete Challenge" }));
   await expect(names).toHaveCount(0);
-  await expect(ownerPage.getByRole("combobox", { name: "Game" })).toBeFocused();
+  await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeFocused();
 });
 
 test("deleting the last Open Challenge while a Won one remains asks to Delete and complete, and completes the Winnie", async ({ ownerPage }) => {

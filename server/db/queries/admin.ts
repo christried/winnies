@@ -6,7 +6,6 @@ import { count, desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
-import { deletingChallengesOf } from "./catalog";
 import { updateChallengeIn } from "./challenge";
 import { unwinChallengeIn, winWhenReached } from "./completion";
 
@@ -169,18 +168,14 @@ export async function setOwnerRole(ownerId: string, role: Role): Promise<{ id: s
 
 /**
  * Deletes an Owner (#586). Their Winnies, Challenges, sessions, sign-in accounts and creations go with them, by the
- * cascading foreign keys on `user.id`, and their Challenges' Games are named again without them.
+ * cascading foreign keys on `user.id`.
  * @param ownerId who goes
  * @returns the deleted Owner's id
  * @throws `account-not-found` when there is no such Owner
  */
-export function deleteOwner(ownerId: string): Promise<{ id: string }> {
-  return db.transaction(async (tx) => {
-    return deletingChallengesOf(tx, { ownerId }, async () => {
-      const [deleted] = await tx.delete(user).where(eq(user.id, ownerId)).returning({ id: user.id });
-      if (!deleted)
-        throw apiError("account-not-found");
-      return deleted;
-    });
-  });
+export async function deleteOwner(ownerId: string): Promise<{ id: string }> {
+  const [deleted] = await db.delete(user).where(eq(user.id, ownerId)).returning({ id: user.id });
+  if (!deleted)
+    throw apiError("account-not-found");
+  return deleted;
 }

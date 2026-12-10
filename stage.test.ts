@@ -159,6 +159,27 @@ describe("isStagingBuild", () => {
   it("says a build with no environment is not", () => {
     expect(isStagingBuild({})).toBe(false);
   });
+
+  // 2.0 grows on next, a second staging build (ADR 0013).
+  it.each<[string, Record<string, string>, boolean]>([
+    [
+      "a Vercel preview of next",
+      { ...PREVIEW_OF_STAGING, VERCEL_GIT_COMMIT_REF: "next" },
+      true,
+    ],
+    [
+      "a Vercel production build of next",
+      { ...PREVIEW_OF_STAGING, VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "next" },
+      false,
+    ],
+    [
+      "a Vercel preview of another branch",
+      { ...PREVIEW_OF_STAGING, VERCEL_GIT_COMMIT_REF: "feat/next-thing" },
+      false,
+    ],
+  ])("%s", (_name, env, staging) => {
+    expect(isStagingBuild(env)).toBe(staging);
+  });
 });
 
 // One still favicon per build (#556): the wordmark's "w" with its lip, no disc, staging's a tinted copy.

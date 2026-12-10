@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { db } from "../db";
-import { deletingChallengesOf, gameFor } from "../db/queries/catalog";
 import { followAloneSince } from "../db/queries/timer";
 import { challenge, creation, winnie } from "../db/schema";
 import { DUMMY_WINNIES } from "./dummy-winnies";
@@ -17,15 +16,14 @@ function startedAt(now: number, seconds: number | null): Date | null {
 
 /**
  * Replaces one dev Owner's Winnies with the dummy set (#236).
- * The delete is by `ownerId` and nothing else: Challenges go by the cascade, and no other Owner's Winnies or Challenges
- * are touched. Ids and Share Links are new after every reset. The Owner's record of creations goes too, and the dummy set
- * adds none (it is older than 24 hours), so a reset leaves that Owner a whole Quota, as it always did. The dummy
- * Challenges point to their Games as the app's do, and the Games of the old and the new Challenges are named again.
+ * The delete is by `ownerId` and nothing else: Challenges go by the cascade, and no other table or Owner is touched.
+ * Ids and Share Links are new after every reset. The Owner's record of creations goes too, and the dummy set
+ * adds none (it is older than 24 hours), so a reset leaves that Owner a whole Quota, as it always did.
  * @param ownerId The dev Owner `?as=` named.
  * @param now The reset's moment, in ms; the dummy set's offsets count back from it.
  */
 export async function resetDummyWinnies(ownerId: string, now = Date.now()): Promise<void> {
-  await db.transaction(tx => deletingChallengesOf(tx, { ownerId }, async (games) => {
+  await db.transaction(async (tx) => {
     await tx.delete(winnie).where(eq(winnie.ownerId, ownerId));
     await tx.delete(creation).where(eq(creation.ownerId, ownerId));
 
@@ -50,17 +48,11 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
         })
         .returning({ id: winnie.id });
 
-      const gameIds: string[] = [];
-      for (const c of dummy.challenges)
-        gameIds.push(await gameFor(tx, c.game));
-      games.push(...gameIds);
-
       // drizzle rejects an empty `values`
       if (dummy.challenges.length > 0) {
         await tx.insert(challenge).values(dummy.challenges.map((c, position) => ({
           winnieId: created!.id,
           game: c.game,
-          gameId: gameIds[position]!,
           spec: c.spec,
           status: c.status,
           pinned: c.pinned,
@@ -76,5 +68,5 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
       // The app ends every write that starts a timer on it: a dummy whose Total Timer runs alone does so since the reset
       await followAloneSince(tx, created!.id);
     }
-  }));
+  });
 }
