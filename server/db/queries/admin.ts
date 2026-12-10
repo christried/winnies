@@ -6,7 +6,7 @@ import { count, desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
-import { gamesOf, nameGames } from "./catalog";
+import { deletingChallengesOf } from "./catalog";
 import { updateChallengeIn } from "./challenge";
 import { unwinChallengeIn, winWhenReached } from "./completion";
 
@@ -176,13 +176,11 @@ export async function setOwnerRole(ownerId: string, role: Role): Promise<{ id: s
  */
 export function deleteOwner(ownerId: string): Promise<{ id: string }> {
   return db.transaction(async (tx) => {
-    const games = await gamesOf(tx, { ownerId });
-
-    const [deleted] = await tx.delete(user).where(eq(user.id, ownerId)).returning({ id: user.id });
-    if (!deleted)
-      throw apiError("account-not-found");
-
-    await nameGames(tx, games);
-    return deleted;
+    return deletingChallengesOf(tx, { ownerId }, async () => {
+      const [deleted] = await tx.delete(user).where(eq(user.id, ownerId)).returning({ id: user.id });
+      if (!deleted)
+        throw apiError("account-not-found");
+      return deleted;
+    });
   });
 }

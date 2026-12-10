@@ -5,7 +5,7 @@ import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
-import { gamesOf, nameGames } from "./catalog";
+import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { claimQuota, lockCreations } from "./quota";
 
@@ -249,15 +249,13 @@ export async function updateWinnie(winnieId: string, changes: Partial<Pick<Inser
  */
 export function deleteWinnie(winnieId: string) {
   return db.transaction(async (tx) => {
-    const games = await gamesOf(tx, { winnieId });
-
-    const [deletedWinnie] = await tx
-      .delete(winnie)
-      .where(eq(winnie.id, winnieId))
-      .returning({ id: winnie.id });
-
-    await nameGames(tx, games);
-    return deletedWinnie;
+    return deletingChallengesOf(tx, { winnieId }, async () => {
+      const [deletedWinnie] = await tx
+        .delete(winnie)
+        .where(eq(winnie.id, winnieId))
+        .returning({ id: winnie.id });
+      return deletedWinnie;
+    });
   });
 }
 

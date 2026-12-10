@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { db } from "../db";
-import { gameFor, gamesOf, nameGames } from "../db/queries/catalog";
+import { deletingChallengesOf, gameFor } from "../db/queries/catalog";
 import { followAloneSince } from "../db/queries/timer";
 import { challenge, creation, winnie } from "../db/schema";
 import { DUMMY_WINNIES } from "./dummy-winnies";
@@ -25,8 +25,7 @@ function startedAt(now: number, seconds: number | null): Date | null {
  * @param now The reset's moment, in ms; the dummy set's offsets count back from it.
  */
 export async function resetDummyWinnies(ownerId: string, now = Date.now()): Promise<void> {
-  await db.transaction(async (tx) => {
-    const games = await gamesOf(tx, { ownerId });
+  await db.transaction(tx => deletingChallengesOf(tx, { ownerId }, async (games) => {
     await tx.delete(winnie).where(eq(winnie.ownerId, ownerId));
     await tx.delete(creation).where(eq(creation.ownerId, ownerId));
 
@@ -77,7 +76,5 @@ export async function resetDummyWinnies(ownerId: string, now = Date.now()): Prom
       // The app ends every write that starts a timer on it: a dummy whose Total Timer runs alone does so since the reset
       await followAloneSince(tx, created!.id);
     }
-
-    await nameGames(tx, games);
-  });
+  }));
 }

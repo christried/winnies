@@ -7,7 +7,7 @@ import { challenge, game, winnie } from "../schema";
 
 // The Games every Challenge points to (ADR 0011, spec #213). Every write that creates a Challenge or changes its game
 // points it with `gameFor`, and every write that adds, changes or removes a Challenge ends on `nameGames` for the Games
-// it touched, in its own transaction; one that removes them by a cascade reads them first (`gamesOf`). Nothing here
+// it touched, in its own transaction; one that removes them by a cascade runs in `deletingChallengesOf`. Nothing here
 // touches the Quota: a Game is no creation of anyone's.
 
 // What JavaScript's `trim()` takes off: its white space and line terminators. A Game's name is its Challenges' game
@@ -34,11 +34,9 @@ export async function gameFor(tx: Tx, text: string): Promise<string> {
   if (inserted)
     return inserted.id;
 
-  // Another write has it, committed: a Game is never deleted
+  // Another write has it, committed, and this read sees it: a Game is never deleted, so there is nothing to fail with
   const [found] = await tx.select({ id: game.id }).from(game).where(eq(game.key, key));
-  if (!found)
-    throw new Error(`No Game has the key "${key}" that refused the insert`);
-  return found.id;
+  return found!.id;
 }
 
 /**
@@ -87,14 +85,19 @@ export async function nameGames(tx: Tx, gameIds: readonly string[]): Promise<voi
 }
 
 /**
- * The Games the Challenges of a Winnie, or of all an Owner's Winnies, point to: read by a write that deletes those
- * Winnies, whose Challenges go by the cascade, so it can name the Games again after the delete (`nameGames`). The
- * Winnies are locked first, so no Challenge joins them between this read and the delete.
+ * Runs a write that deletes a Winnie, or all an Owner's Winnies, and with them their Challenges by the cascade, and then
+ * names the Games those Challenges pointed to again (`nameGames`). The Winnies are locked first, so no Challenge joins
+ * them before the write deletes them.
  * @param tx The open transaction of the delete.
  * @param of The Winnie, or the Owner, whose Challenges go.
- * @returns The Games' ids, each once.
+ * @param write The delete. It gets the Games' ids, each once, and pushes onto them any Game it points a new Challenge to.
+ * @returns What the write returns.
  */
-export async function gamesOf(tx: Tx, of: { winnieId: string } | { ownerId: string }): Promise<string[]> {
+export async function deletingChallengesOf<T>(
+  tx: Tx,
+  of: { winnieId: string } | { ownerId: string },
+  write: (games: string[]) => Promise<T>,
+): Promise<T> {
   const theirs = "winnieId" in of
     ? eq(winnie.id, of.winnieId)
     : eq(winnie.ownerId, of.ownerId);
@@ -104,8 +107,11 @@ export async function gamesOf(tx: Tx, of: { winnieId: string } | { ownerId: stri
     .from(challenge)
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(theirs);
+  const games = rows.map(row => row.gameId);
 
-  return rows.map(row => row.gameId);
+  const result = await write(games);
+  await nameGames(tx, games);
+  return result;
 }
 
 /**

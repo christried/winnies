@@ -3,7 +3,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { releaseSeenAfter } from "~~/shared/utils/release-seen";
 import { db } from "..";
 import { user } from "../schema";
-import { gamesOf, nameGames } from "./catalog";
+import { deletingChallengesOf } from "./catalog";
 
 /**
  * Stores a user's theme preference.
@@ -127,16 +127,13 @@ export async function updateUserName(userId: string, name: string) {
  */
 export async function deleteOwnAccount(userId: string): Promise<void> {
   const deleted = await db.transaction(async (tx) => {
-    const games = await gamesOf(tx, { ownerId: userId });
-
-    const [row] = await tx
-      .delete(user)
-      .where(and(eq(user.id, userId), ne(user.role, "admin")))
-      .returning({ id: user.id });
-
-    if (row)
-      await nameGames(tx, games);
-    return row;
+    return deletingChallengesOf(tx, { ownerId: userId }, async () => {
+      const [row] = await tx
+        .delete(user)
+        .where(and(eq(user.id, userId), ne(user.role, "admin")))
+        .returning({ id: user.id });
+      return row;
+    });
   });
   if (deleted)
     return;
