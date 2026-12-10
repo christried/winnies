@@ -33,8 +33,9 @@ export async function ownerPhone(browser: Browser, owner: SignedInOwner): Promis
  * @param options what happens after the move
  * @param options.steps how many moves it takes on its way
  * @param options.hold how long the finger rests where it went before it is lifted, in ms
+ * @param options.dx how far it moves right on the way (negative: left), in px: a Player's chip carried (#683)
  */
-export async function swipe(part: Locator, dy: number, { steps = 10, hold = 0 } = {}): Promise<void> {
+export async function swipe(part: Locator, dy: number, { steps = 10, hold = 0, dx = 0 } = {}): Promise<void> {
   const page = part.page();
   const box = (await part.boundingBox())!;
   const x = box.x + box.width / 2;
@@ -51,7 +52,7 @@ export async function swipe(part: Locator, dy: number, { steps = 10, hold = 0 } 
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchMove",
         touchPoints: [
-          { x, y: y + (dy * step) / steps },
+          { x: x + (dx * step) / steps, y: y + (dy * step) / steps },
         ],
       });
       // A frame between moves, as a finger gives.

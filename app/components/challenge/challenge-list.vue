@@ -185,10 +185,12 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
 </script>
 
 <template>
-  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. -->
+  <!-- A Complete Winnie takes no new Challenge (#424): the add row is gone until an un-win leaves it Paused. A Player's
+       chip carried over it lands nowhere (`data-no-drop`, #683). -->
   <template v-if="currentWinnie && !isComplete">
     <ChallengeAddRow
       ref="addRow"
+      data-no-drop
       :form
       :full
       :given-up

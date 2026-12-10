@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PlaceTarget, PlayerPlace, ShownPlayer } from "~/utils/players";
 import { MAX_PLAYERS_PER_WINNIE } from "#shared/constants";
 import { firstFreeColour } from "#shared/utils/player-colour";
 
@@ -11,28 +12,32 @@ import { firstFreeColour } from "#shared/utils/player-colour";
 // Bench, full width: a 56px seat is too narrow to type in. After the field closes the focus goes back to the seat, or to
 // + Player for a new one; after a remove, to + Player or else the first seat.
 //
-// Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store. Put on… and the All seat
-// come with #683 and #684.
-/** A Player as the Bench shows them. */
-interface BenchPlayer {
-  /** The id the server gave them. */
-  id: string;
-  /** The full name: the seat's text. */
-  name: string;
-  /** What their chip shows. */
-  initials: string;
-  /** Their colour index, 0 to 11. */
-  colour: number;
-  /** Being added: the server has not named them yet, so their menu takes nothing. */
-  pending?: boolean;
-}
-
-const props = defineProps<{
+// Who plays what (#683): the Bench seats only the Players on no Challenge, and with nobody free it says "Everyone is on a
+// Challenge." The count still counts the whole team. A seat's menu has Put on… (`PlayerMenu`), and a seat drags its
+// Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
+// would land back on the Bench, the Bench wears the focus ring and says "Back to the Bench" (`dropTarget`).
+//
+// Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store. The All seat comes with #684.
+const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
-  players: readonly BenchPlayer[];
+  players: readonly ShownPlayer[];
+  /** The ids of the Players on a Challenge: they have no seat on the Bench. */
+  playing?: readonly string[];
+  /** The Open Challenges, in the list's order, for Put on…. */
+  places?: readonly PlayerPlace[];
   /** Nothing takes a change: the Winnie is Given up and stands still. */
   disabled?: boolean;
-}>();
+  /** The Player whose chip is carried from the Bench: their seat is its dashed ghost. */
+  ghost?: string | null;
+  /** A carried chip would land back on the Bench. */
+  dropTarget?: boolean;
+}>(), {
+  playing: () => [],
+  places: () => [],
+  disabled: false,
+  ghost: null,
+  dropTarget: false,
+});
 
 const emit = defineEmits<{
   /** Add a Player with this name. */
@@ -41,6 +46,10 @@ const emit = defineEmits<{
   rename: [playerId: string, name: string];
   /** Remove a Player, at once. */
   remove: [playerId: string];
+  /** Put a Player on a Challenge (Put on…). */
+  put: [playerId: string, target: PlaceTarget];
+  /** A pointer went down on a Player's seat: it may drag. */
+  press: [playerId: string, event: PointerEvent];
 }>();
 
 const { t } = useI18n();
@@ -58,6 +67,8 @@ type Naming = NamedPlayer | "new" | null;
 const naming = ref<Naming>(null);
 
 const full = computed(() => props.players.length >= MAX_PLAYERS_PER_WINNIE);
+// The seats: the Players on no Challenge.
+const seated = computed(() => props.players.filter(p => !props.playing.includes(p.id)));
 const renamed = computed(() => {
   const open = naming.value;
   return open !== null && open !== "new"
@@ -139,6 +150,7 @@ function remove(playerId: string) {
     data-bench
     :aria-labelledby="headingId"
     class="box-border flex flex-col gap-3 rounded-[38px] bg-surface px-[22px] pt-4 pb-5 shadow-(--shadow-raised) max-sm:gap-2.5 max-sm:rounded-[30px] max-sm:px-3.5 max-sm:pt-3.5 max-sm:pb-4"
+    :class="dropTarget && 'outline-[length:var(--focus-width)] outline-offset-0 outline-focus outline-solid'"
   >
     <div class="flex items-baseline gap-2.5">
       <h2 :id="headingId" class="m-0 [font-family:var(--font-display)] text-[19px] leading-[1.3] [font-weight:var(--font-weight-display)] text-text">
@@ -150,6 +162,15 @@ function remove(playerId: string) {
         class="font-body text-sm leading-[1.3] font-bold text-text-muted"
       >
         {{ t("workspace.bench.count", { n: players.length, max: MAX_PLAYERS_PER_WINNIE }) }}
+      </span>
+      <!-- A chip carried from a row would land here (frame 30e). -->
+      <span
+        v-if="dropTarget"
+        data-bench-drop
+        class="ml-auto flex items-center gap-1 self-center font-body text-xs leading-none font-extrabold text-focus"
+      >
+        <UiIcon name="weekend" size="sm" />
+        {{ t("workspace.bench.backToBench") }}
       </span>
     </div>
 
@@ -166,9 +187,16 @@ function remove(playerId: string) {
     <p v-if="!players.length" class="m-0 font-body text-[15px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
       {{ t("workspace.bench.empty") }}
     </p>
+    <p
+      v-else-if="!seated.length"
+      data-bench-everyone
+      class="m-0 font-body text-[15px] leading-normal font-semibold [text-wrap:pretty] text-text-muted"
+    >
+      {{ t("workspace.bench.everyonePlaying") }}
+    </p>
 
     <div class="flex flex-wrap items-center gap-x-2.5 gap-y-3 max-sm:gap-x-1.5 max-sm:gap-y-2.5">
-      <template v-for="player in players" :key="player.id">
+      <template v-for="player in seated" :key="player.id">
         <UiPlayerNameField
           v-if="!phone && renamed?.id === player.id"
           :value="player.name"
@@ -177,37 +205,29 @@ function remove(playerId: string) {
           @save="save"
           @cancel="cancel"
         />
-        <UiMenu
+        <PlayerMenu
           v-else
-          align="start"
-          :heading="player.name"
+          :name="player.name"
+          :places="places"
+          :at="null"
+          :disabled="disabled || player.pending"
+          @put="target => emit('put', player.id, target)"
+          @rename="startRename(player.id)"
+          @remove="remove(player.id)"
         >
           <template #trigger="{ trigger }">
             <UiPlayerSeat
               v-bind="trigger"
               :data-player-id="player.id"
+              :data-chip-player="player.id"
               :name="player.name"
               :initials="player.initials"
               :colour="player.colour"
+              :ghost="ghost === player.id"
+              @pointerdown="!disabled && emit('press', player.id, $event)"
             />
           </template>
-          <UiMenuItem
-            icon="edit"
-            :disabled="disabled || player.pending"
-            @click="startRename(player.id)"
-          >
-            {{ t("workspace.bench.rename") }}
-          </UiMenuItem>
-          <UiMenuItem separator />
-          <UiMenuItem
-            icon="person_remove"
-            danger
-            :disabled="disabled || player.pending"
-            @click="remove(player.id)"
-          >
-            {{ t("workspace.bench.remove") }}
-          </UiMenuItem>
-        </UiMenu>
+        </PlayerMenu>
       </template>
       <UiPlayerNameField
         v-if="!phone && naming === 'new'"

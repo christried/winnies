@@ -11,6 +11,30 @@ export interface Placement {
   playerId: string;
 }
 
+/** A Player as a seat, a chip or a menu shows them. */
+export interface ShownPlayer {
+  /** The id the server gave them. */
+  id: string;
+  /** The full name. */
+  name: string;
+  /** What their chip shows. */
+  initials: string;
+  /** Their colour index, 0 to 11. */
+  colour: number;
+  /** Being added: the server has not named them yet, so their menu takes nothing and they don't drag. */
+  pending?: boolean;
+}
+
+/** An Open Challenge as a Player's Put on… lists it. */
+export interface PlayerPlace {
+  /** The Challenge's id. */
+  id: string;
+  /** Its game: the item's label. */
+  game: string;
+  /** Its Win Condition, the item's second line; empty for none. */
+  spec: string;
+}
+
 /** Where a Player is put: a Challenge's id, or the Bench. */
 export type PlaceTarget = string | "bench";
 

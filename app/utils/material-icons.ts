@@ -95,6 +95,7 @@ export const MATERIAL_ICON_NAMES = [
   "videocam",
   "view_carousel",
   "visibility",
+  "weekend",
 ] as const;
 /** The handoff's name of a shipped icon. */
 export type MaterialIconName = (typeof MATERIAL_ICON_NAMES)[number];

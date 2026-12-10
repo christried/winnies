@@ -27,7 +27,8 @@
    `data-no-drag` (its controls' boxes, #663) takes the arrow, as `cursor-default` would. A Challenge's game on the
    Workspace, whose click opens the edit card, takes the pencil (`data-edit`, which `ChallengeClippedText` sets on a line with a hint, #665): over the row's open hand, and before
    the page's closed hand, which is as specific and so wins while a Challenge is dragged (`data-dragging` on <html>,
-   `useReorder`), since the pointer leaves the handle. */
+   `useReorder`), since the pointer leaves the handle. A Player's chip carried (#683) shows the same closed hand, and
+   not-allowed where nothing takes it (`data-dragging="nowhere"`, `usePlayerDrag`). */
 
 :root:not([data-cursor="system"]) {
   --clay-cursor-arrow: url("/cursors/cursor-arrow.png") 3 2, auto;
@@ -226,4 +227,10 @@
 :root:not([data-cursor="system"])[data-dragging],
 :root:not([data-cursor="system"])[data-dragging] * {
   cursor: var(--clay-cursor-grabbing);
+}
+
+/* A Player's chip carried over a Won row or the add form, which take nothing (#683, frame 30e): not-allowed instead. */
+:root:not([data-cursor="system"])[data-dragging="nowhere"],
+:root:not([data-cursor="system"])[data-dragging="nowhere"] * {
+  cursor: var(--clay-cursor-not-allowed);
 }

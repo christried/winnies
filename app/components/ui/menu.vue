@@ -117,13 +117,29 @@ function focusItem(list: HTMLElement[], index: number) {
 
 /**
  * A choice. In the capture phase, so it runs before the item's own handler and the trigger has the focus when that
- * handler starts. A press on the heading, a separator or the padding is no choice.
+ * handler starts. A press on the heading, a separator or the padding is no choice, nor is an item that changes what the
+ * menu shows (`data-menu-stay`: Put on… and its Back, #683).
  * @param event the click, at its target
  */
 function onChoose(event: MouseEvent) {
-  if ((event.target as Element | null)?.closest(MENU_ITEMS))
+  const item = (event.target as Element | null)?.closest(MENU_ITEMS);
+  if (item && !item.hasAttribute("data-menu-stay"))
     close({ focusTrigger: true });
 }
+
+/**
+ * Gives the focus to the menu's first focus again, once the caller has changed its items (Put on…'s own list, #683).
+ * The caller awaits its own `nextTick` first, so the new items are in the DOM.
+ */
+function refocus() {
+  const root = sheetOpen.value
+    ? sheetMenu.value
+    : panel.value;
+  if (root)
+    focusInitialItem(root);
+}
+
+defineExpose({ refocus });
 
 /**
  * The keys of a menu: arrows, Home, End and a letter move the focus, Tab leaves. Enter and Space are the item's own click.

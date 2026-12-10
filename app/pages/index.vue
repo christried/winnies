@@ -47,6 +47,11 @@ const route = useRoute();
 const retrying = ref(false);
 // What's new waits for a page load on which Still running? does not ask (#631).
 const stillRunningAsks = useStillRunningAsks();
+
+// Players' chips drag between the Bench and the rows (#683): the page holds the drag, the Bench and the rows press into
+// it, and every change of who plays what flies the chips that moved.
+const team = useTeam();
+providePlayerDrag(team.put, () => winnieStore.currentWinnie?.assignments);
 const header = useTemplateRef("header");
 
 /** Try again: fetches the Owner's Winnies again. */
@@ -95,6 +100,8 @@ async function retry() {
         <WorkspaceBench />
 
         <ChallengeList @create="header?.openCreateWinnie()" />
+
+        <PlayerDragLayer />
       </div>
       <!-- Outside the hidden part: a dialog under `display: none` would not show. -->
       <WorkspaceStillRunning />
