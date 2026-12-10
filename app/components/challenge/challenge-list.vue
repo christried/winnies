@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
 import { MAX_CHALLENGES_PER_WINNIE } from "#shared/constants";
-import { catalogKey } from "#shared/utils/catalog-key";
 import { winnieState } from "#shared/utils/winnie-state";
 import { addChallengeForm } from "~/utils/add-challenge-form";
 import { focusAfterDelete } from "~/utils/delete-challenge";
@@ -77,26 +76,6 @@ provideShowDuplicate(async (copy, originalId) => {
 });
 
 // THE ADD ROW (#414)
-
-// The Catalog's suggestions (spec #213) for the game and Win Condition fields of the add row and of the edit cards below
-provideCatalog({
-  games: (text, signal) => $fetch<string[]>("/api/catalog/games", {
-    query: { text },
-    signal,
-  }),
-  // No game, no Game: nothing to ask
-  winConditions: async (game, text, signal) => catalogKey(game)
-    ? $fetch<string[]>("/api/catalog/win-conditions", {
-        query: {
-          game,
-          ...(text
-            ? { text }
-            : {}),
-        },
-        signal,
-      })
-    : [],
-});
 
 /**
  * Puts the created Challenge in the list: the new row enters and the others make room (R13).

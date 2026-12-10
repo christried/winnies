@@ -6,7 +6,6 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH } from "../../../shared/constants";
 import { noteSchema, targetSchema } from "../../../shared/schemas/challenge";
 
-import { game } from "./game";
 import { winnie } from "./winnie";
 
 const GAME_REQUIRED: FieldErrorCode = "game-required";
@@ -20,10 +19,7 @@ export const challenge = pgTable("challenge", {
   winnieId: uuid().notNull().references(() => winnie.id, { onDelete: "cascade" }),
 
   // UI Data
-  // What the Owner typed, shown as typed everywhere (ADR 0011)
   game: text().notNull(),
-  // The Game whose key that text has: set by every write that creates the Challenge or changes its game (`gameFor`)
-  gameId: uuid().notNull().references(() => game.id),
   spec: text().notNull().default(""),
   // The Owner's plain text for their Viewers (#581); no note is null
   note: text(),
@@ -51,17 +47,12 @@ export const challenge = pgTable("challenge", {
 // indexing
 tableColumns => [
   index().on(tableColumns.winnieId),
-  index().on(tableColumns.gameId),
 ]);
 
 export const challengeRelations = relations(challenge, ({ one }) => ({
   winnie: one(winnie, {
     fields: [challenge.winnieId],
     references: [winnie.id],
-  }),
-  game: one(game, {
-    fields: [challenge.gameId],
-    references: [game.id],
   }),
 }));
 
@@ -79,7 +70,6 @@ export const insertChallengeSchema = createInsertSchema(challenge,
   .omit({
     id: true,
     winnieId: true,
-    gameId: true,
     status: true,
     pinned: true,
     position: true,

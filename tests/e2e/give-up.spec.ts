@@ -78,7 +78,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
     await expect(summary(ownerPage).getByRole("button", { name: "Pick up again" })).toBeVisible();
     await expect(summary(ownerPage).getByRole("button", { name: /^(Start|Pause) Winnie$/ })).toHaveCount(0);
     await expect(ownerPage.getByText("Given up: pick this Winnie up again to add Challenges.")).toBeVisible();
-    await expect(ownerPage.getByRole("combobox", { name: "Game" })).toHaveCount(0);
+    await expect(ownerPage.getByRole("textbox", { name: "Game" })).toHaveCount(0);
     await expect(eldenRing.getByRole("button", { name: "Start, Elden Ring" })).toBeDisabled();
     await expect(eldenRing.getByRole("switch", { name: "Mark Won, Elden Ring" })).toBeDisabled();
     await expect(row(ownerPage, "Super Mario 64").getByRole("button", { name: "Increase Super Mario 64" })).toBeDisabled();
@@ -98,7 +98,7 @@ test("give up by holding, the Workspace stands still, and pick it up again", asy
   await summary(ownerPage).getByRole("button", { name: "Pick up again" }).click();
   await expect(summary(ownerPage).getByRole("button", { name: "Start Winnie" })).toBeVisible();
   await expect(givenUpPill(summary(ownerPage))).toHaveCount(0);
-  await expect(ownerPage.getByRole("combobox", { name: "Game" })).toBeVisible();
+  await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeVisible();
   await expect(eldenRing.getByRole("button", { name: "Start, Elden Ring" })).toBeEnabled();
   await expect(ownerPage).toHaveTitle(/^❚❚ /);
   await ownerPage.reload();

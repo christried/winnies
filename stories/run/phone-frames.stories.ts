@@ -90,10 +90,10 @@ export const Frame04bAddRowPhone: Story = {
     expectPhoneWidth();
     const row = addRowOf(canvasElement);
     const form = row.getBoundingClientRect();
-    const game = within(row).getByRole("combobox", {
+    const game = within(row).getByRole("textbox", {
       name: t("workspace.fields.game"),
     });
-    const spec = within(row).getByRole("combobox", {
+    const spec = within(row).getByRole("textbox", {
       name: t("workspace.fields.winCondition"),
     });
     const add = within(row).getByRole("button", {

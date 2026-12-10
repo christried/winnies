@@ -28,10 +28,10 @@ function totalTimerOf(page: Page) {
 // The add row is always open (#414): Game, Win Condition, the Counter switch that reveals Target to its left, and Add Challenge.
 async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const addRow = page.getByRole("form", { name: "Add Challenge" });
-  const game = addRow.getByRole("combobox", { name: "Game" });
+  const game = addRow.getByRole("textbox", { name: "Game" });
   await game.fill(challenge.game);
   if (challenge.spec !== undefined)
-    await addRow.getByRole("combobox", { name: "Win Condition" }).fill(challenge.spec);
+    await addRow.getByRole("textbox", { name: "Win Condition" }).fill(challenge.spec);
 
   if (challenge.target !== undefined) {
     const counter = addRow.getByRole("switch", { name: "Counter" });
@@ -66,7 +66,7 @@ test("adds a timer Challenge and a Counter Challenge", async ({ ownerPage }) => 
   await expect(empty).toBeVisible();
   // The empty state's button puts the caret in the add row's Game.
   await ownerPage.getByRole("button", { name: "Add your first Challenge" }).click();
-  await expect(ownerPage.getByRole("combobox", { name: "Game" })).toBeFocused();
+  await expect(ownerPage.getByRole("textbox", { name: "Game" })).toBeFocused();
 
   await addChallengeThroughForm(ownerPage, { game: "Speedrun", spec: "Any%" });
   await expect(empty).toHaveCount(0);

@@ -45,9 +45,9 @@ test("in German, creating a Winnie and adding a Challenge read German", async ({
 
   // The add row.
   const add = ownerPage.getByRole("form", { name: "Challenge hinzufügen" });
-  await add.getByRole("combobox", { name: "Spiel" }).fill("Elden Ring");
-  await add.getByRole("combobox", { name: "Siegbedingung" }).fill("Malenia, no summons");
-  await expect(add.getByRole("combobox", { name: "Siegbedingung" })).toHaveAttribute("placeholder", "Siegbedingung (optional)");
+  await add.getByRole("textbox", { name: "Spiel" }).fill("Elden Ring");
+  await add.getByRole("textbox", { name: "Siegbedingung" }).fill("Malenia, no summons");
+  await expect(add.getByRole("textbox", { name: "Siegbedingung" })).toHaveAttribute("placeholder", "Siegbedingung (optional)");
   await expect(add.getByRole("switch", { name: "Zähler" })).toBeVisible();
   await add.getByRole("button", { name: "Challenge hinzufügen" }).click();
 

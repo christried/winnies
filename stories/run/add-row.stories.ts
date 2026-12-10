@@ -47,8 +47,8 @@ function fieldsOf(canvasElement: HTMLElement) {
   const scope = within(form);
   return {
     form,
-    game: scope.getByRole("combobox", { name: "Game" }),
-    spec: scope.getByRole("combobox", { name: "Win Condition" }),
+    game: scope.getByRole("textbox", { name: "Game" }),
+    spec: scope.getByRole("textbox", { name: "Win Condition" }),
     counter: scope.getByRole("switch", { name: "Counter" }),
     target: () => scope.queryByRole("spinbutton", { name: "Target" }),
     add: scope.getByRole("button", { name: "Add Challenge" }),

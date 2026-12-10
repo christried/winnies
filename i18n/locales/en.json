@@ -238,11 +238,9 @@
     },
     "fields": {
       "game": "Game",
-      "gameSuggestions": "Game suggestions",
       "winCondition": "Win Condition",
       "winConditionOptional": "Win Condition (optional)",
       "winConditionExample": "e.g. No deaths",
-      "winConditionSuggestions": "Win Condition suggestions",
       "target": "Target",
       "counter": "Counter",
       "counterHint": "Add a number to count progress",
@@ -501,9 +499,6 @@
     },
     "textInput": {
       "overLimit": "over the limit"
-    },
-    "combobox": {
-      "count": "{count} suggestion | {count} suggestions"
     },
     "timer": {
       "total": "Total Timer",

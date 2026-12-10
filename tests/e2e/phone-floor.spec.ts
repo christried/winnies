@@ -255,8 +255,8 @@ async function expectRowReachable(page: Page, game: string, { counter = false, w
 async function expectAddRowReachable(page: Page) {
   const row = page.getByRole("form", { name: "Add Challenge" });
   await expectInsideWidth(row);
-  await expectReachable(row.getByRole("combobox", { name: "Game" }));
-  await expectReachable(row.getByRole("combobox", { name: "Win Condition" }));
+  await expectReachable(row.getByRole("textbox", { name: "Game" }));
+  await expectReachable(row.getByRole("textbox", { name: "Win Condition" }));
   await expectReachable(row.getByRole("switch", { name: "Counter" }));
   return row;
 }
@@ -309,7 +309,7 @@ test("an empty Winnie: the summary and the add row, without hover", async ({ pho
   await tap(target);
   await target.fill("8");
   await expectNoSidewaysScroll(phone);
-  const game = row.getByRole("combobox", { name: "Game" });
+  const game = row.getByRole("textbox", { name: "Game" });
   await tap(game);
   await game.fill("Celeste");
   await tap(row.getByRole("button", { name: "Add Challenge" }));
@@ -442,8 +442,8 @@ test("the add row on a phone: one field under the other, and Add Challenge on it
   await visit(phone, "/");
   const row = phone.getByRole("form", { name: "Add Challenge" });
   const form = await boxOf(row);
-  const game = row.getByRole("combobox", { name: "Game" });
-  const spec = row.getByRole("combobox", { name: "Win Condition" });
+  const game = row.getByRole("textbox", { name: "Game" });
+  const spec = row.getByRole("textbox", { name: "Win Condition" });
   const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
   expect((await boxOf(spec)).y, "Win Condition under Game").toBeGreaterThan((await boxOf(game)).y + 20);
   expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
@@ -471,7 +471,7 @@ test("the edit card on a phone: no Enter and Esc line, and Cancel and Save in re
   const card = phone.getByRole("group", { name: "Edit Challenge" });
   await expect(card).toBeVisible();
   await expect(card.getByText("Enter saves, Esc cancels")).toBeHidden();
-  const game = card.getByRole("combobox", { name: "Game" });
+  const game = card.getByRole("textbox", { name: "Game" });
   await expect(game).toHaveAttribute("enterkeyhint", "next");
   // Its opening (R11) has played, so the buttons are their own size.
   await card.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
@@ -516,11 +516,11 @@ test("the edit card: it fits, and its fields and actions are reached", async ({ 
   const card = phone.getByRole("group", { name: "Edit Challenge" });
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
-  await expectReachable(card.getByRole("combobox", { name: "Game" }));
-  await expectReachable(card.getByRole("combobox", { name: "Win Condition (optional)" }));
+  await expectReachable(card.getByRole("textbox", { name: "Game" }));
+  await expectReachable(card.getByRole("textbox", { name: "Win Condition (optional)" }));
   await expectReachable(card.getByRole("spinbutton", { name: "Target" }));
   await expectReachable(card.getByRole("button", { name: "Cancel" }));
-  const game = card.getByRole("combobox", { name: "Game" });
+  const game = card.getByRole("textbox", { name: "Game" });
   await game.fill("Celeste B-Sides");
   await tap(card.getByRole("button", { name: "Save" }));
   await expect(card).toHaveCount(0);
@@ -597,8 +597,8 @@ test("long content: the cut lines keep the row inside the phone, and a tap on th
   const card = phone.getByRole("group", { name: "Edit Challenge" });
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
-  await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue(LONG_GAME);
-  await expect(card.getByRole("combobox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
+  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue(LONG_GAME);
+  await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
 });
 
 test("Delete Challenge: the modal fits and its actions are reached", async ({ phone }) => {
