@@ -1,23 +1,10 @@
-import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, deleteChallenge, expectError, NOT_SIGNED_IN, uniqueWord, winnieWith } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, expectError, NOT_SIGNED_IN, suggestGames, uniqueWord, winnieWith } from "./helpers";
 
 // Game suggestions (spec #213, #679): while an Owner types a Challenge's game, the Games whose words start with what
 // they typed, the most played first. The Catalog is one for the whole run, so every test types a word of its own.
-
-/**
- * The suggestions for a typed text, as an Owner asks for them.
- * @param owner the Owner who types
- * @param text what they typed
- * @returns the Games' names, in the order the server answers them
- */
-async function suggest(owner: SignedInOwner, text: string): Promise<string[]> {
-  const response = await api(`/api/catalog/games?text=${encodeURIComponent(text)}`, { as: owner });
-  expect(response.status).toBe(200);
-  return response.json();
-}
 
 describe("game suggestions", () => {
   it("suggest the Games a word of whose key starts with the typed text's key, by their names", async () => {
@@ -29,13 +16,13 @@ describe("game suggestions", () => {
       { game: `Pokémon ${word}` },
     ]);
 
-    expect(await suggest(owner, `${word} count`)).toEqual([`Counter-Strike ${word}`]);
-    expect(await suggest(owner, `${word} STRIKE`)).toEqual([`Counter-Strike ${word}`]);
-    expect(await suggest(owner, `${word} ring`)).toEqual([`Elden Ring ${word}`]);
-    expect(await suggest(owner, `${word} pokem`)).toEqual([`Pokémon ${word}`]);
+    expect(await suggestGames(owner, `${word} count`)).toEqual([`Counter-Strike ${word}`]);
+    expect(await suggestGames(owner, `${word} STRIKE`)).toEqual([`Counter-Strike ${word}`]);
+    expect(await suggestGames(owner, `${word} ring`)).toEqual([`Elden Ring ${word}`]);
+    expect(await suggestGames(owner, `${word} pokem`)).toEqual([`Pokémon ${word}`]);
     // A word's middle is no word's start
-    expect(await suggest(owner, `${word} ike`)).toEqual([]);
-    expect(await suggest(owner, word.slice(1))).toEqual([]);
+    expect(await suggestGames(owner, `${word} ike`)).toEqual([]);
+    expect(await suggestGames(owner, word.slice(1))).toEqual([]);
   });
 
   it("with several typed words, each starts a word of the key, in any order", async () => {
@@ -47,9 +34,9 @@ describe("game suggestions", () => {
       { game: `Souls of Light ${word}` },
     ]);
 
-    expect(await suggest(owner, `${word.slice(0, 5)} s dark`)).toEqual([`Dark Souls ${word}`]);
-    expect((await suggest(owner, `dark ${word}`)).toSorted()).toEqual([`Dark Pictures ${word}`, `Dark Souls ${word}`]);
-    expect(await suggest(owner, `${word} light dark`)).toEqual([]);
+    expect(await suggestGames(owner, `${word.slice(0, 5)} s dark`)).toEqual([`Dark Souls ${word}`]);
+    expect((await suggestGames(owner, `dark ${word}`)).toSorted()).toEqual([`Dark Pictures ${word}`, `Dark Souls ${word}`]);
+    expect(await suggestGames(owner, `${word} light dark`)).toEqual([]);
   });
 
   it("order by distinct Owners, then by Challenges, then by name, and answer at most 8", async () => {
@@ -76,7 +63,7 @@ describe("game suggestions", () => {
     // Five Games of one Challenge each, ordered by their names
     await winnieWith(third, ["E", "A", "D", "C", "B"].map(letter => ({ game: `${word} ${letter}` })));
 
-    expect(await suggest(second, word)).toEqual([
+    expect(await suggestGames(second, word)).toEqual([
       `${word} Wide`,
       `${word} Busy`,
       `${word} Shared`,
@@ -93,7 +80,7 @@ describe("game suggestions", () => {
     const owner = await signInAsOwner();
     await winnieWith(owner, ["Zelda", "apex", "ab c", "a bd"].map(name => ({ game: `${word} ${name}` })));
 
-    expect(await suggest(owner, word)).toEqual([
+    expect(await suggestGames(owner, word)).toEqual([
       `${word} a bd`,
       `${word} ab c`,
       `${word} apex`,
@@ -108,16 +95,16 @@ describe("game suggestions", () => {
     const gone = await createChallenge(owner, winnie.id, { game: `Gone ${word}` });
     await createChallenge(owner, winnie.id, { game: `Kept ${word}` });
 
-    expect((await suggest(owner, word)).toSorted()).toEqual([`Gone ${word}`, `Kept ${word}`]);
+    expect((await suggestGames(owner, word)).toSorted()).toEqual([`Gone ${word}`, `Kept ${word}`]);
     expect((await deleteChallenge(owner, gone.id)).status).toBe(200);
-    expect(await suggest(owner, word)).toEqual([`Kept ${word}`]);
+    expect(await suggestGames(owner, word)).toEqual([`Kept ${word}`]);
   });
 
   it("answer nothing for a text without a key's word", async () => {
     const owner = await signInAsOwner();
 
-    expect(await suggest(owner, "")).toEqual([]);
-    expect(await suggest(owner, "   ")).toEqual([]);
+    expect(await suggestGames(owner, "")).toEqual([]);
+    expect(await suggestGames(owner, "   ")).toEqual([]);
   });
 
   it("refuse a signed-out request", async () => {

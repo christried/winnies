@@ -8,7 +8,7 @@ import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { copyApiPath } from "../support/share-address";
 import { api } from "./api";
-import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, patchChallenge, winnieWith } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, duplicateChallenge, patchChallenge, suggestGames, uniqueWord, winnieWith } from "./helpers";
 
 // Every Challenge points to a Game (ADR 0011, spec #213, #678): one per key of the game's text, across all Owners, named
 // after the spelling most of its Challenges use. Nothing an Owner or a Viewer sees changes.
@@ -43,15 +43,8 @@ const { db, pool } = createTestDb();
 afterAll(() => pool.end());
 
 /**
- * A word no other test's game has: the Catalog is one for the whole run, and the files run side by side.
- * @returns a word of letters and digits
- */
-function uniqueWord(): string {
-  return `w${crypto.randomUUID().slice(0, 8)}`;
-}
-
-/**
- * The Game a Challenge points to, as the database holds it: no answer of the API names a Game yet.
+ * The Game a Challenge points to, as the database holds it. Only for a Game without Challenges: the game suggestions
+ * name every other Game, and leave such a one out.
  * @param challenge the Challenge as the API answered it
  * @returns the Game's key and name
  */
@@ -75,8 +68,7 @@ describe("a Challenge points to a Game", () => {
 
     expect(same.gameId).toBe(first.gameId);
     expect(another.gameId).not.toBe(first.gameId);
-    expect(await gameOf(first)).toEqual({ key: `pokemon ${word}`, name: `Pokémon ${word}` });
-    expect(await gameOf(another)).toEqual({ key: `pokemon ${word} 2`, name: `Pokémon ${word} 2` });
+    expect(await suggestGames(owner, word)).toEqual([`Pokémon ${word}`, `Pokémon ${word} 2`]);
     // The Challenge keeps the text its Owner typed
     expect(same.game).toBe(`  pokemon-${word.toUpperCase()}!`);
   });
@@ -99,7 +91,7 @@ describe("a Challenge points to a Game", () => {
 
     expect(toKnown.gameId).toBe(celeste.gameId);
     expect(toNew.gameId).not.toBe(celeste.gameId);
-    expect(await gameOf(toNew)).toEqual({ key: `hades ${word}`, name: `Hades ${word}` });
+    expect(await suggestGames(owner, `hades ${word}`)).toEqual([`Hades ${word}`]);
     expect(elsewhere.gameId).toBe(toNew.gameId);
   });
 });
@@ -117,7 +109,7 @@ describe("a Copy's Challenges point to the same Games", () => {
       { game: `ZELDA ${word}` },
       { game: `ZELDA ${word}` },
     ]);
-    expect((await gameOf(zelda)).name).toBe(`ZELDA ${word}`);
+    expect(await suggestGames(owner, `zelda ${word}`)).toEqual([`ZELDA ${word}`]);
 
     const twin: ChallengeRow = await (await duplicateChallenge(owner, metroid.id)).json();
     const duplicate: WinnieRow = await (await api(`/api/winnies/${winnie.id}/duplicate`, { as: owner, method: "POST", json: {} })).json();
@@ -132,7 +124,7 @@ describe("a Copy's Challenges point to the same Games", () => {
       expect(copy.challenges.map(challenge => challenge.gameId)).toEqual([zelda.gameId, metroid.gameId, metroid.gameId]);
     // Three Challenges of the Owner's spelling against two of the Viewer's
     expect(shouted.gameId).toBe(zelda.gameId);
-    expect((await gameOf(zelda)).name).toBe(`Zelda ${word}`);
+    expect(await suggestGames(owner, `zelda ${word}`)).toEqual([`Zelda ${word}`]);
   });
 });
 
@@ -154,8 +146,8 @@ describe("an Admin's repair of a Challenge", () => {
     expect(repaired.status).toBe(200);
 
     expect((await repaired.json()).gameId).toBe(other.gameId);
-    // A tie: the spelling of the repaired Challenge, the older one
-    expect((await gameOf(other)).name).toBe(`Celeste ${word}`);
+    // A tie: the spelling of the repaired Challenge, the older one; the Game of the typo has no Challenges left
+    expect(await suggestGames(owner, word)).toEqual([`Celeste ${word}`]);
   });
 });
 
@@ -164,7 +156,7 @@ describe("a Game's name", () => {
     const word = uniqueWord();
     const admin = await signInAsAdmin();
     const owner = await signInAsOwner();
-    const { challenges: [hades] } = await winnieWith(owner, [
+    await winnieWith(owner, [
       { game: `Hades ${word}` },
     ]);
 
@@ -179,25 +171,25 @@ describe("a Game's name", () => {
         { game: spelling },
         { game: spelling },
       ]);
-      expect((await gameOf(hades)).name).toBe(spelling);
+      expect(await suggestGames(owner, word)).toEqual([spelling]);
       return { other, winnie };
     }
 
     const deletedByOwner = await outnumbered(`HADES ${word}`);
     expect((await api(`/api/winnies/${deletedByOwner.winnie.id}`, { as: deletedByOwner.other, method: "DELETE" })).status).toBe(200);
-    expect((await gameOf(hades)).name).toBe(`Hades ${word}`);
+    expect(await suggestGames(owner, word)).toEqual([`Hades ${word}`]);
 
     const deletedByAdmin = await outnumbered(`hades ${word}`);
     expect((await api(`/api/admin/winnies/${deletedByAdmin.winnie.id}`, { as: admin, method: "DELETE" })).status).toBe(200);
-    expect((await gameOf(hades)).name).toBe(`Hades ${word}`);
+    expect(await suggestGames(owner, word)).toEqual([`Hades ${word}`]);
 
     const leaving = await outnumbered(`HaDeS ${word}`);
     expect((await api("/api/user", { as: leaving.other, method: "DELETE" })).status).toBe(204);
-    expect((await gameOf(hades)).name).toBe(`Hades ${word}`);
+    expect(await suggestGames(owner, word)).toEqual([`Hades ${word}`]);
 
     const removed = await outnumbered(`hAdEs ${word}`);
     expect((await api(`/api/admin/owners/${removed.other.user.id}`, { as: admin, method: "DELETE" })).status).toBe(200);
-    expect((await gameOf(hades)).name).toBe(`Hades ${word}`);
+    expect(await suggestGames(owner, word)).toEqual([`Hades ${word}`]);
   });
 
   it("is the trimmed spelling most of its Challenges use, the oldest Challenge's on a tie, and follows the majority", async () => {
@@ -208,28 +200,28 @@ describe("a Game's name", () => {
     const othersWinnie = await createWinnie(other);
 
     const oldest = await createChallenge(owner, winnie.id, { game: ` Elden Ring ${word} ` });
-    expect((await gameOf(oldest)).name).toBe(`Elden Ring ${word}`);
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`Elden Ring ${word}`]);
 
     // A tie: the oldest Challenge's spelling, although the other sorts first
     const lower = await createChallenge(other, othersWinnie.id, { game: `elden ring ${word}` });
-    expect((await gameOf(oldest)).name).toBe(`Elden Ring ${word}`);
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`Elden Ring ${word}`]);
 
     // Added: two to one
     const lowerAgain = await createChallenge(owner, winnie.id, { game: `elden ring ${word}` });
-    expect((await gameOf(oldest)).name).toBe(`elden ring ${word}`);
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`elden ring ${word}`]);
 
     // Removed: a tie again
     expect((await deleteChallenge(other, lower.id)).status).toBe(200);
-    expect((await gameOf(oldest)).name).toBe(`Elden Ring ${word}`);
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`Elden Ring ${word}`]);
 
     // Changed: the other spelling wins, and the Game it left is named again
     await patchChallenge(owner, oldest.id, { game: `ELDEN RING ${word}` });
     await patchChallenge(owner, lowerAgain.id, { game: `ELDEN RING ${word}` });
-    expect((await gameOf(oldest)).name).toBe(`ELDEN RING ${word}`);
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`ELDEN RING ${word}`]);
 
-    const moved = await (await patchChallenge(owner, lowerAgain.id, { game: `Dark Souls ${word}` })).json();
-    expect((await gameOf(oldest)).name).toBe(`ELDEN RING ${word}`);
-    expect((await gameOf(moved)).name).toBe(`Dark Souls ${word}`);
+    await patchChallenge(owner, lowerAgain.id, { game: `Dark Souls ${word}` });
+    expect(await suggestGames(owner, `elden ${word}`)).toEqual([`ELDEN RING ${word}`]);
+    expect(await suggestGames(owner, `dark ${word}`)).toEqual([`Dark Souls ${word}`]);
   });
 
   it("stays when the Game's last Challenge is deleted", async () => {
