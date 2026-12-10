@@ -136,7 +136,7 @@ export async function suggestGames(text: string): Promise<string[]> {
     .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
     .where(and(...words.map(word => sql`(' ' || ${game.key}) like ${wordStart(word)}`)))
     .groupBy(game.id)
-    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), game.name)
+    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), sql`${game.name} collate "und-x-icu"`)
     .limit(MAX_SUGGESTIONS);
 
   return rows.map(row => row.name);
@@ -157,7 +157,8 @@ interface WinCondition {
   spellings: Map<string, { challenges: number; first: Date }>;
 }
 
-// Alphabetically as a person reads it, the last tie-break of the suggestions
+// Alphabetically as a person reads it, the last tie-break of the suggestions: ICU's English, which is its root
+// order, as the Games sort in SQL (`collate "und-x-icu"`) and not by the database's default, which may be byte order
 const alphabetically = new Intl.Collator("en");
 
 /**

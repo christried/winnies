@@ -60,6 +60,9 @@ describe("win condition suggestions", () => {
     expect(await suggest(owner, `Hollow Knight ${word}`, "its")).toEqual([]);
     // A text without a key's word filters nothing
     expect(await suggest(owner, `Hollow Knight ${word}`, "  ")).toHaveLength(3);
+    // Symbols filter as themselves: no Win Condition is only them, so none
+    expect(await suggest(owner, `Hollow Knight ${word}`, "-")).toEqual([]);
+    expect(await suggest(owner, `Hollow Knight ${word}`, "%")).toEqual([]);
   });
 
   it("suggest a Win Condition once for its key, in the spelling most of its Challenges use, a tie going to the oldest", async () => {
@@ -117,6 +120,14 @@ describe("win condition suggestions", () => {
       "C",
       "D",
     ]);
+  });
+
+  it("break the last tie alphabetically as a person reads it, whatever the case and the spaces, as the Games do", async () => {
+    const word = uniqueWord();
+    const owner = await signInAsOwner();
+    await winnieWith(owner, ["Zelda", "apex", "ab c", "a bd"].map(spec => ({ game: `Tetris ${word}`, spec })));
+
+    expect(await suggest(owner, `Tetris ${word}`)).toEqual(["a bd", "ab c", "apex", "Zelda"]);
   });
 
   it("never suggest an empty Win Condition, nor one no Challenge has any more", async () => {
