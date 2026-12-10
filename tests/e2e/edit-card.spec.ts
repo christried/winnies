@@ -38,12 +38,12 @@ test("a click on the game opens the card, and Save stores game, Win Condition an
 
   await ownerPage.locator("li [data-name]", { hasText: "Celeste" }).click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
-  const game = card.getByRole("textbox", { name: "Game" });
+  const game = card.getByRole("combobox", { name: "Game" });
   await expect(game).toBeFocused();
-  await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
+  await expect(card.getByRole("combobox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
 
   await game.fill("Celeste B-Sides");
-  await card.getByRole("textbox", { name: "Win Condition (optional)" }).fill("Every cassette");
+  await card.getByRole("combobox", { name: "Win Condition (optional)" }).fill("Every cassette");
   await card.getByRole("spinbutton", { name: "Target" }).fill("8");
   await game.press("Enter");
 
@@ -118,7 +118,7 @@ test("a failed save keeps the card open with what was typed, and nothing is stor
 
   await ownerPage.locator("li [data-name]", { hasText: "Hades" }).click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
-  const spec = card.getByRole("textbox", { name: "Win Condition (optional)" });
+  const spec = card.getByRole("combobox", { name: "Win Condition (optional)" });
   await spec.fill("Heat 32");
   await card.getByRole("button", { name: "Save" }).click();
 

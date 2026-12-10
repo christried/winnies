@@ -238,9 +238,11 @@
     },
     "fields": {
       "game": "Spiel",
+      "gameSuggestions": "Spielvorschläge",
       "winCondition": "Siegbedingung",
       "winConditionOptional": "Siegbedingung (optional)",
       "winConditionExample": "z. B. Ohne Tode",
+      "winConditionSuggestions": "Vorschläge für die Siegbedingung",
       "target": "Ziel",
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",
@@ -499,6 +501,9 @@
     },
     "textInput": {
       "overLimit": "über dem Limit"
+    },
+    "combobox": {
+      "count": "{count} Vorschlag | {count} Vorschläge"
     },
     "timer": {
       "total": "Gesamt-Timer",

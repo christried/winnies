@@ -85,7 +85,7 @@ export const Frame03NoChallenges: Story = {
     expect(canvas.getByRole("main").textContent).not.toMatch(/\/ 50|Limit/);
 
     // "Add your first Challenge" puts the caret in the add row's Game.
-    const game = canvas.getByRole("textbox", {
+    const game = canvas.getByRole("combobox", {
       name: t("workspace.fields.game"),
     });
     await userEvent.click(canvas.getByRole("button", {
