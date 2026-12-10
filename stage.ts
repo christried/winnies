@@ -5,13 +5,13 @@ import process from "node:process";
 // Nuxt imports: nuxt.config.ts reads it, stage.test.ts covers it. There is no run-time variable.
 
 /**
- * The branch whose Vercel preview build is the staging build. This is where the build decides it;
- * vercel.json repeats the branch.
+ * The branches whose Vercel preview build is a staging build: staging, and next, where the coming
+ * major version grows (ADR 0013). This is where the build decides it; vercel.json repeats the branches.
  */
-export const STAGING_BRANCH = "staging";
+export const STAGING_BRANCHES: readonly string[] = ["staging", "next"];
 
 /**
- * Whether this build is the staging build: a Vercel preview of the staging branch. Vercel sets
+ * Whether this build is a staging build: a Vercel preview of one of the STAGING_BRANCHES. Vercel sets
  * VERCEL=1, and there only what Vercel says counts, so no dashboard variable can turn production
  * into staging. Off Vercel, WINNIES_STAGE=staging in .env simulates it locally.
  *
@@ -20,7 +20,7 @@ export const STAGING_BRANCH = "staging";
  */
 export function isStagingBuild(env: Record<string, string | undefined> = process.env): boolean {
   if (env.VERCEL) {
-    return env.VERCEL_ENV === "preview" && env.VERCEL_GIT_COMMIT_REF === STAGING_BRANCH;
+    return env.VERCEL_ENV === "preview" && STAGING_BRANCHES.includes(env.VERCEL_GIT_COMMIT_REF ?? "");
   }
   return env.WINNIES_STAGE === "staging";
 }
