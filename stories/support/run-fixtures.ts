@@ -21,6 +21,8 @@ export interface FixtureChallenge {
   note: string | null;
   status: ChallengeStatus;
   pinned: boolean;
+  /** All (#684): the whole team plays it. */
+  allPlayers: boolean;
   position: number;
   target: number;
   count: number;
@@ -52,6 +54,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   shareCode: "x7k2qg",
   shareSlug: "10000000-0000-4000-8000-000000000006",
   playersOn: false,
+  severalAtOnce: false,
   trackLosses: false,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
@@ -106,6 +109,7 @@ export function challenge(n: number, winnieId: string, fields: Partial<FixtureCh
     note: null,
     status: "todo",
     pinned: false,
+    allPlayers: false,
     position: n,
     target: 0,
     count: 0,

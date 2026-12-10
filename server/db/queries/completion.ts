@@ -36,8 +36,8 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
 
 /**
  * Wins a single Challenge inside a write that is already open and, if it was the last one, completes the whole Winnie.
- * A Won that was not Won before sends the Challenge's Players back to the Bench and records them as its winners (spec
- * #481, `recordWinners`).
+ * A Won that was not Won before sends the Challenge's Players back to the Bench, ends its All and records them as its
+ * winners (spec #481, `recordWinners`).
  * @param tx The open transaction of the write that wins the Challenge.
  * @param challengeId The Challenge being won.
  * @param wasWon Whether the Challenge was Won before this write: winning a Won one again completes nothing.
@@ -45,6 +45,11 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
  * no row matched.
  */
 export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolean) {
+  // Its Players go back to the Bench, recorded as its winners, and its All ends (spec #481): only for a Won that was not
+  // Won before. Before the Won's own update, so the row it answers has no All left.
+  if (!wasWon)
+    await recordWinners(tx, challengeId);
+
   const [wonChallenge] = await tx.update(challenge)
     .set({
       status: "won",
@@ -60,10 +65,6 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
 
   if (!wonChallenge)
     return undefined;
-
-  // Its Players go back to the Bench, recorded as its winners (spec #481): only for a Won that was not Won before
-  if (!wasWon)
-    await recordWinners(tx, challengeId);
 
   const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
   // The Won stopped its Challenge Timer, and a Winnie it completed has no timer left running (#622)

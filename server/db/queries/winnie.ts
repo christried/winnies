@@ -129,6 +129,8 @@ export interface CopySource {
   trackLosses: boolean;
   /** Its Players switch and its team (spec #481): what a Duplicate carries, none for Play this myself! */
   playersOn: boolean;
+  /** Its "several at once" switch (#684): a Duplicate carries it, Play this myself! starts with it off. */
+  severalAtOnce: boolean;
   players: Pick<SelectPlayer, "name" | "colour">[];
   challenges: Pick<SelectChallenge, "game" | "gameId" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
@@ -172,6 +174,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       ownerId,
       trackLosses: source.trackLosses,
       playersOn: source.playersOn,
+      severalAtOnce: source.severalAtOnce,
       name: typeof name === "string"
         ? name
         : name(source),
@@ -253,17 +256,23 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
       },
     },
   });
-  return found && { ...found, playersOn: false, players: [] };
+  return found && {
+    ...found,
+    playersOn: false,
+    severalAtOnce: false,
+    players: [],
+  };
 }
 
 /**
- * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), or any of them. Switching
- * Players off or on changes nothing of the team (spec #481).
+ * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), its "several at once" (#684),
+ * or any of them. Switching Players off or on changes nothing of the team, and switching "several at once" off moves
+ * nobody (spec #481).
  * @param winnieId The Winnie being updated.
  * @param changes The validated changes; a part left out stays as it is.
  * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn">>) {
+export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce">>) {
   const [updatedWinnie] = await db
     .update(winnie)
     .set(changes)

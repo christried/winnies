@@ -27,6 +27,10 @@ export const winnie = pgTable("winnie", {
   // Winnie settings (GLOSSARY.md, spec #481): whether the Winnie has Players, with the Bench in the Workspace. Off hides
   // the team and keeps it. A Duplicate carries it; Play this myself! starts with it off.
   playersOn: boolean().notNull().default(false),
+  // Winnie settings (spec #481, #684): whether a Player can be on several Challenges at once. Off, putting a Player on a
+  // Challenge takes them off the one they were on; switching it off moves nobody. A Duplicate carries it; Play this
+  // myself! starts with it off.
+  severalAtOnce: boolean().notNull().default(false),
 
   // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
   trackLosses: boolean().notNull().default(false),
@@ -98,12 +102,12 @@ export const insertWinnieSchema = createInsertSchema(winnie,
 });
 
 /**
- * The Winnie's own update (#618): a rename, Track losses, Players (#682), or any of them together. Each part may come
+ * The Winnie's own update (#618): a rename, Track losses, Players (#682), "several at once" (#684), or any of them together. Each part may come
  * alone, as the Winnie settings dialog saves each change on its own; a body with none is refused on the name, as a
  * rename without one always was.
  */
 export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
-  if (body.name === undefined && body.trackLosses === undefined && body.playersOn === undefined) {
+  if (body.name === undefined && body.trackLosses === undefined && body.playersOn === undefined && body.severalAtOnce === undefined) {
     context.addIssue({
       code: "custom",
       path: ["name"],

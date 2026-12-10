@@ -471,30 +471,52 @@ export function deletePlayer(owner: SignedInOwner | undefined, winnieId: string,
 }
 
 /**
- * Puts a Player on a Challenge or on the Bench (spec #481, #683).
+ * Puts a Player or All on a Challenge or on the Bench (spec #481, #683, #684).
  *
  * @param owner the Owner who puts them, or nobody
  * @param winnieId the Winnie the Player is on
- * @param body what to send, as is (`{ player, target }`, the target a Challenge's id or `"bench"`)
+ * @param body what to send, as is (`{ player, target, mode, from }`: the Player's id or `"all"`, a Challenge's id or
+ *   `"bench"`, `add`, `move` or `remove`, and the Challenge a move leaves)
  * @returns the raw response
  */
 export function postAssign(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
   return api(`/api/winnies/${winnieId}/assign`, { as: owner, method: "POST", json: body });
 }
 
+/** How an assign puts a Player or All (#684): adds them, moves them from one Challenge, or takes them off one. */
+export interface AssignMode {
+  mode?: "add" | "move" | "remove";
+  from?: string;
+}
+
 /**
- * Puts a Player on a Challenge or on the Bench and checks that the server took it.
+ * Puts a Player or All on a Challenge or on the Bench and checks that the server took it.
  *
  * @param owner the Owner who puts them
  * @param winnieId the Winnie the Player is on
- * @param player the Player's id
+ * @param player the Player's id, or `"all"`
  * @param target the Challenge's id, or `"bench"`
+ * @param how the mode and the Challenge a move leaves; none is an add
  * @returns the Winnie's assignments, as the answer lists them
  */
-export async function putOn(owner: SignedInOwner, winnieId: string, player: string, target: string): Promise<AssignmentRow[]> {
-  const response = await postAssign(owner, winnieId, { player, target });
+export async function putOn(owner: SignedInOwner, winnieId: string, player: string, target: string, how: AssignMode = {}): Promise<AssignmentRow[]> {
+  return (await assignAnswer(owner, winnieId, player, target, how)).assignments;
+}
+
+/**
+ * Puts a Player or All somewhere, as `putOn`, and answers the whole answer.
+ *
+ * @param owner the Owner who puts them
+ * @param winnieId the Winnie the Player is on
+ * @param player the Player's id, or `"all"`
+ * @param target the Challenge's id, or `"bench"`
+ * @param how the mode and the Challenge a move leaves; none is an add
+ * @returns the Winnie's assignments and the Challenges that have All
+ */
+export async function assignAnswer(owner: SignedInOwner, winnieId: string, player: string, target: string, how: AssignMode = {}): Promise<{ assignments: AssignmentRow[]; all: string[] }> {
+  const response = await postAssign(owner, winnieId, { player, target, ...how });
   expect(response.status).toBe(200);
-  return (await response.json()).assignments;
+  return response.json();
 }
 
 /**

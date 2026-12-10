@@ -26,6 +26,8 @@ export interface FixtureWinnie {
   shareCode: string;
   shareSlug: string;
   playersOn: boolean;
+  /** "A Player can be on several Challenges at once", a Winnie setting (#684). */
+  severalAtOnce: boolean;
   /** Track losses, a Winnie setting (#618). */
   trackLosses: boolean;
   totalAccumulatedSeconds: number;
@@ -62,6 +64,7 @@ function winnie(n: number, name: string, createdAt: string, play: string | null 
     shareCode: `x7k2q${SHARE_CODE_ALPHABET[n % SHARE_CODE_ALPHABET.length]}`,
     shareSlug: `10000000-0000-4000-8000-${hex}`,
     playersOn: false,
+    severalAtOnce: false,
     trackLosses: false,
     totalAccumulatedSeconds: play === null
       ? 0

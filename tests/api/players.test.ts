@@ -82,6 +82,52 @@ describe("the Players switch", () => {
   });
 });
 
+describe("the switch \"A Player can be on several Challenges at once\" (#684)", () => {
+  it("is off on a Winnie created without it, and on from the start when Create sends it on", async () => {
+    const owner = await signInAsOwner();
+
+    const plain = await (await postWinnie(owner, { name: "Solo", playersOn: true })).json();
+    const several = await postWinnie(owner, { name: "Team night", playersOn: true, severalAtOnce: true });
+
+    expect(plain.severalAtOnce).toBe(false);
+    expect((await readWinnie(owner, plain.id)).severalAtOnce).toBe(false);
+    expect(several.status).toBe(200);
+    expect((await readWinnie(owner, (await several.json()).id)).severalAtOnce).toBe(true);
+  });
+
+  it("turns on and off alone through the Winnie settings, and the other settings stay", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await (await postWinnie(owner, { name: "Keep me", trackLosses: true, playersOn: true })).json();
+
+    expect((await updateWinnie(owner, winnie.id, { severalAtOnce: true })).status).toBe(200);
+    expect(await readWinnie(owner, winnie.id)).toMatchObject({
+      name: "Keep me",
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: true,
+    });
+
+    expect((await updateWinnie(owner, winnie.id, { severalAtOnce: false })).status).toBe(200);
+    expect(await readWinnie(owner, winnie.id)).toMatchObject({
+      name: "Keep me",
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: false,
+    });
+  });
+
+  it("a switch that is no switch is refused", async () => {
+    const owner = await signInAsOwner();
+    const winnie = await createWinnie(owner);
+
+    const refused = await updateWinnie(owner, winnie.id, { severalAtOnce: "yes" });
+
+    expect(refused.status).toBe(422);
+    expect((await refused.json()).data.fieldErrors.severalAtOnce).toHaveLength(1);
+    expect((await readWinnie(owner, winnie.id)).severalAtOnce).toBe(false);
+  });
+});
+
 describe("adding Players", () => {
   it("adds a Player with the name trimmed, their initials and the first colour, and the read lists them", async () => {
     const owner = await signInAsOwner();
@@ -313,12 +359,12 @@ describe("the Quota", () => {
 });
 
 describe("copies", () => {
-  it("duplicate carries the switch and the team's names and colours, in their order", async () => {
+  it("duplicate carries both switches and the team's names and colours, in their order", async () => {
     const owner = await signInAsOwner();
     const { winnie } = await winnieWith(owner, [
       { game: "Elden Ring" },
     ]);
-    await updateWinnie(owner, winnie.id, { playersOn: true });
+    await updateWinnie(owner, winnie.id, { playersOn: true, severalAtOnce: true });
     const chris = await addPlayer(owner, winnie.id, "Chris");
     await addPlayer(owner, winnie.id, "Lars");
     await addPlayer(owner, winnie.id, "Big Tom");
@@ -334,9 +380,11 @@ describe("copies", () => {
       { name: "Big Tom", colour: 2, initials: "BT" },
     ];
     expect(copy.playersOn).toBe(true);
+    expect(copy.severalAtOnce).toBe(true);
     expect(copy.players).toMatchObject(team);
     const read = await readWinnie(owner, copy.id);
     expect(read.playersOn).toBe(true);
+    expect(read.severalAtOnce).toBe(true);
     expect(read.players).toMatchObject(team);
     // The Copy's Players are its own: the original's team stays as it was
     expect(read.players.map(p => p.id)).not.toContain((await readWinnie(owner, winnie.id)).players[0]!.id);
@@ -360,13 +408,13 @@ describe("copies", () => {
     });
   });
 
-  it("play this myself! sets Players off and carries nobody", async () => {
+  it("play this myself! sets both switches off and carries nobody", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const { winnie } = await winnieWith(owner, [
       { game: "Elden Ring" },
     ]);
-    await updateWinnie(owner, winnie.id, { playersOn: true });
+    await updateWinnie(owner, winnie.id, { playersOn: true, severalAtOnce: true });
     await addPlayer(owner, winnie.id, "Chris");
 
     const answer = await api(copyApiPath(winnie), {
@@ -377,7 +425,7 @@ describe("copies", () => {
 
     expect(answer.status).toBe(200);
     const copy = await answer.json();
-    expect(copy).toMatchObject({ playersOn: false, players: [] });
-    expect(await readWinnie(viewer, copy.id)).toMatchObject({ playersOn: false, players: [] });
+    expect(copy).toMatchObject({ playersOn: false, severalAtOnce: false, players: [] });
+    expect(await readWinnie(viewer, copy.id)).toMatchObject({ playersOn: false, severalAtOnce: false, players: [] });
   });
 });

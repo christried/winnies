@@ -21,11 +21,50 @@ export const assignTargetSchema = z.union([
 /** Where an assign puts a Player: a Challenge's id or `"bench"`. */
 export type AssignTarget = z.infer<typeof assignTargetSchema>;
 
+/** Whom an assign puts: a Player, by their id, or All (#684), the whole team on a Challenge. */
+export const assignWhoSchema = z.union([
+  z.uuid(),
+  z.literal("all"),
+]);
+
 /**
- * What putting a Player on a Challenge or on the Bench sends (#683): the Player and the target. An object, so "several at
- * once" and All (#684) can add their mode and their `"all"` to it.
+ * How an assign puts them (#684). `add` puts them on the target; under the one-Challenge rule a Player then leaves the
+ * Challenge they were on, with "several at once" they stay there too. `move` takes them off `from` and puts them on the
+ * target (a chip dragged from row to row). `remove` takes them off the target alone (a check box unticked, a chip dragged
+ * off the list). The Bench as the target takes them off every Challenge, whatever the mode but `remove`.
+ */
+export const ASSIGN_MODES = ["add", "move", "remove"] as const;
+
+/** How an assign puts a Player or All. */
+export type AssignMode = typeof ASSIGN_MODES[number];
+
+const INVALID: FieldErrorCode = "invalid";
+
+/**
+ * What putting a Player or All on a Challenge or on the Bench sends (#683, #684): who, the target, the mode (an add when
+ * left out) and, for a move, the Challenge it leaves.
  */
 export const assignBodySchema = z.object({
-  player: z.uuid(),
+  player: assignWhoSchema,
   target: assignTargetSchema,
+  mode: z.enum(ASSIGN_MODES).default("add"),
+  from: z.uuid().optional(),
+}).superRefine((body, context) => {
+  if (body.mode === "move" && body.from === undefined) {
+    context.addIssue({
+      code: "custom",
+      path: ["from"],
+      message: INVALID,
+    });
+  }
+  if (body.mode === "remove" && body.target === "bench") {
+    context.addIssue({
+      code: "custom",
+      path: ["target"],
+      message: INVALID,
+    });
+  }
 });
+
+/** What an assign asks, once read: who, where to, how, and the Challenge a move leaves. */
+export type AssignBody = z.output<typeof assignBodySchema>;

@@ -231,6 +231,8 @@ export function exampleRunSample(at: number): ExampleRunState {
         gameId: challenge.id,
         status: "active",
         pinned: false,
+        // Nobody plays the example (spec #481)
+        allPlayers: false,
         position,
         target: 0,
         count: 0,
