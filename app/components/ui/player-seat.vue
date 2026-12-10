@@ -1,0 +1,34 @@
+<!-- app/components/ui/player-seat.vue -->
+<script setup lang="ts">
+// A Player's seat on the Bench (spec #481, 03-components.md `bench-seat`, frame 30b): the whole seat is one button, the
+// trigger of the Player's menu, named by the full name. Desktop: a 44px sunken pill, the 36px chip and the name beside
+// it. Phone: a 56px column of the 44px chip and the name under it, cut with an ellipsis. The caller's attributes (the
+// menu's `trigger`) fall through to the button. A state's selector matches the real pseudo-class or the story's hook class
+// (`is-hover`, `is-focus`).
+defineProps<{
+  /** The Player's full name: the seat's text and its accessible name. */
+  name: string;
+  /** Their initials, on the chip. */
+  initials: string;
+  /** Their colour index, 0 to 11. */
+  colour: number;
+}>();
+
+const phone = usePhone();
+</script>
+
+<template>
+  <button
+    type="button"
+    data-player-seat
+    :aria-label="name"
+    class="relative box-border inline-flex h-11 max-w-60 flex-none cursor-pointer appearance-none items-center gap-[9px] rounded-pill border-0 bg-surface-sunken py-0 pr-4 pl-1 font-body text-[15px] leading-none font-extrabold whitespace-nowrap text-text outline-none max-sm:h-auto max-sm:w-14 max-sm:max-w-none max-sm:flex-col max-sm:justify-start max-sm:gap-[5px] max-sm:rounded-[22px] max-sm:bg-transparent max-sm:px-0 max-sm:pt-0 max-sm:pb-0.5 max-sm:text-[11.5px] max-sm:leading-[1.2] max-sm:font-bold [&:is(:focus-visible,.is-focus)]:shadow-[0_0_0_3px_var(--color-focus)] [&:is(:hover,.is-hover):not(:focus-visible,.is-focus)]:bg-control-hover [&:is(:hover,.is-hover):not(:focus-visible,.is-focus)]:shadow-[0_0_0_2px_var(--color-border)] max-sm:[&:is(:hover,.is-hover):not(:focus-visible,.is-focus)]:bg-transparent max-sm:[&:is(:hover,.is-hover):not(:focus-visible,.is-focus)]:shadow-none"
+  >
+    <UiPlayerChip
+      :initials="initials"
+      :colour="colour"
+      :size="phone ? 44 : 36"
+    />
+    <span class="min-w-0 truncate max-sm:w-full max-sm:text-center">{{ name }}</span>
+  </button>
+</template>

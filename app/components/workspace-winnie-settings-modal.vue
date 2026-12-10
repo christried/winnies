@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { apiErrorMessage } from "~/utils/api-error";
-import { winnieSettingsOf } from "~/utils/winnie-settings";
+import { defaultWinnieSettings, winnieSettingsOf } from "~/utils/winnie-settings";
 
 // The container of the Winnie settings dialog (#618): the shown Winnie's settings in, each change saved on its own
 // through the store, which shows it at once and takes it back if the server refuses. The dialog says each save that went
@@ -15,7 +15,7 @@ const modal = useTemplateRef("modal");
 const saves = ref(0);
 const error = ref<string>();
 
-const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? { trackLosses: false }));
+const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? defaultWinnieSettings()));
 
 // The Discord notifications (#623): each action saves on its own and says itself whether it went through.
 const discord = useSavedDiscord();

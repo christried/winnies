@@ -6,8 +6,8 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 // under Advanced settings and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
 // on its own. The settings sit in groups with a heading (#727, `WinnieSettingsGroup`): Losses, with Track losses, then
 // the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
-// each action in the other. A later group (Players, #682) follows the same way. It only draws and says what changed: the
-// caller keeps the settings.
+// each action in the other. The last group is Players (#682, frame 30f): its switch and the sentence that Viewers see
+// the names; the team itself is built on the Bench. It only draws and says what changed: the caller keeps the settings.
 defineProps<{
   /** The settings as they stand. */
   settings: WinnieSettings;
@@ -47,5 +47,29 @@ const emit = defineEmits<{
       :track-losses="settings.trackLosses"
       :disabled="disabled"
     />
+    <WinnieSettingsGroup
+      :title="$t('workspace.winnieSettings.players.title')"
+      :description="$t('workspace.winnieSettings.players.description')"
+    >
+      <WinnieSettingList>
+        <WinnieSettingRow
+          icon="group"
+          tone="lilac"
+          :title="$t('workspace.winnieSettings.playersOn.title')"
+          :description="$t('workspace.winnieSettings.playersOn.description')"
+          :model-value="settings.playersOn"
+          :disabled="disabled"
+          @update:model-value="emit('change', { playersOn: $event })"
+        />
+      </WinnieSettingList>
+      <p data-players-public class="m-0 flex items-start gap-2 px-1.5 text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">
+        <UiIcon
+          name="visibility"
+          size="sm"
+          class="mt-0.5 flex-none"
+        />
+        {{ $t("workspace.winnieSettings.players.public") }}
+      </p>
+    </WinnieSettingsGroup>
   </div>
 </template>

@@ -14,7 +14,9 @@ function updateWinnie(owner: SignedInOwner, winnieId: string, body: unknown): Pr
 
 // A Winnie whose Total Timer ran and that was then given up (spec #165), with one Player on its team.
 async function givenUpWithPlayer(owner: SignedInOwner) {
-  const { winnie } = await winnieWith(owner, [{ game: "Elden Ring" }]);
+  const { winnie } = await winnieWith(owner, [
+    { game: "Elden Ring" },
+  ]);
   const chris = await addPlayer(owner, winnie.id, "Chris");
   expect((await winnieTimer(owner, winnie.id, "start")).status).toBe(200);
   expect((await giveUp(owner, winnie.id)).status).toBe(200);
@@ -90,7 +92,13 @@ describe("adding Players", () => {
     expect(added.status).toBe(200);
     const players = await added.json();
     expect(players).toEqual([
-      { id: expect.any(String), name: "Big Tom", colour: 0, initials: "BT", createdAt: expect.any(String) },
+      {
+        id: expect.any(String),
+        name: "Big Tom",
+        colour: 0,
+        initials: "BT",
+        createdAt: expect.any(String),
+      },
     ]);
     expect((await readWinnie(owner, winnie.id)).players).toEqual(players);
   });
@@ -134,7 +142,9 @@ describe("adding Players", () => {
     const winnie = await createWinnie(owner);
 
     expect((await postPlayer(owner, winnie.id, { name: "M" })).status).toBe(200);
-    expect((await postPlayer(owner, winnie.id, { name: "A".repeat(20) })).status).toBe(200);
+    expect((await postPlayer(owner, winnie.id, {
+      name: "A".repeat(20),
+    })).status).toBe(200);
   });
 
   it("refuses an empty name, a blank one and one of 21 characters, and adds nobody", async () => {
@@ -143,7 +153,9 @@ describe("adding Players", () => {
 
     await expectValidationError(await postPlayer(owner, winnie.id, { name: "" }), "name", "name-required");
     await expectValidationError(await postPlayer(owner, winnie.id, { name: "   " }), "name", "name-required");
-    await expectValidationError(await postPlayer(owner, winnie.id, { name: "A".repeat(21) }), "name", "name-too-long");
+    await expectValidationError(await postPlayer(owner, winnie.id, {
+      name: "A".repeat(21),
+    }), "name", "name-too-long");
     await expectValidationError(await postPlayer(owner, winnie.id, {}), "name", "invalid");
 
     expect((await readWinnie(owner, winnie.id)).players).toEqual([]);
@@ -205,7 +217,9 @@ describe("renaming a Player", () => {
     const chris = await addPlayer(owner, winnie.id, "Chris");
 
     await expectValidationError(await patchPlayer(owner, winnie.id, chris.id, { name: " " }), "name", "name-required");
-    await expectValidationError(await patchPlayer(owner, winnie.id, chris.id, { name: "A".repeat(21) }), "name", "name-too-long");
+    await expectValidationError(await patchPlayer(owner, winnie.id, chris.id, {
+      name: "A".repeat(21),
+    }), "name", "name-too-long");
 
     expect((await readWinnie(owner, winnie.id)).players.map(p => p.name)).toEqual(["Chris"]);
   });
@@ -298,10 +312,12 @@ describe("the Quota", () => {
   });
 });
 
-describe("Copies", () => {
-  it("Duplicate carries the switch and the team's names and colours, in their order", async () => {
+describe("copies", () => {
+  it("duplicate carries the switch and the team's names and colours, in their order", async () => {
     const owner = await signInAsOwner();
-    const { winnie } = await winnieWith(owner, [{ game: "Elden Ring" }]);
+    const { winnie } = await winnieWith(owner, [
+      { game: "Elden Ring" },
+    ]);
     await updateWinnie(owner, winnie.id, { playersOn: true });
     const chris = await addPlayer(owner, winnie.id, "Chris");
     await addPlayer(owner, winnie.id, "Lars");
@@ -327,24 +343,37 @@ describe("Copies", () => {
     expect((await readWinnie(owner, winnie.id)).players.map(p => p.name)).toEqual(["Lars", "Big Tom"]);
   });
 
-  it("Duplicate of a Winnie with Players off carries the switch off and the kept team", async () => {
+  it("duplicate of a Winnie with Players off carries the switch off and the kept team", async () => {
     const owner = await signInAsOwner();
-    const { winnie } = await winnieWith(owner, [{ game: "Elden Ring" }]);
+    const { winnie } = await winnieWith(owner, [
+      { game: "Elden Ring" },
+    ]);
     await addPlayer(owner, winnie.id, "Chris");
 
     const copy = await (await api(`/api/winnies/${winnie.id}/duplicate`, { as: owner, method: "POST" })).json();
 
-    expect(await readWinnie(owner, copy.id)).toMatchObject({ playersOn: false, players: [{ name: "Chris", colour: 0 }] });
+    expect(await readWinnie(owner, copy.id)).toMatchObject({
+      playersOn: false,
+      players: [
+        { name: "Chris", colour: 0 },
+      ],
+    });
   });
 
-  it("Play this myself! sets Players off and carries nobody", async () => {
+  it("play this myself! sets Players off and carries nobody", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
-    const { winnie } = await winnieWith(owner, [{ game: "Elden Ring" }]);
+    const { winnie } = await winnieWith(owner, [
+      { game: "Elden Ring" },
+    ]);
     await updateWinnie(owner, winnie.id, { playersOn: true });
     await addPlayer(owner, winnie.id, "Chris");
 
-    const answer = await api(copyApiPath(winnie), { as: viewer, method: "POST", json: { name: "Mine" } });
+    const answer = await api(copyApiPath(winnie), {
+      as: viewer,
+      method: "POST",
+      json: { name: "Mine" },
+    });
 
     expect(answer.status).toBe(200);
     const copy = await answer.json();

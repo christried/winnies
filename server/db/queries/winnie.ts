@@ -57,7 +57,10 @@ export async function findWinnieWithChallenges(winnieId: string, within: Tx | ty
       },
     },
   });
-  return found && { ...found, players: found.players.map(playerView) };
+  return found && {
+    ...found,
+    players: found.players.map(playerView),
+  };
 }
 
 // How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
@@ -199,7 +202,12 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const players = [];
     for (const { name, colour } of source.players) {
       const [added] = await tx.insert(player)
-        .values({ winnieId: copy.id, name, colour, createdAt: sql`clock_timestamp()` })
+        .values({
+          winnieId: copy.id,
+          name,
+          colour,
+          createdAt: sql`clock_timestamp()`,
+        })
         .returning();
       players.push(playerView(added!));
     }

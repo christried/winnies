@@ -85,6 +85,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     createdAt: MADE,
     updatedAt: MADE,
     challenges,
+    players: [],
     ...fields,
   };
 }

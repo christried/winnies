@@ -326,7 +326,19 @@
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
       "advanced": "Erweiterte Einstellungen",
-      "advancedSummary": "Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern."
+      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern."
+    },
+    "bench": {
+      "title": "Bank",
+      "count": "{n} / {max} Spieler",
+      "empty": "Füg hinzu, wer diese Winnie mit dir spielt, und zieh sie dann auf die Challenges, die sie spielen.",
+      "add": "Spieler",
+      "addLabel": "Spieler hinzufügen",
+      "rename": "Umbenennen",
+      "remove": "Entfernen",
+      "renameHint": "Enter speichert · Esc bricht ab",
+      "nameCount": "{n} / {max}",
+      "nameLabel": "Name des Spielers"
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -342,6 +354,15 @@
       "trackLosses": {
         "title": "Niederlagen zählen",
         "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+      },
+      "players": {
+        "title": "Spieler",
+        "description": "Wer diese Winnie mit dir spielt.",
+        "public": "Zuschauer sehen die Namen der Spieler in der Zuschauer-Ansicht."
+      },
+      "playersOn": {
+        "title": "Spieler",
+        "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",

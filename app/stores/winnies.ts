@@ -1,5 +1,6 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
+import type { PlayerView } from "~~/server/db/queries/players";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
@@ -8,6 +9,8 @@ import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
+import { initials } from "#shared/utils/initials";
+import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
@@ -19,6 +22,9 @@ import { writeFence } from "~/utils/write-fence";
 export type WinnieRow = Simplify<Serialize<SelectWinnie>>;
 /** A Challenge as it arrives as JSON, so its timestamps are ISO strings. */
 export type ChallengeRow = Simplify<Serialize<SelectChallenge>>;
+
+/** A Player of the Winnie's team (spec #481) as it arrives as JSON: name, colour index (0–11) and initials. */
+export type PlayerRow = Simplify<Serialize<PlayerView>>;
 
 /** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
 export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
@@ -33,6 +39,8 @@ export interface WinnieWithChallenges extends WinnieRow {
    * when posting is paused; null without a webhook. Absent on a Winnie that came without it, such as a new Copy.
    */
   discord?: DiscordSummaryRow | null;
+  /** Its team in the order the Players were added (spec #481), also while Players is off, which only hides it. */
+  players: PlayerRow[];
 }
 
 /**
@@ -48,6 +56,9 @@ interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges,
    */
   moment?: () => Promise<unknown>;
 }
+
+/** How the id of a Player still being added starts: the server has not named them yet. */
+export const PENDING_PLAYER = "pending:";
 
 export const useWinnieStore = defineStore("winnies", () => {
   const winnies = ref<WinnieRow[]>([]);
@@ -153,7 +164,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   function addWinnie(created: WinnieRow) {
     winnies.value.unshift(created);
-    currentWinnie.value = { ...created, challenges: [] };
+    currentWinnie.value = { ...created, challenges: [], players: [] };
     currentWinnieId.value = created.id;
   }
 
@@ -308,6 +319,98 @@ export const useWinnieStore = defineStore("winnies", () => {
       commit: replaceWinnie,
       failed,
     });
+  }
+
+  // PLAYERS (spec #481): the Bench's add, rename and remove. Each shows at once and goes back if the server refuses it;
+  // the server answers the whole team, which replaces the prediction.
+
+  /**
+   * Adds a Player to the shown Winnie's team, with the first free colour, at the end of the Bench.
+   * @param name the name, as typed: the server trims it
+   * @returns whether the server took it
+   */
+  function addPlayer(name: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    const trimmed = name.trim();
+    return optimistic({
+      apply: (shown) => {
+        shown.players = [
+          ...shown.players,
+          {
+          // Until the answer names the Player: no menu acts on a Player still being added
+            id: `${PENDING_PLAYER}${trimmed}`,
+            name: trimmed,
+            colour: firstFreeColour(shown.players.map(p => p.colour)),
+            initials: initials(trimmed),
+            createdAt: new Date().toISOString(),
+          },
+        ];
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players`, {
+        method: "POST",
+        body: { name: trimmed },
+      }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Renames a Player of the shown Winnie; their colour and place stay.
+   * @param playerId who, by id
+   * @param name the new name, as typed: the server trims it
+   * @returns whether the server took it
+   */
+  function renamePlayer(playerId: string, name: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    const trimmed = name.trim();
+    return optimistic({
+      apply: (shown) => {
+        shown.players = shown.players.map(p => p.id === playerId
+          ? {
+              ...p,
+              name: trimmed,
+              initials: initials(trimmed),
+            }
+          : p);
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players/${playerId}`, {
+        method: "PATCH",
+        body: { name: trimmed },
+      }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Removes a Player from the shown Winnie at once, without asking (spec #481).
+   * @param playerId who, by id
+   * @returns whether the server took it
+   */
+  function removePlayer(playerId: string) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: (shown) => {
+        shown.players = shown.players.filter(p => p.id !== playerId);
+      },
+      request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players/${playerId}`, { method: "DELETE" }),
+      commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Takes the team the server answered a Players write with.
+   * @param winnieId the Winnie the write was to: a Winnie no longer shown is left alone
+   * @param team its Players, in their order
+   */
+  function setTeam(winnieId: string, team: PlayerRow[]) {
+    if (currentWinnie.value?.id === winnieId)
+      currentWinnie.value.players = team;
   }
 
   /**
@@ -1233,6 +1336,9 @@ export const useWinnieStore = defineStore("winnies", () => {
     startRename,
     saveWinnieSettings,
     setDiscord,
+    addPlayer,
+    renamePlayer,
+    removePlayer,
     stopRename,
     rename,
     refreshCurrentWinnie,

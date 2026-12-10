@@ -16,8 +16,7 @@ export const player = pgTable("player", {
 
   // The order of the team: the Bench and the legend list the Players as they were added
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-},
-tableColumns => [
+}, tableColumns => [
   index().on(tableColumns.winnieId),
   uniqueIndex().on(tableColumns.winnieId, tableColumns.colour),
 ]);

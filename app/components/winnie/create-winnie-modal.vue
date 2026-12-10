@@ -23,7 +23,7 @@ const actions = useTemplateRef<HTMLElement>("actions");
 const advancedOpen = ref(false);
 const advancedId = useId();
 // What the collapsed disclosure says holds only while every setting is still its default.
-const defaultsKept = computed(() => !settings.value.trackLosses && props.form.discord.summary.value === null);
+const defaultsKept = computed(() => !settings.value.trackLosses && !settings.value.playersOn && props.form.discord.summary.value === null);
 
 // The form goes from under the focus when the Quota state replaces it: the focus moves to "Got it", its one action.
 onQuotaReplacesForm(props.form, () => actions.value?.querySelector("button")?.focus());

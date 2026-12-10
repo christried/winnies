@@ -45,10 +45,10 @@ export const idParamSchema = z.object({
   id: z.uuid(INVALID_ID),
 });
 
-// A Player of a Winnie (spec #481): the routes under `/api/winnies/[id]/players/[playerId]`.
+// A Player of a Winnie (spec #481): the routes under `/api/winnies/[id]/players/[player]`.
 export const playerParamSchema = z.object({
   id: z.uuid(INVALID_ID),
-  playerId: z.uuid(INVALID_ID),
+  player: z.uuid(INVALID_ID),
 });
 
 // A Share Link's code (ADR 0009, #610): what the public share API is asked by.

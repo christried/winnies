@@ -91,6 +91,9 @@ async function retry() {
 
         <WorkspaceCompleteArea ref="completeArea" />
 
+        <!-- The team, between the Winnie and its add row, while Players is on (spec #481). -->
+        <WorkspaceBench />
+
         <ChallengeList @create="header?.openCreateWinnie()" />
       </div>
       <!-- Outside the hidden part: a dialog under `display: none` would not show. -->

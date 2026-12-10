@@ -4,7 +4,7 @@ import { playerBodySchema } from "~~/shared/schemas/player";
 
 // Renames a Player of the Winnie (spec #481), as adding one is guarded. Answers the team.
 export default defineAuthenticatedEventHandler(async (event) => {
-  const { id: winnieId, playerId } = routeParams(event, playerParamSchema);
+  const { id: winnieId, player: playerId } = routeParams(event, playerParamSchema);
 
   const body = await readValidatedBody(event, playerBodySchema.safeParse);
   if (!body.success)

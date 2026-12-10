@@ -3,6 +3,7 @@ import type { Tx } from "./quota";
 import { and, asc, eq } from "drizzle-orm";
 import { MAX_PLAYERS_PER_WINNIE } from "../../../shared/constants";
 import { initials } from "../../../shared/utils/initials";
+import { firstFreeColour } from "../../../shared/utils/player-colour";
 import { player } from "../schema";
 
 // The one module every write to a Winnie's Players goes through (spec #481), so its rules hold in one place. Each write
@@ -21,19 +22,32 @@ export interface PlayerView {
 /**
  * What the API sends of a stored Player.
  * @param row the Player as stored
+ * @param row.id their id
+ * @param row.name their name
+ * @param row.colour their colour index
+ * @param row.createdAt when they were added: the team's order
  * @returns the Player with their initials
  */
 export function playerView({ id, name, colour, createdAt }: Pick<SelectPlayer, "id" | "name" | "colour" | "createdAt">): PlayerView {
-  return { id, name, colour, initials: initials(name), createdAt };
+  return {
+    id,
+    name,
+    colour,
+    initials: initials(name),
+    createdAt,
+  };
 }
 
 /** The order of a team: as the Players were added. */
-export const TEAM_ORDER = [asc(player.createdAt), asc(player.id)];
+export const TEAM_ORDER = [
+  asc(player.createdAt),
+  asc(player.id),
+];
 
 /**
  * A Winnie's team, in the order the Players were added.
  * @param tx the write's transaction
- * @param winnieId the Winnie
+ * @param winnieId whose team it is
  * @returns its Players
  */
 export async function teamOf(tx: Tx, winnieId: string): Promise<PlayerView[]> {
@@ -42,21 +56,9 @@ export async function teamOf(tx: Tx, winnieId: string): Promise<PlayerView[]> {
 }
 
 /**
- * The colour of a new Player: the lowest index none of the team has.
- * @param taken the colours of the Players the Winnie has
- * @returns the index, 0 to 11
- */
-export function firstFreeColour(taken: readonly number[]): number {
-  let colour = 0;
-  while (taken.includes(colour))
-    colour += 1;
-  return colour;
-}
-
-/**
  * Adds a Player to a Winnie with the first free colour. A full team refuses with `team-full`.
  * @param tx the write's transaction, with the Winnie's row locked
- * @param winnieId the Winnie
+ * @param winnieId whose team it is
  * @param name the validated name
  * @returns the team after the add
  */
@@ -65,7 +67,11 @@ export async function addPlayer(tx: Tx, winnieId: string, name: string): Promise
   if (team.length >= MAX_PLAYERS_PER_WINNIE)
     throw apiError("team-full", { limit: MAX_PLAYERS_PER_WINNIE });
 
-  await tx.insert(player).values({ winnieId, name, colour: firstFreeColour(team.map(p => p.colour)) });
+  await tx.insert(player).values({
+    winnieId,
+    name,
+    colour: firstFreeColour(team.map(p => p.colour)),
+  });
   return teamOf(tx, winnieId);
 }
 
@@ -73,7 +79,7 @@ export async function addPlayer(tx: Tx, winnieId: string, name: string): Promise
  * Renames a Player of a Winnie; their colour and place stay. One not on the Winnie refuses with `player-not-found`.
  * @param tx the write's transaction, with the Winnie's row locked
  * @param winnieId the Winnie the request names
- * @param playerId the Player
+ * @param playerId who, by id
  * @param name the validated name
  * @returns the team after the rename
  */
@@ -92,7 +98,7 @@ export async function renamePlayer(tx: Tx, winnieId: string, playerId: string, n
  * `player-not-found`.
  * @param tx the write's transaction, with the Winnie's row locked
  * @param winnieId the Winnie the request names
- * @param playerId the Player
+ * @param playerId who, by id
  * @returns the team after the remove
  */
 export async function removePlayer(tx: Tx, winnieId: string, playerId: string): Promise<PlayerView[]> {
