@@ -10,7 +10,7 @@ Conventions for every component:
 - **Busy:** `aria-busy="true"`, icon swaps to `progress_activity` spinning (R35), label changes to the “…ing” word.
 - **State = colour + shape/icon + word**, always all three.
 
-Legend for tokens: only the main ones are listed; all values come from `tokens/winnies-tokens.css`.
+Legend for tokens: only the main ones are listed; all values come from `app/assets/css/winnies-tokens.css`.
 
 ---
 
@@ -113,7 +113,7 @@ Fixed-slot digits in a pill well (`role="timer"`, static `aria-label="Total Time
 28–30px pill with icon + word. **Variants:** running (Bubblegum, `timer`), paused (sunken + border, `pause`), complete (Butter, `emoji_events`), won (Matcha, `check_circle`), pinned (Lilac, `push_pin`), gone (dashed Mist, `link_off`), error (Cherry, `error`), offline (Mist, `cloud_off`), loading (spinner). Note: the summary shows a state pill instead of the brief’s “N running” text (see 08 · open questions).
 
 ### `add-challenge-row`
-Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. Game and Win Condition are `combobox`es (Catalog suggestions). 6b adds the wheel button. Enter submits when no suggestion is highlighted.
+Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. Game and Win Condition are `combobox`es (Catalog suggestions). Enter submits when no suggestion is highlighted.
 
 ### `challenge-row`
 The core list item. Grid: drag-handle · face-disc · title (game Mochiy 19px, ellipsis; Win Condition 14px muted, ellipsis) · counter · challenge-timer · play-toggle · win-toggle · more (`more_vert`). 76px tall (Broadcast 60–66), radius 38px. **Variants:** workspace (interactive), broadcast (read-only, no grip/controls, status word visible), compact (Overlay row). **Props:** challenge, pinned, running, won, editing, dragging, readOnly. **States:**
@@ -125,7 +125,7 @@ The core list item. Grid: drag-handle · face-disc · title (game Mochiy 19px, e
 - editing (expands into an edit card: Game, Win Condition, Target, Cancel / Save)
 - dragging (scale 1.04, rotate −1.2°, z-raised) · drop slot (dashed Lilac outline)
 - long content: in the Workspace, game (Mochiy 19px) and Win Condition (14px) each ellipsize on one line; the full text shows in a tooltip (`data-tip`) and in the edit card. Clicking the game name opens inline edit. On the Overlay, game names wrap to 2 lines, then ellipsize.
-- 6a: notes button, loss chip, player marker · 6b: mode signals (losses, curse chips, confirm pending, chain links, locked)
+- 6a: notes button, loss chip, player marker
 **Sorting:** Pinned first, then open, Won last; manual order inside each group; drag across groups reverts (R22) with “Won Challenges stay in the Won group.” / “Pinned Challenges stay on top. Unpin to move it.” **Tokens:** `--row-*`, `--color-running-*`, `--color-won-*`, `--color-tape*`, `--shadow-raised(-hover)`.
 
 ### `challenge-list`
@@ -136,7 +136,7 @@ Butter card shown once the Winnie is Complete: trophy, “Complete” / “Every
 
 ### `menu` + `menu-item`
 Raised popover (radius 30, `--shadow-popover`), 260px wide (share menu 452px). `role="menu"` with arrow-key navigation, Home/End, type-ahead, Esc returns focus to the trigger. **Item variants:** default, current (sunken + check), danger (Cherry text), disabled, with meta (right-aligned date/shortcut), separator. **Instances:**
-- `winnie-picker` — name + created dd.mm.yy + `timer` icon when running; current marked; “Create Winnie” at the bottom; 6b “Archive”.
+- `winnie-picker` — name + created dd.mm.yy + `timer` icon when running; current marked; “Create Winnie” at the bottom
 - `share-menu` — `role="dialog"` (contains copy fields): Shared View (“A read-only page for chat, mods and friends.”) and Overlay (“Add it to OBS as a Browser Source. Keep this link private.”), each with URL, Copy (→ Copied), Open in a new tab. “Both links update live while you play.”
 - `account-menu` — avatar/initials, “Signed in as {name}”, theme-switch, Language, Settings, Sign out.
 - `winnie-overflow` — Rename, Duplicate Winnie, Reset all timers, Delete Winnie (danger); 6a Winnie settings.
@@ -145,8 +145,8 @@ Motion R04/R05.
 
 ### `modal`
 Card 480px, radius 48, raised-lg, Cocoa 45 % / black 60 % scrim. `role="dialog"` `aria-modal="true"`, labelled by its title, focus trapped, Esc and scrim click close (except while busy). **Instances:**
-- `create-winnie-modal` — title “Create Winnie”, body “Name it after the run. You can rename it any time.”, Winnie name input (30, counter), quota line, Cancel / Create Winnie. States 13a–e. 6b: tabs Start empty / Generate one + Game Mode picker.
-- `delete-winnie-modal` — “Delete {name}?”, “This also deletes its {n} Challenges. This cannot be undone.” (or “This cannot be undone.” when empty), Cancel / Delete Winnie (danger). States 14a–c. 6b copy: “Moves to the Archive for 30 days.”
+- `create-winnie-modal` — title “Create Winnie”, body “Name it after the run. You can rename it any time.”, Winnie name input (30, counter), quota line, Cancel / Create Winnie. States 13a–e.
+- `delete-winnie-modal` — “Delete {name}?”, “This also deletes its {n} Challenges. This cannot be undone.” (or “This cannot be undone.” when empty), Cancel / Delete Winnie (danger). States 14a–c.
 - `delete-challenge` confirm uses the same component: “Delete {game}?”, “Its timer and counter go with it.”
 Motion R06/R07.
 
@@ -228,46 +228,20 @@ One absolutely positioned, `pointer-events:none` layer per surface for particles
 
 ---
 
-## 6. Planned features (6a)
+## 6. Features added after launch
 
 | Component | Variants / states | Notes |
 |---|---|---|
-| `tabs` | Challenges / Settings; badge on Settings for Discord failures | Pill tabs under the Winnie card, `role="tablist"`. |
-| `settings-section` | Players, Discord, Overlay, Game Mode (locked) | Card with title, description, controls; saves on change. |
-| `player-chip` / `player-bench` | on bench / on a Challenge / dragging / focus; “Put on…” menu | Player palette P1–P8, always with number/initial. |
 | `webhook-field` | empty / invalid / saved (masked) / replacing | Write-only once saved. Remove, Send test message. |
 | `delivery-log` | sent / failed rows | Timestamp, event, status word + icon. |
-| `overlay-preview` | live 1920 × 1080 scaled | Mirrors `overlay-card` with current settings. |
 | `play-myself-prompt` | signed in / signed out (3 steps) / redirecting / returned / name error / copying / done / quota | Modal on the Shared View; prefilled name. |
-| `completion-stats` | Workspace / Broadcast; sort fastest ⇄ slowest | Count-up numbers, bars, #1 sparkle. |
 | `loss-counter` | off / on (count chip) / recording / undo | `heart_broken` icon; never affects completion. |
 | `overshoot-sticker` | +n gold sticker | On counters past Target. |
 | `note-button` + `note-popover` | edit (200 chars) / preview on hover / pinned / closed | Shared View reveal. |
 | `live-region` | polite | Announces keyboard reorder steps, copy results, Won/Complete. |
 
-## 7. Future features (6b, proposals)
-
-| Component | What it is |
-|---|---|
-| `mode-ribbon` | Tilted ribbon under the Winnie name with the mode name + icon (`--mode-*-disc/ink`); Overlay variant = tab on the card’s top edge. |
-| `mode-meter` | Mode status on the progress line: Gauntlet shields, Timeboxed countdown, Cursed skull pips, Confirmation pending. |
-| `house-rules-band` | Shared View band explaining the mode in one sentence + meter at broadcast size. |
-| `mode-picker` | Radio list of 5 modes + detail panel (3 lines, one setting, what Viewers see). |
-| `confirm-prompt` | Sky prompt tucked under a just-won row: Confirmed / Failed. |
-| `reset-announcement` | Blocking card (Workspace), banner (Shared View), centre-screen card (Overlay) for a Gauntlet reset. |
-| `countdown-well` | Total Timer counting down; Cherry under 60 s with “Last minute!” chip; vignette pulse. |
-| `lost-panel` | Permanent dashed Mist panel, frozen timers with lock icons. |
-| `randomizer-wheel` | Wheel with genre slices, pointer, result card. |
-| `chain-rail` | Ink rail with numbered links joining linked rows. |
-| `autocomplete-popover` | Superseded by `combobox` (§ 2) for games and Win Conditions. Kept as a proposal only for its extras: year, genre, usage count, “Use as typed”, average time + hide-hint switch. |
-| `generate-panel` | Time budget, genres, generated list with estimates, reroll per row / all. |
-| `archive-card` | Archived Winnie with ribbon, Complete badge, frozen Total, days left (Cherry under 3), Restore. |
-
-
----
-
 ## December 2026 · Phone layouts, Given up, Profile sort and filter, wider settings
-Added from the December 2026 design pass. Frames: `phone/frames/` (open in a browser next to `support.js`), captures: `phone/screenshots/`, the full notes of each part: `phone/notes/`. Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
+Added from the December 2026 design pass. Frames: `frames/` (open in a browser from a local static server). Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
 
 ### Part 1 · Phone · the Workspace
 
@@ -384,3 +358,23 @@ B01's ring and chip, adapted to the Workspace's clay look (B01 is drawn for Broa
 - **Webhook, not set up**, desktop: the label row (“Webhook URL” and “Where do I find this?” ↗), then the field and Save webhook on one line. On a phone the button sits under the field at full width.
 - **Webhook, saved**, desktop: the hidden address (sunken pill with `lock`), then Send test message (primary), Replace webhook (control) and Remove (ghost) in one row of 46 px buttons; the row wraps in German. On a phone, Send test message runs full width, with Replace webhook and Remove under it.
 - **Create Winnie**: the name field and the daily-quota line, then the Advanced settings toggle (`tune`, chevron, `aria-expanded`). Closed, it says what you get: “Losses off, no Discord. You can change both later in Winnie settings.” („Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern.“). Open, it shows the same groups as Winnie settings (`settings-group` with the first divider).
+
+### Part 8 · Players (frames 30a–30g)
+
+Kit classes: `pchip`, `seat`, `seat-add`, `bench`, `pfield`, `legend`, `set-sec` / `set-card` / `set-row` in `frames/kit/winnies-kit.css`; specimens on `00 Design System`.
+
+- **`player-chip`** (new; replaces the `avatar` *player* variant): a round chip with the Player's initials (the first grapheme of each of the first two words, upper-cased; shared code) in the display face on the Player's colour (`--player-N`), white ink (`--player-ink`), a 2 px `--color-player-ring` and a clay lip in the fill's own darker shade.
+  - Sizes: 30 px (12 px type) on a desktop row and in the legend; 36 px (14 px) on a phone row, with 4 px of invisible padding so the target is 44 px; 36 px inside a desktop Bench seat; 44 px (16 px) on the phone Bench.
+  - It is a `button` named by the full name (`aria-haspopup="menu"`); `title` / tooltip with the full name on a desktop (hover and keyboard focus), none on a phone. On the Shared View it is a `span role="img"` with the full name, no tooltip.
+  - States: hover lifts 2 px with a drop (desktop); focus adds the focus ring outside the chip's ring; pressed sinks by the lip; dragging scales 1.18, tilts −8° and drops deep, with the grabbing cursor. Where it came from, a dashed **ghost** (sunken, dashed muted outline) stays; where it will land, a dashed **slot** (dashed focus-colour outline).
+- **`all-chip`** (new): a pill on `--color-surface-raised` with ink text “All” / „Alle“ and a dot of all twelve player colours (conic); the same ring, lip and states as a player chip. Named “All Players” / „Alle Spieler“. Never renamed or removed; its menu holds Put on… only.
+- **`player-chips`** (row cluster, new): the row's chips in the order they were put on. Desktop: in the row's fourth column, before Losses or the Counter, 6 px apart; from the sixth chip on they overlap by 14 px (twelve take 206 px; the game’s ellipsis gives way). Phone: a line of its own between the game line and the timer line, 8 px apart, wrapping; the line is absent when the row has no chips. Shared View: desktop before the status pill, phone under the game. A Won row never shows chips.
+- **`bench`** (new): a raised card (radius 38, 30 on a phone) under the Winnie summary and above the add row, only while Players is on. Head: “Bench” / „Bank“ (19 px display) and “{n} / 12 Players” / „{n} / 12 Spieler“ (counts the whole team). Then the seats, wrapping: the All seat first (from 2 Players), the Players on no Challenge in the order added, + Player last (gone at 12). Empty team: “Add who plays this Winnie with you, then drag them onto the Challenges they play.” and + Player. Everyone on a Challenge: All and “Everyone is on a Challenge.”
+  - **`bench-seat`**: desktop, a 44 px sunken pill with the 36 px chip and the full name beside it (hover: control-hover fill and a border ring; focus: the focus ring); phone, a 56 px column of the 44 px chip and the name under it (11.5 px, ellipsis). The whole seat is the target and the drag handle.
+  - **`add-player`** (+ Player / + Spieler): a 44 px pill with a 2 px dashed control-lip border (phone: a dashed 40 px circle with the word under it). Opens the rename field, empty, in the place of the new seat.
+  - While a chip is dragged off the list, the Bench gets the focus ring and “Back to the Bench” / „Zurück auf die Bank“ with `weekend` in its head.
+- **`player-menu`** (new): the kit's `menu` (popover 270 px on a desktop, `sheet` on a phone) with a head of the chip and full name, then **Put on…** (`input`, `chevron_right`), **Rename** (`edit`), divider, **Remove** (`person_remove`, danger, acts at once). Put on… opens a second popover beside it (desktop, 340 px, “Put {name} on…”) or replaces the sheet with a back arrow (phone, title “Put {name} on…”): the Open Challenges in list order (game, Win Condition muted), divider, **Bench** (`weekend`). One-Challenge rule: `menuitemradio`, the current place marked. “Several at once”: `menuitemcheckbox`, ticks where the Player stands, and a line “{name} can be on several Challenges at once.”; Bench reads “Off every Challenge”.
+- **`player-name-field`** (new): a 44 px pill field (`--color-surface-raised`, well shadow and the focus ring) in the seat's or chip's place, the chip at its start, the name selected, the count “{n} / 20” at its end. Enter saves, Escape cancels; empty can't be saved. Desktop: a tooltip under it “Enter saves · Esc cancels” / „Enter speichert · Esc bricht ab“. Phone: on its own line at the top of the Bench, full width, the keyboard's Done saves.
+- **Drop target**: an Open row under a dragged chip gets a 3 px dashed `--color-focus` outline 5 px outside it and a slot at the end of its chips. Won rows, the summary and the add row take nothing (not-allowed cursor).
+- **`player-legend`** (Shared View, new): a raised card under the summary, “Players” / „Spieler“, then every Player in the order added as chip (30 px) and full name; desktop one wrapping line, phone two columns. No All. Hidden with Players off or no Players.
+- **`settings-group` Players**: heading “Players” / „Spieler“, line “Who plays this Winnie with you.”; a `setting-list` with **Players** (Lilac disc, `groups`) and, only while on, **A Player can be on several Challenges at once** (`call_split`); under the list, with `visibility`, “Viewers see the Players’ names on the Shared View.” The same group in Create Winnie's Advanced settings.

@@ -1,9 +1,6 @@
 # 02 · Tokens
 
-Files:
-- `tokens/winnies-tokens.css` — **the single source of truth** (v1.2). Plain CSS custom properties, framework-agnostic.
-- `tokens/tailwind-theme.css` — Tailwind v4 entry that registers utility names against those properties.
-- `assets/fonts/fonts.css` — self-hosted `@font-face` rules.
+The single source of truth is the app's own file, **`app/assets/css/winnies-tokens.css`**. Its Tailwind registrations are in `app/assets/css/main.css`. Design pages load a byte-for-byte copy, `frames/phone/winnies-tokens.css`; when the app's file changes, copy it there (and into the Claude artifact) in the same PR.
 
 ## Layers
 | Layer | Prefix | Rule |
@@ -19,28 +16,11 @@ Components read **only layers 2 and 3**.
 - **Theme:** `<html data-theme="light|dark">`. “Match system” (the UI label for System) = JS reads `matchMedia('(prefers-color-scheme: dark)')`, writes `data-theme`, and listens for changes. The choice (`light|dark|system`) is stored per user (server, with a cookie so SSR renders the right theme with no flash).
 - **Dialect:** set on the surface root. Workspace pages: none (or `workspace`). Shared View + Overlay: `data-dialect="broadcast"`. Landing + Changelog: `data-dialect="showcase"`.
 - **Reduced motion:** the OS media query is handled inside the token file. The in-app preference writes `<html data-motion="reduce">`.
-- **Overlay Calm preset:** `data-motion-preset="calm"` on the Overlay root (Owner setting, 6a · 03).
+- **Overlay Calm preset:** `data-motion-preset="calm"` on the Overlay root (Owner setting, Overlay settings in 2.0).
 - Composite tokens (`--shadow-*`, `--backdrop-dots`) are declared inside the theme blocks, so set `data-theme` on `<html>` (where the blocks match), not on a nested element.
 
-## What changed in v1.2 (vs the Phase 4 file in the design system)
-| Token | Was | Now | Why |
-|---|---|---|---|
-| `--overlay-card-w` | 600px | **660px** | Phase 5 phone test: glance layer must read on a portrait phone. |
-| `--overlay-row-h` | 60px | **66px** | same |
-| `--overlay-pad` | 24px | **22px** | same |
-| `--timer-overlay-size` / `-h` | 58 / 88px | **68 / 96px** | same |
-| `--overlay-sidebar-w`, `--overlay-safe`, `--overlay-title-size`, `--overlay-game-size`, `--overlay-stamp-size`, `--overlay-banner-size` | — | 520 / 48 / 28 / 26 / 72 / 60px | Overlay placements + type sizes, previously inline in the prototype. |
-| `--color-link`, `--color-link-hover` | — | pink-700 / cocoa (light), night-run-text / night-ink (dark) | Link colours were hard-coded in every screen. |
-| `--color-tape`, `--color-tape-stripe` | — | lilac-300 / lilac-200 | Pinned tape stripes (#E4D9FF was hard-coded). |
-| `--confetti-1…5` | — | Bubblegum, gold, Matcha, Lilac, Sky | Particle palette (was hard-coded in the motion engine). |
-| `--p-winniebert-*` | — | body gradient, lips, headband, crown | Mascot colours, fixed in both modes. |
-| `--p-blob-*` + dark Showcase backdrop | light only, hex | tokens + a dark variant (#4A2140 / #2E2350) | Dark Landing/Changelog blobs were hard-coded. |
-| `--mode-*-disc/-ink` | — | 5 Game Modes | 6b proposal, ready if modes ship. |
-
-Everything else is unchanged from v1.1. The full-process bundle still has the v1.1 file (`winnies_full_process/tokens/winnies-tokens.css`); use the one in this handoff.
-
 ## Tailwind v4 usage
-`tailwind-theme.css` does three things:
+The Tailwind entry does three things:
 1. Imports `winnies-tokens.css` **unlayered**. Unlayered CSS beats Tailwind’s `@layer theme`, so runtime values (theme, dialect, reduced motion) always win.
 2. `@theme inline { --color-surface: var(--color-surface); … }` registers utility names (`bg-surface`, `text-text-muted`, `rounded-2xl`, `shadow-raised`, `ease-spring`, `font-display`, `text-xl`). The registrations point at the same names, so utilities read the live variable. (If your Tailwind build warns about a self-reference, keep the registrations and move them to a separate file imported **before** the token file; the cascade result is the same.)
 3. Removes Tailwind’s default colour palette (`--color-*: initial`) and sets `--spacing: 4px`, so `p-3` = `--space-3` = 12px, `gap-3.5` = 14px.
@@ -53,7 +33,7 @@ Things that stay plain CSS (no utilities): multi-layer shadows with lips on stat
 A skin = a new pair of layer-1 + layer-2 blocks, e.g. `[data-skin="arcade"][data-theme="light"] { … }`. Rules:
 - Keep every semantic name; change only values.
 - Accents (`--color-accent / won / pinned / complete / ready`) must keep ≥ 4.5:1 with `--color-on-accent`.
-- Run the contrast table in `07-accessibility.md` against the new values (the pairs are listed; a script in the full-process bundle notes how they were computed).
+- Run the contrast table in `07-accessibility.md` against the new values.
 - Layers 3 and 4 never change per skin.
 
 ## Token reference (quick)
@@ -64,3 +44,30 @@ A skin = a new pair of layer-1 + layer-2 blocks, e.g. `[data-skin="arcade"][data
 - **Lips** (solid clay thickness, unblurred offset shadow): xs 3 · sm 4 · md 5 · lg 8 · xl 12 (Showcase 12/16). Press = move down by the lip height and collapse the lip.
 - **Borders**: hairline 1 · thin 2 · ring 3 · state 4 (running ring) · keyline 5 (Overlay). Focus 3px + 3px offset.
 - **Z-index**: base 0 · raised 1 · sticky 10 · dropdown 20 · popover 30 · scrim 40 · modal 50 · toast 60 · tooltip 70 · confetti 80 (theme wipe 90).
+
+## Player colours (2.0, #481 · frames 30a–30g)
+Twelve colours for Players, replacing the eight `--player-1` … `--player-8` of v1.2. Proposed here; the build ticket moves them into `app/assets/css/winnies-tokens.css` (layer 1 `--p-player-N`, layer 2 `--player-N`). Until then the frames carry them in a `<style id="player-tokens">` block of their own.
+
+A Player's colour is the lowest index the Winnie's Players don't have, so the order matters: the first five are the most different from each other.
+
+| Token | Name | Light | Dark | Ink (initials) | Ink contrast |
+|---|---|---|---|---|---|
+| `--player-1` | blue | `#4568EA` | `#4568EA` | `#FFFFFF` | 4.75 |
+| `--player-2` | orange | `#BD5401` | `#BD5401` | `#FFFFFF` | 4.74 |
+| `--player-3` | green | `#026C2F` | `#026C2F` | `#FFFFFF` | 6.59 |
+| `--player-4` | violet | `#8037BD` | `#8037BD` | `#FFFFFF` | 6.56 |
+| `--player-5` | red | `#B81924` | `#B81924` | `#FFFFFF` | 6.56 |
+| `--player-6` | teal | `#09817C` | `#09817C` | `#FFFFFF` | 4.73 |
+| `--player-7` | ochre | `#926E07` | `#926E07` | `#FFFFFF` | 4.71 |
+| `--player-8` | plum | `#904079` | `#904079` | `#FFFFFF` | 6.57 |
+| `--player-9` | azure | `#09749C` | `#09749C` | `#FFFFFF` | 5.26 |
+| `--player-10` | olive | `#646706` | `#646706` | `#FFFFFF` | 6.03 |
+| `--player-11` | brown | `#7E4312` | `#7E4312` | `#FFFFFF` | 7.78 |
+| `--player-12` | slate | `#4B516F` | `#4B516F` | `#FFFFFF` | 7.76 |
+| `--player-ink` | — | `#FFFFFF` | `#FFFFFF` | — | one ink for all twelve (replaces `--player-N-ink`) |
+| `--color-player-ring` | the chip's 2 px ring | `#FFFFFF` (`--p-white`) | `#CFA9BB` (`--p-night-muted`) | — | ring on night surfaces 5.3–8.0 : 1 |
+
+- **Same fill in both themes**, like the accents. The fills sit between relative luminance 0.085 and 0.17 (mostly two steps, 0.17 and 0.11, alternating along the order) and spread round the hue circle; the closest pair in OKLab is teal / azure (ΔE 0.074).
+- **Contrast:** white initials 4.71 : 1 or more on every fill (AA for the 12–16 px display face). In light the fill is the chip's edge (4.5 : 1 or more on `--color-surface`, 3.4 : 1 or more on `--color-running-surface`). In dark the fills sit near 2 : 1 on the night surfaces, so the ring is the edge.
+- **Kept clear of states:** no pink (running is pink), no pastel (Won Matcha, Pinned Lilac, Complete Butter are pastel and always take Cocoa ink); the chips are saturated mid-tones with white ink, so a chip never reads as a state.
+- The chip's lip is the fill mixed 60 % with black (`color-mix(in srgb, var(--pc) 60%, #000)`), no token.

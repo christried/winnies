@@ -244,7 +244,7 @@ rain particle = from y −40 → 55% H (sway ±80px) @.6 → H+60 (opacity .2), 
 | P03 | Timeboxed run lost | Celebratory | Countdown hits zero | Row digits, row, face, TIME stamp | Last 10s: digits pulse Cherry and hop × 1.3 each second. At 0: row deflates scale(1.04, .9) → (.98, 1.02). Face → Fuming. "TIME" stamp. Mist particles. | --dur-tick per second · --dur-stamp | --ease-out | Overlay: stream-scale stamp (B05 recipe in Cherry). Calm: stamp only. | Lost state (cancel icon + "Time's up") | timebox.tick (last 10s) → timebox.lost |
 | P04 | Randomizer wheel spin + land | Celebratory | Spin | Wheel, pointer, chosen segment, chosen row | Wheel rotate(0 → N × 360° + θ) with a long deceleration. Pointer flicks rotate(−18° → 0) on each segment pass. Land: −4° overshoot, then settle. Winning segment scale 1.1 + jelly. Chosen row pulses (A06). | 4–5.2s spin · 90ms flick · --dur-jelly land | linear(0, .5 8%, .8 20%, .95 45%, 1) · --ease-spring | Overlay: the wheel can take over the card (stream moment). Calm: 2s spin. | Chosen Challenge highlighted + "Up next" chip | wheel.tick (each segment) → wheel.land |
 
-P01–P04 were Phase 4 placeholders. Their final designs are in the "Future features (Phase 6b)" table below, which supersedes them where they differ.
+P01–P04 are placeholders for Game Modes and the Randomizer. They are not designed: a new design request for those features replaces them (the Gauntlet: #733).
 
 ## Moments added after Phase 4
 S01–S06 come from the Landing and Changelog boards. **† = first written down in this handoff**: the prototypes show the behaviour, but no spec existed, so values are read from the prototypes or proposed. Treat † values as adjustable.
@@ -261,37 +261,17 @@ S01–S06 come from the Landing and Changelog boards. **† = first written down
 | T10 † | Shared View stale | Responsive | Shared View | After 30s without a snapshot the freshness dot turns Butter and the clock icon pops (scale 1.3 → 1). Timers keep counting locally. | Butter dot + “Updated 47s ago” | — |
 | R36 † | Suggestions open / close | Responsive | Workspace (add row, edit card) | The Catalog list (`combobox`) opens with R04's panel entrance: menuIn, scale(.6) translateY(−8px) → none, origin at the field's left edge (`transform-origin: 28px 0`), --dur-toast --spring-bouncy. Options appear with the panel (no stagger) and never animate while typing: filtering swaps them in place, the highlight jumps, an option scrolled into view jumps. Close on pick, Esc, Tab or blur: R05 menuOut, --dur-fast --ease-in. When typing leaves no match the list goes at once, and returns with the entrance. Pressed option: text down 2 px over --dur-instant --ease-spring, no release jelly. | The list appears and goes at once; the states show without movement | — |
 
-## Planned features (Phase 6a) — motion notes
-The Phase 6a board describes these features but has no motion column. Everything in this table is †: reuse of existing recipes, proposed here. Sound cue names in this table are new (†).
+## Features added after launch — motion notes
+These features had no motion column in their designs. Everything in this table is †: reuse of existing recipes, proposed here. Sound cue names in this table are new (†).
 
 | Feature | Motion | Sound |
 |---|---|---|
-| Settings tab switch | Tab underline-pill FLIP slides (--dur-travel --spring-snappy); panel stagIn. | — |
 | Discord test sent / failed | Sent: send icon flies right translateX(24px) opacity 0 then morph to check. Failed: R33 shake + Cherry message translateY(−4px) → 0. | toast.in / toast.error |
 | Play this myself! copy ready | Prompt card jelly + C01 fountain from the button (Shared View 28 particles). | won.yay |
-| Completion statistics | Numbers count up over --dur-celebrate (rAF, ease-out), bars fill with progress recipe, staggered 60ms; #1 row twinkle sparkles; sort switch re-ranks rows with FLIP. | stats.reveal (soft marimba run) |
 | Loss counter | Record a loss: heart_broken icon pops (scale 1.4 → 1), count rolls (R23), row R33 shake at .5 amplitude. Undo in the toast. | loss.record (low clonk) |
 | Counter overshoot | Crossing the Target: R24 full; going past it: gold “+n” sticker slaps (sticker recipe). | counter.full |
-| Players | Chip pickup/drop uses the drag recipes (R19–R21); dropping on the bench flies back with revert flyback (no shake). | drag.* |
 | Challenge notes | Popover menuIn from the note button; hover preview after 300ms, click pins. | menu.open |
 | Keyboard reorder | Same FLIP as drag; picked row shows pick() transform while held. Live region announces each step. | drag.lift / drag.over / drag.drop |
-
-## Future features (Phase 6b, proposals) — motion notes
-| Feature | Motion | Sound |
-|---|---|---|
-| Mode ribbon | Stamps in once on load: rotate(−12°) scale(1.6) → rotate(−1.5°), --spring-bouncy. Mode meter jellies when its value changes. | mode.stamp (soft rubber-stamp thunk) |
-| Mode picker | Detail panel jelly; ribbon re-stamps on every switch. | mode.pick (Gauntlet anvil, Timeboxed tick-tock, Cursed organ chord) |
-| Confirmation | Prompt slides out from under the row (--spring-bouncy). Confirmed = C01 fountain + sticker. Failed = row shake + face pop. | confirm.ask (question-mark boing) · confirm.yes (two-note chime) · confirm.no (deflating kazoo) |
-| Gauntlet loss / last attempt | Row shake, cherry crumbs from the button, spent shield pops to a dashed ring. Last attempt: Winniebert Sweating. | gauntlet.loss (low wooden clonk) · gauntlet.last (heartbeat under the next 10s) |
-| Gauntlet reset | Workspace: blocking card drops in with overshoot, banner slams from scale 2.4, page shakes, cherry confetti, ledger chips pop one by one. Shared View: banner slam, page shake, rows shudder in sequence. Overlay: centre-screen card for 8s (34 particles), then back to the corner; shields refill one by one. | gauntlet.over (brass wah-wah-waaah + glass crunch) |
-| Timeboxed last minute | Per second: vignette opacity pulse + well shiver; last 10s double amplitude, chip and Winniebert pop. Zero: “Time’s up” stamp, page shake, rows sag one by one. | timebox.tick (from 60s, pitch rising under 10s) · timebox.zero (buzzer, then silence) |
-| Timeboxed lost | One-time stamp + sag on arrival. Nothing loops afterwards (“lost things don’t breathe”). | timebox.lost (sad trombone, once) |
-| Cursed level up | A lilac shiver runs down the list row by row, drips from each row, curse stickers pop. | curse.add (descending organ chord, one note deeper per level) |
-| Randomizer wheel | Spin decelerates over 4.6s with `linear(0, .5 8%, .8 20%, .95 45%, 1)`; pointer flicks rotate(−18° → 0) 90ms on each slice; land −4° overshoot; result card jellies in under confetti. | wheel.spin (ratchet clicks slowing with the wheel) · wheel.land (slot-machine ding) |
-| Linked chain break | Rail flashes cherry, link dots spin, rows shake in chain order, then everything resets in one step. | chain.break (metal snap + three thuds) |
-| Autocomplete | Popover springs open from the field. Matches never animate while typing. Built as R36 (Catalog suggestions). | — |
-| Generate a Winnie | Rows deal in from the right on every roll (translateX(60px) → 0, stagger 40ms); single reroll flips its row (rotateX); dice spins twice. | generate.roll (dice rattle) · generate.deal (card flicks) |
-| Archive restore | Card squashes, then flies up toward the picker under a confetti puff; toast confirms. | archive.restore (rewind whoosh + pop) |
 
 ## Sound cue list (final · planned, muted by default)
 No audio files exist. Settings will offer **Off (default) / Subtle / Full**; the Overlay has its own switch and plays nothing unless the Owner turns it on (it would play through the OBS browser source). Cues never overlap the same cue (debounce 120ms); `tick.soft` plays at most once per second however many timers run. Reduced motion does not mute sound (separate preference).
@@ -364,7 +344,7 @@ Phase 5 Overlay note (supersedes moods above for the stream): `page.flip` = soft
 ---
 
 ## December 2026 · Phone layouts, Given up, Profile sort and filter, wider settings
-Added from the December 2026 design pass. Frames: `phone/frames/` (open in a browser next to `support.js`), captures: `phone/screenshots/`, the full notes of each part: `phone/notes/`. Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
+Added from the December 2026 design pass. Frames: `frames/` (open in a browser from a local static server). Phone means below 640 px, drawn at 390 × 844; desktop is unchanged unless a part says so; there is no tablet layout.
 
 ### Part 1 · Phone · the Workspace
 
@@ -402,3 +382,14 @@ Nothing moves differently on the Profile.
 ### Part 7 · Wider Winnie settings and Create Winnie
 
 - Nothing new: the modal and sheet open with today's motion, switches flip with today's switch motion, and Advanced settings expands with the disclosure's height ease.
+
+### Part 8 · Players
+
+- **Pick up:** a chip follows the pointer or finger once it has moved 6 px (less is a click or tap and opens the menu): it scales to 1.18 and tilts −8° with `--spring-snappy` over `--dur-fast`, like the row reorder's lift (07). On touch it rides 24 px above the finger. The ghost fades in where it was.
+- **Over a target:** the row's dashed outline and slot appear at once (no animation, so the target is always certain); the Bench's ring the same.
+- **Land:** the chip flies to its slot with `--spring-snappy` (FLIP), then hops once with the row's hop (`--hop-row`, squash and stretch, R-hop timings). Other chips in the row slide aside with the FLIP. A chip sent back to the Bench (by drop, Put on…, or a Won) flies to its seat and lands without a hop.
+- **Won:** the row's chips fly back to the Bench after the Won moment has started (stagger 60 ms, in order); the Bench seats make room with the FLIP.
+- **Cancel** (Escape, or a drop on nothing that takes it): the chip flies back to where it came from, no hop.
+- **Menu, sheet, rename field:** today's menu and sheet motion (R04/R05); the field swaps in for the seat without motion.
+- **Reduced motion:** no lift scale or tilt (the dragged chip just follows with its drop shadow), no flight, no hop: chips appear in their new place. The outline and slot stay.
+- **Sound:** none new; a landing uses no cue.
