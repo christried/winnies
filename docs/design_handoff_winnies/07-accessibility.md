@@ -2,7 +2,7 @@
 
 Targets (from the brief, final): WCAG 2.2 AA for all text and controls. **Stricter** for timers, the Overlay and focus rings: timers and all Overlay text ≥ 7:1 (AAA), focus ring ≥ 4.5:1 against every surface it can sit on, control boundaries ≥ 3:1. Decoration and motion never carry meaning alone.
 
-## Contrast (computed from `tokens/winnies-tokens.css` v1.2)
+## Contrast (computed from `app/assets/css/winnies-tokens.css`)
 Ratios are WCAG 2.x relative-luminance ratios, foreground / background hex shown. All pairs pass.
 
 | Foreground on background | Use | Target | Light | Dark |
@@ -51,14 +51,18 @@ Ratios are WCAG 2.x relative-luminance ratios, foreground / background hex shown
 
 | Player | Fill | Ink | Ratio |
 |---|---|---|---|
-| P1 | #FF7A1A | #4A2B3A | **4.74** |
-| P2 | #0A7F86 | #FFFFFF | **4.78** |
-| P3 | #3B5BFF | #FFFFFF | **5.09** |
-| P4 | #8A3FFC | #FFFFFF | **5.00** |
-| P5 | #9C5A22 | #FFFFFF | **5.39** |
-| P6 | #5C7A12 | #FFFFFF | **4.94** |
-| P7 | #4E5D7A | #FFFFFF | **6.62** |
-| P8 | #C2298A | #FFFFFF | **5.28** |
+| P1 blue | #4568EA | #FFFFFF | **4.75** |
+| P2 orange | #BD5401 | #FFFFFF | **4.74** |
+| P3 green | #026C2F | #FFFFFF | **6.59** |
+| P4 violet | #8037BD | #FFFFFF | **6.56** |
+| P5 red | #B81924 | #FFFFFF | **6.56** |
+| P6 teal | #09817C | #FFFFFF | **4.73** |
+| P7 ochre | #926E07 | #FFFFFF | **4.71** |
+| P8 plum | #904079 | #FFFFFF | **6.57** |
+| P9 azure | #09749C | #FFFFFF | **5.26** |
+| P10 olive | #646706 | #FFFFFF | **6.03** |
+| P11 brown | #7E4312 | #FFFFFF | **7.78** |
+| P12 slate | #4B516F | #FFFFFF | **7.76** |
 
 
 Notes:
@@ -66,7 +70,7 @@ Notes:
 - Muted text is only used ≥ 13px/800 or ≥ 15px/500.
 - Disabled controls (opacity .45) are exempt from contrast per WCAG, but every disabled control that needs explaining uses `aria-disabled` + a visible reason instead (add row at 50, Twitch “Soon”, locked event switches).
 - **Overlay over gameplay:** the card is opaque, so all text pairs above apply. The light card (default) separates from any footage: Cocoa keyline vs white footage 12.4:1, Milk card vs black footage 20.07:1. **Dark card caveat:** on very dark footage the Night card (#352230) vs black is only 1.42:1, and the black keyline doesn’t help. Content still reads (AAA text), but the card edge doesn’t. Proposed fix (not in the prototypes): in dark, add an outer 2px ring in `--color-control-lip` (#A07890, 5.58:1 on black). See Q7.
-- Players: always colour + number/initial; over gameplay a 3px surface ring + 1px keyline.
+- Players: always colour + initials, the full name as accessible name and (desktop) tooltip; a 2 px ring (`--color-player-ring`) gives the chip its edge in dark (30a). Over gameplay (Overlay, #687) a 3px surface ring + 1px keyline.
 
 ## Non-colour cues (every state has a shape/icon/word)
 Idle: raised pill, Ready/Snooze face, `play_arrow`, word “Idle” for screen readers · Running: pink ring + `timer` badge + Running pill + pink timer · Won: Matcha, `check_circle`, filled check, ★ sticker, sorted last, word “Won” · Pinned: tape + `push_pin` + sorted first + “Pinned” · Complete: Butter banner, `emoji_events`, “Complete” · Gone: dashed outline, no lip, `link_off` · Error: Cherry ring + `error` + message · Offline: `cloud_off` + freshness line · Loading: spinner + `aria-busy` + “Loading…”.

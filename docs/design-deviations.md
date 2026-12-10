@@ -6,6 +6,8 @@ An entry about the engine, or any change that is not a token block, has no block
 
 The rule is `CODING_STANDARDS.md` § Design; this file is the log it points to.
 
+Since 2026-12-09 the hand-off holds no prototypes, screenshots or token copy (`docs/design_handoff_winnies/README.md`). Entries that name `reference/…`, `tokens/…`, `06-copy.md` or a `.dc.html` board other than those in `frames/` point at files that are gone: the app is the reference for what they describe, and their "what the handoff needs" part needs nothing more.
+
 ## 2026-11-12 · #268 · Composites resolve under their Dialect
 
 **What changed.** A block at the very end of `app/assets/css/winnies-tokens.css` declares again, under the Dialects, the tokens that hold `var()` and read a token a Dialect changes. Showcase gets `--shadow-raised`, `--shadow-raised-lg`, `--shadow-raised-hover` and `--shadow-popover`, with the light value and, under dark, the dark value. Broadcast gets `--btn-text`. Each has the same value text as in its theme block.

@@ -12,3 +12,4 @@ Nuxt 4, Vue 3, Tailwind 4, Drizzle on Neon Postgres.
   to next.winnies.christried.me. `staging` is merged into `next` regularly; at 2.0's Release `next` goes into `staging` by PR.
 - Every merge into `main` is Chris's decision.
 - The look comes from `docs/design_handoff_winnies/`. Deliberate differences: `docs/design-deviations.md`.
+- Asking for a design, and a design thread's hand-off: `docs/design_handoff_winnies/PROMPTING.md`.
