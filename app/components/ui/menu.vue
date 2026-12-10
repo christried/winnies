@@ -45,8 +45,9 @@ const popover = useTemplateRef<HTMLElement>("popover");
 const panel = useTemplateRef<HTMLElement>("panel");
 const sheetMenu = useTemplateRef<HTMLElement>("sheetMenu");
 
-// An item is a `menuitem`, or a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725).
-const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"]";
+// An item is a `menuitem`, a `menuitemradio` of a menu that picks one of several (the Profile's sort, #725), or a
+// `menuitemcheckbox` of one that ticks any number (Put on… with "several at once", #684).
+const MENU_ITEMS = "[role=\"menuitem\"], [role=\"menuitemradio\"], [role=\"menuitemcheckbox\"]";
 
 // Opening, placing and closing are `useAnchoredPopover`'s, shared with `UiPopover`. The first focus is the menu's own:
 // the marked item, else the first, else the panel itself.

@@ -1,12 +1,14 @@
-import type { InjectionKey, Ref } from "vue";
+import type { InjectionKey, Ref, WatchSource } from "vue";
 import type { DropTarget } from "~/utils/player-drag";
-import type { PlaceTarget, ShownPlayer } from "~/utils/players";
+import type { PlaceChange, ShownPlayer } from "~/utils/players";
 import { computed, inject, nextTick, onScopeDispose, provide, ref, watch } from "vue";
 import { chipDrags, chipMayDrag, dropChange, dropTargetOf } from "~/utils/player-drag";
+import { ALL } from "~/utils/players";
 import { edgeScroll } from "~/utils/reorder";
 
-// Dragging a Player's chip (#683, frame 30e): from the Bench onto an Open row, from row to row, and off the list back to
-// the Bench, with a mouse or a finger, on pointer events as the row reorder (`useReorder`). The Workspace page provides
+// Dragging a Player's chip (#683, frame 30e), or All's (#684): from the Bench onto an Open row, from row to row, and off
+// the list, which takes the chip off its row (back to the Bench, unless "several at once" keeps the Player on another
+// row; All's seat stays on the Bench whatever it is put on), with a mouse or a finger, on pointer events as the row reorder (`useReorder`). The Workspace page provides
 // it; the Bench and the rows press their chips into it and read what it holds to draw the dashed ghost where the chip
 // came from, the drop target (a row's dashed outline and slot, or the Bench's ring with "Back to the Bench") and the
 // floating chip (`PlayerDragLayer`).
@@ -17,15 +19,18 @@ import { edgeScroll } from "~/utils/reorder";
 // top or bottom edge the page scrolls, a frame at a time (`edgeScroll`). Escape, or the pointer taken away, cancels: the
 // chip flies home. A drop that changes nothing flies home too and says nothing.
 //
-// The flights (`useChipFlights`): whenever who plays what changes (a drop, Put on…, a Won, another device), every chip
-// that changed its place flies there from where it stood (FLIP), a dropped one from where it was let go, and lands on a
-// row with one hop. A Won's chips go back to the Bench one after another, 60ms apart. None under reduced motion: the
-// engine plays nothing then.
+// The flights: whenever who plays what changes (a drop, Put on…, a Won, another device), every chip that shows in a new
+// place flies there (FLIP) from where it was let go, else from the place its Player or All left, else (an add with
+// "several at once", All put on a row) from where it still stands, and lands on a row with one hop. A chip is known by
+// its Player and its place, as one Player may stand on several rows (#684). A Won's chips go back to the Bench one after
+// another, 60ms apart. None under reduced motion: the engine plays nothing then.
 
 /** The chip in the hand. */
 export interface HeldChip {
-  /** Whose chip */
-  player: ShownPlayer;
+  /** Whose chip: a Player's id, or `ALL` */
+  who: string;
+  /** The Player, or null for All */
+  player: ShownPlayer | null;
   /** The Challenge it came from, or null from the Bench */
   from: string | null;
   /** The pointer's place in the window, in px */
@@ -43,11 +48,11 @@ export interface PlayerDrag {
   landing: Readonly<Ref<DropTarget | null>>;
   /**
    * A pointer went down on a chip.
-   * @param player whose chip
+   * @param player whose chip: the Player, or `ALL`
    * @param from the Challenge it stands on, or null on the Bench
    * @param event the press
    */
-  press: (player: ShownPlayer, from: string | null, event: PointerEvent) => void;
+  press: (player: ShownPlayer | typeof ALL, from: string | null, event: PointerEvent) => void;
 }
 
 const PLAYER_DRAG: InjectionKey<PlayerDrag> = Symbol("player-drag");
@@ -56,29 +61,46 @@ const PLAYER_DRAG: InjectionKey<PlayerDrag> = Symbol("player-drag");
 export const FINGER_OFFSET = 24;
 
 /**
- * The chips on the page, by Player: a Bench seat or a row's chip carries `data-chip-player`.
- * @returns each Player's chip element
- */
-function chipEls(): Map<string, HTMLElement> {
-  return new Map([
-    ...document.querySelectorAll<HTMLElement>("[data-chip-player]"),
-  ].map(el => [el.dataset.chipPlayer!, el]));
-}
-
-/**
  * Where a chip element stands: the row it is in, or null on the Bench.
  * @param el the chip's element
  * @returns the row's Challenge id, or null
  */
 const placeOfEl = (el: HTMLElement) => el.closest<HTMLElement>("[data-row]")?.dataset.row ?? null;
 
+/** A chip on the page: whose, where, and its element. */
+interface ShownChip {
+  /** A Player's id, or `ALL` */
+  who: string;
+  /** Its row's Challenge, or null on the Bench */
+  place: string | null;
+  el: HTMLElement;
+}
+
+/**
+ * The chips on the page, by Player and place: a Bench seat or a row's chip carries `data-chip-player`, and a Player can
+ * stand on several rows (#684).
+ * @returns each chip, keyed by `who@place`
+ */
+function chipEls(): Map<string, ShownChip> {
+  return new Map([
+    ...document.querySelectorAll<HTMLElement>("[data-chip-player]"),
+  ].map((el) => {
+    const who = el.dataset.chipPlayer!;
+    const place = placeOfEl(el);
+    return [
+      `${who}@${place ?? "bench"}`,
+      { who, place, el },
+    ];
+  }));
+}
+
 /**
  * The Workspace page's drag of Players' chips, provided to the Bench and the rows.
- * @param put puts a Player somewhere and says so (`useTeam().put`)
- * @param assignments who plays what, watched for the flights
+ * @param put puts a Player or All somewhere and says so (`useTeam().put`)
+ * @param places who plays what (the assignments, and where All stands), watched for the flights
  * @returns what the Bench and the rows read and press into
  */
-export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) => void, assignments: () => unknown): PlayerDrag {
+export function providePlayerDrag(put: (who: string, change: PlaceChange) => void, places: WatchSource[]): PlayerDrag {
   const m = useWinniesMotion();
   const held = ref<HeldChip | null>(null);
   const target = ref<DropTarget | null>(null);
@@ -86,7 +108,7 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
     ? target.value
     : null);
 
-  let pressed: { player: ShownPlayer; from: string | null; down: PointerEvent } | null = null;
+  let pressed: { who: string; player: ShownPlayer | null; from: string | null; down: PointerEvent } | null = null;
   let frame = 0;
   // Where a chip's flight starts instead of where it stood: the floating chip's box, where it was let go.
   const launches = new Map<string, DOMRect>();
@@ -146,6 +168,7 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
       if (!chipDrags(event.clientX - pressed.down.clientX, event.clientY - pressed.down.clientY))
         return;
       held.value = {
+        who: pressed.who,
         player: pressed.player,
         from: pressed.from,
         x: event.clientX,
@@ -168,14 +191,15 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
 
   /**
    * A chip that went nowhere flies back from where it was let go to where it stands.
-   * @param playerId whose chip
+   * @param who whose chip: a Player's id, or `ALL`
+   * @param place where it stands: its row's Challenge, or null on the Bench
    * @param from the floating chip's box
    */
-  function flyHome(playerId: string, from: DOMRect | null) {
+  function flyHome(who: string, place: string | null, from: DOMRect | null) {
     if (!from)
       return;
     void nextTick(() => {
-      const el = chipEls().get(playerId);
+      const el = chipEls().get(`${who}@${place ?? "bench"}`)?.el;
       if (!el)
         return;
       const now = el.getBoundingClientRect();
@@ -200,12 +224,12 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
       ? null
       : dropChange(h.from, to);
     if (change === null) {
-      flyHome(h.player.id, box);
+      flyHome(h.who, h.from, box);
       return;
     }
     if (box)
-      launches.set(h.player.id, box);
-    put(h.player.id, change);
+      launches.set(h.who, box);
+    put(h.who, change);
   }
 
   function onUp(event: PointerEvent) {
@@ -279,14 +303,22 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
 
   /**
    * A pointer went down on a chip: it drags once it moves.
-   * @param player whose chip
+   * @param player whose chip: the Player, or `ALL`
    * @param from the Challenge it stands on, or null on the Bench
    * @param event the pointer going down
    */
-  function press(player: ShownPlayer, from: string | null, event: PointerEvent) {
-    if (pressed || player.pending || !chipMayDrag(event))
+  function press(player: ShownPlayer | typeof ALL, from: string | null, event: PointerEvent) {
+    const shown = player === ALL
+      ? null
+      : player;
+    if (pressed || shown?.pending || !chipMayDrag(event))
       return;
-    pressed = { player, from, down: event };
+    pressed = {
+      who: shown?.id ?? ALL,
+      player: shown,
+      from,
+      down: event,
+    };
     listen(true);
   }
 
@@ -297,39 +329,58 @@ export function providePlayerDrag(put: (playerId: string, target: PlaceTarget) =
 
   // THE FLIGHTS
 
-  // Before the page shows a change of who plays what: where every chip stands. Then, once it shows it, every chip that
-  // changed its place flies there.
-  watch(assignments, () => {
-    const before = new Map([
-      ...chipEls(),
-    ].map(([id, el]) => [
-      id,
-      {
-        box: el.getBoundingClientRect(),
-        place: placeOfEl(el),
-      },
+  // Before the page shows a change of who plays what: where every chip stands. Then, once it shows it, every chip in a
+  // new place flies there.
+  watch(places, () => {
+    const before = chipEls();
+    const boxes = new Map([
+      ...before,
+    ].map(([key, chip]) => [
+      key,
+      chip.el.getBoundingClientRect(),
     ]));
     void nextTick(() => {
+      const now = chipEls();
+      // The places each Player or All left, in the order they stood: a new place's flight starts at one of them
+      const left = new Map<string, { place: string | null; box: DOMRect }[]>();
+      for (const [key, chip] of before) {
+        if (!now.has(key)) {
+          left.set(chip.who, [
+            ...(left.get(chip.who) ?? []),
+            {
+              place: chip.place,
+              box: boxes.get(key)!,
+            },
+          ]);
+        }
+      }
       const benched = new Map<string, number>();
-      for (const [id, el] of chipEls()) {
-        const was = before.get(id);
-        const launch = launches.get(id);
-        launches.delete(id);
-        const place = placeOfEl(el);
-        if (!was || (place === was.place && !launch))
+      for (const [key, { who, place, el }] of now) {
+        if (before.has(key))
           continue;
-        const from = launch ?? was.box;
-        const now = el.getBoundingClientRect();
+        const launch = launches.get(who);
+        const gone = left.get(who)?.shift();
+        const stayed = [
+          ...before,
+        ].find(([, chip]) => chip.who === who)?.[0];
+        const from = launch ?? gone?.box ?? (stayed
+          ? boxes.get(stayed)
+          : undefined);
+        if (!from)
+          continue;
+        const box = el.getBoundingClientRect();
         // A Won's chips go back one after another: each row's in the order they stood.
-        const order = place === null && was.place !== null
-          ? (benched.get(was.place) ?? 0)
+        const toBench = place === null && gone !== undefined && gone.place !== null;
+        const order = toBench
+          ? (benched.get(gone.place!) ?? 0)
           : 0;
-        if (place === null && was.place !== null)
-          benched.set(was.place, order + 1);
-        const flight = m.chipFly(el, from.left - now.left, from.top - now.top, order * 60);
+        if (toBench)
+          benched.set(gone.place!, order + 1);
+        const flight = m.chipFly(el, from.left - box.left, from.top - box.top, order * 60);
         if (place !== null)
           void m.done(flight).then(() => m.chipHop(el));
       }
+      launches.clear();
     });
   }, { flush: "pre" });
 

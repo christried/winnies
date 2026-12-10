@@ -345,7 +345,11 @@
       "benchPlace": "Bank",
       "back": "Zurück",
       "everyonePlaying": "Alle sind auf einer Challenge.",
-      "backToBench": "Zurück auf die Bank"
+      "backToBench": "Zurück auf die Bank",
+      "all": "Alle",
+      "allName": "Alle Spieler",
+      "offEveryChallenge": "Von allen Challenges runter",
+      "severalNote": "{name} kann auf mehreren Challenges gleichzeitig sein."
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -370,6 +374,10 @@
       "playersOn": {
         "title": "Spieler",
         "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
+      },
+      "severalAtOnce": {
+        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein",
+        "description": "Aus: Setzt du einen Spieler auf eine Challenge, geht er von der bisherigen runter."
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",
@@ -498,7 +506,11 @@
       "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
       "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}.",
       "playerOn": "{name} ist auf {game}.",
-      "playerBenched": "{name} ist zurück auf der Bank."
+      "playerBenched": "{name} ist zurück auf der Bank.",
+      "playerOff": "{name} ist von {game} runter.",
+      "allOn": "Alle Spieler sind auf {game}.",
+      "allOff": "Alle Spieler sind von {game} runter.",
+      "allOffEverywhere": "Alle Spieler sind von allen Challenges runter."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",

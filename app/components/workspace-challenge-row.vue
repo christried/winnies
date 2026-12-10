@@ -4,6 +4,7 @@ import type { SnapshotChip } from "~/utils/snapshot-comparison";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
+import { ALL } from "~/utils/players";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
@@ -11,9 +12,9 @@ import { playWon } from "~/utils/win-motion";
 // editor the edit card (#419), which a click on the game opens. On a Given up Winnie (spec #165) the slots' controls are
 // off as the row's own are: the Loss counter, the Counter and the menu's items.
 //
-// Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`). A chip's
-// menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which the page provides), and
-// while a carried chip would land here the row shows its dashed outline and the chips their slot.
+// Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
+// All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
+// the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -61,18 +62,21 @@ const drag = usePlayerDrag();
 const chips = computed(() => currentWinnie.value?.playersOn
   ? team.chipsOf(props.challenge.id)
   : []);
+const all = computed(() => currentWinnie.value?.playersOn === true && team.allOn(props.challenge.id));
 const landing = computed(() => drag?.landing.value?.kind === "row" && drag.landing.value.challengeId === props.challenge.id);
 const ghost = computed(() => drag?.held.value?.from === props.challenge.id
-  ? drag.held.value.player.id
+  ? drag.held.value.who
   : null);
 
 /**
- * A pointer went down on a chip: it may drag the Player.
- * @param playerId whose chip
+ * A pointer went down on a chip: it may drag the Player, or All.
+ * @param who whose chip: a Player's id, or `ALL`
  * @param event the pointer going down
  */
-function pressChip(playerId: string, event: PointerEvent) {
-  const player = chips.value.find(p => p.id === playerId);
+function pressChip(who: string, event: PointerEvent) {
+  const player = who === ALL
+    ? (all.value ? ALL : undefined)
+    : chips.value.find(p => p.id === who);
   if (player && !still.value)
     drag?.press(player, props.challenge.id, event);
 }
@@ -164,12 +168,15 @@ function win(next: boolean) {
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
-    <template v-if="chips.length || landing" #players>
+    <template v-if="chips.length || all || landing" #players>
       <PlayerChips
         :lands="landing"
         :players="chips"
+        :all="all"
         :at="challenge.id"
         :places="team.places.value"
+        :places-of="team.placesOf"
+        :several="team.several.value"
         :disabled="still"
         :ghost="ghost"
         @put="team.put"

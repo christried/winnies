@@ -1,8 +1,8 @@
 import type { TeamWinnie } from "./players";
 import { describe, expect, it } from "vitest";
-import { benchOf, chipsOn, placeOf, predictAssign, predictRemovePlayer, predictWonPlayers } from "./players";
+import { allOn, benchOf, chipsOn, placesOf, predictAssign, predictRemovePlayer, predictWonPlayers } from "./players";
 
-// Who plays what, as the Workspace shows it before and after the server answers (#683, spec #481).
+// Who plays what, as the Workspace shows it before and after the server answers (#683, #684, spec #481).
 
 const CHRIS = { id: "chris", name: "Chris" };
 const LARS = { id: "lars", name: "Lars" };
@@ -11,23 +11,48 @@ const STEFFI = { id: "steffi", name: "Steffi" };
 /**
  * A Winnie with three Players and three Challenges, the last of them Won.
  * @param assignments which Player is on which Challenge
+ * @param fields what differs: "several at once", or the Challenges with All
+ * @param fields.severalAtOnce whether a Player can be on several Challenges at once
+ * @param fields.all the Challenges marked All
  * @returns its team, its Challenges and who plays what
  */
-function winnie(assignments: TeamWinnie["assignments"] = []): TeamWinnie {
+function winnie(assignments: TeamWinnie["assignments"] = [], { severalAtOnce = false, all = [] }: { severalAtOnce?: boolean; all?: string[] } = {}): TeamWinnie {
   return {
+    severalAtOnce,
     players: [
       CHRIS,
       LARS,
       STEFFI,
     ],
     challenges: [
-      { id: "elden", status: "active" },
-      { id: "celeste", status: "todo" },
-      { id: "hades", status: "won" },
+      {
+        id: "elden",
+        status: "active",
+        allPlayers: all.includes("elden"),
+      },
+      {
+        id: "celeste",
+        status: "todo",
+        allPlayers: all.includes("celeste"),
+      },
+      {
+        id: "hades",
+        status: "won",
+        allPlayers: all.includes("hades"),
+      },
     ],
     assignments,
   };
 }
+
+/**
+ * The Challenges a Winnie shows with All.
+ * @param shown the Winnie
+ * @returns their ids
+ */
+const withAll = (shown: TeamWinnie) => shown.challenges.filter(c => allOn(shown, c.id)).map(c => c.id);
+
+const ADD = { mode: "add" } as const;
 
 describe("chipsOn", () => {
   it("lists a Challenge's Players in the order they were put on", () => {
@@ -53,7 +78,7 @@ describe("chipsOn", () => {
   });
 });
 
-describe("benchOf and placeOf", () => {
+describe("benchOf and placesOf", () => {
   it("seats the Players who are on no Open Challenge, in the team's order", () => {
     const shown = winnie([
       { challengeId: "elden", playerId: "chris" },
@@ -64,9 +89,33 @@ describe("benchOf and placeOf", () => {
       LARS,
       STEFFI,
     ]);
-    expect(placeOf(shown, "chris")).toBe("elden");
-    expect(placeOf(shown, "steffi")).toBeNull();
-    expect(placeOf(shown, "lars")).toBeNull();
+    expect(placesOf(shown, "chris")).toEqual(["elden"]);
+    expect(placesOf(shown, "steffi")).toEqual([]);
+    expect(placesOf(shown, "lars")).toEqual([]);
+  });
+
+  it("lists every Open Challenge a Player stands on, and those of All (#684)", () => {
+    const shown = winnie([
+      { challengeId: "celeste", playerId: "chris" },
+      { challengeId: "elden", playerId: "chris" },
+    ], {
+      all: ["celeste", "hades"],
+    });
+
+    expect(placesOf(shown, "chris")).toEqual(["celeste", "elden"]);
+    expect(placesOf(shown, "all")).toEqual(["celeste"]);
+  });
+});
+
+describe("allOn", () => {
+  it("marks an Open Challenge with All, never a Won one", () => {
+    const shown = winnie([], {
+      all: ["elden", "hades"],
+    });
+
+    expect(allOn(shown, "elden")).toBe(true);
+    expect(allOn(shown, "celeste")).toBe(false);
+    expect(allOn(shown, "hades")).toBe(false);
   });
 });
 
@@ -76,7 +125,7 @@ describe("predictAssign", () => {
       { challengeId: "elden", playerId: "chris" },
     ]);
 
-    predictAssign(shown, "lars", "elden");
+    predictAssign(shown, "lars", { target: "elden", ...ADD });
 
     expect(chipsOn(shown, "elden")).toEqual([
       CHRIS,
@@ -89,7 +138,7 @@ describe("predictAssign", () => {
       { challengeId: "elden", playerId: "chris" },
     ]);
 
-    predictAssign(shown, "chris", "celeste");
+    predictAssign(shown, "chris", { target: "celeste", ...ADD });
 
     expect(shown.assignments).toEqual([
       { challengeId: "celeste", playerId: "chris" },
@@ -101,7 +150,7 @@ describe("predictAssign", () => {
       { challengeId: "elden", playerId: "chris" },
     ]);
 
-    predictAssign(shown, "chris", "bench");
+    predictAssign(shown, "chris", { target: "bench", ...ADD });
 
     expect(benchOf(shown)).toEqual([
       CHRIS,
@@ -117,7 +166,7 @@ describe("predictAssign", () => {
     ];
     const shown = winnie(before);
 
-    predictAssign(shown, "chris", "elden");
+    predictAssign(shown, "chris", { target: "elden", ...ADD });
 
     expect(shown.assignments).toBe(before);
   });
@@ -126,10 +175,115 @@ describe("predictAssign", () => {
     const before: TeamWinnie["assignments"] = [];
     const shown = winnie(before);
 
-    predictAssign(shown, "lars", "elden");
+    predictAssign(shown, "lars", { target: "elden", ...ADD });
 
     expect(before).toEqual([]);
     expect(shown.assignments).not.toBe(before);
+  });
+});
+
+describe("predictAssign with \"several at once\" (#684)", () => {
+  it("an add keeps the Player where they were; put where they stand, nothing changes", () => {
+    const before = [
+      { challengeId: "elden", playerId: "chris" },
+    ];
+    const shown = winnie(before, { severalAtOnce: true });
+
+    predictAssign(shown, "chris", { target: "celeste", ...ADD });
+
+    expect(placesOf(shown, "chris")).toEqual(["elden", "celeste"]);
+    const after = shown.assignments;
+    predictAssign(shown, "chris", { target: "elden", ...ADD });
+    expect(shown.assignments).toBe(after);
+  });
+
+  it("a move takes the Player off the Challenge it leaves alone", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "chris" },
+    ], { severalAtOnce: true });
+
+    predictAssign(shown, "chris", { target: "hades", mode: "move", from: "elden" });
+
+    expect(shown.assignments).toEqual([
+      { challengeId: "celeste", playerId: "chris" },
+      { challengeId: "hades", playerId: "chris" },
+    ]);
+  });
+
+  it("a remove takes the Player off one Challenge; the Bench off every one", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "chris" },
+      { challengeId: "celeste", playerId: "lars" },
+    ], { severalAtOnce: true });
+
+    predictAssign(shown, "chris", { target: "elden", mode: "remove" });
+    expect(placesOf(shown, "chris")).toEqual(["celeste"]);
+
+    predictAssign(shown, "chris", { target: "bench", ...ADD });
+    expect(shown.assignments).toEqual([
+      { challengeId: "celeste", playerId: "lars" },
+    ]);
+  });
+
+  it("off, an add takes the Player off every other Challenge, also those from while it was on", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "chris" },
+    ]);
+
+    predictAssign(shown, "chris", { target: "celeste", ...ADD });
+
+    expect(shown.assignments).toEqual([
+      { challengeId: "celeste", playerId: "chris" },
+    ]);
+  });
+});
+
+describe("predictAssign of All (#684)", () => {
+  it("goes on a Challenge, sends its own Players off it and moves nobody else", () => {
+    const shown = winnie([
+      { challengeId: "elden", playerId: "chris" },
+      { challengeId: "celeste", playerId: "lars" },
+    ], {
+      all: ["celeste"],
+    });
+
+    predictAssign(shown, "all", { target: "elden", ...ADD });
+
+    expect(withAll(shown)).toEqual(["elden", "celeste"]);
+    expect(shown.assignments).toEqual([
+      { challengeId: "celeste", playerId: "lars" },
+    ]);
+  });
+
+  it("ends where a single Player is put, and only there", () => {
+    const shown = winnie([], {
+      all: ["elden", "celeste"],
+    });
+
+    predictAssign(shown, "lars", { target: "elden", ...ADD });
+
+    expect(withAll(shown)).toEqual(["celeste"]);
+    expect(chipsOn(shown, "elden")).toEqual([LARS]);
+  });
+
+  it("moves, comes off one Challenge, and the Bench takes it off every one", () => {
+    const shown = winnie([], {
+      all: ["elden"],
+    });
+
+    predictAssign(shown, "all", { target: "celeste", mode: "move", from: "elden" });
+    expect(withAll(shown)).toEqual(["celeste"]);
+
+    predictAssign(shown, "all", { target: "celeste", mode: "remove" });
+    expect(withAll(shown)).toEqual([]);
+
+    predictAssign(shown, "all", { target: "elden", ...ADD });
+    predictAssign(shown, "all", { target: "celeste", ...ADD });
+    predictAssign(shown, "all", { target: "bench", ...ADD });
+    expect(withAll(shown)).toEqual([]);
   });
 });
 
@@ -158,5 +312,16 @@ describe("predictRemovePlayer and predictWonPlayers", () => {
     expect(shown.assignments).toEqual([
       { challengeId: "celeste", playerId: "lars" },
     ]);
+  });
+
+  it("a Won ends All on its Challenge alone", () => {
+    const shown = winnie([], {
+      all: ["elden", "celeste"],
+    });
+
+    predictWonPlayers(shown, "elden");
+
+    expect(shown.challenges.find(c => c.id === "elden")?.allPlayers).toBe(false);
+    expect(withAll(shown)).toEqual(["celeste"]);
   });
 });

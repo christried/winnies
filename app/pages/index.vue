@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { textTags } from "#shared/utils/text-tags";
 import { useWinnieStore } from "~/stores/winnies";
+import { ALL } from "~/utils/players";
 
 // Same route, two surfaces (spec #456): a signed-in Owner's Workspace in the default layout, which speaks no Dialect, and
 // a visitor's Landing in the Showcase layout. The server knows the user, so the served HTML is already the right one and
@@ -51,7 +52,10 @@ const stillRunningAsks = useStillRunningAsks();
 // Players' chips drag between the Bench and the rows (#683): the page holds the drag, the Bench and the rows press into
 // it, and every change of who plays what flies the chips that moved.
 const team = useTeam();
-providePlayerDrag(team.put, () => winnieStore.currentWinnie?.assignments);
+providePlayerDrag(team.put, [
+  () => winnieStore.currentWinnie?.assignments,
+  () => team.placesOf(ALL).join(" "),
+]);
 const header = useTemplateRef("header");
 
 /** Try again: fetches the Owner's Winnies again. */

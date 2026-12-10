@@ -1752,14 +1752,14 @@ describe("putting a Player on a Challenge", () => {
         { challengeId: "a", playerId: "chris" },
       ],
     }));
-    const answer = deferred<{ assignments: { challengeId: string; playerId: string }[] }>();
+    const answer = deferred<{ assignments: { challengeId: string; playerId: string }[]; all: string[] }>();
     api.mockReturnValue(answer.promise);
 
-    const put = store.assignPlayer("chris", "b");
+    const put = store.assignPlayer("chris", { target: "b", mode: "add" });
 
     expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w/assign", {
       method: "POST",
-      body: { player: "chris", target: "b" },
+      body: { player: "chris", target: "b", mode: "add" },
     });
     expect(store.currentWinnie!.assignments).toEqual([
       { challengeId: "b", playerId: "chris" },
@@ -1770,6 +1770,7 @@ describe("putting a Player on a Challenge", () => {
         { challengeId: "b", playerId: "chris" },
         { challengeId: "b", playerId: "lars" },
       ],
+      all: [],
     });
     expect(await put).toBe(true);
 
@@ -1793,12 +1794,79 @@ describe("putting a Player on a Challenge", () => {
     const store = storeShowing(structuredClone(before));
     api.mockRejectedValue(apiError("challenge-won"));
 
-    expect(await store.assignPlayer("chris", "b")).toBe(false);
+    expect(await store.assignPlayer("chris", { target: "b", mode: "add" })).toBe(false);
 
     expect(store.currentWinnie).toEqual(before);
     expect(toastMessages()).toEqual([
       ["error", "That Challenge is Won: only Open Challenges take Players."],
     ]);
+  });
+
+  it("all shows at once and the server's answer says which Challenges have it (#684)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+      challenge("b", { position: 1 }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+      assignments: [
+        { challengeId: "a", playerId: "chris" },
+      ],
+    }));
+    const answer = deferred<{ assignments: { challengeId: string; playerId: string }[]; all: string[] }>();
+    api.mockReturnValue(answer.promise);
+
+    const put = store.assignPlayer("all", { target: "a", mode: "add" });
+
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/winnies/w/assign", {
+      method: "POST",
+      body: { player: "all", target: "a", mode: "add" },
+    });
+    expect(store.currentWinnie!.assignments).toEqual([]);
+    expect(store.challenges.map(c => c.allPlayers)).toEqual([true, false]);
+
+    // Another device put All on b meanwhile
+    answer.resolve({
+      assignments: [],
+      all: ["a", "b"],
+    });
+    expect(await put).toBe(true);
+
+    expect(store.challenges.map(c => c.allPlayers)).toEqual([true, true]);
+  });
+
+  it("all goes back when the server refuses it", async () => {
+    const before = winnie([
+      challenge("a"),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+      assignments: [
+        { challengeId: "a", playerId: "chris" },
+      ],
+    });
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(apiError("winnie-given-up"));
+
+    expect(await store.assignPlayer("all", { target: "a", mode: "add" })).toBe(false);
+
+    expect(store.currentWinnie).toEqual(before);
+  });
+
+  it("a Won ends All on the Challenge at once (#684)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { allPlayers: true }),
+      challenge("b", { position: 1, allPlayers: true }),
+    ], {
+      playersOn: true,
+      players: [CHRIS, LARS],
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.toggleWin("a");
+
+    expect(store.challenges.find(c => c.id === "a")?.allPlayers).toBe(false);
+    expect(store.challenges.find(c => c.id === "b")?.allPlayers).toBe(true);
   });
 
   it("a Won sends the Challenge's Players back to the Bench at once, and nobody else moves", async () => {

@@ -7,7 +7,7 @@ import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
-import type { PlaceTarget } from "~/utils/players";
+import type { PlaceChange } from "~/utils/players";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { initials } from "#shared/utils/initials";
@@ -417,26 +417,33 @@ export const useWinnieStore = defineStore("winnies", () => {
   }
 
   /**
-   * Puts a Player on a Challenge or back on the Bench (#683), under the one-Challenge rule: they leave the Challenge they
-   * were on. It shows at once and goes back if the server refuses it; the server answers who plays what, which replaces
-   * the prediction.
-   * @param playerId who, by id
-   * @param target the Challenge's id, or `"bench"`
+   * Puts a Player or All on a Challenge, takes them off one, or puts them back on the Bench (#683, #684), by the rules
+   * the server applies (`predictAssign`). It shows at once and goes back if the server refuses it; the server answers
+   * who plays what, which replaces the prediction.
+   * @param who a Player's id, or `"all"`
+   * @param change where to, and how (an add, a move from a Challenge, or a remove)
    * @returns whether the server took it
    */
-  function assignPlayer(playerId: string, target: PlaceTarget) {
+  function assignPlayer(who: string, change: PlaceChange) {
     const id = currentWinnie.value?.id;
     if (!id)
       return Promise.resolve(false);
     return optimistic({
-      apply: shown => predictAssign(shown, playerId, target),
-      request: () => $fetch<{ assignments: AssignmentRow[] }>(`/api/winnies/${id}/assign`, {
+      apply: shown => predictAssign(shown, who, change),
+      request: () => $fetch<{ assignments: AssignmentRow[]; all: string[] }>(`/api/winnies/${id}/assign`, {
         method: "POST",
-        body: { player: playerId, target },
+        body: { player: who, ...change },
       }),
-      commit: ({ assignments }) => {
-        if (currentWinnie.value?.id === id)
-          currentWinnie.value.assignments = assignments;
+      commit: ({ assignments, all }) => {
+        const shown = currentWinnie.value;
+        if (shown?.id !== id)
+          return;
+        shown.assignments = assignments;
+        for (const challenge of shown.challenges) {
+          const marked = all.includes(challenge.id);
+          if (challenge.allPlayers !== marked)
+            challenge.allPlayers = marked;
+        }
       },
     });
   }

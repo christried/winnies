@@ -7,7 +7,8 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 // on its own. The settings sit in groups with a heading (#727, `WinnieSettingsGroup`): Losses, with Track losses, then
 // the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
 // each action in the other. The last group is Players (#682, frame 30f): its switch and the sentence that Viewers see
-// the names; the team itself is built on the Bench. It only draws and says what changed: the caller keeps the settings.
+// the names; the team itself is built on the Bench. While Players is on, a second switch under it: "A Player can be on
+// several Challenges at once" (#684). It only draws and says what changed: the caller keeps the settings.
 defineProps<{
   /** The settings as they stand. */
   settings: WinnieSettings;
@@ -60,6 +61,17 @@ const emit = defineEmits<{
           :model-value="settings.playersOn"
           :disabled="disabled"
           @update:model-value="emit('change', { playersOn: $event })"
+        />
+        <WinnieSettingRow
+          v-if="settings.playersOn"
+          icon="control_point_duplicate"
+          tone="plain"
+          :title="$t('workspace.winnieSettings.severalAtOnce.title')"
+          :description="$t('workspace.winnieSettings.severalAtOnce.description')"
+          :model-value="settings.severalAtOnce"
+          :disabled="disabled"
+          data-several-at-once
+          @update:model-value="emit('change', { severalAtOnce: $event })"
         />
       </WinnieSettingList>
       <p data-players-public class="m-0 flex items-start gap-2 px-1.5 text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">

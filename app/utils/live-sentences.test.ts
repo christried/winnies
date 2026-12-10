@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { connectionSentence, placeSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
+import { allPlaceSentence, connectionSentence, offSentence, placeSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -195,5 +195,22 @@ describe("placeSentence", () => {
   it("says the Player is back on the Bench, in English and in German", () => {
     expect(placeSentence(en, "Big Tom", null)).toBe("Big Tom is back on the Bench.");
     expect(placeSentence(de, "Big Tom", null)).toBe("Big Tom ist zurück auf der Bank.");
+  });
+});
+
+// A Player taken off one Challenge while they stay on another, and All put on or taken off (#684).
+describe("offSentence and allPlaceSentence", () => {
+  it("says a Player is off a Challenge, in English and in German", () => {
+    expect(offSentence(en, "Lars", "Elden Ring")).toBe("Lars is off Elden Ring.");
+    expect(offSentence(de, "Lars", "Elden Ring")).toBe("Lars ist von Elden Ring runter.");
+  });
+
+  it("says All is on a Challenge, off it, and off every Challenge, in English and in German", () => {
+    expect(allPlaceSentence(en, "Elden Ring", true)).toBe("All Players are on Elden Ring.");
+    expect(allPlaceSentence(de, "Elden Ring", true)).toBe("Alle Spieler sind auf Elden Ring.");
+    expect(allPlaceSentence(en, "Elden Ring", false)).toBe("All Players are off Elden Ring.");
+    expect(allPlaceSentence(de, "Elden Ring", false)).toBe("Alle Spieler sind von Elden Ring runter.");
+    expect(allPlaceSentence(en, null, false)).toBe("All Players are off every Challenge.");
+    expect(allPlaceSentence(de, null, false)).toBe("Alle Spieler sind von allen Challenges runter.");
   });
 });

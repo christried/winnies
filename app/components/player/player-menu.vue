@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type UiMenu from "~/components/ui/menu.vue";
-import type { PlaceTarget, PlayerPlace } from "~/utils/players";
+import type { PlaceChange, PlaceTarget, PlayerPlace } from "~/utils/players";
 
 // A Player's menu (spec #481, 03-components.md `player-menu`, frame 30d): the chip on the Bench or on a row opens it, with
 // the Player's full name as its head, then Put on…, Rename and Remove. Remove acts at once.
@@ -11,6 +11,11 @@ import type { PlaceTarget, PlayerPlace } from "~/utils/players";
 // ArrowLeft in it goes back; Esc closes the whole menu, as everywhere. On a phone the sheet shows the same two lists.
 // Choosing where the Player already stands changes nothing and says nothing.
 //
+// "Several at once" (#684, frame 30d-phone): the places are check boxes, ticked where the Player stands, under the line
+// "{name} can be on several Challenges at once.". Ticking one adds the Player there, unticking takes them off it alone;
+// the Bench reads "Off every Challenge" and takes them off every one. All's menu (`all`) holds Put on… only, always
+// with check boxes, as All goes on any number of Challenges whatever the setting.
+//
 // Presentational: the caller draws the trigger (a Bench seat or a row's chip) and does what is asked.
 
 const props = withDefaults(defineProps<{
@@ -18,20 +23,26 @@ const props = withDefaults(defineProps<{
   name: string;
   /** The Open Challenges, in the list's order. */
   places: readonly PlayerPlace[];
-  /** The Challenge the Player stands on, or null on the Bench. */
-  at: string | null;
+  /** The Challenges the Player stands on; none on the Bench. */
+  at: readonly string[];
+  /** "A Player can be on several Challenges at once": the places are check boxes. */
+  several?: boolean;
+  /** All's menu: Put on… alone, with check boxes. */
+  all?: boolean;
   /** Every item is off: the Winnie is Given up, or the server has not named the Player yet. */
   disabled?: boolean;
   /** Which edge of the trigger the menu lines up with. */
   align?: "start" | "end";
 }>(), {
+  several: false,
+  all: false,
   disabled: false,
   align: "start",
 });
 
 const emit = defineEmits<{
-  /** Put the Player on a Challenge, by id, or on the Bench: only where they do not stand yet. */
-  put: [target: PlaceTarget];
+  /** Put the Player on a Challenge or on the Bench, or take them off one: only what changes something. */
+  put: [change: PlaceChange];
   /** Open the name field for the Player. */
   rename: [];
   /** Remove the Player, at once. */
@@ -73,13 +84,31 @@ function onToggle(open: boolean) {
     view.value = "main";
 }
 
+// Check boxes where any number of places can be ticked: "several at once", and All always.
+const checks = computed(() => props.several || props.all);
+
 /**
- * A place was chosen: the Player goes there, unless they stand there already.
+ * A place was chosen. A radio puts the Player there unless they stand there alone already; a check box adds them, or
+ * takes them off a ticked one. The Bench takes them off every Challenge, unless they stand on none.
  * @param target the Challenge's id, or the Bench
  */
 function put(target: PlaceTarget) {
-  if (target !== (props.at ?? "bench"))
-    emit("put", target);
+  if (target === "bench") {
+    if (props.at.length)
+      emit("put", { target, mode: "add" });
+    return;
+  }
+  if (checks.value) {
+    emit("put", {
+      target,
+      mode: props.at.includes(target)
+        ? "remove"
+        : "add",
+    });
+    return;
+  }
+  if (props.at.length !== 1 || props.at[0] !== target)
+    emit("put", { target, mode: "add" });
 }
 </script>
 
@@ -104,22 +133,24 @@ function put(target: PlaceTarget) {
       >
         {{ t("workspace.bench.putOn") }}
       </UiMenuItem>
-      <UiMenuItem
-        icon="edit"
-        :disabled="disabled"
-        @click="emit('rename')"
-      >
-        {{ t("workspace.bench.rename") }}
-      </UiMenuItem>
-      <UiMenuItem separator />
-      <UiMenuItem
-        icon="person_remove"
-        danger
-        :disabled="disabled"
-        @click="emit('remove')"
-      >
-        {{ t("workspace.bench.remove") }}
-      </UiMenuItem>
+      <template v-if="!all">
+        <UiMenuItem
+          icon="edit"
+          :disabled="disabled"
+          @click="emit('rename')"
+        >
+          {{ t("workspace.bench.rename") }}
+        </UiMenuItem>
+        <UiMenuItem separator />
+        <UiMenuItem
+          icon="person_remove"
+          danger
+          :disabled="disabled"
+          @click="emit('remove')"
+        >
+          {{ t("workspace.bench.remove") }}
+        </UiMenuItem>
+      </template>
     </template>
     <div
       v-else
@@ -127,6 +158,14 @@ function put(target: PlaceTarget) {
       class="contents"
       @keydown.left.prevent="show('main')"
     >
+      <div
+        v-if="several && !all"
+        role="presentation"
+        data-put-several
+        class="flex-none px-3.5 pt-1 pb-1.5 text-xs leading-snug [font-weight:var(--font-weight-strong)] text-text-muted"
+      >
+        {{ t("workspace.bench.severalNote", { name }) }}
+      </div>
       <UiMenuItem
         icon="arrow_back"
         stay
@@ -138,8 +177,9 @@ function put(target: PlaceTarget) {
       <UiMenuItem
         v-for="place in places"
         :key="place.id"
-        radio
-        :checked="at === place.id"
+        :radio="!checks"
+        :checkbox="checks"
+        :checked="at.includes(place.id)"
         :detail="place.spec || undefined"
         :disabled="disabled"
         :data-put-place="place.id"
@@ -150,8 +190,10 @@ function put(target: PlaceTarget) {
       <UiMenuItem separator />
       <UiMenuItem
         icon="weekend"
-        radio
-        :checked="at === null"
+        :radio="!checks"
+        :checkbox="checks"
+        :checked="at.length === 0"
+        :detail="checks ? t('workspace.bench.offEveryChallenge') : undefined"
         :disabled="disabled"
         data-put-place="bench"
         @click="put('bench')"

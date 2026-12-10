@@ -10,18 +10,28 @@ import { triggerAttrs } from "~/utils/tooltip";
 // selector matches the real pseudo-class or the story's hook class (`is-hover`, `is-focus`). The caller's attributes
 // (the menu's `trigger`) fall through to the button. While the chip is carried the button stays as its dashed ghost
 // (`ghost`, frame 30a "left behind").
+//
+// All (#684, frames 30a and 30c): the All chip, the dot and the word, named "All Players" as its tooltip says; its
+// ghost is a dashed pill of its size.
 defineOptions({ inheritAttrs: false });
 
 withDefaults(defineProps<{
-  /** The Player's full name: the button's accessible name and the tooltip. */
+  /** The Player's full name, or "All Players": the button's accessible name and the tooltip. */
   name: string;
-  /** Their initials, on the chip. */
-  initials: string;
-  /** Their colour index, 0 to 11. */
-  colour: number;
+  /** Their initials, on the chip; none for All. */
+  initials?: string;
+  /** Their colour index, 0 to 11; none for All. */
+  colour?: number;
+  /** The All chip in the Player chip's place. */
+  all?: boolean;
   /** The chip is carried away: a dashed ring stays in its place. */
   ghost?: boolean;
-}>(), { ghost: false });
+}>(), {
+  initials: "",
+  colour: 0,
+  all: false,
+  ghost: false,
+});
 
 const attrs = useAttrs();
 const phone = usePhone();
@@ -41,10 +51,23 @@ const phone = usePhone();
       class="relative inline-flex flex-none cursor-pointer touch-none appearance-none items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none select-none max-sm:p-1 [&:active]:translate-y-0.5 [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid max-sm:[&:is(:focus-visible,.is-focus)]:-outline-offset-1 [@media(hover:hover)]:[&:is(:hover,.is-hover)]:-translate-y-0.5"
     >
       <span
-        v-if="ghost"
+        v-if="ghost && all"
+        data-player-ghost
+        aria-hidden="true"
+        class="relative flex flex-none"
+      >
+        <UiAllChip class="invisible" :size="phone ? 36 : 30" />
+        <span class="absolute inset-0 box-border rounded-full border-2 border-dashed border-text-muted" />
+      </span>
+      <span
+        v-else-if="ghost"
         data-player-ghost
         aria-hidden="true"
         class="box-border size-[30px] flex-none rounded-full border-2 border-dashed border-text-muted max-sm:size-9"
+      />
+      <UiAllChip
+        v-else-if="all"
+        :size="phone ? 36 : 30"
       />
       <UiPlayerChip
         v-else

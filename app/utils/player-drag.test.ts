@@ -34,16 +34,16 @@ describe("where a carried chip would land", () => {
 });
 
 describe("what a drop changes", () => {
-  it("from the Bench onto a row puts the Player on it", () => {
-    expect(dropChange(null, { kind: "row", challengeId: "c1" })).toBe("c1");
+  it("from the Bench onto a row adds the Player there", () => {
+    expect(dropChange(null, { kind: "row", challengeId: "c1" })).toEqual({ target: "c1", mode: "add" });
   });
 
-  it("from one row onto another moves the Player", () => {
-    expect(dropChange("c1", { kind: "row", challengeId: "c2" })).toBe("c2");
+  it("from one row onto another moves the Player from the one it came from", () => {
+    expect(dropChange("c1", { kind: "row", challengeId: "c2" })).toEqual({ target: "c2", mode: "move", from: "c1" });
   });
 
-  it("off the list takes a Player on a row back to the Bench", () => {
-    expect(dropChange("c1", { kind: "bench" })).toBe("bench");
+  it("off the list takes the Player off the row it came from (#684: with \"several at once\", only that one)", () => {
+    expect(dropChange("c1", { kind: "bench" })).toEqual({ target: "c1", mode: "remove" });
   });
 
   it("back where it came from, or where nothing takes it, changes nothing", () => {

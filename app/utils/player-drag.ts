@@ -1,8 +1,8 @@
-import type { PlaceTarget } from "./players";
+import type { PlaceChange } from "./players";
 
 // Dragging a Player's chip (#683, frame 30e): the arithmetic of `usePlayerDrag`, which follows the pointer. A press on a
 // chip drags it once it has moved 6px (a press that moves less is a click and opens the chip's menu). Carried over an
-// Open row it would land there; over a Won row or the add form, nowhere; anywhere else off the list, back on the Bench.
+// Open row it would land there; over a Won row or the add form, nowhere; anywhere else off the list, off its row.
 // A drop that changes nothing (back where it came from, or where nothing takes it) says nothing. Explicit imports only,
 // so a node test runs it.
 
@@ -65,21 +65,24 @@ export function dropTargetOf(under: UnderPointer): DropTarget {
 }
 
 /**
- * What a drop asks for, if anything.
+ * What a drop asks for, if anything (#684): onto a row from the Bench, an add; from another row, a move from that one;
+ * off the list, the chip's Player leaves the row it came from (with "several at once" they stay on their other rows).
  * @param from the Challenge the chip came from, or null from the Bench
  * @param target where it was let go
- * @returns where to put the Player, or null when the drop changes nothing
+ * @returns what to put where, or null when the drop changes nothing
  */
-export function dropChange(from: string | null, target: DropTarget): PlaceTarget | null {
+export function dropChange(from: string | null, target: DropTarget): PlaceChange | null {
   if (target.kind === "row") {
-    return target.challengeId === from
-      ? null
-      : target.challengeId;
+    if (target.challengeId === from)
+      return null;
+    return from === null
+      ? { target: target.challengeId, mode: "add" }
+      : { target: target.challengeId, mode: "move", from };
   }
   if (target.kind === "bench") {
     return from === null
       ? null
-      : "bench";
+      : { target: from, mode: "remove" };
   }
   return null;
 }

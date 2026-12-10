@@ -17,7 +17,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // An item can lead to more items inside the same menu (`submenu`, a Player's Put on…, #683): it says so with
 // `aria-haspopup` and a trailing chevron, and its click leaves the menu open (`stay`, which a Back item has too). A
 // `detail` is a second, muted line under the label: a Challenge's Win Condition in Put on…; the item grows to hold it.
-// The label alone names the item, and the detail describes it.
+// The label alone names the item, and the detail describes it. A check box item (`checkbox`, Put on… with "several at
+// once", #684) looks as a radio item does: ticked, the sunken fill and the trailing check.
 const props = withDefaults(defineProps<{
   /** Where the item leads: it is a link then, not a button. */
   to?: string;
@@ -29,7 +30,9 @@ const props = withDefaults(defineProps<{
   current?: boolean;
   /** One of a menu's radio items (`menuitemradio`, #725), which picks one of several: it says `aria-checked`. */
   radio?: boolean;
-  /** With `radio`: the one picked, with the look of `current`. Opening the menu focuses it. */
+  /** One of a menu's check box items (`menuitemcheckbox`, #684), any number of which are ticked: it says `aria-checked`. */
+  checkbox?: boolean;
+  /** With `radio` or `checkbox`: picked or ticked, with the look of `current`. Opening the menu focuses the first such. */
   checked?: boolean;
   /** Cherry text. The word and the icon carry it too. */
   danger?: boolean;
@@ -49,6 +52,7 @@ const props = withDefaults(defineProps<{
   meta: undefined,
   current: false,
   radio: false,
+  checkbox: false,
   checked: false,
   danger: false,
   disabled: false,
@@ -93,10 +97,10 @@ function onSpace(event: KeyboardEvent) {
     :is="root.is"
     v-else
     v-bind="root.attrs"
-    :role="radio ? 'menuitemradio' : 'menuitem'"
+    :role="radio ? 'menuitemradio' : checkbox ? 'menuitemcheckbox' : 'menuitem'"
     tabindex="-1"
     :aria-current="current ? 'true' : undefined"
-    :aria-checked="radio ? String(checked) : undefined"
+    :aria-checked="radio || checkbox ? String(checked) : undefined"
     :aria-haspopup="submenu ? 'menu' : undefined"
     :aria-describedby="detail ? detailId : undefined"
     :data-menu-stay="submenu || stay ? '' : undefined"

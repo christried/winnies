@@ -345,7 +345,11 @@
       "benchPlace": "Bench",
       "back": "Back",
       "everyonePlaying": "Everyone is on a Challenge.",
-      "backToBench": "Back to the Bench"
+      "backToBench": "Back to the Bench",
+      "all": "All",
+      "allName": "All Players",
+      "offEveryChallenge": "Off every Challenge",
+      "severalNote": "{name} can be on several Challenges at once."
     },
     "winnieSettings": {
       "title": "Winnie settings",
@@ -370,6 +374,10 @@
       "playersOn": {
         "title": "Players",
         "description": "Adds a Bench to the Workspace: build your team there and put them on the Challenges they play. Off by default."
+      },
+      "severalAtOnce": {
+        "title": "A Player can be on several Challenges at once",
+        "description": "Off: putting a Player on a Challenge takes them off the one they were on."
       },
       "discord": {
         "title": "Discord notifications",
@@ -498,7 +506,11 @@
       "lossUndone": "Loss taken back. {game} is at {count}.",
       "elsewhere": "Changed on another device: {game}, {from} of {to}.",
       "playerOn": "{name} is on {game}.",
-      "playerBenched": "{name} is back on the Bench."
+      "playerBenched": "{name} is back on the Bench.",
+      "playerOff": "{name} is off {game}.",
+      "allOn": "All Players are on {game}.",
+      "allOff": "All Players are off {game}.",
+      "allOffEverywhere": "All Players are off every Challenge."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { PlaceTarget, PlayerPlace, ShownPlayer } from "~/utils/players";
+import type { PlaceChange, PlayerPlace, ShownPlayer } from "~/utils/players";
 import { MAX_PLAYERS_PER_WINNIE } from "#shared/constants";
 import { firstFreeColour } from "#shared/utils/player-colour";
+import { ALL } from "~/utils/players";
 
 // The Bench (spec #481, 03-components.md `bench`, frames 30b and 30d): a raised card where the Owner builds the
 // Winnie's team. Its head says "Bench" and how big the team is ("{n} / 12 Players", the whole team), then the seats in
@@ -17,7 +18,12 @@ import { firstFreeColour } from "#shared/utils/player-colour";
 // Player onto a row (`press`): while it is carried the seat stays as its dashed ghost. While a chip carried from a row
 // would land back on the Bench, the Bench wears the focus ring and says "Back to the Bench" (`dropTarget`).
 //
-// Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store. The All seat comes with #684.
+// All (#684, frames 30b and 30c): from 2 Players the All seat stands first, with "Everyone is on a Challenge." too. It is
+// never renamed or removed: its menu holds Put on… alone, with check boxes ticked where All stands (`allAt`), and it
+// drags onto a row as a seat does. It stays on the Bench whatever it is put on. With "several at once" a seat's Put on…
+// has check boxes too (`several`).
+//
+// Presentational: it only asks, and `WorkspaceBench` does it, so the stories need no store.
 const props = withDefaults(defineProps<{
   /** The team, in the order the Players were added; `pending` marks one the server has not named yet. */
   players: readonly ShownPlayer[];
@@ -25,15 +31,21 @@ const props = withDefaults(defineProps<{
   playing?: readonly string[];
   /** The Open Challenges, in the list's order, for Put on…. */
   places?: readonly PlayerPlace[];
+  /** The Challenges All stands on, for its Put on…. */
+  allAt?: readonly string[];
+  /** "A Player can be on several Challenges at once": Put on… has check boxes. */
+  several?: boolean;
   /** Nothing takes a change: the Winnie is Given up and stands still. */
   disabled?: boolean;
-  /** The Player whose chip is carried from the Bench: their seat is its dashed ghost. */
+  /** The Player whose chip is carried from the Bench, or `"all"`: their seat is its dashed ghost. */
   ghost?: string | null;
   /** A carried chip would land back on the Bench. */
   dropTarget?: boolean;
 }>(), {
   playing: () => [],
   places: () => [],
+  allAt: () => [],
+  several: false,
   disabled: false,
   ghost: null,
   dropTarget: false,
@@ -46,10 +58,10 @@ const emit = defineEmits<{
   rename: [playerId: string, name: string];
   /** Remove a Player, at once. */
   remove: [playerId: string];
-  /** Put a Player on a Challenge (Put on…). */
-  put: [playerId: string, target: PlaceTarget];
-  /** A pointer went down on a Player's seat: it may drag. */
-  press: [playerId: string, event: PointerEvent];
+  /** Put a Player, or All (`"all"`), on a Challenge or take them off one (Put on…). */
+  put: [who: string, change: PlaceChange];
+  /** A pointer went down on a Player's seat, or All's (`"all"`): it may drag. */
+  press: [who: string, event: PointerEvent];
 }>();
 
 const { t } = useI18n();
@@ -67,6 +79,8 @@ type Naming = NamedPlayer | "new" | null;
 const naming = ref<Naming>(null);
 
 const full = computed(() => props.players.length >= MAX_PLAYERS_PER_WINNIE);
+// The All seat, from 2 Players.
+const showAll = computed(() => props.players.length >= 2);
 // The seats: the Players on no Challenge.
 const seated = computed(() => props.players.filter(p => !props.playing.includes(p.id)));
 const renamed = computed(() => {
@@ -196,6 +210,27 @@ function remove(playerId: string) {
     </p>
 
     <div class="flex flex-wrap items-center gap-x-2.5 gap-y-3 max-sm:gap-x-1.5 max-sm:gap-y-2.5">
+      <PlayerMenu
+        v-if="showAll"
+        :name="t('workspace.bench.allName')"
+        :places="places"
+        :at="allAt"
+        all
+        :disabled="disabled"
+        @put="change => emit('put', ALL, change)"
+      >
+        <template #trigger="{ trigger }">
+          <UiPlayerSeat
+            v-bind="trigger"
+            :data-chip-player="ALL"
+            :name="t('workspace.bench.all')"
+            :label="t('workspace.bench.allName')"
+            all
+            :ghost="ghost === ALL"
+            @pointerdown="!disabled && emit('press', ALL, $event)"
+          />
+        </template>
+      </PlayerMenu>
       <template v-for="player in seated" :key="player.id">
         <UiPlayerNameField
           v-if="!phone && renamed?.id === player.id"
@@ -209,9 +244,10 @@ function remove(playerId: string) {
           v-else
           :name="player.name"
           :places="places"
-          :at="null"
+          :at="[]"
+          :several="several"
           :disabled="disabled || player.pending"
-          @put="target => emit('put', player.id, target)"
+          @put="change => emit('put', player.id, change)"
           @rename="startRename(player.id)"
           @remove="remove(player.id)"
         >
