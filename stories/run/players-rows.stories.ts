@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { PlaceChange, Placement, ShownPlayer } from "../../app/utils/players";
+import type { PlaceChange, Placement } from "../../app/utils/players";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
@@ -12,6 +12,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { expectDockedSheet, expectPhoneRowLines, expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { challengeRow, rowOf, sample } from "../support/run-rows";
+import { benchOf, seatNames, team } from "../support/team";
 import { expectShown, expectTooltip } from "../support/tooltip";
 import { t } from "../support/words";
 
@@ -38,20 +39,6 @@ const NAMES = [
   "Ömer",
   "Bo",
 ] as const;
-
-/**
- * A team as the server answers it: the names in the order added, each with the next colour.
- * @param names the Players' names
- * @returns the Players
- */
-function team(names: readonly string[]): ShownPlayer[] {
-  return names.map((name, colour) => ({
-    id: `player-${colour}`,
-    name,
-    initials: initials(name),
-    colour,
-  }));
-}
 
 const ELDEN = sample("Elden Ring");
 const MARIO = sample("Super Mario 64");
@@ -235,28 +222,6 @@ function chipNames(canvasElement: HTMLElement, game: string): string[] {
 }
 
 /**
- * The Bench in the canvas.
- * @param canvasElement the story's canvas
- * @returns the Bench's region
- */
-function benchRegion(canvasElement: HTMLElement) {
-  return within(canvasElement).getByRole("region", {
-    name: t("workspace.bench.title"),
-  });
-}
-
-/**
- * The names the Bench's seats show, in their order: the All seat first.
- * @param canvasElement the story's canvas
- * @returns the names
- */
-function seatNames(canvasElement: HTMLElement): string[] {
-  return [
-    ...benchRegion(canvasElement).querySelectorAll("[data-player-seat] [data-player-name]"),
-  ].map(name => name.textContent ?? "");
-}
-
-/**
  * A row's All chip (#684).
  * @param canvasElement the story's canvas
  * @param game the row's game
@@ -339,7 +304,7 @@ export const RowsWithChips: Story = {
     expect(chipsOf(canvasElement, "Super Mario 64").at(-1)!.getBoundingClientRect().right).toBeLessThanOrEqual(counter.left);
 
     // Everyone stands on a Challenge: the Bench keeps its count and says so, and keeps the All seat alone (#684)
-    const region = benchRegion(canvasElement);
+    const region = benchOf(canvasElement);
     expect(within(region).getByText(t("workspace.bench.everyonePlaying"))).toBeVisible();
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 12, max: 12 }));
     expect(seatNames(canvasElement)).toEqual([
@@ -367,7 +332,7 @@ export const PutOn: Story = {
     ],
   ]),
   async play({ canvasElement }) {
-    const region = benchRegion(canvasElement);
+    const region = benchOf(canvasElement);
     // The seat's menu: Put on… first, then Rename and Remove
     const seat = within(region).getByRole("button", { name: "Big Tom" });
     let menu = await openPutOn(seat, "Big Tom");
@@ -557,7 +522,7 @@ export const RowsWithAll: Story = {
       "Chris",
       "Mia Sophie",
     ]);
-    const region = benchRegion(canvasElement);
+    const region = benchOf(canvasElement);
     const seat = within(region).getByRole("button", { name: allName });
     expect(seat.querySelector("[data-all-chip]")).not.toBeNull();
     await expectTooltip(all, allName, false);
@@ -646,7 +611,7 @@ export const PhoneRowsWithAll: Story = {
     const line = row.querySelector("[data-row-players]")!.getBoundingClientRect();
     expect(line.top).toBeGreaterThanOrEqual(row.querySelector("[data-name]")!.getBoundingClientRect().bottom);
     // The All seat: a 56px column, the round 44px chip with the word under it
-    const seat = within(benchRegion(canvasElement)).getByRole("button", { name: allName });
+    const seat = within(benchOf(canvasElement)).getByRole("button", { name: allName });
     expect(seat.offsetWidth).toBe(56);
     const round = seat.querySelector("[data-all-chip]")!.getBoundingClientRect();
     expect([round.width, round.height]).toEqual([44, 44]);
@@ -722,7 +687,7 @@ export const PutOnSeveral: Story = {
     expect(chipNames(canvasElement, "Celeste")).toEqual(["Big Tom"]);
 
     // From a seat: nothing is ticked but the Bench; a tick puts Chris on the row and off the Bench
-    const region = benchRegion(canvasElement);
+    const region = benchOf(canvasElement);
     menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
     expect(ticks(menu).filter(([, ticked]) => ticked)).toEqual([
       [

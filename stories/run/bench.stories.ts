@@ -8,28 +8,13 @@ import { firstFreeColour } from "../../shared/utils/player-colour";
 import { finish, openMenu, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectDockedSheet, expectPhoneWidth, PHONE } from "../support/phone";
+import { benchOf, seatNames, team } from "../support/team";
 import { t } from "../support/words";
 
 // The Bench (#682, spec #481, frames 30b and 30d with their -phone frames): the Winnie's team, added with + Player,
 // renamed in a field in the seat's place (on a phone on a line of its own at the top) and removed from a seat's menu.
 // From 2 Players the All seat comes first (#684). The Bench is the app's presentational `PlayerBench`; the team is the
 // story's own, as the store's would be.
-
-interface StoryPlayer { id: string; name: string; initials: string; colour: number }
-
-/**
- * A team as the server answers it: the names in the order added, each with the next colour.
- * @param names the Players' names
- * @returns the Players
- */
-function team(names: readonly string[]): StoryPlayer[] {
-  return names.map((name, colour) => ({
-    id: `player-${colour}`,
-    name,
-    initials: initials(name),
-    colour,
-  }));
-}
 
 const FIVE = [
   "Chris",
@@ -103,17 +88,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The Bench in the canvas.
- * @param canvasElement the story's canvas
- * @returns the Bench's region
- */
-function benchOf(canvasElement: HTMLElement) {
-  return within(canvasElement).getByRole("region", {
-    name: t("workspace.bench.title"),
-  });
-}
-
-/**
  * The seat of a Player, named by their full name.
  * @param canvasElement the story's canvas
  * @param name the Player's name
@@ -121,17 +95,6 @@ function benchOf(canvasElement: HTMLElement) {
  */
 function seatOf(canvasElement: HTMLElement, name: string) {
   return within(benchOf(canvasElement)).getByRole("button", { name });
-}
-
-/**
- * The names of the Players' seats, in their order: the All seat aside.
- * @param canvasElement the story's canvas
- * @returns the names
- */
-function seatNames(canvasElement: HTMLElement) {
-  return [
-    ...benchOf(canvasElement).querySelectorAll("[data-player-seat]:not([data-chip-player=all]) [data-player-name]"),
-  ].map(name => name.textContent);
 }
 
 /**
@@ -182,7 +145,7 @@ export const Empty: Story = {
     expect(field).toHaveFocus();
     await userEvent.type(field, "Big Tom{Enter}");
     expect(nameField(canvasElement)).toBeNull();
-    expect(seatNames(canvasElement)).toEqual(["Big Tom"]);
+    expect(seatNames(canvasElement, { all: false })).toEqual(["Big Tom"]);
     await waitFor(() => expect(addButton(canvasElement)).toHaveFocus());
     expect(within(region).queryByText(t("workspace.bench.empty"))).toBeNull();
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 1, max: 12 }));
@@ -195,7 +158,7 @@ export const Empty: Story = {
     await waitFor(() => expect(nameField(canvasElement)).toHaveFocus());
     await userEvent.keyboard("Lars{Escape}");
     expect(nameField(canvasElement)).toBeNull();
-    expect(seatNames(canvasElement)).toEqual(["Big Tom"]);
+    expect(seatNames(canvasElement, { all: false })).toEqual(["Big Tom"]);
     await waitFor(() => expect(addButton(canvasElement)).toHaveFocus());
 
     // The frame: nobody yet
@@ -216,7 +179,7 @@ export const FivePlayers: Story = {
   async play({ canvasElement }) {
     const region = benchOf(canvasElement);
     // The All seat first (#684), the team in the order added, + Player last, and the count of the whole team
-    expect(seatNames(canvasElement)).toEqual([...FIVE]);
+    expect(seatNames(canvasElement, { all: false })).toEqual([...FIVE]);
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 5, max: 12 }));
     expect(seatOf(canvasElement, "Mia Sophie")).toHaveTextContent("MS");
     const seats = [
@@ -252,7 +215,7 @@ export const Full: Story = {
   render: bench(TWELVE),
   async play({ canvasElement }) {
     const region = benchOf(canvasElement);
-    expect(seatNames(canvasElement)).toEqual([...TWELVE]);
+    expect(seatNames(canvasElement, { all: false })).toEqual([...TWELVE]);
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 12, max: 12 }));
     // + Player is gone at 12
     expect(addButton(canvasElement)).toBeNull();
@@ -275,7 +238,7 @@ export const Full: Story = {
       name: t("workspace.bench.remove"),
     }));
     await waitFor(() => expect(addButton(canvasElement)).toHaveFocus());
-    expect(seatNames(canvasElement)).not.toContain("Kai");
+    expect(seatNames(canvasElement, { all: false })).not.toContain("Kai");
     await settled();
     await parkPointer();
     await finish(canvasElement);
@@ -315,7 +278,7 @@ export const Rename: Story = {
     expect(field).toHaveValue("Big Tom");
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 7]);
     expect(within(region).getByText(t("workspace.bench.nameCount", { n: 7, max: 20 }))).toBeVisible();
-    expect(seatNames(canvasElement)).toEqual([
+    expect(seatNames(canvasElement, { all: false })).toEqual([
       "Chris",
       "Lars",
       "Steffi",
@@ -340,7 +303,7 @@ export const Rename: Story = {
     await userEvent.keyboard(" Tommy Gun {Enter}");
     await waitFor(() => expect(seatOf(canvasElement, "Tommy Gun")).toHaveFocus());
     expect(seatOf(canvasElement, "Tommy Gun")).toHaveTextContent("TG");
-    expect(seatNames(canvasElement)).toEqual([
+    expect(seatNames(canvasElement, { all: false })).toEqual([
       "Chris",
       "Lars",
       "Tommy Gun",
@@ -411,7 +374,7 @@ export const PhoneEmpty: Story = {
     const field = nameField(canvasElement)!;
     await waitFor(() => expect(field).toHaveFocus());
     await userEvent.type(field, "Chris{Enter}");
-    expect(seatNames(canvasElement)).toEqual(["Chris"]);
+    expect(seatNames(canvasElement, { all: false })).toEqual(["Chris"]);
     await settled();
     await parkPointer();
     await finish(canvasElement);
