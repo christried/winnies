@@ -139,7 +139,7 @@ function addButton(canvasElement: HTMLElement) {
   });
 }
 function nameField(canvasElement: HTMLElement) {
-  return within(benchOf(canvasElement)).queryByRole("textbox", {
+  return within(benchOf(canvasElement)).queryByRole<HTMLInputElement>("textbox", {
     name: t("workspace.bench.nameLabel"),
   });
 }
