@@ -1055,12 +1055,22 @@
     "testMessageUnnamed": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie",
     "won": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. Bisher {won} / {total} Challenges gewonnen.",
     "wonUntimed": "{game} gewonnen in {winnie}! Bisher {won} / {total} Challenges gewonnen.",
+    "wonPlayed": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. {played} Bisher {won} / {total} Challenges gewonnen.",
+    "wonUntimedPlayed": "{game} gewonnen in {winnie}! {played} Bisher {won} / {total} Challenges gewonnen.",
     "celebration": {
       "title": "🎉🏆🎉 {winnie} IST FERTIG! 🎉🏆🎉",
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
-      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
+      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
+      "lastPlayed": "{game} war die einzige – und ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨",
+      "allPlayed": "Die eine Challenge ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨"
     },
     "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
+    "lossPlayed": "💀 {game} in {winnie}: Niederlage Nr. {n}. {played} Weiter geht’s!",
+    "played": {
+      "by": "Gespielt von {players}.",
+      "everyone": "Gespielt von allen.",
+      "list": "{names} und {last}"
+    },
     "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
   }
 }

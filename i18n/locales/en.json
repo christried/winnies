@@ -1055,12 +1055,22 @@
     "testMessageUnnamed": "Heyhey, quick little test-test for the connection to your Winnie",
     "won": "{game} won in {winnie}! Only took {time}. {won} / {total} Challenges won so far.",
     "wonUntimed": "{game} won in {winnie}! {won} / {total} Challenges won so far.",
+    "wonPlayed": "{game} won in {winnie}! Only took {time}. {played} {won} / {total} Challenges won so far.",
+    "wonUntimedPlayed": "{game} won in {winnie}! {played} {won} / {total} Challenges won so far.",
     "celebration": {
       "title": "🎉🏆🎉 {winnie} IS DONE! 🎉🏆🎉",
       "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
-      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
+      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
+      "lastPlayed": "{game} was the only one – and it’s won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨",
+      "allPlayed": "The one Challenge is won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨"
     },
     "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
+    "lossPlayed": "💀 {game} in {winnie}: Loss #{n}. {played} Keep going!",
+    "played": {
+      "by": "Played by {players}.",
+      "everyone": "Played by everyone.",
+      "list": "{names} and {last}"
+    },
     "giveUp": "🏳️ {winnie} was given up. {won} / {total} Challenges won, then it was over after {time}. Skill issue? 🫠"
   }
 }

@@ -2,10 +2,11 @@ import type { H3Event } from "h3";
 import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
 import type { DiscordPostWinnie, DiscordSwitches } from "../db/queries/discord";
+import type { PlayedBy } from "./discord-posts";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
-import { findDiscordPostChallenge, findDiscordPostTarget, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
+import { findDiscordPostChallenge, findDiscordPostPlayers, findDiscordPostTarget, findDiscordPostTeam, findDiscordPostWinners, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
 import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordWonPost } from "./discord-posts";
 import env from "./env";
@@ -79,13 +80,18 @@ export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches
 /**
  * The words of one post, read as the Winnie and its Challenge stand after the write.
  * @param post which post, and of which Challenge
+ * @param winnieId the Winnie it posts to, whose team the Celebration names
  * @param found the Winnie as it stands
  * @param t the Owner's translate function
  * @param link the Winnie's Share Link
  * @returns the message's text, or null when its Challenge is gone or, for a Won, no longer Won
  */
-async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Translate, link: string): Promise<string | null> {
+async function postContent(post: DiscordPost, winnieId: string, found: DiscordPostWinnie, t: Translate, link: string): Promise<string | null> {
   const now = Date.now();
+  // Who played (spec #481): nobody is named while the Winnie has Players off
+  const played = (read: () => Promise<PlayedBy>) => found.playersOn
+    ? read()
+    : Promise.resolve([]);
   switch (post.kind) {
     case "won": {
       const won = await findDiscordPostChallenge(post.challengeId);
@@ -98,6 +104,7 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
             total: found.total,
             winnie: found.name,
             link,
+            playedBy: await played(() => findDiscordPostWinners(post.challengeId)),
           })
         : null;
     }
@@ -113,6 +120,7 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
         challenges: found.total,
         totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
         link,
+        playedBy: await played(() => findDiscordPostTeam(winnieId)),
       });
     }
     case "loss": {
@@ -124,6 +132,7 @@ async function postContent(post: DiscordPost, found: DiscordPostWinnie, t: Trans
             losses: post.losses,
             winnie: found.name,
             link,
+            playedBy: await played(() => findDiscordPostPlayers(post.challengeId)),
           })
         : null;
     }
@@ -161,7 +170,7 @@ export async function postDiscordNotifications(winnieId: string, language: Langu
     const link = shareLinks(env.NUXT_PUBLIC_APP_URL.replace(/\/$/, ""), found).view;
 
     for (const post of posts) {
-      const content = await postContent(post, found, t, link);
+      const content = await postContent(post, winnieId, found, t, link);
       if (!content)
         continue;
       // A webhook that no longer opens gets no answer, as an unreachable one
