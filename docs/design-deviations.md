@@ -1252,3 +1252,16 @@ This is a component change, not a token block.
 **Why.** Ticket #684 of spec #481 (2.0.0 – Showtime, stories 4, 28–32, 35–41, 43). An icon is never improvised (CODING_STANDARDS § Design). `UiMenu` has no slot in its head, and the kit's own items keep one look for a chosen place. The trigger of a closed menu may be gone, so the menu closes like a radio's. With several rows a Player stands on, the row a chip is carried from is the one it leaves.
 
 **What the handoff needs to take it in.** A cut of `call_split` (or 30f with `control_point_duplicate`), cuts of `check_box` and `check_box_outline_blank` (or 30d-phone with the kit's items), the "several" line in the list on both widths, All's ghost and the live sentences in 30a and 30e. Then this entry goes.
+
+## 2026-12-10 · #685 · The Shared View's chips without a status pill to stand before, and without a tooltip
+
+**What changed.** The chips and the legend on the Shared View (frames 30g and 30g-phone) differ from the hand-off in these points:
+
+- On a desktop a row's chips stand in a column of their own before the Losses and the Counter, where 30g puts them before the row's status pill: the built row has had no status pill since #499. A row without chips keeps the grid it had.
+- The chips carry no `title`, where 30g's markup gives each one: the frame's own notes say the Viewer's chips have no tooltip, as the Broadcast Dialect has none. Each chip is a picture named by the full name ("All Players" for All).
+- The legend is a region named by its heading "Players", where 30g names the section with an `aria-label` beside the same heading.
+  This is a component change, not a token block.
+
+**Why.** Ticket #685 of spec #481 (2.0.0 – Showtime, stories 52–56). The built Shared View is the reference for what is built (CODING_STANDARDS § Design), and 30g's notes and markup disagree on the tooltip.
+
+**What the handoff needs to take it in.** 30g with the chips before the Losses and the Counter on a row without a status pill, and chips without `title`. Then this entry goes.

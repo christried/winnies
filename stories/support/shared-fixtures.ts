@@ -1,5 +1,6 @@
 // What the Shared View's stories render (#435, spec #432): the run's invented Winnies (`run-fixtures.ts`) as a Share Link's
 // snapshot carries them, `/api/share/:code`'s allow-listed fields and nothing of the Owner (#184). Every name is made up.
+import type { Placement } from "../../app/utils/players";
 import type { SharedChallenge, SharedWinnie } from "../../app/utils/shared-view";
 import type { FixtureChallenge, FixtureRunWinnie } from "./run-fixtures";
 import { COMPLETE_WINNIE, GIVEN_UP_WINNIE, LONG_WINNIE, LOSSES_WINNIE, OVERSHOOT_WINNIE, PAUSED_WINNIE, SAMPLE_WINNIE } from "./run-fixtures";
@@ -103,3 +104,89 @@ export const SHARED_NOTES: SharedWinnie = changed(
 export const SHARED_LOSSES: SharedWinnie = changed(sharedWinnie(LOSSES_WINNIE), "Super Mario 64", { status: "won", count: 132 });
 /** The same Winnie with Track losses switched off: its counts are kept, and nothing shows them. */
 export const SHARED_LOSSES_OFF: SharedWinnie = { ...SHARED_LOSSES, trackLosses: false };
+
+/** The team of frame 30g (#685), in the order added: two share the initials BO and tell apart by colour. */
+export const SHARED_PLAYERS: NonNullable<SharedWinnie["players"]> = [
+  {
+    id: "p-chris",
+    name: "Chris",
+    initials: "C",
+    colour: 0,
+  },
+  {
+    id: "p-lars",
+    name: "Lars",
+    initials: "L",
+    colour: 1,
+  },
+  {
+    id: "p-tom",
+    name: "Big Tom",
+    initials: "BT",
+    colour: 2,
+  },
+  {
+    id: "p-steffi",
+    name: "Steffi",
+    initials: "S",
+    colour: 3,
+  },
+  {
+    id: "p-mia",
+    name: "Mia Sophie",
+    initials: "MS",
+    colour: 4,
+  },
+  {
+    id: "p-max",
+    name: "Max",
+    initials: "M",
+    colour: 5,
+  },
+  {
+    id: "p-ben",
+    name: "Ben Okafor",
+    initials: "BO",
+    colour: 8,
+  },
+  {
+    id: "p-bea",
+    name: "Bea Ortiz",
+    initials: "BO",
+    colour: 9,
+  },
+];
+
+/**
+ * Who plays a Challenge of the sample, by game and names.
+ * @param game the Challenge's game
+ * @param names its Players, in the order they were put on
+ * @returns the assignments
+ */
+function playing(game: string, names: string[]): Placement[] {
+  const challengeId = SHARED_SAMPLE.challenges.find(c => c.game === game)!.id;
+  return names.map(name => ({ challengeId, playerId: SHARED_PLAYERS.find(p => p.name === name)!.id }));
+}
+
+/**
+ * Frame 30g's Winnie (#685): the sample with Players on. Lars on Elden Ring; six on Super Mario 64, so its chips overlap;
+ * All on Cuphead; Ben and Bea on Celeste; a stale assignment on Won Hades, which shows no chips.
+ */
+export const SHARED_TEAM: SharedWinnie = {
+  ...SHARED_SAMPLE,
+  challenges: SHARED_SAMPLE.challenges.map(c => ({ ...c, allPlayers: c.game === "Cuphead" })),
+  players: SHARED_PLAYERS,
+  assignments: [
+    ...playing("Elden Ring", ["Lars"]),
+    ...playing("Super Mario 64", [
+      "Chris",
+      "Big Tom",
+      "Steffi",
+      "Mia Sophie",
+      "Max",
+      "Lars",
+    ]),
+    ...playing("Celeste", ["Ben Okafor", "Bea Ortiz"]),
+    ...playing("Hades", ["Chris"]),
+  ],
+};

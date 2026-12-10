@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import type { PlayerRow } from "../support/rows";
 import { ownerRequest, seedWinnie } from "../support/owner-api";
+import { sharePath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { ownerPhone, swipe } from "./support/phone";
 
@@ -9,7 +10,11 @@ import { ownerPhone, swipe } from "./support/phone";
 // Who plays what (#683): chips drag from the Bench onto a row, between rows and off the list, with a mouse and a finger,
 // Put on… works from the keyboard, each move is said in the live region, and a Won sends its chips back to the Bench.
 // Several at once and All (#684): with the second switch a Player stands on two rows, All drags onto a row like a
-// Player's chip and puts the whole team there, and a Won ends All on its row.
+// Player's chip and puts the whole team there, and a Won ends All on its row. The Shared View (#685): a Viewer sees the
+// chips, All and the legend, and a change of Players with the next poll, without a highlight.
+
+// The Shared View's poll every 5 s (`POLL_INTERVAL_MS`, viewer.spec.ts), with room for the request and the render.
+const POLL_WAIT_MS = 10_000;
 
 /**
  * Switches Players in the Winnie settings and waits for the save.
@@ -178,8 +183,8 @@ test("an Owner puts Players on Challenges by dragging and with Put on…, and a 
   await expect.poll(assignments).toEqual([]);
 });
 
-test("with several at once a Player stands on two Challenges, and All goes on a Challenge until it is Won", async ({ ownerPage: page }) => {
-  test.setTimeout(90_000);
+test("with several at once a Player stands on two Challenges, and All goes on a Challenge until it is Won; a Viewer sees the chips and the legend", async ({ ownerPage: page, page: viewer }) => {
+  test.setTimeout(120_000);
   const winnie = await seedWinnie(page.request, {
     name: "Team night",
     challenges: [
@@ -198,7 +203,7 @@ test("with several at once a Player stands on two Challenges, and All goes on a 
   const bench = page.getByRole("region", { name: "Bench" });
   const row = (id: string) => page.locator(`[data-row="${id}"]`);
   const live = page.locator("[data-live-region]");
-  const read = () => ownerRequest<{ assignments: { challengeId: string; playerId: string }[]; challenges: { id: string; allPlayers: boolean }[] }>(page.request, "GET", `/api/winnies/${winnie.id}`);
+  const read = () => ownerRequest<{ assignments: { challengeId: string; playerId: string }[]; challenges: { id: string; allPlayers: boolean }[]; players: PlayerRow[] }>(page.request, "GET", `/api/winnies/${winnie.id}`);
   const allOn = async () => (await read()).challenges.filter(c => c.allPlayers).map(c => c.id);
   await expect(bench.getByRole("button", { name: "Chris" })).toBeVisible();
 
@@ -247,11 +252,29 @@ test("with several at once a Player stands on two Challenges, and All goes on a 
   await expect(row(celeste).getByRole("button", { name: "Chris" })).toBeVisible();
   await expect.poll(allOn).toEqual([elden, hollow]);
 
+  // A Viewer (#685) sees each row's chips or All, read-only, and the legend of the team in the order added
+  await visit(viewer, sharePath(winnie));
+  const shared = (id: string) => viewer.locator(`[data-row="${id}"]`);
+  const legend = viewer.getByRole("region", { name: "Players" });
+  await expect(legend.getByRole("listitem")).toHaveText(["CChris", "LLars"]);
+  await expect(shared(celeste).getByRole("img", { name: "Chris" })).toBeVisible();
+  await expect(shared(elden).getByRole("img", { name: "All Players" })).toBeVisible();
+  await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
+  await expect(viewer.getByRole("button", { name: "Chris" })).toHaveCount(0);
+
+  // Lars put on Celeste reaches the Viewer with the next poll, and rings no row
+  await ownerRequest(page.request, "POST", `/api/winnies/${winnie.id}/assign`, { player: (await read()).players.find(p => p.name === "Lars")!.id, target: celeste });
+  await expect(shared(celeste).getByRole("img", { name: "Lars" })).toBeVisible({ timeout: POLL_WAIT_MS });
+  await expect(shared(celeste).getByRole("img")).toHaveCount(2);
+  await expect(viewer.locator("[data-highlight]")).toHaveCount(0);
+
   // Elden Ring Won: All ends there, Hollow Knight keeps it
   await page.getByRole("switch", { name: "Mark Won, Elden Ring" }).click();
   await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
   await expect(row(hollow).getByRole("button", { name: "All Players" })).toBeVisible();
   await expect.poll(allOn).toEqual([hollow]);
+  await expect(shared(elden).getByRole("img", { name: "All Players" })).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(shared(hollow).getByRole("img", { name: "All Players" })).toBeVisible();
 });
 
 test("on a phone, a finger carries a Player from the Bench onto a row and off the list back", async ({ browser, owner }) => {

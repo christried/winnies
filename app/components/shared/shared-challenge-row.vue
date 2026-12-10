@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
-import type { SharedChallenge } from "~/utils/shared-view";
+import type { SharedChallenge, SharedPlayer } from "~/utils/shared-view";
 import { overshoot } from "#shared/utils/counter";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
@@ -41,6 +41,10 @@ import { statusChip } from "~/utils/shared-view";
 // (44px), with the Challenge Timer at the right. The Note opens inside the row under its chips, with a 44px close; Esc,
 // the close or a press elsewhere closes it, and there is no hover preview. Each width renders its own Note button and
 // the other is `display: none`.
+//
+// While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
+// read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
+// line of their own under the game. A row without chips has the grid it always had.
 const props = defineProps<{
   /** The Challenge, as the snapshot carries it */
   challenge: SharedChallenge;
@@ -48,6 +52,10 @@ const props = defineProps<{
   winnieState: WinnieState;
   /** Its Winnie tracks Losses (#620): the row shows the Challenge's */
   trackLosses?: boolean;
+  /** The Players on it, in the order they were put on (#685); none while Players is off and on a Won row */
+  players?: readonly SharedPlayer[];
+  /** The whole team plays it (All, #684): the All chip in the Players' place */
+  all?: boolean;
 }>();
 
 defineSlots<{
@@ -145,6 +153,7 @@ watch(() => props.challenge.note, (note) => {
 onBeforeUnmount(() => closeNote(false));
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const hasCounter = computed(() => props.challenge.target > 0);
+const hasChips = computed(() => props.all || (props.players?.length ?? 0) > 0);
 const full = computed(() => hasCounter.value && props.challenge.count >= props.challenge.target);
 // The Overshoot: how far the count is over its Target, 0 at it and below.
 const over = computed(() => overshoot(props.challenge));
@@ -184,8 +193,8 @@ defineExpose({
       class="origin-bottom"
     >
       <div
-        class="relative grid min-h-(--row-h) grid-cols-[44px_minmax(0,1fr)_auto_140px] items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3"
-        :class="SURFACE_CLASSES[look.state]"
+        class="relative grid min-h-(--row-h) items-center gap-[18px] rounded-(--row-radius) py-1.5 pr-[26px] pl-3.5 max-sm:min-h-0 max-sm:grid-cols-[44px_minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-2.5 max-sm:rounded-[30px] max-sm:py-3.5 max-sm:pr-3.5 max-sm:pl-3"
+        :class="[SURFACE_CLASSES[look.state], hasChips ? 'grid-cols-[44px_minmax(0,1fr)_auto_auto_140px]' : 'grid-cols-[44px_minmax(0,1fr)_auto_140px]']"
       >
         <!-- A06: the running row's glow breathes; at rest, in reduced motion and on the server it is the static ring. It
              sits 4px out, a third of the 12px it sat before (#500), and its corners follow the row's. -->
@@ -241,6 +250,14 @@ defineExpose({
             class="font-body text-[15px]/[1.3] font-[500] [overflow-wrap:anywhere] text-text-muted max-sm:text-[14px]/[1.4] max-sm:font-[600] sm:line-clamp-2"
           >{{ challenge.spec }}</span>
         </div>
+
+        <!-- Who plays it (#685): before the Losses and the Counter; on a phone a line of its own under the game. -->
+        <SharedPlayerChips
+          v-if="hasChips"
+          :players="players ?? []"
+          :all="all"
+          class="justify-end max-sm:col-span-3 max-sm:justify-start"
+        />
 
         <div class="flex items-center justify-end gap-2.5 max-sm:col-span-2 max-sm:flex-wrap max-sm:justify-start max-sm:gap-2 max-sm:self-center max-sm:empty:hidden">
           <!-- The phone's status chip (D52): its word is the Challenge Timer's spoken state, so it is not said twice. -->

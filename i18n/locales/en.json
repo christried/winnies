@@ -632,6 +632,9 @@
       "label": "Winnie summary",
       "progress": "Progress"
     },
+    "players": {
+      "heading": "Players"
+    },
     "list": {
       "heading": "Challenges",
       "challengeTimer": "Challenge Timer",

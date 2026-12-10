@@ -1,10 +1,12 @@
 import type { ChallengeStatus } from "../../shared/constants";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { MaterialIconName } from "./material-icons";
+import type { Placement, ShownPlayer } from "./players";
 import type { TimerState } from "./total-timer";
 import type { MessageKey, Translate } from "./translate";
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
+import { allOn, chipsOn } from "./players";
 
 /**
  * A Challenge as `/api/share/:code` sends it (`findWinnieByShareCode`'s allow-listed columns), with ISO timestamps. Spelled
@@ -25,7 +27,12 @@ export interface SharedChallenge {
   losses: number;
   accumulatedSeconds: number;
   runningSince: string | null;
+  /** The whole team plays it (All, #684): sent only while its Winnie has Players on (#685) */
+  allPlayers?: boolean;
 }
+
+/** A Player as the snapshot carries them (#685): what the legend and a chip show. */
+export type SharedPlayer = Omit<ShownPlayer, "pending">;
 
 /** A Winnie as `/api/share/:code` sends it: no Owner, no share code (#184). */
 export interface SharedWinnie {
@@ -39,6 +46,46 @@ export interface SharedWinnie {
   firstCompletedAt: string | null;
   createdAt: string;
   challenges: SharedChallenge[];
+  /** The team, in the order added: sent only while Players is on (spec #481, #685) */
+  players?: SharedPlayer[];
+  /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
+  assignments?: Placement[];
+}
+
+/** Who plays what on the Shared View (#685): the legend's team, and each row's chips or All. */
+export interface SharedTeam {
+  /** The team, in the order added */
+  players: SharedPlayer[];
+  /**
+   * A row's chips: its Players in the order they were put on, none on a Won row.
+   * @param challengeId the row's Challenge
+   * @returns its Players
+   */
+  chipsOn: (challengeId: string) => SharedPlayer[];
+  /**
+   * Whether a row shows All: an Open Challenge the whole team plays.
+   * @param challengeId the row's Challenge
+   * @returns true for All
+   */
+  allOn: (challengeId: string) => boolean;
+}
+
+/**
+ * Who plays what on a snapshot (#685). None while Players is off, whose snapshot carries no team, or while the team is
+ * nobody: the page then shows neither chips nor the legend, as without Players (spec #481).
+ * @param winnie the snapshot's Winnie
+ * @returns its team, or null
+ */
+export function sharedTeam(winnie: SharedWinnie): SharedTeam | null {
+  const { players, assignments } = winnie;
+  if (!players?.length)
+    return null;
+  const team = { players, challenges: winnie.challenges, assignments: assignments ?? [] };
+  return {
+    players,
+    chipsOn: challengeId => chipsOn(team, challengeId),
+    allOn: challengeId => allOn(team, challengeId),
+  };
 }
 
 /** What the Shared View's summary reads of a snapshot. */

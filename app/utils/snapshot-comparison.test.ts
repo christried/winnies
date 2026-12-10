@@ -667,6 +667,54 @@ describe("compareSnapshots", () => {
 
     expect(compareSnapshots(before, after)).toEqual(NOTHING);
   });
+
+  /**
+   * A Challenge as a snapshot with Players on carries it (#685), All or not.
+   * @param c the Challenge
+   * @param allPlayers whether the whole team plays it
+   * @returns it, with its All
+   */
+  const withAll = (c: SnapshotChallenge, allPlayers: boolean) => ({ ...c, allPlayers });
+
+  it("returns nothing for a change of Players: who plays what, All and the team itself get no highlight (#685)", () => {
+    const chris = {
+      id: "p1",
+      name: "Chris",
+      colour: 0,
+      initials: "C",
+    };
+    const lars = {
+      id: "p2",
+      name: "Lars",
+      colour: 1,
+      initials: "L",
+    };
+    const before = {
+      ...snapshot([
+        withAll(challenge("a", 0), false),
+        withAll(challenge("b", 1), true),
+      ]),
+      players: [chris],
+      assignments: [
+        { challengeId: "a", playerId: "p1" },
+      ],
+    };
+    const after = {
+      ...snapshot([
+        withAll(challenge("a", 0), true),
+        withAll(challenge("b", 1), false),
+      ]),
+      players: [
+        { ...chris, name: "Christian" },
+        lars,
+      ],
+      assignments: [
+        { challengeId: "b", playerId: "p2" },
+      ],
+    };
+
+    expect(compareSnapshots(before, after)).toEqual(NOTHING);
+  });
 });
 
 // The Shared View's rows, its live region and its Back live banner each ask about the same two snapshots.

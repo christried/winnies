@@ -324,6 +324,9 @@ export async function findWinnieByShareCode(shareCode: string) {
       // Given up (spec #165): the Shared View and the Overlay read the Winnie state off it
       givenUpAt: true,
       createdAt: true,
+      // Read to decide what of the team is shared (#685); never sent itself
+      id: true,
+      playersOn: true,
     },
     with: {
       challenges: {
@@ -342,18 +345,46 @@ export async function findWinnieByShareCode(shareCode: string) {
           losses: true,
           accumulatedSeconds: true,
           runningSince: true,
+          // All (#684), shared only while Players is on (#685)
+          allPlayers: true,
         },
       },
       owner: {
         columns: { language: true },
+      },
+      players: {
+        orderBy: TEAM_ORDER,
       },
     },
   });
   if (!found)
     return undefined;
 
-  const { owner, ...shared } = found;
-  return { winnie: shared, ownerLanguage: owner.language };
+  const { owner, id, playersOn, players, challenges, ...shared } = found;
+  if (!playersOn) {
+    // Players off (spec #481): the payload is as if Players never existed, without a word of the team.
+    return {
+      winnie: {
+        ...shared,
+        challenges: challenges.map(({ allPlayers: _all, ...c }) => c),
+      },
+      ownerLanguage: owner.language,
+    };
+  }
+  // Players on (#685): the team as the legend and the chips show it (no creation time, no Winnie), who plays what, and
+  // All. Neither switch is named: the Owner's settings are not the Viewers' business.
+  return {
+    winnie: {
+      ...shared,
+      challenges,
+      players: players.map((row) => {
+        const { id: playerId, name, colour, initials } = playerView(row);
+        return { id: playerId, name, colour, initials };
+      }),
+      assignments: await assignmentsOf(db, id),
+    },
+    ownerLanguage: owner.language,
+  };
 }
 
 /**

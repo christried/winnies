@@ -7,7 +7,7 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
 import { isPhoneWidth } from "~/utils/phone-width";
-import { sharedSummary } from "~/utils/shared-view";
+import { sharedSummary, sharedTeam } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
 // wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
@@ -18,7 +18,8 @@ import { sharedSummary } from "~/utils/shared-view";
 // full-screen story renders it without the Nuxt app. The page (`pages/s/[segment]/index.vue`) is its container.
 //
 // Complete's card shows under the summary while the snapshot is Complete (#440, frame 17i), and `celebrate()` plays the
-// first Complete (C05). A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
+// first Complete (C05). With Players on (spec #481, #685; frame 30g) the legend of the team follows, and each row shows
+// its chips or All. A Winnie with no Challenges shows `SharedEmpty` where the rows go (#436, frame 17h); it is not
 // Complete, as `winnieState` reads it. What later tickets of spec #432 add has its place here: the Reconnecting banner over the header
 // (`banner`, #441), the change highlight on a row (`highlight`, #438, #439) and the freshness line (`footer`, #437).
 //
@@ -75,6 +76,8 @@ defineSlots<{
 }>();
 
 const summary = computed(() => sharedSummary(props.winnie));
+// Who plays what (spec #481, #685): null while Players is off or the team is nobody, and the page is as without Players.
+const team = computed(() => sharedTeam(props.winnie));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
@@ -172,6 +175,12 @@ defineExpose({
         :total="total"
       />
 
+      <!-- The legend of the team (#685, frame 30g): only while Players is on and the team is somebody. -->
+      <SharedLegend
+        v-if="team"
+        :players="team.players"
+      />
+
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
       <div class="relative z-2 px-4 pt-1 max-sm:px-1">
         <h2 class="m-0 font-display text-[23px]/[1.45] max-sm:text-[22px]/[1.3]">
@@ -198,6 +207,8 @@ defineExpose({
             :challenge="challenge"
             :winnie-state="summary.state"
             :track-losses="winnie.trackLosses"
+            :players="team?.chipsOn(challenge.id)"
+            :all="team?.allOn(challenge.id)"
           >
             <template #highlight>
               <slot :id="challenge.id" name="highlight">
