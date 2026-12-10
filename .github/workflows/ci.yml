@@ -208,12 +208,12 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `staging` or `main`, and
-  # on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
+  # The story run (ADR-0006): once the work is ready for the maintainer, on a pull request into `staging`, `next` or `main`,
+  # and on no pushed branch and no pull request into a spec's branch. A push to such an open pull request runs it again.
   # One entry per variant, so the run takes as long as the slowest variant; the list is the names in
   # `.storybook/story-variants.ts`, and tests/build/story-variants.test.ts holds the two to each other.
   stories:
-    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')
+    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
     name: stories / ${{ matrix.variant }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -260,11 +260,11 @@ jobs:
       - name: Story tests
         run: pnpm test:stories --project ${{ matrix.variant }}
 
-  # The one check branch protection requires on `staging` and `main`: a matrix entry's check is named after its variant,
+  # The one check branch protection requires on `staging`, `next` and `main`: a matrix entry's check is named after its variant,
   # so the list of required checks would change with the variants. Green when every variant passed; skipped, like the
   # entries, where the story run does not run.
   stories-result:
-    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')
+    if: always() && github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'next' || github.base_ref == 'main')
     name: stories
     needs: stories
     runs-on: ubuntu-latest

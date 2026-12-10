@@ -568,19 +568,6 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
       { transform: "scale(.9) translateY(-4px)", opacity: 0 },
     ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
   };
-  // R36: the Catalog's suggestions (`UiCombobox`) open with R04's panel entrance and close with R05's leave, without
-  // the items' stagger and without a sound
-  m.suggestionsIn = (el) => {
-    m.play("resp", el, [
-      { transform: "scale(.6) translateY(-8px)", opacity: 0 },
-      { transform: "none", opacity: 1, offset: 0.4 },
-      { transform: "none", opacity: 1 },
-    ], { duration: tk().D.toast, easing: tk().E.bouncy });
-  };
-  m.suggestionsOut = el => m.done(m.play("resp", el, [
-    { transform: "none", opacity: 1 },
-    { transform: "scale(.9) translateY(-4px)", opacity: 0 },
-  ], { duration: tk().D.fast, easing: tk().E.in, fill: "forwards" }));
   m.modalIn = (scrim, card) => {
     m.play("resp", scrim, [
       { opacity: 0 },

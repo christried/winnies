@@ -134,7 +134,7 @@ A Storybook that outlives the shell that started it (a stopped background task l
 
 CI runs lint, typecheck, the Storybook build, test, build and the build test (the `check` job), the API tests (the
 `api-tests` job) and the browser tests (the `e2e` job) on every pull request and every pushed branch. The story run (the
-`stories` job, one entry per variant) runs only on a pull request into `staging` or `main`, once the work is ready (ADR-0006);
+`stories` job, one entry per variant) runs only on a pull request into `staging`, `next` or `main`, once the work is ready (ADR-0006);
 its check `stories` is green when every variant passed.
 
 ## Tests
@@ -197,13 +197,19 @@ its check `stories` is green when every variant passed.
 
 ## Deployment
 
-Only `main` and `staging` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
-other branch creates no deployment, and a pull request into `staging` gets no preview: a ticket is
-checked on staging after its merge.
+Only `main`, `staging` and `next` build on Vercel ([`vercel.json`](vercel.json), ADR-0005). A push to any
+other branch creates no deployment, and a pull request into `staging` or `next` gets no preview: a ticket is
+checked on staging, or a 2.0 ticket on next, after its merge.
+
+The path to production (ADR-0007, ADR-0013): a fix goes from `staging` into `staging`, then by the Release PR into
+`main`. 2.0 grows on `next`: its tickets go from `next` into `next`, `staging` is merged into `next` regularly, and at
+2.0's Release `next` goes into `staging` by PR. `next` is a second staging build, with the dev sign-in, Storybook and
+the staging branding.
 
 | Branch    | Served at                                                  | Database                                                 |
 | --------- | ---------------------------------------------------------- | -------------------------------------------------------- |
 | `staging` | https://staging.winnies.christried.me, behind Vercel login | Neon `staging` branch, database `winnies_staging`        |
+| `next`    | https://next.winnies.christried.me, behind Vercel login    | Neon `next` branch, database `winnies_staging`           |
 | `main`    | https://winnies.christried.me                              | Neon `production` branch, the project's primary database |
 
 The Vercel build command is `pnpm db:migrate && pnpm build`: each deploy first applies the committed
@@ -213,7 +219,7 @@ deployment keeps serving. Fix forward with a new migration; never edit a migrati
 on staging.
 
 A non-production Vercel build (`VERCEL_ENV` `preview` or `development`, which in practice is the `staging`
-deployment) also runs `storybook build` inside `nuxt build` and serves the result at `/storybook/`; `nuxt.config.ts`
+and `next` deployments) also runs `storybook build` inside `nuxt build` and serves the result at `/storybook/`; `nuxt.config.ts`
 does it and `buildsStorybook` in [`stage.ts`](stage.ts) decides. A production build never does, and the build command
 above is unchanged.
 

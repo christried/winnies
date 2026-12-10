@@ -100,16 +100,6 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.menuOut(e),
   ],
   [
-    "suggestionsIn",
-    "resp",
-    (h, e) => h.m.suggestionsIn(e),
-  ],
-  [
-    "suggestionsOut",
-    "resp",
-    (h, e) => h.m.suggestionsOut(e),
-  ],
-  [
     "modalIn",
     "resp",
     (h, e) => h.m.modalIn(e, h.el()),
@@ -429,14 +419,6 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
   [
     "menuOut",
     (h, e) => h.m.menuOut(e),
-  ],
-  [
-    "suggestionsIn",
-    (h, e) => h.m.suggestionsIn(e),
-  ],
-  [
-    "suggestionsOut",
-    (h, e) => h.m.suggestionsOut(e),
   ],
   [
     "modalIn",

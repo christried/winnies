@@ -392,25 +392,3 @@ export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"]
   const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
   return row;
 }
-
-/**
- * A word no other test's game or Win Condition has, of letters only, so it is one word of a key: the Catalog is one
- * for the whole run.
- * @returns a word of lower-case letters
- */
-export function uniqueWord(): string {
-  return `q${crypto.randomUUID().slice(0, 8).replace(/\d/g, digit => "ghijklmnop"[Number(digit)]!)}`;
-}
-
-/**
- * The Game suggestions for a typed text, as an Owner asks for them (spec #213): the names of the Games a word of whose
- * key starts with each typed word, the most played first.
- * @param owner the Owner who types
- * @param text what they typed
- * @returns the Games' names, in the order the server answers them
- */
-export async function suggestGames(owner: SignedInOwner, text: string): Promise<string[]> {
-  const response = await api(`/api/catalog/games?text=${encodeURIComponent(text)}`, { as: owner });
-  expect(response.status).toBe(200);
-  return response.json();
-}

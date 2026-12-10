@@ -2,7 +2,6 @@
 // `ChallengeAddRow`, with a fixture for the request. The container in the app is `ChallengeList`; this is its stand-in
 // for a story, which has no store. A story that needs the empty state as well renders `ChallengeEmpty` beside it.
 
-import type { Catalog } from "../../app/composables/use-catalog";
 import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h, ref } from "vue";
@@ -11,7 +10,6 @@ import ChallengeAddRow from "../../app/components/challenge/challenge-add-row.vu
 import ChallengeEmpty from "../../app/components/challenge/challenge-empty.vue";
 import ChallengeHeading from "../../app/components/challenge/challenge-heading.vue";
 import UiFace from "../../app/components/ui/face.vue";
-import { provideCatalog } from "../../app/composables/use-catalog";
 import { addChallengeForm } from "../../app/utils/add-challenge-form";
 import { QUOTA_NOW } from "./run-fixtures";
 
@@ -27,15 +25,12 @@ interface AddRowApi { focus: () => void }
  * @param options.full the Winnie holds 50 Challenges: the row is locked and the empty state is not drawn
  * @param options.onCreate what "start a new Winnie" of the full row does
  * @param options.givenUp the Winnie is Given up: the row is locked and says why (spec #165)
- * @param options.catalog where the game field's suggestions come from (spec #213); none without one
  * @returns the component
  */
-export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void; givenUp?: boolean; catalog?: Catalog } = {}) {
+export function addRowHarness(add: (body: AddChallengeBody) => Promise<FixtureChallenge>, options: { empty?: boolean; full?: boolean; onCreate?: () => void; givenUp?: boolean } = {}) {
   return defineComponent({
     name: "AddRowHarness",
     setup() {
-      if (options.catalog)
-        provideCatalog(options.catalog);
       const rows = ref<FixtureChallenge[]>([]);
       const form = addChallengeForm<FixtureChallenge>({
         add,

@@ -4,7 +4,6 @@
 // picture. Every frame of the Workspace draws it: 04, 05, 06a and 08d (`stories/run/workspace-frames.stories.ts`), 07
 // (`reorder.stories.ts`), 10a, 06b/06c, 08e and 12.
 import type { Component, VNode } from "vue";
-import type { Catalog } from "../../app/composables/use-catalog";
 import type { FixtureRunWinnie } from "./run-fixtures";
 import type { RowListeners } from "./run-rows";
 import { h } from "vue";
@@ -32,8 +31,6 @@ export interface WorkspaceFrameOptions {
   onGiveUp?: () => void;
   /** Hears Pick up again, the summary's or the menu's (spec #165) */
   onPickUp?: () => void;
-  /** Where the add row's game suggestions come from (spec #213); none without one */
-  catalog?: Catalog;
 }
 
 /**
@@ -44,14 +41,14 @@ export interface WorkspaceFrameOptions {
  * @returns the render function
  */
 export function workspaceFrame(winnie: FixtureRunWinnie, on: RowListeners = {}, options: WorkspaceFrameOptions = {}): () => VNode {
-  const { rows, renaming = false, attention = false, onGiveUp, onPickUp, catalog } = options;
+  const { rows, renaming = false, attention = false, onGiveUp, onPickUp } = options;
   const Summary = summaryHarness(winnie, {
     renaming,
     attention,
     onGiveUp,
     onPickUp,
   });
-  const AddRow = addRowHarness(added, { empty: false, givenUp: winnieState(winnie) === "given-up", catalog });
+  const AddRow = addRowHarness(added, { empty: false, givenUp: winnieState(winnie) === "given-up" });
   return () => h(HoldClock, null, () => h("div", { style: "box-sizing:border-box;width:100%;padding:16px" }, [
     h("div", { class: "mx-auto flex max-w-270 flex-col gap-2" }, [
       h("header", [

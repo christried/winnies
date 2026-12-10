@@ -255,7 +255,7 @@ defineExpose({
 <template>
   <div
     class="min-w-0"
-    :class="{ 'w-[110px]': isNumber && !digits, 'inline-block': isBare, 'relative': $slots.below }"
+    :class="{ 'w-[110px]': isNumber && !digits, 'inline-block': isBare }"
     v-bind="rootBindings()"
   >
     <div v-if="!hideLabel" class="mb-1.5 flex items-baseline justify-between gap-3 px-2">
@@ -297,9 +297,6 @@ defineExpose({
       }"
       v-bind="inputBindings()"
     >
-    <!-- What lies under the well, such as a combobox's list (#679): an absolute box without a top or a left sits
-      at its place in the flow, right under the input, and the root it is placed in is as wide as the well. -->
-    <slot name="below" />
 
     <!-- With `digits` the message adds nothing to the root's width: the outer box is none wide by itself and as wide as
       the root once laid out, and the message runs past it up to `--message-w`. -->
