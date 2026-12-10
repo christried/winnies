@@ -224,11 +224,11 @@ live("what is typed in the edit card, the add row, the rename and a dialog survi
   await visit(otherPage, `/?winnie=${winnie.id}`);
 
   // The add row and the edit card, with the same Challenge changed elsewhere.
-  const addGame = otherPage.getByRole("form", { name: "Add Challenge" }).getByRole("textbox", { name: "Game" });
+  const addGame = otherPage.getByRole("form", { name: "Add Challenge" }).getByRole("combobox", { name: "Game" });
   await addGame.fill("Typed in the add row");
   await otherPage.locator("li [data-name]", { hasText: "Celeste" }).click();
   const card = otherPage.getByRole("group", { name: "Edit Challenge" });
-  await card.getByRole("textbox", { name: "Game" }).fill("Typed in the card");
+  await card.getByRole("combobox", { name: "Game" }).fill("Typed in the card");
   await ownerRequest(ownerPage.request, "PATCH", `/api/challenges/${celeste}`, {
     game: "Celeste",
     spec: "Changed elsewhere",
@@ -239,7 +239,7 @@ live("what is typed in the edit card, the add row, the rename and a dialog survi
   await renameElsewhere(ownerPage, winnie.id, "Renamed once");
 
   await expect(otherPage).toHaveTitle(/Renamed once/, { timeout: POLL_WAIT_MS });
-  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Typed in the card");
+  await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue("Typed in the card");
   await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
   await expect(addGame).toHaveValue("Typed in the add row");
   await card.getByRole("button", { name: "Cancel" }).click();

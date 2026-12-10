@@ -1177,3 +1177,15 @@ This is a component change, not a token block.
 **Why.** Ticket #675 of spec #165 (1.7.0 – Pocket, stories 24 to 28): the Profile on a phone, every action by a tap; from 640px up nothing changes. The marks keep one drawing for both widths, and the hint has its one place since #664.
 
 **What the handoff needs to take it in.** 21a-phone's linked accounts with the marks on their brand discs, and 21a-phone and 21b-phone without the hint under the choices. Then this entry goes.
+
+## 2026-12-10 · #679 · Game suggestions: no `keyboard_return` on the highlighted option, the arrows bring a closed list back
+
+**What changed.** The add row's and the edit card's game field is the `combobox` of 03-components.md (`app/components/ui/combobox.vue`, boards 24a and 24c, R36). It differs from the hand-off in these points:
+
+- The highlighted option has its fill and its 3px focus ring but no `keyboard_return` icon at its end: the hand-off ships no cut of it, and the app has no unfilled 700 cut of any icon (`MATERIAL_ICON_NAMES`).
+- After Esc closed the list, ↓ or ↑ opens it again on the same options, highlighting the first or the last, while the field still holds the text they answer. The hand-off says nothing of the arrows on a closed list.
+  This is a component change, not a token block.
+
+**Why.** Ticket #679 of spec #213 (2.0.0 – Showtime, stories 1 to 21). An icon is never improvised (CODING_STANDARDS § Design); the arrows follow the WAI-ARIA combobox pattern, which the spec names.
+
+**What the handoff needs to take it in.** The four cuts of `keyboard_return` (or a decision to draw the highlight without it), and the arrows' rule on a closed list in `combobox`'s Keys. Then this entry goes.

@@ -28,6 +28,9 @@ import { softCounter } from "~/utils/winnie-name";
 // under the other, the Counter switch with its Target on the next line, and Add Challenge on its own line at the full
 // width. The keyboard's Next in Game goes to the Win Condition and its Done adds; with the keyboard up the page scrolls
 // the row to the top of what is left.
+//
+// Game is a combobox (spec #213, #679, board 24a): the Catalog's games for what is typed open under it. Enter with an
+// option highlighted picks it; with none it adds, as before.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
@@ -53,6 +56,7 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const phone = usePhone();
+const catalog = useCatalog();
 
 /**
  * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
@@ -167,10 +171,12 @@ defineExpose({ focus });
     @focusin="onFocusin"
   >
     <div class="flex flex-wrap items-start gap-3 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-[7px]">
-      <UiTextInput
+      <UiCombobox
         ref="gameField"
         :model-value="game"
         class="min-w-[140px] flex-[1.1] max-sm:col-span-2 max-sm:min-w-0"
+        :list-label="t('workspace.fields.gameSuggestions')"
+        :suggest="catalog.games"
         :enterkeyhint="phone ? 'next' : undefined"
         :label="t('workspace.fields.game')"
         hide-label

@@ -38,7 +38,7 @@ test("a click on the game opens the card, and Save stores game, Win Condition an
 
   await ownerPage.locator("li [data-name]", { hasText: "Celeste" }).click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
-  const game = card.getByRole("textbox", { name: "Game" });
+  const game = card.getByRole("combobox", { name: "Game" });
   await expect(game).toBeFocused();
   await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
 

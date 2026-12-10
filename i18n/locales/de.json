@@ -238,6 +238,7 @@
     },
     "fields": {
       "game": "Spiel",
+      "gameSuggestions": "Spielvorschläge",
       "winCondition": "Siegbedingung",
       "winConditionOptional": "Siegbedingung (optional)",
       "winConditionExample": "z. B. Ohne Tode",
@@ -499,6 +500,9 @@
     },
     "textInput": {
       "overLimit": "über dem Limit"
+    },
+    "combobox": {
+      "count": "{count} Vorschlag | {count} Vorschläge"
     },
     "timer": {
       "total": "Gesamt-Timer",

@@ -1,0 +1,34 @@
+import type { InjectionKey } from "vue";
+import { inject, provide } from "vue";
+
+/**
+ * What the Catalog suggests (spec #213): asked by the add row's and the edit card's comboboxes, answered by the server in
+ * the app and by fixtures in a story. A request whose `signal` aborts is no longer wanted.
+ */
+export interface Catalog {
+  /** The names of the Games a word of which starts with the typed text, the most played first, at most 8 (#679). */
+  games: (text: string, signal: AbortSignal) => Promise<string[]>;
+}
+
+const CATALOG_KEY: InjectionKey<Catalog> = Symbol("catalog");
+
+// Without a Catalog above it a field suggests nothing, and works as before.
+const NO_CATALOG: Catalog = {
+  games: async () => [],
+};
+
+/**
+ * The list hands the Catalog to the add row and the edit cards below it.
+ * @param catalog where the suggestions come from
+ */
+export function provideCatalog(catalog: Catalog) {
+  provide(CATALOG_KEY, catalog);
+}
+
+/**
+ * The Catalog a field asks for its suggestions.
+ * @returns the provided one; without one above it, a Catalog that suggests nothing
+ */
+export function useCatalog(): Catalog {
+  return inject(CATALOG_KEY, NO_CATALOG);
+}

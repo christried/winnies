@@ -54,10 +54,10 @@ export const Frame06bEditChallenge: Story = {
   render: () => frameEditing("Cuphead"),
   async play({ canvasElement }) {
     const card = within(cardOf(canvasElement));
-    await waitFor(() => expect(card.getByRole("textbox", {
+    await waitFor(() => expect(card.getByRole("combobox", {
       name: t("workspace.fields.game"),
     })).toHaveFocus());
-    expect(card.getByRole("textbox", {
+    expect(card.getByRole("combobox", {
       name: t("workspace.fields.game"),
     })).toHaveValue("Cuphead");
     expect(card.getByRole("spinbutton", {
@@ -77,7 +77,7 @@ export const Frame06cFieldError: Story = {
   render: () => frameEditing("Celeste"),
   async play({ canvasElement }) {
     const card = within(cardOf(canvasElement));
-    const game = card.getByRole("textbox", {
+    const game = card.getByRole("combobox", {
       name: t("workspace.fields.game"),
     });
     await waitFor(() => expect(game).toHaveFocus());

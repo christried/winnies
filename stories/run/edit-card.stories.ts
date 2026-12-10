@@ -119,7 +119,7 @@ function fieldsOf(canvasElement: HTMLElement) {
   const scope = within(card);
   return {
     card,
-    game: scope.getByRole("textbox", { name: "Game" }),
+    game: scope.getByRole("combobox", { name: "Game" }),
     spec: scope.getByRole("textbox", { name: "Win Condition (optional)" }),
     target: scope.getByRole("spinbutton", { name: "Target" }),
     targetInfo: scope.getByRole("button", {

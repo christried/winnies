@@ -77,6 +77,14 @@ provideShowDuplicate(async (copy, originalId) => {
 
 // THE ADD ROW (#414)
 
+// The Catalog's suggestions (spec #213) for the game fields of the add row and of the edit cards below
+provideCatalog({
+  games: (text, signal) => $fetch<string[]>("/api/catalog/games", {
+    query: { text },
+    signal,
+  }),
+});
+
 /**
  * Puts the created Challenge in the list: the new row enters and the others make room (R13).
  * @param created the row the server created
