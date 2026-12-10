@@ -50,6 +50,25 @@ Icon button that swaps `play_arrow` ⇄ `pause` with the morph (R25). **States:*
 ### `text-input`
 Pill well. 54px, inset well shadow. **Variants:** default, number (110px, Mochiy, centred), inline (inside rows/edit cards). **Props:** label (visible or `aria-label`), placeholder, value, maxlength, counter (shows `n / max`, turns Cherry above max), error (message id), disabled. **States:** default / hover (2px border ring) / focus (3px focus ring) / error (3px Cherry ring + shake R33 + message) / disabled. Game and Win Condition: design for 80 chars (`maxlength` follows product limits, currently 30/40). **Tokens:** `--input-*`, `--shadow-well`, `--color-surface-sunken`, `--color-danger`.
 
+### `combobox` (Catalog suggestions)
+A `text-input` with a list of suggestions from the Catalog under it. Used by the Game and Win Condition fields of the `add-challenge-row` and of the row's edit card. Boards 24a–d.
+**Anatomy:** the field (`text-input`, unchanged; `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` while an option is highlighted) · the list (`role="listbox"`, labelled “Game suggestions” / „Spielvorschläge“ or “Win Condition suggestions” / „Vorschläge für die Siegbedingung“) · up to 8 options (`role="option"`, `aria-selected` on the highlighted one). No heading, no footer, no icon per game, no counts, no names of who played what.
+**What it offers:**
+- *Game:* while the Owner types, the games with a word that starts with the typed text (case and accents ignored; “count” → Counter-Strike, Counter-Strike 2, Count Lucanor; “ark” finds nothing), the most played first, at most 8.
+- *Win Condition:* only once the Game field holds a known game (whole name, case ignored). Focus (click, tap, Tab, Next) opens that game's most played Win Conditions at once, at most 8; typing filters them by the same word-start rule. If the field already holds text on focus, the list opens unfiltered and filters from the first key typed.
+- A list with no matches doesn't show; it comes back as soon as something matches.
+**Keys:** ↓ / ↑ move the highlight (↓ from none = first, ↑ from none = last, wrapping). Nothing is highlighted while typing, so Enter with no highlight does what it did before (adds the Challenge, saves the edit card). Enter picks the highlighted option. Esc closes the list and keeps the typed text (in the edit card a second Esc cancels the edit). Tab / the keyboard's Next moves on without picking and closes the list. Click or tap picks (on release inside the option; scrolling the list never picks). Every other key goes to the field: the list never blocks typing. Picking fills the field, closes the list and keeps the focus in the field; nothing else changes (Counter, Target, Note stay).
+**Layout:** the list belongs to its field: it opens under it, 10 px below (8 px on a phone), left edges aligned, as wide as the field and at least 360 px on desktop (the add row's game field is narrower than many names), exactly the field's width on a phone. It lies over whatever is below (the rows, the edit card's Note, on a phone the add row's own next fields), `z-index: var(--z-popover)`; nothing moves to make room. **Max height** = the visual viewport's bottom (above the on-screen keyboard, and on a phone above the edit card's Cancel / Save bar) − the list's top − 12 px; taller content scrolls inside the list with a 34 px fade at the bottom, and the highlighted option is kept in view (`scrollIntoView({block: 'nearest'})`). On a phone, opening a list scrolls the page so the focused field (with its label, in the edit card) sits 12 px under the top of the visible area.
+**Option:** text left, 16 px start / 14 px end padding, radius 22 px. Games in the display face 17 px (as on a row), Win Conditions in the body face 700 16 px. Long text wraps to two lines, then ends in an ellipsis (`-webkit-line-clamp: 2`); the full text stays the accessible name and the `title`. The typed part is marked: `<mark>` in `--color-complete` (Butter) with `--color-on-accent` (Cocoa) in both themes, radius 6 px; only the first word-start match.
+**States (option):**
+- rest: no fill, on `--color-surface-raised`.
+- hovered (pointer): `--color-surface-sunken` fill. Nothing lifts: the list stays still under the pointer. Hover does not move the keyboard highlight.
+- highlighted (keyboard): `--color-surface-sunken` + a 3 px `--color-focus` ring inside the option + `keyboard_return` (20 px, `--color-focus`) at its end. One at a time. Wins over hovered.
+- pressed: `--color-surface-sunken` + `--shadow-well`, the text 2 px down (it sinks like every pressed thing in the kit).
+**Sizes:** desktop option min 48 px, phone min 52 px (at least 44 px to tap). List padding 8 px, option gap 2 px, radius 30 px (as `menu`), `--shadow-popover`. Eight one-line options take 446 px on a phone.
+**Screen readers:** when the list opens or its count changes, the page's polite live region says its size, debounced 500 ms: “8 suggestions” / „8 Vorschläge“ (one: “1 suggestion” / „1 Vorschlag“); nothing when it closes.
+**Tokens:** `--color-surface-raised`, `--color-surface-sunken`, `--shadow-popover`, `--shadow-well`, `--color-focus`, `--color-complete`, `--color-on-accent`, `--color-text`, `--z-popover`, `--radius-xl`. Contrast: text on the sunken fill 10.3 : 1 light / 15.0 : 1 dark; the focus ring on the sunken fill 5.3 / 9.5; Cocoa on Butter 10.7.
+
 ### `field-message`
 Small line under an input. **Variants:** hint (muted), error (Cherry text + `error` icon), success. Linked with `aria-describedby`; errors also `role="alert"` on submit.
 
@@ -94,7 +113,7 @@ Fixed-slot digits in a pill well (`role="timer"`, static `aria-label="Total Time
 28–30px pill with icon + word. **Variants:** running (Bubblegum, `timer`), paused (sunken + border, `pause`), complete (Butter, `emoji_events`), won (Matcha, `check_circle`), pinned (Lilac, `push_pin`), gone (dashed Mist, `link_off`), error (Cherry, `error`), offline (Mist, `cloud_off`), loading (spinner). Note: the summary shows a state pill instead of the brief’s “N running” text (see 08 · open questions).
 
 ### `add-challenge-row`
-Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. 6b adds autocomplete + wheel button. Enter submits.
+Raised 38px-radius bar: Game input (required), Win Condition input (optional), counter switch → Target input, Add Challenge (primary). **States:** empty / typing / error (“Type a game first, then add it.”) / adding (R13 on the new row) / locked at 50 (“This Winnie is full: 50 / 50 Challenges. Delete one to add another, or start a new Winnie.”, inputs `aria-disabled`) / hidden on Complete. Game and Win Condition are `combobox`es (Catalog suggestions). 6b adds the wheel button. Enter submits when no suggestion is highlighted.
 
 ### `challenge-row`
 The core list item. Grid: drag-handle · face-disc · title (game Mochiy 19px, ellipsis; Win Condition 14px muted, ellipsis) · counter · challenge-timer · play-toggle · win-toggle · more (`more_vert`). 76px tall (Broadcast 60–66), radius 38px. **Variants:** workspace (interactive), broadcast (read-only, no grip/controls, status word visible), compact (Overlay row). **Props:** challenge, pinned, running, won, editing, dragging, readOnly. **States:**
@@ -240,7 +259,7 @@ One absolutely positioned, `pointer-events:none` layer per surface for particles
 | `lost-panel` | Permanent dashed Mist panel, frozen timers with lock icons. |
 | `randomizer-wheel` | Wheel with genre slices, pointer, result card. |
 | `chain-rail` | Ink rail with numbered links joining linked rows. |
-| `autocomplete-popover` | Suggestions with Butter match highlight, year, genre, usage count, “Use as typed”; Win Condition suggestions with average time + hide-hint switch. |
+| `autocomplete-popover` | Superseded by `combobox` (§ 2) for games and Win Conditions. Kept as a proposal only for its extras: year, genre, usage count, “Use as typed”, average time + hide-hint switch. |
 | `generate-panel` | Time budget, genres, generated list with estimates, reroll per row / all. |
 | `archive-card` | Archived Winnie with ribbon, Complete badge, frozen Total, days left (Cherry under 3), Restore. |
 
