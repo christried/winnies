@@ -14,8 +14,8 @@ import { assignment, challenge, player, winner, winnie } from "../schema";
 //
 // Who plays what (#683): a Player stands on the Bench or on Open Challenges. Under the one-Challenge rule putting them
 // on a Challenge takes them off the one they were on. A Won takes every Player off its Challenge after it has recorded
-// them as its winners (`winChallengeIn` calls `recordWinners`); an un-win moves nobody and forgets that record
-// (`unwinChallengeIn` calls `forgetWinners`).
+// them as its winners (`winChallengeIn` calls `recordWinners`); an un-win, also by the Counter or a Target over the count,
+// moves nobody and forgets that record (`unwinChallengeIn` and `forgetWinnersIfReopened` call `forgetWinners`).
 //
 // "Several at once" (#684): while the Winnie allows it, an add keeps a Player where they were, so they can stand on
 // several Challenges; a move (a chip dragged from row to row) takes them off the one it leaves. Switching it off moves
@@ -318,7 +318,7 @@ export async function recordWinners(tx: Tx, challengeId: string): Promise<void> 
 
 /**
  * A Challenge has been un-won: who won it is forgotten, and nobody moves, so an un-win never pulls a Player off the
- * Challenge they play now. Called by `unwinChallengeIn`, in the un-win's transaction.
+ * Challenge they play now. Called by `unwinChallengeIn` and `forgetWinnersIfReopened`, in the un-win's transaction.
  * @param tx the un-win's transaction
  * @param challengeId the Challenge that is Open again
  */

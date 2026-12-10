@@ -28,8 +28,11 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
   const [stored] = await tx.select({ status: challenge.status }).from(challenge).where(eq(challenge.id, challengeId)).for("update");
   const updatedChallenge = await write?.();
 
-  if (write && updatedChallenge?.status !== "won")
+  if (write && updatedChallenge?.status !== "won") {
+    if (updatedChallenge)
+      await forgetWinnersIfReopened(tx, challengeId, stored?.status === "won");
     return updatedChallenge;
+  }
 
   return await winChallengeIn(tx, challengeId, stored?.status === "won") ?? updatedChallenge;
 }
@@ -147,6 +150,18 @@ export async function unwinChallengeIn(tx: Tx, challengeId: string) {
     await forgetWinners(tx, challengeId);
 
   return reopenedChallenge;
+}
+
+/**
+ * Forgets who won a Challenge that a write took from Won back to Open, by the Counter or by a Target over its count,
+ * as an un-win does (spec #481). Its Players and everyone else's stay where they are.
+ * @param tx The open transaction of the write.
+ * @param challengeId The Challenge the write moved.
+ * @param wasWon Whether the Challenge was Won before the write; the caller has made sure it is not Won after it.
+ */
+export async function forgetWinnersIfReopened(tx: Tx, challengeId: string, wasWon: boolean) {
+  if (wasWon)
+    await forgetWinners(tx, challengeId);
 }
 
 /** An open transaction. Drizzle does not export its type, so it is derived from db.transaction. */

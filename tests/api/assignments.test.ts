@@ -464,6 +464,34 @@ describe("an un-win", () => {
       { playerId: chris.id, name: "Chris" },
     ]);
   });
+
+  it("by the Counter dropping below its Target forgets who won it too", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [, , mario], lars } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, lars.id, mario.id);
+    expect((await setCount(owner, mario.id, 3)).status).toBe(200);
+
+    expect((await setCount(owner, mario.id, 2)).status).toBe(200);
+
+    expect(await storedWinners(db, mario.id)).toEqual([]);
+  });
+
+  it("by a Target over the count forgets who won it too, from the Counter and from the Challenge's edit", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [elden, , mario], lars, chris } = await teamWinnie(owner);
+    await putOn(owner, winnie.id, lars.id, mario.id);
+    expect((await setCount(owner, mario.id, 3)).status).toBe(200);
+    await putOn(owner, winnie.id, chris.id, elden.id);
+    expect((await patchChallenge(owner, elden.id, { target: 1 })).status).toBe(200);
+    expect((await setCount(owner, elden.id, 1)).status).toBe(200);
+
+    const raised = await api(`/api/challenges/${mario.id}/counter`, { as: owner, method: "PATCH", json: { op: "target", target: 5 } });
+    expect(raised.status).toBe(200);
+    expect((await patchChallenge(owner, elden.id, { target: 4 })).status).toBe(200);
+
+    expect(await storedWinners(db, mario.id)).toEqual([]);
+    expect(await storedWinners(db, elden.id)).toEqual([]);
+  });
 });
 
 describe("only the Owner", () => {
