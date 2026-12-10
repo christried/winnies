@@ -141,6 +141,7 @@
     "challengeNotFound": "Challenge not found.",
     "playerNotFound": "That Player is no longer on this Winnie.",
     "teamFull": "A Winnie can have {limit} Players.",
+    "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",

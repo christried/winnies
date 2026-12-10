@@ -77,6 +77,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     de: "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
   },
   "team-full": { en: "A Winnie can have 12 Players.", de: "Eine Winnie kann 12 Spieler haben." },
+  "challenge-won": {
+    en: "That Challenge is Won: only Open Challenges take Players.",
+    de: "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
+  },
   "no-discord-webhook": {
     en: "This Winnie has no webhook saved. Save one first.",
     de: "Diese Winnie hat keinen gespeicherten Webhook. Speichere zuerst einen.",

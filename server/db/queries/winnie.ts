@@ -7,7 +7,7 @@ import { db } from "..";
 import { challenge, DISCORD_SUMMARY_COLUMNS, player, winnie } from "../schema";
 import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
-import { playerView, TEAM_ORDER } from "./players";
+import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
@@ -38,8 +38,9 @@ export async function findWinniesByOwner(ownerId: string) {
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns The Winnie with its challenges, the summary of its Discord notifications and its team (spec #481, also while
- *   Players is off: the Owner's switch hides it, the read does not), or undefined if none exists with the param ID.
+ * @returns The Winnie with its challenges, the summary of its Discord notifications, its team and who plays what (spec
+ *   #481, also while Players is off: the Owner's switch hides it, the read does not), or undefined if none exists with
+ *   the param ID.
  */
 export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   const found = await within.query.winnie.findFirst({
@@ -60,6 +61,7 @@ export async function findWinnieWithChallenges(winnieId: string, within: Tx | ty
   return found && {
     ...found,
     players: found.players.map(playerView),
+    assignments: await assignmentsOf(within, winnieId),
   };
 }
 

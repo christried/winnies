@@ -169,6 +169,13 @@
       "when": 1796928338169,
       "tag": "0023_gifted_amphibian",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796930100618,
+      "tag": "0024_brave_greymalkin",
+      "breakpoints": true
     }
   ]
 }

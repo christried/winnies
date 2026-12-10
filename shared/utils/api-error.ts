@@ -40,6 +40,8 @@ export const API_ERROR_STATUS = {
    * still until it is picked up again.
    */
   "winnie-given-up": 409,
+  /** A Player put on a Won Challenge (#683, spec #481): only Open Challenges take Players. */
+  "challenge-won": 409,
   /** A Player added to a Winnie whose team has `MAX_PLAYERS_PER_WINNIE` (spec #481): `data` is `{ limit }`. */
   "team-full": 409,
   /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */

@@ -1,6 +1,7 @@
 import type { db } from "..";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { challenge, winnie } from "../schema";
+import { forgetWinners, recordWinners } from "./players";
 import { followAloneSince } from "./timer";
 
 /**
@@ -35,6 +36,8 @@ export async function winWhenReached(tx: Tx, challengeId: string, write?: () => 
 
 /**
  * Wins a single Challenge inside a write that is already open and, if it was the last one, completes the whole Winnie.
+ * A Won that was not Won before sends the Challenge's Players back to the Bench and records them as its winners (spec
+ * #481, `recordWinners`).
  * @param tx The open transaction of the write that wins the Challenge.
  * @param challengeId The Challenge being won.
  * @param wasWon Whether the Challenge was Won before this write: winning a Won one again completes nothing.
@@ -57,6 +60,10 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
 
   if (!wonChallenge)
     return undefined;
+
+  // Its Players go back to the Bench, recorded as its winners (spec #481): only for a Won that was not Won before
+  if (!wasWon)
+    await recordWinners(tx, challengeId);
 
   const { complete, ...completion } = await completeIfAllWon(tx, wonChallenge.winnieId, !wasWon);
   // The Won stopped its Challenge Timer, and a Winnie it completed has no timer left running (#622)
@@ -117,7 +124,7 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
 
 /**
  * Reopens a Challenge without restarting its timer, inside a write that is already open: the Owner's (`writeToRun`) or
- * the admin edit (#585). Only a Won Challenge's Counter moves: un-winning
+ * the admin edit (#585). Its record of winners goes; its Players and everyone else's stay where they are (spec #481). Only a Won Challenge's Counter moves: un-winning
  * puts it one below its Target, its Overshoot gone, so a Counter at or over its Target always means Won. A Challenge that isn't
  * Won has nothing to reverse and keeps its count (#210). In a Postgres UPDATE the SET expressions
  * read the row's old values, so `challenge.status` here is the status before this update.
@@ -133,6 +140,10 @@ export async function unwinChallengeIn(tx: Tx, challengeId: string) {
     })
     .where(eq(challenge.id, challengeId))
     .returning();
+
+  // Who won it is forgotten; nobody moves (spec #481)
+  if (reopenedChallenge)
+    await forgetWinners(tx, challengeId);
 
   return reopenedChallenge;
 }
