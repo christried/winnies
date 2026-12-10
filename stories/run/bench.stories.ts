@@ -12,7 +12,8 @@ import { t } from "../support/words";
 
 // The Bench (#682, spec #481, frames 30b and 30d with their -phone frames): the Winnie's team, added with + Player,
 // renamed in a field in the seat's place (on a phone on a line of its own at the top) and removed from a seat's menu.
-// The Bench is the app's presentational `PlayerBench`; the team is the story's own, as the store's would be.
+// From 2 Players the All seat comes first (#684). The Bench is the app's presentational `PlayerBench`; the team is the
+// story's own, as the store's would be.
 
 interface StoryPlayer { id: string; name: string; initials: string; colour: number }
 
@@ -123,14 +124,25 @@ function seatOf(canvasElement: HTMLElement, name: string) {
 }
 
 /**
- * The names of the seats, in their order.
+ * The names of the Players' seats, in their order: the All seat aside.
  * @param canvasElement the story's canvas
  * @returns the names
  */
 function seatNames(canvasElement: HTMLElement) {
   return [
-    ...benchOf(canvasElement).querySelectorAll("[data-player-seat] [data-player-name]"),
+    ...benchOf(canvasElement).querySelectorAll("[data-player-seat]:not([data-chip-player=all]) [data-player-name]"),
   ].map(name => name.textContent);
+}
+
+/**
+ * The All seat (#684), there from 2 Players.
+ * @param canvasElement the story's canvas
+ * @returns the seat, named "All Players", or null
+ */
+function allSeat(canvasElement: HTMLElement) {
+  return within(benchOf(canvasElement)).queryByRole("button", {
+    name: t("workspace.bench.allName"),
+  });
 }
 
 function addButton(canvasElement: HTMLElement) {
@@ -175,6 +187,8 @@ export const Empty: Story = {
     expect(within(region).queryByText(t("workspace.bench.empty"))).toBeNull();
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 1, max: 12 }));
     expect(seatOf(canvasElement, "Big Tom")).toHaveTextContent("BT");
+    // One Player is no team yet: no All seat
+    expect(allSeat(canvasElement)).toBeNull();
 
     // Escape cancels a new one: nobody is added
     await userEvent.keyboard("{Enter}");
@@ -201,16 +215,20 @@ export const FivePlayers: Story = {
   render: bench(FIVE),
   async play({ canvasElement }) {
     const region = benchOf(canvasElement);
-    // The team in the order added, + Player last, and the count of the whole team
+    // The All seat first (#684), the team in the order added, + Player last, and the count of the whole team
     expect(seatNames(canvasElement)).toEqual([...FIVE]);
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 5, max: 12 }));
     expect(seatOf(canvasElement, "Mia Sophie")).toHaveTextContent("MS");
     const seats = [
       ...region.querySelectorAll("[data-player-seat], [data-player-add]"),
     ];
+    const all = allSeat(canvasElement)!;
+    expect(seats[0]).toBe(all);
+    expect(all).toHaveTextContent(t("workspace.bench.all"));
+    expect(all.querySelector("[data-all-chip]")).not.toBeNull();
     expect(seats.at(-1)).toBe(addButton(canvasElement));
     // Each Player has their own colour
-    const fills = seats.slice(0, 5).map(seat => getComputedStyle(seat.querySelector("[data-player-chip]")!).backgroundColor);
+    const fills = seats.slice(1, 6).map(seat => getComputedStyle(seat.querySelector("[data-player-chip]")!).backgroundColor);
     expect(new Set(fills).size).toBe(5);
     // A seat is a stop of the keyboard, and Enter opens its menu
     seatOf(canvasElement, "Lars").focus();

@@ -8,6 +8,8 @@ import { ownerPhone, swipe } from "./support/phone";
 // rename, remove), switches Players off, which hides the Bench and keeps the team, and on again, which brings it back.
 // Who plays what (#683): chips drag from the Bench onto a row, between rows and off the list, with a mouse and a finger,
 // Put on… works from the keyboard, each move is said in the live region, and a Won sends its chips back to the Bench.
+// Several at once and All (#684): with the second switch a Player stands on two rows, All drags onto a row like a
+// Player's chip and puts the whole team there, and a Won ends All on its row.
 
 /**
  * Switches Players in the Winnie settings and waits for the save.
@@ -174,6 +176,82 @@ test("an Owner puts Players on Challenges by dragging and with Put on…, and a 
   await expect(bench.getByRole("button", { name: "Chris" })).toBeVisible();
   await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
   await expect.poll(assignments).toEqual([]);
+});
+
+test("with several at once a Player stands on two Challenges, and All goes on a Challenge until it is Won", async ({ ownerPage: page }) => {
+  test.setTimeout(90_000);
+  const winnie = await seedWinnie(page.request, {
+    name: "Team night",
+    challenges: [
+      { game: "Elden Ring" },
+      { game: "Celeste" },
+      { game: "Hollow Knight" },
+    ],
+  });
+  const [elden, celeste, hollow] = winnie.challengeIds as [string, string, string];
+  await ownerRequest(page.request, "PATCH", `/api/winnies/${winnie.id}`, { playersOn: true });
+  for (const name of ["Chris", "Lars"])
+    await ownerRequest<PlayerRow[]>(page.request, "POST", `/api/winnies/${winnie.id}/players`, { name });
+  // Tall enough that the Bench and every row are in sight together: the mouse carries a chip only where it can see.
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await visit(page, "/");
+  const bench = page.getByRole("region", { name: "Bench" });
+  const row = (id: string) => page.locator(`[data-row="${id}"]`);
+  const live = page.locator("[data-live-region]");
+  const read = () => ownerRequest<{ assignments: { challengeId: string; playerId: string }[]; challenges: { id: string; allPlayers: boolean }[] }>(page.request, "GET", `/api/winnies/${winnie.id}`);
+  const allOn = async () => (await read()).challenges.filter(c => c.allPlayers).map(c => c.id);
+  await expect(bench.getByRole("button", { name: "Chris" })).toBeVisible();
+
+  // The second switch, under Players in the Winnie settings
+  await page.getByRole("button", { name: "More Winnie options" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Winnie settings" });
+  const several = dialog.getByRole("switch", { name: "A Player can be on several Challenges at once" });
+  await several.click();
+  await expect(several).toHaveAttribute("aria-checked", "true");
+  await expect(dialog.getByRole("status")).toHaveText("Saved.");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Chris dragged onto Elden Ring, then ticked on Celeste too: he stands on both
+  await mouseDrag(page, bench.getByRole("button", { name: "Chris" }), row(elden));
+  await expect(live).toHaveText("Chris is on Elden Ring.");
+  await landed(row(elden).getByRole("button", { name: "Chris" }));
+  await row(elden).getByRole("button", { name: "Chris" }).click();
+  const menu = page.getByRole("menu", { name: "Chris" });
+  await menu.getByRole("menuitem", { name: "Put on…" }).click();
+  await expect(menu.getByText("Chris can be on several Challenges at once.")).toBeVisible();
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Elden Ring" })).toHaveAttribute("aria-checked", "true");
+  await menu.getByRole("menuitemcheckbox", { name: "Celeste" }).click();
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect(live).toHaveText("Chris is on Celeste.");
+  await expect.poll(async () => (await read()).assignments.map(a => a.challengeId).sort()).toEqual([elden, celeste].sort());
+
+  // All, the Bench's first seat, dragged onto Hollow Knight: the row shows the All chip
+  await mouseDrag(page, bench.getByRole("button", { name: "All Players" }), row(hollow));
+  const allChip = row(hollow).getByRole("button", { name: "All Players" });
+  await expect(allChip).toBeVisible();
+  await expect(live).toHaveText("All Players are on Hollow Knight.");
+  await expect(bench.getByRole("button", { name: "All Players" })).toBeVisible();
+  await expect.poll(allOn).toEqual([hollow]);
+
+  // All ticked on Elden Ring too, from its chip's Put on…: Chris leaves that row, and stays on Celeste
+  await landed(allChip);
+  await allChip.click();
+  const allMenu = page.getByRole("menu", { name: "All Players" });
+  await allMenu.getByRole("menuitem", { name: "Put on…" }).click();
+  await allMenu.getByRole("menuitemcheckbox", { name: "Elden Ring" }).click();
+  await expect(row(elden).getByRole("button", { name: "All Players" })).toBeVisible();
+  await expect(row(elden).getByRole("button", { name: "Chris" })).toHaveCount(0);
+  await expect(row(celeste).getByRole("button", { name: "Chris" })).toBeVisible();
+  await expect.poll(allOn).toEqual([elden, hollow]);
+
+  // Elden Ring Won: All ends there, Hollow Knight keeps it
+  await page.getByRole("switch", { name: "Mark Won, Elden Ring" }).click();
+  await expect(row(elden).locator("[data-chip-player]")).toHaveCount(0);
+  await expect(row(hollow).getByRole("button", { name: "All Players" })).toBeVisible();
+  await expect.poll(allOn).toEqual([hollow]);
 });
 
 test("on a phone, a finger carries a Player from the Bench onto a row and off the list back", async ({ browser, owner }) => {

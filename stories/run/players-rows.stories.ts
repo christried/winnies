@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Placement, PlaceTarget, ShownPlayer } from "../../app/utils/players";
+import type { PlaceChange, Placement, ShownPlayer } from "../../app/utils/players";
 import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
 import PlayerBench from "../../app/components/player/player-bench.vue";
 import PlayerChips from "../../app/components/player/player-chips.vue";
-import { chipsOn, placeOf, predictAssign, predictRemovePlayer } from "../../app/utils/players";
+import { ALL, allOn, chipsOn, placesOf, predictAssign, predictRemovePlayer } from "../../app/utils/players";
 import { initials } from "../../shared/utils/initials";
 import { finish, parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
@@ -21,6 +21,8 @@ import { t } from "../support/words";
 // Put on… lists the Open Challenges and the Bench; choosing one moves the Player there. The rows are the app's
 // presentational `ChallengeRow` with `PlayerChips` in its `players` slot, and the Bench is `PlayerBench`; who plays what
 // is the story's own, moved by the app's own rules (`~/utils/players`), as the store would.
+//
+// With All and "several at once" (#684): All's chip and seat, and Put on…'s check boxes; the stories at the end.
 
 const NAMES = [
   "Chris",
@@ -83,13 +85,22 @@ const EVERY_CASE: [string, number[]][] = [
   ],
 ];
 
+/** How the story's Winnie starts, beyond who stands where. */
+interface TeamOptions {
+  /** "A Player can be on several Challenges at once" (#684). */
+  several?: boolean;
+  /** The Challenges All is on, by id (#684). */
+  all?: string[];
+}
+
 /**
- * The Bench and the rows over a team the story keeps: Put on… and a drop move a Player by the app's rules.
+ * The Bench and the rows over a team the story keeps: Put on… and a drop move a Player, or All, by the app's rules.
  * @param names the team
  * @param placed who stands where at the start: a Challenge's id and the indexes of its Players
+ * @param options the switch "several at once" and where All stands
  * @returns the render function
  */
-function teamRows(names: readonly string[], placed: [string, number[]][]) {
+function teamRows(names: readonly string[], placed: [string, number[]][], options: TeamOptions = {}) {
   const Harness = defineComponent({
     name: "TeamRowsHarness",
     setup() {
@@ -98,22 +109,30 @@ function teamRows(names: readonly string[], placed: [string, number[]][]) {
         challengeId,
         playerId: `player-${i}`,
       }))));
+      const all = ref<string[]>(options.all ?? []);
+      const several = options.several ?? false;
       const winnie = () => ({
         players: players.value,
-        challenges: ROWS.map(c => ({ id: c.id, status: c.status })),
+        severalAtOnce: several,
+        challenges: ROWS.map(c => ({
+          id: c.id,
+          status: c.status,
+          allPlayers: all.value.includes(c.id),
+        })),
         assignments: assignments.value,
       });
       const places = ROWS.filter(c => c.status !== "won").map(c => ({ id: c.id, game: c.game, spec: c.spec }));
 
       /**
-       * Moves a Player, as the store's prediction does.
-       * @param playerId who
-       * @param target where
+       * Puts a Player or All somewhere, or takes them off a Challenge, as the store's prediction does.
+       * @param who a Player's id, or All
+       * @param change where to, and how
        */
-      function put(playerId: string, target: PlaceTarget) {
+      function put(who: string, change: PlaceChange) {
         const shown = winnie();
-        predictAssign(shown, playerId, target);
+        predictAssign(shown, who, change);
         assignments.value = shown.assignments;
+        all.value = shown.challenges.filter(c => c.allPlayers).map(c => c.id);
       }
 
       /**
@@ -144,12 +163,15 @@ function teamRows(names: readonly string[], placed: [string, number[]][]) {
 
       return () => {
         const shown = winnie();
-        const playing = players.value.filter(p => placeOf(shown, p.id) !== null).map(p => p.id);
+        const playing = players.value.filter(p => placesOf(shown, p.id).length > 0).map(p => p.id);
+        const where = (who: string) => placesOf(shown, who);
         return h("div", { class: "flex flex-col gap-3", style: "box-sizing:border-box;width:100%;max-width:1080px;margin:0 auto;padding:16px" }, [
           h(PlayerBench, {
             players: players.value,
             playing,
             places,
+            allAt: placesOf(shown, ALL),
+            several,
             onPut: put,
             onRename: rename,
             onRemove: remove,
@@ -158,11 +180,15 @@ function teamRows(names: readonly string[], placed: [string, number[]][]) {
             challengeRow(c, "running", {
               players: (challenge) => {
                 const chips = chipsOn(shown, challenge.id);
-                return chips.length
+                const withAll = allOn(shown, challenge.id);
+                return chips.length || withAll
                   ? () => h(PlayerChips, {
                       players: chips,
+                      all: withAll,
                       at: challenge.id,
                       places,
+                      placesOf: where,
+                      several,
                       onPut: put,
                       onRename: rename,
                       onRemove: remove,
@@ -217,6 +243,41 @@ function benchRegion(canvasElement: HTMLElement) {
   return within(canvasElement).getByRole("region", {
     name: t("workspace.bench.title"),
   });
+}
+
+/**
+ * The names the Bench's seats show, in their order: the All seat first.
+ * @param canvasElement the story's canvas
+ * @returns the names
+ */
+function seatNames(canvasElement: HTMLElement): string[] {
+  return [
+    ...benchRegion(canvasElement).querySelectorAll("[data-player-seat] [data-player-name]"),
+  ].map(name => name.textContent ?? "");
+}
+
+/**
+ * A row's All chip (#684).
+ * @param canvasElement the story's canvas
+ * @param game the row's game
+ * @returns its button, named "All Players"
+ */
+function allChipOf(canvasElement: HTMLElement, game: string) {
+  return within(rowOf(canvasElement, game)).getByRole("button", {
+    name: t("workspace.bench.allName"),
+  });
+}
+
+/**
+ * The places of Put on… with check boxes (#684), by their label.
+ * @param menu the open menu
+ * @returns each place's label and whether it is ticked
+ */
+function ticks(menu: HTMLElement): [string, boolean][] {
+  return within(menu).getAllByRole("menuitemcheckbox").map(box => [
+    box.querySelector("[data-menu-label]")?.textContent?.trim() ?? "",
+    box.getAttribute("aria-checked") === "true",
+  ]);
 }
 
 /**
@@ -277,11 +338,13 @@ export const RowsWithChips: Story = {
     const counter = mario.querySelector("[data-row-counter]")!.getBoundingClientRect();
     expect(chipsOf(canvasElement, "Super Mario 64").at(-1)!.getBoundingClientRect().right).toBeLessThanOrEqual(counter.left);
 
-    // Everyone stands on a Challenge: the Bench keeps its count and says so
+    // Everyone stands on a Challenge: the Bench keeps its count and says so, and keeps the All seat alone (#684)
     const region = benchRegion(canvasElement);
     expect(within(region).getByText(t("workspace.bench.everyonePlaying"))).toBeVisible();
     expect(region.querySelector("[data-bench-count]")).toHaveTextContent(t("workspace.bench.count", { n: 12, max: 12 }));
-    expect(region.querySelector("[data-player-seat]")).toBeNull();
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+    ]);
 
     // A resting mouse and the keyboard's focus show the full name as a tooltip, which repeats the button's name
     await expectTooltip(tom, "Big Tom", false);
@@ -454,6 +517,267 @@ export const PhonePutOn: Story = {
     await userEvent.click(within(rowOf(canvasElement, "Cuphead")).getByRole("button", { name: "Big Tom" }));
     const again = await within(document.body).findByRole("menu", { name: "Big Tom" });
     await userEvent.click(within(again).getByRole("menuitem", {
+      name: t("workspace.bench.putOn"),
+    }));
+    await settled();
+  },
+};
+
+// All (#684, frames 30a, 30b and 30c): the whole team on a Challenge as one chip. The Bench's first seat, from 2
+// Players; its menu holds Put on… alone, with check boxes, as All goes on any number of Challenges. A row with All shows
+// the All chip and no Player; All and single Players exclude each other both ways.
+const ALL_ON_CUPHEAD: [string, number[]][] = [
+  [
+    ELDEN.id,
+    [1],
+  ],
+  [
+    MARIO.id,
+    [2, 3],
+  ],
+];
+
+export const RowsWithAll: Story = {
+  name: "30c Rows with All",
+  render: teamRows(NAMES.slice(0, 5), ALL_ON_CUPHEAD, {
+    all: [CUPHEAD.id],
+  }),
+  async play({ canvasElement }) {
+    const allName = t("workspace.bench.allName");
+    // Cuphead shows the All chip and nobody else: a 30px pill with the dot and the word, named "All Players"
+    const all = allChipOf(canvasElement, "Cuphead");
+    expect(chipsOf(canvasElement, "Cuphead")).toEqual([all]);
+    expect(all).toHaveTextContent(t("workspace.bench.all"));
+    const pill = all.querySelector<HTMLElement>("[data-all-chip]")!.getBoundingClientRect();
+    expect(pill.height).toBe(30);
+    expect(pill.width).toBeGreaterThan(30);
+    // The Bench: the All seat first, then the Players on no Challenge
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+      "Chris",
+      "Mia Sophie",
+    ]);
+    const region = benchRegion(canvasElement);
+    const seat = within(region).getByRole("button", { name: allName });
+    expect(seat.querySelector("[data-all-chip]")).not.toBeNull();
+    await expectTooltip(all, allName, false);
+
+    // All's menu holds Put on… alone; its places are check boxes, ticked where All stands, and the Bench takes it off
+    // every Challenge
+    let menu = await openPutOn(seat, allName);
+    expect(ticks(menu)).toEqual([
+      ["Elden Ring", false],
+      ["Super Mario 64", false],
+      ["Cuphead", true],
+      ["Celeste", false],
+      [
+        t("workspace.bench.benchPlace"),
+        false,
+      ],
+    ]);
+    expect(within(menu).getByRole("menuitemcheckbox", {
+      name: t("workspace.bench.benchPlace"),
+    })).toHaveAccessibleDescription(t("workspace.bench.offEveryChallenge"));
+    expect(menu.querySelector("[data-put-several]")).toBeNull();
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(within(menu).getByRole("menuitem", {
+      name: t("workspace.bench.putOn"),
+    })).toHaveFocus());
+    expect(within(menu).getAllByRole("menuitem").map(item => item.querySelector("[data-menu-label]")?.textContent?.trim())).toEqual([
+      t("workspace.bench.putOn"),
+    ]);
+    // Ticking Super Mario 64 puts All there too: Big Tom and Steffi go back to the Bench
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.click(await within(menu).findByRole("menuitemcheckbox", { name: "Super Mario 64" }));
+    await waitFor(() => expect(chipsOf(canvasElement, "Super Mario 64")).toEqual([
+      allChipOf(canvasElement, "Super Mario 64"),
+    ]));
+    expect(chipsOf(canvasElement, "Cuphead")).toEqual([
+      allChipOf(canvasElement, "Cuphead"),
+    ]);
+    expect(seatNames(canvasElement)).toEqual([
+      t("workspace.bench.all"),
+      "Chris",
+      "Big Tom",
+      "Steffi",
+      "Mia Sophie",
+    ]);
+
+    // A Player put on a row with All ends All there
+    menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
+    await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Cuphead" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Chris"]));
+
+    // Unticking a row's All from its chip takes All off that row alone
+    menu = await openPutOn(allChipOf(canvasElement, "Super Mario 64"), allName);
+    expect(ticks(menu).filter(([, ticked]) => ticked)).toEqual([
+      ["Super Mario 64", true],
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Super Mario 64" }));
+    await waitFor(() => expect(rowOf(canvasElement, "Super Mario 64").querySelector("[data-row-players]")).toBeNull());
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+
+    // The frame: All on Celeste, as 30c draws it
+    menu = await openPutOn(within(region).getByRole("button", { name: allName }), allName);
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Celeste" }));
+    await waitFor(() => expect(allChipOf(canvasElement, "Celeste")).toBeVisible());
+    await settled();
+    await parkPointer();
+  },
+};
+
+export const PhoneRowsWithAll: Story = {
+  name: "30c Rows with All, phone",
+  parameters: PHONE,
+  render: teamRows(NAMES.slice(0, 5), ALL_ON_CUPHEAD, {
+    all: [CUPHEAD.id],
+  }),
+  async play({ canvasElement }) {
+    const allName = t("workspace.bench.allName");
+    expectPhoneWidth();
+    // The All chip has the chips' line of its own: a 36px pill in a 44px target
+    const row = rowOf(canvasElement, "Cuphead");
+    expectPhoneRowLines(row);
+    const all = allChipOf(canvasElement, "Cuphead");
+    expect(all.getBoundingClientRect().height).toBe(44);
+    expect(all.querySelector("[data-all-chip]")!.getBoundingClientRect().height).toBe(36);
+    const line = row.querySelector("[data-row-players]")!.getBoundingClientRect();
+    expect(line.top).toBeGreaterThanOrEqual(row.querySelector("[data-name]")!.getBoundingClientRect().bottom);
+    // The All seat: a 56px column, the round 44px chip with the word under it
+    const seat = within(benchRegion(canvasElement)).getByRole("button", { name: allName });
+    expect(seat.offsetWidth).toBe(56);
+    const round = seat.querySelector("[data-all-chip]")!.getBoundingClientRect();
+    expect([round.width, round.height]).toEqual([44, 44]);
+
+    // A tap on the row's All chip opens its sheet: Put on… alone; Elden Ring ticked takes Lars back to the Bench
+    await userEvent.click(all);
+    const menu = await within(document.body).findByRole("menu", { name: allName });
+    await expectDockedSheet(menu);
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(1);
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("workspace.bench.putOn"),
+    }));
+    await userEvent.click(await within(menu).findByRole("menuitemcheckbox", { name: "Elden Ring" }));
+    await waitFor(() => expect(chipsOf(canvasElement, "Elden Ring")).toEqual([
+      allChipOf(canvasElement, "Elden Ring"),
+    ]));
+    expect(seatNames(canvasElement)).toContain("Lars");
+    expectPhoneRowLines(rowOf(canvasElement, "Elden Ring"));
+    expectPhoneWidth();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// "A Player can be on several Challenges at once" (#684, frame 30d-phone): Put on…'s places are check boxes under the
+// line that says so. Ticking one adds the Player there, unticking takes them off it alone, and the Bench, "Off every
+// Challenge", takes them off every one. Big Tom stands on two rows.
+const TOM_ON_TWO: [string, number[]][] = [
+  [
+    ELDEN.id,
+    [1, 2],
+  ],
+  [
+    CUPHEAD.id,
+    [2],
+  ],
+];
+
+export const PutOnSeveral: Story = {
+  name: "30d Put on…, several at once",
+  render: teamRows(NAMES.slice(0, 5), TOM_ON_TWO, { several: true }),
+  async play({ canvasElement }) {
+    expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom"]);
+    expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom"]);
+    // Big Tom's Put on…: the line, then check boxes ticked on both his rows; the Bench takes him off every one
+    let menu = await openPutOn(within(rowOf(canvasElement, "Elden Ring")).getByRole("button", { name: "Big Tom" }), "Big Tom");
+    expect(menu.querySelector("[data-put-several]")).toHaveTextContent(t("workspace.bench.severalNote", { name: "Big Tom" }));
+    expect(within(menu).queryAllByRole("menuitemradio")).toHaveLength(0);
+    expect(ticks(menu)).toEqual([
+      ["Elden Ring", true],
+      ["Super Mario 64", false],
+      ["Cuphead", true],
+      ["Celeste", false],
+      [
+        t("workspace.bench.benchPlace"),
+        false,
+      ],
+    ]);
+    expect(within(menu).getByRole("menuitemcheckbox", {
+      name: t("workspace.bench.benchPlace"),
+    })).toHaveAccessibleDescription(t("workspace.bench.offEveryChallenge"));
+    // Ticking Celeste adds him there; the others stay
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Celeste" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Celeste")).toEqual(["Big Tom"]));
+    expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom"]);
+    expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom"]);
+    // Unticking Elden Ring takes him off that row alone
+    menu = await openPutOn(within(rowOf(canvasElement, "Celeste")).getByRole("button", { name: "Big Tom" }), "Big Tom");
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Elden Ring" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars"]));
+    expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom"]);
+    expect(chipNames(canvasElement, "Celeste")).toEqual(["Big Tom"]);
+
+    // From a seat: nothing is ticked but the Bench; a tick puts Chris on the row and off the Bench
+    const region = benchRegion(canvasElement);
+    menu = await openPutOn(within(region).getByRole("button", { name: "Chris" }), "Chris");
+    expect(ticks(menu).filter(([, ticked]) => ticked)).toEqual([
+      [
+        t("workspace.bench.benchPlace"),
+        true,
+      ],
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Cuphead" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Cuphead")).toEqual(["Big Tom", "Chris"]));
+    expect(within(region).queryByRole("button", { name: "Chris" })).toBeNull();
+
+    // Off every Challenge: Big Tom is back on the Bench
+    menu = await openPutOn(within(rowOf(canvasElement, "Cuphead")).getByRole("button", { name: "Big Tom" }), "Big Tom");
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", {
+      name: t("workspace.bench.benchPlace"),
+    }));
+    await waitFor(() => expect(within(region).getByRole("button", { name: "Big Tom" })).toBeVisible());
+    expect(chipNames(canvasElement, "Cuphead")).toEqual(["Chris"]);
+    expect(rowOf(canvasElement, "Celeste").querySelector("[data-row-players]")).toBeNull();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const PhonePutOnSeveral: Story = {
+  name: "30d Put on…, several at once, phone",
+  parameters: PHONE,
+  render: teamRows(NAMES.slice(0, 5), TOM_ON_TWO, { several: true }),
+  async play({ canvasElement }) {
+    expectPhoneWidth();
+    // The sheet's Put on…: its title, the line, and check boxes ticked on both of Big Tom's rows
+    await userEvent.click(within(rowOf(canvasElement, "Elden Ring")).getByRole("button", { name: "Big Tom" }));
+    let menu = await within(document.body).findByRole("menu", { name: "Big Tom" });
+    await expectDockedSheet(menu);
+    await userEvent.click(within(menu).getByRole("menuitem", {
+      name: t("workspace.bench.putOn"),
+    }));
+    const sheet = menu.closest<HTMLElement>("[role=dialog]") ?? document.body;
+    await waitFor(() => expect(within(sheet).getByText(t("workspace.bench.putOnTitle", { name: "Big Tom" }))).toBeVisible());
+    expect(within(menu).getByText(t("workspace.bench.severalNote", { name: "Big Tom" }))).toBeVisible();
+    expect(ticks(menu).filter(([, ticked]) => ticked).map(([game]) => game)).toEqual(["Elden Ring", "Cuphead"]);
+    // A tap on Super Mario 64 adds him there
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Super Mario 64" }));
+    await waitFor(() => expect(chipNames(canvasElement, "Super Mario 64")).toEqual(["Big Tom"]));
+    expect(chipNames(canvasElement, "Elden Ring")).toEqual(["Lars", "Big Tom"]);
+    expectPhoneWidth();
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+
+    // The frame: Put on… open in the sheet, Big Tom on three rows
+    await userEvent.click(within(rowOf(canvasElement, "Cuphead")).getByRole("button", { name: "Big Tom" }));
+    menu = await within(document.body).findByRole("menu", { name: "Big Tom" });
+    await userEvent.click(within(menu).getByRole("menuitem", {
       name: t("workspace.bench.putOn"),
     }));
     await settled();

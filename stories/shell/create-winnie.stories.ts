@@ -204,7 +204,7 @@ export const AdvancedSettings: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true, playersOn: false },
+      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
       discord: null,
     });
 
@@ -265,7 +265,7 @@ export const Discord: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: false, playersOn: false },
+      settings: { trackLosses: false, playersOn: false, severalAtOnce: false },
       discord: {
         webhook: WEBHOOK,
         notifyWon: true,
@@ -307,10 +307,19 @@ export const PlayersOn: Story = {
       name: t("workspace.winnieSettings.playersOn.title"),
     });
     expect(players).toHaveAttribute("aria-checked", "false");
+    expect(within(group).queryByRole("switch", {
+      name: t("workspace.winnieSettings.severalAtOnce.title"),
+    })).toBeNull();
 
-    // Switched on, the collapsed disclosure no longer says the defaults are kept, and Create sends it.
+    // Switched on, the collapsed disclosure no longer says the defaults are kept, and Create sends it, with the second
+    // switch that follows it (#684).
     await userEvent.click(players);
     expect(players).toHaveAttribute("aria-checked", "true");
+    const several = within(group).getByRole("switch", {
+      name: t("workspace.winnieSettings.severalAtOnce.title"),
+    });
+    expect(several).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(several);
     await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
     expect(within(dialog).queryByText(summaryLine())).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
@@ -318,7 +327,7 @@ export const PlayersOn: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: false, playersOn: true },
+      settings: { trackLosses: false, playersOn: true, severalAtOnce: true },
       discord: null,
     });
 
@@ -608,7 +617,7 @@ export const AdvancedSettingsPhone: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true, playersOn: false },
+      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
       discord: null,
     });
 
