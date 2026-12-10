@@ -315,10 +315,11 @@ export const RowsWithChips: Story = {
     await expectTooltip(tom, "Big Tom", false);
     await finish(canvasElement);
 
-    // The frame: the hover on Big Tom
+    // The frame: the hover on Big Tom. Under Broadcast no tooltip shows (#510), so the frame has the hover alone.
     const pointer = await realPointer();
     await pointer?.hover(tom);
-    await expectShown(tom);
+    if (document.body.getAttribute("data-dialect") !== "broadcast")
+      await expectShown(tom);
     await settled();
   },
 };
