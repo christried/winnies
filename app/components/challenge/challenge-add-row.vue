@@ -57,17 +57,7 @@ const gameField = useTemplateRef("gameField");
 const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const phone = usePhone();
-const catalog = useCatalog();
-
-/**
- * The Win Conditions of the game in the row's game field, which the Catalog knows or not.
- * @param text what is typed in the Win Condition field
- * @param signal aborts a request no longer wanted
- * @returns at most 8 Win Conditions
- */
-function suggestWinConditions(text: string, signal: AbortSignal) {
-  return catalog.winConditions(game.value, text, signal);
-}
+const catalog = useCatalog(game);
 
 /**
  * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
@@ -208,7 +198,7 @@ defineExpose({ focus });
         kind="winCondition"
         open-on-focus
         :list-label="t('workspace.fields.winConditionSuggestions')"
-        :suggest="suggestWinConditions"
+        :suggest="catalog.winConditions"
         :enterkeyhint="phone ? 'done' : undefined"
         :label="t('workspace.fields.winCondition')"
         hide-label

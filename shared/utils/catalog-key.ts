@@ -7,7 +7,9 @@
 
 // The apostrophes a game's name is typed with: dropped, so "Assassin's" and "Assassins" are one word. The acute accent
 // and the full-width apostrophe are among them, before normalising would make a space or a plain apostrophe of them.
-const APOSTROPHES = /['\u2018\u2019\u02BC`\u00B4\uFF07]/g;
+// One of them; the combobox's mark reads a word across them too (`app/utils/suggestion-mark.ts`).
+export const APOSTROPHE = /['\u2018\u2019\u02BC`\u00B4\uFF07]/;
+const APOSTROPHES = new RegExp(APOSTROPHE.source, "g");
 
 // The combining accents: the marks of the Unicode blocks Combining Diacritical Marks (and its Extended and Supplement),
 // Combining Diacritical Marks for Symbols and Combining Half Marks. What a decomposed "é" or "ñ" carries. The marks of

@@ -1,11 +1,10 @@
-import { catalogKey } from "#shared/utils/catalog-key";
+import { APOSTROPHE, catalogKey } from "#shared/utils/catalog-key";
 
 // What a combobox's option marks of its text (spec #213, 03-components.md `combobox`): the typed part, where a word of
 // the text starts with the first typed word as the Catalog's key reads both. Only the first such word. No import from
 // Vue or Nuxt.
 
 const WORD_CHARACTER = /[\p{L}\p{Nd}]/u;
-const APOSTROPHE = /['‘’ʼ`´＇]/;
 
 /**
  * Whether a word of the text starts at an index: a letter or a digit with none before it, an apostrophe inside a word

@@ -1,4 +1,4 @@
-import type { InjectionKey } from "vue";
+import type { InjectionKey, Ref } from "vue";
 import { inject, provide } from "vue";
 
 /**
@@ -32,9 +32,15 @@ export function provideCatalog(catalog: Catalog) {
 }
 
 /**
- * The Catalog a field asks for its suggestions.
- * @returns the provided one; without one above it, a Catalog that suggests nothing
+ * What a form's two fields suggest: the game field the Games, the Win Condition field the Win Conditions of the game the
+ * form's game field holds as it is typed.
+ * @param game the form's game field
+ * @returns each field's `suggest`; without a Catalog above, suggestions of none
  */
-export function useCatalog(): Catalog {
-  return inject(CATALOG_KEY, NO_CATALOG);
+export function useCatalog(game: Readonly<Ref<string>>) {
+  const catalog = inject(CATALOG_KEY, NO_CATALOG);
+  return {
+    games: catalog.games,
+    winConditions: (text: string, signal: AbortSignal) => catalog.winConditions(game.value, text, signal),
+  };
 }

@@ -53,17 +53,7 @@ const noteField = useTemplateRef("noteField");
 // On a phone (#673, frame 06b-phone) the keyboard's Next walks Game, Win Condition and Target, Cancel and Save ride on
 // the keyboard at the card's foot, and "Enter saves, Esc cancels" is not said: a phone has neither key in sight.
 const phone = usePhone();
-const catalog = useCatalog();
-
-/**
- * The Win Conditions of the game in the card's game field, which the Catalog knows or not.
- * @param text what is typed in the Win Condition field
- * @param signal aborts a request no longer wanted
- * @returns at most 8 Win Conditions
- */
-function suggestWinConditions(text: string, signal: AbortSignal) {
-  return catalog.winConditions(game.value, text, signal);
-}
+const catalog = useCatalog(game);
 
 /**
  * The keyboard's Next on a phone: from a one-line field to the card's next field, in the page's order.
@@ -201,7 +191,7 @@ function onKeydown(event: KeyboardEvent) {
         open-on-focus
         :label="t('workspace.fields.winConditionOptional')"
         :list-label="t('workspace.fields.winConditionSuggestions')"
-        :suggest="suggestWinConditions"
+        :suggest="catalog.winConditions"
         :placeholder="t('workspace.fields.winConditionExample')"
         autocomplete="off"
         :enterkeyhint="phone ? 'next' : undefined"

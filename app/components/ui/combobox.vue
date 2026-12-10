@@ -254,16 +254,16 @@ function typed(value: string) {
   lastTyped = value;
   forgetRequests();
   active.value = -1;
-  if (!catalogKey(value) && props.openOnFocus) {
-    askTimer = setTimeout(() => void ask(""), ASK_AFTER_MS);
-    return;
+  if (catalogKey(value)) {
+    askTimer = setTimeout(() => void ask(value), ASK_AFTER_MS);
   }
-  if (!catalogKey(value)) {
+  else if (props.openOnFocus) {
+    askTimer = setTimeout(() => void ask(""), ASK_AFTER_MS);
+  }
+  else {
     options.value = [];
     close(true);
-    return;
   }
-  askTimer = setTimeout(() => void ask(value), ASK_AFTER_MS);
 }
 
 /**
