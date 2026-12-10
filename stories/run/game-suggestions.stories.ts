@@ -4,7 +4,7 @@ import { fixtureCatalog, suggestedGames } from "../support/catalog-fixture";
 import { parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
-import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, spied } from "../support/suggestion-checks";
+import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, rest, spied } from "../support/suggestion-checks";
 
 // Boards 24a and 24c of the Workspace (spec #213, #679; 03-components.md `combobox`): the Catalog's games under the game
 // field of the add row and of the edit card, at desktop and phone width. The Catalog is a fixture that answers by the
@@ -147,7 +147,7 @@ export const LateAndFailedAnswers: Story = {
 
     await userEvent.clear(f.game);
     await userEvent.type(f.game, "xcom");
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await rest();
     expectNoList();
     expect(f.game).toHaveValue("xcom");
     expect(f.game).toHaveAttribute("aria-expanded", "false");

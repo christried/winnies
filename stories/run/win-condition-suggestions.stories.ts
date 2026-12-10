@@ -3,7 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { parkPointer, settled } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
-import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, spied, WIN_CONDITION_LIST } from "../support/suggestion-checks";
+import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, rest, spied, WIN_CONDITION_LIST } from "../support/suggestion-checks";
 
 // Boards 24b and 24c of the Workspace (spec #213, #680; 03-components.md `combobox`): once the game matches a Game of
 // the Catalog, its Win Conditions under the Win Condition field of the add row and of the edit card, at desktop and
@@ -49,13 +49,6 @@ const DARK_SOULS_TOP = [
 
 const openWinConditions = () => openList(WIN_CONDITION_LIST);
 const expectNoWinConditions = () => expectNoList(WIN_CONDITION_LIST);
-
-/**
- * Waits longer than the combobox waits to ask, and its answer takes.
- */
-async function rest() {
-  await new Promise(resolve => setTimeout(resolve, 400));
-}
 
 // 24b: with "celeste" in the game field (any case), Tab into the Win Condition opens Celeste's eight most played at once;
 // "gol" filters them, the typed part marked; the arrows and Enter pick one, and nothing is added.

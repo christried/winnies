@@ -23,6 +23,13 @@ interface Spied { onCancel: ReturnType<typeof fn>; onClose: ReturnType<typeof fn
  */
 export const spied = (args: unknown) => args as Spied;
 
+/**
+ * Waits longer than the combobox waits to ask, and its answer takes.
+ */
+export async function rest() {
+  await new Promise(resolve => setTimeout(resolve, 400));
+}
+
 /** The accessible names of the two lists. */
 export const GAME_LIST = "workspace.fields.gameSuggestions";
 export const WIN_CONDITION_LIST = "workspace.fields.winConditionSuggestions";
