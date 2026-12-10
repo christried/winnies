@@ -136,10 +136,10 @@ describe("who played a Won (spec #481)", () => {
   });
 
   it("credits the whole team when the Challenge had All", () => {
-    expect(discordWonPost(translatorFor("en"), { ...WON, playedBy: "everyone" })).toContain(
+    expect(discordWonPost(translatorFor("en"), { ...WON, playedBy: "all" })).toContain(
       "Only took 0:52:40. Played by everyone. 3 / 8 Challenges won so far.",
     );
-    expect(discordWonPost(translatorFor("de"), { ...WON, playedBy: "everyone" })).toContain(
+    expect(discordWonPost(translatorFor("de"), { ...WON, playedBy: "all" })).toContain(
       "Hat nur 0:52:40 gedauert. Gespielt von allen. Bisher 3 / 8 Challenges gewonnen.",
     );
   });
@@ -351,8 +351,8 @@ describe("who played, in the post of a Loss (spec #481)", () => {
   });
 
   it("credits the whole team when the Challenge has All", () => {
-    expect(discordLossPost(translatorFor("en"), { ...LOSS, playedBy: "everyone" })).toContain("Loss #3. Played by everyone. Keep going!");
-    expect(discordLossPost(translatorFor("de"), { ...LOSS, playedBy: "everyone" })).toContain("Nr. 3. Gespielt von allen. Weiter geht’s!");
+    expect(discordLossPost(translatorFor("en"), { ...LOSS, playedBy: "all" })).toContain("Loss #3. Played by everyone. Keep going!");
+    expect(discordLossPost(translatorFor("de"), { ...LOSS, playedBy: "all" })).toContain("Nr. 3. Gespielt von allen. Weiter geht’s!");
   });
 });
 

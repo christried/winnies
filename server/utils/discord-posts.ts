@@ -15,10 +15,10 @@ export interface PostedChallenge {
 }
 
 /**
- * Who played what a post is about (spec #481): the Players' names in their order, or "everyone" for a Challenge with
+ * Who played what a post is about (spec #481): the Players' names in their order, or "all" for a Challenge with
  * All. No names, or none given, says no line, as for a Winnie with Players off.
  */
-export type PlayedBy = readonly string[] | "everyone";
+export type PlayedBy = readonly string[] | "all";
 
 /** What a Won's post names. */
 export interface WonPostFacts extends PostedChallenge {
@@ -107,16 +107,18 @@ function withLink(lines: string[], link: string): string {
  * @returns the sentence, or null when nobody is named
  */
 function playedSentence(t: Translate, playedBy: PlayedBy | undefined): string | null {
-  if (playedBy === "everyone")
-    return t("discord.played.everyone");
+  if (playedBy === "all")
+    return t("discord.played.all");
   if (!playedBy?.length)
     return null;
-  const players = playedBy.length === 1
-    ? playedBy[0]
-    : t("discord.played.list", {
-        names: playedBy.slice(0, -1).join(", "),
-        last: playedBy.at(-1),
-      });
+  // Every name but the last joins the list with the language's comma, the last with its "and"
+  const [first, ...rest] = playedBy;
+  const players = rest.length
+    ? t("discord.played.list", {
+        names: rest.slice(0, -1).reduce((names, next) => t("discord.played.more", { names, next }), first),
+        last: rest.at(-1),
+      })
+    : first;
   return t("discord.played.by", { players });
 }
 

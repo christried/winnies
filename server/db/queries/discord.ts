@@ -287,7 +287,7 @@ export async function findDiscordPostChallenge(challengeId: string, won = true) 
  * Who won a Challenge, for its Won's post (spec #481, #686): its record of winners, which the Won wrote before it took
  * them off the Challenge, so it is read after the Won has committed.
  * @param challengeId the Won Challenge
- * @returns "everyone" when it had All, else the names as they were at the Won, in the chips' order
+ * @returns "all" when it had All, else the names as they were at the Won, in the chips' order
  */
 export async function findDiscordPostWinners(challengeId: string): Promise<PlayedBy> {
   const rows = await db.select({ name: winner.name, viaAll: winner.viaAll })
@@ -295,21 +295,21 @@ export async function findDiscordPostWinners(challengeId: string): Promise<Playe
     .where(eq(winner.challengeId, challengeId))
     .orderBy(asc(winner.position));
   return rows.some(row => row.viaAll)
-    ? "everyone"
+    ? "all"
     : rows.map(row => row.name);
 }
 
 /**
  * Who plays a Challenge now, for its Loss's post (spec #481, #686): a Loss takes nobody off it.
  * @param challengeId the Challenge that was lost
- * @returns "everyone" when it has All, else its Players' names in the chips' order
+ * @returns "all" when it has All, else its Players' names in the chips' order
  */
 export async function findDiscordPostPlayers(challengeId: string): Promise<PlayedBy> {
   const [played] = await db.select({ allPlayers: challenge.allPlayers })
     .from(challenge)
     .where(eq(challenge.id, challengeId));
   if (played?.allPlayers)
-    return "everyone";
+    return "all";
   const rows = await db.select({ name: player.name })
     .from(assignment)
     .innerJoin(player, eq(assignment.playerId, player.id))

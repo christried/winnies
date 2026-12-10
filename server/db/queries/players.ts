@@ -279,7 +279,7 @@ async function openChallenge(tx: Tx, winnieId: string, challengeId: string): Pro
 /**
  * A Challenge has just been Won (it was not Won before): its Players are recorded as its winners, with their names at
  * this moment, and go back to the Bench. A Challenge with All records every Player the Winnie has, in the team's order,
- * and its All ends (#684), marked as All's so the Won's post can say "everyone" (#686). A record of an earlier Won is
+ * and its All ends (#684), marked as All's so the Won's post says All played it (#686). A record of an earlier Won is
  * replaced. Called by `winChallengeIn`, the one place every Won
  * goes through, in the Won's transaction; the rows stay readable once it has committed, for the Won's Discord post
  * (#686).

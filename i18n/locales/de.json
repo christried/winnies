@@ -1068,7 +1068,8 @@
     "lossPlayed": "💀 {game} in {winnie}: Niederlage Nr. {n}. {played} Weiter geht’s!",
     "played": {
       "by": "Gespielt von {players}.",
-      "everyone": "Gespielt von allen.",
+      "all": "Gespielt von allen.",
+      "more": "{names}, {next}",
       "list": "{names} und {last}"
     },
     "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
