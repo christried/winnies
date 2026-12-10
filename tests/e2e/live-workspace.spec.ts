@@ -240,7 +240,7 @@ live("what is typed in the edit card, the add row, the rename and a dialog survi
 
   await expect(otherPage).toHaveTitle(/Renamed once/, { timeout: POLL_WAIT_MS });
   await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue("Typed in the card");
-  await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
+  await expect(card.getByRole("combobox", { name: "Win Condition (optional)" })).toHaveValue("Farewell");
   await expect(addGame).toHaveValue("Typed in the add row");
   await card.getByRole("button", { name: "Cancel" }).click();
 

@@ -1,16 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { Catalog } from "../../app/composables/use-catalog";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h } from "vue";
-import LiveRegion from "../../app/components/live-region.vue";
 import { fixtureCatalog, suggestedGames } from "../support/catalog-fixture";
 import { parkPointer, settled } from "../support/component-checks";
-import { editCardSlot } from "../support/edit-card-harness";
 import { withMotionSurface } from "../support/motion-surface";
 import { expectPhoneWidth, PHONE } from "../support/phone";
-import { SAMPLE_WINNIE } from "../support/run-fixtures";
-import { workspaceFrame } from "../support/run-frame";
-import { t } from "../support/words";
+import { addRowFields, addRowFrame, cardFields, editCardFrame, expectAnnounced, expectHighlighted, expectNoList, expectOnTop, namesOf, openList, spied } from "../support/suggestion-checks";
 
 // Boards 24a and 24c of the Workspace (spec #213, #679; 03-components.md `combobox`): the Catalog's games under the game
 // field of the add row and of the edit card, at desktop and phone width. The Catalog is a fixture that answers by the
@@ -29,150 +23,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-interface Spied { onCancel: ReturnType<typeof fn>; onClose: ReturnType<typeof fn> }
-const spied = (args: unknown) => args as Spied;
-
-/**
- * The Workspace of the sample Winnie with the page's live region, its add row asking a Catalog.
- * @param catalog where the add row's suggestions come from
- * @returns the render function
- */
-function addRowFrame(catalog: Catalog = fixtureCatalog()) {
-  const frame = workspaceFrame(SAMPLE_WINNIE, {}, { catalog });
-  return () => [
-    frame(),
-    h(LiveRegion),
-  ];
-}
-
-/**
- * The Workspace with Cuphead's edit card open, its game field asking the boards' Catalog.
- * @param onCancel hears Cancel and Esc
- * @param onClose hears a Save
- * @returns the render function
- */
-function editCardFrame(onCancel: () => void, onClose: () => void) {
-  const challenge = SAMPLE_WINNIE.challenges.find(c => c.game === "Cuphead")!;
-  const card = editCardSlot(challenge, {
-    catalog: fixtureCatalog(),
-    onCancel,
-    onClose,
-  });
-  const frame = workspaceFrame(SAMPLE_WINNIE, {
-    editor: c => c.id === challenge.id
-      ? card
-      : undefined,
-  });
-  return () => [
-    frame(),
-    h(LiveRegion),
-  ];
-}
-
-/**
- * The add row's fields.
- * @param canvasElement the story's canvas
- * @returns Game and Win Condition
- */
-function addRowFields(canvasElement: HTMLElement) {
-  const form = within(within(canvasElement).getByRole("form", {
-    name: t("workspace.add.label"),
-  }));
-  return {
-    game: form.getByRole("combobox", {
-      name: t("workspace.fields.game"),
-    }),
-    spec: form.getByRole("textbox", {
-      name: t("workspace.fields.winCondition"),
-    }),
-  };
-}
-
-/**
- * The edit card's fields.
- * @param canvasElement the story's canvas
- * @returns the card, its Game and its Save
- */
-function cardFields(canvasElement: HTMLElement) {
-  const card = within(canvasElement).getByRole("group", {
-    name: t("workspace.edit.label"),
-  });
-  return {
-    card,
-    game: within(card).getByRole("combobox", {
-      name: t("workspace.fields.game"),
-    }),
-    save: within(card).getByRole("button", {
-      name: t("workspace.edit.save"),
-    }),
-  };
-}
-
-/**
- * The open list of game suggestions, once it shows.
- * @returns the listbox
- */
-async function openList() {
-  return within(document.body).findByRole("listbox", {
-    name: t("workspace.fields.gameSuggestions"),
-  });
-}
-
-/**
- * Checks that no list of suggestions shows.
- */
-function expectNoList() {
-  expect(within(document.body).queryByRole("listbox", {
-    name: t("workspace.fields.gameSuggestions"),
-  })).toBeNull();
-}
-
-/**
- * The options' names, in order.
- * @param list the listbox
- * @returns their accessible names
- */
-function namesOf(list: HTMLElement) {
-  return within(list).getAllByRole("option").map(option => option.textContent?.trim());
-}
-
-/**
- * Checks which option is highlighted: the field points to it and it alone is selected.
- * @param field the combobox
- * @param list the listbox
- * @param index the highlighted option, -1 for none
- */
-function expectHighlighted(field: HTMLElement, list: HTMLElement, index: number) {
-  const options = within(list).getAllByRole("option");
-  options.forEach((option, i) => expect(option).toHaveAttribute("aria-selected", String(i === index)));
-  if (index < 0)
-    expect(field).not.toHaveAttribute("aria-activedescendant");
-  else
-    expect(field).toHaveAttribute("aria-activedescendant", options[index]!.id);
-}
-
-/**
- * Checks that the list lies over whatever is below the field: its last option is what the pointer would hit there.
- * @param list the listbox
- */
-function expectOnTop(list: HTMLElement) {
-  const last = within(list).getAllByRole("option").at(-1)!;
-  last.scrollIntoView({ block: "nearest" });
-  const box = last.getBoundingClientRect();
-  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  expect(last.contains(hit), "the list lies over the page").toBe(true);
-}
-
-/**
- * Checks what the page's live region says, once it has said it.
- * @param canvasElement the story's canvas
- * @param count the list's size
- */
-async function expectAnnounced(canvasElement: HTMLElement, count: number) {
-  const region = canvasElement.querySelector<HTMLElement>("[data-live-region]")!;
-  await waitFor(() => expect(region).toHaveTextContent(t("ui.combobox.count", { count }, count)), { timeout: 2000 });
-}
 
 // 24a: "count" opens three games, the typed part marked; the arrows walk them, wrapping, and Enter takes one. Then
 // "dark" opens eight, the second highlighted.
@@ -275,6 +125,7 @@ export const KeysAndPointer: Story = {
 export const LateAndFailedAnswers: Story = {
   name: "A late and a failed answer",
   render: () => addRowFrame({
+    ...fixtureCatalog(),
     games: async (text) => {
       if (text === "d")
         return new Promise(resolve => setTimeout(() => resolve(suggestedGames("dark")), 700));
@@ -333,7 +184,7 @@ export const Frame24aPhone: Story = {
 // highlighted option without saving.
 export const Frame24cEditCard: Story = {
   name: "24c Game suggestions in the edit card",
-  render: args => editCardFrame(spied(args).onCancel, spied(args).onClose),
+  render: args => editCardFrame("Cuphead", spied(args)),
   async play({ canvasElement, args }) {
     const { onCancel, onClose } = spied(args);
     await parkPointer();
@@ -373,7 +224,7 @@ export const Frame24cEditCard: Story = {
 export const Frame24cPhone: Story = {
   name: "24c Game suggestions in the edit card, on a phone",
   parameters: PHONE,
-  render: args => editCardFrame(spied(args).onCancel, spied(args).onClose),
+  render: args => editCardFrame("Cuphead", spied(args)),
   async play({ canvasElement }) {
     expectPhoneWidth();
     const f = cardFields(canvasElement);

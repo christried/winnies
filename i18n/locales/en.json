@@ -242,6 +242,7 @@
       "winCondition": "Win Condition",
       "winConditionOptional": "Win Condition (optional)",
       "winConditionExample": "e.g. No deaths",
+      "winConditionSuggestions": "Win Condition suggestions",
       "target": "Target",
       "counter": "Counter",
       "counterHint": "Add a number to count progress",

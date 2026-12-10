@@ -93,7 +93,7 @@ export const Frame04bAddRowPhone: Story = {
     const game = within(row).getByRole("combobox", {
       name: t("workspace.fields.game"),
     });
-    const spec = within(row).getByRole("textbox", {
+    const spec = within(row).getByRole("combobox", {
       name: t("workspace.fields.winCondition"),
     });
     const add = within(row).getByRole("button", {

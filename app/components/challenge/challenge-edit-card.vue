@@ -20,7 +20,9 @@ import { softCounter } from "~/utils/winnie-name";
 //
 // Game is a combobox (spec #213, #679, board 24c): the Catalog's games for what is typed open under it, over the Note.
 // While its list is open, Enter picks the highlighted option and Esc closes the list; with no list Enter saves and Esc
-// cancels, as before. On a phone the list ends above Cancel and Save.
+// cancels, as before. On a phone the list ends above Cancel and Save. Win Condition is one too (#680): once the game
+// matches a Game, that Game's Win Conditions open as the field takes the focus, unfiltered also over a text it holds,
+// and typing filters them.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from its container, a story's from fixtures. */
@@ -52,6 +54,16 @@ const noteField = useTemplateRef("noteField");
 // the keyboard at the card's foot, and "Enter saves, Esc cancels" is not said: a phone has neither key in sight.
 const phone = usePhone();
 const catalog = useCatalog();
+
+/**
+ * The Win Conditions of the game in the card's game field, which the Catalog knows or not.
+ * @param text what is typed in the Win Condition field
+ * @param signal aborts a request no longer wanted
+ * @returns at most 8 Win Conditions
+ */
+function suggestWinConditions(text: string, signal: AbortSignal) {
+  return catalog.winConditions(game.value, text, signal);
+}
 
 /**
  * The keyboard's Next on a phone: from a one-line field to the card's next field, in the page's order.
@@ -181,11 +193,15 @@ function onKeydown(event: KeyboardEvent) {
         :error="errors.game"
         @update:model-value="form.input('game', String($event ?? ''))"
       />
-      <UiTextInput
+      <UiCombobox
         ref="specField"
         :model-value="spec"
         variant="inline"
+        kind="winCondition"
+        open-on-focus
         :label="t('workspace.fields.winConditionOptional')"
+        :list-label="t('workspace.fields.winConditionSuggestions')"
+        :suggest="suggestWinConditions"
         :placeholder="t('workspace.fields.winConditionExample')"
         autocomplete="off"
         :enterkeyhint="phone ? 'next' : undefined"

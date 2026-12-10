@@ -256,7 +256,7 @@ async function expectAddRowReachable(page: Page) {
   const row = page.getByRole("form", { name: "Add Challenge" });
   await expectInsideWidth(row);
   await expectReachable(row.getByRole("combobox", { name: "Game" }));
-  await expectReachable(row.getByRole("textbox", { name: "Win Condition" }));
+  await expectReachable(row.getByRole("combobox", { name: "Win Condition" }));
   await expectReachable(row.getByRole("switch", { name: "Counter" }));
   return row;
 }
@@ -443,7 +443,7 @@ test("the add row on a phone: one field under the other, and Add Challenge on it
   const row = phone.getByRole("form", { name: "Add Challenge" });
   const form = await boxOf(row);
   const game = row.getByRole("combobox", { name: "Game" });
-  const spec = row.getByRole("textbox", { name: "Win Condition" });
+  const spec = row.getByRole("combobox", { name: "Win Condition" });
   const add = await boxOf(row.getByRole("button", { name: "Add Challenge" }));
   expect((await boxOf(spec)).y, "Win Condition under Game").toBeGreaterThan((await boxOf(game)).y + 20);
   expect(add.width, "Add Challenge at full width").toBeGreaterThan(form.width - 40);
@@ -517,7 +517,7 @@ test("the edit card: it fits, and its fields and actions are reached", async ({ 
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
   await expectReachable(card.getByRole("combobox", { name: "Game" }));
-  await expectReachable(card.getByRole("textbox", { name: "Win Condition (optional)" }));
+  await expectReachable(card.getByRole("combobox", { name: "Win Condition (optional)" }));
   await expectReachable(card.getByRole("spinbutton", { name: "Target" }));
   await expectReachable(card.getByRole("button", { name: "Cancel" }));
   const game = card.getByRole("combobox", { name: "Game" });
@@ -598,7 +598,7 @@ test("long content: the cut lines keep the row inside the phone, and a tap on th
   await expectInsideWidth(card);
   await expectNoSidewaysScroll(phone);
   await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue(LONG_GAME);
-  await expect(card.getByRole("textbox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
+  await expect(card.getByRole("combobox", { name: "Win Condition (optional)" })).toHaveValue(LONG_SPEC);
 });
 
 test("Delete Challenge: the modal fits and its actions are reached", async ({ phone }) => {

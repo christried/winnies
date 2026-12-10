@@ -1189,3 +1189,16 @@ This is a component change, not a token block.
 **Why.** Ticket #679 of spec #213 (2.0.0 – Showtime, stories 1 to 21). An icon is never improvised (CODING_STANDARDS § Design); the arrows follow the WAI-ARIA combobox pattern, which the spec names.
 
 **What the handoff needs to take it in.** The four cuts of `keyboard_return` (or a decision to draw the highlight without it), and the arrows' rule on a closed list in `combobox`'s Keys. Then this entry goes.
+
+## 2026-12-10 · #680 · Win Condition suggestions: a known game by its key, a field typed empty lists again, one width
+
+**What changed.** The add row's and the edit card's Win Condition field is the `combobox` of 03-components.md as well (`app/components/ui/combobox.vue` with `openOnFocus`, boards 24b and 24c). It differs from the hand-off in these points:
+
+- A game is known when its key matches a Game's key (spec #213: case, accents, apostrophes, punctuation and spaces ignored), where 03 and 24b say "whole name, case ignored": "pokemon" opens Pokémon's list.
+- A field the Owner types empty shows the Game's top Win Conditions again, as on focus; the hand-off says nothing of it.
+- The add row's list is at least 360px wide on desktop, as the game's and the edit card's are, where 24b draws it exactly as wide as the field. The field is wider than 360px from about 900px of window up, so the two only differ below that.
+  This is a component change, not a token block.
+
+**Why.** Ticket #680 of spec #213 (2.0.0 – Showtime, stories 22 to 28): the spec's key is the Catalog's one rule for the same text and wins over the hand-off; an emptied field with no list would leave the Owner with nothing to pick, and one width rule for every list keeps the component one.
+
+**What the handoff needs to take it in.** In `combobox`: "known" by the key, the list on an emptied field, and the add row's Win Condition list at `max(100%, 360px)` in 24b. Then this entry goes.

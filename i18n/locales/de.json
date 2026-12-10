@@ -242,6 +242,7 @@
       "winCondition": "Siegbedingung",
       "winConditionOptional": "Siegbedingung (optional)",
       "winConditionExample": "z. B. Ohne Tode",
+      "winConditionSuggestions": "Vorschläge für die Siegbedingung",
       "target": "Ziel",
       "counter": "Zähler",
       "counterHint": "Zahl eintragen, um Fortschritt zu zählen",

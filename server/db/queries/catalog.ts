@@ -212,7 +212,11 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
     const words = ` ${key}`;
     if (!typed.every(word => words.includes(` ${word}`)))
       continue;
-    const condition = conditions.get(key) ?? { owners: new Set(), challenges: 0, spellings: new Map() };
+    const condition = conditions.get(key) ?? {
+      owners: new Set(),
+      challenges: 0,
+      spellings: new Map(),
+    };
     conditions.set(key, condition);
     condition.owners.add(row.ownerId);
     condition.challenges += row.challenges;
@@ -225,8 +229,13 @@ export async function suggestWinConditions(gameText: string, text: string): Prom
     });
   }
 
-  return [...conditions.values()]
-    .map(condition => ({ ...condition, shown: majority(condition.spellings) }))
+  return [
+    ...conditions.values(),
+  ]
+    .map(condition => ({
+      ...condition,
+      shown: majority(condition.spellings),
+    }))
     .sort((a, b) => b.owners.size - a.owners.size || b.challenges - a.challenges || alphabetically.compare(a.shown, b.shown))
     .slice(0, MAX_SUGGESTIONS)
     .map(condition => condition.shown);

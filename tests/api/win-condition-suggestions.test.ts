@@ -15,7 +15,12 @@ import { deleteChallenge, expectError, NOT_SIGNED_IN, uniqueWord, winnieWith } f
  * @returns the Win Conditions, in the order the server answers them
  */
 async function suggest(owner: SignedInOwner, game: string, text?: string): Promise<string[]> {
-  const query = new URLSearchParams({ game, ...(text === undefined ? {} : { text }) });
+  const query = new URLSearchParams({
+    game,
+    ...(text === undefined
+      ? {}
+      : { text }),
+  });
   const response = await api(`/api/catalog/win-conditions?${query}`, { as: owner });
   expect(response.status).toBe(200);
   return response.json();
@@ -102,7 +107,16 @@ describe("win condition suggestions", () => {
     // Five Win Conditions of one Challenge each, ordered alphabetically
     await winnieWith(third, ["E", "a", "D", "C", "B"].map(letter => ({ game, spec: letter })));
 
-    expect(await suggest(second, game)).toEqual(["Wide", "Busy", "Shared", "Many", "a", "B", "C", "D"]);
+    expect(await suggest(second, game)).toEqual([
+      "Wide",
+      "Busy",
+      "Shared",
+      "Many",
+      "a",
+      "B",
+      "C",
+      "D",
+    ]);
   });
 
   it("never suggest an empty Win Condition, nor one no Challenge has any more", async () => {

@@ -31,7 +31,7 @@ async function addChallengeThroughForm(page: Page, challenge: ChallengeInput) {
   const game = addRow.getByRole("combobox", { name: "Game" });
   await game.fill(challenge.game);
   if (challenge.spec !== undefined)
-    await addRow.getByRole("textbox", { name: "Win Condition" }).fill(challenge.spec);
+    await addRow.getByRole("combobox", { name: "Win Condition" }).fill(challenge.spec);
 
   if (challenge.target !== undefined) {
     const counter = addRow.getByRole("switch", { name: "Counter" });

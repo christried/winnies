@@ -11,6 +11,10 @@ import { suggestionMark } from "~/utils/suggestion-mark";
 // and every other key reach the caller's `onKeydown` and the form as before. A click or a tap picks, on release inside
 // the option. Picking puts the option's text in the field and closes the list; nothing else changes.
 //
+// With `openOnFocus` (the Win Condition's, #680, boards 24b and 24c) the list opens as the field takes the focus, with
+// the options for no typed text, also when the field already holds text: it filters from the first key typed, and a
+// field typed empty shows the unfiltered options again.
+//
 // It asks `suggest` a moment after the typing stops; an answer for a text typed over since is dropped, a failed one
 // shows nothing, and the field never waits for one. A list with no options is not shown. Its size goes to the page's
 // polite live region (R3 `useLiveRegion`), half a second after it opens or changes, never when it closes.
@@ -30,7 +34,9 @@ const props = withDefaults(defineProps<{
   suggest: (text: string, signal: AbortSignal) => Promise<string[]>;
   /** What the options are: a game's name is set in the display face, a Win Condition in the body face. */
   kind?: "game" | "winCondition";
-}>(), { kind: "game" });
+  /** The list opens on focus with the options for no typed text (the Win Condition's, #680). */
+  openOnFocus?: boolean;
+}>(), { kind: "game", openOnFocus: false });
 
 const model = defineModel<string>({ required: true });
 
@@ -51,8 +57,9 @@ const panel = useTemplateRef<HTMLElement>("panel");
 const scroller = useTemplateRef<HTMLElement>("scroller");
 
 const options = ref<string[]>([]);
-// The text the options answer, which their marks show
+// The text the options answer, which their marks show, and the field's text when they were asked for
 const answered = ref("");
+let answeredField = "";
 const open = ref(false);
 const active = ref(-1);
 const maxHeight = ref<number>();
@@ -66,6 +73,8 @@ let announceTimer: ReturnType<typeof setTimeout> | undefined;
 let controller: AbortController | undefined;
 // Every typed text gets a number; an answer counts only while its text's is the latest
 let latest = 0;
+// The text the Owner typed last, which the caller hands back as the model
+let lastTyped: string | undefined;
 
 const hooks = useMotionTransition({
   enter: (m, el) => m.suggestionsIn(el),
@@ -211,6 +220,7 @@ async function ask(text: string) {
   controller?.abort();
   controller = new AbortController();
   const asked = ++latest;
+  const fieldText = model.value;
   let names: string[];
   try {
     names = await props.suggest(text, controller.signal);
@@ -225,6 +235,7 @@ async function ask(text: string) {
     : 0;
   options.value = names;
   answered.value = text;
+  answeredField = fieldText;
   active.value = -1;
   if (names.length === 0 || !focused) {
     close(true);
@@ -240,8 +251,13 @@ async function ask(text: string) {
  */
 function typed(value: string) {
   model.value = value;
+  lastTyped = value;
   forgetRequests();
   active.value = -1;
+  if (!catalogKey(value) && props.openOnFocus) {
+    askTimer = setTimeout(() => void ask(""), ASK_AFTER_MS);
+    return;
+  }
   if (!catalogKey(value)) {
     options.value = [];
     close(true);
@@ -292,7 +308,7 @@ function takes(event: KeyboardEvent): boolean {
     case "ArrowDown":
     case "ArrowUp":
       // A list closed by Esc comes back with the arrows, while its text is still in the field
-      if (!open.value && (count === 0 || answered.value !== model.value))
+      if (!open.value && (count === 0 || answeredField !== model.value))
         return false;
       event.preventDefault();
       if (!open.value)
@@ -329,6 +345,10 @@ function takes(event: KeyboardEvent): boolean {
  */
 function onFocus(event: FocusEvent) {
   focused = true;
+  if (props.openOnFocus) {
+    forgetRequests();
+    void ask("");
+  }
   callCaller("onFocus", event);
 }
 
@@ -366,6 +386,8 @@ onBeforeUnmount(() => {
 
 // A text the caller replaced (the add row clearing itself after an add) is no answer's text any more.
 watch(model, (value) => {
+  if (value === lastTyped)
+    return;
   if (value !== answered.value && !catalogKey(value)) {
     forgetRequests();
     options.value = [];

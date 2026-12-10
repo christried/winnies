@@ -30,7 +30,8 @@ import { softCounter } from "~/utils/winnie-name";
 // the row to the top of what is left.
 //
 // Game is a combobox (spec #213, #679, board 24a): the Catalog's games for what is typed open under it. Enter with an
-// option highlighted picks it; with none it adds, as before.
+// option highlighted picks it; with none it adds, as before. Win Condition is one too (#680, board 24b): once the game
+// matches a Game, that Game's Win Conditions open as the field takes the focus, and typing filters them.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from `ChallengeList`, a story's from fixtures. */
@@ -57,6 +58,16 @@ const specField = useTemplateRef("specField");
 const targetField = useTemplateRef("targetField");
 const phone = usePhone();
 const catalog = useCatalog();
+
+/**
+ * The Win Conditions of the game in the row's game field, which the Catalog knows or not.
+ * @param text what is typed in the Win Condition field
+ * @param signal aborts a request no longer wanted
+ * @returns at most 8 Win Conditions
+ */
+function suggestWinConditions(text: string, signal: AbortSignal) {
+  return catalog.winConditions(game.value, text, signal);
+}
 
 /**
  * Enter in Game on a phone is the keyboard's Next: the caret goes on to the Win Condition instead of adding.
@@ -190,10 +201,14 @@ defineExpose({ focus });
         @update:model-value="form.input('game', String($event ?? ''))"
         @keydown="onGameKeydown"
       />
-      <UiTextInput
+      <UiCombobox
         ref="specField"
         :model-value="spec"
         class="min-w-[140px] flex-[1.5] max-sm:col-span-2 max-sm:min-w-0"
+        kind="winCondition"
+        open-on-focus
+        :list-label="t('workspace.fields.winConditionSuggestions')"
+        :suggest="suggestWinConditions"
         :enterkeyhint="phone ? 'done' : undefined"
         :label="t('workspace.fields.winCondition')"
         hide-label

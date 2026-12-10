@@ -8,6 +8,11 @@ import { inject, provide } from "vue";
 export interface Catalog {
   /** The names of the Games a word of which starts with the typed text, the most played first, at most 8 (#679). */
   games: (text: string, signal: AbortSignal) => Promise<string[]>;
+  /**
+   * The Win Conditions played in the Game a game text matches, none for an unknown game; those a word of which starts
+   * with the typed text, all with none typed. The most played first, at most 8 (#680).
+   */
+  winConditions: (game: string, text: string, signal: AbortSignal) => Promise<string[]>;
 }
 
 const CATALOG_KEY: InjectionKey<Catalog> = Symbol("catalog");
@@ -15,6 +20,7 @@ const CATALOG_KEY: InjectionKey<Catalog> = Symbol("catalog");
 // Without a Catalog above it a field suggests nothing, and works as before.
 const NO_CATALOG: Catalog = {
   games: async () => [],
+  winConditions: async () => [],
 };
 
 /**
