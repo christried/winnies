@@ -174,7 +174,7 @@ test("picking a row up closes the open edit card without saving it", async ({ ow
 
   await gameOf(ownerPage, "Celeste").click();
   const card = ownerPage.getByRole("group", { name: "Edit Challenge" });
-  await card.getByRole("textbox", { name: "Game" }).fill("Celeste B-Sides");
+  await card.getByRole("combobox", { name: "Game" }).fill("Celeste B-Sides");
 
   await dragOnto(ownerPage, "Hades", "Cuphead");
 
@@ -236,7 +236,7 @@ test("a row carried from its body or from its game lands in the slot, and a clic
   // A press on the game that does not move is a click: the edit card opens in the row's place, and the rows around it
   // stay where they were (the open card has no grip).
   await gameOf(ownerPage, "Hades").click();
-  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Hades");
+  await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue("Hades");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(["Cuphead", "Celeste"]);
 });
 
@@ -342,7 +342,7 @@ test("on touch, a drag on the grip moves the row and saves the order, and a tap 
   // A tap on the game opens its edit card.
   await gameOf(page, "Cuphead").tap();
   const card = page.getByRole("group", { name: "Edit Challenge" });
-  await expect(card.getByRole("textbox", { name: "Game" })).toHaveValue("Cuphead");
+  await expect(card.getByRole("combobox", { name: "Game" })).toHaveValue("Cuphead");
   await card.getByRole("button", { name: "Cancel" }).tap();
   await expect(card).toHaveCount(0);
 

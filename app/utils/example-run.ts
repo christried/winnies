@@ -227,6 +227,8 @@ export function exampleRunSample(at: number): ExampleRunState {
       firstCompletedAt: null,
       challenges: SAMPLE.map((challenge, position) => ({
         winnieId: "example",
+        // Each sample Challenge is a game of its own
+        gameId: challenge.id,
         status: "active",
         pinned: false,
         position,

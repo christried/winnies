@@ -5,6 +5,7 @@ import type { Tx } from "./quota";
 import { desc, eq } from "drizzle-orm";
 import { db } from "..";
 import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
+import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { claimQuota, lockCreations } from "./quota";
 
@@ -115,13 +116,14 @@ export function createWinnie(
  */
 export interface CopySource {
   trackLosses: boolean;
-  challenges: Pick<SelectChallenge, "game" | "spec" | "note" | "target" | "pinned" | "position">[];
+  challenges: Pick<SelectChallenge, "game" | "gameId" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
 /**
  * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
- * of the source's Challenges' Game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
- * start empty, the Share Link is new, and the source is not touched.
+ * of the source's Challenges' game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
+ * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
+ * (ADR 0011), and counts toward its name.
  *
  * The source is read in the Copy's own transaction, once the new Owner's other creations are through, so the Copy
  * is the Winnie as it is at that moment: a Challenge added a moment ago comes along, and a Winnie deleted meanwhile
@@ -167,9 +169,10 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const challenges = source.challenges.length === 0
       ? []
       : await tx.insert(challenge)
-          .values(source.challenges.map(({ game, spec, note, target, pinned, position }) => ({
+          .values(source.challenges.map(({ game, gameId, spec, note, target, pinned, position }) => ({
             winnieId: copy.id,
             game,
+            gameId,
             spec,
             note,
             target,
@@ -178,6 +181,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
             // The rest is left to defaults for a fresh Challenge
           })))
           .returning();
+
+    await nameGames(tx, challenges.map(created => created.gameId));
 
     return {
       ...copy,
@@ -204,6 +209,7 @@ export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<Co
         orderBy: [challenge.position],
         columns: {
           game: true,
+          gameId: true,
           spec: true,
           note: true,
           target: true,
@@ -236,17 +242,21 @@ export async function updateWinnie(winnieId: string, changes: Partial<Pick<Inser
 }
 
 /**
- * Deletes a Winnie; its challenges follow through the cascade set in schema configuration.
+ * Deletes a Winnie; its challenges follow through the cascade set in schema configuration, and their Games are named
+ * again without them.
  * @param winnieId The Winnie being deleted.
  * @returns The deleted row, or undefined when no row matched.
  */
-export async function deleteWinnie(winnieId: string) {
-  const [deletedWinnie] = await db
-    .delete(winnie)
-    .where(eq(winnie.id, winnieId))
-    .returning({ id: winnie.id });
-
-  return deletedWinnie;
+export function deleteWinnie(winnieId: string) {
+  return db.transaction(async (tx) => {
+    return deletingChallengesOf(tx, { winnieId }, async () => {
+      const [deletedWinnie] = await tx
+        .delete(winnie)
+        .where(eq(winnie.id, winnieId))
+        .returning({ id: winnie.id });
+      return deletedWinnie;
+    });
+  });
 }
 
 /**

@@ -47,6 +47,19 @@ Board: `Workspace States.dc.html` (frames 01–12) and `Modals and Sign-in.dc.ht
 
 Not drawn as separate frames but specified: browser tab title + favicon (see 04 · T09 and `assets/favicon/`), the theme wipe (R28), the Winnie switch transition (R26).
 
+## Catalog suggestions · Workspace (1440 and 390) · dialect Workspace · Core
+The Catalog is every game ever played in Winnies. While the Owner types a Challenge's game, the matching games open under the field; once the game is a known one, the Win Condition field offers that game's most played Win Conditions. Component: `combobox` (03). Boards: `24a.dc.html` … `24d.dc.html`, `24a-phone.dc.html` … `24c-phone.dc.html`. Light and dark. Phone frames have the on-screen keyboard open.
+
+| ID | Name | What it shows |
+|---|---|---|
+| 24a | Catalog · The add row's game suggestions · 1440 | One match (“celes”); eight matches (“dark”), the second highlighted by the keyboard; a long game name (80 characters, “trails”), wrapping to two lines then cut, with the pointer over an option. |
+| 24b | Catalog · The add row's Win Condition suggestions · 1440 | Game “Celeste”: the list open on focus, nothing typed; filtered while typing (“gol”). |
+| 24c | Catalog · The edit card's suggestions · 1440 | The game list while typing (“Dark S”); the Win Condition list open on focus over the card's Note and the rows below. |
+| 24a-phone | Catalog · The add row's game suggestions · 390 | The same three cases with the keyboard open; the second option pressed by a finger; long names scrolling inside the list, which ends 12 px above the keyboard. |
+| 24b-phone | Catalog · The add row's Win Condition suggestions · 390 | Open on focus and filtered; eight 52 px options fit above the keyboard. |
+| 24c-phone | Catalog · The edit card's suggestions · 390 | Both lists, ending above the Cancel / Save bar that rides on the keyboard; the Win Condition list scrolls inside. |
+| 24d | Catalog · The combobox and its option's states | Anatomy (“count” → Counter-Strike, Counter-Strike 2, Count Lucanor); each option at rest, hovered, highlighted and pressed, for games and Win Conditions, desktop (48 px) and phone (52 px). |
+
 ## Shared View (`/shared/:id`) · dialect Broadcast · Core
 Board: `Shared View.dc.html`. Implementation reference: `SharedView.dc.html`.
 
@@ -143,7 +156,7 @@ Board: `P6b Future Features.dc.html`. Implementations: `P6bWorkspace.dc.html`, `
 | 05a–b | Cursed Incremental · Workspace / Shared View | Curse level raises Targets and adds rules on open rows. |
 | 06a | Workspace · Randomizer wheel | Opens from the add row; genres take slices; result card. |
 | 07a | Workspace · Linked Challenges | Chain played back-to-back; a loss resets the chain. |
-| 08a–b | Workspace · Autocomplete (game / Win Condition with average time) | Suggestions never block typing your own text. |
+| 08a–b | Workspace · Autocomplete (game / Win Condition with average time) | Suggestions never block typing your own text. Superseded for games and Win Conditions by the Catalog suggestions (24a–d): no icons, years, genres, counts or average times. |
 | 09a | Workspace · Generate a Winnie | Time budget + genres → named Winnie with estimates; reroll. |
 | 10a | Workspace · Archive | Deleting moves a Winnie here for 30 days; Restore. |
 

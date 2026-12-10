@@ -17,6 +17,12 @@ import { softCounter } from "~/utils/winnie-name";
 //
 // Motion: the card opens with R11's `editIn`; a refused Save shakes the field it is about (R33) and puts the focus in it.
 // The name's hop after a save (R12) is the row's, which is back by then.
+//
+// Game is a combobox (spec #213, #679, board 24c): the Catalog's games for what is typed open under it, over the Note.
+// While its list is open, Enter picks the highlighted option and Esc closes the list; with no list Enter saves and Esc
+// cancels, as before. On a phone the list ends above Cancel and Save. Win Condition is one too (#680): once the game
+// matches a Game, that Game's Win Conditions open as the field takes the focus, unfiltered also over a text it holds,
+// and typing filters them.
 
 const props = withDefaults(defineProps<{
   /** The form's state and actions: the product's from its container, a story's from fixtures. */
@@ -47,6 +53,7 @@ const noteField = useTemplateRef("noteField");
 // On a phone (#673, frame 06b-phone) the keyboard's Next walks Game, Win Condition and Target, Cancel and Save ride on
 // the keyboard at the card's foot, and "Enter saves, Esc cancels" is not said: a phone has neither key in sight.
 const phone = usePhone();
+const catalog = useCatalog(game);
 
 /**
  * The keyboard's Next on a phone: from a one-line field to the card's next field, in the page's order.
@@ -155,17 +162,20 @@ function onKeydown(event: KeyboardEvent) {
     role="group"
     :aria-label="t('workspace.edit.label')"
     class="relative flex flex-col gap-3.5 rounded-(--row-radius) bg-surface py-4.5 pr-5 pl-11.5 [box-shadow:0_0_0_3px_var(--color-focus),var(--shadow-raised)] max-sm:px-4"
+    data-suggestions-scope
     @keydown="onKeydown"
   >
     <div class="grid grid-cols-[50px_minmax(0,1.2fr)_minmax(0,1.3fr)_190px] items-start gap-3.5 max-sm:grid-cols-1">
       <span class="flex pt-7 max-sm:hidden">
         <UiFace :mood="mood" :size="50" />
       </span>
-      <UiTextInput
+      <UiCombobox
         ref="gameField"
         :model-value="game"
         variant="inline"
         :label="t('workspace.fields.game')"
+        :list-label="t('workspace.fields.gameSuggestions')"
+        :suggest="catalog.games"
         autocomplete="off"
         :enterkeyhint="phone ? 'next' : undefined"
         :counter="counterOf(game)"
@@ -173,11 +183,15 @@ function onKeydown(event: KeyboardEvent) {
         :error="errors.game"
         @update:model-value="form.input('game', String($event ?? ''))"
       />
-      <UiTextInput
+      <UiCombobox
         ref="specField"
         :model-value="spec"
         variant="inline"
+        kind="winCondition"
+        open-on-focus
         :label="t('workspace.fields.winConditionOptional')"
+        :list-label="t('workspace.fields.winConditionSuggestions')"
+        :suggest="catalog.winConditions"
         :placeholder="t('workspace.fields.winConditionExample')"
         autocomplete="off"
         :enterkeyhint="phone ? 'next' : undefined"
@@ -216,7 +230,7 @@ function onKeydown(event: KeyboardEvent) {
       />
     </div>
     <!-- On a phone the actions stick to the bottom of what the keyboard leaves, and the card scrolls behind them. -->
-    <div class="flex flex-wrap items-center justify-end gap-2.5 max-sm:sticky max-sm:bottom-0 max-sm:z-2 max-sm:-mx-4 max-sm:-mb-4.5 max-sm:flex-nowrap max-sm:rounded-b-(--row-radius) max-sm:bg-surface max-sm:px-4 max-sm:pt-2.5 max-sm:pb-4.5 max-sm:[--btn-h:44px] max-sm:*:flex-1">
+    <div data-suggestions-floor class="flex flex-wrap items-center justify-end gap-2.5 max-sm:sticky max-sm:bottom-0 max-sm:z-2 max-sm:-mx-4 max-sm:-mb-4.5 max-sm:flex-nowrap max-sm:rounded-b-(--row-radius) max-sm:bg-surface max-sm:px-4 max-sm:pt-2.5 max-sm:pb-4.5 max-sm:[--btn-h:44px] max-sm:*:flex-1">
       <span class="mr-auto pl-16 text-xs [font-weight:var(--font-weight-heavy)] text-text-muted max-sm:hidden">{{ t("ui.keys.saveCancel") }}</span>
       <UiButton :disabled="pending" @click="emit('cancel')">
         {{ t("workspace.edit.cancel") }}

@@ -93,7 +93,7 @@ export const Frame09LimitReached: Story = {
       t("workspace.fields.game"),
       t("workspace.fields.winCondition"),
     ]) {
-      const field = row.getByRole("textbox", { name });
+      const field = row.getByRole("combobox", { name });
       expect(field).toBeDisabled();
       expect(field).toHaveAttribute("aria-disabled", "true");
     }
