@@ -30,7 +30,7 @@ const row = useTemplateRef("row");
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
-const still = computed(() => state.value === "given-up");
+const givenUp = computed(() => state.value === "given-up");
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -64,22 +64,14 @@ const chips = computed(() => currentWinnie.value?.playersOn
   : []);
 const all = computed(() => currentWinnie.value?.playersOn === true && team.allOn(props.challenge.id));
 const landing = computed(() => drag?.landing.value?.kind === "row" && drag.landing.value.challengeId === props.challenge.id);
-const ghost = computed(() => drag?.held.value?.from === props.challenge.id
-  ? drag.held.value.who
-  : null);
-
-/**
- * A pointer went down on a chip: it may drag the Player, or All.
- * @param who whose chip: a Player's id, or `ALL`
- * @param event the pointer going down
- */
-function pressChip(who: string, event: PointerEvent) {
-  const player = who === ALL
+// A chip's press may carry its Player, or All
+const { ghost, press: pressChip } = useChipPress(
+  () => props.challenge.id,
+  who => who === ALL
     ? (all.value ? ALL : undefined)
-    : chips.value.find(p => p.id === who);
-  if (player && !still.value)
-    drag?.press(player, props.challenge.id, event);
-}
+    : chips.value.find(p => p.id === who),
+  () => givenUp.value,
+);
 
 /**
  * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
@@ -177,7 +169,7 @@ function win(next: boolean) {
         :places="team.places.value"
         :places-of="team.placesOf"
         :several="team.several.value"
-        :disabled="still"
+        :disabled="givenUp"
         :ghost="ghost"
         @put="team.put"
         @rename="(playerId, name) => winnieStore.renamePlayer(playerId, name)"
@@ -186,17 +178,17 @@ function win(next: boolean) {
       />
     </template>
     <template v-if="currentWinnie?.trackLosses" #losses>
-      <ChallengeLosses :challenge="challenge" :disabled="still" />
+      <ChallengeLosses :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="challenge.target > 0" #counter>
       <ChallengeCounter
         :challenge="challenge"
-        :disabled="still"
+        :disabled="givenUp"
         @won="playWonMoment"
       />
     </template>
     <template #menu>
-      <WorkspaceChallengeMenu :challenge="challenge" :disabled="still" />
+      <WorkspaceChallengeMenu :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="highlight" #highlight>
       <WorkspaceHighlight

@@ -14,24 +14,16 @@ const drag = usePlayerDrag();
 const playing = computed(() => team.players.value
   .filter(p => !team.bench.value.includes(p))
   .map(p => p.id));
-const ghost = computed(() => drag?.held.value?.from === null
-  ? drag.held.value.who
-  : null);
 
 const allAt = computed(() => team.placesOf(ALL));
-
-/**
- * A pointer went down on a seat: it may drag the Player, or All.
- * @param who whose seat: a Player's id, or `ALL`
- * @param event the pointer going down
- */
-function press(who: string, event: PointerEvent) {
-  const player = who === ALL
+// A seat's press may carry its Player, or All
+const { ghost, press } = useChipPress(
+  () => null,
+  who => who === ALL
     ? ALL
-    : team.players.value.find(p => p.id === who);
-  if (player && !team.still.value)
-    drag?.press(player, null, event);
-}
+    : team.players.value.find(p => p.id === who),
+  () => team.givenUp.value,
+);
 </script>
 
 <template>
@@ -42,7 +34,7 @@ function press(who: string, event: PointerEvent) {
     :places="team.places.value"
     :all-at="allAt"
     :several="team.several.value"
-    :disabled="team.still.value"
+    :disabled="team.givenUp.value"
     :ghost="ghost"
     :drop-target="drag?.landing.value?.kind === 'bench'"
     @add="name => winnieStore.addPlayer(name)"

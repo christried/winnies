@@ -7,7 +7,7 @@ import { ALL, allOn, benchOf, chipsOn, placesOf } from "~/utils/players";
  * Who plays what on the shown Winnie (#683, #684, spec #481), for the Bench and the rows: the team, the Players on the
  * Bench and on each Challenge, All, the Open Challenges Put on… lists in the list's order, and `put`, which puts a Player
  * or All somewhere and says so in the live region ("Lars is on Elden Ring."). A Given up Winnie takes no change
- * (`still`).
+ * (`givenUp`).
  * @returns the team and its places, and `put`
  */
 export function useTeam() {
@@ -30,7 +30,7 @@ export function useTeam() {
     .filter(challenge => challenge.status !== "won")
     .map(challenge => ({ id: challenge.id, game: challenge.game, spec: challenge.spec ?? "" })));
   const bench = computed(() => benchOf(team.value));
-  const still = computed(() => winnie.value?.givenUpAt != null);
+  const givenUp = computed(() => winnie.value?.givenUpAt != null);
   const several = computed(() => team.value.severalAtOnce);
 
   /**
@@ -65,7 +65,7 @@ export function useTeam() {
    * @param change where to, and how
    */
   function put(who: string, change: PlaceChange) {
-    if (still.value)
+    if (givenUp.value)
       return;
     const said = sentence(who, change);
     if (said === null)
@@ -82,7 +82,7 @@ export function useTeam() {
     /** The Players on no Open Challenge. */
     bench,
     /** Nothing takes a change: the Winnie is Given up. */
-    still,
+    givenUp,
     /** "A Player can be on several Challenges at once". */
     several,
     /** The All seat shows: the team has 2 Players or more. */

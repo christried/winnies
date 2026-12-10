@@ -396,3 +396,34 @@ export function providePlayerDrag(put: (who: string, change: PlaceChange) => voi
 export function usePlayerDrag(): PlayerDrag | null {
   return inject(PLAYER_DRAG, null);
 }
+
+/**
+ * One place's chips in the page's drag, the Bench's or a row's: the dashed ghost of the chip carried from there, and a
+ * press on one of its chips, which may carry it. Nothing is carried from a Given up Winnie.
+ * @param from the Challenge the chips stand on, or null for the Bench
+ * @param chipOf the Player or All a press names, or undefined when no such chip shows there
+ * @param givenUp whether the Winnie is Given up
+ * @returns the ghost (whose chip: a Player's id or `ALL`, or null) and the press handler
+ */
+export function useChipPress(from: () => string | null, chipOf: (who: string) => ShownPlayer | typeof ALL | undefined, givenUp: () => boolean) {
+  const drag = usePlayerDrag();
+  const ghost = computed(() => {
+    const held = drag?.held.value;
+    return held && held.from === from()
+      ? held.who
+      : null;
+  });
+
+  /**
+   * A pointer went down on a chip: it may drag the Player, or All.
+   * @param who whose chip: a Player's id, or `ALL`
+   * @param event the pointer going down
+   */
+  function press(who: string, event: PointerEvent) {
+    const chip = chipOf(who);
+    if (chip && !givenUp())
+      drag?.press(chip, from(), event);
+  }
+
+  return { ghost, press };
+}
