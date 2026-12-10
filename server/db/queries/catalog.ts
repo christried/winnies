@@ -1,5 +1,7 @@
 import type { Tx } from "./completion";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "..";
+import { MAX_SUGGESTIONS } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { challenge, game, winnie } from "../schema";
 
@@ -104,4 +106,38 @@ export async function gamesOf(tx: Tx, of: { winnieId: string } | { ownerId: stri
     .where(theirs);
 
   return rows.map(row => row.gameId);
+}
+
+/**
+ * The `like` pattern of a word's start: its own `%`, `_` and `\` match themselves. A key keeps those only when it is
+ * a text of symbols as itself.
+ * @param word A word of a key.
+ * @returns What `' ' || key` is matched against for a word of it starting with the given one.
+ */
+function wordStart(word: string): string {
+  return `% ${word.replace(/[\\%_]/g, char => `\\${char}`)}%`;
+}
+
+/**
+ * Game suggestions for what an Owner has typed (spec #213): the Games a word of whose key starts with each word of the
+ * typed text's key, in any order. The most played first: by the Owners with a Challenge on the Game, then by those
+ * Challenges, then by name. A Game no Challenge points to is left out. Names only, never who played them.
+ * @param text What the Owner has typed in a game field so far.
+ * @returns At most `MAX_SUGGESTIONS` names, the most played first.
+ */
+export async function suggestGames(text: string): Promise<string[]> {
+  const words = catalogKey(text).split(" ").filter(Boolean);
+  if (words.length === 0)
+    return [];
+
+  const rows = await db.select({ name: game.name })
+    .from(game)
+    .innerJoin(challenge, eq(challenge.gameId, game.id))
+    .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
+    .where(and(...words.map(word => sql`(' ' || ${game.key}) like ${wordStart(word)}`)))
+    .groupBy(game.id)
+    .orderBy(desc(countDistinct(winnie.ownerId)), desc(count()), game.name)
+    .limit(MAX_SUGGESTIONS);
+
+  return rows.map(row => row.name);
 }

@@ -2,7 +2,7 @@ import type { H3Event } from "h3";
 import type { ZodType } from "zod";
 import type { FieldErrorCode } from "../../shared/utils/api-error";
 import { z } from "zod";
-import { CHALLENGE_STATUSES, ROLES } from "#shared/constants";
+import { CHALLENGE_STATUSES, MAX_CHALLENGE_TEXT_LENGTH, ROLES } from "#shared/constants";
 import { targetSchema } from "../../shared/schemas/challenge";
 import { avatarChoiceSchema, displayNameSchema, languageSchema, themePreferenceSchema } from "../../shared/schemas/user";
 import { winnieNameSchema } from "../../shared/schemas/winnie";
@@ -18,6 +18,7 @@ const NOTHING_TO_UPDATE: FieldErrorCode = "nothing-to-update";
 const NOTHING_TO_REORDER: FieldErrorCode = "nothing-to-reorder";
 const LISTED_TWICE: FieldErrorCode = "listed-twice";
 const COUNT_NEGATIVE: FieldErrorCode = "count-negative";
+const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -56,6 +57,11 @@ export const copyBodySchema = z.object({
 // Duplicate Winnie (#508): the dialog sends the name the Owner chose; without one the copy is named "{name} (copy)".
 export const duplicateBodySchema = z.object({
   name: winnieNameSchema.optional(),
+});
+
+// Game suggestions (spec #213, #679): what the Owner has typed in a game field so far, as long as a game may be.
+export const gameSuggestionsQuerySchema = z.object({
+  text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
 });
 
 // The admin panel's role write (#586): the role an Owner gets.
