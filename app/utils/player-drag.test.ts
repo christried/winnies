@@ -42,8 +42,8 @@ describe("what a drop changes", () => {
     expect(dropChange("c1", { kind: "row", challengeId: "c2" })).toEqual({ target: "c2", mode: "move", from: "c1" });
   });
 
-  it("off the list takes the Player off the row it came from (#684: with \"several at once\", only that one)", () => {
-    expect(dropChange("c1", { kind: "bench" })).toEqual({ target: "c1", mode: "remove" });
+  it("off the list sends the Player to the Bench, off every Challenge they stand on (spec #481 stories 22, 31)", () => {
+    expect(dropChange("c1", { kind: "bench" })).toEqual({ target: "bench", mode: "add" });
   });
 
   it("back where it came from, or where nothing takes it, changes nothing", () => {

@@ -1244,12 +1244,11 @@ This is a component change, not a token block.
 - Put on…'s check boxes (`menuitemcheckbox`) look like the kit's radio items (#725): a ticked place has the sunken fill and the trailing check, where 30d-phone draws a leading `check_box` or `check_box_outline_blank` on each; the hand-off ships no cut of either. The Bench item's `weekend` leads it, as in #683.
 - The line "{name} can be on several Challenges at once." is the first line of Put on…'s list, above Back, where 30d-phone puts it in the sheet's head under the title; on a desktop the list has the same line and the same check boxes, which the desktop frames never draw.
 - Ticking or unticking a place closes the menu, as choosing a radio does: the chip that opened it can leave its row.
-- With "several at once" on, a chip dragged from a row off the list takes the Player off that row only; they stay on their other rows, and the Bench still reads "Back to the Bench" while the chip is carried.
 - A carried All chip leaves a dashed pill of its own size as its ghost, where 30a draws the ghost of a round chip only.
 - The live region says "All Players are on {game}.", "All Players are off {game}.", "All Players are off every Challenge." and "{name} is off {game}.", which the hand-off has no words for.
   This is a component change, not a token block.
 
-**Why.** Ticket #684 of spec #481 (2.0.0 – Showtime, stories 4, 28–32, 35–41, 43). An icon is never improvised (CODING_STANDARDS § Design). `UiMenu` has no slot in its head, and the kit's own items keep one look for a chosen place. The trigger of a closed menu may be gone, so the menu closes like a radio's. With several rows a Player stands on, the row a chip is carried from is the one it leaves.
+**Why.** Ticket #684 of spec #481 (2.0.0 – Showtime, stories 4, 28–32, 35–41, 43). An icon is never improvised (CODING_STANDARDS § Design). `UiMenu` has no slot in its head, and the kit's own items keep one look for a chosen place. The trigger of a closed menu may be gone, so the menu closes like a radio's.
 
 **What the handoff needs to take it in.** A cut of `call_split` (or 30f with `control_point_duplicate`), cuts of `check_box` and `check_box_outline_blank` (or 30d-phone with the kit's items), the "several" line in the list on both widths, All's ghost and the live sentences in 30a and 30e. Then this entry goes.
 

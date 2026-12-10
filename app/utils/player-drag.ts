@@ -66,7 +66,7 @@ export function dropTargetOf(under: UnderPointer): DropTarget {
 
 /**
  * What a drop asks for, if anything (#684): onto a row from the Bench, an add; from another row, a move from that one;
- * off the list, the chip's Player leaves the row it came from (with "several at once" they stay on their other rows).
+ * off the list, the chip's Player goes back to the Bench, off every Challenge they stand on (spec #481 stories 22, 31).
  * @param from the Challenge the chip came from, or null from the Bench
  * @param target where it was let go
  * @returns what to put where, or null when the drop changes nothing
@@ -82,7 +82,7 @@ export function dropChange(from: string | null, target: DropTarget): PlaceChange
   if (target.kind === "bench") {
     return from === null
       ? null
-      : { target: from, mode: "remove" };
+      : { target: "bench", mode: "add" };
   }
   return null;
 }
