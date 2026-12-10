@@ -4,7 +4,7 @@ import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { createTestDb } from "../support/db";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
-import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
+import type { ChallengeRow, PlayerRow, TimerResponse, WinnieRow } from "../support/rows";
 import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import { winnieDiscord } from "../../server/db/schema";
@@ -413,4 +413,59 @@ export async function suggestGames(owner: SignedInOwner, text: string): Promise<
   const response = await api(`/api/catalog/games?text=${encodeURIComponent(text)}`, { as: owner });
   expect(response.status).toBe(200);
   return response.json();
+}
+
+// Players (spec #481): the Bench's add, rename and remove, under the Winnie. Each answers the Winnie's Players in the order
+// they were added.
+
+/**
+ * Adds a Player to a Winnie.
+ *
+ * @param owner the Owner who adds them, or nobody
+ * @param winnieId the Winnie
+ * @param body what to send, as is (`{ name }`)
+ * @returns the raw response
+ */
+export function postPlayer(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players`, { as: owner, method: "POST", json: body });
+}
+
+/**
+ * Adds a Player and checks that they were added.
+ *
+ * @param owner the Owner who adds them
+ * @param winnieId the Winnie
+ * @param name the Player's name
+ * @returns the added Player, as the answer lists them
+ */
+export async function addPlayer(owner: SignedInOwner, winnieId: string, name: string): Promise<PlayerRow> {
+  const response = await postPlayer(owner, winnieId, { name });
+  expect(response.status).toBe(200);
+  const players: PlayerRow[] = await response.json();
+  return players.at(-1)!;
+}
+
+/**
+ * Renames a Player.
+ *
+ * @param owner the Owner who renames them, or nobody
+ * @param winnieId the Winnie the Player is on
+ * @param playerId the Player
+ * @param body what to send, as is (`{ name }`)
+ * @returns the raw response
+ */
+export function patchPlayer(owner: SignedInOwner | undefined, winnieId: string, playerId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players/${playerId}`, { as: owner, method: "PATCH", json: body });
+}
+
+/**
+ * Removes a Player.
+ *
+ * @param owner the Owner who removes them, or nobody
+ * @param winnieId the Winnie the Player is on
+ * @param playerId the Player
+ * @returns the raw response
+ */
+export function deletePlayer(owner: SignedInOwner | undefined, winnieId: string, playerId: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players/${playerId}`, { as: owner, method: "DELETE" });
 }

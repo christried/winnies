@@ -18,6 +18,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "not-your-challenge": "errors.notYourChallenge",
   "winnie-not-found": "errors.winnieNotFound",
   "challenge-not-found": "errors.challengeNotFound",
+  "player-not-found": "errors.playerNotFound",
   "account-not-found": "errors.accountNotFound",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,
@@ -31,6 +32,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "cannot-give-up": "errors.cannotGiveUp",
   "not-given-up": "errors.notGivenUp",
   "winnie-given-up": "errors.winnieGivenUp",
+  "team-full": "errors.teamFull",
   "no-discord-webhook": "errors.noDiscordWebhook",
   "no-challenges": "errors.noChallenges",
   "no-avatar-upload": "errors.noAvatarUpload",

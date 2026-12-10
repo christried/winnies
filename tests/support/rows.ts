@@ -13,7 +13,7 @@ export type ChallengeRow = Json<SelectChallenge>;
 export type DiscordSummaryRow = Json<DiscordSummary>;
 
 /** A Winnie as the Owner's read sends it, with its Challenges in position order and its Discord notifications */
-export type WinnieRow = Json<SelectWinnie> & { challenges: ChallengeRow[]; discord: DiscordSummaryRow | null };
+export type WinnieRow = Json<SelectWinnie> & { challenges: ChallengeRow[]; discord: DiscordSummaryRow | null; players: PlayerRow[] };
 
 /** What a timer endpoint answers */
 export interface TimerResponse {
@@ -28,4 +28,13 @@ export interface CompletionResult {
   firstCompletedAt: string | null;
   /** Whether this write set it */
   firstCompletedNow: boolean;
+}
+
+/** A Player as the API sends it (spec #481): its name, its colour index (0–11) and the initials its chip shows */
+export interface PlayerRow {
+  id: string;
+  name: string;
+  colour: number;
+  initials: string;
+  createdAt: string;
 }

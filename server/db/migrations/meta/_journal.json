@@ -162,6 +162,13 @@
       "when": 1796904118603,
       "tag": "0022_late_energizer",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796928338169,
+      "tag": "0023_gifted_amphibian",
+      "breakpoints": true
     }
   ]
 }

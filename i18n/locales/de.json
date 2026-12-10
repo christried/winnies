@@ -139,6 +139,8 @@
     "notYourChallenge": "Das ist nicht deine Challenge.",
     "winnieNotFound": "Diese Winnie gibt es nicht mehr.",
     "challengeNotFound": "Challenge nicht gefunden.",
+    "playerNotFound": "Diesen Spieler gibt es in dieser Winnie nicht mehr.",
+    "teamFull": "Eine Winnie kann {limit} Spieler haben.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
