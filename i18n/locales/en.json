@@ -339,7 +339,13 @@
       "remove": "Remove",
       "renameHint": "Enter saves · Esc cancels",
       "nameCount": "{n} / {max}",
-      "nameLabel": "Player’s name"
+      "nameLabel": "Player’s name",
+      "putOn": "Put on…",
+      "putOnTitle": "Put {name} on…",
+      "benchPlace": "Bench",
+      "back": "Back",
+      "everyonePlaying": "Everyone is on a Challenge.",
+      "backToBench": "Back to the Bench"
     },
     "winnieSettings": {
       "title": "Winnie settings",
@@ -490,7 +496,9 @@
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
       "lossUndone": "Loss taken back. {game} is at {count}.",
-      "elsewhere": "Changed on another device: {game}, {from} of {to}."
+      "elsewhere": "Changed on another device: {game}, {from} of {to}.",
+      "playerOn": "{name} is on {game}.",
+      "playerBenched": "{name} is back on the Bench."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",

@@ -1,12 +1,13 @@
 import type { Serialize, Simplify } from "nitropack/types";
 import type { CompletionResult } from "~~/server/db/queries/completion";
-import type { PlayerView } from "~~/server/db/queries/players";
+import type { AssignmentView, PlayerView } from "~~/server/db/queries/players";
 import type { SelectChallenge, SelectWinnie } from "~~/server/db/schema";
 import type { LossStep } from "#shared/utils/losses";
 import type { DiscordSummaryRow } from "~/utils/discord-settings";
 import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
+import type { PlaceTarget } from "~/utils/players";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { initials } from "#shared/utils/initials";
@@ -14,6 +15,7 @@ import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
+import { predictAssign, predictRemovePlayer, predictWonPlayers } from "~/utils/players";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
@@ -25,6 +27,9 @@ export type ChallengeRow = Simplify<Serialize<SelectChallenge>>;
 
 /** A Player of the Winnie's team (spec #481) as it arrives as JSON: name, colour index (0–11) and initials. */
 export type PlayerRow = Simplify<Serialize<PlayerView>>;
+
+/** A Player on a Challenge (#683), as it arrives as JSON. */
+export type AssignmentRow = Simplify<Serialize<AssignmentView>>;
 
 /** What a write that can complete a Winnie says about its first completed at, as it arrives as JSON. */
 export type CompletionAnswer = Simplify<Serialize<CompletionResult>>;
@@ -41,6 +46,8 @@ export interface WinnieWithChallenges extends WinnieRow {
   discord?: DiscordSummaryRow | null;
   /** Its team in the order the Players were added (spec #481), also while Players is off, which only hides it. */
   players: PlayerRow[];
+  /** Who plays what (#683), in the order the Players were put on; a Player on none is on the Bench. */
+  assignments: AssignmentRow[];
 }
 
 /**
@@ -164,7 +171,12 @@ export const useWinnieStore = defineStore("winnies", () => {
    */
   function addWinnie(created: WinnieRow) {
     winnies.value.unshift(created);
-    currentWinnie.value = { ...created, challenges: [], players: [] };
+    currentWinnie.value = {
+      ...created,
+      challenges: [],
+      players: [],
+      assignments: [],
+    };
     currentWinnieId.value = created.id;
   }
 
@@ -397,9 +409,35 @@ export const useWinnieStore = defineStore("winnies", () => {
     return optimistic({
       apply: (shown) => {
         shown.players = shown.players.filter(p => p.id !== playerId);
+        predictRemovePlayer(shown, playerId);
       },
       request: () => $fetch<PlayerRow[]>(`/api/winnies/${id}/players/${playerId}`, { method: "DELETE" }),
       commit: team => setTeam(id, team),
+    });
+  }
+
+  /**
+   * Puts a Player on a Challenge or back on the Bench (#683), under the one-Challenge rule: they leave the Challenge they
+   * were on. It shows at once and goes back if the server refuses it; the server answers who plays what, which replaces
+   * the prediction.
+   * @param playerId who, by id
+   * @param target the Challenge's id, or `"bench"`
+   * @returns whether the server took it
+   */
+  function assignPlayer(playerId: string, target: PlaceTarget) {
+    const id = currentWinnie.value?.id;
+    if (!id)
+      return Promise.resolve(false);
+    return optimistic({
+      apply: shown => predictAssign(shown, playerId, target),
+      request: () => $fetch<{ assignments: AssignmentRow[] }>(`/api/winnies/${id}/assign`, {
+        method: "POST",
+        body: { player: playerId, target },
+      }),
+      commit: ({ assignments }) => {
+        if (currentWinnie.value?.id === id)
+          currentWinnie.value.assignments = assignments;
+      },
     });
   }
 
@@ -911,6 +949,9 @@ export const useWinnieStore = defineStore("winnies", () => {
 
     if (challengeList && index !== -1)
       challengeList[index] = row;
+    // A Won, by whichever write, took the Challenge's Players off on the server (#683)
+    if (currentWinnie.value && row.status === "won")
+      predictWonPlayers(currentWinnie.value, row.id);
 
     if (firstCompletedAt !== undefined && firstCompletedNow !== undefined)
       applyCompletion({ firstCompletedAt, firstCompletedNow });
@@ -1093,7 +1134,12 @@ export const useWinnieStore = defineStore("winnies", () => {
     try {
       moment?.();
       await optimistic({
-        apply: winnie => predictWin(winnie, challengeId, won, useServerClock().now()),
+        apply: (winnie) => {
+          predictWin(winnie, challengeId, won, useServerClock().now());
+          // Its Players go back to the Bench (#683); an un-win moves nobody
+          if (won)
+            predictWonPlayers(winnie, challengeId);
+        },
         // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
         request: () => $fetch<ChallengeRow & Partial<CompletionAnswer>>(`/api/challenges/${challengeId}`, {
           method: "PATCH",
@@ -1339,6 +1385,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     addPlayer,
     renamePlayer,
     removePlayer,
+    assignPlayer,
     stopRename,
     rename,
     refreshCurrentWinnie,

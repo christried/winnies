@@ -218,6 +218,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
       players,
+      // Everybody on the Bench (spec #481): a Copy carries no assignments
+      assignments: [],
       // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
       discord: null,
     };

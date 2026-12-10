@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { connectionSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
+import { connectionSentence, placeSentence, sharedSentence, winnieStateSentence, wonSentence } from "./live-sentences";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -182,5 +182,18 @@ describe("sharedSentence", () => {
       won: 8,
     }))
       .toBe("Elden Ring gewonnen. Fertig. Jede Challenge gewonnen!");
+  });
+});
+
+// What the live region says when the Owner puts a Player on a Challenge or back on the Bench (#683, spec #481 story 34).
+describe("placeSentence", () => {
+  it("says the Player is on the Challenge's game, in English and in German", () => {
+    expect(placeSentence(en, "Lars", "Elden Ring")).toBe("Lars is on Elden Ring.");
+    expect(placeSentence(de, "Lars", "Elden Ring")).toBe("Lars ist auf Elden Ring.");
+  });
+
+  it("says the Player is back on the Bench, in English and in German", () => {
+    expect(placeSentence(en, "Big Tom", null)).toBe("Big Tom is back on the Bench.");
+    expect(placeSentence(de, "Big Tom", null)).toBe("Big Tom ist zurück auf der Bank.");
   });
 });

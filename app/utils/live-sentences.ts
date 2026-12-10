@@ -36,6 +36,19 @@ export function winnieStateSentence(t: Translate, from: WinnieState, to: WinnieS
 }
 
 /**
+ * The sentence for a Player the Owner has put on a Challenge or back on the Bench (#683, spec #481 story 34).
+ * @param t the Owner's translate function
+ * @param name the Player's name
+ * @param game the game of the Challenge they are on now, or null for the Bench
+ * @returns "Lars is on Elden Ring." or "Lars is back on the Bench."
+ */
+export function placeSentence(t: Translate, name: string, game: string | null): string {
+  return game === null
+    ? t("workspace.live.playerBenched", { name })
+    : t("workspace.live.playerOn", { name, game });
+}
+
+/**
  * The sentence for a Challenge that has just been Won (#420), with the progress the summary shows after it.
  * @param t the Owner's translate function
  * @param game the Won Challenge's game
