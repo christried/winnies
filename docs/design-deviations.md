@@ -1211,7 +1211,7 @@ This is a component change, not a token block.
 
 - The Players switch's disc shows `group`, where 30f draws `groups`: the hand-off ships no cut of `groups`, and 05-assets.md lists `group` for Players. `group` and `person_remove` are copied into `app/assets/icons/`.
 - The Player's menu is the kit's `UiMenu` with the full name as its text heading, where 30d draws the chip and the name in bold as the head; the phone's sheet is titled by the name, without the chip.
-- A seat is a pointer, not a grab cursor, and takes no `touch-action: none` yet: it drags from #683 on.
+- A seat is a pointer, not a grab cursor: a click opens its menu, and from #683 on a press that moves drags it (`touch-action: none`).
 - A phone's seat is named by the name it shows, without the `aria-label` 30b-phone gives it: axe asks a control's visible text to be part of its name, and the chip's initials are hidden from it.
 - The name field cancels when the focus leaves it on a desktop too, as 30d says for a phone; a desktop's Escape cancels as drawn.
   This is a component change, not a token block.
@@ -1219,3 +1219,19 @@ This is a component change, not a token block.
 **Why.** Ticket #682 of spec #481 (2.0.0 – Showtime, stories 1–3, 5–19, 47–51, 65–69). An icon is never improvised (CODING_STANDARDS § Design); the menu's head would need a heading slot `UiMenu` doesn't have; dragging is the next ticket's.
 
 **What the handoff needs to take it in.** The four cuts of `groups` (or 30f with `group`), 30d's head as text only (or a head slot in `menu`), and the field's blur in 30d for both widths. Then this entry goes.
+
+## 2026-12-10 · #683 · Put on… in the menu's place, `arrow_forward` for `input`, the app's radio items, a row chip's rename on a phone
+
+**What changed.** Who plays what on the rows, Put on… and the drag (frames 30a, 30c, 30d, 30e and their -phone frames) differ from the hand-off in these points:
+
+- Put on… shows its list in the menu's own place on a desktop too, where 30d opens a second menu beside the first, and the list starts with a Back item (`arrow_back`; ArrowLeft too) on both widths, where 30d-phone puts a back arrow in the sheet's head. Its head is the text "Put {name} on…".
+- Put on… carries `arrow_forward`, where 30d draws `input`: the hand-off ships no cut of `input`. The Bench item's `weekend` leads the item instead of trailing it; `weekend` is copied into `app/assets/icons/`.
+- The places are the kit's radio menu items (`menuitemradio`, #725): the one the Player stands on has the sunken fill and the trailing check, where 30d draws a leading radio circle on each. A place's Win Condition is its second line and its description, not part of its name.
+- Rename from a row's chip puts the field in the chip's place on a desktop and on the chips' whole line on a phone; 30d-phone draws only the Bench's field.
+- What a carried chip would land on is what lies under the pointer (the finger on a phone), not under the floating chip 24px above it. The Winnie's summary counts as off the list, so a chip let go there goes back to the Bench; 30e names the summary both as a place that takes nothing and as off the list.
+- A drop that changes nothing, Escape and a pointer taken away fly the chip home with no hop.
+  This is a component change, not a token block.
+
+**Why.** Ticket #683 of spec #481 (2.0.0 – Showtime, stories 20–27, 33–34, 42, 44–46, 57, 70). `UiMenu` has no second popover or head slot, and one menu that swaps its list keeps the keys, the focus and the phone's sheet as they are. An icon is never improvised (CODING_STANDARDS § Design). The radio items are the app's own since #725. Where the finger is, is where the Owner aims.
+
+**What the handoff needs to take it in.** 30d with Put on…'s list in the menu's place and a Back item, `arrow_forward` (or a cut of `input`), the kit's radio items with a leading `weekend` on the Bench, a row chip's rename on a phone, and 30e with the summary off the list. Then this entry goes.

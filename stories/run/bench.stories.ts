@@ -217,6 +217,7 @@ export const FivePlayers: Story = {
     await userEvent.keyboard("{Enter}");
     const menu = await within(document.body).findByRole("menu", { name: "Lars" });
     expect(within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim())).toEqual([
+      t("workspace.bench.putOn"),
       t("workspace.bench.rename"),
       t("workspace.bench.remove"),
     ]);

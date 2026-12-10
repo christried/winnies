@@ -39,6 +39,8 @@ export interface RowListeners {
   editor?: (challenge: FixtureChallenge) => ((props: { mood: FaceMood }) => VNode) | undefined;
   /** The change highlight a row lays over itself (#671), or undefined for none. */
   highlight?: (challenge: FixtureChallenge) => (() => VNode) | undefined;
+  /** The chips of who plays a row (#683), or undefined for none. */
+  players?: (challenge: FixtureChallenge) => (() => VNode) | undefined;
 }
 
 /** What a list that reorders its rows gives each of them (`ChallengeRows`' slot, #421). */
@@ -75,6 +77,7 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),
   }, {
+    players: on.players?.(challenge),
     losses: on.trackLosses
       ? rowLosses(challenge, on.onLoss, still)
       : undefined,

@@ -17,6 +17,7 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // An item can lead to more items inside the same menu (`submenu`, a Player's Put on…, #683): it says so with
 // `aria-haspopup` and a trailing chevron, and its click leaves the menu open (`stay`, which a Back item has too). A
 // `detail` is a second, muted line under the label: a Challenge's Win Condition in Put on…; the item grows to hold it.
+// The label alone names the item, and the detail describes it.
 const props = withDefaults(defineProps<{
   /** Where the item leads: it is a link then, not a button. */
   to?: string;
@@ -58,6 +59,7 @@ const props = withDefaults(defineProps<{
 });
 
 const NuxtLink = resolveComponent("NuxtLink");
+const detailId = useId();
 // What makes the root a link or a button; everything else is the same for both.
 const root = computed(() => props.to === undefined
   ? {
@@ -96,6 +98,7 @@ function onSpace(event: KeyboardEvent) {
     :aria-current="current ? 'true' : undefined"
     :aria-checked="radio ? String(checked) : undefined"
     :aria-haspopup="submenu ? 'menu' : undefined"
+    :aria-describedby="detail ? detailId : undefined"
     :data-menu-stay="submenu || stay ? '' : undefined"
     class="box-border flex w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
@@ -115,7 +118,12 @@ function onSpace(event: KeyboardEvent) {
       <span data-menu-label class="truncate text-left">
         <slot />
       </span>
-      <span data-menu-detail class="truncate text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted">{{ detail }}</span>
+      <span
+        :id="detailId"
+        data-menu-detail
+        aria-hidden="true"
+        class="truncate text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
+      >{{ detail }}</span>
     </span>
     <span
       v-else
