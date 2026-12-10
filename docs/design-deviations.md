@@ -1204,3 +1204,18 @@ This is a component change, not a token block.
 **Why.** Ticket #680 of spec #213 (2.0.0 – Showtime, stories 22 to 28): the spec's key is the Catalog's one rule for the same text and wins over the hand-off; an emptied field with no list would leave the Owner with nothing to pick, and one width rule for every list keeps the component one.
 
 **What the handoff needs to take it in.** In `combobox`: "known" by the key, the list on an emptied field, and the add row's Win Condition list at `max(100%, 360px)` in 24b. Then this entry goes.
+
+## 2026-12-10 · #682 · Players: `group` for `groups`, a text head on the Player's menu, the seat not yet a drag handle
+
+**What changed.** The Players group of the Winnie settings and the Bench (frames 30a, 30b, 30d, 30f and their -phone frames) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 30f draws `groups`: the hand-off ships no cut of `groups`, and 05-assets.md lists `group` for Players. `group` and `person_remove` are copied into `app/assets/icons/`.
+- The Player's menu is the kit's `UiMenu` with the full name as its text heading, where 30d draws the chip and the name in bold as the head; the phone's sheet is titled by the name, without the chip.
+- A seat is a pointer, not a grab cursor, and takes no `touch-action: none` yet: it drags from #683 on.
+- A phone's seat is named by the name it shows, without the `aria-label` 30b-phone gives it: axe asks a control's visible text to be part of its name, and the chip's initials are hidden from it.
+- The name field cancels when the focus leaves it on a desktop too, as 30d says for a phone; a desktop's Escape cancels as drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #682 of spec #481 (2.0.0 – Showtime, stories 1–3, 5–19, 47–51, 65–69). An icon is never improvised (CODING_STANDARDS § Design); the menu's head would need a heading slot `UiMenu` doesn't have; dragging is the next ticket's.
+
+**What the handoff needs to take it in.** The four cuts of `groups` (or 30f with `group`), 30d's head as text only (or a head slot in `menu`), and the field's blur in 30d for both widths. Then this entry goes.
