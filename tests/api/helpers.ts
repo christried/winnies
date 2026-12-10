@@ -392,3 +392,12 @@ export async function storedDiscordRow(db: ReturnType<typeof createTestDb>["db"]
   const [row] = await db.select().from(winnieDiscord).where(eq(winnieDiscord.winnieId, winnieId));
   return row;
 }
+
+/**
+ * A word no other test's game or Win Condition has, of letters only, so it is one word of a key: the Catalog is one
+ * for the whole run.
+ * @returns a word of lower-case letters
+ */
+export function uniqueWord(): string {
+  return `q${crypto.randomUUID().slice(0, 8).replace(/\d/g, digit => "ghijklmnop"[Number(digit)]!)}`;
+}

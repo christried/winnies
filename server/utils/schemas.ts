@@ -19,6 +19,7 @@ const NOTHING_TO_REORDER: FieldErrorCode = "nothing-to-reorder";
 const LISTED_TWICE: FieldErrorCode = "listed-twice";
 const COUNT_NEGATIVE: FieldErrorCode = "count-negative";
 const GAME_TOO_LONG: FieldErrorCode = "game-too-long";
+const SPEC_TOO_LONG: FieldErrorCode = "spec-too-long";
 
 // Additional zod schemas that validate BEFORE hitting the DB:
 // These exist independently from the DB and the row schemas created there :)
@@ -62,6 +63,13 @@ export const duplicateBodySchema = z.object({
 // Game suggestions (spec #213, #679): what the Owner has typed in a game field so far, as long as a game may be.
 export const gameSuggestionsQuerySchema = z.object({
   text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
+});
+
+// Win Condition suggestions (spec #213, #680): the game in the Challenge's game field and, once the Owner types in the
+// Win Condition field, what they typed there; each as long as its field may be.
+export const winConditionSuggestionsQuerySchema = z.object({
+  game: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, GAME_TOO_LONG),
+  text: z.string().max(MAX_CHALLENGE_TEXT_LENGTH, SPEC_TOO_LONG).optional(),
 });
 
 // The admin panel's role write (#586): the role an Owner gets.

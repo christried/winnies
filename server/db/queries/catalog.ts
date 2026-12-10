@@ -141,3 +141,93 @@ export async function suggestGames(text: string): Promise<string[]> {
 
   return rows.map(row => row.name);
 }
+
+/** One spelling of a Win Condition in a Game, as one Owner's Challenges use it. */
+interface Spelling {
+  spelling: string;
+  ownerId: string;
+  challenges: number;
+  first: Date;
+}
+
+/** One Win Condition of a Game: its spellings' Challenges grouped by their key. */
+interface WinCondition {
+  owners: Set<string>;
+  challenges: number;
+  spellings: Map<string, { challenges: number; first: Date }>;
+}
+
+// Alphabetically as a person reads it, the last tie-break of the suggestions
+const alphabetically = new Intl.Collator("en");
+
+/**
+ * The spelling most of a Win Condition's Challenges use, a tie going to the spelling of the oldest Challenge among the
+ * tied ones; as a Game's name (`nameGames`).
+ * @param spellings the Win Condition's spellings with their Challenges and the oldest one's moment
+ * @returns the spelling to show
+ */
+function majority(spellings: WinCondition["spellings"]): string {
+  const [best] = [...spellings].sort(([a, x], [b, y]) =>
+    y.challenges - x.challenges
+    || x.first.getTime() - y.first.getTime()
+    || (a < b
+      ? -1
+      : 1));
+  return best![0];
+}
+
+/**
+ * Win Condition suggestions for a Challenge's game and what an Owner has typed in its Win Condition field (spec #213):
+ * the Win Conditions of the Game with the game text's key, none for an unknown game. Grouped by the Win Condition's key
+ * and filtered as the games are (every typed word starts a word of the key, in any order). The most played first: by
+ * the Owners with such a Challenge in the Game, then by those Challenges, then alphabetically; each in its majority
+ * spelling. An empty Win Condition is never suggested. Win Conditions only, never who played them.
+ * @param gameText the game in the Challenge's game field
+ * @param text what the Owner has typed in the Win Condition field; a text without a key's word filters nothing
+ * @returns At most `MAX_SUGGESTIONS` Win Conditions, the most played first.
+ */
+export async function suggestWinConditions(gameText: string, text: string): Promise<string[]> {
+  const gameKey = catalogKey(gameText);
+  if (!gameKey)
+    return [];
+  const typed = catalogKey(text).split(" ").filter(Boolean);
+
+  // The key is the shared code's, so the Challenges come grouped by their exact spelling and Owner, and by key here
+  const spelling = sql<string>`btrim(${challenge.spec}, ${TRIMMED})`;
+  const rows: Spelling[] = await db.select({
+    spelling: spelling.as("spelling"),
+    ownerId: winnie.ownerId,
+    challenges: sql<number>`count(*)::int`.as("challenges"),
+    first: sql<Date>`min(${challenge.createdAt})`.mapWith(challenge.createdAt).as("first"),
+  })
+    .from(challenge)
+    .innerJoin(game, eq(challenge.gameId, game.id))
+    .innerJoin(winnie, eq(challenge.winnieId, winnie.id))
+    .where(and(eq(game.key, gameKey), sql`${spelling} <> ''`))
+    .groupBy(sql`1`, winnie.ownerId);
+
+  const conditions = new Map<string, WinCondition>();
+  for (const row of rows) {
+    const key = catalogKey(row.spelling);
+    const words = ` ${key}`;
+    if (!typed.every(word => words.includes(` ${word}`)))
+      continue;
+    const condition = conditions.get(key) ?? { owners: new Set(), challenges: 0, spellings: new Map() };
+    conditions.set(key, condition);
+    condition.owners.add(row.ownerId);
+    condition.challenges += row.challenges;
+    const known = condition.spellings.get(row.spelling);
+    condition.spellings.set(row.spelling, {
+      challenges: (known?.challenges ?? 0) + row.challenges,
+      first: known && known.first < row.first
+        ? known.first
+        : row.first,
+    });
+  }
+
+  return [...conditions.values()]
+    .map(condition => ({ ...condition, shown: majority(condition.spellings) }))
+    .sort((a, b) => b.owners.size - a.owners.size || b.challenges - a.challenges || alphabetically.compare(a.shown, b.shown))
+    .slice(0, MAX_SUGGESTIONS)
+    .map(condition => condition.shown);
+}

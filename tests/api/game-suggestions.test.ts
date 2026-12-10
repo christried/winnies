@@ -2,18 +2,10 @@ import type { SignedInOwner } from "../support/owner";
 import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { createChallenge, createWinnie, deleteChallenge, expectError, NOT_SIGNED_IN, winnieWith } from "./helpers";
+import { createChallenge, createWinnie, deleteChallenge, expectError, NOT_SIGNED_IN, uniqueWord, winnieWith } from "./helpers";
 
 // Game suggestions (spec #213, #679): while an Owner types a Challenge's game, the Games whose words start with what
 // they typed, the most played first. The Catalog is one for the whole run, so every test types a word of its own.
-
-/**
- * A word no other test's game has, of letters only, so it is one word of a key.
- * @returns a word of lower-case letters
- */
-function uniqueWord(): string {
-  return `q${crypto.randomUUID().slice(0, 8).replace(/\d/g, digit => "ghijklmnop"[Number(digit)]!)}`;
-}
 
 /**
  * The suggestions for a typed text, as an Owner asks for them.
