@@ -485,7 +485,11 @@ describe("an un-win", () => {
     expect((await patchChallenge(owner, elden.id, { target: 1 })).status).toBe(200);
     expect((await setCount(owner, elden.id, 1)).status).toBe(200);
 
-    const raised = await api(`/api/challenges/${mario.id}/counter`, { as: owner, method: "PATCH", json: { op: "target", target: 5 } });
+    const raised = await api(`/api/challenges/${mario.id}/counter`, {
+      as: owner,
+      method: "PATCH",
+      json: { op: "target", target: 5 },
+    });
     expect(raised.status).toBe(200);
     expect((await patchChallenge(owner, elden.id, { target: 4 })).status).toBe(200);
 
