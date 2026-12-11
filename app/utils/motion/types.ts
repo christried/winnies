@@ -35,8 +35,23 @@ export interface Tokens {
 }
 
 /**
+ * The Calm preset (`02-tokens.md`, B06): the Overlay's root carries `data-motion-preset="calm"` when its Owner chose
+ * Calm (#693). It is the one source of truth of Calm: the token file's preset block gives the surface Calm's knobs from
+ * it, and the engine plays its calm variants while its root sits at or below it.
+ */
+export const CALM_SELECTOR = "[data-motion-preset=\"calm\"]";
+
+/**
+ * The attributes of a surface's motion settings, which the engine's observer watches on any element (the Overlay's
+ * page and the preview of its settings put them on their surface's root, #693): the Calm preset, and the confetti
+ * off (`data-confetti="off"`), which the token file turns into `--particle-count: 0`.
+ */
+export const MOTION_SETTING_ATTRIBUTES = ["data-motion-preset", "data-confetti"] as const;
+
+/**
  * What the engine is told about the surface on every use. It is read fresh on each call, never cached: `interval`
- * changes under a fast clock. `amb`, `resp`, `cel` and `calm` are dormant in 1.0: nothing sets them.
+ * changes under a fast clock. `amb`, `resp` and `cel` are dormant: nothing sets them. Calm is no flag here: it is the
+ * preset on the surface's root (`CALM_SELECTOR`).
  */
 export interface MotionCfg {
   amb?: boolean;
@@ -44,7 +59,6 @@ export interface MotionCfg {
   cel?: boolean;
   reduced: boolean;
   dialect: MotionDialect;
-  calm?: boolean;
   /**
    * Reduced motion plays a recipe's calm variant instead of nothing, where the recipe has one (the Overlay, spec #432:
    * "Reduced motion uses the calm variants"): the pages' crossfade and the dot's fill (B04), the stamp's fade (B05), and
@@ -74,7 +88,10 @@ export interface MotionEnv {
   htmlMotion: () => string | null;
   /** Calls back whenever the reduced-motion media query changes; returns the function that stops listening. */
   onMediaChange: (cb: () => void) => () => void;
-  /** Calls back whenever `data-motion` or `data-theme` on `<html>`, or `data-dialect` on `<body>`, changes; returns the function that stops observing. */
+  /**
+   * Calls back whenever `data-motion` or `data-theme` on `<html>`, `data-dialect` on `<body>`, or a motion setting
+   * (`MOTION_SETTING_ATTRIBUTES`) on any element changes; returns the function that stops observing.
+   */
   onAttrChange: (cb: () => void) => () => void;
 }
 
@@ -102,7 +119,10 @@ export type ParticleShape = "circle" | "spark" | `text:${string}`;
 
 /** Options of `burst`. Every one is optional and falls back to the reference's default. */
 export interface BurstOptions {
-  /** Particle count; ignores `--particle-count`, which only sets the default. */
+  /**
+   * Particle count, the recipe's own; `--particle-count` sets the default, and at 0 (Calm, the Overlay's confetti off,
+   * reduced motion) turns this one off too.
+   */
   n?: number;
   /** Multiplies the count: 0 turns the burst off. */
   k?: number;
@@ -127,6 +147,7 @@ export interface BurstOptions {
 
 /** Options of `rain`. Every one is optional and falls back to the reference's default. */
 export interface RainOptions {
+  /** As a burst's `n`; twice `--particle-count` by default. */
   n?: number;
   k?: number;
   size?: number;
@@ -192,6 +213,12 @@ export interface WinniesMotion {
   // plumbing
   /** The current tokens: read from the surface's root on the first call that has one, and again by `refresh()`. */
   T: () => Tokens;
+  /**
+   * Whether the surface plays the Calm preset: its root sits at or below `[data-motion-preset="calm"]` (#693), the
+   * attribute the token file reads Calm's knobs from too. Read live. A component asks it for what only it moves
+   * (the Overlay's Complete entrance, Winniebert on the Overlay); every recipe with a calm variant asks it itself.
+   */
+  calm: () => boolean;
   refresh: (el?: HTMLElement | null) => void;
   on: (tier: Tier) => boolean;
   play: (tier: Tier, el: Element | null | undefined, kf: Keyframe[], opt: KeyframeAnimationOptions) => Animation | null;

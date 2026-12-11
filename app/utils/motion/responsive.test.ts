@@ -1240,13 +1240,12 @@ describe("full", () => {
     expect(h.layer.children).toHaveLength(0);
   });
 
-  it("under calm the jelly is half amplitude and the page well still bursts", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+  // Calm's particle count is 0 (#693): the page well's sparks are gone too, where they once still burst.
+  it("under calm the jelly is half amplitude at Calm's gain and there are no sparks", () => {
+    const h = motionHarness({ calm: true });
     h.m.full(h.el());
-    expect(h.log[0]?.keyframes).toEqual(jellyKf(0.5));
-    expect(h.layer.children).toHaveLength(8);
+    expect(h.log[0]?.keyframes).toEqual(jellyKf(0.5 * 0.6));
+    expect(h.layer.children).toHaveLength(0);
   });
 });
 

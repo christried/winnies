@@ -68,6 +68,12 @@ import { travelRows } from "~/utils/row-travel";
 // card's top corners and confetti rains over the whole source from the surface's particle layer. Under reduced motion
 // the Overlay's calm Complete shows: the banner fades in, the keyline stands, and there are no sparkles, no sweep and no
 // particles.
+//
+// Motion (#693, Part 9): the Owner's Full or Calm, and the confetti, are the surface's (`overlayMotion` on the element
+// that holds it), which the engine and the token file read. Under Calm the rows do not tick, the pages fade, the stamp
+// fades in upright and the card does not hop; the Complete entrance fades in (the banner and the keyline, with no jelly,
+// wave or morph), its keyline then stands, and there are no sparkles (`overlay-look.css`), no sweep and no particles.
+// With the confetti off the motion is Full and no particle flies.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -248,11 +254,16 @@ watch(() => props.entrance, (on) => {
   if (!on)
     return;
   const el = card.value;
-  m.jelly("cel", el);
+  // Under Calm (#693) the entrance fades in: the banner and the keyline fade, and nothing jellies, waves or morphs.
+  const calm = m.calm();
+  if (!calm)
+    m.jelly("cel", el);
   m.bannerDrop(frame.value?.querySelector<HTMLElement>("[data-complete-banner]") ?? null);
   m.ringIn(glow.value);
-  m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
-  m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  if (!calm) {
+    m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
+    m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  }
   m.burst("cel", el, {
     ox: 0,
     oy: 0,
