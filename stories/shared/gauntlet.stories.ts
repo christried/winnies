@@ -96,7 +96,7 @@ export const Frame25hMidRunPhone: Story = {
   parameters: PHONE,
   render: sharedFrame(SHARED_GAUNTLET),
   async play({ canvasElement }) {
-    expectPhoneWidth(canvasElement);
+    expectPhoneWidth();
     expectGauntletLine(canvasElement, 4, 3, 5);
     // The totals take a line of their own under the game
     const totals = rowOf(canvasElement, "Elden Ring").querySelector<HTMLElement>("[data-row-totals]")!;
@@ -156,7 +156,7 @@ export const Frame25hResetBannerPhone: Story = {
   parameters: PHONE,
   render: sharedFrame(sharedReset(6)),
   async play({ canvasElement }) {
-    expectPhoneWidth(canvasElement);
+    expectPhoneWidth();
     expectBanner(canvasElement);
     await parkPointer();
     holdStill(canvasElement);
