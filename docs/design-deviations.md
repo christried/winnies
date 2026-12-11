@@ -1318,3 +1318,17 @@ This is a component change, not a token block.
 **Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Win Conditions and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
 
 **What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Win Condition among rows with one; the header with only a chip; and the list's height with Win Conditions. Then this entry goes.
+
+## 2026-12-11 · #691 · Overlay fonts: the device's emoji, no Mochiy in the other stacks, the fonts' names untranslated
+
+**What changed.** The Overlay's six fonts and their tiles (frames 29a and 29d) differ from the hand-off in these points:
+
+- Emoji in a name or a game come from the device's emoji font, as everywhere else in the app's pages, where `02-tokens.md` puts Twemoji after M PLUS Rounded 1c. The app's Twemoji file is the Preview Cards' (#471), which no stylesheet names.
+- A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
+- The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
+- The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+  This is a component change, not a token block.
+
+**Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
+
+**What the handoff needs to take it in.** `02-tokens.md`'s Overlay fonts with the device's emoji and the fallback stack above, or Twemoji declared for the app's pages. Then this entry goes.

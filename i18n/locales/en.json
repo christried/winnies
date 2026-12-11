@@ -674,6 +674,7 @@
     "font": {
       "title": "Font",
       "lead": "For names, games and timers. Every font has ä, ö, ü and ß.",
+      "sample": "Bär 1:24",
       "note": {
         "mochiy": "playful · today",
         "fredoka": "round, light-hearted",
