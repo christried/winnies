@@ -2,6 +2,7 @@ import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { createTestDb } from "../support/db";
+import type { StandInWebhook } from "../support/discord-stand-in";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { AssignmentRow, ChallengeRow, PlayerRow, TimerResponse, WinnieRow } from "../support/rows";
@@ -9,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { expect } from "vitest";
 import { winner, winnieDiscord } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
+import { standInWebhook } from "../support/discord-stand-in";
 import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
 
@@ -236,6 +238,47 @@ export function setCount(owner: SignedInOwner, challengeId: string, count: numbe
     method: "PATCH",
     json: { op: "set", count },
   });
+}
+
+/**
+ * Changes a Winnie's own settings through its update: its name, Track losses, Players, its Game Mode and Lives.
+ *
+ * @param owner the Owner whose Winnie it is, or nobody
+ * @param winnieId the Winnie to change
+ * @param body what to send, as is
+ * @returns the raw response
+ */
+export function patchWinnie(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: body });
+}
+
+/** The Discord notifications' switches a test sets. */
+export interface DiscordSwitchesSent {
+  notifyWon?: boolean;
+  notifyComplete?: boolean;
+  notifyLoss?: boolean;
+  notifyGiveUp?: boolean;
+}
+
+/**
+ * Saves a webhook of the Discord stand-in on a Winnie and sets its switches.
+ *
+ * @param owner the Owner whose Winnie it is
+ * @param winnieId the Winnie
+ * @param switches the switches to set
+ * @returns the stand-in's webhook, whose posts a test reads
+ */
+export async function withWebhook(owner: SignedInOwner, winnieId: string, switches: DiscordSwitchesSent): Promise<StandInWebhook> {
+  const webhook = standInWebhook();
+  const saved = await api(`/api/winnies/${winnieId}/discord`, {
+    as: owner,
+    method: "PUT",
+    json: { webhook: webhook.url },
+  });
+  expect(saved.status).toBe(200);
+  const switched = await api(`/api/winnies/${winnieId}/discord`, { as: owner, method: "PATCH", json: switches });
+  expect(switched.status).toBe(200);
+  return webhook;
 }
 
 /**

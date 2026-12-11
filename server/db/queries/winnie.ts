@@ -1,10 +1,11 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { InsertWinnie, SelectChallenge, SelectPlayer } from "../schema";
+import type { InsertWinnie, SelectChallenge, SelectPlayer, SelectWinnie } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { challenge, DISCORD_SUMMARY_COLUMNS, player, winnie } from "../schema";
+import { CHALLENGE_RUN_AT_START, livesFloor, livesRefusal, switchedGameMode } from "../../../shared/utils/gauntlet";
+import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, winnie } from "../schema";
 import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
@@ -127,6 +128,10 @@ export function createWinnie(
  */
 export interface CopySource {
   trackLosses: boolean;
+  /** Its Game Mode, Lives and Per Challenge (spec #698): every Copy carries them, at Run 1. */
+  gameMode: SelectWinnie["gameMode"];
+  lives: number;
+  livesPerChallenge: boolean;
   /** Its Players switch and its team (spec #481): what a Duplicate carries, none for Play this myself! */
   playersOn: boolean;
   /** Its "several at once" switch (#684): a Duplicate carries it, Play this myself! starts with it off. */
@@ -136,7 +141,8 @@ export interface CopySource {
 }
 
 /**
- * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618) and each
+ * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its Game
+ * Mode with its Lives and Per Challenge at Run 1 (spec #698), and each
  * of the source's Challenges' game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
  * (ADR 0011), and counts toward its name.
@@ -173,6 +179,9 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const copy = await insertWinnie(tx, {
       ownerId,
       trackLosses: source.trackLosses,
+      gameMode: source.gameMode,
+      lives: source.lives,
+      livesPerChallenge: source.livesPerChallenge,
       playersOn: source.playersOn,
       severalAtOnce: source.severalAtOnce,
       name: typeof name === "string"
@@ -230,7 +239,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 }
 
 /**
- * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
+ * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618), its Game Mode with its
+ * Lives and Per Challenge (spec #698), and its Challenges'
  * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * Nor is the team (spec #481): a Viewer's Copy starts with Players off and nobody on it.
  * @param shareCode The share code taken from the Share Link.
@@ -240,7 +250,12 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
   const found = await tx.query.winnie.findFirst({
     where: eq(winnie.shareCode, shareCode),
-    columns: { trackLosses: true },
+    columns: {
+      trackLosses: true,
+      gameMode: true,
+      lives: true,
+      livesPerChallenge: true,
+    },
     with: {
       challenges: {
         orderBy: [challenge.position],
@@ -264,26 +279,75 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
   };
 }
 
+/** What the Winnie's own update may change. */
+export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce" | "gameMode" | "lives" | "livesPerChallenge">>;
+
 /**
  * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), its "several at once" (#684),
- * or any of them. Switching Players off or on changes nothing of the team, and switching "several at once" off moves
- * nobody (spec #481).
+ * its Game Mode, Lives and Per Challenge (spec #698), or any of them. Switching Players off or on changes nothing of the
+ * team, and switching "several at once" off moves nobody (spec #481).
+ *
+ * A switch of the Game Mode (`switchedGameMode`) starts Run 1 on the Winnie and on every Challenge; to Standard it puts
+ * the Gauntlet's settings back to their defaults. Wins, timers, Counters, total Losses, Track losses, Players and Discord
+ * stay. A Standard Winnie takes no Lives of its own, and a Gauntlet's Lives are refused below the floor of the Run under
+ * way (`livesFloor`), so a change never causes a Reset. The Winnie's row is locked for the write as a run write locks it
+ * (`writeToRun`), so a Loss and a change of the Lives never cross. Not a run write: a Given up Winnie changes too.
  * @param winnieId The Winnie being updated.
  * @param changes The validated changes; a part left out stays as it is.
  * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce">>) {
-  const [updatedWinnie] = await db
-    .update(winnie)
-    .set(changes)
-    .where(eq(winnie.id, winnieId))
-    .returning();
+export function updateWinnie(winnieId: string, changes: WinnieChanges) {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ gameMode: winnie.gameMode, lives: winnie.lives, livesPerChallenge: winnie.livesPerChallenge })
+      .from(winnie)
+      .where(eq(winnie.id, winnieId))
+      .for("no key update");
 
-  // Edge case: another tab deleted the winnie midway
-  if (!updatedWinnie)
-    throw apiError("winnie-not-found");
+    // Edge case: another tab deleted the winnie midway
+    if (!current)
+      throw apiError("winnie-not-found");
 
-  return updatedWinnie;
+    const { gameMode = current.gameMode, lives, livesPerChallenge, ...rest } = changes;
+    const switched = switchedGameMode(current.gameMode, gameMode);
+
+    if (gameMode === "standard") {
+      const field = gauntletSettingOnStandard({ lives, livesPerChallenge });
+      if (field)
+        throw fieldError(field, "invalid");
+    }
+    else if (lives !== undefined || livesPerChallenge !== undefined) {
+      // A switch to Gauntlet starts the Run with no Loss in it; a Gauntlet's Run has its own
+      const runLosses = switched
+        ? []
+        : await tx.select({ id: challenge.id, runLosses: challenge.runLosses })
+            .from(challenge)
+            .where(eq(challenge.winnieId, winnieId));
+      const refusal = livesRefusal(lives ?? current.lives, livesFloor(livesPerChallenge ?? current.livesPerChallenge, runLosses));
+      if (refusal)
+        throw fieldError("lives", refusal);
+    }
+
+    if (switched) {
+      await tx.update(challenge)
+        .set(CHALLENGE_RUN_AT_START)
+        .where(eq(challenge.winnieId, winnieId));
+    }
+
+    const [updatedWinnie] = await tx
+      .update(winnie)
+      // The Game Mode, also unchanged, so a body that changes nothing still has something to set
+      .set({
+        gameMode,
+        ...rest,
+        ...switched,
+        ...(gameMode === "gauntlet" && { lives, livesPerChallenge }),
+      })
+      .where(eq(winnie.id, winnieId))
+      .returning();
+
+    return updatedWinnie!;
+  });
 }
 
 /**

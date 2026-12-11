@@ -1,5 +1,6 @@
 import type { StandInPost, StandInWebhook } from "../support/discord-stand-in";
 import type { SignedInOwner } from "../support/owner";
+import type { DiscordSwitchesSent } from "./helpers";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { winnieDiscord } from "../../server/db/schema";
@@ -8,7 +9,7 @@ import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith } from "./helpers";
+import { addPlayer, afterResponse, challengeTimerOk, createChallenge, deleteChallenge, giveUp, MIN_RUN_MS, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setTrackLosses, storedDiscordRow, undoLoss, winnieWith, withWebhook } from "./helpers";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and Losses of spec #629): each Won, the first
 // Complete and each Loss of the Owner's own writes post to the Winnie's webhook, as far as its switches let them, after the answer. The Won that
@@ -20,26 +21,6 @@ afterAll(() => pool.end());
 
 // How long a test waits for posts that run after the answer.
 const POSTED_WITHIN = { timeout: 8_000, interval: 100 };
-
-interface Switches {
-  notifyWon?: boolean;
-  notifyComplete?: boolean;
-  notifyLoss?: boolean;
-  notifyGiveUp?: boolean;
-}
-
-async function withWebhook(owner: SignedInOwner, winnieId: string, switches: Switches): Promise<StandInWebhook> {
-  const webhook = standInWebhook();
-  const saved = await api(`/api/winnies/${winnieId}/discord`, {
-    as: owner,
-    method: "PUT",
-    json: { webhook: webhook.url },
-  });
-  expect(saved.status).toBe(200);
-  const switched = await api(`/api/winnies/${winnieId}/discord`, { as: owner, method: "PATCH", json: switches });
-  expect(switched.status).toBe(200);
-  return webhook;
-}
 
 async function win(owner: SignedInOwner, challengeId: string): Promise<Response> {
   const response = await patchChallenge(owner, challengeId, { status: "won" });
@@ -459,7 +440,7 @@ describe("a Loss", () => {
 });
 
 /** A Winnie of two Challenges, one Won and one running, with its webhook saved: ready to be given up. */
-async function runningWithWebhook(owner: SignedInOwner, switches: Switches, name = "Kitty vs. the world") {
+async function runningWithWebhook(owner: SignedInOwner, switches: DiscordSwitchesSent, name = "Kitty vs. the world") {
   const { winnie, challenges: [hades, celeste] } = await winnieWith(owner, [
     { game: "Hades" },
     { game: "Celeste" },

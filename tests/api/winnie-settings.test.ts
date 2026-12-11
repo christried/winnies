@@ -3,14 +3,10 @@ import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { copyApiPath, shareApiPath } from "../support/share-address";
 import { api } from "./api";
-import { createChallenge, createWinnie, expectError, expectValidationError, listWinnies, postWinnie, readWinnie } from "./helpers";
+import { createChallenge, createWinnie, expectError, expectValidationError, listWinnies, patchWinnie, postWinnie, readWinnie } from "./helpers";
 
 // The Winnie settings (#618, spec #603): Track losses, set with Create and afterwards through the Winnie's update, read
 // by its Owner and on its Share Link, and carried by a Copy.
-
-function updateWinnie(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
-  return api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: body });
-}
 
 async function createTracking(owner: SignedInOwner, name = "Losses count"): Promise<{ id: string; shareCode: string }> {
   const created = await postWinnie(owner, { name, trackLosses: true });
@@ -63,13 +59,13 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Keep my name");
 
-    const on = await updateWinnie(owner, winnie.id, { trackLosses: true });
+    const on = await patchWinnie(owner, winnie.id, { trackLosses: true });
 
     expect(on.status).toBe(200);
     expect(await on.json()).toMatchObject({ id: winnie.id, name: "Keep my name", trackLosses: true });
     expect(await readWinnie(owner, winnie.id)).toMatchObject({ name: "Keep my name", trackLosses: true });
 
-    const off = await updateWinnie(owner, winnie.id, { trackLosses: false });
+    const off = await patchWinnie(owner, winnie.id, { trackLosses: false });
 
     expect(off.status).toBe(200);
     expect(await readWinnie(owner, winnie.id)).toMatchObject({ name: "Keep my name", trackLosses: false });
@@ -79,7 +75,7 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createTracking(owner);
 
-    expect((await updateWinnie(owner, winnie.id, { name: "New name" })).status).toBe(200);
+    expect((await patchWinnie(owner, winnie.id, { name: "New name" })).status).toBe(200);
 
     expect(await readWinnie(owner, winnie.id)).toMatchObject({ name: "New name", trackLosses: true });
   });
@@ -88,7 +84,7 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Before");
 
-    expect((await updateWinnie(owner, winnie.id, { name: "After", trackLosses: true })).status).toBe(200);
+    expect((await patchWinnie(owner, winnie.id, { name: "After", trackLosses: true })).status).toBe(200);
 
     expect(await readWinnie(owner, winnie.id)).toMatchObject({ name: "After", trackLosses: true });
   });
@@ -97,7 +93,7 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
 
-    const refused = await updateWinnie(owner, winnie.id, { trackLosses: 1 });
+    const refused = await patchWinnie(owner, winnie.id, { trackLosses: 1 });
 
     expect(refused.status).toBe(422);
     expect((await refused.json()).data.fieldErrors.trackLosses).toHaveLength(1);
@@ -108,7 +104,7 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner, "Before");
 
-    await expectValidationError(await updateWinnie(owner, winnie.id, { name: "", trackLosses: true }), "name", "name-required");
+    await expectValidationError(await patchWinnie(owner, winnie.id, { name: "", trackLosses: true }), "name", "name-required");
 
     expect(await readWinnie(owner, winnie.id)).toMatchObject({ name: "Before", trackLosses: false });
   });
@@ -118,7 +114,7 @@ describe("changing Track losses afterwards", () => {
     const other = await signInAsOwner();
     const winnie = await createWinnie(owner);
 
-    await expectError(await updateWinnie(other, winnie.id, { trackLosses: true }), 403, "not-your-winnie");
+    await expectError(await patchWinnie(other, winnie.id, { trackLosses: true }), 403, "not-your-winnie");
 
     expect((await readWinnie(owner, winnie.id)).trackLosses).toBe(false);
   });
@@ -127,7 +123,7 @@ describe("changing Track losses afterwards", () => {
     const owner = await signInAsOwner();
     const winnie = await createWinnie(owner);
 
-    await expectError(await updateWinnie(undefined, winnie.id, { trackLosses: true }), 401, "not-signed-in");
+    await expectError(await patchWinnie(undefined, winnie.id, { trackLosses: true }), 401, "not-signed-in");
 
     expect((await readWinnie(owner, winnie.id)).trackLosses).toBe(false);
   });
@@ -140,7 +136,7 @@ describe("the Share Link and Track losses", () => {
 
     expect((await (await api(shareApiPath(winnie))).json()).winnie.trackLosses).toBe(true);
 
-    expect((await updateWinnie(owner, winnie.id, { trackLosses: false })).status).toBe(200);
+    expect((await patchWinnie(owner, winnie.id, { trackLosses: false })).status).toBe(200);
 
     expect((await (await api(shareApiPath(winnie))).json()).winnie.trackLosses).toBe(false);
   });
