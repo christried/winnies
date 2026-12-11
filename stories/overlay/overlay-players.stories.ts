@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
 import type { OverlayFixtureWinnie } from "../support/overlay-frame";
 import { expect, within } from "storybook/test";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { withMotionSurface } from "../support/motion-surface";
-import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
+import { dots, enteredCard, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { team } from "../support/team";
 import { speaking } from "../support/words";
@@ -39,6 +40,18 @@ const TEAM = team([
 ]);
 const [KITTY, LU, MO] = TEAM;
 
+/** A Challenge of the fixtures' Winnies: what the row reads, and the position that orders it. */
+type Challenge = OverlayRowChallenge & { position: number };
+
+/**
+ * The Challenges of a fixture's Winnie.
+ * @param winnie the Winnie
+ * @returns its Challenges
+ */
+function challengesOf(winnie: OverlayFixtureWinnie): Challenge[] {
+  return winnie.challenges as Challenge[];
+}
+
 /**
  * The id of one of the page's Challenges.
  * @param winnie the Winnie
@@ -46,7 +59,7 @@ const [KITTY, LU, MO] = TEAM;
  * @returns its id
  */
 function idOf(winnie: OverlayFixtureWinnie, game: string): string {
-  return winnie.challenges.find(c => c.game === game)!.id;
+  return challengesOf(winnie).find(c => c.game === game)!.id;
 }
 
 /**
@@ -55,7 +68,7 @@ function idOf(winnie: OverlayFixtureWinnie, game: string): string {
  * @returns it with the team, who plays what and All
  */
 function withTeam(winnie: OverlayFixtureWinnie): OverlayFixtureWinnie {
-  const on = (game: string, playerIds: string[]) => winnie.challenges.some(c => c.game === game)
+  const on = (game: string, playerIds: string[]) => challengesOf(winnie).some(c => c.game === game)
     ? playerIds.map(playerId => ({
         challengeId: idOf(winnie, game),
         playerId,
@@ -69,7 +82,7 @@ function withTeam(winnie: OverlayFixtureWinnie): OverlayFixtureWinnie {
       ...on("Cuphead", TEAM.map(p => p.id)),
       ...on("Hollow Knight", [LU!.id]),
     ],
-    challenges: winnie.challenges.map(c => ({ ...c, allPlayers: c.game === "Super Mario 64" })),
+    challenges: challengesOf(winnie).map(c => ({ ...c, allPlayers: c.game === "Super Mario 64" })),
   };
 }
 
@@ -198,7 +211,9 @@ export const Sidebar: Story = {
   name: "Chips and All in the sidebar",
   render: frame(WINNIE, { placement: "sidebar-right" }),
   async play({ canvasElement }) {
-    await restingCard(canvasElement);
+    // The sidebar at the right (#690): docked 24px from the top, right and bottom, 520px wide.
+    await enteredCard(canvasElement);
+    expect(canvasElement.querySelector("[data-overlay-card]")!.getBoundingClientRect().width).toBe(520);
     // The sidebar's two-line rows with their chips' line fit 4 at M: the five deal 3 and 2, the Won ones on page 2.
     expect(dots(canvasElement).count).toBe(2);
     expect(gamesOnShow(canvasElement)).toEqual([
