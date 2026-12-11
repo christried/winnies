@@ -17,7 +17,7 @@ export interface RowHighlight {
  * The words of a chip, in the Viewer's language.
  * @param t the Viewer's translate function
  * @param chip the comparison's chip of a row, or of the summary
- * @returns its words: "Won", "Open", "87 → 88", "31 → 32 losses", "Reset", "Started", "Paused", "New" or "Given up"
+ * @returns its words: "Won", "Open", "87 → 88", "31 → 32 losses", "Reset", "Started", "Paused", "New", "Given up" or a Gauntlet's new Run, "Run 5"
  */
 export function chipWords(t: Translate, chip: SnapshotChip | SummaryChip): string {
   switch (chip.kind) {
@@ -39,6 +39,8 @@ export function chipWords(t: Translate, chip: SnapshotChip | SummaryChip): strin
       return t("shared.highlight.new");
     case "givenUp":
       return t("shared.highlight.givenUp");
+    case "run":
+      return t("shared.highlight.run", { run: chip.run });
   }
 }
 

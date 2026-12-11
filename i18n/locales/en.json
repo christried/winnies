@@ -960,7 +960,8 @@
       "paused": "Paused",
       "new": "New",
       "losses": "{from} → {to} loss | {from} → {to} losses",
-      "givenUp": "Given up"
+      "givenUp": "Given up",
+      "run": "Run {run}"
     },
     "live": {
       "won": "{game} won.",
@@ -1033,6 +1034,14 @@
         "offline": "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.",
         "request": "Something went wrong on our side, so nothing was copied. Please try again."
       }
+    },
+    "reset": {
+      "title": "Run {run} is over!",
+      "sub": "{game} took the last Life. Everything starts over in Run {next}.",
+      "announced": "Run {run} is over. {game} took the last Life. Run {next} has begun.",
+      "lineNow": "Run {run} ended just now · {game} took the last Life",
+      "lineMinutes": "Run {run} ended {minutes} min ago · {game} took the last Life | Run {run} ended {minutes} min ago · {game} took the last Life",
+      "lineHours": "Run {run} ended {hours} h ago · {game} took the last Life | Run {run} ended {hours} h ago · {game} took the last Life"
     }
   },
   "landing": {

@@ -960,7 +960,8 @@
       "paused": "Pausiert",
       "new": "Neu",
       "losses": "{from} → {to} Niederlage | {from} → {to} Niederlagen",
-      "givenUp": "Aufgegeben"
+      "givenUp": "Aufgegeben",
+      "run": "Run {run}"
     },
     "live": {
       "won": "{game} gewonnen.",
@@ -1033,6 +1034,14 @@
         "offline": "winnies war nicht erreichbar, also wurde nichts kopiert. Prüf deine Verbindung und versuch’s nochmal.",
         "request": "Bei uns ist etwas schiefgegangen, also wurde nichts kopiert. Versuch’s bitte nochmal."
       }
+    },
+    "reset": {
+      "title": "Run {run} ist vorbei!",
+      "sub": "{game} hat das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
+      "announced": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Run {next} läuft.",
+      "lineNow": "Run {run} endete gerade eben · {game} hat das letzte Leben gekostet",
+      "lineMinutes": "Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet | Run {run} endete vor {minutes} Min. · {game} hat das letzte Leben gekostet",
+      "lineHours": "Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet | Run {run} endete vor {hours} Std. · {game} hat das letzte Leben gekostet"
     }
   },
   "landing": {
