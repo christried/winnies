@@ -712,7 +712,9 @@ describe("a Winnie settings change", () => {
   });
 
   it("that switches a Gauntlet In order to Standard switches In order off at once (#739)", async () => {
-    const store = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", inOrder: true }));
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { gameMode: "gauntlet", inOrder: true }));
     api.mockReturnValue(new Promise(() => {}));
 
     void store.saveWinnieSettings({ gameMode: "standard" });
@@ -2230,19 +2232,25 @@ describe("a Gauntlet's Run played (#739)", () => {
     ]) {
       setActivePinia(createPinia());
       api.mockReturnValue(new Promise(() => {}));
-      const gauntlet = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", lives: 3 }));
+      const gauntlet = storeShowing(winnie([
+        challenge("a"),
+      ], { gameMode: "gauntlet", lives: 3 }));
       void play(gauntlet);
       expect(gauntlet.currentWinnie?.runPlayed).toBe(true);
 
       setActivePinia(createPinia());
-      const standard = storeShowing(winnie([challenge("a")], { trackLosses: true }));
+      const standard = storeShowing(winnie([
+        challenge("a"),
+      ], { trackLosses: true }));
       void play(standard);
       expect(standard.currentWinnie?.runPlayed).toBe(false);
     }
   });
 
   it("goes back with a refused Won", async () => {
-    const store = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", inOrder: true }));
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { gameMode: "gauntlet", inOrder: true }));
     api.mockRejectedValue(apiError("out-of-order"));
 
     await store.toggleWin("a");
