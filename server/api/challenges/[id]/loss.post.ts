@@ -25,14 +25,22 @@ export default defineAuthenticatedEventHandler(async (event) => {
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
 
-  postToDiscordAfter(event, updatedChallenge.winnieId, { kind: "loss", challengeId, losses: updatedChallenge.losses });
-
-  if (!("endedRun" in updatedChallenge))
+  // The Reset tells Discord how its Run stood, which no read after it can (spec #698, #738); the answer keeps it out
+  if (!("endedRun" in updatedChallenge)) {
+    postToDiscordAfter(event, updatedChallenge.winnieId, { kind: "loss", challengeId, losses: updatedChallenge.losses });
     return updatedChallenge;
+  }
 
+  const { ending, ...reset } = updatedChallenge;
+  postToDiscordAfter(event, reset.winnieId, {
+    kind: "loss",
+    challengeId,
+    losses: reset.losses,
+    reset: { run: reset.endedRun, ...ending },
+  });
   return {
-    ...updatedChallenge,
-    winnie: await findWinnieWithChallenges(updatedChallenge.winnieId),
+    ...reset,
+    winnie: await findWinnieWithChallenges(reset.winnieId),
     serverNow: await serverTimestamp(),
   };
 });

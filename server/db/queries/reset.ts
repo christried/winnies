@@ -1,5 +1,5 @@
 import type { Tx } from "./completion";
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { challenge, winnie } from "../schema";
 import { forgetWinners } from "./players";
 import { followAloneSince } from "./timer";
@@ -9,6 +9,31 @@ import { followAloneSince } from "./timer";
 const challengeTimeNow = sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`;
 // The Total Timer's time now, the same way
 const totalTimeNow = sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0)`;
+
+/** A Run as it stands when the Reset ends it, as the Reset post names it (spec #698, #738). */
+export interface EndingRun {
+  /** How long the Run lasted by the Total Timer, in seconds. */
+  runSeconds: number;
+  /** How many Challenges were Won in it. */
+  wonInRun: number;
+}
+
+/**
+ * Reads the Run the Reset is about to end, before `resetRun` changes anything: its length by the Total Timer and how
+ * many Challenges were Won in it.
+ * @param tx The open transaction of the Loss.
+ * @param winnieId The Gauntlet whose Run ends.
+ * @returns The Run's length and its Wons.
+ */
+export async function endingRun(tx: Tx, winnieId: string): Promise<EndingRun> {
+  const [run] = await tx.select({ runSeconds: sql<number>`(${totalTimeNow} - ${winnie.runStartSeconds})::int` })
+    .from(winnie)
+    .where(eq(winnie.id, winnieId));
+  const [won] = await tx.select({ count: count() })
+    .from(challenge)
+    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.status, "won")));
+  return { runSeconds: Math.max(run?.runSeconds ?? 0, 0), wonInRun: won?.count ?? 0 };
+}
 
 /**
  * The Reset (spec #698, #735): ends a Gauntlet's Run in the write of the Loss that took its last Life, which has counted
