@@ -2,7 +2,8 @@
 // refuses by `shared/utils/gauntlet.ts` and the Workspace predicts by it. Both run every case here: the shared module in
 // its unit test, the server in `tests/api/gauntlet-rule.test.ts`, which builds each case's Run through the routes. A
 // rule changed on one side only fails the other side's test. The Reset's confirmation (#735) runs on each case's
-// `reset`: the Loss that is the Reset needs it, every other Loss refuses it. In order (#739) adds its cases here.
+// `reset`: the Loss that is the Reset needs it, every other Loss refuses it. In order (#739) adds the playable Challenge
+// and the lock of the order.
 
 /** A Gauntlet in the middle of a Run, and what the rule says of it. */
 export interface LivesCase {
@@ -88,7 +89,7 @@ export const LIVES_CASES: readonly LivesCase[] = [
 /** Where a Winnie stands before a switch of its Game Mode, and whether the switch drops something. */
 export interface SwitchCase {
   name: string;
-  from: { gameMode: "standard" | "gauntlet"; lives: number; livesPerChallenge: boolean; runNumber: number };
+  from: { gameMode: "standard" | "gauntlet"; lives: number; livesPerChallenge: boolean; inOrder: boolean; runNumber: number };
   to: "standard" | "gauntlet";
   drops: boolean;
 }
@@ -97,6 +98,7 @@ const GAUNTLET_AT_START = {
   gameMode: "gauntlet",
   lives: 1,
   livesPerChallenge: false,
+  inOrder: false,
   runNumber: 1,
 } as const;
 
@@ -107,6 +109,7 @@ export const SWITCH_CASES: readonly SwitchCase[] = [
       gameMode: "standard",
       lives: 1,
       livesPerChallenge: false,
+      inOrder: false,
       runNumber: 1,
     },
     to: "gauntlet",
@@ -131,6 +134,12 @@ export const SWITCH_CASES: readonly SwitchCase[] = [
     drops: true,
   },
   {
+    name: "a Gauntlet In order to Standard",
+    from: { ...GAUNTLET_AT_START, inOrder: true },
+    to: "standard",
+    drops: true,
+  },
+  {
     name: "a Gauntlet in Run 2 to Standard",
     from: { ...GAUNTLET_AT_START, runNumber: 2 },
     to: "standard",
@@ -141,5 +150,82 @@ export const SWITCH_CASES: readonly SwitchCase[] = [
     from: { ...GAUNTLET_AT_START, lives: 3, runNumber: 4 },
     to: "gauntlet",
     drops: false,
+  },
+];
+
+/**
+ * An In order Gauntlet (#739) with its Challenges in list order, and which of them is playable: the topmost Open one.
+ * Every case is built Open at first and its Won rows won before In order goes on, so the server's side reaches it
+ * through the routes.
+ */
+export interface PlayableCase {
+  name: string;
+  /** Each Challenge's state, in the order they were added: Won or Open */
+  challenges: readonly ("open" | "won")[];
+  /** The place of the playable Challenge among them; none when every Challenge is Won */
+  playable: number | null;
+}
+
+export const PLAYABLE_CASES: readonly PlayableCase[] = [
+  {
+    name: "nothing Won yet: the first",
+    challenges: ["open", "open", "open"],
+    playable: 0,
+  },
+  {
+    name: "the first Won: the second",
+    challenges: ["won", "open", "open"],
+    playable: 1,
+  },
+  {
+    name: "Won rows above and below: the topmost Open one",
+    challenges: ["won", "won", "open", "won", "open"],
+    playable: 2,
+  },
+  {
+    name: "only the last Open",
+    challenges: ["won", "won", "open"],
+    playable: 2,
+  },
+  {
+    name: "every Challenge Won: none",
+    challenges: ["won", "won"],
+    playable: null,
+  },
+];
+
+/** Where an In order Gauntlet's Run stands, and whether its order is locked. */
+export interface OrderLockCase {
+  name: string;
+  inOrder: boolean;
+  /** Before the Run is played, once it is, or just after a Reset began the next */
+  moment: "unplayed" | "played" | "reset";
+  locked: boolean;
+}
+
+export const ORDER_LOCK_CASES: readonly OrderLockCase[] = [
+  {
+    name: "In order, before the Run is played",
+    inOrder: true,
+    moment: "unplayed",
+    locked: false,
+  },
+  {
+    name: "In order, once the Run is played",
+    inOrder: true,
+    moment: "played",
+    locked: true,
+  },
+  {
+    name: "In order, after a Reset",
+    inOrder: true,
+    moment: "reset",
+    locked: false,
+  },
+  {
+    name: "In order off, once the Run is played",
+    inOrder: false,
+    moment: "played",
+    locked: false,
   },
 ];

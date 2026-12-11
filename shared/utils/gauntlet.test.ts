@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LIVES_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
-import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, resetChallenge, resetRefusal, resetWinnie, runTimer, switchDrops, switchedGameMode } from "./gauntlet";
+import { LIVES_CASES, ORDER_LOCK_CASES, PLAYABLE_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
+import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, orderLocked, outOfOrder, playsInOrder, resetChallenge, resetRefusal, resetWinnie, runTimer, switchDrops, switchedGameMode, upNow } from "./gauntlet";
 
 /**
  * A case's Gauntlet as the rule reads it.
@@ -206,11 +206,12 @@ describe("switchedGameMode", () => {
     });
   });
 
-  it("to Standard puts the Lives, Per Challenge and the Run back to their start", () => {
+  it("to Standard puts the Lives, Per Challenge, In order and the Run back to their start", () => {
     expect(switchedGameMode("gauntlet", "standard")).toEqual({
       gameMode: "standard",
       lives: 1,
       livesPerChallenge: false,
+      inOrder: false,
       runNumber: 1,
       runStartSeconds: 0,
       runPlayed: false,
@@ -221,5 +222,86 @@ describe("switchedGameMode", () => {
   it("is no switch to the mode the Winnie already plays by", () => {
     expect(switchedGameMode("gauntlet", "gauntlet")).toBeNull();
     expect(switchedGameMode("standard", "standard")).toBeNull();
+  });
+});
+
+/**
+ * A case's In order Gauntlet: its Challenges at their places, the Won ones Won.
+ * @param states each Challenge's state, in the order they were added
+ * @returns the Challenges as the rule reads them
+ */
+function rowsOf(states: readonly ("open" | "won")[]) {
+  return states.map((state, index) => ({
+    id: `c${index}`,
+    pinned: false,
+    position: index,
+    status: state === "won"
+      ? "won" as const
+      : "todo" as const,
+  }));
+}
+
+const IN_ORDER = { gameMode: "gauntlet" as const, inOrder: true };
+
+describe.each(PLAYABLE_CASES)("In order's playable Challenge: $name", ({ challenges: states, playable }) => {
+  const challenges = rowsOf(states);
+
+  it("is the topmost Open one", () => {
+    expect(upNow(IN_ORDER, challenges)?.id ?? null).toBe(playable === null
+      ? null
+      : `c${playable}`);
+  });
+
+  it("locks every other Open Challenge, and never a Won one", () => {
+    expect(challenges.map(challenge => outOfOrder(IN_ORDER, challenges, challenge.id)))
+      .toEqual(states.map((state, index) => state === "open" && index !== playable));
+  });
+});
+
+describe("upNow", () => {
+  it("reads the list's order, not the order the Challenges were added in", () => {
+    const challenges = [
+      { id: "added-first", pinned: false, position: 2, status: "todo" as const },
+      { id: "added-second", pinned: false, position: 1, status: "active" as const },
+    ];
+    expect(upNow(IN_ORDER, challenges)?.id).toBe("added-second");
+  });
+
+  it("puts a Pinned Challenge first, as the list does", () => {
+    const challenges = [
+      ...rowsOf(["open", "open"]),
+      { id: "pinned", pinned: true, position: 5, status: "todo" as const },
+    ];
+    expect(upNow(IN_ORDER, challenges)?.id).toBe("pinned");
+  });
+
+  it("is none, and locks nothing, without In order or in a Standard Winnie", () => {
+    const challenges = rowsOf(["open", "open"]);
+    for (const winnie of [{ gameMode: "gauntlet" as const, inOrder: false }, { gameMode: "standard" as const, inOrder: true }]) {
+      expect(upNow(winnie, challenges)).toBeNull();
+      expect(outOfOrder(winnie, challenges, "c1")).toBe(false);
+    }
+  });
+});
+
+describe("playsInOrder", () => {
+  it("is a Gauntlet with In order on, which offers no Pin", () => {
+    expect(playsInOrder({ gameMode: "gauntlet", inOrder: true })).toBe(true);
+    expect(playsInOrder({ gameMode: "gauntlet", inOrder: false })).toBe(false);
+    expect(playsInOrder({ gameMode: "standard", inOrder: true })).toBe(false);
+  });
+});
+
+describe.each(ORDER_LOCK_CASES)("In order's lock of the order: $name", ({ inOrder, moment, locked }) => {
+  it(locked
+    ? "locks reordering"
+    : "leaves reordering free", () => {
+    expect(orderLocked({ gameMode: "gauntlet", inOrder, runPlayed: moment === "played" })).toBe(locked);
+  });
+});
+
+describe("orderLocked", () => {
+  it("never locks a Standard Winnie", () => {
+    expect(orderLocked({ gameMode: "standard", inOrder: true, runPlayed: true })).toBe(false);
   });
 });

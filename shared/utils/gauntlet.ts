@@ -1,13 +1,16 @@
 import type { ChallengeStatus, GameMode } from "../constants";
 import type { ApiErrorCode, FieldErrorCode } from "./api-error";
+import type { SortableChallenge } from "./sort-challenge";
 import type { TimerStatus } from "./timer";
 import { DEFAULT_LIVES, MAX_LIVES, MIN_LIVES } from "../constants";
+import { sortChallenges } from "./sort-challenge";
 import { elapsedSeconds } from "./timer";
 
 // The Gauntlet rule (spec #698, GLOSSARY.md): a Gauntlet's Lives, the Loss that is the Reset, the lowest Lives the Owner
 // may set mid-Run, whether Losses are tracked and whether a switch of Game Mode drops something. One pure module that
 // the server refuses by and the Workspace predicts by, as the Loss and Counter rules are; its cases are one table
-// (`tests/support/gauntlet-cases.ts`) that both sides run. In order (#739) grows it.
+// (`tests/support/gauntlet-cases.ts`) that both sides run. In order (#739) adds the playable Challenge and the lock of the
+// order.
 //
 // A Run's numbers are a Challenge's own: its Losses in the current Run (`runLosses`), beside its total, and its time in
 // the Run, its Challenge Timer less its time when the Run began (`runTimer`). The Reset (#735) is the Loss that takes the
@@ -214,13 +217,15 @@ export function lossesTracked(winnie: { gameMode: GameMode; trackLosses: boolean
 
 /** What a switch of Game Mode reads of the Winnie. */
 export interface SwitchingWinnie extends GauntletLives {
+  /** In order (#739) */
+  inOrder: boolean;
   /** The current Run's number: a Run beyond Run 1 means Runs have ended */
   runNumber: number;
 }
 
 /**
  * Whether switching a Winnie's Game Mode drops something, so the Owner is asked first: only leaving a Gauntlet can, and
- * only when its settings are not the defaults or a Run has ended. Wins, timers, Counters, Track losses, Players and
+ * only when its settings are not the defaults (In order among them) or a Run has ended. Wins, timers, Counters, Track losses, Players and
  * Discord never go.
  * @param winnie the Winnie as it stands
  * @param to the Game Mode it is to play by
@@ -229,11 +234,11 @@ export interface SwitchingWinnie extends GauntletLives {
 export function switchDrops(winnie: SwitchingWinnie, to: GameMode): boolean {
   if (winnie.gameMode !== "gauntlet" || to !== "standard")
     return false;
-  return winnie.lives !== DEFAULT_LIVES || winnie.livesPerChallenge || winnie.runNumber > 1;
+  return winnie.lives !== DEFAULT_LIVES || winnie.livesPerChallenge || winnie.inOrder || winnie.runNumber > 1;
 }
 
 /** A Gauntlet's settings as a new Winnie has them, and as a Standard Winnie holds them. */
-export const GAUNTLET_DEFAULTS = { lives: DEFAULT_LIVES, livesPerChallenge: false } as const;
+export const GAUNTLET_DEFAULTS = { lives: DEFAULT_LIVES, livesPerChallenge: false, inOrder: false } as const;
 
 /** A Winnie's Run at its start: Run 1, begun at the Total Timer's zero, not played, never celebrated. */
 export const RUN_AT_START = {
@@ -249,7 +254,7 @@ export const CHALLENGE_RUN_AT_START = { runLosses: 0, runStartSeconds: 0 } as co
 /**
  * What a switch of the Game Mode writes on the Winnie, beside `CHALLENGE_RUN_AT_START` on each Challenge: to Gauntlet,
  * Run 1 with every Run-start time at zero, so Run 1 holds everything played so far and the Losses before it cost no
- * Life; to Standard, the Gauntlet's settings back to their defaults and the Run to its start. Nothing else changes.
+ * Life; to Standard, the Gauntlet's settings back to their defaults, In order off, and the Run to its start. Nothing else changes.
  * A Winnie that already plays by the mode is no switch.
  * @param from the Game Mode it plays by
  * @param to the Game Mode it is to play by
@@ -265,4 +270,64 @@ export function switchedGameMode(from: GameMode, to: GameMode) {
         ...RUN_AT_START,
       }
     : { gameMode: to, ...RUN_AT_START };
+}
+
+/** What In order (#739) reads of a Winnie. */
+export interface InOrderWinnie {
+  gameMode: GameMode;
+  /** Its Challenges are won top to bottom */
+  inOrder: boolean;
+}
+
+/** What In order reads of a Challenge: its place in the list and whether it is Open. */
+export interface OrderedChallenge extends SortableChallenge {
+  id: string;
+}
+
+/**
+ * Whether a Winnie plays In order: a Gauntlet with In order on. Such a Winnie has no Pinned Challenge and offers no Pin.
+ * @param winnie its Game Mode and In order
+ * @returns true when its Challenges are won top to bottom
+ */
+export function playsInOrder(winnie: InOrderWinnie): boolean {
+  return winnie.gameMode === "gauntlet" && winnie.inOrder;
+}
+
+/**
+ * The Challenge that is Up now: In order, the only playable Open Challenge, the topmost Open one in list order.
+ * @param winnie its Game Mode and In order
+ * @param challenges its Challenges, in any order
+ * @returns that Challenge; null without In order, and when every Challenge is Won
+ */
+export function upNow<Challenge extends OrderedChallenge>(winnie: InOrderWinnie, challenges: readonly Challenge[]): Challenge | null {
+  if (!playsInOrder(winnie))
+    return null;
+  return sortChallenges([...challenges]).find(challenge => challenge.status !== "won") ?? null;
+}
+
+/**
+ * Whether a Challenge is locked by In order: an Open Challenge other than the one Up now. Its timer start, Won, Counter
+ * and Losses are refused (`out-of-order`); pausing, un-winning and its text and Notes never are. A Won Challenge is
+ * never locked.
+ * @param winnie its Game Mode and In order
+ * @param challenges its Challenges
+ * @param challengeId the Challenge to be played
+ * @returns true when it may not be played now
+ */
+export function outOfOrder(winnie: InOrderWinnie, challenges: readonly OrderedChallenge[], challengeId: string): boolean {
+  const challenge = challenges.find(candidate => candidate.id === challengeId);
+  if (!challenge || challenge.status === "won" || !playsInOrder(winnie))
+    return false;
+  return upNow(winnie, challenges)?.id !== challengeId;
+}
+
+/**
+ * Whether reordering is locked: In order, from the Run's first Challenge Timer start, Won, Counter change or Loss until
+ * the Reset, which begins the next Run unplayed. Switching In order off frees it at once.
+ * @param winnie its Game Mode, In order and whether its Run has been played
+ * @param winnie.runPlayed whether the current Run has been played
+ * @returns true when the order may not change
+ */
+export function orderLocked(winnie: InOrderWinnie & { runPlayed: boolean }): boolean {
+  return playsInOrder(winnie) && winnie.runPlayed;
 }
