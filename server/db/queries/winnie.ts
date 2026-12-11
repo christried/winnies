@@ -37,14 +37,15 @@ export async function findWinniesByOwner(ownerId: string) {
 }
 
 /**
- * Looks for one Winnie with its related Challenges.
+ * Looks for one Winnie as it is stored, with its related Challenges, every column of the Game Mode included: the source
+ * of a Duplicate, and what the Owner's read (`findWinnieWithChallenges`) shapes.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
  * @returns The Winnie with its challenges, the summary of its Discord notifications, its team and who plays what (spec
  *   #481, also while Players is off: the Owner's switch hides it, the read does not), or undefined if none exists with
- *   the param ID; and a Gauntlet's last Reset (#736), null before one and in Standard.
+ *   the param ID.
  */
-export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
+export async function findStoredWinnie(winnieId: string, within: Tx | typeof db = db) {
   const found = await within.query.winnie.findFirst({
     where: eq(winnie.id, winnieId),
     with: {
@@ -64,11 +65,24 @@ export async function findWinnieWithChallenges(winnieId: string, within: Tx | ty
     ...found,
     players: found.players.map(playerView),
     assignments: await assignmentsOf(within, winnieId),
-    // A Gauntlet's last Reset, so its note under the card survives a reload (#736)
-    lastReset: found.gameMode === "gauntlet"
-      ? await findLastReset(within, winnieId, found.runNumber)
-      : null,
   };
+}
+
+/**
+ * The Owner's read of one Winnie (the Workspace's, and the `winnie` of a write's answer), by its Game Mode
+ * (`readByGameMode`): a Gauntlet's with its last Reset, so its note under the card survives a reload (#736); a Standard
+ * Winnie's with nothing of the Game Mode but the mode itself.
+ * @param winnieId The Winnie in question.
+ * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
+ * @returns As `findStoredWinnie`, shaped by the Game Mode, or undefined if none exists with the param ID.
+ */
+export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
+  const found = await findStoredWinnie(winnieId, within);
+  if (!found)
+    return undefined;
+  const { challenges, ...stored } = found;
+  const read = await readByGameMode(within, winnieId, stored, challenges);
+  return { ...read.winnie, challenges: read.challenges };
 }
 
 // How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
@@ -234,17 +248,16 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       players.push(playerView(added!));
     }
 
-    return {
+    // As the Owner's read has it, by the Game Mode: a Copy is at Run 1 with no Runs, so it has no Reset (spec #698)
+    const read = await readByGameMode(tx, copy.id, {
       ...copy,
-      challenges: challenges.sort((a, b) => a.position - b.position),
       players,
       // Everybody on the Bench (spec #481): a Copy carries no assignments
       assignments: [],
       // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
       discord: null,
-      // A Copy is at Run 1 with no Runs, so it has no Reset (spec #698), as the Winnie's read says of a fresh one
-      lastReset: null,
-    };
+    }, challenges.sort((a, b) => a.position - b.position));
+    return { ...read.winnie, challenges: read.challenges };
   });
 }
 
@@ -419,7 +432,7 @@ export async function findWinnieByShareCode(shareCode: string) {
       // Read to decide what of the team is shared (#685); never sent itself
       id: true,
       playersOn: true,
-      // The Game Mode (spec #698); the rest only for a Gauntlet, sent by `sharedGauntlet`
+      // The Game Mode (spec #698); the rest only for a Gauntlet, sent by `readByGameMode`
       gameMode: true,
       lives: true,
       livesPerChallenge: true,
@@ -464,7 +477,7 @@ export async function findWinnieByShareCode(shareCode: string) {
     return undefined;
 
   const { owner, id, playersOn, players, challenges: read, ...rest } = found;
-  const { shared, challenges } = await sharedGauntlet(id, rest, read);
+  const { winnie: shared, challenges } = await readByGameMode(db, id, rest, read);
   if (!playersOn) {
     // Players off (spec #481): the payload is as if Players never existed, without a word of the team.
     return {
@@ -504,27 +517,53 @@ export function findShareAddressBySlug(shareSlug: string) {
   });
 }
 
+/** What a read of a Winnie may carry of its Game Mode (spec #698); `celebratedRun` only the Owner's. */
+interface GameModeColumns {
+  gameMode: SelectWinnie["gameMode"];
+  lives: number;
+  livesPerChallenge: boolean;
+  inOrder: boolean;
+  runNumber: number;
+  runStartSeconds: number;
+  runPlayed: boolean;
+  celebratedRun?: number | null;
+}
+
 /**
- * What a Share Link shows of the Game Mode (spec #698, #737): a Gauntlet's Lives, its Run, its last Reset and each
- * Challenge's Run beside its totals; of a Standard Winnie only its Game Mode, so its payload is as before the Gauntlet.
+ * A read of a Winnie by its Game Mode (spec #698): a Gauntlet's carries its Lives, Per Challenge, In order, its Run and
+ * its last Reset, and each Challenge's Run beside its totals; a Standard Winnie's carries only its Game Mode, so it reads
+ * as before the Gauntlet. The Owner's read, a Copy's answer, the Share Link's snapshot and the Overlay's read (#737) are
+ * all shaped here.
+ * @param within The transaction or database to read the last Reset in.
  * @param winnieId the Winnie, to read its last Reset
- * @param winnie the Winnie's shared columns, with the Gauntlet's
- * @param challenges its Challenges' shared columns, with their Run's
- * @returns the Winnie and its Challenges as the Share Link sends them
+ * @param winnie the Winnie's columns, with the Game Mode's
+ * @param challenges its Challenges' columns, with their Run's
+ * @returns the Winnie and its Challenges as the read sends them
  */
-async function sharedGauntlet<
-  W extends { gameMode: SelectWinnie["gameMode"]; lives: number; livesPerChallenge: boolean; inOrder: boolean; runNumber: number; runStartSeconds: number; runPlayed: boolean },
-  C extends { runLosses: number; runStartSeconds: number },
->(winnieId: string, winnie: W, challenges: C[]) {
+async function readByGameMode<W extends GameModeColumns, C extends { runLosses: number; runStartSeconds: number }>(
+  within: Tx | typeof db,
+  winnieId: string,
+  winnie: W,
+  challenges: C[],
+) {
   if (winnie.gameMode === "gauntlet") {
     return {
-      shared: { ...winnie, lastReset: await findLastReset(db, winnieId, winnie.runNumber) },
+      winnie: { ...winnie, lastReset: await findLastReset(within, winnieId, winnie.runNumber) },
       challenges,
     };
   }
-  const { lives: _lives, livesPerChallenge: _perChallenge, inOrder: _inOrder, runNumber: _run, runStartSeconds: _start, runPlayed: _played, ...standard } = winnie;
+  const {
+    lives: _lives,
+    livesPerChallenge: _perChallenge,
+    inOrder: _inOrder,
+    runNumber: _run,
+    runStartSeconds: _start,
+    runPlayed: _played,
+    celebratedRun: _celebrated,
+    ...standard
+  } = winnie;
   return {
-    shared: standard,
+    winnie: standard,
     challenges: challenges.map(({ runLosses: _losses, runStartSeconds: _runStart, ...challenge }) => challenge),
   };
 }

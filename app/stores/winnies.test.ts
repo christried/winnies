@@ -2282,3 +2282,30 @@ describe("a Gauntlet's Run played (#739)", () => {
     expect(store.currentWinnie?.challenges[0]?.status).toBe("todo");
   });
 });
+
+describe("the Owner's read of a Standard Winnie (spec #698)", () => {
+  it("carries only its Game Mode, and the Workspace shows it with the Gauntlet's settings and Run at their start", async () => {
+    const { lives: _lives, livesPerChallenge: _perChallenge, inOrder: _inOrder, runNumber: _run, runStartSeconds: _start, runPlayed: _played, celebratedRun: _celebrated, challenges, ...read } = winnie([
+      challenge("a", { accumulatedSeconds: 90 }),
+    ]);
+    reload.mockResolvedValue({
+      ...read,
+      challenges: challenges.map(({ runLosses: _losses, runStartSeconds: _runStart, ...row }) => row),
+    });
+    const store = useWinnieStore();
+
+    await store.selectWinnie("w");
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "standard",
+      lives: 1,
+      livesPerChallenge: false,
+      inOrder: false,
+      runNumber: 1,
+      runStartSeconds: 0,
+      runPlayed: false,
+      celebratedRun: null,
+    });
+    expect(store.currentWinnie?.challenges[0]).toMatchObject({ accumulatedSeconds: 90, runLosses: 0, runStartSeconds: 0 });
+  });
+});

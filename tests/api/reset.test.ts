@@ -281,7 +281,6 @@ describe("the Complete moment in a Gauntlet", () => {
     expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: true });
     expect((await patchChallenge(owner, challenge.id, { status: "active" })).status).toBe(200);
     expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: false });
-    expect((await readWinnie(owner, plain.id)).celebratedRun).toBeNull();
   });
 
   it("comes no second time in Run 1 when a Standard Winnie that was celebrated switches to Gauntlet", async () => {

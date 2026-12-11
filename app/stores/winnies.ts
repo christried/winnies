@@ -11,7 +11,7 @@ import type { PlaceChange } from "~/utils/players";
 import type { ResetTold } from "~/utils/reset";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
-import { CHALLENGE_RUN_AT_START, switchedGameMode } from "#shared/utils/gauntlet";
+import { CHALLENGE_RUN_AT_START, GAUNTLET_DEFAULTS, RUN_AT_START, switchedGameMode } from "#shared/utils/gauntlet";
 import { initials } from "#shared/utils/initials";
 import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
@@ -55,6 +55,38 @@ export interface WinnieWithChallenges extends WinnieRow {
   lastReset?: ResetTold | null;
 }
 
+/** A Winnie's fields only a Gauntlet's read carries (spec #698). */
+type GauntletField = "lives" | "livesPerChallenge" | "inOrder" | "runNumber" | "runStartSeconds" | "runPlayed" | "celebratedRun";
+/** A Challenge's fields only a Gauntlet's read carries: its Run's. */
+type ChallengeRunField = "runLosses" | "runStartSeconds";
+
+/**
+ * A Winnie as the Owner's read sends it (`/api/winnies/:id`, the `winnie` of a write's answer, a Copy): a Gauntlet's
+ * carries its Lives, Per Challenge, In order, its Run and each Challenge's Run; a Standard Winnie's carries of the Game
+ * Mode only the mode itself (spec #698). `ownerWinnie` makes it the Winnie the Workspace shows.
+ */
+export type WinnieRead = Omit<WinnieWithChallenges, GauntletField | "challenges"> & Partial<Pick<WinnieWithChallenges, GauntletField>> & {
+  challenges: (Omit<ChallengeRow, ChallengeRunField> & Partial<Pick<ChallengeRow, ChallengeRunField>>)[];
+};
+
+/**
+ * The Winnie the Workspace shows, from the Owner's read: a Standard Winnie with the Gauntlet's settings and Run at their
+ * start, as the server holds them, so every Winnie reads alike and a switch to Gauntlet starts from there.
+ * @param read the Winnie as the Owner's read sent it
+ * @returns the Winnie to show
+ */
+export function ownerWinnie(read: WinnieRead): WinnieWithChallenges {
+  return {
+    ...GAUNTLET_DEFAULTS,
+    ...RUN_AT_START,
+    ...read,
+    challenges: read.challenges.map(challenge => ({
+      ...CHALLENGE_RUN_AT_START,
+      ...challenge,
+    })),
+  };
+}
+
 /**
  * One optimistic write on the Winnie that is shown (spec #517), as the store's `optimistic` takes it: `apply` makes the
  * change in place, `request` sends it, `commit` takes the server's answer. `failed` replaces the API error toast for a
@@ -73,7 +105,7 @@ interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges,
  * What the Loss that is a Gauntlet's Reset answers (#735), as it arrives as JSON: the Challenge, the Run it ended, and
  * the Winnie as the Reset left it with the server's clock, as the timer routes answer.
  */
-export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieWithChallenges; serverNow: string };
+export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieRead; serverNow: string };
 
 /**
  * A Reset this device made or a poll brought (#735): the note under the card tells it until it is dismissed or the
@@ -172,7 +204,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const pick = [wanted, currentWinnieId.value].find(id => id && loaded.some(w => w.id === id)) ?? loaded[0]?.id;
 
       if (pick)
-        show(await request<WinnieWithChallenges>(`/api/winnies/${pick}`));
+        show(await request<WinnieRead>(`/api/winnies/${pick}`));
       else
         currentWinnie.value = null;
 
@@ -205,9 +237,10 @@ export const useWinnieStore = defineStore("winnies", () => {
 
   /**
    * Adds the copy Duplicate Winnie made (#413) and makes it the active one, with its Challenges as the server sent them.
-   * @param copy The answer of POST /api/winnies/:id/duplicate.
+   * @param made The answer of POST /api/winnies/:id/duplicate.
    */
-  function addDuplicate(copy: WinnieWithChallenges) {
+  function addDuplicate(made: WinnieRead) {
+    const copy = ownerWinnie(made);
     const { challenges: _challenges, ...row } = copy;
     winnies.value.unshift(row);
     currentWinnie.value = copy;
@@ -222,7 +255,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    * @param options.moment What plays before the content may change (R26's exit): the swap waits for it and the server.
    */
   async function selectWinnie(id: string, { silent = false, moment }: { silent?: boolean; moment?: () => Promise<unknown> } = { }) {
-    const loading = request<WinnieWithChallenges>(`/api/winnies/${id}`);
+    const loading = request<WinnieRead>(`/api/winnies/${id}`);
     // Awaited below, after the moment: a failure meanwhile is not an unhandled one.
     loading.catch(() => {});
     if (!silent)
@@ -550,7 +583,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       const begun = writesBegun;
       if (!id)
         return;
-      const loaded = await request<WinnieWithChallenges>(`/api/winnies/${id}`);
+      const loaded = await request<WinnieRead>(`/api/winnies/${id}`);
       // The Owner has switched Winnie meanwhile: the switch loaded what is shown.
       if (currentWinnieId.value !== id)
         return;
@@ -637,10 +670,11 @@ export const useWinnieStore = defineStore("winnies", () => {
    * Takes the server Winnie after changes on several rows.
    * @param updated The Winnie with its challenges, as the timer routes return it.
    */
-  function resyncWinnie(updated: WinnieWithChallenges) {
-    const { challenges, ...row } = updated;
+  function resyncWinnie(updated: WinnieRead) {
+    const shown = ownerWinnie(updated);
+    const { challenges: _challenges, ...row } = shown;
 
-    show(updated);
+    show(shown);
     replaceWinnie(row);
   }
 
@@ -649,7 +683,7 @@ export const useWinnieStore = defineStore("winnies", () => {
   /** What the timer routes and Keep running answer. */
   interface TimerAnswer {
     changed: boolean;
-    winnie: WinnieWithChallenges | undefined;
+    winnie: WinnieRead | undefined;
     serverNow: string;
   }
 
@@ -892,7 +926,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     // Both at once, within the poll's one timeout. No retry of ofetch's own: when a failed poll is asked again is the
     // poll rules' call.
     const listing = request<WinnieRow[]>("/api/winnies", { signal, retry: 0 });
-    const loading = request<WinnieWithChallenges>(`/api/winnies/${openId}`, { signal, retry: 0 });
+    const loading = request<WinnieRead>(`/api/winnies/${openId}`, { signal, retry: 0 });
     // Awaited below unless the list lacks the Winnie: a failure of a Winnie that is gone is no failed poll.
     loading.catch(() => {});
     const listed = await listing;
@@ -926,7 +960,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     const pick = [currentWinnieId.value].find(id => id && listed.some(w => w.id === id)) ?? listed[0]?.id;
     if (!pick || welcomeHoldsName)
       return;
-    const open = await request<WinnieWithChallenges>(`/api/winnies/${pick}`, { signal, retry: 0 });
+    const open = await request<WinnieRead>(`/api/winnies/${pick}`, { signal, retry: 0 });
     signal?.throwIfAborted();
     // This device has made a Winnie meanwhile, or a name has been typed: the welcome's own doing comes first.
     if (!fence.fresh(ticket) || currentWinnie.value || welcomeHoldsName)
@@ -943,9 +977,10 @@ export const useWinnieStore = defineStore("winnies", () => {
    * dialogs hold their own text, and the answer leaves which of them is open alone. Every change another device made
    * passes here, with what this device showed before it: what differs is `changedElsewhere` (#671).
    * @param listed the Owner's Winnies
-   * @param open the open Winnie with its Challenges
+   * @param answer the open Winnie with its Challenges, as the Owner's read sent it
    */
-  function takeAnswer(listed: WinnieRow[], open: WinnieWithChallenges) {
+  function takeAnswer(listed: WinnieRow[], answer: WinnieRead) {
+    const open = ownerWinnie(answer);
     const shown = currentWinnie.value;
     const change = shown?.id === open.id
       ? changeElsewhere(shown, open)
@@ -1104,8 +1139,8 @@ export const useWinnieStore = defineStore("winnies", () => {
    * took them, and a Won must not go back and forth.
    * @param loaded the Winnie with its Challenges, as a load or a timer route returned it
    */
-  function show(loaded: WinnieWithChallenges) {
-    currentWinnie.value = loaded;
+  function show(loaded: WinnieRead) {
+    currentWinnie.value = ownerWinnie(loaded);
     writes.relay();
   }
 

@@ -113,7 +113,8 @@ describe("picking the Game Mode with Create", () => {
     const created = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
 
     expect(created).toMatchObject(STANDARD_AT_START);
-    expect(await readWinnie(owner, created.id)).toMatchObject(STANDARD_AT_START);
+    // Its read carries nothing else of the Game Mode ("the Owner's read")
+    expect(await readWinnie(owner, created.id)).toMatchObject({ gameMode: "standard" });
   });
 
   it("a Gauntlet starts at Run 1 with one Shared Life unless the Owner sets them", async () => {
@@ -191,7 +192,8 @@ describe("changing the Lives in the Winnie settings", () => {
 
     await expectValidationError(await patchWinnie(owner, created.id, { lives: 3 }), "lives", "invalid");
     await expectValidationError(await patchWinnie(owner, created.id, { livesPerChallenge: true }), "livesPerChallenge", "invalid");
-    expect(await readWinnie(owner, created.id)).toMatchObject(STANDARD_AT_START);
+    // Nothing was taken: switched to Gauntlet, it has the defaults
+    expect(await changed(owner, created.id, { gameMode: "gauntlet" })).toMatchObject({ ...STANDARD_AT_START, gameMode: "gauntlet" });
   });
 
   it("only the Owner changes the Game Mode and the Lives", async () => {
@@ -203,6 +205,100 @@ describe("changing the Lives in the Winnie settings", () => {
     await expectError(await patchWinnie(stranger, gauntlet.id, { lives: 9 }), 403, "not-your-winnie");
     await expectError(await patchWinnie(undefined, gauntlet.id, { lives: 9 }), 401, NOT_SIGNED_IN);
     expect(await readWinnie(owner, gauntlet.id)).toMatchObject({ gameMode: "gauntlet", lives: 3 });
+  });
+});
+
+describe("the Owner's read", () => {
+  // Of the Game Mode a Standard Winnie's read carries only the mode itself, as the Share Link's and the Overlay's do
+  const STANDARD_KEYS = [
+    "assignments",
+    "challenges",
+    "createdAt",
+    "discord",
+    "firstCompletedAt",
+    "gameMode",
+    "givenUpAt",
+    "id",
+    "keepRunningUntil",
+    "lastPlayedAt",
+    "name",
+    "ownerId",
+    "players",
+    "playersOn",
+    "severalAtOnce",
+    "shareCode",
+    "shareSlug",
+    "totalAccumulatedSeconds",
+    "totalAloneSince",
+    "totalRunningSince",
+    "trackLosses",
+    "updatedAt",
+  ];
+  const STANDARD_CHALLENGE_KEYS = [
+    "accumulatedSeconds",
+    "allPlayers",
+    "count",
+    "createdAt",
+    "game",
+    "gameId",
+    "id",
+    "losses",
+    "note",
+    "pinned",
+    "position",
+    "resumeOnStart",
+    "runningSince",
+    "spec",
+    "status",
+    "target",
+    "updatedAt",
+    "winnieId",
+  ];
+  // A Gauntlet's adds its Lives, Per Challenge, In order, its Run and its last Reset, and each Challenge's Run
+  const GAUNTLET_KEYS = [
+    ...STANDARD_KEYS,
+    "celebratedRun",
+    "inOrder",
+    "lastReset",
+    "lives",
+    "livesPerChallenge",
+    "runNumber",
+    "runPlayed",
+    "runStartSeconds",
+  ].sort();
+  const GAUNTLET_CHALLENGE_KEYS = [
+    ...STANDARD_CHALLENGE_KEYS,
+    "runLosses",
+    "runStartSeconds",
+  ].sort();
+
+  /**
+   * Checks the keys of a Winnie as read and of each of its Challenges.
+   * @param read the Winnie as read
+   * @param keys the Winnie's keys
+   * @param challengeKeys each Challenge's keys
+   */
+  function expectKeys(read: WinnieRow, keys: string[], challengeKeys: string[]) {
+    expect(Object.keys(read).sort()).toEqual(keys);
+    expect(read.challenges).not.toHaveLength(0);
+    for (const challenge of read.challenges)
+      expect(Object.keys(challenge).sort()).toEqual(challengeKeys);
+  }
+
+  it("of a Standard Winnie carries only its Game Mode, also in a write's answer and after a switch from a Gauntlet", async () => {
+    const owner = await signInAsOwner();
+    const plain = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
+    await createChallenge(owner, plain.id, { game: "Celeste" });
+
+    expectKeys(await readWinnie(owner, plain.id), STANDARD_KEYS, STANDARD_CHALLENGE_KEYS);
+    const started = await winnieTimer(owner, plain.id, "start");
+    expect(started.status).toBe(200);
+    expectKeys((await started.json()).winnie, STANDARD_KEYS, STANDARD_CHALLENGE_KEYS);
+
+    await changed(owner, plain.id, { gameMode: "gauntlet", lives: 3 });
+    expectKeys(await readWinnie(owner, plain.id), GAUNTLET_KEYS, GAUNTLET_CHALLENGE_KEYS);
+    await changed(owner, plain.id, { gameMode: "standard" });
+    expectKeys(await readWinnie(owner, plain.id), STANDARD_KEYS, STANDARD_CHALLENGE_KEYS);
   });
 });
 
@@ -247,10 +343,10 @@ describe("switching the Game Mode", () => {
     const switched = await changed(owner, winnie.id, { gameMode: "standard" });
 
     expect(switched).toMatchObject(STANDARD_AT_START);
+    // Its read carries nothing else of the Game Mode ("the Owner's read")
     const after = await readWinnie(owner, winnie.id);
-    expect(after).toMatchObject(STANDARD_AT_START);
+    expect(after).toMatchObject({ gameMode: "standard" });
     expect(runState(after)).toEqual(runState(before));
-    expect(after.challenges.map(({ runLosses, runStartSeconds }) => ({ runLosses, runStartSeconds }))).toEqual([RUN_AT_START, RUN_AT_START]);
   });
 
   it("to Standard with Lives in the same write is refused and changes nothing", async () => {

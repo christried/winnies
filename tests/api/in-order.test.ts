@@ -140,7 +140,8 @@ describe("switching In order", () => {
     expect(refused.status).toBe(422);
     const plain = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
     expect((await patchWinnie(owner, plain.id, { inOrder: true })).status).toBe(422);
-    expect(await readWinnie(owner, plain.id)).toMatchObject({ inOrder: false });
+    // Nothing was taken: switched to Gauntlet, it is not In order
+    expect(await (await patchWinnie(owner, plain.id, { gameMode: "gauntlet" })).json()).toMatchObject({ inOrder: false });
   });
 
   it("on unpins every Challenge in the same write", async () => {
@@ -164,7 +165,7 @@ describe("switching In order", () => {
     const { gauntlet } = await inOrderGauntlet(owner);
 
     expect((await patchWinnie(owner, gauntlet.id, { gameMode: "standard" })).status).toBe(200);
-    expect(await readWinnie(owner, gauntlet.id)).toMatchObject({ gameMode: "standard", inOrder: false });
+    expect(await readWinnie(owner, gauntlet.id)).toMatchObject({ gameMode: "standard" });
     expect((await patchWinnie(owner, gauntlet.id, { gameMode: "gauntlet" })).status).toBe(200);
     expect(await readWinnie(owner, gauntlet.id)).toMatchObject({ gameMode: "gauntlet", inOrder: false });
   });
@@ -373,7 +374,6 @@ describe("the order In order", () => {
     await challengeTimerOk(owner, a.id, "start");
 
     expect((await reorder(owner, plain.id, [b.id, a.id])).status).toBe(204);
-    expect(await readWinnie(owner, plain.id)).toMatchObject({ runPlayed: false });
   });
 });
 

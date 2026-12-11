@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WinnieWithChallenges } from "~/stores/winnies";
+import type { WinnieRead } from "~/stores/winnies";
 import type { CopySourceFacts } from "~/utils/play-myself-prompt";
 import { duplicateDialog } from "~/utils/duplicate-winnie";
 
@@ -10,7 +10,7 @@ import { duplicateDialog } from "~/utils/duplicate-winnie";
 
 const emit = defineEmits<{
   /** The Copy is made, added and selected, and the dialog closes: the caller's toast speaks. */
-  duplicated: [copy: WinnieWithChallenges];
+  duplicated: [copy: WinnieRead];
 }>();
 
 const winnieStore = useWinnieStore();
@@ -23,7 +23,7 @@ const modal = useTemplateRef("modal");
 const winnieId = ref("");
 const winnieName = ref("");
 const source = ref<CopySourceFacts>({ challenges: [] });
-let made: WinnieWithChallenges | null = null;
+let made: WinnieRead | null = null;
 
 const dialog = duplicateDialog({
   t,
