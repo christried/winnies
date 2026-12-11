@@ -4,6 +4,7 @@ import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { OverlayRowChallenge } from "~/utils/overlay-card";
+import type { OverlayRowTeam } from "~/utils/overlay-look/players";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook } from "~/utils/challenge-row";
@@ -16,7 +17,8 @@ import { overlayRowParts } from "~/utils/overlay-look/shows";
 //
 // What shows (#689, frame 29e): the Owner's settings leave a part out (`overlayRowParts`), and it leaves no gap. The Win
 // Condition takes a line under the game and the Pinned marker a Lilac disc before it, when they are on (off by
-// default). Without the Challenge Timers the row tightens: 58px tall, 5px above and below, a 42px Face. Without the
+// default). The Players' chips or All (#695) take a line under them, while the Winnie has Players on and the settings
+// show them; never on a Won row. Without the Challenge Timers the row tightens: 58px tall, 5px above and below, a 42px Face. Without the
 // Faces the game starts the row, 20px in. Never a Note.
 //
 // Every state has a colour, a mark and a word: running is the pink surface, its ring and the `timer` badge on the Face;
@@ -45,8 +47,11 @@ const props = withDefaults(defineProps<{
   trackLosses?: boolean;
   /** The Owner's Overlay settings (#689): which parts show; today's by default */
   settings?: OverlaySettings;
+  /** Its Players' chips or All (#695), under the game; null for none */
+  team?: OverlayRowTeam | null;
 }>(), {
   trackLosses: false,
+  team: null,
   settings: () => OVERLAY_SETTINGS_DEFAULTS,
 });
 
@@ -182,6 +187,11 @@ watch(() => props.challenge.losses, (now, before) => {
         data-condition
         class="truncate font-body text-[17px]/[1.35] font-extrabold text-(--ov-soft)"
       >{{ parts.condition }}</span>
+      <OverlayPlayerChips
+        v-if="team"
+        :team="team"
+        :language="language"
+      />
     </span>
 
     <div class="relative flex items-center justify-end gap-2">

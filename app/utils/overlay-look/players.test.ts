@@ -1,0 +1,113 @@
+import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
+import { describe, expect, it } from "vitest";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
+import { PLAYER_SWITCHES } from "../overlay-settings/shows-players";
+import { overlayPlayerFill, overlayShowsPlayers, overlayTeam } from "./players";
+
+// The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on and the Owner's
+// settings show them (on by default), each row shows its Players' chips in the order they were put on, or All; a Won row
+// none. The Overlay's snapshot carries the team only while the Winnie has Players on.
+
+function settings(changes: Partial<OverlaySettings> = {}): OverlaySettings {
+  return {
+    ...OVERLAY_SETTINGS_DEFAULTS,
+    ...changes,
+  };
+}
+
+const KITTY = {
+  id: "kitty",
+  name: "Kitty",
+  initials: "K",
+  colour: 0,
+};
+const MO = {
+  id: "mo",
+  name: "Mo Salah",
+  initials: "MS",
+  colour: 2,
+};
+const LU = {
+  id: "lu",
+  name: "Lu",
+  initials: "L",
+  colour: 1,
+};
+
+const ROWS = [
+  { id: "elden", status: "active", allPlayers: false },
+  { id: "mario", status: "todo", allPlayers: true },
+  { id: "celeste", status: "won", allPlayers: false },
+  { id: "hades", status: "todo", allPlayers: false },
+];
+
+const TEAM_WINNIE = {
+  challenges: ROWS,
+  players: [KITTY, LU, MO],
+  assignments: [
+    { challengeId: "elden", playerId: "mo" },
+    { challengeId: "elden", playerId: "kitty" },
+    { challengeId: "celeste", playerId: "lu" },
+  ],
+};
+
+describe("the Players' switch of What shows", () => {
+  it("is one switch, Players, with its line, on by default", () => {
+    expect(PLAYER_SWITCHES).toEqual([
+      {
+        field: "showPlayers",
+        icon: "group",
+        title: "overlaySettings.shows.players",
+        note: "overlaySettings.shows.playersNote",
+      },
+    ]);
+    expect(OVERLAY_SETTINGS_DEFAULTS.showPlayers).toBe(true);
+  });
+});
+
+describe("whether the rows carry Players", () => {
+  it("they do while the Winnie has Players and the settings show them", () => {
+    expect(overlayShowsPlayers(TEAM_WINNIE, settings())).toBe(true);
+  });
+
+  it("they do not with the switch off", () => {
+    expect(overlayShowsPlayers(TEAM_WINNIE, settings({ showPlayers: false }))).toBe(false);
+  });
+
+  it("they do not while the Winnie has Players off, whose snapshot carries no team, or a team of nobody", () => {
+    expect(overlayShowsPlayers({ challenges: ROWS }, settings())).toBe(false);
+    expect(overlayShowsPlayers({ challenges: ROWS, players: [], assignments: [] }, settings())).toBe(false);
+    expect(overlayShowsPlayers(null, settings())).toBe(false);
+  });
+});
+
+describe("a row's Players", () => {
+  it("are its Players in the order they were put on", () => {
+    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("elden")).toEqual({
+      all: false,
+      players: [MO, KITTY],
+    });
+  });
+
+  it("are All on a Challenge the whole team plays", () => {
+    expect(overlayTeam(TEAM_WINNIE, ROWS, settings()).get("mario")).toEqual({ all: true, players: [] });
+  });
+
+  it("are none on a Won row, nor on a row nobody plays", () => {
+    const team = overlayTeam(TEAM_WINNIE, ROWS, settings());
+    expect(team.has("celeste")).toBe(false);
+    expect(team.has("hades")).toBe(false);
+  });
+
+  it("are none anywhere with the switch off, or while the Winnie has Players off", () => {
+    expect(overlayTeam(TEAM_WINNIE, ROWS, settings({ showPlayers: false })).size).toBe(0);
+    expect(overlayTeam({ challenges: ROWS }, ROWS.map(({ allPlayers: _, ...row }) => row), settings()).size).toBe(0);
+  });
+});
+
+describe("a chip's fill", () => {
+  it("is the Overlay's deepened fill of the Player's colour", () => {
+    expect(overlayPlayerFill(0)).toBe("var(--ov-player-1)");
+    expect(overlayPlayerFill(11)).toBe("var(--ov-player-12)");
+  });
+});

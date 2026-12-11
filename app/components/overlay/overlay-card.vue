@@ -8,6 +8,7 @@ import { winnieState } from "#shared/utils/winnie-state";
 import { GLOSS_BAND_WIDTH } from "~/utils/motion/loops";
 import { overlayTimerState, wonCountText } from "~/utils/overlay-card";
 import { overlayLook, overlayScale } from "~/utils/overlay-look";
+import { overlayTeam } from "~/utils/overlay-look/players";
 import { pageRowCount } from "~/utils/overlay-paging";
 import { travelRows } from "~/utils/row-travel";
 
@@ -52,6 +53,9 @@ import { travelRows } from "~/utils/row-travel";
 // What shows (#689, frame 29e): the name, the won-count pill and the Total Timer each leave the card when the settings
 // turn them off, and leave no gap: a header with nothing in it is not drawn. The rows leave out their own parts
 // (`overlay-row.vue`) and, without their Challenge Timers, sit 8px apart instead of 10. The skeleton stays as 18a.
+//
+// Players (#695, frame 29e): while the Winnie has Players on and the settings show them, each row on show gets its
+// Players' chips or All under its game (`overlay-player-chips.vue`); a Won row none.
 //
 // Complete (#450, frames 18e and 18f): `complete` is the resting Complete, which the page sets once the Winnie is
 // Complete and the last stamp has left. Then the card wears the gold keyline that breathes, four sparkles that twinkle
@@ -169,6 +173,8 @@ onMounted(() => {
 
 /** What the card shows of the pages: the props, held back while the rows on show flip out. */
 const shown = shallowRef({ rows: props.rows, page: props.page, fill: props.fill });
+/** The rows' Players (#695): each row on show that has chips or All, by its id. */
+const team = computed(() => overlayTeam(props.winnie, shown.value.rows, props.settings));
 let flipping = false;
 /**
  * The rows on show, as the flip finds them.
@@ -416,6 +422,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :language="language"
             :track-losses="winnie.trackLosses ?? false"
             :settings="settings"
+            :team="team.get(row.id) ?? null"
           />
         </div>
         <p

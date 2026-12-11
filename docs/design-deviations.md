@@ -1303,3 +1303,18 @@ This is a component change, not a token block.
 **Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Win Conditions and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
 
 **What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Win Condition among rows with one; the header with only a chip; and the list's height with Win Conditions. Then this entry goes.
+
+## 2026-12-11 · #695 · Players on the Overlay: `group` for `groups`, the overlap as on the rows, room for the chips
+
+**What changed.** The Players on the Overlay and their switch (frames 29a and 29e) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 29a draws `groups`, which has no cut; as on the Winnie settings' Players switch (#682).
+- With six chips or more on a row, every chip after the first overlaps the one before by 14px, as on the Workspace's and the Shared View's rows (#481, #743, Chris's call on #744); the kit's `.ov-players` overlaps only the sixth and later.
+- All's dot shows the app's twelve Player colours, not the deepened ones: it is no text. A chip and All are each a picture named by the Player's full name or "All Players", in the card's language.
+- With more than one page the list is as tall as the fullest page at the rows' least height (#689's entry): a row with chips is taller than that, so a page of rows with chips can be taller than one without.
+- The fit (`fit.ts`) counts the chips' line on every row while the Winnie has Players on and the switch is on, also on rows that have none, so a page never runs past the 1080px frame.
+  This is a component change, not a token block.
+
+**Why.** Ticket #695 of spec #477 (2.0.0 – Showtime, story 24) and Chris's call on #744 (Players under the game, the overlap as on the rows).
+
+**What the handoff needs to take it in.** A cut of `groups` (or 29a with `group`), 29e's `.ov-players` overlapping every chip from the sixth, and the list's height with chips. Then this entry goes.
