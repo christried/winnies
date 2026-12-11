@@ -139,14 +139,31 @@ describe("a Gauntlet on the Shared View and the Overlay (spec #698, #737)", () =
     totalAccumulatedSeconds: 3600,
     totalRunningSince: AT,
     challenges: [
-      challenge({ id: "a", losses: 6, runLosses: 2, accumulatedSeconds: 900, runStartSeconds: 600 }),
-      challenge({ id: "b", losses: 1, runLosses: 1, accumulatedSeconds: 60, runStartSeconds: 60 }),
+      challenge({
+        id: "a",
+        losses: 6,
+        runLosses: 2,
+        accumulatedSeconds: 900,
+        runStartSeconds: 600,
+      }),
+      challenge({
+        id: "b",
+        losses: 1,
+        runLosses: 1,
+        accumulatedSeconds: 60,
+        runStartSeconds: 60,
+      }),
     ],
     ...fields,
   });
 
   it("reads the line under the name: the Run, the Lives and the pool's Lives left", () => {
-    expect(sharedGauntlet(gauntlet())?.line).toEqual({ runNumber: 5, lives: 5, livesPerChallenge: false, left: 2 });
+    expect(sharedGauntlet(gauntlet())?.line).toEqual({
+      runNumber: 5,
+      lives: 5,
+      livesPerChallenge: false,
+      left: 2,
+    });
   });
 
   it("reads the Run's time off the Total Timer, from the Run's start", () => {
@@ -170,7 +187,13 @@ describe("a Gauntlet on the Shared View and the Overlay (spec #698, #737)", () =
   });
 
   it("shows a Challenge as it stands in the Run: its Losses and its time in the Run, with no totals", () => {
-    expect(runView(challenge({ losses: 6, runLosses: 2, accumulatedSeconds: 900, runStartSeconds: 600, runningSince: AT }))).toMatchObject({
+    expect(runView(challenge({
+      losses: 6,
+      runLosses: 2,
+      accumulatedSeconds: 900,
+      runStartSeconds: 600,
+      runningSince: AT,
+    }))).toMatchObject({
       losses: 2,
       accumulatedSeconds: 300,
       runStartSeconds: 0,

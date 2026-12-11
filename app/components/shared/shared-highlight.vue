@@ -1,19 +1,25 @@
 <script setup lang="ts">
+import type { MaterialIconName } from "~/utils/material-icons";
+
 // The change highlight on a row of the Shared View (B01, #438; 03-components.md `update-highlight`, SharedView.dc.html's
 // `data-hl` ring and chip): the gold ring around the row and its one chip, "Won", "Open", "87 → 88", "Started", "Paused" or "New" (#439),
 // or the ring alone. Both fade over `--dur-highlight` (3 s), as `useChangeHighlight` plays them, the Workspace's
 // `WorkspaceHighlight` too. Presentational: the chip's words in, `done` out once the fade has ended.
 //
 // Around the summary (spec #165, #723; frame 23d) the ring follows the summary card's radius and the chip sits on its top
-// edge near the right corner: "Given up" when the Owner gave the Winnie up, "Paused" when they picked it up again.
+// edge near the right corner: "Given up" when the Owner gave the Winnie up, "Paused" when they picked it up again, and a
+// Gauntlet's new Run after a Reset (#737, frame 25h), "Run 5" with the Reset's `restart_alt` in place of the bolt.
 withDefaults(defineProps<{
   /** The chip's words, or null for the ring alone */
   chip?: string | null;
   /** Around a Challenge row, or around the Winnie's summary */
   place?: "row" | "summary";
+  /** The chip's icon: the bolt unless given */
+  icon?: MaterialIconName;
 }>(), {
   chip: null,
   place: "row",
+  icon: "bolt",
 });
 
 const emit = defineEmits<{
@@ -44,7 +50,7 @@ useChangeHighlight(useTemplateRef<HTMLElement>("ring"), useTemplateRef<HTMLEleme
       : 'right-10 max-sm:right-[22px]'"
   >
     <UiIcon
-      name="bolt"
+      :name="icon"
       size="sm"
       fill
     />{{ chip }}

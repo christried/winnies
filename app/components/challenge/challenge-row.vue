@@ -416,18 +416,7 @@ defineExpose({
               :label="controlName(t, t('ui.timer.challenge'), game)"
             />
             <!-- A Gauntlet's total under the Run's time; a phone has it on the totals' line -->
-            <i18n-t
-              v-if="inRun"
-              keypath="workspace.row.timeTotal"
-              tag="span"
-              scope="global"
-              data-time-total
-              class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] whitespace-nowrap text-text-muted max-sm:hidden"
-            >
-              <template #time>
-                <b class="[font-family:var(--font-display)] [font-weight:var(--font-weight-display)]">{{ totalTime }}</b>
-              </template>
-            </i18n-t>
+            <UiTimeTotal v-if="inRun" :time="totalTime" />
           </span>
         </div>
 

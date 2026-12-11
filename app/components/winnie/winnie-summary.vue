@@ -277,22 +277,11 @@ defineExpose({
     >
       <div class="flex items-center gap-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
         <!-- A Gauntlet's Run (frame 25c): a well left of the Total Timer, a line under it on a phone. -->
-        <div
+        <WinnieRunWell
           v-if="run"
-          data-run-well
-          class="flex h-[100px] flex-col items-start justify-center gap-1 rounded-[34px] bg-surface-sunken px-6 shadow-well max-sm:order-last max-sm:h-auto max-sm:min-h-11 max-sm:flex-row max-sm:items-center max-sm:justify-center max-sm:gap-2.5 max-sm:rounded-pill max-sm:px-[18px] max-sm:py-1.5"
-        >
-          <span aria-hidden="true" class="font-body text-[13px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted">
-            {{ t("workspace.summary.gauntlet.thisRun") }}
-          </span>
-          <UiTotalTimer
-            variant="row"
-            :timer="run"
-            :state="timerState"
-            :label="t('workspace.summary.gauntlet.thisRun')"
-            class="[--timer-row-size:34px] max-sm:[--timer-row-size:24px]"
-          />
-        </div>
+          :run="run"
+          :state="timerState"
+        />
         <UiTotalTimer
           ref="timer"
           variant="workspace"

@@ -209,7 +209,7 @@ export interface SharedGauntlet {
 export function sharedGauntlet(winnie: SharedWinnie): SharedGauntlet | null {
   if (winnie.gameMode !== "gauntlet")
     return null;
-  const settings = { lives: winnie.lives ?? 1, livesPerChallenge: winnie.livesPerChallenge ?? false };
+  const settings = { gameMode: winnie.gameMode, lives: winnie.lives ?? 1, livesPerChallenge: winnie.livesPerChallenge ?? false };
   const challenges = winnie.challenges.map(challenge => ({
     ...challenge,
     runLosses: challenge.runLosses ?? 0,
@@ -218,7 +218,8 @@ export function sharedGauntlet(winnie: SharedWinnie): SharedGauntlet | null {
   return {
     line: {
       runNumber: winnie.runNumber ?? 1,
-      ...settings,
+      lives: settings.lives,
+      livesPerChallenge: settings.livesPerChallenge,
       left: livesLeft(settings, challenges),
     },
     run: runTimer({
@@ -231,7 +232,10 @@ export function sharedGauntlet(winnie: SharedWinnie): SharedGauntlet | null {
       challenges,
     },
     rowLives: challengeId => settings.livesPerChallenge
-      ? { lives: settings.lives, left: livesLeft(settings, challenges, challengeId) }
+      ? {
+          lives: settings.lives,
+          left: livesLeft(settings, challenges, challengeId),
+        }
       : undefined,
   };
 }

@@ -318,6 +318,10 @@ export interface WinniesMotion {
   highlight: (el: MaybeEl) => Animation | null;
   bannerIn: (el: MaybeEl) => Animation | null;
   bannerOut: (el: MaybeEl) => Promise<unknown>;
+  /** The Shared View's Reset banner drops in under the card (spec #698, #737; Part 10). */
+  resetBannerIn: (el: MaybeEl) => Animation | null;
+  /** The Reset banner folds away after its 20 s: its height and its fade. */
+  resetBannerOut: (el: MaybeEl) => Promise<unknown>;
   mute: (el: MaybeEl, on: boolean) => void;
   pageFlipOut: (rows: Iterable<HTMLElement>) => Promise<unknown[]>;
   pageFlipIn: (rows: Iterable<HTMLElement>) => void;
@@ -326,6 +330,10 @@ export interface WinniesMotion {
   cardEnter: (el: MaybeEl) => Animation | null;
   stampIn: (el: MaybeEl) => Animation | null;
   stampOut: (el: MaybeEl) => Promise<unknown>;
+  /** The Overlay's Reset card enters as the WON! stamp does, upright; it fades under Calm and reduced motion (#737). */
+  resetCardIn: (el: MaybeEl) => Animation | null;
+  /** The Reset card leaves after its 8 s. */
+  resetCardOut: (el: MaybeEl) => Promise<unknown>;
   cardHop: (el: MaybeEl) => void;
 
   // showcase (the Landing's hero)

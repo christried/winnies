@@ -109,6 +109,89 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement) => void, norm
       { duration: 240, easing: EASE.in, fill: "forwards" },
     ],
   ],
+  // The Gauntlet's Reset (Part 10, #737): the Overlay's card lands as the stamp does, upright; the Shared View's banner
+  // drops in and folds away.
+  [
+    "resetCardIn",
+    (h, e) => void h.m.resetCardIn(e),
+    [
+      [
+        { transform: `${STAMP} scale(2.4)`, opacity: 0 },
+        { transform: `${STAMP} scale(.9)`, opacity: 1, offset: 0.55 },
+        { transform: `${STAMP} scale(1.05)`, offset: 0.75 },
+        { transform: STAMP },
+      ],
+      { duration: 900, easing: EASE.out },
+    ],
+    [
+      FADE_IN,
+      { duration: 240, fill: "backwards" },
+    ],
+  ],
+  [
+    "resetCardOut",
+    (h, e) => void h.m.resetCardOut(e),
+    [
+      [
+        { transform: STAMP, opacity: 1 },
+        { transform: `${STAMP} scale(1.2)`, opacity: 0 },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+    [
+      [
+        { opacity: 1 },
+        { opacity: 0 },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+  ],
+  [
+    "resetBannerIn",
+    (h, e) => void h.m.resetBannerIn(e),
+    [
+      [
+        { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 460, easing: EASE.out },
+    ],
+    [
+      [
+        { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 460, easing: EASE.out },
+    ],
+  ],
+  [
+    "resetBannerOut",
+    (h, e) => void h.m.resetBannerOut(e),
+    [
+      [
+        { height: "0px", opacity: 1 },
+        {
+          height: "0px",
+          paddingTop: "0px",
+          paddingBottom: "0px",
+          opacity: 0,
+        },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+    [
+      [
+        { height: "0px", opacity: 1 },
+        {
+          height: "0px",
+          paddingTop: "0px",
+          paddingBottom: "0px",
+          opacity: 0,
+        },
+      ],
+      { duration: 240, easing: EASE.in, fill: "forwards" },
+    ],
+  ],
   [
     "cardHop",
     (h, e) => h.m.cardHop(e),

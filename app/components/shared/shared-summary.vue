@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
+import type { GauntletLine } from "~/utils/lives";
 import type { TimerState } from "~/utils/total-timer";
 import { progressLine } from "~/utils/progress-bar";
 
@@ -28,7 +29,12 @@ import { progressLine } from "~/utils/progress-bar";
 // A Given up Winnie (spec #165, #723; frame 23d) shows the Given up pill, Mist with its flag and its word: on a desktop
 // it leads the progress row, before the bar; on a phone it stands on its own line above the Total Timer's well. The
 // Total Timer stands still and says Given up. The `highlight` slot holds the summary's change highlight, laid over the
-// card: the ring with "Given up" or "Paused" when the Owner gives up or picks up again.
+// card: the ring with "Given up" or "Paused" when the Owner gives up or picks up again, and "Run 5" after a Reset.
+//
+// A Gauntlet's summary (spec #698, #737, frame 25h) is the Workspace card's: under the name the Gauntlet chip, the Run
+// chip, which opens Runs read-only, and the Lives (`WinnieGauntletLine`); left of the Total Timer the "This Run" well
+// (`WinnieRunWell`), a line under it on a phone. After a Reset's banner has gone, its sentence stays as a line under
+// the progress (`reset-line`) until the next Run is played. A Standard Winnie's summary has none of it.
 const props = withDefaults(defineProps<{
   /** The Winnie's name */
   name: string;
@@ -44,7 +50,23 @@ const props = withDefaults(defineProps<{
   mood: WinniebertMood;
   /** False to draw Winniebert as no button */
   boopable?: boolean;
-}>(), { boopable: true });
+  /** A Gauntlet's Run and Lives, for the line under the name (spec #698); none for a Standard Winnie */
+  gauntlet?: GauntletLine;
+  /** A Gauntlet's Run by the Total Timer, for the "This Run" well; none for a Standard Winnie */
+  run?: TimerStatus;
+  /** The line a Reset leaves after its banner (frame 25h); none without one */
+  resetLine?: string;
+}>(), {
+  boopable: true,
+  gauntlet: undefined,
+  run: undefined,
+  resetLine: undefined,
+});
+
+const emit = defineEmits<{
+  /** A Gauntlet's Run chip was pressed: Runs opens, read-only */
+  runs: [];
+}>();
 
 defineSlots<{
   /** The summary's change highlight, laid over the card */
@@ -128,6 +150,12 @@ defineExpose({
         >
           {{ name }}
         </h1>
+        <WinnieGauntletLine
+          v-if="gauntlet"
+          v-bind="gauntlet"
+          class="max-sm:col-span-2"
+          @runs="emit('runs')"
+        />
         <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
           <!-- The desktop's Given up pill; the phone's stands above the Total Timer. -->
           <UiStatePill
@@ -150,6 +178,18 @@ defineExpose({
           >{{ line }}</span>
           <span v-else class="font-body text-lg font-bold text-text-muted max-sm:flex-none max-sm:text-[15px] max-sm:font-[800] max-sm:text-text">{{ line }}</span>
         </div>
+        <span
+          v-if="resetLine"
+          data-reset-line
+          class="inline-flex items-center gap-1.5 font-body text-sm leading-[1.35] [font-weight:var(--font-weight-strong)] text-text-muted max-sm:col-span-2"
+        >
+          <UiIcon
+            name="restart_alt"
+            fill
+            :weight="600"
+            class="flex-none text-[17px]! text-danger-text"
+          />{{ resetLine }}
+        </span>
       </div>
     </div>
 
@@ -160,13 +200,20 @@ defineExpose({
         variant="given-up"
         class="self-start sm:hidden"
       />
-      <UiTotalTimer
-        ref="timer"
-        class="max-sm:flex max-sm:justify-center"
-        variant="workspace"
-        :timer="total"
-        :state="timerState"
-      />
+      <div class="flex items-center gap-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
+        <WinnieRunWell
+          v-if="run"
+          :run="run"
+          :state="timerState"
+        />
+        <UiTotalTimer
+          ref="timer"
+          class="max-sm:flex max-sm:justify-center"
+          variant="workspace"
+          :timer="total"
+          :state="timerState"
+        />
+      </div>
     </div>
   </section>
 </template>
