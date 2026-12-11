@@ -14,7 +14,8 @@ import { addPlayer, challengeTimerOk, createChallenge, expectError, expectValida
 // Picked with Create and changed through the Winnie settings, by the Owner only. A switch either way keeps the run state
 // (Wins, timers, Counters, total Losses) and Track losses, Players and Discord; to Gauntlet it starts Run 1, to Standard
 // it puts the Gauntlet's settings and Run back to their start. In a Gauntlet every Loss is tracked and costs a Life, and
-// until the Reset is built (#735) the Loss that would take the last Life is refused. A Copy carries the Game Mode at Run 1.
+// the Loss that would take the last Life is the Reset, which needs the Owner's confirmation (`reset.test.ts`). A Copy
+// carries the Game Mode at Run 1.
 
 const { pool, db } = createTestDb();
 afterAll(() => pool.end());
@@ -324,7 +325,7 @@ describe("losses in a Gauntlet", () => {
     expect((await readWinnie(owner, gauntlet.id)).trackLosses).toBe(false);
   });
 
-  it("the Loss that would take the last Life is refused for now and changes nothing", async () => {
+  it("the Loss that would take the last Life is refused without the confirmation and changes nothing", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner, { lives: 2 });
     const challenge = await createChallenge(owner, gauntlet.id, { game: "Celeste" });

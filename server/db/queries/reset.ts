@@ -1,0 +1,62 @@
+import type { Tx } from "./completion";
+import { and, eq, sql } from "drizzle-orm";
+import { challenge, winnie } from "../schema";
+import { forgetWinners } from "./players";
+import { followAloneSince } from "./timer";
+
+// A Challenge Timer's time now: its banked time and, while it runs, the time since it started. A SET expression reads
+// the row's old values, so it is the time before the Reset's own write.
+const challengeTimeNow = sql`${challenge.accumulatedSeconds} + coalesce(extract(epoch from (now() - ${challenge.runningSince}))::int, 0)`;
+// The Total Timer's time now, the same way
+const totalTimeNow = sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0)`;
+
+/**
+ * The Reset (spec #698, #735): ends a Gauntlet's Run in the write of the Loss that took its last Life, which has counted
+ * the Loss already, and begins the next one. Every Challenge is Open (active once its timer has run, as an un-win), its
+ * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and
+ * the Run begun at its time now; the record of who won it goes, as an un-win forgets it (spec #481). The Winnie's Run
+ * number goes up by one, the next Run begins at the Total Timer's time now and is not played yet. The Total Timer keeps
+ * its time and runs on if it ran, alone now, so Still running? starts counting (#622). Totals, Notes, Pinned, the order
+ * and the Players where they stand stay. `resetChallenge` and `resetWinnie` (`shared/utils/gauntlet.ts`) are the same
+ * Reset for what the Workspace predicts.
+ * @param tx The open transaction of the Loss (`writeToRun`, which has locked the Winnie's row).
+ * @param winnieId The Gauntlet whose Run ends.
+ * @returns The number of the Run that ended.
+ */
+export async function resetRun(tx: Tx, winnieId: string): Promise<number> {
+  // Runs (#736) writes the ended Run here, before anything below changes: its length by the Total Timer, the Challenge
+  // that took the last Life, and each Challenge's time and Losses in the Run and how it ended, read off the rows as the
+  // Loss left them.
+
+  const won = await tx.select({ id: challenge.id })
+    .from(challenge)
+    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.status, "won")));
+  for (const { id } of won)
+    await forgetWinners(tx, id);
+
+  await tx.update(challenge)
+    .set({
+      status: sql`(case when ${challengeTimeNow} > 0 then 'active' else 'todo' end)::challenge_status`,
+      count: 0,
+      accumulatedSeconds: challengeTimeNow,
+      runningSince: null,
+      resumeOnStart: false,
+      runLosses: 0,
+      runStartSeconds: challengeTimeNow,
+    })
+    .where(eq(challenge.winnieId, winnieId));
+
+  const [next] = await tx.update(winnie)
+    .set({
+      runNumber: sql`${winnie.runNumber} + 1`,
+      runStartSeconds: totalTimeNow,
+      runPlayed: false,
+    })
+    .where(eq(winnie.id, winnieId))
+    .returning({ runNumber: winnie.runNumber });
+
+  // Every Challenge Timer stopped: a running Total Timer runs alone from now
+  await followAloneSince(tx, winnieId);
+
+  return (next?.runNumber ?? 1) - 1;
+}

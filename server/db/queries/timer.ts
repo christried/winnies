@@ -250,14 +250,15 @@ export async function startChallengeAndWinnieTimers(tx: Tx, challengeId: string)
 }
 
 /**
- * Resets a Challenge timer to 0, stopping it if it was running.
+ * Resets a Challenge timer to 0, stopping it if it was running. In a Gauntlet (spec #698) it goes back to its time when
+ * the Run began, so it clears only the Run's time and earlier Runs keep theirs; a Standard Winnie's Run begins at 0.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param challengeId The challenge being reset.
  * @returns The updated Challenge row, or undefined when no row matched.
  */
 export async function resetChallengeTimer(tx: Tx, challengeId: string) {
   const [resetChallenge] = await tx.update(challenge)
-    .set({ accumulatedSeconds: 0, runningSince: null })
+    .set({ accumulatedSeconds: sql`${challenge.runStartSeconds}`, runningSince: null })
     .where(eq(challenge.id, challengeId))
     .returning();
 

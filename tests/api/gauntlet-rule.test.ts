@@ -9,7 +9,8 @@ import { createChallenge, expectError, expectValidationError, patchWinnie, postW
 // The Workspace predicts a Gauntlet's Lives, the Loss that is the Reset and the floor of the Lives by the Gauntlet rule
 // (`shared/utils/gauntlet.ts`); the server refuses by the same module. Both run one table of cases
 // (`tests/support/gauntlet-cases.ts`): the module in its unit test, the server here. Each case builds its Run through the
-// routes, checks that the server reads it as the table says, then makes every Loss and Lives change the case decides.
+// routes, checks that the server reads it as the table says, then makes every Loss and Lives change the case decides. The
+// Reset itself, confirmed, is `reset.test.ts`'s.
 
 /**
  * Builds a case's Gauntlet: its Lives, Shared or Per Challenge, and each Challenge's Losses in the Run, recorded one by
@@ -38,7 +39,7 @@ async function gauntletAt(owner: SignedInOwner, run: LivesCase): Promise<WinnieR
 }
 
 describe.each(LIVES_CASES)("the server's Gauntlet rule: $name", (run) => {
-  it("refuses the Loss that is the Reset and takes every other", async () => {
+  it("refuses the Loss that is the Reset without the confirmation, and the confirmation on every other Loss", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await gauntletAt(owner, run);
 
@@ -47,6 +48,7 @@ describe.each(LIVES_CASES)("the server's Gauntlet rule: $name", (run) => {
     for (const challenge of resets)
       await expectError(await recordLoss(owner, challenge.id), 409, "reset-not-confirmed");
     for (const challenge of others) {
+      await expectError(await recordLoss(owner, challenge.id, { confirmReset: true }), 409, "reset-not-due");
       expect((await recordLoss(owner, challenge.id)).status).toBe(200);
       expect((await undoLoss(owner, challenge.id)).status).toBe(200);
     }

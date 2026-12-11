@@ -302,10 +302,16 @@ export function setTrackLosses(owner: SignedInOwner, winnieId: string, trackLoss
  *
  * @param owner the Owner who records it, or nobody
  * @param challengeId the Challenge that was lost
+ * @param body what the Loss carries: the Owner's confirmation of the Reset (spec #698); none sends no body, as before
+ * @param body.confirmReset whether the Owner confirmed the Loss that takes a Gauntlet's last Life
  * @returns the raw response
  */
-export function recordLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "POST" });
+export function recordLoss(owner: SignedInOwner | undefined, challengeId: string, body?: { confirmReset: boolean }): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/loss`, {
+    as: owner,
+    method: "POST",
+    ...(body && { json: body }),
+  });
 }
 
 /**

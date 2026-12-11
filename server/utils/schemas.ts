@@ -83,6 +83,12 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
+// A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation
+// of the Reset (#735); any other Loss carries none.
+export const lossBodySchema = z.object({
+  confirmReset: z.boolean().optional(),
+});
+
 export const timerActionSchema = z.object({
   action: z.enum(["start", "stop", "reset"]),
 });

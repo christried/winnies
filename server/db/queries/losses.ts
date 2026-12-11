@@ -2,21 +2,25 @@ import type { LossStep } from "../../../shared/utils/losses";
 import type { Tx } from "./completion";
 import { eq, sql } from "drizzle-orm";
 import { MAX_LOSSES } from "../../../shared/constants";
-import { isResetLoss } from "../../../shared/utils/gauntlet";
+import { resetRefusal } from "../../../shared/utils/gauntlet";
 import { lossRefusal } from "../../../shared/utils/losses";
 import { challenge, winnie } from "../schema";
+import { resetRun } from "./reset";
 
 /**
  * Records a Loss on a Challenge (+1) or takes one back (−1, the toast's Undo), under the Loss rule (`lossRefusal`). Only
  * `losses` changes: no timer, no Won, no Complete and no Last played (spec #603). In a Gauntlet (spec #698) the Loss
- * counts in the Run too (`runLosses`), so it costs a Life and its Undo gives it back; the Loss that would take the last
- * Life is the Reset (`isResetLoss`), refused until the Reset is built (#735).
+ * counts in the Run too (`runLosses`), so it costs a Life and its Undo gives it back. The Loss that takes the last Life
+ * is the Reset (#735): it goes through only with the Owner's confirmation, and a confirmation goes through only on it
+ * (`resetRefusal`); counted, it ends the Run in the same write (`resetRun`).
  * @param tx The open transaction of the write (`writeToRun`, which has checked the ownership).
  * @param challengeId The Challenge whose Losses move.
  * @param step 1 records a Loss, −1 undoes one.
- * @returns The updated row, or undefined when no Challenge matched; a refusal throws its 409.
+ * @param confirmReset Whether a recorded Loss carries the Owner's confirmation of the Reset.
+ * @returns The updated row, and for the Reset the Run it ended; undefined when no Challenge matched; a refusal throws
+ * its 409.
  */
-export async function stepLosses(tx: Tx, challengeId: string, step: LossStep) {
+export async function stepLosses(tx: Tx, challengeId: string, step: LossStep, confirmReset = false) {
   // Locked for the write, so two presses at once each see the other's Loss
   const [current] = await tx
     .select({
@@ -45,13 +49,18 @@ export async function stepLosses(tx: Tx, challengeId: string, step: LossStep) {
   }
 
   const gauntlet = current.gameMode === "gauntlet";
-  if (gauntlet && step > 0) {
+  let reset = false;
+  if (step > 0) {
     // The Winnie's row is locked by the run write (`writeToRun`): no other Loss changes the Run meanwhile
-    const challenges = await tx.select({ id: challenge.id, runLosses: challenge.runLosses })
-      .from(challenge)
-      .where(eq(challenge.winnieId, current.winnieId));
-    if (isResetLoss(current, challenges, challengeId))
-      throw apiError("reset-not-confirmed");
+    const challenges = gauntlet
+      ? await tx.select({ id: challenge.id, runLosses: challenge.runLosses })
+          .from(challenge)
+          .where(eq(challenge.winnieId, current.winnieId))
+      : [];
+    const confirmation = resetRefusal(current, challenges, challengeId, confirmReset);
+    if (confirmation)
+      throw apiError(confirmation);
+    reset = confirmReset;
   }
 
   const [row] = await tx.update(challenge)
@@ -62,5 +71,10 @@ export async function stepLosses(tx: Tx, challengeId: string, step: LossStep) {
     .where(eq(challenge.id, challengeId))
     .returning();
 
-  return row;
+  if (!row || !reset)
+    return row;
+
+  const endedRun = await resetRun(tx, current.winnieId);
+  const [after] = await tx.select().from(challenge).where(eq(challenge.id, challengeId));
+  return after && { ...after, endedRun };
 }
