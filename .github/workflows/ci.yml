@@ -2,10 +2,10 @@ name: CI
 
 on:
   pull_request:
-  # Every pushed branch, not only main: a ticket branch may have no PR. A branch with a PR runs twice per push;
-  # Actions minutes are free on a public repo.
+  # Only the long-lived branches: any other branch is checked by its PR's run. A push run beside the PR's run doubled
+  # every flake, and branch protection counts both runs, so a cancelled push run blocked a green PR.
   push:
-    branches: ["**"]
+    branches: [main, staging, next]
 
 # A new push to a branch cancels that branch's in-flight run. A pull request's run is let finish, and only the newest
 # push waits behind it: a spec's PR then reports e2e on its integration branch while tickets keep landing.
@@ -99,7 +99,7 @@ jobs:
 
     # Plain literals, no `secrets.*`: the API tests never see a production value. Job-level for the same
     # reason as in `check`: `nuxt prepare` runs on install and validates all ten app variables. The nine
-    # of HARNESS_ENV in tests/support/env.ts are repeated here and in `e2e`, and every copy must match.
+    # of HARNESS_ENV in tests/support/harness-env.mjs are repeated here and in `e2e`, and every copy must match.
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/winnies_test
       # Only has to parse, for `nuxt prepare`; nothing connects to it. The harness gives the build and the
