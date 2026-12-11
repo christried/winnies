@@ -66,6 +66,13 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // (`UiLifePill`) come before the Losses. On a phone the totals and the Lives pill take a line of their own between the
 // game and the play bar ("Total 3:12:44 · 9 losses").
 //
+// In order (#739, frame 25e, 03-components.md Part 10): the Challenge Up now wears the "Up now" sticker where the Pinned
+// tape sits (nothing is Pinned In order), and a visually hidden "Up now" after its game says it. Every other Open row is
+// locked behind it (`lockedBy`): the sunken lock takes Start's place (a running timer still pauses), Won is off, the
+// Face sits at 62 % and the game takes the muted colour, where the hand-off fades the text to 62 %, so it keeps its
+// contrast (docs/design-deviations.md); the container turns off its Losses and Counter. Its game still opens the edit card and
+// its menu stays. Once the Run is played the order is locked (`orderLocked`): the grip is the lock, and nothing drags.
+//
 // A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip and its play and Win toggles
 // are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
 // still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
@@ -102,6 +109,12 @@ const props = withDefaults(defineProps<{
   inRun?: boolean;
   /** The row's own Lives, with Lives Per Challenge: the Lives of a Run and the ones left; none for Shared */
   lives?: RowLives;
+  /** In order (#739): the Challenge is Up now, the only Open one that plays */
+  upNow?: boolean;
+  /** In order (#739): the game of the Challenge Up now, when this Open one is locked behind it */
+  lockedBy?: string;
+  /** In order (#739): the Run has been played, so the order is locked until the Reset */
+  orderLocked?: boolean;
 }>(), {
   busy: false,
   dragging: false,
@@ -111,6 +124,9 @@ const props = withDefaults(defineProps<{
   dropTarget: false,
   inRun: false,
   lives: undefined,
+  upNow: false,
+  lockedBy: undefined,
+  orderLocked: false,
 });
 
 const emit = defineEmits<{
@@ -202,8 +218,10 @@ const game = computed(() => props.challenge.game);
 const still = computed(() => props.winnieState === "given-up");
 /** Whether a click on the game opens the edit card: its pencil, its "Click to edit" and the click itself go together. */
 const editable = computed(() => !props.togglesOnly && !still.value);
-/** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up. */
-const draggable = computed(() => !props.togglesOnly && !still.value);
+/** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up or its order is locked. */
+const draggable = computed(() => !props.togglesOnly && !still.value && !props.orderLocked);
+/** In order, locked behind the Challenge Up now (the kit's `row--locked`). */
+const locked = computed(() => props.lockedBy !== undefined);
 
 // The prototype's row surfaces (WinniesWorkspace.dc.html `rowVM`): the running row's 4px ring and deep lip, the Won
 // row's flat Matcha lip, the raised surface otherwise.
@@ -290,6 +308,22 @@ defineExpose({
           aria-hidden="true"
           class="pointer-events-none absolute -top-2.5 -left-3 z-1 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
         >{{ t("workspace.row.pinned") }}</span>
+        <!-- In order's "Up now" sticker (the kit's `tag-up`): the accent pill at −4° where the tape sits. Its arrow is
+             `arrow_upward` turned round: the app ships no `arrow_downward` (docs/design-deviations.md). -->
+        <span
+          v-if="upNow"
+          data-up-now
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-3 left-[18px] z-2 inline-flex h-6 [transform:rotate(-4deg)] items-center gap-1 rounded-pill bg-accent pr-2.5 pl-[7px] font-body text-[12px]/[1] font-[800] whitespace-nowrap text-on-accent shadow-[0_3px_0_-1px_var(--color-accent-lip)] select-none"
+        >
+          <UiIcon
+            name="arrow_upward"
+            fill
+            :weight="600"
+            class="rotate-180"
+            style="font-size: 15px"
+          />{{ t("workspace.row.upNow") }}
+        </span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover, and always on a phone (#673). It is a Tab stop: the keyboard picks the row
@@ -297,7 +331,8 @@ defineExpose({
         <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
           v-else
-          :label="controlName(t, t('workspace.row.drag'), game)"
+          :label="controlName(t, orderLocked ? t('workspace.row.orderLocked') : t('workspace.row.drag'), game)"
+          :locked="orderLocked"
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
           :describedby="gripDescription"
@@ -312,6 +347,7 @@ defineExpose({
           ref="face"
           :mood="mood"
           class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:[zoom:0.88]"
+          :class="locked && 'opacity-62'"
         />
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:contents">
@@ -324,6 +360,7 @@ defineExpose({
               :class="[
                 challenge.note ? 'max-sm:col-end-5' : 'max-sm:col-end-6',
                 challenge.spec ? undefined : 'max-sm:row-span-2 max-sm:self-center',
+                locked && 'text-text-muted',
               ]"
               @click="editable && emit('edit')"
             />
@@ -333,6 +370,10 @@ defineExpose({
               data-pinned
               class="sr-only"
             >{{ t("workspace.row.pinned") }}</span>
+            <span
+              v-if="upNow"
+              class="sr-only"
+            >{{ t("workspace.row.upNow") }}</span>
             <!-- The Note (#581, frame 09a): the button right after the game previews it on a resting mouse, a click pins it. -->
             <span
               v-if="challenge.note"
@@ -426,13 +467,14 @@ defineExpose({
           :busy="busy"
           :disabled="still"
           :subject="game"
+          :locked-by="lockedBy"
           class="justify-self-center max-sm:col-start-5 max-sm:mt-2"
           :class="[barRow(), still && 'cursor-not-allowed']"
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
           :won="look.state === 'won'"
-          :disabled="still"
+          :disabled="still || locked"
           :subject="game"
           :counter="challenge.target > 0"
           class="justify-self-center max-sm:col-start-6 max-sm:mt-2"

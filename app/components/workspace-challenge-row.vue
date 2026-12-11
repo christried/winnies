@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import type { SnapshotChip } from "~/utils/snapshot-comparison";
-import { livesLeft, lossesTracked } from "#shared/utils/gauntlet";
+import { livesLeft, lossesTracked, orderLocked, outOfOrder, upNow } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
@@ -16,6 +16,9 @@ import { playWon } from "~/utils/win-motion";
 // Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
 // All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
 // the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
+//
+// In order (#739): the row of the Challenge Up now says so, every other Open row is locked behind it by the Gauntlet
+// rule, with its Losses and Counter off, and once the Run is played the order is locked.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -43,6 +46,14 @@ const lives = computed(() => {
       }
     : undefined;
 });
+// IN ORDER (#739)
+const first = computed(() => currentWinnie.value
+  ? upNow(currentWinnie.value, currentWinnie.value.challenges)
+  : null);
+const lockedBy = computed(() => currentWinnie.value && first.value && outOfOrder(currentWinnie.value, currentWinnie.value.challenges, props.challenge.id)
+  ? first.value.game
+  : undefined);
+const order = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -170,6 +181,9 @@ function win(next: boolean) {
     :drop-target="landing"
     :in-run="inRun"
     :lives="lives"
+    :up-now="first?.id === challenge.id"
+    :locked-by="lockedBy"
+    :order-locked="order"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
@@ -193,12 +207,12 @@ function win(next: boolean) {
     </template>
     <!-- A Gauntlet always tracks Losses (spec #698) -->
     <template v-if="currentWinnie && lossesTracked(currentWinnie)" #losses>
-      <ChallengeLosses :challenge="challenge" :disabled="givenUp" />
+      <ChallengeLosses :challenge="challenge" :disabled="givenUp || lockedBy !== undefined" />
     </template>
     <template v-if="challenge.target > 0" #counter>
       <ChallengeCounter
         :challenge="challenge"
-        :disabled="givenUp"
+        :disabled="givenUp || lockedBy !== undefined"
         @won="playWonMoment"
       />
     </template>
