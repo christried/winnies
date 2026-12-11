@@ -608,6 +608,7 @@
     "challengeTimer": "Challenge-Timer, {game}",
     "wonCount": "{won} / {total} gewonnen",
     "row": {
+      "pinned": ", angepinnt",
       "running": ", läuft",
       "won": ", gewonnen"
     },
