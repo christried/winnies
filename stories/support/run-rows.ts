@@ -4,7 +4,8 @@
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
 // trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box). A Gauntlet's rows
 // (spec #698, #735) read the Run and, Per Challenge, carry their own Lives, by the app's Gauntlet rule, as
-// `WorkspaceChallengeRow` and `ChallengeLosses` have them.
+// `WorkspaceChallengeRow` and `ChallengeLosses` have them. In order (#739), the row Up now, the rows locked behind it
+// with their Losses and Counter off, the locked order and the menu without Pin, by the same rule.
 import type { VNode } from "vue";
 import type { GroupPlace } from "../../app/utils/reorder";
 import type { GauntletLives } from "../../shared/utils/gauntlet";
@@ -19,7 +20,7 @@ import UiCounter from "../../app/components/ui/counter.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiLossCounter from "../../app/components/ui/loss-counter.vue";
 import { nextCount } from "../../shared/utils/counter";
-import { isResetLoss, livesLeft } from "../../shared/utils/gauntlet";
+import { isResetLoss, livesLeft, orderLocked, outOfOrder, playsInOrder, upNow } from "../../shared/utils/gauntlet";
 import { realPointer } from "./real-pointer";
 import { SAMPLE_CHALLENGES } from "./run-fixtures";
 
@@ -53,6 +54,29 @@ export interface RowListeners {
 export interface RowGauntlet extends GauntletLives {
   runNumber: number;
   challenges: readonly FixtureChallenge[];
+  /** In order (#739); off when left out */
+  inOrder?: boolean;
+  /** The Run has been played, which locks the order In order */
+  runPlayed?: boolean;
+}
+
+/**
+ * What In order (#739) makes of a row, as `WorkspaceChallengeRow` reads it off the Gauntlet rule.
+ * @param challenge the row's Challenge
+ * @param gauntlet the Gauntlet, or none
+ * @returns whether the row is Up now, the game it is locked behind, and whether the order is locked
+ */
+export function inOrderOf(challenge: FixtureChallenge, gauntlet?: RowGauntlet) {
+  const winnie = { gameMode: gauntlet?.gameMode ?? "standard", inOrder: gauntlet?.inOrder ?? false, runPlayed: gauntlet?.runPlayed ?? false };
+  const first = gauntlet && upNow(winnie, gauntlet.challenges);
+  return {
+    upNow: first?.id === challenge.id,
+    lockedBy: first && outOfOrder(winnie, gauntlet.challenges, challenge.id)
+      ? first.game
+      : undefined,
+    orderLocked: orderLocked(winnie),
+    pinOffered: !playsInOrder(winnie),
+  };
 }
 
 /** What a list that reorders its rows gives each of them (`ChallengeRows`' slot, #421). */
@@ -77,6 +101,8 @@ export interface RowDrag {
 export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on: RowListeners = {}, drag?: RowDrag): VNode {
   // A Given up Winnie's row stands still (spec #165): its slots' controls are off, as the Workspace's container has them.
   const still = state === "given-up";
+  const order = inOrderOf(challenge, on.gauntlet);
+  const off = still || order.lockedBy !== undefined;
   return h(ChallengeRow, {
     challenge,
     winnieState: state,
@@ -95,16 +121,20 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
           left: livesLeft(on.gauntlet, on.gauntlet.challenges, challenge.id),
         }
       : undefined,
+    upNow: order.upNow,
+    lockedBy: order.lockedBy,
+    orderLocked: order.orderLocked,
   }, {
     players: on.players?.(challenge),
     losses: on.trackLosses || on.gauntlet
-      ? rowLosses(challenge, on.onLoss, still, on.gauntlet)
+      ? rowLosses(challenge, on.onLoss, off, on.gauntlet)
       : undefined,
-    counter: rowCounter(challenge, on.onCount, still),
+    counter: rowCounter(challenge, on.onCount, off),
     menu: () => on.onMenu
       ? h(ChallengeOverflowMenu, {
           challenge,
           disabled: still,
+          pinOffered: order.pinOffered,
           onEdit: () => on.onMenu?.(challenge.id, "edit"),
           onAddCounter: () => on.onMenu?.(challenge.id, "addCounter"),
           onRemoveCounter: () => on.onMenu?.(challenge.id, "removeCounter"),
