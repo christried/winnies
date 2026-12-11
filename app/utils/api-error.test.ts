@@ -67,6 +67,10 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "This Loss takes the last Life and ends the Run, so it needs your OK first.",
     de: "Diese Niederlage kostet das letzte Leben und beendet den Run. Dafür braucht es erst dein OK.",
   },
+  "reset-not-due": {
+    en: "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
+    de: "Diese Niederlage beendet den Run nicht mehr, deshalb wurde nichts gezählt. Versuch es nochmal.",
+  },
   "not-alone-since": {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",

@@ -159,6 +159,7 @@
     "lossesAtMost": "Eine Challenge kann {limit} Niederlagen halten.",
     "noLossToUndo": "Es gibt keine Niederlage mehr zum Zurücknehmen.",
     "resetNotConfirmed": "Diese Niederlage kostet das letzte Leben und beendet den Run. Dafür braucht es erst dein OK.",
+    "resetNotDue": "Diese Niederlage beendet den Run nicht mehr, deshalb wurde nichts gezählt. Versuch es nochmal.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",

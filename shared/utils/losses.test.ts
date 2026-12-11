@@ -45,12 +45,17 @@ describe("lossRefusal", () => {
     expect(lossRefusal(TRACKING, at("todo", 9999), -1)).toBeNull();
   });
 
+  it("never caps a Gauntlet's total Losses, which grow across Runs: its Lives bound each Run", () => {
+    expect(lossRefusal(GAUNTLET, at("todo", 9999, 0), 1)).toBeNull();
+    expect(lossRefusal(GAUNTLET, at("todo", 12_000, 2), 1)).toBeNull();
+  });
+
   it("refuses an undo below 0", () => {
     expect(lossRefusal(TRACKING, at("todo", 1), -1)).toBeNull();
     expect(lossRefusal(TRACKING, at("todo", 0), -1)).toBe("no-loss-to-undo");
   });
 
-  it("takes back in a Gauntlet only a Loss of the current Run, and in a Standard Winnie any", () => {
+  it("takes back in a Gauntlet only a Loss of the current Run, and in a Standard Winnie any: none after a Reset", () => {
     expect(lossRefusal(GAUNTLET, at("todo", 4, 0), -1)).toBe("no-loss-to-undo");
     expect(lossRefusal(GAUNTLET, at("todo", 4, 1), -1)).toBeNull();
     expect(lossRefusal(TRACKING, at("todo", 4, 0), -1)).toBeNull();

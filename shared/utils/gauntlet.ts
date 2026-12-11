@@ -1,13 +1,18 @@
-import type { GameMode } from "../constants";
-import type { FieldErrorCode } from "./api-error";
+import type { ChallengeStatus, GameMode } from "../constants";
+import type { ApiErrorCode, FieldErrorCode } from "./api-error";
+import type { TimerStatus } from "./timer";
 import { DEFAULT_LIVES, MAX_LIVES, MIN_LIVES } from "../constants";
+import { elapsedSeconds } from "./timer";
 
 // The Gauntlet rule (spec #698, GLOSSARY.md): a Gauntlet's Lives, the Loss that is the Reset, the lowest Lives the Owner
 // may set mid-Run, whether Losses are tracked and whether a switch of Game Mode drops something. One pure module that
 // the server refuses by and the Workspace predicts by, as the Loss and Counter rules are; its cases are one table
-// (`tests/support/gauntlet-cases.ts`) that both sides run. The Reset (#735) and In order (#739) grow it.
+// (`tests/support/gauntlet-cases.ts`) that both sides run. In order (#739) grows it.
 //
-// A Run's numbers are a Challenge's own: its Losses in the current Run (`runLosses`), beside its total.
+// A Run's numbers are a Challenge's own: its Losses in the current Run (`runLosses`), beside its total, and its time in
+// the Run, its Challenge Timer less its time when the Run began (`runTimer`). The Reset (#735) is the Loss that takes the
+// last Life: the Owner confirms it first (`resetRefusal`), and it opens the next Run (`resetChallenge`, `resetWinnie`),
+// as the server writes it in one transaction (`server/db/queries/reset.ts`).
 
 /** What the rule reads of a Winnie's Lives. */
 export interface GauntletLives {
@@ -50,6 +55,92 @@ export function livesLeft(winnie: GauntletLives, challenges: readonly RunChallen
  */
 export function isResetLoss(winnie: GauntletLives, challenges: readonly RunChallenge[], challengeId: string): boolean {
   return winnie.gameMode === "gauntlet" && livesLeft(winnie, challenges, challengeId) <= 1;
+}
+
+/** Why a Loss is refused for its confirmation of the Reset. */
+export type ResetRefusal = Extract<ApiErrorCode, "reset-not-confirmed" | "reset-not-due">;
+
+/**
+ * Whether a Loss may go through with the confirmation it carries: the Loss that is the Reset only with the Owner's
+ * confirmation, and a confirmation only on the Loss that is the Reset, so a stale Workspace never resets by mistake or
+ * keeps a dialog it no longer needs.
+ * @param winnie its Game Mode and Lives
+ * @param challenges its Challenges
+ * @param challengeId the Challenge the Loss is for
+ * @param confirmed whether the Loss carries the Owner's confirmation of the Reset
+ * @returns null when it may, else the refusal
+ */
+export function resetRefusal(winnie: GauntletLives, challenges: readonly RunChallenge[], challengeId: string, confirmed: boolean): ResetRefusal | null {
+  const reset = isResetLoss(winnie, challenges, challengeId);
+  if (reset && !confirmed)
+    return "reset-not-confirmed";
+  if (!reset && confirmed)
+    return "reset-not-due";
+  return null;
+}
+
+/**
+ * A timer's time in the current Run: its time less what it had when the Run began, running as the timer runs. The
+ * Faces, the rows and the card of a Gauntlet read it; a Standard Winnie's Run began at zero, so it is the timer itself.
+ * @param timer a Challenge Timer, or the Total Timer
+ * @param runStartSeconds its time when the Run began
+ * @returns the timer of the Run, never below zero
+ */
+export function runTimer(timer: TimerStatus, runStartSeconds: number): TimerStatus {
+  return {
+    accumulatedSeconds: Math.max(0, timer.accumulatedSeconds - runStartSeconds),
+    runningSince: timer.runningSince,
+  };
+}
+
+/** What the Reset reads of a Challenge. */
+export interface ResettingChallenge extends TimerStatus {
+  status: ChallengeStatus;
+  count: number;
+}
+
+/**
+ * What the Reset sets on every Challenge of the Gauntlet: Open (active once its timer has run, as an un-win), its
+ * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and the
+ * Run begun at its time now. Its total time and Losses, its Note, Pinned and place stay.
+ * @param challenge the Challenge before the Reset
+ * @param now the moment of the Reset
+ * @returns the fields the Reset changes
+ */
+export function resetChallenge(challenge: ResettingChallenge, now: number) {
+  const accumulatedSeconds = elapsedSeconds(challenge, now);
+  return {
+    status: (accumulatedSeconds > 0
+      ? "active"
+      : "todo") satisfies ChallengeStatus,
+    count: 0,
+    accumulatedSeconds,
+    runningSince: null,
+    resumeOnStart: false,
+    runLosses: 0,
+    runStartSeconds: accumulatedSeconds,
+  };
+}
+
+/**
+ * What the Reset sets on the Gauntlet: the next Run, begun at the Total Timer's time now and not played yet. The Total
+ * Timer keeps its time and keeps running if it ran.
+ * @param winnie the Gauntlet before the Reset
+ * @param winnie.runNumber the Run that ends
+ * @param winnie.totalAccumulatedSeconds the Total Timer's banked time
+ * @param winnie.totalRunningSince since when the Total Timer runs, if it does
+ * @param now the moment of the Reset
+ * @returns the fields the Reset changes
+ */
+export function resetWinnie(
+  winnie: { runNumber: number; totalAccumulatedSeconds: number; totalRunningSince: string | Date | null },
+  now: number,
+) {
+  return {
+    runNumber: winnie.runNumber + 1,
+    runStartSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now),
+    runPlayed: false,
+  };
 }
 
 /** The lowest Lives the Owner may set now, and the Losses that set it. */

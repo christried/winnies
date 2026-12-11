@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LIVES_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
-import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, switchDrops, switchedGameMode } from "./gauntlet";
+import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, resetChallenge, resetRefusal, resetWinnie, runTimer, switchDrops, switchedGameMode } from "./gauntlet";
 
 /**
  * A case's Gauntlet as the rule reads it.
@@ -28,6 +28,17 @@ describe.each(LIVES_CASES)("the Gauntlet rule: $name", ({ lives, livesPerChallen
 
   it("knows which Loss is the Reset", () => {
     expect(challenges.map(challenge => isResetLoss(winnie, challenges, challenge.id))).toEqual(reset);
+  });
+
+  it("asks the Owner to confirm the Reset, and only the Reset", () => {
+    expect(challenges.map(challenge => resetRefusal(winnie, challenges, challenge.id, false)))
+      .toEqual(reset.map(isReset => isReset
+        ? "reset-not-confirmed"
+        : null));
+    expect(challenges.map(challenge => resetRefusal(winnie, challenges, challenge.id, true)))
+      .toEqual(reset.map(isReset => isReset
+        ? null
+        : "reset-not-due"));
   });
 
   it("sets the floor of the Lives", () => {
@@ -100,6 +111,79 @@ describe("isResetLoss", () => {
     expect(isResetLoss(winnie, [
       { id: "a", runLosses: 0 },
     ], "a")).toBe(false);
+  });
+});
+
+describe("resetRefusal", () => {
+  it("refuses a confirmation in a Standard Winnie, which has no Reset", () => {
+    const winnie = { gameMode: "standard" as const, lives: 1, livesPerChallenge: false };
+    const challenges = [
+      { id: "a", runLosses: 0 },
+    ];
+    expect(resetRefusal(winnie, challenges, "a", false)).toBeNull();
+    expect(resetRefusal(winnie, challenges, "a", true)).toBe("reset-not-due");
+  });
+});
+
+describe("the Reset", () => {
+  const NOW = Date.parse("2026-12-11T12:00:00.000Z");
+  const TEN_SECONDS_AGO = new Date(NOW - 10_000).toISOString();
+
+  it("opens every Challenge, its Counter at zero, its timer paused with nothing to resume and its Run at the start", () => {
+    expect(resetChallenge({
+      status: "won",
+      count: 120,
+      accumulatedSeconds: 300,
+      runningSince: null,
+    }, NOW)).toEqual({
+      status: "active",
+      count: 0,
+      accumulatedSeconds: 300,
+      runningSince: null,
+      resumeOnStart: false,
+      runLosses: 0,
+      runStartSeconds: 300,
+    });
+  });
+
+  it("banks a running Challenge Timer's time, so its time in the new Run starts at zero", () => {
+    expect(resetChallenge({
+      status: "active",
+      count: 3,
+      accumulatedSeconds: 50,
+      runningSince: TEN_SECONDS_AGO,
+    }, NOW)).toMatchObject({ accumulatedSeconds: 60, runningSince: null, runStartSeconds: 60 });
+  });
+
+  it("leaves a Challenge that has never run not started", () => {
+    expect(resetChallenge({
+      status: "todo",
+      count: 0,
+      accumulatedSeconds: 0,
+      runningSince: null,
+    }, NOW)).toMatchObject({ status: "todo", runStartSeconds: 0 });
+  });
+
+  it("starts the next Run at the Total Timer's time, unplayed, and leaves the Total Timer running", () => {
+    expect(resetWinnie({ runNumber: 4, totalAccumulatedSeconds: 100, totalRunningSince: TEN_SECONDS_AGO }, NOW)).toEqual({
+      runNumber: 5,
+      runStartSeconds: 110,
+      runPlayed: false,
+    });
+    expect(resetWinnie({ runNumber: 1, totalAccumulatedSeconds: 100, totalRunningSince: null }, NOW))
+      .toMatchObject({ runNumber: 2, runStartSeconds: 100 });
+  });
+});
+
+describe("runTimer", () => {
+  it("is a timer's time since the Run began, running as the timer runs", () => {
+    const runningSince = "2026-12-11T11:59:50.000Z";
+    expect(runTimer({ accumulatedSeconds: 300, runningSince }, 240)).toEqual({ accumulatedSeconds: 60, runningSince });
+    expect(runTimer({ accumulatedSeconds: 300, runningSince: null }, 300)).toEqual({ accumulatedSeconds: 0, runningSince: null });
+  });
+
+  it("is never below zero", () => {
+    expect(runTimer({ accumulatedSeconds: 10, runningSince: null }, 40).accumulatedSeconds).toBe(0);
   });
 });
 

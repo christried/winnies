@@ -29,6 +29,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "losses-at-most": "errors.lossesAtMost",
   "no-loss-to-undo": "errors.noLossToUndo",
   "reset-not-confirmed": "errors.resetNotConfirmed",
+  "reset-not-due": "errors.resetNotDue",
   "not-alone-since": "errors.notAloneSince",
   "cannot-give-up": "errors.cannotGiveUp",
   "not-given-up": "errors.notGivenUp",

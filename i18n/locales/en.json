@@ -159,6 +159,7 @@
     "lossesAtMost": "A Challenge can hold {limit} Losses.",
     "noLossToUndo": "There’s no Loss left to undo.",
     "resetNotConfirmed": "This Loss takes the last Life and ends the Run, so it needs your OK first.",
+    "resetNotDue": "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",

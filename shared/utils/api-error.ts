@@ -32,6 +32,11 @@ export const API_ERROR_STATUS = {
    */
   "reset-not-confirmed": 409,
   /**
+   * A Loss sent with the confirmation of the Reset that is not the Reset (spec #698): Lives were given back meanwhile, or
+   * the Winnie is no Gauntlet any more, and the Owner confirmed something else.
+   */
+  "reset-not-due": 409,
+  /**
    * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
    * later one, or the timers have changed since the question showed.
    */
