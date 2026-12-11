@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
+import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { keyboardInset } from "~/utils/keyboard-inset";
 import { sheetDragOffset, swipeCloses } from "~/utils/sheet-swipe";
@@ -129,11 +130,17 @@ function focusInitial() {
   target?.focus({ preventScroll: true });
 }
 
+/** This sheet on the page's stack of open dialogs, which gives the top one the keys. */
+const stackId = Symbol("sheet");
+
 /**
  * Esc and Tab while the sheet is open, on the window for the reasons `UiModal` gives.
  * @param event the key press
  */
 function onKeydown(event: KeyboardEvent) {
+  // A dialog opened over this one takes the keys (`dialog-stack.ts`).
+  if (!isTopDialog(stackId))
+    return;
   if (event.defaultPrevented)
     return;
   if (event.key === "Escape") {
@@ -175,6 +182,7 @@ async function open() {
   }
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
+  dialogOpened(stackId);
   watchKeyboard();
   await nextTick();
   focusInitial();
@@ -185,6 +193,7 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
   const el = dialog.value;
   if (el && props.modeless && isUp(el))
@@ -200,11 +209,13 @@ function onNativeClose() {
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
 }
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   unwatchKeyboard();
 });
 

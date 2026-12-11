@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
 import UiSheet from "~/components/ui/sheet.vue";
+import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { isPhoneWidth } from "~/utils/phone-width";
 
@@ -77,6 +78,8 @@ defineSlots<{
 }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
+/** This dialog on the page's stack of open dialogs, which gives the top one the keys. */
+const stackId = Symbol("modal");
 const card = useTemplateRef<HTMLElement>("card");
 const titleId = useId();
 /** What `UiHoldButton` exposes. */
@@ -158,6 +161,9 @@ function focusInitial() {
  * @param event the key press
  */
 function onKeydown(event: KeyboardEvent) {
+  // A dialog opened over this one takes the keys (`dialog-stack.ts`).
+  if (!isTopDialog(stackId))
+    return;
   // An inner handler that took the key wins.
   if (event.defaultPrevented)
     return;
@@ -216,6 +222,7 @@ async function open() {
     el.showModal();
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
+  dialogOpened(stackId);
   await nextTick();
   focusInitial();
 }
@@ -226,6 +233,7 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   dialog.value?.close();
   emit("closed");
 }
@@ -237,9 +245,13 @@ function onNativeClose() {
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
 }
 
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
+});
 
 /** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
 function focusAction() {
