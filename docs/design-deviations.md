@@ -1405,9 +1405,25 @@ This is a component change, not a token block.
 - The Lives' number takes the plural: "1 / 1 Life", where 25c reads "/ 1 Lives".
 - Create Winnie's closed Advanced settings keep today's fixed line while every setting is a new Winnie's, and say nothing for a Gauntlet, where 25a's note builds "Gauntlet, 1 Life, losses on, no Discord." (Chris's call on #698).
 - A lost Life does not drain and the last Life does not pulse (04-motion-and-sound.md Part 10): the shields change at once, as under reduced motion. Both need recipes of the motion engine.
-- Not in this ticket and so not drawn yet: In order's row (#739), and the card's "This Run" well with the rows' Run numbers (#735).
+- Not in this ticket and so not drawn yet: In order's row (#739). The card's "This Run" well and the rows' Run numbers came with #735 (its entry below).
   This is a component change, not a token block.
 
 **Why.** Ticket #734 of spec #698 (2.0.0 – Showtime, stories 1–28, 50–52, 54). Icons are flagged, never improvised (CODING_STANDARDS.md § Design); Runs, the Reset's moment and In order come with their own tickets.
 
-**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #735, #736 and #739 have built their parts.
+**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #736 and #739 have built their parts.
+
+## 2026-12-11 · #735 · The Reset: no moment's motion yet, the note in this tab only, the dialog in the app's modal
+
+**What changed.** The last Life and the Reset (frames 25c, 25d and 25f) differ from the hand-off in these points:
+
+- The Reset moment plays no motion: no "Run 4 over" stamp over the list, no gold ring passing down the rows, no shields filling one after another and no hop of the Run chip. The state changes at once and the note appears, as 04-motion-and-sound.md Part 10 has it under reduced motion. A row whose timer had time in the Run hops its digits as after Reset timer (R34), and its Face plays its own change to Ready.
+- The note says "Run 5 has begun." ("Run 5 läuft."), where 25f's says "Run 5 starts with your next timer.": the next Run begins at the Reset (spec story 38, Chris's call on #698). It has no Runs button until Runs is built (#736). It lives in the tab that made or saw the Reset: a reload, or a tab opened after it, has no note, since nothing on the server tells of the last Reset before Runs stores the ended Run (#736).
+- The last-Life dialog is the app's modal: the Lives left are a line at the top of its body, under the title, where 25f puts them above it; the hold fills in the button's own ink, as every held confirm's (#507), not 25f's Cherry-Cocoa; "Hold for a second to confirm" is the line under the confirm on a phone, and on a desktop the bubble after a press too short, as on Delete and Give up. On a phone the sheet's disc is Delete's Cherry disc with its lip, not the ringed one.
+- The dialog's lists follow this Winnie: Stays adds "Players where they stand" while Players is on (spec story 39, Chris's call), and says "The Total Timer and its time" while the Total Timer is paused. With more than one Won Challenge, Resets counts them ("2 Won Challenges are Open again") where 25f names its one.
+- The card keeps today's large Pause Winnie under the two wells, where 25c draws the medium one.
+- A row's Lives pill on the last Life is one Cherry shield and "Last Life", as 25d draws it; the shields of the card, the dialog and the pills share one global stylesheet (`app/assets/css/shields.css`), the kit's `shield`.
+  This is a component change, not a token block.
+
+**Why.** Ticket #735 of spec #698 (2.0.0 – Showtime, stories 29–49, 53, 61–63). The moment's motion is new and needs recipes of the motion engine under names in 04-motion-and-sound.md (CODING_STANDARDS.md § Motion), as #734's drain and pulse do; the rest are the app's dialogs as they are, and Chris's calls on #698.
+
+**What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes, once Runs (#736) gives the note its button and its record.
