@@ -103,31 +103,56 @@ export interface ResettingChallenge extends TimerStatus {
 }
 
 /**
- * What the Reset sets on every Challenge of the Gauntlet: Open (active once its timer has run, as an un-win), its
- * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and the
- * Run begun at its time now. Its total time and Losses, its Note, Pinned and place stay.
+ * What the Reset sets on every Challenge of the Gauntlet, from its Challenge Timer's time at the Reset: Open (active once
+ * its timer has run, as an un-win), its Counter at zero, its Challenge Timer paused with that time banked and nothing to
+ * resume, no Loss in the new Run, and the Run begun at that time. Its total time and Losses, its Note, Pinned and place
+ * stay. The server writes these fields with the time as its clock reads it (`server/db/queries/reset.ts`).
+ * @param seconds the Challenge Timer's time at the Reset
+ * @returns the fields the Reset changes
+ */
+export function resetChallengeAt(seconds: number) {
+  return {
+    status: (seconds > 0
+      ? "active"
+      : "todo") satisfies ChallengeStatus,
+    count: 0,
+    accumulatedSeconds: seconds,
+    runningSince: null,
+    resumeOnStart: false,
+    runLosses: 0,
+    runStartSeconds: seconds,
+  };
+}
+
+/**
+ * What the Reset sets on every Challenge of the Gauntlet (`resetChallengeAt`), with its time read off the timer now.
  * @param challenge the Challenge before the Reset
  * @param now the moment of the Reset
  * @returns the fields the Reset changes
  */
 export function resetChallenge(challenge: ResettingChallenge, now: number) {
-  const accumulatedSeconds = elapsedSeconds(challenge, now);
+  return resetChallengeAt(elapsedSeconds(challenge, now));
+}
+
+/**
+ * What the Reset sets on the Gauntlet, from the Total Timer's time at the Reset: the next Run, begun at that time and not
+ * played yet. The Total Timer keeps its time and keeps running if it ran. The server writes these fields with the time as
+ * its clock reads it (`server/db/queries/reset.ts`).
+ * @param winnie the Gauntlet before the Reset
+ * @param winnie.runNumber the Run that ends
+ * @param totalSeconds the Total Timer's time at the Reset
+ * @returns the fields the Reset changes
+ */
+export function resetWinnieAt(winnie: { runNumber: number }, totalSeconds: number) {
   return {
-    status: (accumulatedSeconds > 0
-      ? "active"
-      : "todo") satisfies ChallengeStatus,
-    count: 0,
-    accumulatedSeconds,
-    runningSince: null,
-    resumeOnStart: false,
-    runLosses: 0,
-    runStartSeconds: accumulatedSeconds,
+    runNumber: winnie.runNumber + 1,
+    runStartSeconds: totalSeconds,
+    runPlayed: false,
   };
 }
 
 /**
- * What the Reset sets on the Gauntlet: the next Run, begun at the Total Timer's time now and not played yet. The Total
- * Timer keeps its time and keeps running if it ran.
+ * What the Reset sets on the Gauntlet (`resetWinnieAt`), with the Total Timer's time read off it now.
  * @param winnie the Gauntlet before the Reset
  * @param winnie.runNumber the Run that ends
  * @param winnie.totalAccumulatedSeconds the Total Timer's banked time
@@ -139,11 +164,7 @@ export function resetWinnie(
   winnie: { runNumber: number; totalAccumulatedSeconds: number; totalRunningSince: string | Date | null },
   now: number,
 ) {
-  return {
-    runNumber: winnie.runNumber + 1,
-    runStartSeconds: elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now),
-    runPlayed: false,
-  };
+  return resetWinnieAt(winnie, elapsedSeconds({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, now));
 }
 
 /** The lowest Lives the Owner may set now, and the Losses that set it. */
