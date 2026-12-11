@@ -19,7 +19,7 @@ export type WinnieRow = Json<SelectWinnie> & {
   players: PlayerRow[];
   assignments: AssignmentRow[];
   /** A Gauntlet's last Reset (#736): the Run it ended and the game that took the last Life; null before one and in Standard */
-  lastReset?: { endedRun: number; game: string } | null;
+  lastReset?: { endedRun: number; game: string; endedAt: string } | null;
 };
 
 /** What a timer endpoint answers */

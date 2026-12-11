@@ -381,7 +381,8 @@ export function deleteWinnie(winnieId: string) {
  * Reads a Winnie by its share code (Public Route)
  * @param shareCode The share code taken from the Share Link.
  * @returns Only data that is supposed to be publicly accessible: the Winnie, and of its Owner only the language they
- *   chose, null when they never chose (#545)
+ *   chose, null when they never chose (#545). A Gauntlet's carries its Lives, its Run and its last Reset, and each
+ *   Challenge's Run beside its totals (#737); a Standard Winnie's only its Game Mode.
  */
 export async function findWinnieByShareCode(shareCode: string) {
   const found = await db.query.winnie.findFirst({
@@ -400,6 +401,13 @@ export async function findWinnieByShareCode(shareCode: string) {
       // Read to decide what of the team is shared (#685); never sent itself
       id: true,
       playersOn: true,
+      // The Game Mode (spec #698); the rest only for a Gauntlet, sent by `sharedGauntlet`
+      gameMode: true,
+      lives: true,
+      livesPerChallenge: true,
+      runNumber: true,
+      runStartSeconds: true,
+      runPlayed: true,
     },
     with: {
       challenges: {
@@ -420,6 +428,9 @@ export async function findWinnieByShareCode(shareCode: string) {
           runningSince: true,
           // All (#684), shared only while Players is on (#685)
           allPlayers: true,
+          // A Gauntlet's Run (spec #698), shared only for a Gauntlet
+          runLosses: true,
+          runStartSeconds: true,
         },
       },
       owner: {
@@ -433,7 +444,8 @@ export async function findWinnieByShareCode(shareCode: string) {
   if (!found)
     return undefined;
 
-  const { owner, id, playersOn, players, challenges, ...shared } = found;
+  const { owner, id, playersOn, players, challenges: read, ...rest } = found;
+  const { shared, challenges } = await sharedGauntlet(id, rest, read);
   if (!playersOn) {
     // Players off (spec #481): the payload is as if Players never existed, without a word of the team.
     return {
@@ -471,4 +483,29 @@ export function findShareAddressBySlug(shareSlug: string) {
     where: eq(winnie.shareSlug, shareSlug),
     columns: { name: true, shareCode: true },
   });
+}
+
+/**
+ * What a Share Link shows of the Game Mode (spec #698, #737): a Gauntlet's Lives, its Run, its last Reset and each
+ * Challenge's Run beside its totals; of a Standard Winnie only its Game Mode, so its payload is as before the Gauntlet.
+ * @param winnieId the Winnie, to read its last Reset
+ * @param winnie the Winnie's shared columns, with the Gauntlet's
+ * @param challenges its Challenges' shared columns, with their Run's
+ * @returns the Winnie and its Challenges as the Share Link sends them
+ */
+async function sharedGauntlet<
+  W extends { gameMode: SelectWinnie["gameMode"]; lives: number; livesPerChallenge: boolean; runNumber: number; runStartSeconds: number; runPlayed: boolean },
+  C extends { runLosses: number; runStartSeconds: number },
+>(winnieId: string, winnie: W, challenges: C[]) {
+  if (winnie.gameMode === "gauntlet") {
+    return {
+      shared: { ...winnie, lastReset: await findLastReset(db, winnieId, winnie.runNumber) },
+      challenges,
+    };
+  }
+  const { lives: _lives, livesPerChallenge: _perChallenge, runNumber: _run, runStartSeconds: _start, runPlayed: _played, ...standard } = winnie;
+  return {
+    shared: standard,
+    challenges: challenges.map(({ runLosses: _losses, runStartSeconds: _runStart, ...challenge }) => challenge),
+  };
 }

@@ -171,15 +171,15 @@ export async function findRuns(winnieId: string): Promise<Runs | null | undefine
 }
 
 /**
- * A Gauntlet's last Reset, for the note under the card that a reload brings back (#735, #736): the Run before the
- * current one, if it ended in a Reset.
+ * A Gauntlet's last Reset, for the note under the card that a reload brings back (#735, #736) and the Shared View's
+ * banner and the Overlay's card (#737): the Run before the current one, if it ended in a Reset.
  * @param within The transaction or database to read in.
  * @param winnieId The Gauntlet.
  * @param runNumber Its current Run.
- * @returns The Run it ended and the game that took the last Life, or null before the first Reset.
+ * @returns The Run it ended, the game that took the last Life and when, or null before the first Reset.
  */
 export async function findLastReset(within: Tx | typeof db, winnieId: string, runNumber: number) {
-  const [last] = await within.select({ endedRun: run.number, game: run.endedByGame })
+  const [last] = await within.select({ endedRun: run.number, game: run.endedByGame, endedAt: run.endedAt })
     .from(run)
     .where(and(eq(run.winnieId, winnieId), eq(run.number, runNumber - 1)));
   return last ?? null;
