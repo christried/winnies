@@ -1288,6 +1288,22 @@ This is a component change, not a token block.
 
 **What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Win Conditions, and the five extra names in 02-tokens.md's palettes. Then this entry goes.
 
+## 2026-12-11 · #694 · Winniebert on the Overlay: a stand-in icon, drawn in layers, Cheer as long as the stamp, the card's Complete
+
+**What changed.** Winniebert on the Overlay (frames 29a and 29e, Part 9 of `04-motion-and-sound.md`) differs from the hand-off in these points:
+
+- The hand-off's icon `mood` on his switch's disc has no cut among its icon files: the disc takes `celebration`.
+- He is the app's Winniebert built in layers (`UiWinniebert`), as the Workspace draws him, not the hand-off's static drawings (`winniebert-*.svg`) that 29e places: a 61px body inside the kit's 76 × 77px `.ov-bert` box at M, at the drawing's place for the body, with its drop shadow. Ready shows Ready's face, as 29e's note asks.
+- His Cheer lasts as long as the WON! stamp is on, after Part 9, where the Workspace holds it for `--dur-cheer`; the stamp's landing gives him C01's hop. The Won that completes the Winnie shows Party at once, over Cheer.
+- On the Complete entrance he adds no double jump and no burst of his own (C02): the card's C03 is the moment, and he shows Party with his crown.
+- With the Winnie name off he stays at the header's start.
+- Under Calm his body stands still (no breathing, beat, stage change or hop); the accents of his face (zzz, sparkles, sweat) follow the Calm the rows' Faces follow (#693).
+  This is a component change, not a token block.
+
+**Why.** Ticket #694 of spec #477 (2.0.0 – Showtime, stories 26–27). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design); one Winniebert everywhere keeps his Moods, his beat and his accessories the Workspace's.
+
+**What the handoff needs to take it in.** A cut for `mood`, or 29a with the stand-in; 29e with the layered Winniebert; Part 9 with Cheer for the stamp's length and no C02 of his own on the Overlay. Then this entry goes.
+
 ## 2026-12-11 · #693 · Motion: Calm on the surface's root, the confetti off as a token block, the Calm stamp's exit, Winniebert's loops
 
 **What changed.** The Overlay's Full or Calm and its confetti (Part 9 of `04-motion-and-sound.md`, frames 29a and 29e) differ from the hand-off in these points:

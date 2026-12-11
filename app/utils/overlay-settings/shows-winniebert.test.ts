@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SHOW_SWITCHES } from "./shows";
 import { WINNIEBERT_SWITCHES } from "./shows-winniebert";
 
-describe("Winniebert's switch on What shows (#694, frame 29a)", () => {
+describe("winniebert's switch on What shows (#694, frame 29a)", () => {
   it("turns showWinniebert on or off, with its line under it", () => {
     expect(WINNIEBERT_SWITCHES).toEqual([
       {

@@ -389,7 +389,6 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             <OverlayWinniebert
               :winnie="winnie"
               :won="props.won"
-              :still="settings.motion === 'calm'"
             />
             <span
               v-if="!settings.showName"

@@ -21,8 +21,9 @@ import { winniebertLook } from "~/utils/winniebert";
 // - C02's double jump and its 50-particle burst (`celebrate()`).
 // Any other change of Mood draws the new one with no motion of its own.
 //
-// `still` stands him still in his Mood, as a Calm Overlay has him (#694, `04-motion-and-sound.md` Part 9): no breathing,
-// no beat, no stage change; his face still changes.
+// Under Calm (#693, `m.calm()`: a Calm Overlay) he stands still in his Mood (#694, `04-motion-and-sound.md` Part 9): the
+// engine stops his breathing (`CALM_OFF`) and his hop and jump; he plays no beat and no stage change. His face still
+// changes.
 const props = withDefaults(defineProps<{
   /** The Mood to draw, from `winniebertMood`; Cheer too, for a caller that holds it itself */
   mood: WinniebertFace;
@@ -32,9 +33,7 @@ const props = withDefaults(defineProps<{
   headband?: boolean;
   /** False to stand still on the clock's beat at a Fatigue stage: the 500 page's, which the prototype gives no beat wrapper */
   beat?: boolean;
-  /** True to stand still in his Mood: no loop, no beat, no stage change (a Calm Overlay, #694) */
-  still?: boolean;
-}>(), { size: 180, headband: true, beat: true, still: false });
+}>(), { size: 180, headband: true, beat: true });
 
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
@@ -54,12 +53,12 @@ const stage = computed(() => FATIGUE_STAGES.indexOf(face.value as typeof FATIGUE
 
 watch(() => props.mood, (next, prev) => {
   const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
-  if (!props.still && isStage(next) && isStage(prev))
+  if (!m.calm() && isStage(next) && isStage(prev))
     m.stageChange(inner.value);
 }, { flush: "post" });
 
 useBeat((tick) => {
-  if (props.beat && !props.still && stage.value >= 0)
+  if (props.beat && !m.calm() && stage.value >= 0)
     m.beat(inner.value, stage.value as FatigueStage, tick !== "sec");
 });
 
@@ -111,7 +110,7 @@ defineExpose({
 <template>
   <div
     ref="outer"
-    v-loop="!still && (face === 'snooze' ? 'snooze' : 'breathe')"
+    v-loop="face === 'snooze' ? 'snooze' : 'breathe'"
     aria-hidden="true"
     data-winniebert
     :data-mood="face"

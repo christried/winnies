@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { OverlayFixtureWinnie, OverlayFramePaging } from "../support/overlay-frame";
 import { expect, waitFor, within } from "storybook/test";
 import { ref } from "vue";
+import { overlayMotion } from "../../app/utils/overlay-look/motion";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { isLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
@@ -35,9 +37,9 @@ const NOT_STARTED_WINNIE: OverlayFixtureWinnie = {
   ...SINGLE_PAGE_WINNIE,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
-  challenges: SINGLE_PAGE_WINNIE.challenges.map(c => ({
+  challenges: (SINGLE_PAGE_WINNIE.challenges as (OverlayRowChallenge & { position: number })[]).map(c => ({
     ...c,
-    status: "todo",
+    status: "todo" as const,
     count: 0,
     accumulatedSeconds: 0,
     runningSince: null,
@@ -96,7 +98,12 @@ export const Ready: Story = {
 };
 
 /** The Cheer story's pages and stamp, which its play moves on: Elden Ring waits for its stamp, its row still open. */
-const WAITING: OverlayFramePaging = { page: 0, turn: 0, fill: null, queue: [JUST_WON_ID] };
+const WAITING: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: null,
+  queue: [JUST_WON_ID],
+};
 const cheerPaging = ref<OverlayFramePaging>(WAITING);
 /**
  * Moves the story on to a phase of Elden Ring's stamp, or past it.
@@ -104,7 +111,12 @@ const cheerPaging = ref<OverlayFramePaging>(WAITING);
  * @param phase the stamp's phase, or null once it has left
  */
 function stampPhase(paging: typeof cheerPaging, phase: "show" | "leave" | null) {
-  paging.value = { page: 0, turn: 0, fill: null, stamp: phase && { id: JUST_WON_ID, phase, until: 0 } };
+  paging.value = {
+    page: 0,
+    turn: 0,
+    fill: null,
+    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
+  };
 }
 
 export const Cheer: Story = {
@@ -141,7 +153,12 @@ export const Cheer: Story = {
 };
 
 /** The Party story: every Challenge Won but Elden Ring, whose stamp is still to come. */
-const BEFORE_COMPLETE: OverlayFramePaging = { page: 0, turn: 0, fill: { from: 0.4, ms: 0 }, queue: [JUST_WON_ID] };
+const BEFORE_COMPLETE: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: { from: 0.4, ms: 0 },
+  queue: [JUST_WON_ID],
+};
 const partyPaging = ref<OverlayFramePaging>(BEFORE_COMPLETE);
 
 export const Party: Story = {
@@ -156,7 +173,11 @@ export const Party: Story = {
 
     await step("the last Won's stamp: Party at once, over Cheer, with his crown", async () => {
       expect(bertOf(canvasElement)).not.toHaveAttribute("data-mood", "party");
-      partyPaging.value = { ...BEFORE_COMPLETE, queue: [], stamp: { id: JUST_WON_ID, phase: "show", until: 0 } };
+      partyPaging.value = {
+        ...BEFORE_COMPLETE,
+        queue: [],
+        stamp: { id: JUST_WON_ID, phase: "show", until: 0 },
+      };
       await waitFor(() => expect(bertOf(canvasElement)).toHaveAttribute("data-mood", "party"));
       expect(bertOf(canvasElement).querySelector("[data-winniebert-crown]")).not.toBeNull();
       // The stamp's hop, which a Won gives him whatever his face.
@@ -178,6 +199,16 @@ const calmPaging = ref<OverlayFramePaging>(WAITING);
 
 export const Calm: Story = {
   name: "Calm",
+  // The surface's root carries Calm, as the Overlay's page carries it (#693).
+  parameters: {
+    motion: {
+      rate: 0.000001,
+      reducedIsCalm: true,
+      rootAttrs: {
+        ...overlayMotion(CALM),
+      },
+    },
+  },
   render: () => {
     calmPaging.value = WAITING;
     return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => calmPaging.value, {}, "en", CALM)();
@@ -189,7 +220,10 @@ export const Calm: Story = {
     // His body stands still; the face's own accents (the zzz, the sparkles) are the Faces' and follow the engine's Calm (#693).
     await step("under Calm he stands still in his Mood: no breathing, and a stamp changes his face with no hop", () => withMotion("full", async () => {
       const bert = bertOf(canvasElement);
-      const body = () => [...bert.getAnimations(), ...bert.firstElementChild!.getAnimations()];
+      const body = () => [
+        ...bert.getAnimations(),
+        ...bert.firstElementChild!.getAnimations(),
+      ];
       expect(bert).toHaveAttribute("data-mood", "snooze");
       expect(body()).toHaveLength(0);
       stampPhase(calmPaging, "show");

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type UiWinniebert from "~/components/ui/winniebert.vue";
 import type { MoodWinnie } from "#shared/utils/mood";
+import type UiWinniebert from "~/components/ui/winniebert.vue";
 import { winniebertMood } from "#shared/utils/mood";
 import { overlayWinniebertFace } from "~/utils/overlay-winniebert";
 
@@ -11,17 +11,16 @@ import { overlayWinniebertFace } from "~/utils/overlay-winniebert";
 //
 // His face (`overlayWinniebertFace`): the Winnie's Mood on the surface clock, as the Workspace reads it; Cheer for as
 // long as a WON! stamp is on, then his Mood again; Party while Complete. A stamp that lands makes him hop (C01's hop).
-// Under Full he breathes and beats as in the Workspace. Under Calm he stands still in his Mood: no breathing, no beat,
-// no hop; his face still changes (`04-motion-and-sound.md` Part 9). On the Complete entrance the card's own C03 plays
-// (the jelly, the cannons and the rain): he shows Party and adds no jump or burst of his own. Nothing on the Overlay is
+// Under Full he breathes and beats as in the Workspace. Under Calm (#693, the engine's `m.calm()`) he stands still in
+// his Mood: no breathing, no beat, no hop; his face still changes (`04-motion-and-sound.md` Part 9). On the Complete
+// entrance the card's own C03 plays (the jelly, the cannons and the rain, or Calm's fade): he shows Party and adds no
+// jump or burst of his own. Nothing on the Overlay is
 // touched: no Boop, no pointer. Decorative, hidden from assistive technology.
 const props = defineProps<{
   /** The Winnie as the card shows it: a Won counts once its stamp is on */
   winnie: MoodWinnie;
   /** The id of the Won row under the WON! stamp, or null */
   won: string | null;
-  /** Stand still in his Mood: the Owner's Overlay moves Calm */
-  still: boolean;
 }>();
 
 /** The body's width in px at M: the kit's 76 px drawing less the room around the body. */
@@ -34,7 +33,7 @@ const bert = useTemplateRef<InstanceType<typeof UiWinniebert>>("bert");
 const face = computed(() => overlayWinniebertFace(winniebertMood(props.winnie, clock.now.value), props.won !== null));
 
 watch(() => props.won, (id) => {
-  if (id && !props.still)
+  if (id)
     m.winniebertHop(bert.value?.el ?? null);
 }, { flush: "post" });
 </script>
@@ -49,7 +48,6 @@ watch(() => props.won, (id) => {
         ref="bert"
         :mood="face"
         :size="BODY"
-        :still="still"
       />
     </span>
   </span>

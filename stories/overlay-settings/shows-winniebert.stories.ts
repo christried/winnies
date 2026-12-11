@@ -28,7 +28,10 @@ export const Switch: Story = {
     setup() {
       const settings = ref<OverlaySettings>({ ...OVERLAY_SETTINGS_DEFAULTS });
       const update = (patch: OverlaySettingsPatch) => {
-        settings.value = { ...settings.value, ...patch };
+        settings.value = {
+          ...settings.value,
+          ...patch,
+        };
         (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
       };
       return () => h("main", { class: "box-border w-full max-w-[632px] p-4" }, [
@@ -39,7 +42,9 @@ export const Switch: Story = {
   async play({ canvasElement, args }) {
     const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
     const canvas = within(canvasElement);
-    const bert = canvas.getByRole("switch", { name: t("overlaySettings.shows.winniebert") });
+    const bert = canvas.getByRole("switch", {
+      name: t("overlaySettings.shows.winniebert"),
+    });
     expect(canvas.getAllByRole("switch").at(-1)).toBe(bert);
     expect(bert).toHaveAttribute("aria-checked", "false");
     expect(canvas.getByText(t("overlaySettings.shows.winniebertNote"))).toBeVisible();

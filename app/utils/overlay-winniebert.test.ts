@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { overlayWinniebertFace } from "./overlay-winniebert";
 
-describe("Winniebert's face on the Overlay (#694)", () => {
+describe("winniebert's face on the Overlay (#694)", () => {
   it("is the Winnie's Mood while no WON! stamp is on", () => {
     expect(overlayWinniebertFace("ready", false)).toBe("ready");
     expect(overlayWinniebertFace("locked-in", false)).toBe("locked-in");
