@@ -11,11 +11,28 @@ import { sortChallenges } from "../../shared/utils/sort-challenge";
 //
 // The Complete entrance (#450, C03, #174 § 6) is part of it too: the snapshot that shows the first completion makes it
 // due, it begins once the last stamp has left, and the rotation stays paused until its banner has landed.
+//
+// How the pages run is the Owner's (#688, spec #477): the Challenges a page, the seconds a page and whether Won
+// Challenges are hidden come in as the state's `config` (`overlay-look/paging.ts` reads them off the Overlay settings),
+// and a change of them is an event of its own. A hidden Won still plays its stamp in its slot, then leaves the pages.
 
-/** Challenges per page (#174 § 1). */
+/** Challenges per page by default (#174 § 1, spec #477 story 39). */
 export const PAGE_SIZE = 5;
-/** How long a page shows before the card flips to the next, and the active dot fills (#174 § 1, `--dur-page`). */
+/** How long a page shows by default before the card flips to the next, and the active dot fills (#174 § 1, `--dur-page`). */
 export const PAGE_MS = 10_000;
+
+/** How the pages run (#688): the Owner's Overlay settings, as the paging reads them. */
+export interface PagingConfig {
+  /** Challenges a page: the chosen count, or what fits the source when that is fewer */
+  size: number;
+  /** How long a page shows, in milliseconds */
+  ms: number;
+  /** Won Challenges leave the pages once their stamp has left; otherwise they stand at the end */
+  hideWon: boolean;
+}
+
+/** Today's paging, the settings' defaults: five a page, ten seconds a page, the Won Challenges at the end. */
+export const DEFAULT_PAGING: Readonly<PagingConfig> = Object.freeze({ size: PAGE_SIZE, ms: PAGE_MS, hideWon: false });
 
 /**
  * How long the card takes to flip to a Won row's page before its stamp: the rows flip out (`--dur-base` and four 70 ms
@@ -90,6 +107,8 @@ export interface PagingState {
   paused: number | null;
   /** The Complete entrance, to come or on, or null: while it is on, the rotation stays paused. */
   entrance: PagingEntrance | null;
+  /** How the pages run: the Owner's count, seconds and Won Challenges (#688) */
+  config: PagingConfig;
 }
 
 /** What can move the pages on. */
@@ -103,7 +122,12 @@ export type PagingEvent
    */
     | { kind: "wons"; ids: readonly string[]; complete?: boolean; rows: readonly PagingRow[]; at: number }
   /** The wait of the last step's `wait` action is over, at `at`; `rows` are the Winnie's Challenges now. */
-    | { kind: "timer"; rows: readonly PagingRow[]; at: number };
+    | { kind: "timer"; rows: readonly PagingRow[]; at: number }
+  /**
+   * The Owner changed how the pages run (#688): the pages are dealt again in place, as for a changed count, and the
+   * page on show turns by the new seconds, counted from its start.
+   */
+    | { kind: "config"; config: PagingConfig; rows: readonly PagingRow[]; at: number };
 
 /** What the composable does after a step: `wait` sends a `timer` event after `ms`; `rest` plans nothing. Each replaces the one before. */
 export type PagingAction
@@ -122,21 +146,23 @@ const REST: PagingAction = Object.freeze({ kind: "rest" });
  * How many pages a count of Challenges runs to.
  *
  * @param count how many Challenges
+ * @param size Challenges a page
  * @returns the pages, at least 1
  */
-export function pageCount(count: number): number {
-  return Math.max(1, Math.ceil(count / PAGE_SIZE));
+export function pageCount(count: number, size = PAGE_SIZE): number {
+  return Math.max(1, Math.ceil(count / size));
 }
 
 /**
  * How many rows each page holds (#504): the rows are dealt evenly, every page the count divided by the pages, rounded
- * down, and the first pages one more until none are left over. 7 page as 4 + 3, 11 as 4 + 4 + 3.
+ * down, and the first pages one more until none are left over. At 5 a page 7 page as 4 + 3, 11 as 4 + 4 + 3.
  *
  * @param count how many Challenges
+ * @param size Challenges a page
  * @returns the rows of each page, in page order; `[0]` for none
  */
-export function pageSizes(count: number): number[] {
-  const pages = pageCount(count);
+export function pageSizes(count: number, size = PAGE_SIZE): number[] {
+  const pages = pageCount(count, size);
   const base = Math.floor(count / pages);
   const extra = count % pages;
   return Array.from({ length: pages }, (_, page) => base + (page < extra
@@ -148,10 +174,11 @@ export function pageSizes(count: number): number[] {
  * How many rows the card is as tall as, on every page: those of its fullest page, the first (#504).
  *
  * @param count how many Challenges
+ * @param size Challenges a page
  * @returns the rows of the fullest page
  */
-export function pageRowCount(count: number): number {
-  return pageSizes(count)[0]!;
+export function pageRowCount(count: number, size = PAGE_SIZE): number {
+  return pageSizes(count, size)[0]!;
 }
 
 /**
@@ -159,22 +186,24 @@ export function pageRowCount(count: number): number {
  *
  * @param count how many Challenges
  * @param page the page, from 0
+ * @param size Challenges a page
  * @returns the index of its first row
  */
-function pageStart(count: number, page: number): number {
-  return pageSizes(count).slice(0, page).reduce((sum, size) => sum + size, 0);
+function pageStart(count: number, page: number, size: number): number {
+  return pageSizes(count, size).slice(0, page).reduce((sum, rows) => sum + rows, 0);
 }
 
 /**
  * The rows of one page, dealt evenly (`pageSizes`).
  *
- * @param rows every row, in the Workspace's order (running Challenges are not lifted, #174 § 2)
+ * @param rows every row on the pages, in the Workspace's order (running Challenges are not lifted, #174 § 2)
  * @param page the page, from 0
- * @returns its rows, up to `PAGE_SIZE`
+ * @param size Challenges a page
+ * @returns its rows, up to `size`
  */
-export function pageOf<T>(rows: readonly T[], page: number): T[] {
-  const start = pageStart(rows.length, page);
-  return rows.slice(start, start + (pageSizes(rows.length)[page] ?? 0));
+export function pageOf<T>(rows: readonly T[], page: number, size = PAGE_SIZE): T[] {
+  const start = pageStart(rows.length, page, size);
+  return rows.slice(start, start + (pageSizes(rows.length, size)[page] ?? 0));
 }
 
 /**
@@ -182,12 +211,13 @@ export function pageOf<T>(rows: readonly T[], page: number): T[] {
  *
  * @param count how many Challenges
  * @param index the row's place among them, from 0
+ * @param size Challenges a page
  * @returns its page, from 0
  */
-function pageAt(count: number, index: number): number {
+function pageAt(count: number, index: number, size: number): number {
   let end = 0;
-  return pageSizes(count).findIndex((size) => {
-    end += size;
+  return pageSizes(count, size).findIndex((rows) => {
+    end += rows;
     return index < end;
   });
 }
@@ -215,7 +245,7 @@ function plan(state: PagingState, at: number): PagingStep {
         : state.pages > 1
           ? {
               kind: "wait",
-              ms: Math.max(0, state.since + PAGE_MS - at),
+              ms: Math.max(0, state.since + state.config.ms - at),
             }
           : REST,
   };
@@ -225,20 +255,22 @@ function plan(state: PagingState, at: number): PagingStep {
  * The pages of a card that has just loaded, on page 1. No stamp waits: what is Won in the first snapshot was Won
  * before the card looked (#174, spec #432 story 96).
  *
- * @param count how many Challenges the Winnie has
+ * @param count how many Challenges are on the pages (`pagedRows`): with the Won ones hidden, the open ones
  * @param at now, in the clock's milliseconds
+ * @param config how the pages run; today's by default
  * @returns the first step
  */
-export function pagingStart(count: number, at: number): PagingStep {
+export function pagingStart(count: number, at: number, config: PagingConfig = DEFAULT_PAGING): PagingStep {
   return plan({
     page: 0,
-    pages: pageCount(count),
+    pages: pageCount(count, config.size),
     since: at,
     turn: 0,
     stamp: null,
     queue: [],
     paused: null,
     entrance: null,
+    config,
   }, at);
 }
 
@@ -253,14 +285,14 @@ export function pagingAfter(state: PagingState, event: PagingEvent): PagingStep 
   switch (event.kind) {
     case "timer":
       if (state.stamp)
-        return plan(stampAfter(state, state.stamp, event.rows, event.at), event.at);
+        return plan(recountHidden(stampAfter(state, state.stamp, event.rows, event.at), event.rows, event.at), event.at);
       if (state.entrance?.phase === "on") {
         // The banner has landed: the Wons that came meanwhile play, or the rotation runs again.
         return plan(event.at < state.entrance.until
           ? state
-          : nextStamp({ ...state, entrance: null }, event.rows, event.at, false), event.at);
+          : recountHidden(nextStamp({ ...state, entrance: null }, event.rows, event.at, false), event.rows, event.at), event.at);
       }
-      if (state.pages <= 1 || event.at < state.since + PAGE_MS)
+      if (state.pages <= 1 || event.at < state.since + state.config.ms)
         return plan(state, event.at);
       return plan({
         ...state,
@@ -269,24 +301,26 @@ export function pagingAfter(state: PagingState, event: PagingEvent): PagingStep 
         turn: state.turn + 1,
       }, event.at);
     case "rows":
-      return plan(withCount(state, pageCount(event.rows.length), event.at), event.at);
+      return plan(recount(state, event.rows, event.at), event.at);
+    case "config":
+      return plan(recount({ ...state, config: event.config }, event.rows, event.at), event.at);
     case "wons": {
-      const counted = withCount(state, pageCount(event.rows.length), event.at);
-      const waiting = new Set([...counted.queue, counted.stamp?.id]);
+      const waiting = new Set([...state.queue, state.stamp?.id]);
       const ids = event.ids.filter(id => !waiting.has(id));
-      const entrance = event.complete && !counted.entrance
+      const entrance = event.complete && !state.entrance
         ? { phase: "due" as const }
-        : counted.entrance;
-      if (ids.length === 0 && entrance === counted.entrance)
-        return plan(counted, event.at);
-      const queued = {
-        ...counted,
+        : state.entrance;
+      // Counted with the new Wons in the queue: a hidden Won keeps its slot until its stamp has left.
+      if (ids.length === 0 && entrance === state.entrance)
+        return plan(recount(state, event.rows, event.at), event.at);
+      const queued = recount({
+        ...state,
         entrance,
         queue: [
-          ...counted.queue,
+          ...state.queue,
           ...ids,
         ],
-      };
+      }, event.rows, event.at);
       // A Won during a stamp or the entrance waits behind it (#174 § 4); otherwise the first one's moment begins.
       return plan(queued.stamp || queued.entrance?.phase === "on"
         ? queued
@@ -390,7 +424,8 @@ function nextStamp(state: PagingState, rows: readonly PagingRow[], at: number, s
     queue,
     stamp: { id, phase: "flip" as const, until: at + STAMP_FLIP_MS },
   };
-  const page = pageAt(rows.length, shownRows(rows, held).findIndex(row => row.id === id));
+  const paged = pagedRows(rows, held);
+  const page = pageAt(paged.length, paged.findIndex(row => row.id === id), state.config.size);
   if (page !== state.page) {
     // The flip raises `turn`; the new page's dot waits empty.
     return {
@@ -440,6 +475,51 @@ export function shownRows<T extends PagingRow>(rows: readonly T[], state: Pick<P
 }
 
 /**
+ * The Challenges on the pages, in the order on show (`shownRows`): every one, or with the Won Challenges hidden (#688)
+ * the open ones, and a Won whose stamp is to come or on, which holds its slot until the stamp has left.
+ *
+ * @param rows the Winnie's Challenges
+ * @param state the pages
+ * @returns the Challenges the pages are dealt from
+ */
+export function pagedRows<T extends PagingRow>(rows: readonly T[], state: Pick<PagingState, "stamp" | "queue" | "config">): T[] {
+  const shown = shownRows(rows, state);
+  if (!state.config.hideWon)
+    return shown;
+  const stamped = state.stamp && (state.stamp.phase === "show" || state.stamp.phase === "leave")
+    ? state.stamp.id
+    : null;
+  return shown.filter(row => row.status !== "won" || row.id === stamped);
+}
+
+/**
+ * The pages dealt again from the Challenges on them now (`withCount`).
+ *
+ * @param state the state before
+ * @param rows the Winnie's Challenges
+ * @param at now, in the clock's milliseconds
+ * @returns the state after (the same object when the count did not change)
+ */
+function recount(state: PagingState, rows: readonly PagingRow[], at: number): PagingState {
+  return withCount(state, pageCount(pagedRows(rows, state).length, state.config.size), at);
+}
+
+/**
+ * The pages dealt again after a stamp's phase or the entrance ended, which takes a hidden Won off the pages. Won
+ * Challenges at the end stay on them, so their count does not change.
+ *
+ * @param state the state after the timer
+ * @param rows the Winnie's Challenges
+ * @param at now, in the clock's milliseconds
+ * @returns the state after
+ */
+function recountHidden(state: PagingState, rows: readonly PagingRow[], at: number): PagingState {
+  return state.config.hideWon
+    ? recount(state, rows, at)
+    : state;
+}
+
+/**
  * The pages after the page count changed (#174 § 5): the card stays on its page while it still exists and otherwise goes
  * back to page 1, in place. A page that starts to show, or a card that starts to rotate, gets its 10 s from now; a page
  * that stays keeps the 10 s it is in.
@@ -481,11 +561,12 @@ export interface PageFill {
 export function pageFill(state: PagingState, at: number): PageFill | null {
   if (state.pages <= 1)
     return null;
-  const gone = Math.min(PAGE_MS, Math.max(0, (state.paused ?? at) - state.since));
+  const { ms } = state.config;
+  const gone = Math.min(ms, Math.max(0, (state.paused ?? at) - state.since));
   return {
-    from: gone / PAGE_MS,
+    from: gone / ms,
     ms: state.paused === null
-      ? PAGE_MS - gone
+      ? ms - gone
       : 0,
   };
 }

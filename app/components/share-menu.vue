@@ -15,6 +15,7 @@ const props = defineProps<{
 // that names the key to press. "Copied!" is said in the Workspace's live region (`useLiveRegion`); the toast is an alert and announces itself. The words a
 // screen reader hears are no source's: they are the visible ones, "Copied!" and the toast's text.
 // On a phone (#497) the nav draws it `compact`: its trigger is an icon button with "Share" as its name and tooltip.
+// Under the Overlay's address, "Overlay settings" leads to the Owner's page for how it looks (#688, spec #477 story 2).
 const { t } = useI18n();
 
 /** One of the two addresses. */
@@ -200,6 +201,17 @@ onBeforeUnmount(() => clearTimeout(copiedTimer));
               rel="noopener"
             />
           </div>
+          <UiButton
+            v-if="link.key === 'overlay'"
+            href="/overlay"
+            size="sm"
+            variant="ghost"
+            icon="tune"
+            data-share-overlay-settings
+            class="self-start"
+          >
+            {{ t("workspace.share.overlaySettings") }}
+          </UiButton>
         </section>
       </div>
     </template>

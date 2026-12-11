@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
+
+// Colours (frame 29a), a group of the Overlay settings: its heading and line, wired into the page by #688. Its controls
+// are #692's: six palettes (tiles with their swatches) and an own accent (a switch, then swatches and a hex field). They read `settings` and report a change as `update`, which the page shows and writes, or as
+// `preview`, which it only shows (a slider while it is dragged). The page does not change for them.
+defineProps<{
+  /** The settings in hand */
+  settings: OverlaySettings;
+}>();
+
+defineEmits<{
+  /** A change, to show and write */
+  update: [patch: OverlaySettingsPatch];
+  /** A change to show only: a slider while it is dragged */
+  preview: [patch: OverlaySettingsPatch];
+}>();
+
+const { t } = useI18n();
+</script>
+
+<template>
+  <OverlaySettingsGroup
+    data-overlay-settings="colours"
+    :title="t('overlaySettings.colours.title')"
+    :lead="t('overlaySettings.colours.lead')"
+  />
+</template>

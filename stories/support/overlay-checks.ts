@@ -30,3 +30,30 @@ export async function picture(canvasElement: HTMLElement) {
   holdStill(canvasElement);
   await finish(canvasElement);
 }
+
+/**
+ * The names of the rows on show.
+ * @param canvasElement the story's canvas
+ * @returns each row's game
+ */
+export function gamesOnShow(canvasElement: HTMLElement): string[] {
+  // Without the state word a screen reader hears after the game (", Running", ", Won").
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-row] [data-game]"),
+  ].map(g => g.textContent!.trim().replace(/, (?:Running|Won)$/, ""));
+}
+
+/**
+ * The page dots, and which of them is the page on show.
+ * @param canvasElement the story's canvas
+ * @returns the dots and the index of the active one
+ */
+export function dots(canvasElement: HTMLElement) {
+  const all = [
+    ...canvasElement.querySelectorAll<HTMLElement>("[data-page-dots] [data-dot]"),
+  ];
+  return {
+    count: all.length,
+    active: all.findIndex(d => d.hasAttribute("data-dot-active")),
+  };
+}

@@ -48,7 +48,7 @@ useRefreshOnReturn();
 const winnie = computed(() => shared.value?.winnie as SharedWinnie | undefined);
 
 // Poll the same endpoint the initial load used. Gone asks by nothing.
-const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(code ?? "", shared, error);
+const { connection, lastGoodAt, backLiveAt, catchingUp, retryNow } = useSharedPoll(shareSnapshotPath(code ?? "", "view"), shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 useSharedTab(() => shared.value?.winnie, () => gone.value);

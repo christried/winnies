@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
+
+// Size (frame 29a), a group of the Overlay settings: its heading and line, wired into the page by #688. Its controls
+// are #690's: S, M, L or XL, one segmented choice over the row. They read `settings` and report a change as `update`, which the page shows and writes, or as
+// `preview`, which it only shows (a slider while it is dragged). The page does not change for them.
+defineProps<{
+  /** The settings in hand */
+  settings: OverlaySettings;
+}>();
+
+defineEmits<{
+  /** A change, to show and write */
+  update: [patch: OverlaySettingsPatch];
+  /** A change to show only: a slider while it is dragged */
+  preview: [patch: OverlaySettingsPatch];
+}>();
+
+const { t } = useI18n();
+</script>
+
+<template>
+  <OverlaySettingsGroup
+    data-overlay-settings="size"
+    :title="t('overlaySettings.size.title')"
+    :lead="t('overlaySettings.size.lead')"
+  />
+</template>

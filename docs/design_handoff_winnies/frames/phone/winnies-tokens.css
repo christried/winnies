@@ -339,6 +339,17 @@
   --overlay-stamp-size: 72px; --overlay-banner-size: 60px;
   --overlay-card: var(--color-surface);
   --overlay-shadow: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 30px 50px rgba(74, 43, 58, .5);
+  /* The Overlay's colours (#688, spec #477; 02-tokens.md "Overlay palettes"): the corner card, its rows, pills and dots
+     read these names, never the app's. Today's look until a palette (#692) sets them on the card. Names past the
+     hand-off's table keep today's distinct colours apart: the rows' lip, the running row's lip, the accent of the
+     glow, badge and Total Timer disc, and the progress pill's lip. */
+  --ov-card: var(--color-surface); --ov-row: var(--color-surface-raised); --ov-well: var(--color-surface-sunken);
+  --ov-lip: var(--p-pink-400); --ov-row-lip: var(--color-lip); --ov-border: var(--color-border);
+  --ov-ink: var(--color-text); --ov-soft: var(--color-text-muted); --ov-keyline: var(--color-keyline);
+  --ov-ring: var(--color-running-ring); --ov-run: var(--color-running-surface); --ov-run-lip: var(--color-running-lip);
+  --ov-accent: var(--color-accent); --ov-accent-lip: var(--color-accent-lip);
+  --ov-prog: var(--color-won); --ov-prog-lip: var(--color-won-lip); --ov-prog-ink: var(--color-on-accent);
+  --ov-dot: var(--color-control-lip); --ov-loss-ink: var(--color-danger-text);
   /* winnies:deviation #498 start · see docs/design-deviations.md */
   /* The Shared View's header and summary: the Broadcast shadow with a smaller drop, which ends inside the 24px gap below. */
   --shadow-raised-shared: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 14px 16px -8px rgba(74, 43, 58, .5);

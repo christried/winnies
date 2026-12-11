@@ -1,0 +1,170 @@
+import type { FieldErrorCode } from "../utils/api-error";
+import { z } from "zod";
+
+// An Owner's Overlay settings (GLOSSARY.md, spec #477): how their Overlay looks on stream, one look for every Winnie they
+// put on it. Every field of the spec is here from #688 on, with its keys, its range and its default, so the table, the
+// API, the settings page and the Overlay read one list; the tickets after #688 build each group's control and its look
+// on the Overlay (#689 what shows, #690 placement, width and size, #691 the font, #692 background and colours, #693
+// motion, #694 Winniebert, #695 Players).
+//
+// The defaults are today's look (spec #477): every part on but Winniebert, with the Win Conditions and the Pinned marker
+// off too, since today's Overlay shows neither (Chris on the design, #744).
+
+/** Won Challenges: at the end of the pages, as today, or hidden (spec #477 story 25). */
+export const OVERLAY_WON = ["end", "hidden"] as const;
+/** Where the Overlay sits: a corner, or the sidebar on the left or the right (story 30, 31). */
+export const OVERLAY_PLACEMENTS = [
+  "bottom-right",
+  "bottom-left",
+  "top-right",
+  "top-left",
+  "sidebar-left",
+  "sidebar-right",
+] as const;
+/** The Overlay's width (story 32). */
+export const OVERLAY_WIDTHS = ["narrow", "normal", "wide"] as const;
+/** The six fonts of the hand-off (`02-tokens.md` "Overlay fonts"), Mochiy Pop One first and the default (story 34, 35). */
+export const OVERLAY_FONTS = [
+  "mochiy",
+  "fredoka",
+  "baloo",
+  "nunito",
+  "lexend",
+  "atkinson",
+] as const;
+/** The four sizes, M as today (story 37). */
+export const OVERLAY_SIZES = ["s", "m", "l", "xl"] as const;
+/** The card's background (story 41). */
+export const OVERLAY_BACKGROUNDS = ["light", "dark", "transparent"] as const;
+/** The six palettes of the hand-off (`02-tokens.md` "Overlay palettes"), Winnies (today's) first (story 45). */
+export const OVERLAY_PALETTES = [
+  "winnies",
+  "lilac",
+  "sky",
+  "peach",
+  "cocoa",
+  "graphite",
+] as const;
+/** How much the Overlay moves (story 48). */
+export const OVERLAY_MOTIONS = ["full", "calm"] as const;
+
+/** Challenges a page (story 39). */
+export const OVERLAY_PER_PAGE = { min: 3, max: 8 } as const;
+/** Seconds a page (story 40). */
+export const OVERLAY_PAGE_SECONDS = { min: 5, max: 30 } as const;
+/** The card's opacity in percent (story 43). */
+export const OVERLAY_OPACITY = { min: 50, max: 100 } as const;
+
+/**
+ * Each size as one scale factor of every length of the card, M as today (`02-tokens.md` "Overlay sizes", story 38). The
+ * 48 px safe margin to the edge of the source stays.
+ */
+export const OVERLAY_SIZE_SCALE = { s: 0.8, m: 1, l: 1.2, xl: 1.4 } as const satisfies Record<OverlaySize, number>;
+
+/** Where the Won Challenges go on the Overlay's pages: at the end, as today, or hidden (story 25). */
+export type OverlayWon = typeof OVERLAY_WON[number];
+/** Where the Overlay sits in the source: a corner or the sidebar on a side (stories 30, 31). */
+export type OverlayPlacement = typeof OVERLAY_PLACEMENTS[number];
+/** How wide the Overlay is (story 32). */
+export type OverlayWidth = typeof OVERLAY_WIDTHS[number];
+/** The Overlay's display face (story 34). */
+export type OverlayFont = typeof OVERLAY_FONTS[number];
+/** How large the whole Overlay is (story 37). */
+export type OverlaySize = typeof OVERLAY_SIZES[number];
+/** The card's background: light, dark or none (story 41). */
+export type OverlayBackground = typeof OVERLAY_BACKGROUNDS[number];
+/** The colours of the card (story 45). */
+export type OverlayPalette = typeof OVERLAY_PALETTES[number];
+/** How much the Overlay moves (story 48). */
+export type OverlayMotion = typeof OVERLAY_MOTIONS[number];
+
+/** An own accent colour: a hex colour of six digits, kept in capitals. */
+const ACCENT = /^#[0-9a-f]{6}$/i;
+
+const NOTHING_TO_UPDATE: FieldErrorCode = "nothing-to-update";
+
+/**
+ * A whole number in a range. Every refusal is `invalid`, which the client words as the settings page's error toast.
+ * @param range its smallest and its largest value
+ * @param range.min the smallest
+ * @param range.max the largest
+ * @returns the schema
+ */
+function wholeIn(range: { min: number; max: number }) {
+  return z.number().int().min(range.min).max(range.max);
+}
+
+/** Every field of the Overlay settings, as the table stores them and the API answers them. */
+export const overlaySettingsSchema = z.strictObject({
+  // What shows (#689, #694, #695; the Won Challenges' place is #688's)
+  showName: z.boolean(),
+  showTotal: z.boolean(),
+  showProgress: z.boolean(),
+  showTimers: z.boolean(),
+  showConditions: z.boolean(),
+  showCounters: z.boolean(),
+  showLosses: z.boolean(),
+  showFaces: z.boolean(),
+  showPinned: z.boolean(),
+  showPlayers: z.boolean(),
+  showWinniebert: z.boolean(),
+  won: z.enum(OVERLAY_WON),
+  // Where it sits and how big it is (#690)
+  placement: z.enum(OVERLAY_PLACEMENTS),
+  width: z.enum(OVERLAY_WIDTHS),
+  size: z.enum(OVERLAY_SIZES),
+  // The font (#691)
+  font: z.enum(OVERLAY_FONTS),
+  // Paging (#688)
+  perPage: wholeIn(OVERLAY_PER_PAGE),
+  pageSeconds: wholeIn(OVERLAY_PAGE_SECONDS),
+  // Background and colours (#692)
+  background: z.enum(OVERLAY_BACKGROUNDS),
+  opacity: wholeIn(OVERLAY_OPACITY),
+  palette: z.enum(OVERLAY_PALETTES),
+  accent: z.string().regex(ACCENT).transform(hex => hex.toUpperCase()).nullable(),
+  // Motion (#693)
+  motion: z.enum(OVERLAY_MOTIONS),
+  confetti: z.boolean(),
+});
+
+/** An Owner's Overlay settings, every field. */
+export type OverlaySettings = z.output<typeof overlaySettingsSchema>;
+
+/**
+ * A write of the Overlay settings: any of the fields, at least one. A field the settings do not have refuses the whole
+ * write (spec #477 "API"), as does a value out of its range or not one of its keys.
+ */
+export const overlaySettingsPatchSchema = overlaySettingsSchema.partial()
+  .refine(patch => Object.values(patch).some(value => value !== undefined), NOTHING_TO_UPDATE);
+
+/** A write of some of the Overlay settings. */
+export type OverlaySettingsPatch = z.input<typeof overlaySettingsPatchSchema>;
+
+/** The Overlay settings of an Owner who never chose: today's look. */
+export const OVERLAY_SETTINGS_DEFAULTS: Readonly<OverlaySettings> = Object.freeze({
+  showName: true,
+  showTotal: true,
+  showProgress: true,
+  showTimers: true,
+  showConditions: false,
+  showCounters: true,
+  showLosses: true,
+  showFaces: true,
+  showPinned: false,
+  showPlayers: true,
+  showWinniebert: false,
+  won: "end",
+  placement: "bottom-right",
+  width: "normal",
+  size: "m",
+  font: "mochiy",
+  perPage: 5,
+  pageSeconds: 10,
+  background: "light",
+  opacity: 100,
+  palette: "winnies",
+  accent: null,
+  motion: "full",
+  confetti: true,
+});

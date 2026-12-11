@@ -43,9 +43,19 @@ async function created() {
 
 <template>
   <div class="flex flex-col gap-6 pt-4">
-    <h1 class="m-0 px-2 [font-family:var(--font-display)] text-[40px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:text-[34px]">
-      {{ $t("profile.heading") }}
-    </h1>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-2">
+      <h1 class="m-0 [font-family:var(--font-display)] text-[40px] leading-(--leading-label) [font-weight:var(--font-weight-display)] text-text max-sm:text-[34px]">
+        {{ $t("profile.heading") }}
+      </h1>
+      <!-- Overlay settings are the Owner's own too (#688, spec #477 story 3); the hand-off draws no place for the link. -->
+      <UiButton
+        href="/overlay"
+        icon="tune"
+        data-profile-overlay-settings
+      >
+        {{ $t("profile.overlaySettings") }}
+      </UiButton>
+    </div>
 
     <ProfileWinnies
       :winnies

@@ -79,7 +79,13 @@ export const Open: Story = {
     expect(viewOpen).toHaveAttribute("target", "_blank");
     expect(overlayOpen).toHaveAttribute("target", "_blank");
 
-    // The focus is held inside, in 07-accessibility.md's order: Copy, Open, Copy, Open, and round again.
+    // Under the Overlay's address, its Owner's Overlay settings (#688), in the same tab.
+    const settings = within(dialog).getByRole("link", { name: "Overlay settings" });
+    expect(settings).toHaveAttribute("href", "/overlay");
+    expect(settings).not.toHaveAttribute("target");
+
+    // The focus is held inside, in 07-accessibility.md's order: Copy, Open, Copy, Open, then Overlay settings (#688), and
+    // round again.
     const [viewCopy, overlayCopy] = within(dialog).getAllByRole("button", { name: "Copy" });
     expect(viewCopy).toHaveFocus();
     await userEvent.tab();
@@ -88,6 +94,8 @@ export const Open: Story = {
     expect(overlayCopy).toHaveFocus();
     await userEvent.tab();
     expect(overlayOpen).toHaveFocus();
+    await userEvent.tab();
+    expect(settings).toHaveFocus();
     await userEvent.tab();
     expect(viewCopy).toHaveFocus();
 

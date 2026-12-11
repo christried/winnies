@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Language } from "#shared/constants";
 import { DEFAULT_LANGUAGE } from "#shared/constants";
+import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { overlayPath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
+import { overlayPaging } from "~/utils/overlay-look/paging";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
@@ -12,7 +14,8 @@ import { textTags } from "#shared/utils/text-tags";
 // reaches this page under it has none and shows Gone.
 definePageMeta({ layout: "overlay", alias: "/shared/:segment/overlay" });
 
-const { code, data: shared, error } = await useShareAddress();
+// The Overlay's own snapshot carries its Owner's Overlay settings (#688); the Shared View's has none.
+const { code, data: shared, error } = await useShareAddress("overlay");
 // Only the code counts: any other name part answers a permanent redirect to the address with the current name.
 if (code && shared.value)
   await leadToShareAddress(overlayPath({ name: shared.value.winnie.name, shareCode: code }));
@@ -59,7 +62,7 @@ useRefreshOnReturn();
 const challenges = computed(() => shared.value?.winnie.challenges ?? []);
 
 // Poll the same endpoint the initial load used. Gone asks by nothing.
-const { connection, previous } = useSharedPoll(code ?? "", shared, error);
+const { connection, previous } = useSharedPoll(shareSnapshotPath(code ?? "", "overlay"), shared, error);
 // Gone is a 404 only, on load and from a poll (spec #432 "The poll"): any other failed load is the poll's to retry.
 const gone = computed(() => connection.value === "gone");
 
@@ -74,8 +77,16 @@ watch(() => gone.value ? DEFAULT_LANGUAGE : shared.value?.language, async (next)
     language.value = next;
 });
 
-// Pages of 5 in the Workspace's order, turned every 10 s (#448, #174), and the WON! stamp's queue (#449).
-const { shown, rows: pageRows, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(challenges);
+// The Owner's Overlay settings (#688, spec #477), which every poll brings: a change shows within the poll's wait, without
+// anyone touching OBS. Today's look until the first snapshot.
+const settings = computed(() => shared.value?.overlaySettings ?? OVERLAY_SETTINGS_DEFAULTS);
+
+// Pages in the Workspace's order (#448, #174) of the chosen count, capped at what fits the frame, turned by the chosen
+// seconds, with the Won ones at the end or hidden (#688), and the WON! stamp's queue (#449).
+const { shown, rows: pageRows, tallest, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(
+  challenges,
+  () => overlayPaging(settings.value, { players: false }),
+);
 
 // A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another, also one that was added
 // and Won since the snapshot before. The first snapshot has
@@ -126,6 +137,8 @@ const loading = computed(() => waited.value || !!error.value);
       :winnie="cardWinnie"
       :language="language"
       :rows="pageRows"
+      :tallest="tallest"
+      :settings="settings"
       :pages="pages"
       :page="page"
       :turn="turn"

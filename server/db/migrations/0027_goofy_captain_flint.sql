@@ -1,0 +1,31 @@
+CREATE TABLE "overlay_settings" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"show_name" boolean DEFAULT true NOT NULL,
+	"show_total" boolean DEFAULT true NOT NULL,
+	"show_progress" boolean DEFAULT true NOT NULL,
+	"show_timers" boolean DEFAULT true NOT NULL,
+	"show_conditions" boolean DEFAULT false NOT NULL,
+	"show_counters" boolean DEFAULT true NOT NULL,
+	"show_losses" boolean DEFAULT true NOT NULL,
+	"show_faces" boolean DEFAULT true NOT NULL,
+	"show_pinned" boolean DEFAULT false NOT NULL,
+	"show_players" boolean DEFAULT true NOT NULL,
+	"show_winniebert" boolean DEFAULT false NOT NULL,
+	"won" text DEFAULT 'end' NOT NULL,
+	"placement" text DEFAULT 'bottom-right' NOT NULL,
+	"width" text DEFAULT 'normal' NOT NULL,
+	"size" text DEFAULT 'm' NOT NULL,
+	"font" text DEFAULT 'mochiy' NOT NULL,
+	"per_page" integer DEFAULT 5 NOT NULL,
+	"page_seconds" integer DEFAULT 10 NOT NULL,
+	"background" text DEFAULT 'light' NOT NULL,
+	"opacity" integer DEFAULT 100 NOT NULL,
+	"palette" text DEFAULT 'winnies' NOT NULL,
+	"accent" text,
+	"motion" text DEFAULT 'full' NOT NULL,
+	"confetti" boolean DEFAULT true NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "overlay_settings" ADD CONSTRAINT "overlay_settings_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;

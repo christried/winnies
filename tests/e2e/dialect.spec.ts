@@ -30,6 +30,14 @@ test("the Profile (/profile) serves no dialect", async ({ ownerPage }) => {
   expect(openingTag(await response.text(), "body")).not.toContain("data-dialect");
 });
 
+test("Overlay settings (/overlay) serve no dialect", async ({ ownerPage }) => {
+  // The page speaks none; only its preview is a Broadcast part (#688).
+  const response = await ownerPage.request.get("/overlay");
+
+  expect(response.status()).toBe(200);
+  expect(openingTag(await response.text(), "body")).not.toContain("data-dialect");
+});
+
 test("the Landing (signed out, /) serves Showcase", async ({ page }) => {
   const html = await (await page.request.get("/")).text();
 

@@ -7,7 +7,8 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // A switch out of reach dims the row, and its note says why: the disc fades and the title takes the muted colour, where
 // the hand-off fades the whole row to half, so every word keeps its contrast. The switch is the kit's `UiSwitch`. Both
 // are in `docs/design-deviations.md`. The switch is named by the title and described by the lines under it. It only
-// draws and says what was asked: the caller saves.
+// draws and says what was asked: the caller saves. The Overlay settings' What shows (#688, frame 29a) draws its rows
+// with it too, where a part may have no line under its name.
 const props = defineProps<{
   /** The setting's icon, on the disc. */
   icon: MaterialIconName;
@@ -18,8 +19,8 @@ const props = defineProps<{
   tone: "won" | "complete" | "danger" | "mist" | "lilac" | "plain";
   /** The setting's name, also the switch's. */
   title: string;
-  /** What the setting does, in one or two sentences. */
-  description: string;
+  /** What the setting does, in one or two sentences; none for a setting its name says enough of. */
+  description?: string;
   /** A line under the description, with `info`: why the switch is out of reach. */
   note?: string;
   /** Whether the setting is on. */
@@ -35,6 +36,11 @@ const emit = defineEmits<{
 
 const descriptionId = useId();
 const noteId = useId();
+/** The lines under the title that describe the switch. */
+const describedBy = computed(() => [
+  props.description && descriptionId,
+  props.note && noteId,
+].filter(Boolean).join(" ") || undefined);
 
 const TONES = {
   won: "bg-won-surface text-won-text",
@@ -80,7 +86,11 @@ function press(event: MouseEvent) {
         <span class="text-base leading-[1.3] font-extrabold" :class="disabled ? 'text-text-muted' : 'text-text'">
           {{ title }}
         </span>
-        <span :id="descriptionId" class="text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted">
+        <span
+          v-if="description"
+          :id="descriptionId"
+          class="text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted"
+        >
           {{ description }}
         </span>
         <span v-if="note" class="flex items-start gap-1.5 text-[13px] leading-normal font-semibold [text-wrap:pretty] text-text-muted">
@@ -103,7 +113,7 @@ function press(event: MouseEvent) {
         :label="title"
         :disabled="disabled"
         :class="disabled && 'cursor-not-allowed'"
-        :aria-describedby="note ? `${descriptionId} ${noteId}` : descriptionId"
+        :aria-describedby="describedBy"
         @update:model-value="emit('update:modelValue', $event)"
       />
     </span>

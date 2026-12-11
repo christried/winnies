@@ -1264,3 +1264,26 @@ This is a component change, not a token block.
 **Why.** Ticket #685 of spec #481 (2.0.0 – Showtime, stories 52–56). The built Shared View is the reference for what is built (CODING_STANDARDS § Design), and 30g's notes and markup disagree on the tooltip.
 
 **What the handoff needs to take it in.** 30g with the chips before the Losses and the Counter on a row without a status pill, and chips without `title`. Then this entry goes.
+
+## 2026-12-11 · #688 · Overlay settings: no "Live in OBS" chip, the Profile's nav, Gone's default look, the size as one zoom
+
+**What changed.** The Overlay settings page, its preview and the Overlay's paging (frames 29a, 29a-phone, 29c and 29e) differ from the hand-off in these points:
+
+- The preview has no "Live in OBS" chip, where 29a draws one beside the picker: the app cannot know whether OBS shows the Overlay, and a chip that always says so would say what it does not know (Chris's call on #744).
+- The page is the Profile's surface, under the nav of an Owner without a current Winnie (wordmark, settings, avatar), where 29a draws the wordmark, "Back to the Workspace" and the avatar. "Back to the Workspace" stands beside the page's title. Between the phone's width and 1024px, where the hand-off draws nothing, the page is the phone's: one column with the preview on top, sticky.
+- Signed out, `/overlay` sends to the Landing, where the sign-in is, as the Profile does; the sign-in comes back to the Workspace, not to the page.
+- The groups' headings are `h2` under the page's `h1`, where 29a's markup has `h3`.
+- Until their tickets are in (#689 to #695), the groups Placement, Font, Size, Background, Colours and Motion show their heading and line only, and What shows shows only its Won Challenges row.
+- The sliders are the browser's range input, unseen, under the kit's picture: the thumb, the track and the value are drawn as 29a draws them.
+- Reset to default confirms with a click, not a hold: what it undoes comes back with a few presses. A failed write or reset says "Couldn't save your Overlay settings." or "Couldn't reset your Overlay.", which the hand-off has no words for, and puts the control back, as 29a's notes ask.
+- The links: "Overlay settings" under the Overlay's address in the share menu is a small ghost button with `tune`, and the Profile's stands beside its heading, also with `tune`; the hand-off names both places and draws neither.
+- The preview's Overlay is a `<DialectPart>` that speaks Broadcast in the light theme on a page that speaks none, where CODING_STANDARDS allowed a part only inside a Showcase page; the rule now names this one too.
+- Gone keeps the default look: it has no Owner and no snapshot, so no settings reach it.
+- The size is one factor, `--ov-scale`, which the card's frame takes as its CSS `zoom` (its 48px safe margin divided by it, so it stays 48px), where the kit multiplies each length by `--s`. The picture is the same, and no length of the card needs its own `calc()`. Today it is 1 at every size; #690 drives it.
+- How many rows fit the 1080px frame is worked out from the kit's lengths (`app/utils/overlay-look/fit.ts`): at M with Win Conditions on, 8 fit, where `08-open-questions.md` estimates 7; at XL with Win Conditions, 4, as 29c draws it.
+- The card's colours are `--ov-*` names in the token file, today's tokens until #692's palettes set them. Five names go past 02-tokens.md's table because today's Overlay draws those parts in colours of their own: `--ov-row-lip` (an Open row's lip), `--ov-run-lip` (the running row's lip), `--ov-accent` and `--ov-accent-lip` (the glow, the Face's badge and the Total Timer's disc) and `--ov-prog-lip` (the progress pill's lip).
+  This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #688 of spec #477 (2.0.0 – Showtime, stories 1–14, 25, 39–40, 52–55) and Chris's calls on #744. A page with a nav of its own would need a fourth form of the nav; the guard is the Workspace's; the factor keeps the card's proportions with one value to drive.
+
+**What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Win Conditions, and the five extra names in 02-tokens.md's palettes. Then this entry goes.

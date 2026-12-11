@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import type { OverlaySettings } from "#shared/schemas/overlay-settings";
+import type { PreviewChoice, PreviewWinnie } from "~/utils/overlay-settings/preview";
+
+// The Overlay settings' preview (#688, spec #477 stories 4 to 8; frames 29a and 29a-phone, the kit's `pv`): the real
+// Overlay with the settings in hand, in a 1920 × 1080 source scaled to the box's width over the Example run's game
+// footage, the Winnie picker above it and a line under it. It stays in view while the settings scroll; on a phone it
+// stands above them, the picker without its "Preview:". No "Live in OBS" chip (docs/design-deviations.md).
+// Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`.
+const props = defineProps<{
+  /** The settings in hand */
+  settings: OverlaySettings;
+  /** The Owner's Winnies, which the picker offers */
+  winnies: readonly PreviewChoice[];
+  /** The one on show, or null for the Example run's sample */
+  chosen: PreviewChoice | null;
+  /** What the card draws: the chosen one's snapshot or the sample; null while it loads */
+  winnie: PreviewWinnie | null;
+}>();
+
+const emit = defineEmits<{
+  /** A Winnie picked in the picker, by its id */
+  pick: [id: string];
+}>();
+
+const { t } = useI18n();
+
+/** The Overlay's source is 1920 wide. */
+const SOURCE_WIDTH = 1920;
+const stage = useTemplateRef<HTMLElement>("stage");
+// Until the first measure the box is drawn at the frame's width at 1440 (29a: 448px).
+const scale = ref(448 / SOURCE_WIDTH);
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  const el = stage.value;
+  if (!el || typeof ResizeObserver === "undefined")
+    return;
+  const measure = () => {
+    if (el.clientWidth > 0)
+      scale.value = el.clientWidth / SOURCE_WIDTH;
+  };
+  measure();
+  observer = new ResizeObserver(measure);
+  observer.observe(el);
+});
+onBeforeUnmount(() => observer?.disconnect());
+
+const name = computed(() => props.winnie?.name ?? props.chosen?.name ?? "");
+/**
+ * Whether a menu's trigger has its menu open.
+ * @param trigger what `UiMenu` hands its trigger
+ * @returns true while open
+ */
+const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] === "true";
+</script>
+
+<template>
+  <aside
+    data-overlay-preview
+    :aria-label="t('overlaySettings.preview.picker', { winnie: name })"
+    class="sticky top-6 z-3 box-border flex min-w-0 flex-col gap-3.5 rounded-[38px] bg-surface px-4.5 pt-4.5 pb-5 shadow-raised max-lg:top-0 max-sm:gap-2.5 max-sm:rounded-[28px] max-sm:px-3 max-sm:pt-3 max-sm:pb-3.5"
+  >
+    <div class="flex min-w-0 items-center gap-2.5">
+      <UiMenu
+        v-if="winnies.length"
+        align="start"
+        wide
+        class="min-w-0"
+        :sheet-title="t('overlaySettings.preview.picker', { winnie: name })"
+      >
+        <template #trigger="{ trigger }">
+          <UiButton
+            v-bind="trigger"
+            variant="ghost"
+            data-preview-picker
+            :trailing-icon="isOpen(trigger) ? 'expand_less' : 'expand_more'"
+            :aria-label="t('overlaySettings.preview.picker', { winnie: name })"
+            class="h-11! max-w-full gap-1.5! rounded-pill! bg-surface-sunken! pr-3! pl-4! [font-family:var(--font-body)]! text-[15px]! font-bold! text-text!"
+          >
+            <span class="min-w-0 truncate max-sm:hidden">{{ t("overlaySettings.preview.picker", { winnie: name }) }}</span>
+            <span class="hidden min-w-0 truncate max-sm:inline">{{ name }}</span>
+          </UiButton>
+        </template>
+        <UiMenuItem
+          v-for="choice in winnies"
+          :key="choice.id"
+          radio
+          :checked="choice.id === chosen?.id"
+          @click="emit('pick', choice.id)"
+        >
+          {{ choice.name }}
+        </UiMenuItem>
+      </UiMenu>
+      <!-- No Winnies yet: the preview shows the Example run's sample, and there is nothing to pick. -->
+      <span
+        v-else
+        data-preview-picker
+        class="flex h-11 min-w-0 items-center truncate rounded-pill bg-surface-sunken px-4 text-[15px] font-bold text-text"
+      >
+        <span class="min-w-0 truncate max-sm:hidden">{{ t("overlaySettings.preview.picker", { winnie: name }) }}</span>
+        <span class="hidden min-w-0 truncate max-sm:inline">{{ name }}</span>
+      </span>
+    </div>
+
+    <!-- The source, decorative: the settings are the controls. -->
+    <div
+      ref="stage"
+      data-preview-stage
+      aria-hidden="true"
+      inert
+      class="relative aspect-[16/9] w-full overflow-hidden rounded-[14px] bg-surface-sunken [box-shadow:0_0_0_1px_rgba(74,43,58,.18),0_18px_30px_-18px_rgba(74,43,58,.45)]"
+    >
+      <LandingExampleFootage />
+      <div
+        class="absolute top-0 left-0 h-[1080px] w-[1920px] origin-top-left"
+        :style="{ transform: `scale(${scale})` }"
+      >
+        <DialectPart
+          dialect="broadcast"
+          theme="light"
+          class="size-full font-body text-text"
+        >
+          <OverlaySettingsPreviewCard
+            v-if="winnie"
+            :key="chosen?.id ?? 'sample'"
+            :winnie="winnie"
+            :settings="settings"
+            :scale="scale"
+          />
+        </DialectPart>
+      </div>
+    </div>
+
+    <p class="m-0 px-1 text-sm leading-normal font-semibold [text-wrap:pretty] text-text-muted max-sm:text-[13px]">
+      {{ t("overlaySettings.preview.note") }}
+    </p>
+  </aside>
+</template>

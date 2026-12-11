@@ -5,7 +5,7 @@ import { h, ref } from "vue";
 import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { animations, frames, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
-import { picture, restingCard } from "../support/overlay-checks";
+import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 import { colourOf } from "../support/ui-kit";
 import { speaking } from "../support/words";
@@ -223,33 +223,6 @@ export const Frame18iLongGameNames: Story = {
     await picture(canvasElement);
   },
 };
-
-/**
- * The names of the rows on show.
- * @param canvasElement the story's canvas
- * @returns each row's game
- */
-function gamesOnShow(canvasElement: HTMLElement): string[] {
-  // Without the state word a screen reader hears after the game (", Running", ", Won").
-  return [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-row] [data-game]"),
-  ].map(g => g.textContent!.trim().replace(/, (?:Running|Won)$/, ""));
-}
-
-/**
- * The page dots, and which of them is the page on show.
- * @param canvasElement the story's canvas
- * @returns the dots and the index of the active one
- */
-function dots(canvasElement: HTMLElement) {
-  const all = [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-page-dots] [data-dot]"),
-  ];
-  return {
-    count: all.length,
-    active: all.findIndex(d => d.hasAttribute("data-dot-active")),
-  };
-}
 
 // Eight Challenges deal evenly as 4 and 4 (#504).
 const PAGE_1 = [

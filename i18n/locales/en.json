@@ -235,6 +235,7 @@
       "viewDescription": "A read-only page anyone with the link can open.",
       "overlayTitle": "Overlay",
       "overlayDescription": "Add it to OBS as a Browser Source at 1920 × 1080.",
+      "overlaySettings": "Overlay settings",
       "copy": "Copy",
       "copied": "Copied!",
       "openInNewTab": "Open in a new tab"
@@ -620,6 +621,121 @@
       "game": "WON · {game}"
     }
   },
+  "overlaySettings": {
+    "tabTitle": "Overlay settings · {brand}",
+    "title": "Overlay settings",
+    "lead": "One look for every Winnie you put on stream. Changes save on their own.",
+    "back": "Back to the Workspace",
+    "saveFailed": "Couldn’t save your Overlay settings.",
+    "preview": {
+      "picker": "Preview: {winnie}",
+      "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it."
+    },
+    "shows": {
+      "title": "What shows",
+      "lead": "Each part on or off. Notes never show on the Overlay.",
+      "name": "Winnie name",
+      "total": "Total Timer",
+      "progress": "Progress",
+      "progressNote": "How many are won, “3 / 8 won”.",
+      "timers": "Challenge Timers",
+      "timersNote": "Off: the rows get tighter.",
+      "conditions": "Win Conditions",
+      "counters": "Counters",
+      "losses": "Losses",
+      "lossesNote": "Only for Winnies that count Losses.",
+      "faces": "Faces",
+      "pinned": "Pinned marker",
+      "players": "Players",
+      "playersNote": "Their chips, or All. Only for Winnies with Players.",
+      "winniebert": "Winniebert",
+      "winniebertNote": "Small, in the header. Shows the mood, cheers after a Won, parties when Complete.",
+      "won": "Won Challenges",
+      "wonEnd": "At the end",
+      "wonHidden": "Hidden"
+    },
+    "placement": {
+      "title": "Placement",
+      "lead": "Where the Overlay sits on your stream. Your name is never on it.",
+      "bottomRight": "Bottom right",
+      "bottomLeft": "Bottom left",
+      "topRight": "Top right",
+      "topLeft": "Top left",
+      "sidebarLeft": "Sidebar left",
+      "sidebarRight": "Sidebar right"
+    },
+    "width": {
+      "label": "Width",
+      "narrow": "Narrow",
+      "normal": "Normal",
+      "wide": "Wide"
+    },
+    "font": {
+      "title": "Font",
+      "lead": "For names, games and timers. Every font has ä, ö, ü and ß.",
+      "note": {
+        "mochiy": "playful · today",
+        "fredoka": "round, light-hearted",
+        "baloo": "bold and friendly",
+        "nunito": "rounded, calm",
+        "lexend": "clear, made for reading",
+        "atkinson": "most sober, most legible"
+      }
+    },
+    "size": {
+      "title": "Size",
+      "lead": "Everything grows together. M is the size you know."
+    },
+    "paging": {
+      "title": "Paging",
+      "lead": "When there are more Challenges than fit on one page.",
+      "perPage": "Challenges per page",
+      "seconds": "Seconds per page",
+      "secondsValue": "{seconds} s",
+      "secondsSpoken": "{seconds} seconds"
+    },
+    "background": {
+      "title": "Background",
+      "lead": "Text stays readable on every background.",
+      "light": "Light card",
+      "dark": "Dark card",
+      "darkNote": "with a ring for dark games",
+      "transparent": "Transparent",
+      "transparentNote": "outlined text",
+      "opacity": "Opacity",
+      "opacityNote": "Only the card lets the game through. Rows and timers stay solid."
+    },
+    "colours": {
+      "title": "Colours",
+      "lead": "A palette for the card, and your own accent if you like.",
+      "palette": {
+        "winnies": "Winnies (today)",
+        "lilac": "Lilac",
+        "sky": "Sky",
+        "peach": "Peach",
+        "cocoa": "Cocoa",
+        "graphite": "Graphite"
+      },
+      "accent": "Own accent",
+      "accentNote": "For the running ring and the progress. We deepen it where text needs it."
+    },
+    "motion": {
+      "title": "Motion",
+      "lead": "How lively the Overlay is.",
+      "full": "Full",
+      "calm": "Calm",
+      "confetti": "Confetti",
+      "confettiNote": "On Won and Complete.",
+      "calmNote": "Calm: no floating, no flips, no confetti. Things fade instead."
+    },
+    "reset": {
+      "button": "Reset to default",
+      "title": "Reset your Overlay?",
+      "body": "Every setting goes back to the standard look. Your Overlay in OBS changes within a few seconds.",
+      "confirm": "Reset",
+      "failed": "Couldn’t reset your Overlay."
+    }
+  },
   "shared": {
     "header": {
       "viewOnly": "View only"
@@ -916,6 +1032,7 @@
   "profile": {
     "tabTitle": "Profile · {brand}",
     "heading": "Profile",
+    "overlaySettings": "Overlay settings",
     "winnies": {
       "heading": "Your Winnies",
       "won": "{won} / {total} won",

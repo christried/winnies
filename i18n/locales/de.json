@@ -235,6 +235,7 @@
       "viewDescription": "Eine Nur-lesen-Seite, die jeder mit dem Link öffnen kann.",
       "overlayTitle": "Overlay",
       "overlayDescription": "Füg es in OBS als Browserquelle mit 1920 × 1080 hinzu.",
+      "overlaySettings": "Overlay-Einstellungen",
       "copy": "Kopieren",
       "copied": "Kopiert!",
       "openInNewTab": "In neuem Tab öffnen"
@@ -620,6 +621,121 @@
       "game": "GEWONNEN · {game}"
     }
   },
+  "overlaySettings": {
+    "tabTitle": "Overlay-Einstellungen · {brand}",
+    "title": "Overlay-Einstellungen",
+    "lead": "Ein Look für jede Winnie, die du streamst. Änderungen speichern sich von selbst.",
+    "back": "Zurück zum Workspace",
+    "saveFailed": "Deine Overlay-Einstellungen konnten nicht gespeichert werden.",
+    "preview": {
+      "picker": "Vorschau: {winnie}",
+      "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen."
+    },
+    "shows": {
+      "title": "Was zu sehen ist",
+      "lead": "Jeder Teil an oder aus. Notizen sind nie im Overlay.",
+      "name": "Winnie-Name",
+      "total": "Gesamt-Timer",
+      "progress": "Fortschritt",
+      "progressNote": "Wie viele gewonnen sind, „3 / 8 gewonnen“.",
+      "timers": "Challenge-Timer",
+      "timersNote": "Aus: Die Zeilen werden schmaler.",
+      "conditions": "Siegbedingungen",
+      "counters": "Zähler",
+      "losses": "Niederlagen",
+      "lossesNote": "Nur bei Winnies, die Niederlagen zählen.",
+      "faces": "Gesichter",
+      "pinned": "Angepinnt-Markierung",
+      "players": "Spieler",
+      "playersNote": "Ihre Chips oder Alle. Nur bei Winnies mit Spielern.",
+      "winniebert": "Winniebert",
+      "winniebertNote": "Klein, oben im Overlay. Zeigt die Stimmung, jubelt nach einem Sieg, feiert, wenn die Winnie fertig ist.",
+      "won": "Gewonnene Challenges",
+      "wonEnd": "Am Ende",
+      "wonHidden": "Ausgeblendet"
+    },
+    "placement": {
+      "title": "Position",
+      "lead": "Wo das Overlay in deinem Stream sitzt. Dein Name steht nie darauf.",
+      "bottomRight": "Unten rechts",
+      "bottomLeft": "Unten links",
+      "topRight": "Oben rechts",
+      "topLeft": "Oben links",
+      "sidebarLeft": "Seitenleiste links",
+      "sidebarRight": "Seitenleiste rechts"
+    },
+    "width": {
+      "label": "Breite",
+      "narrow": "Schmal",
+      "normal": "Normal",
+      "wide": "Breit"
+    },
+    "font": {
+      "title": "Schrift",
+      "lead": "Für Namen, Spiele und Timer. Jede Schrift kann ä, ö, ü und ß.",
+      "note": {
+        "mochiy": "verspielt · bisher",
+        "fredoka": "rund, unbeschwert",
+        "baloo": "kräftig und freundlich",
+        "nunito": "gerundet, ruhig",
+        "lexend": "klar, fürs Lesen gemacht",
+        "atkinson": "am nüchternsten, am besten lesbar"
+      }
+    },
+    "size": {
+      "title": "Größe",
+      "lead": "Alles wächst mit. M ist die Größe, die du kennst."
+    },
+    "paging": {
+      "title": "Seiten",
+      "lead": "Wenn mehr Challenges da sind, als auf eine Seite passen.",
+      "perPage": "Challenges pro Seite",
+      "seconds": "Sekunden pro Seite",
+      "secondsValue": "{seconds} s",
+      "secondsSpoken": "{seconds} Sekunden"
+    },
+    "background": {
+      "title": "Hintergrund",
+      "lead": "Text bleibt auf jedem Hintergrund lesbar.",
+      "light": "Helle Karte",
+      "dark": "Dunkle Karte",
+      "darkNote": "mit Rand für dunkle Spiele",
+      "transparent": "Transparent",
+      "transparentNote": "Text mit Kontur",
+      "opacity": "Deckkraft",
+      "opacityNote": "Nur die Karte lässt das Spiel durch. Zeilen und Timer bleiben deckend."
+    },
+    "colours": {
+      "title": "Farben",
+      "lead": "Eine Palette für die Karte und, wenn du magst, deine eigene Akzentfarbe.",
+      "palette": {
+        "winnies": "Winnies (bisher)",
+        "lilac": "Flieder",
+        "sky": "Himmel",
+        "peach": "Pfirsich",
+        "cocoa": "Kakao",
+        "graphite": "Graphit"
+      },
+      "accent": "Eigene Akzentfarbe",
+      "accentNote": "Für den laufenden Ring und den Fortschritt. Wo Text draufsteht, machen wir sie dunkler."
+    },
+    "motion": {
+      "title": "Bewegung",
+      "lead": "Wie lebhaft das Overlay ist.",
+      "full": "Voll",
+      "calm": "Ruhig",
+      "confetti": "Konfetti",
+      "confettiNote": "Wenn eine Challenge gewonnen oder die Winnie fertig ist.",
+      "calmNote": "Ruhig: kein Schweben, kein Umblättern, kein Konfetti. Stattdessen wird überblendet."
+    },
+    "reset": {
+      "button": "Auf Standard zurücksetzen",
+      "title": "Overlay zurücksetzen?",
+      "body": "Alle Einstellungen gehen zurück zum Standard-Look. Dein Overlay in OBS ändert sich in wenigen Sekunden.",
+      "confirm": "Zurücksetzen",
+      "failed": "Dein Overlay konnte nicht zurückgesetzt werden."
+    }
+  },
   "shared": {
     "header": {
       "viewOnly": "Nur zuschauen"
@@ -916,6 +1032,7 @@
   "profile": {
     "tabTitle": "Profil · {brand}",
     "heading": "Profil",
+    "overlaySettings": "Overlay-Einstellungen",
     "winnies": {
       "heading": "Deine Winnies",
       "won": "{won} / {total} gewonnen",

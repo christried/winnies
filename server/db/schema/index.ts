@@ -5,5 +5,6 @@ export * from "./challenge";
 export * from "./creation";
 export * from "./discord";
 export * from "./game";
+export * from "./overlay-settings";
 export * from "./player";
 export * from "./winnie";

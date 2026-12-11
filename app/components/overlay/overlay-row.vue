@@ -63,8 +63,8 @@ const word = computed(() => ({
 // The prototype's row surfaces (OverlayFrame.dc.html `renderVals`): the running row's 3px ring and lip, the Won row's
 // flat Matcha lip, the raised surface with its border otherwise.
 const SURFACE_CLASSES = {
-  open: "bg-surface-raised [box-shadow:0_4px_0_-1px_var(--color-lip),inset_0_0_0_2px_var(--color-border)]",
-  running: "bg-running-surface [box-shadow:0_0_0_3px_var(--color-running-ring),0_6px_0_0_var(--color-running-lip)]",
+  open: "bg-(--ov-row) [box-shadow:0_4px_0_-1px_var(--ov-row-lip),inset_0_0_0_2px_var(--ov-border)]",
+  running: "bg-(--ov-run) [box-shadow:0_0_0_3px_var(--ov-ring),0_6px_0_0_var(--ov-run-lip)]",
   won: "bg-won-surface [box-shadow:0_4px_0_-1px_var(--color-won-surface-lip)]",
 } as const;
 
@@ -104,7 +104,7 @@ watch(() => props.challenge.losses, (now, before) => {
       v-loop="'ring'"
       data-ring
       aria-hidden="true"
-      class="pointer-events-none absolute -inset-1.5 rounded-[39px] opacity-60 [box-shadow:0_0_22px_6px_var(--color-accent)]"
+      class="pointer-events-none absolute -inset-1.5 rounded-[39px] opacity-60 [box-shadow:0_0_22px_6px_var(--ov-accent)]"
     />
 
     <span class="relative flex origin-[50%_100%]">
@@ -121,7 +121,7 @@ watch(() => props.challenge.losses, (now, before) => {
         class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px] text-on-accent"
         :class="look.state === 'won'
           ? 'bg-won [box-shadow:0_0_0_3px_var(--color-won-surface)]'
-          : 'bg-accent [box-shadow:0_0_0_3px_var(--color-running-surface)]'"
+          : 'bg-(--ov-accent) [box-shadow:0_0_0_3px_var(--ov-run)]'"
       >
         <UiIcon
           :name="look.state === 'won' ? 'check' : 'timer'"
@@ -141,7 +141,7 @@ watch(() => props.challenge.losses, (now, before) => {
       <span
         v-if="trackLosses"
         data-losses-pill
-        class="flex h-10 shrink-0 items-center gap-1 rounded-[20px] bg-danger-surface pr-3 pl-2 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
+        class="flex h-10 shrink-0 items-center gap-1 rounded-[20px] bg-danger-surface pr-3 pl-2 font-display text-[21px] leading-none [font-weight:var(--font-weight-display)] whitespace-nowrap text-(--ov-loss-ink) [box-shadow:inset_0_0_0_2px_var(--color-danger)]"
       >
         <UiIcon
           name="heart_broken"
@@ -167,7 +167,7 @@ watch(() => props.challenge.losses, (now, before) => {
           ? 'bg-complete text-on-accent [box-shadow:0_3px_0_-1px_var(--color-complete-lip)]'
           : counter.full
             ? 'bg-won text-on-accent [box-shadow:0_3px_0_-1px_var(--color-won-lip)]'
-            : 'bg-surface-sunken text-text shadow-well'"
+            : 'bg-(--ov-well) text-(--ov-ink) shadow-well'"
       >
         <span
           ref="count"
