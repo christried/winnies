@@ -755,6 +755,12 @@
     "stamp": {
       "title": "WON!",
       "game": "WON · {game}"
+    },
+    "reset": {
+      "title": "Run {run} is over!",
+      "game": "{game} took the last Life",
+      "run": "Run {run} · {left} / {lives} Life | Run {run} · {left} / {lives} Lives",
+      "runPerChallenge": "Run {run} · {lives} Life · Per Challenge | Run {run} · {lives} Lives · Per Challenge"
     }
   },
   "overlaySettings": {

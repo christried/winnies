@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Language } from "#shared/constants";
+import type { SharedWinnie } from "~/utils/shared-view";
 import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { overlayPath } from "#shared/utils/share-links";
@@ -7,6 +8,8 @@ import { textTags } from "#shared/utils/text-tags";
 import { overlayMotion } from "~/utils/overlay-look/motion";
 import { overlayPaging } from "~/utils/overlay-look/paging";
 import { overlayShowsPlayers } from "~/utils/overlay-look/players";
+import { overlayResetCard } from "~/utils/shared-reset";
+import { runView, sharedGauntlet } from "~/utils/shared-view";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
@@ -61,7 +64,24 @@ watch(shared, (value) => {
 
 useRefreshOnReturn();
 
-const challenges = computed(() => shared.value?.winnie.challenges ?? []);
+// A Gauntlet (spec #698, #737): its line and its rows' Lives, and its rows as they stand in the Run, with no totals
+// (frame 25i), which the paging and the card both read. Null for a Standard Winnie, whose rows are as they were.
+const gauntlet = computed(() => shared.value
+  ? sharedGauntlet(shared.value.winnie as SharedWinnie)
+  : null);
+const challenges = computed(() => {
+  const all = shared.value?.winnie.challenges ?? [];
+  return gauntlet.value
+    ? all.map(runView)
+    : all;
+});
+// The Reset card (#737): for about 8 seconds after a Reset, by the surface clock against the Reset's moment.
+const { now } = useSurfaceClock();
+const resetShown = computed(() => !!gauntlet.value && overlayResetCard(gauntlet.value.reset, now.value));
+const resetMotion = useMotionTransition({
+  enter: (m, el) => m.resetCardIn(el),
+  leave: (m, el) => m.resetCardOut(el),
+});
 
 // Poll the same endpoint the initial load used. Gone asks by nothing.
 const { connection, previous } = useSharedPoll(shareSnapshotPath(code ?? "", "overlay"), shared, error);
@@ -162,6 +182,7 @@ const loading = computed(() => waited.value || !!error.value);
       :won="stamp?.id ?? null"
       :complete="complete"
       :entrance="entrance"
+      :gauntlet="gauntlet"
     >
       <!-- While Reconnecting, the offline chip and nothing else (#451, B02), on the skeleton too; it leaves on Back live. -->
       <template #chip>
@@ -190,5 +211,21 @@ const loading = computed(() => waited.value || !!error.value);
         />
       </template>
     </OverlayCard>
+
+    <!-- A Gauntlet's Reset card (#737, frame 25i), in the middle of the stream. -->
+    <Transition
+      :css="false"
+      @enter="resetMotion.onEnter"
+      @leave="resetMotion.onLeave"
+      @enter-cancelled="resetMotion.onEnterCancelled"
+      @leave-cancelled="resetMotion.onLeaveCancelled"
+    >
+      <OverlayResetCard
+        v-if="resetShown && gauntlet?.reset.lastReset"
+        :reset="gauntlet.reset.lastReset"
+        :line="gauntlet.line"
+        :language="language"
+      />
+    </Transition>
   </div>
 </template>

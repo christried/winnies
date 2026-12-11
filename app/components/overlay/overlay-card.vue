@@ -3,6 +3,7 @@ import type { Language } from "#shared/constants";
 import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "~/utils/overlay-card";
 import type { PageFill } from "~/utils/overlay-paging";
+import type { SharedGauntlet } from "~/utils/shared-view";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { winnieState } from "#shared/utils/winnie-state";
 import { GLOSS_BAND_WIDTH } from "~/utils/motion/loops";
@@ -78,6 +79,10 @@ import { travelRows } from "~/utils/row-travel";
 // fades in upright and the card does not hop; the Complete entrance fades in (the banner and the keyline, with no jelly,
 // wave or morph), its keyline then stands, and there are no sparkles (`overlay-look.css`), no sweep and no particles.
 // With the confetti off the motion is Full and no particle flies.
+//
+// A Gauntlet (spec #698, #737; frame 25i) gets its line under the header, the chip, the Run and the Lives
+// (`OverlayGauntletLine`), whatever the Overlay settings say. Its rows, which the page hands in as they stand in the Run,
+// always show their Losses, and Per Challenge each Open row its own Lives.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -112,7 +117,10 @@ const props = withDefaults(defineProps<{
   settings?: OverlaySettings;
   /** The rows of the fullest page, which the list is as tall as with more than one page; by today's pages of 5 if not given */
   tallest?: number;
+  /** A Gauntlet's line and its rows' Lives (#737); null for a Standard Winnie */
+  gauntlet?: SharedGauntlet | null;
 }>(), {
+  gauntlet: null,
   scale: 1,
   settings: () => OVERLAY_SETTINGS_DEFAULTS,
   tallest: undefined,
@@ -431,6 +439,13 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           </span>
         </div>
 
+        <!-- A Gauntlet's line (#737, frame 25i): not one of the settings' switches. -->
+        <OverlayGauntletLine
+          v-if="gauntlet"
+          :line="gauntlet.line"
+          :language="language"
+        />
+
         <UiTotalTimer
           v-if="settings.showTotal"
           variant="overlay"
@@ -454,7 +469,8 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :challenge="row"
             :winnie-state="state"
             :language="language"
-            :track-losses="winnie.trackLosses ?? false"
+            :track-losses="(winnie.trackLosses ?? false) || !!gauntlet"
+            :lives="row.status === 'won' ? undefined : gauntlet?.rowLives(row.id)"
             :settings="settings"
             :team="team.get(row.id) ?? null"
           />
