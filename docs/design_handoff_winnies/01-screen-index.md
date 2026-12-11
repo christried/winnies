@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–29 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696, 29 Overlay settings #687); 30 is Players (#681, Part 8 below). Next free series: **31**.
+Frame series 25–28 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -158,3 +158,17 @@ Players, the named members of a team, on the Challenges they play: the colours, 
 | 30f-phone | Workspace · Winnie settings, the Players group · 390 | The same in the settings sheet. |
 | 30g | Shared View · Chips and the legend · 1440 | Read-only chips before each row's status pill, All, a Won row with none; the legend card under the summary. |
 | 30g-phone | Shared View · Chips and the legend · 390 | The legend in two columns; each row's chips on their own line. Tall frame. |
+
+### Part 9 · Overlay settings (2.0 Showtime, #477)
+
+A page of its own where the Streamer sets, once, how their Overlay looks for every Winnie, with a live 1920 × 1080 preview; and the Overlay's new looks. Tickets #688 (page, preview, paging), #689 (what shows), #690 (placement, width, size), #691 (fonts), #692 (background, colours), #693 (motion), #694 (Winniebert), #695 (Players). The page in light and dark; the Overlay with its light and dark card (it ignores the Owner's theme).
+
+| # | Frame | Notes |
+|---|---|---|
+| 29a | Overlay settings · the page · 1440 | Eight groups on the left (What shows, Placement, Font, Size, Paging, Background, Colours, Motion) and Reset to default; the sticky preview on the right with the Winnie picker and “Live in OBS”; the reset confirmation. |
+| 29a-phone | Overlay settings · the page · 390 | The preview above the settings, sticky while they scroll; the top of the page and scrolled to Colours. |
+| 29b | Overlay · backgrounds · 1920 × 1080 | Light card, dark card with its outer ring, transparent with outlined text, and light and dark at 60 %, over very bright (snow) and very dark (cave) gameplay, whole and close up. |
+| 29c | Overlay · placements, widths, sizes · 1920 × 1080 | The four corners and the sidebar left and right; narrow, normal and wide in a corner and in the sidebar (two-line rows); S, M, L, XL in light and dark (XL fits 4 a page). |
+| 29d | Overlay · fonts, palettes, own accent | The six fonts with a long German game and Winnie name; the six palettes' swatches; Sky and Graphite on the card; an own accent (violet, cyan) on both cards and how it keeps 7:1. |
+| 29e | Overlay · motion and what shows | A Won under Full, Full without confetti, Calm (light, dark); Won at the end and hidden; Challenge Timers off (rows tighten) and everything off but the names; Players' chips and All (corner and sidebar); Winniebert in the header in Ready, Cheer and Party. |
+
