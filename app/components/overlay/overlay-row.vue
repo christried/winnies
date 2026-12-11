@@ -212,6 +212,7 @@ watch(() => props.challenge.losses, (now, before) => {
       <UiLifePill
         v-if="lives"
         v-bind="lives"
+        :language="language"
       />
       <span
         v-if="parts.losses"

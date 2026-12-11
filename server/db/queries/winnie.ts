@@ -242,6 +242,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       assignments: [],
       // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
       discord: null,
+      // A Copy is at Run 1 with no Runs, so it has no Reset (spec #698), as the Winnie's read says of a fresh one
+      lastReset: null,
     };
   });
 }

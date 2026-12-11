@@ -9,7 +9,7 @@ import { withMotionSurface } from "../support/motion-surface";
 import { enteredCard, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame } from "../support/overlay-frame";
 import { SHARED_GAUNTLET, SHARED_GAUNTLET_PER_CHALLENGE, sharedReset } from "../support/shared-fixtures";
-import { t } from "../support/words";
+import { speaking } from "../support/words";
 
 // A Gauntlet on the Overlay (spec #698, #737; frame 25i): a line under the card's header with the Gauntlet chip, the Run
 // and the Lives, whatever the Owner's Overlay settings say; rows that show the Run's Losses and time with no totals, and
@@ -28,6 +28,9 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+// The card speaks its Owner's language, English here, whatever the story's (#545): the German run renders it in English too.
+const t = speaking("en");
 
 /** The Gauntlet at its last Life: Elden Ring has lost 4 of the 5 in Run 4. */
 const LAST_LIFE: SharedWinnie = {
