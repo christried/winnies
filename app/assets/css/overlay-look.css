@@ -1,0 +1,17 @@
+/* The Overlay's look by its Owner's settings (#688, spec #477). `app/utils/overlay-look/` works out, one module per group
+   of the settings page, the `data-ov-*` attributes and the `--ov-*` custom properties that the card's frame carries
+   (`overlay-card.vue`); the rules that read them are here, one section a group, each written by its group's ticket. A
+   section holds only selectors under the frame's own attributes, so a rule never reaches the app outside the Overlay.
+
+   The colours the card and its rows read are the `--ov-*` names of `winnies-tokens.css` (layer 3), today's tokens until
+   a palette here sets them. The size is no rule: the frame takes `--ov-scale` as its `zoom`. */
+
+/* What shows (#689, #694, #695): a part that is off is left out of the templates; a rule here only for what they cannot. */
+
+/* Where it sits and how wide it is (#690). */
+
+/* The font of the display face (#691). */
+
+/* The background, its opacity, the palette and the accent (#692): each sets the card's `--ov-*` colours. */
+
+/* Full or Calm, and the confetti (#693). */
