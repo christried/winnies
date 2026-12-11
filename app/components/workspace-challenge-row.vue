@@ -36,10 +36,10 @@ const state = computed(() => currentWinnie.value
   : "not-started");
 const givenUp = computed(() => state.value === "given-up");
 // A Gauntlet's row reads the Run (spec #698, #735); with Lives Per Challenge it shows its own
-const inRun = computed(() => currentWinnie.value?.gameMode === "gauntlet");
+const gauntlet = computed(() => currentWinnie.value?.gameMode === "gauntlet");
 const lives = computed(() => {
   const winnie = currentWinnie.value;
-  return inRun.value && winnie?.livesPerChallenge
+  return gauntlet.value && winnie?.livesPerChallenge
     ? {
         lives: winnie.lives,
         left: livesLeft(winnie, winnie.challenges, props.challenge.id),
@@ -47,13 +47,15 @@ const lives = computed(() => {
     : undefined;
 });
 // IN ORDER (#739)
-const first = computed(() => currentWinnie.value
+// The Challenge Up now, the only Open one that plays; every other Open row is locked behind it
+const upNowChallenge = computed(() => currentWinnie.value
   ? upNow(currentWinnie.value, currentWinnie.value.challenges)
   : null);
-const lockedBy = computed(() => currentWinnie.value && first.value && outOfOrder(currentWinnie.value, currentWinnie.value.challenges, props.challenge.id)
-  ? first.value.game
+const lockedBy = computed(() => currentWinnie.value && upNowChallenge.value && outOfOrder(currentWinnie.value, currentWinnie.value.challenges, props.challenge.id)
+  ? upNowChallenge.value.game
   : undefined);
-const order = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
+// Once the Run is played the order is locked until the Reset
+const orderIsLocked = computed(() => currentWinnie.value !== null && orderLocked(currentWinnie.value));
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -179,11 +181,11 @@ function win(next: boolean) {
     :busy="isTogglingTimer"
     :class="chip && 'mt-3 max-sm:mt-3.5'"
     :drop-target="landing"
-    :in-run="inRun"
+    :in-run="gauntlet"
     :lives="lives"
-    :up-now="first?.id === challenge.id"
+    :up-now="upNowChallenge?.id === challenge.id"
     :locked-by="lockedBy"
-    :order-locked="order"
+    :order-locked="orderIsLocked"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
