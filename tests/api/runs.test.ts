@@ -230,7 +230,11 @@ describe("the Workspace's read of a Gauntlet", () => {
     expect((await readWinnie(owner, fresh.id)).lastReset).toBeNull();
 
     const { gauntlet } = await endedRun(owner);
-    expect((await readWinnie(owner, gauntlet.id)).lastReset).toEqual({ endedRun: 1, game: "Elden Ring", endedAt: expect.stringMatching(ISO) });
+    expect((await readWinnie(owner, gauntlet.id)).lastReset).toEqual({
+      endedRun: 1,
+      game: "Elden Ring",
+      endedAt: expect.stringMatching(ISO),
+    });
 
     const standard = await createWinnie(owner);
     expect((await readWinnie(owner, standard.id)).lastReset).toBeNull();
