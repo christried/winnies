@@ -7,6 +7,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { withMotionSurface } from "../support/motion-surface";
 import { enteredCard, picture } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { SAMPLE_CHALLENGES } from "../support/run-fixtures";
 
 // The Overlay's six fonts (#691, spec #477 stories 34 to 36; frame 29d): a 1920 × 1080 browser source with the card in
 // each font, over a long German Winnie name and game with an emoji. The font draws the display face (the name, the
@@ -33,7 +34,7 @@ const GERMAN_GAME = "Die Siedler von Catan: Städte & Ritter – Großes Jubilä
 const GERMAN_WINNIE: OverlayFixtureWinnie = {
   ...SINGLE_PAGE_WINNIE,
   name: "Bärenstarke Überraschungsparty mit Größenwahn 🎉",
-  challenges: (SINGLE_PAGE_WINNIE.challenges as OverlayFixtureWinnie["challenges"]).map((c, i) => i === 0
+  challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!).map((c, i) => i === 0
     ? { ...c, game: GERMAN_GAME }
     : c),
 };
@@ -141,7 +142,7 @@ function emojiShown(font: OverlayFont): Story {
   const winnie: OverlayFixtureWinnie = {
     ...SINGLE_PAGE_WINNIE,
     name: "Bärenjagd 🎉",
-    challenges: (SINGLE_PAGE_WINNIE.challenges as OverlayFixtureWinnie["challenges"]).map((c, i) => i === 0
+    challenges: [0, 1, 2, 5, 6].map(i => SAMPLE_CHALLENGES[i]!).map((c, i) => i === 0
       ? { ...c, game: "Größenwahn 🏰" }
       : c),
   };
