@@ -85,7 +85,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** What a new Winnie's settings hold of the Game Mode until the Owner picks another (spec #698). */
-const STANDARD = { gameMode: "standard", lives: 1, livesPerChallenge: false } as const;
+const STANDARD = {
+  gameMode: "standard",
+  lives: 1,
+  livesPerChallenge: false,
+  inOrder: false,
+} as const;
 
 const TITLE = "Create Winnie";
 const SUBTITLE = "Name it after the challenge you’re taking on. You can rename it any time.";
@@ -765,6 +770,13 @@ export const GameMode: Story = {
       name: t("workspace.winnieSettings.gameMode.livesAre.perChallenge"),
     }));
     expect(within(group).getByText(t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"))).toBeVisible();
+    // In order (#739), off by default
+    const inOrder = within(group).getByRole("switch", {
+      name: t("workspace.winnieSettings.gameMode.inOrder.title"),
+    });
+    expect(inOrder).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(inOrder);
+    expect(inOrder).toHaveAttribute("aria-checked", "true");
     await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
@@ -776,6 +788,7 @@ export const GameMode: Story = {
         gameMode: "gauntlet",
         lives: 5,
         livesPerChallenge: true,
+        inOrder: true,
       },
       discord: null,
     });

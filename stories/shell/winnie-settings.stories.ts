@@ -622,7 +622,9 @@ export const GameModeSectionPhone: Story = {
  * @returns the switch
  */
 function inOrderOf(dialog: HTMLElement) {
-  return within(dialog).getByRole("switch", { name: t("workspace.winnieSettings.gameMode.inOrder.title") });
+  return within(dialog).getByRole("switch", {
+    name: t("workspace.winnieSettings.gameMode.inOrder.title"),
+  });
 }
 
 export const InOrder: Story = {

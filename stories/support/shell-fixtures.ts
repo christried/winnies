@@ -34,6 +34,8 @@ export interface FixtureWinnie {
   gameMode: "standard" | "gauntlet";
   lives: number;
   livesPerChallenge: boolean;
+  /** In order (#739). */
+  inOrder: boolean;
   /** A Gauntlet's current Run (spec #698). */
   runNumber: number;
   runStartSeconds: number;
@@ -55,6 +57,7 @@ export const STANDARD = {
   gameMode: "standard",
   lives: 1,
   livesPerChallenge: false,
+  inOrder: false,
   runNumber: 1,
   runStartSeconds: 0,
   runPlayed: false,

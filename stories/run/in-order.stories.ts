@@ -45,9 +45,19 @@ function rowsOfRun5(played: boolean): FixtureChallenge[] {
       runningSince: played ? "2026-12-11T12:00:00.000Z" : null,
     }),
     challenge(51, SAMPLE_WINNIE.id, { game: "Celeste", spec: "Farewell, golden strawberry", losses: 2 }),
-    challenge(52, SAMPLE_WINNIE.id, { game: "Hollow Knight", spec: "Pantheon of Hallownest", target: 5, losses: 6 }),
+    challenge(52, SAMPLE_WINNIE.id, {
+      game: "Hollow Knight",
+      spec: "Pantheon of Hallownest",
+      target: 5,
+      losses: 6,
+    }),
     challenge(53, SAMPLE_WINNIE.id, { game: "Elden Ring", spec: "Malenia, no summons", losses: 9 }),
-    challenge(54, SAMPLE_WINNIE.id, { game: "Cuphead", spec: "Expert, every boss", status: "won", accumulatedSeconds: 6_482 }),
+    challenge(54, SAMPLE_WINNIE.id, {
+      game: "Cuphead",
+      spec: "Expert, every boss",
+      status: "won",
+      accumulatedSeconds: 6_482,
+    }),
   ];
 }
 
@@ -78,7 +88,9 @@ function inOrderList(gauntlet: RowGauntlet) {
   return h("div", { "style": "display:flex;flex-direction:column;gap:16px", "data-list": "" }, [
     h(ChallengeHeading, {
       order: playsInOrder(winnie)
-        ? (orderLocked(winnie) ? "locked" : "free")
+        ? (orderLocked(winnie)
+            ? "locked"
+            : "free")
         : null,
     }),
     challengeList(gauntlet.challenges, gauntlet.runPlayed ? "running" : "paused", { gauntlet }),
@@ -93,14 +105,19 @@ function inOrderList(gauntlet: RowGauntlet) {
 function inOrderPage(title: string) {
   return () => () => page(title, h("div", {
     style: "max-width:1080px;padding-top:12px;display:flex;flex-direction:column;gap:48px",
-  }, [inOrderList(run5(false)), inOrderList(run5(true))]));
+  }, [
+    inOrderList(run5(false)),
+    inOrderList(run5(true)),
+  ]));
 }
 
 /** The locked rows' Start button's name: "Locked: win Super Mario 64 first", with the row's game. */
-const lockName = (game: string) => t("ui.controlName", {
-  label: t("ui.playToggle.locked", { first: "Super Mario 64" }),
-  game,
-});
+function lockName(game: string) {
+  return t("ui.controlName", {
+    label: t("ui.playToggle.locked", { first: "Super Mario 64" }),
+    game,
+  });
+}
 
 /**
  * Frame 25e's two states: the playable row, the locked ones, the chip and, once played, the locked grips.
@@ -114,15 +131,29 @@ function expectInOrder(canvasElement: HTMLElement) {
   // Not played yet: the top row plays, the others are locked behind it; the order is free
   const mario = rowOf(unplayed!, "Super Mario 64");
   expect(mario.querySelector("[data-up-now]")).toHaveTextContent(t("workspace.row.upNow"));
-  expect(within(mario).getByRole("button", { name: t("ui.controlName", { label: t("ui.playToggle.start"), game: "Super Mario 64" }) })).toBeEnabled();
+  expect(within(mario).getByRole("button", {
+    name: t("ui.controlName", {
+      label: t("ui.playToggle.start"),
+      game: "Super Mario 64",
+    }),
+  })).toBeEnabled();
   for (const game of ["Celeste", "Hollow Knight", "Elden Ring"]) {
     const row = rowOf(unplayed!, game);
     expect(row.querySelector("[data-up-now]")).toBeNull();
-    expect(within(row).getByRole("button", { name: lockName(game) })).toHaveAttribute("aria-disabled", "true");
-    expect(within(row).getByRole("switch", { name: t("ui.controlName", { label: t("ui.winToggle.markWon"), game }) })).toBeDisabled();
+    expect(within(row).getByRole("button", {
+      name: lockName(game),
+    })).toHaveAttribute("aria-disabled", "true");
+    expect(within(row).getByRole("switch", {
+      name: t("ui.controlName", {
+        label: t("ui.winToggle.markWon"),
+        game,
+      }),
+    })).toBeDisabled();
     expect(row.querySelector("[data-loss-counter] button")).toBeDisabled();
   }
-  expect(within(rowOf(unplayed!, "Hollow Knight")).getByRole("button", { name: t("ui.counter.increaseFor", { subject: "Hollow Knight" }) })).toBeDisabled();
+  expect(within(rowOf(unplayed!, "Hollow Knight")).getByRole("button", {
+    name: t("ui.counter.increaseFor", { subject: "Hollow Knight" }),
+  })).toBeDisabled();
   // A Won row is never locked
   expect(rowOf(unplayed!, "Cuphead").querySelector("[data-locked]")).toBeNull();
   expect(within(unplayed!).getByText(t("workspace.inOrder.free"))).toBeVisible();
@@ -140,7 +171,12 @@ function expectInOrder(canvasElement: HTMLElement) {
     expect(grip).toHaveAttribute("aria-disabled", "true");
     expect(grip.getAttribute("aria-label")).toMatch(new RegExp(`^${t("workspace.row.orderLocked")}`));
   }
-  expect(within(rowOf(played!, "Super Mario 64")).getByRole("button", { name: t("ui.controlName", { label: t("ui.playToggle.pause"), game: "Super Mario 64" }) })).toBeEnabled();
+  expect(within(rowOf(played!, "Super Mario 64")).getByRole("button", {
+    name: t("ui.controlName", {
+      label: t("ui.playToggle.pause"),
+      game: "Super Mario 64",
+    }),
+  })).toBeEnabled();
 }
 
 export const InOrder: Story = {
