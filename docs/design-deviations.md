@@ -1400,7 +1400,6 @@ This is a component change, not a token block.
 **What changed.** The Game Mode in Create Winnie and the Winnie settings, and the card of a Gauntlet (frames 25a–25c), differ from the hand-off in these points:
 
 - Three icons the frames draw have no cut in `assets/icons/`: the "Lives are" row's disc shows `group` for `group_work`, the Per Challenge segment `format_list_bulleted` for `view_agenda`, and the switch dialog's Goes list `remove` for `remove_circle`. `local_fire_department` and `history` are the hand-off's cuts.
-- The Run chip is a plain sunken chip with `history` and "Run N", no chevron and no button, until Runs (#736) gives it something to open.
 - The dialog before a switch to Standard is the app's modal with Give up's Mist disc and its 520px card, where 25b draws the sunken settings disc and a 600px card. Its confirm is the plain control colour with the flag, as drawn.
 - The Lives' number takes the plural: "1 / 1 Life", where 25c reads "/ 1 Lives".
 - Create Winnie's closed Advanced settings keep today's fixed line while every setting is a new Winnie's, and say nothing for a Gauntlet, where 25a's note builds "Gauntlet, 1 Life, losses on, no Discord." (Chris's call on #698).
@@ -1410,14 +1409,14 @@ This is a component change, not a token block.
 
 **Why.** Ticket #734 of spec #698 (2.0.0 – Showtime, stories 1–28, 50–52, 54). Icons are flagged, never improvised (CODING_STANDARDS.md § Design); Runs, the Reset's moment and In order come with their own tickets.
 
-**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #736 and #739 have built their parts.
+**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #739 has built its part.
 
 ## 2026-12-11 · #735 · The Reset: no moment's motion yet, the note in this tab only, the dialog in the app's modal
 
 **What changed.** The last Life and the Reset (frames 25c, 25d and 25f) differ from the hand-off in these points:
 
 - The Reset moment plays no motion: no "Run 4 over" stamp over the list, no gold ring passing down the rows, no shields filling one after another and no hop of the Run chip. The state changes at once and the note appears, as 04-motion-and-sound.md Part 10 has it under reduced motion. A row whose timer had time in the Run hops its digits as after Reset timer (R34), and its Face plays its own change to Ready.
-- The note says "Run 5 has begun." ("Run 5 läuft."), where 25f's says "Run 5 starts with your next timer.": the next Run begins at the Reset (spec story 38, Chris's call on #698). It has no Runs button until Runs is built (#736). It lives in the tab that made or saw the Reset: a reload, or a tab opened after it, has no note, since nothing on the server tells of the last Reset before Runs stores the ended Run (#736).
+- The note says "Run 5 has begun." ("Run 5 läuft."), where 25f's says "Run 5 starts with your next timer.": the next Run begins at the Reset (spec story 38, Chris's call on #698). Its Runs button opens Runs (#736). A load brings it back, unannounced, while the new Run is unplayed, from the ended Run that Runs stores (#736); a note dismissed in one tab comes back after a reload until the Run is played, since nothing stores the dismissal.
 - The last-Life dialog is the app's modal: the Lives left are a line at the top of its body, under the title, where 25f puts them above it; the hold fills in the button's own ink, as every held confirm's (#507), not 25f's Cherry-Cocoa; "Hold for a second to confirm" is the line under the confirm on a phone, and on a desktop the bubble after a press too short, as on Delete and Give up. On a phone the sheet's disc is Delete's Cherry disc with its lip, not the ringed one.
 - The dialog's lists follow this Winnie: Stays adds "Players where they stand" while Players is on (spec story 39, Chris's call), and says "The Total Timer and its time" while the Total Timer is paused. With more than one Won Challenge, Resets counts them ("2 Won Challenges are Open again") where 25f names its one.
 - The card keeps today's large Pause Winnie under the two wells, where 25c draws the medium one.
@@ -1426,4 +1425,20 @@ This is a component change, not a token block.
 
 **Why.** Ticket #735 of spec #698 (2.0.0 – Showtime, stories 29–49, 53, 61–63). The moment's motion is new and needs recipes of the motion engine under names in 04-motion-and-sound.md (CODING_STANDARDS.md § Motion), as #734's drain and pulse do; the rest are the app's dialogs as they are, and Chris's calls on #698.
 
-**What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes, once Runs (#736) gives the note its button and its record.
+**What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes.
+
+## 2026-12-11 · #736 · Runs: the settings' dialog, dates as the app writes them, and no Run chip on the Shared View yet
+
+**What changed.** Runs (frames 25g and 25g-phone) differs from the hand-off in these points:
+
+- The dialog is the Winnie settings' wide dialog (`UiModal` with `size="wide-settings"`), 800px wide where 25g draws 820px; on a phone the app's sheet. Its header, the scrolling body and its Close are as drawn, the header's close button included.
+- When a Run ended reads as the app writes dates in each language: "10 Dec, 21:14" in English (`en-GB`), where 25g has "Dec 10, 21:14"; German as drawn, "10. Dez., 21:14".
+- The current Run of a Per Challenge Gauntlet names the Lives each Challenge has ("3 Lives per Challenge"), and so does the subtitle ("Gauntlet, 3 Lives per Challenge"); 25g draws only Shared. On a phone a Challenge's time reads as its timer does ("Time 31:12", not "0:31:12").
+- The Shared View's "View only" ("Nur zuschauen") is one sentence with the subtitle, and the German toggle reads "Run 4 zeigen" where 25g writes "Run zeigen 4".
+- Runs opens from the card's Run chip, from Runs in the Winnie menu (after Settings, a Gauntlet's only; not drawn, Chris's call on #698) and from the Reset's note. The Shared View's read-only Runs is built (`SharedRunsModal`), but its Run chip comes with the Shared View's Gauntlet line (#737), so nothing on the Shared View opens it yet.
+- While Runs loads, its body says "Loading Runs…"; a failed load says why, with Try again. Neither is drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #736 of spec #698 (2.0.0 – Showtime, stories 55–60, 78). The app's dialog and dates as they are, Chris's call on the menu item, and what the hand-off does not draw.
+
+**What the handoff needs to take it in.** 25g in the 800px settings dialog, the dates as the app writes them, the Per Challenge lines, Runs in the Winnie menu, and the loading and error states. Then this entry goes, once #737 opens Runs from the Shared View.
