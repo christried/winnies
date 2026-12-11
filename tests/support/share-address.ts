@@ -19,6 +19,15 @@ export function shareApiPath(winnie: Shared): string {
 }
 
 /**
+ * The Overlay's own snapshot of a Winnie (#688): the share API's, with its Owner's Overlay settings.
+ * @param winnie the Winnie, or anything with its share code
+ * @returns the path the Overlay loads and polls
+ */
+export function overlayApiPath(winnie: Shared): string {
+  return `${shareApiPath(winnie)}/overlay`;
+}
+
+/**
  * The address Play this myself! posts to, for a Copy of the Winnie behind a Share Link.
  * @param winnie the Winnie, or anything with its share code
  * @returns the path of its copy route

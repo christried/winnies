@@ -4,6 +4,7 @@ import type { MotionCfg, MotionEnv, WinniesMotion } from "../../app/utils/motion
 // real DOM types, so each fake is produced by one cast inside this file. Shared by the engine's tests (#299) and the
 // layer, `v-loop`, hook and clock tests that follow (#300 to #303).
 import { createMotionEngine } from "../../app/utils/motion/engine";
+import { CALM_SELECTOR } from "../../app/utils/motion/types";
 
 /** One `animate()` call, in the order it happened. */
 export interface AnimateCall {
@@ -92,7 +93,7 @@ export interface FakeElementInit {
   offsetHeight?: number;
   children?: FakeElement[];
   dataset?: Record<string, string>;
-  /** True when the element sits inside `[data-motion-preset="calm"]`. */
+  /** True when the element sits inside `[data-motion-preset="calm"]`; the element's `calmPreset` moves it later. */
   calmPreset?: boolean;
   /** The harness-wide call log; a new one when omitted. */
   log?: AnimateCall[];
@@ -104,6 +105,8 @@ export interface FakeElementInit {
 export type FakeElement = HTMLElement & {
   calls: AnimateCall[];
   animations: FakeAnimation[];
+  /** Whether it sits inside `[data-motion-preset="calm"]` now: what its `closest` answers. */
+  calmPreset: boolean;
 };
 
 /** The window a fake layer's document reports. */
@@ -143,8 +146,6 @@ export interface FakeViewTransition {
 
 /** A fake element that is also the particle layer: it owns the document that makes particles. */
 export type FakeLayer = FakeElement & { flushFrames: () => void };
-
-const CALM_SELECTOR = "[data-motion-preset=\"calm\"]";
 
 /**
  * Builds a DOMRect-shaped box.
@@ -271,6 +272,7 @@ function buildElement(init: FakeElementInit): FakeElement {
     ...(init.children ?? []),
   ];
   let parent: FakeElement | null = null;
+  let calm = init.calmPreset ?? false;
   const rect = init.rect ?? { left: 0, top: 0, width: 0, height: 0 };
   const el = {
     calls,
@@ -288,6 +290,12 @@ function buildElement(init: FakeElementInit): FakeElement {
     },
     setParent: (p: FakeElement | null) => {
       parent = p;
+    },
+    get calmPreset() {
+      return calm;
+    },
+    set calmPreset(value: boolean) {
+      calm = value;
     },
     animate: (keyframes: Keyframe[], options: KeyframeAnimationOptions = {}) => {
       const animation = new FakeAnimation(el, keyframes, options);
@@ -317,7 +325,7 @@ function buildElement(init: FakeElementInit): FakeElement {
         : []),
     ],
     getBoundingClientRect: () => fakeRect(rect.left, rect.top, rect.width, rect.height),
-    closest: (selector: string) => (init.calmPreset && selector === CALM_SELECTOR
+    closest: (selector: string) => (calm && selector === CALM_SELECTOR
       ? el
       : null),
     appendChild: (child: FakeElement) => {
@@ -557,14 +565,17 @@ export const SHOWCASE: TokenMap = withTokens(WORKSPACE, {
   "--particle-count": "48",
 });
 
-/** What `[data-motion-preset="calm"]` redeclares. */
-export const CALM: TokenMap = withTokens(WORKSPACE, {
+/** The knobs `[data-motion-preset="calm"]` redeclares, over whatever the element had. */
+export const CALM_KNOBS: TokenMap = {
   "--motion-gain": ".6",
   "--tick-hop": "-4px",
   "--tick-squash": "0",
   "--amb-rate": ".5",
   "--particle-count": "0",
-});
+};
+
+/** The Workspace's tokens under the Calm preset. */
+export const CALM: TokenMap = withTokens(WORKSPACE, CALM_KNOBS);
 
 /**
  * What the reduced-motion block redeclares: the 21 durations it zeroes, and the knobs. The six durations it leaves
@@ -604,6 +615,12 @@ export const REDUCED: TokenMap = withTokens(WORKSPACE, {
 /** What `motionHarness` can be told. */
 export interface HarnessInit {
   tokens?: TokenMap;
+  /**
+   * The surface's root sits in `[data-motion-preset="calm"]`, as the Overlay's does under its Owner's Calm (#693): the
+   * engine plays Calm, and the tokens are `tokens` (the Workspace's by default) under Calm's knobs, as the token file's
+   * preset block makes them.
+   */
+  calm?: boolean;
   cfg?: Partial<MotionCfg>;
   linear?: boolean;
   /** Pass a recording `cue` hook to the engine. Without it `cue()` schedules nothing. */
@@ -624,6 +641,11 @@ export interface MotionHarness {
   /** The `[name, id]` pairs the `cue` hook received. */
   cues: [string, string][];
   setCfg: (patch: Partial<MotionCfg>) => void;
+  /**
+   * Puts the surface's root in the Calm preset or takes it out, as the Overlay's page does when its Owner's choice
+   * changes: the tokens take Calm's knobs or lose them, and the attribute observers are told, as the browser's are.
+   */
+  setCalm: (on: boolean) => void;
   /** A fake element that logs into the same `log`. */
   el: (init?: FakeElementInit) => FakeElement;
 }
@@ -637,14 +659,21 @@ export interface MotionHarness {
 export function motionHarness(init: HarnessInit = {}): MotionHarness {
   const log: AnimateCall[] = [];
   const layer = fakeLayer({ width: init.width ?? 1000, height: init.height ?? 800, log });
-  const root = fakeElement({ log });
+  const root = fakeElement({ log, calmPreset: init.calm });
+  const base = init.tokens ?? WORKSPACE;
+  const tokensFor = (calm: boolean) => calm
+    ? withTokens(base, CALM_KNOBS)
+    : base;
   const cfg: MotionCfg = {
     reduced: false,
     dialect: null,
     interval: 1000,
     ...init.cfg,
   };
-  const env = fakeEnv({ styles: init.tokens ?? WORKSPACE, linear: init.linear });
+  const env = fakeEnv({
+    styles: tokensFor(init.calm ?? false),
+    linear: init.linear,
+  });
   const cues: [string, string][] = [];
   const m = createMotionEngine({
     root: () => root,
@@ -668,6 +697,13 @@ export function motionHarness(init: HarnessInit = {}): MotionHarness {
     cues,
     setCfg: (patch) => {
       Object.assign(cfg, patch);
+    },
+    setCalm: (on) => {
+      root.calmPreset = on;
+      env.styleOf(tokensFor(on));
+      env.setAttr("data-motion-preset", on
+        ? "calm"
+        : null);
     },
     el: (elInit = {}) => fakeElement({ log, ...elInit }),
   };

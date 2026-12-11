@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { signInAsOwner } from "../support/owner";
 import { NO_SHARE_CODE, shareApiPath, unusedShareCode } from "../support/share-address";
 import { api } from "./api";
-import { addPlayer, expectError, ISO, patchChallenge, putOn, SERVER_NOW, winnieWith } from "./helpers";
+import { expectError, ISO, patchChallenge, SERVER_NOW, setPlayerSwitches, teamOnShare, winnieWith } from "./helpers";
 
 function share(winnie: { shareCode: string }, owner?: SignedInOwner): Promise<Response> {
   return api(shareApiPath(winnie), { as: owner });
@@ -254,50 +254,6 @@ describe("a Share Link that does not lead to a Winnie", () => {
   });
 });
 
-/**
- * Switches a Winnie's Players, or its "several at once", on or off.
- * @param owner the Owner
- * @param winnieId the Winnie
- * @param switches the switches to set
- * @param switches.playersOn the Players switch
- * @param switches.severalAtOnce "A Player can be on several Challenges at once"
- */
-async function setSwitches(owner: SignedInOwner, winnieId: string, switches: { playersOn?: boolean; severalAtOnce?: boolean }) {
-  const response = await api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: switches });
-  expect(response.status).toBe(200);
-}
-
-/**
- * A Winnie with Players on, "several at once" on, three Players and four Challenges: Lars and Chris on Elden Ring (in
- * that order), All on Cuphead, Steffi on Celeste.
- * @param owner the Owner
- * @returns the Winnie, its Challenges and its Players
- */
-async function teamOnShare(owner: SignedInOwner) {
-  const { winnie, challenges } = await winnieWith(owner, [
-    { game: "Elden Ring" },
-    { game: "Cuphead" },
-    { game: "Celeste" },
-    { game: "Hades" },
-  ], "Team night");
-  const [elden, cuphead, celeste] = challenges;
-  await setSwitches(owner, winnie.id, { playersOn: true, severalAtOnce: true });
-  const chris = await addPlayer(owner, winnie.id, "Chris");
-  const lars = await addPlayer(owner, winnie.id, "Lars");
-  const steffi = await addPlayer(owner, winnie.id, "Big Steffi");
-  await putOn(owner, winnie.id, lars.id, elden.id);
-  await putOn(owner, winnie.id, chris.id, elden.id);
-  await putOn(owner, winnie.id, steffi.id, celeste.id);
-  await putOn(owner, winnie.id, "all", cuphead.id);
-  return {
-    winnie,
-    challenges,
-    chris,
-    lars,
-    steffi,
-  };
-}
-
 describe("the Players on a Share Link (spec #481, #685)", () => {
   it("while Players is on, a Viewer gets the team, who plays what and All", async () => {
     const owner = await signInAsOwner();
@@ -360,7 +316,7 @@ describe("the Players on a Share Link (spec #481, #685)", () => {
   it("while Players is off, a Viewer gets no team, no assignments and no All: the payload is as without Players", async () => {
     const owner = await signInAsOwner();
     const { winnie } = await teamOnShare(owner);
-    await setSwitches(owner, winnie.id, { playersOn: false });
+    await setPlayerSwitches(owner, winnie.id, { playersOn: false });
 
     const response = await share(winnie);
     const text = await response.text();
@@ -377,8 +333,8 @@ describe("the Players on a Share Link (spec #481, #685)", () => {
   it("switching Players on again brings the team back to the Share Link", async () => {
     const owner = await signInAsOwner();
     const { winnie, lars } = await teamOnShare(owner);
-    await setSwitches(owner, winnie.id, { playersOn: false });
-    await setSwitches(owner, winnie.id, { playersOn: true });
+    await setPlayerSwitches(owner, winnie.id, { playersOn: false });
+    await setPlayerSwitches(owner, winnie.id, { playersOn: true });
 
     const body = await (await share(winnie)).json();
 

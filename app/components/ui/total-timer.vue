@@ -95,7 +95,8 @@ const discGlyph = computed(() => ({
 const discTone = computed(() => ({
   notStarted: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
   paused: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
-  running: "bg-accent text-on-accent shadow-[0_4px_0_-1px_var(--color-accent-lip)]",
+  // The disc is the Overlay's only: its accent is the Overlay's (#688), which a palette sets (#692).
+  running: "bg-(--ov-accent) text-(--ov-accent-ink) shadow-[0_4px_0_-1px_var(--ov-accent-lip)]",
   complete: "bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]",
   // Given up's Mist with its ring, 3px at the Overlay's size (frame 23e), and no lip: it stands still (spec #165,
   // `phone-part5.md`)
@@ -104,7 +105,7 @@ const discTone = computed(() => ({
 
 const frame = computed(() => ({
   workspace: "relative inline-flex h-(--timer-total-h) items-center rounded-pill bg-surface-sunken px-(--timer-total-pad-x) text-(length:--timer-total-size) shadow-well [--timer-gloss:rgb(255_255_255/.7)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
-  overlay: "relative box-border flex h-(--timer-overlay-h) items-center gap-3.5 rounded-pill bg-surface-sunken pr-7.5 pl-5 text-(length:--timer-overlay-size) shadow-well [--timer-gloss:rgb(255_255_255/.75)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
+  overlay: "relative box-border flex h-(--timer-overlay-h) items-center gap-3.5 rounded-pill bg-(--ov-well) pr-7.5 pl-5 text-(length:--timer-overlay-size) shadow-well [--timer-gloss:rgb(255_255_255/.75)] dark:[--timer-gloss:rgb(255_255_255/.1)]",
   row: "relative inline-flex items-center text-(length:--timer-row-size)",
 })[props.variant]);
 

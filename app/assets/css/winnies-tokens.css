@@ -339,6 +339,23 @@
   --overlay-stamp-size: 72px; --overlay-banner-size: 60px;
   --overlay-card: var(--color-surface);
   --overlay-shadow: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 30px 50px rgba(74, 43, 58, .5);
+  /* The Overlay's colours (#688, spec #477; 02-tokens.md "Overlay palettes"): the corner card, its rows, pills and dots
+     read these names, never the app's. Today's look until a palette (#692) sets them on the card. Names past the
+     hand-off's table keep today's distinct colours apart: the rows' lip, the running row's lip, the accent of the
+     glow, badge and Total Timer disc, and the progress pill's lip. */
+  --ov-card: var(--color-surface); --ov-row: var(--color-surface-raised); --ov-well: var(--color-surface-sunken);
+  --ov-lip: var(--p-pink-400); --ov-row-lip: var(--color-lip); --ov-border: var(--color-border);
+  --ov-ink: var(--color-text); --ov-soft: var(--color-text-muted); --ov-keyline: var(--color-keyline);
+  --ov-ring: var(--color-running-ring); --ov-run: var(--color-running-surface); --ov-run-lip: var(--color-running-lip);
+  --ov-accent: var(--color-accent); --ov-accent-lip: var(--color-accent-lip);
+  --ov-prog: var(--color-won); --ov-prog-lip: var(--color-won-lip); --ov-prog-ink: var(--color-on-accent);
+  --ov-dot: var(--color-control-lip); --ov-loss-ink: var(--color-danger-text);
+  --ov-run-ink: var(--color-running-text); --ov-accent-ink: var(--color-on-accent);
+  /* The Player colours under white initials on the Overlay (#692; 02-tokens.md "Player fills on the Overlay"): each
+     deepened with black until the white reaches 7:1. The app's chips elsewhere keep --player-N. */
+  --ov-player-1: #3550B4; --ov-player-2: #924101; --ov-player-3: #02672D; --ov-player-4: #7A34B4;
+  --ov-player-5: #AF1822; --ov-player-6: #07635F; --ov-player-7: #705505; --ov-player-8: #893D73;
+  --ov-player-9: #076081; --ov-player-10: #595C05; --ov-player-11: #7E4312; --ov-player-12: #4B516F;
   /* winnies:deviation #498 start · see docs/design-deviations.md */
   /* The Shared View's header and summary: the Broadcast shadow with a smaller drop, which ends inside the 24px gap below. */
   --shadow-raised-shared: 0 0 0 var(--border-keyline) var(--color-keyline), 0 13px 0 1px var(--p-pink-400), 0 14px 16px -8px rgba(74, 43, 58, .5);
@@ -359,6 +376,90 @@
   --shadow-raised-shared: 0 0 0 4px var(--color-keyline), 0 12px 0 0 var(--color-lip), 0 14px 16px -8px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .08);
   /* winnies:deviation #498 end */
 }
+
+/* The Overlay's palettes (#692, spec #477; 02-tokens.md "Overlay palettes"). The card's frame carries the Owner's
+   palette as `data-ov-palette` and its Background as `data-theme` (light card light; dark card and transparent dark),
+   so the Owner's Preference never picks a column. The names past the hand-off's table follow its kit: the rows' lip is
+   the palette's lip, the running row's lip, glow, badge and Total Timer disc are its ring, the timers of a running
+   Challenge read in its ink, the glyph on the ring is white on a light card and cocoa on a dark one, each at 3:1 or more.
+   Every text reads at 7:1 or more (app/assets/css/overlay-palettes.test.ts): the Losses' number in the Overlay's own
+   ink, as the app's danger text is below 7:1. Winnies is today's card: its accent, accent lip, progress lip, running
+   timer ink and, in light, its rows' lip stay today's tokens. An own accent replaces the ring and the progress on the
+   frame itself (app/utils/overlay-look/colours.ts). */
+[data-ov-palette] {
+  --ov-row-lip: var(--ov-lip); --ov-run-lip: var(--ov-ring); --ov-run-ink: var(--ov-ink);
+  --ov-accent: var(--ov-ring); --ov-accent-lip: color-mix(in srgb, var(--ov-ring) 60%, #000);
+  --ov-prog-lip: color-mix(in srgb, var(--ov-prog) 62%, #000);
+}
+[data-ov-palette][data-theme="light"] { --ov-accent-ink: #FFFFFF; --ov-loss-ink: #80103F; }
+[data-ov-palette][data-theme="dark"] { --ov-accent-ink: #1A0F17; --ov-loss-ink: #FFB3CF; }
+[data-ov-palette="winnies"] {
+  --ov-accent: var(--p-pink-500); --ov-accent-lip: var(--p-pink-600); --ov-prog-lip: var(--p-matcha-500);
+}
+[data-ov-palette="winnies"][data-theme="light"] {
+  --ov-card: #FFF8FB; --ov-row: #FFFFFF; --ov-well: #FFE3EC; --ov-lip: #FF9FC8; --ov-border: #F5B8CF;
+  --ov-ink: #4A2B3A; --ov-soft: #5E3A4B; --ov-ring: #D9478A; --ov-run: #FFD2E5; --ov-prog: #9BE3B4;
+  --ov-prog-ink: #4A2B3A; --ov-dot: #B86A8E; --ov-keyline: #4A2B3A;
+}
+[data-ov-palette="winnies"][data-theme="dark"] {
+  --ov-card: #352230; --ov-row: #4A3644; --ov-well: #2A1823; --ov-lip: #140A11; --ov-border: #4A3644;
+  --ov-ink: #FFEEF5; --ov-soft: #F2D3E1; --ov-ring: #FF6FAE; --ov-run: #4A2238; --ov-prog: #9BE3B4;
+  --ov-prog-ink: #4A2B3A; --ov-dot: #A07890; --ov-keyline: #000000; --ov-outer: #A07890;
+}
+[data-ov-palette="lilac"][data-theme="light"] {
+  --ov-card: #FAF7FF; --ov-row: #FFFFFF; --ov-well: #EEE6FF; --ov-lip: #CDB8FF; --ov-border: #DCCCFF;
+  --ov-ink: #2E2247; --ov-soft: #45366A; --ov-ring: #8B6BE0; --ov-run: #E4D9FF; --ov-prog: #CDB8FF;
+  --ov-prog-ink: #2E2247; --ov-dot: #A68BE8; --ov-keyline: #2E2247;
+}
+[data-ov-palette="lilac"][data-theme="dark"] {
+  --ov-card: #2A2340; --ov-row: #3A3157; --ov-well: #1E1930; --ov-lip: #0E0B18; --ov-border: #3A3157;
+  --ov-ink: #F3EEFF; --ov-soft: #DCD2F5; --ov-ring: #A68BE8; --ov-run: #3A2C66; --ov-prog: #CDB8FF;
+  --ov-prog-ink: #2E2247; --ov-dot: #8E7CC0; --ov-keyline: #000000; --ov-outer: #8E7CC0;
+}
+[data-ov-palette="sky"][data-theme="light"] {
+  --ov-card: #F5FAFF; --ov-row: #FFFFFF; --ov-well: #E3F4FF; --ov-lip: #A8DEFF; --ov-border: #C2E6FF;
+  --ov-ink: #14324A; --ov-soft: #2A4B66; --ov-ring: #2F86C6; --ov-run: #CDEBFF; --ov-prog: #A8DEFF;
+  --ov-prog-ink: #14324A; --ov-dot: #74B8E0; --ov-keyline: #14324A;
+}
+[data-ov-palette="sky"][data-theme="dark"] {
+  --ov-card: #1C2B3A; --ov-row: #28394B; --ov-well: #142130; --ov-lip: #070D14; --ov-border: #28394B;
+  --ov-ink: #EAF5FF; --ov-soft: #CFE3F5; --ov-ring: #74B8E0; --ov-run: #1F3F5C; --ov-prog: #A8DEFF;
+  --ov-prog-ink: #14324A; --ov-dot: #6E9CC0; --ov-keyline: #000000; --ov-outer: #6E9CC0;
+}
+[data-ov-palette="peach"][data-theme="light"] {
+  --ov-card: #FFF8F2; --ov-row: #FFFFFF; --ov-well: #FFE8D6; --ov-lip: #FFC9A0; --ov-border: #FFD9BC;
+  --ov-ink: #4A2A16; --ov-soft: #653A20; --ov-ring: #C2601A; --ov-run: #FFDCC2; --ov-prog: #FFC9A0;
+  --ov-prog-ink: #4A2A16; --ov-dot: #E09A66; --ov-keyline: #4A2A16;
+}
+[data-ov-palette="peach"][data-theme="dark"] {
+  --ov-card: #36251B; --ov-row: #4A3426; --ov-well: #2A1C14; --ov-lip: #120A06; --ov-border: #4A3426;
+  --ov-ink: #FFF1E6; --ov-soft: #F3D8C4; --ov-ring: #FF9F5A; --ov-run: #55301C; --ov-prog: #FFC9A0;
+  --ov-prog-ink: #4A2A16; --ov-dot: #C08A66; --ov-keyline: #000000; --ov-outer: #C08A66;
+}
+[data-ov-palette="cocoa"][data-theme="light"] {
+  --ov-card: #F7F1EC; --ov-row: #FFFDFB; --ov-well: #EADFD6; --ov-lip: #C9B3A3; --ov-border: #DCCBBE;
+  --ov-ink: #3A2418; --ov-soft: #55392A; --ov-ring: #9A6A4A; --ov-run: #E8D5C6; --ov-prog: #D8C2B0;
+  --ov-prog-ink: #3A2418; --ov-dot: #B39684; --ov-keyline: #3A2418;
+}
+[data-ov-palette="cocoa"][data-theme="dark"] {
+  --ov-card: #2B211C; --ov-row: #3B2E27; --ov-well: #1F1814; --ov-lip: #0A0705; --ov-border: #3B2E27;
+  --ov-ink: #F6ECE4; --ov-soft: #E3D2C5; --ov-ring: #C99A74; --ov-run: #4A3326; --ov-prog: #D8C2B0;
+  --ov-prog-ink: #3A2418; --ov-dot: #A88A74; --ov-keyline: #000000; --ov-outer: #A88A74;
+}
+[data-ov-palette="graphite"][data-theme="light"] {
+  --ov-card: #F7F7F8; --ov-row: #FFFFFF; --ov-well: #E9E9EC; --ov-lip: #B9B9C2; --ov-border: #D4D4DA;
+  --ov-ink: #1E1E24; --ov-soft: #3A3A44; --ov-ring: #5A5A6A; --ov-run: #E2E2E8; --ov-prog: #C8C8D2;
+  --ov-prog-ink: #1E1E24; --ov-dot: #9A9AA8; --ov-keyline: #1E1E24;
+}
+[data-ov-palette="graphite"][data-theme="dark"] {
+  --ov-card: #24242A; --ov-row: #33333B; --ov-well: #1A1A1F; --ov-lip: #050507; --ov-border: #33333B;
+  --ov-ink: #F4F4F6; --ov-soft: #DCDCE2; --ov-ring: #B4B4C2; --ov-run: #3E3E4A; --ov-prog: #C8C8D2;
+  --ov-prog-ink: #1E1E24; --ov-dot: #8A8A98; --ov-keyline: #000000; --ov-outer: #8A8A98;
+}
+[data-ov-palette="winnies"][data-theme="light"] {
+  --ov-row-lip: var(--p-pink-300); --ov-run-ink: var(--p-pink-900); --ov-accent-ink: var(--p-cocoa-900);
+}
+[data-ov-palette="winnies"][data-theme="dark"] { --ov-run-ink: var(--p-night-run-text); --ov-accent-ink: var(--p-cocoa-900); }
 
 /* ---------- 4 · DIALECTS ------------------------------------------------ */
 /* Workspace = defaults above. */
@@ -404,6 +505,12 @@
 [data-motion-preset="calm"] {
   --motion-gain: .6; --tick-hop: -4px; --tick-squash: 0; --amb-rate: .5; --particle-count: 0;
 }
+/* winnies:deviation #693 start · see docs/design-deviations.md */
+/* The Owner's confetti off: Full motion, no burst or rain (Part 9, "Both Calm and confetti off mean --particle-count: 0") */
+[data-confetti="off"] {
+  --particle-count: 0;
+}
+/* winnies:deviation #693 end */
 
 /* Reduced motion: OS setting OR in-app preference (<html data-motion="reduce">). Everything stops; states stay. */
 @media (prefers-reduced-motion: reduce) {

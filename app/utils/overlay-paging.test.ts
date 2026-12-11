@@ -1,6 +1,6 @@
 import type { PagingEvent, PagingRow, PagingStep } from "./overlay-paging";
 import { describe, expect, it } from "vitest";
-import { pageFill, pageOf, pageRowCount, pageSizes, pagingAfter, pagingStart, shownRows } from "./overlay-paging";
+import { pagedRows, pageFill, pageOf, pageRowCount, pageSizes, pagingAfter, pagingStart, shownRows } from "./overlay-paging";
 
 const AT = Date.parse("2026-03-01T12:00:00Z");
 
@@ -705,5 +705,222 @@ describe("the Complete entrance", () => {
 
   it("has none on a card that has just loaded Complete", () => {
     expect(pagingStart(8, AT).state.entrance).toBeNull();
+  });
+});
+
+// The Owner's paging (#688, spec #477 stories 25, 39, 40): Challenges and seconds a page, and the Won Challenges at the
+// end or hidden.
+const paging = (size: number, ms = 10_000, hideWon = false) => ({ size, ms, hideWon });
+function config(next: ReturnType<typeof paging>, challenges: PagingRow[], at: number): PagingEvent {
+  return {
+    kind: "config",
+    config: next,
+    rows: challenges,
+    at,
+  };
+}
+
+describe("the chosen Challenges a page", () => {
+  it.each([
+    [
+      3,
+      8,
+      [3, 3, 2],
+    ],
+    [
+      3,
+      7,
+      [3, 2, 2],
+    ],
+    [
+      4,
+      8,
+      [4, 4],
+    ],
+    [
+      6,
+      8,
+      [4, 4],
+    ],
+    [
+      7,
+      8,
+      [4, 4],
+    ],
+    [
+      8,
+      8,
+      [8],
+    ],
+    [
+      8,
+      9,
+      [5, 4],
+    ],
+    [
+      3,
+      3,
+      [3],
+    ],
+  ])("deals %i a page: %i Challenges as %j", (size, count, sizes) => {
+    expect(pageSizes(count, size)).toEqual(sizes);
+    expect(pageRowCount(count, size)).toBe(sizes[0]);
+  });
+
+  it("cuts eight Challenges into pages of 3, 3 and 2", () => {
+    const rows = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    expect(pageOf(rows, 0, 3)).toEqual(["a", "b", "c"]);
+    expect(pageOf(rows, 1, 3)).toEqual(["d", "e", "f"]);
+    expect(pageOf(rows, 2, 3)).toEqual(["g", "h"]);
+  });
+
+  it("starts on page 1 of 3 at 3 a page", () => {
+    const step = pagingStart(8, AT, paging(3));
+    expect(step.state).toMatchObject({ page: 0, pages: 3 });
+    expect(step.action).toEqual(wait(10_000));
+  });
+
+  it("shows eight Challenges on one page at 8 a page, with no rotation", () => {
+    const step = pagingStart(8, AT, paging(8));
+    expect(step.state).toMatchObject({ page: 0, pages: 1 });
+    expect(step.action).toEqual(NOTHING);
+  });
+
+  it("deals the pages again in place when the count changes, staying on a page that is still there", () => {
+    const onPage2 = from(pagingStart(8, AT, paging(3)), timer(AT + 10_000, list(8)));
+    expect(onPage2.state).toMatchObject({ page: 1, pages: 3, turn: 1 });
+
+    const four = pagingAfter(onPage2.state, config(paging(4), list(8), AT + 12_000));
+    expect(four.state).toMatchObject({
+      page: 1,
+      pages: 2,
+      turn: 1,
+      since: AT + 10_000,
+    });
+
+    const eight = pagingAfter(four.state, config(paging(8), list(8), AT + 13_000));
+    expect(eight.state).toMatchObject({ page: 0, pages: 1, turn: 1 });
+    expect(eight.action).toEqual(NOTHING);
+  });
+});
+
+describe("the chosen seconds a page", () => {
+  it("turns the page after 5 s at 5 s a page", () => {
+    const step = pagingStart(8, AT, paging(5, 5_000));
+    expect(step.action).toEqual(wait(5_000));
+    expect(pagingAfter(step.state, timer(AT + 4_999, list(8))).state).toMatchObject({ page: 0, turn: 0 });
+    expect(pagingAfter(step.state, timer(AT + 5_000, list(8))).state).toMatchObject({ page: 1, turn: 1 });
+  });
+
+  it("turns the page after 30 s at 30 s a page", () => {
+    const step = pagingStart(8, AT, paging(5, 30_000));
+    expect(step.action).toEqual(wait(30_000));
+    expect(pagingAfter(step.state, timer(AT + 10_000, list(8))).state).toMatchObject({ page: 0 });
+  });
+
+  it("fills the active dot over the chosen seconds", () => {
+    const { state } = pagingStart(8, AT, paging(5, 20_000));
+    expect(pageFill(state, AT + 5_000)).toEqual({ from: 0.25, ms: 15_000 });
+  });
+
+  it("times the page on show by the new seconds when they change", () => {
+    const { state } = pagingStart(8, AT);
+
+    const shorter = pagingAfter(state, config(paging(5, 5_000), list(8), AT + 4_000));
+    expect(shorter.state).toMatchObject({ page: 0, since: AT });
+    expect(shorter.action).toEqual(wait(1_000));
+
+    const longer = pagingAfter(state, config(paging(5, 30_000), list(8), AT + 4_000));
+    expect(longer.action).toEqual(wait(26_000));
+    expect(pageFill(longer.state, AT + 4_000)).toEqual({ from: 4 / 30, ms: 26_000 });
+  });
+
+  it("turns the page at once when the new seconds are already over", () => {
+    const { state } = pagingStart(8, AT, paging(5, 20_000));
+
+    const step = pagingAfter(state, config(paging(5, 5_000), list(8), AT + 12_000));
+
+    expect(step.action).toEqual(wait(0));
+  });
+});
+
+describe("won Challenges hidden", () => {
+  it("leaves them out of the pages, in the Workspace's order", () => {
+    const rows = list(8, "c2", "c5");
+    expect(ids(pagedRows(rows, {
+      stamp: null,
+      queue: [],
+      config: paging(5, 10_000, true),
+    }))).toEqual(["c1", "c3", "c4", "c6", "c7", "c8"]);
+  });
+
+  it("keeps them at the end when they are not hidden", () => {
+    const rows = list(4, "c2");
+    expect(ids(pagedRows(rows, {
+      stamp: null,
+      queue: [],
+      config: paging(5),
+    }))).toEqual(["c1", "c3", "c4", "c2"]);
+  });
+
+  it("counts only the open Challenges into pages", () => {
+    const rows = list(8, "c1", "c2", "c3");
+    const step = pagingStart(pagedRows(rows, {
+      stamp: null,
+      queue: [],
+      config: paging(3, 10_000, true),
+    }).length, AT, paging(3, 10_000, true));
+    expect(step.state).toMatchObject({ pages: 2 });
+  });
+
+  it("plays a new Won's stamp in its slot, then takes its row off the pages", () => {
+    const hidden = paging(5, 10_000, true);
+    const before = list(6);
+    const after = list(6, "c1");
+    const start = pagingStart(6, AT, hidden);
+    expect(start.state.pages).toBe(2);
+
+    const show = pagingAfter(start.state, wons(["c1"], after, AT + 1_000));
+    expect(show.state.stamp).toMatchObject({ id: "c1", phase: "show" });
+    expect(ids(pagedRows(after, show.state))).toEqual(ids(before));
+    expect(show.state.pages).toBe(2);
+
+    const leave = pagingAfter(show.state, timer(AT + 1_000 + 2_700, after));
+    expect(leave.state.stamp).toMatchObject({ id: "c1", phase: "leave" });
+    expect(ids(pagedRows(after, leave.state))).toContain("c1");
+
+    const gone = pagingAfter(leave.state, timer(AT + 1_000 + 2_700 + 240, after));
+    expect(ids(pagedRows(after, gone.state))).toEqual(["c2", "c3", "c4", "c5", "c6"]);
+    expect(gone.state.pages).toBe(1);
+  });
+
+  it("flips to the page of the Won's slot among the open Challenges", () => {
+    const hidden = paging(3, 10_000, true);
+    // c1 and c2 are Won and hidden: the open c3 to c8 page as c3 c4 c5 | c6 c7 c8.
+    const start = pagingStart(6, AT, hidden);
+    const after = list(8, "c1", "c2", "c7");
+
+    const step = pagingAfter(start.state, wons(["c7"], after, AT + 1_000));
+
+    expect(step.state).toMatchObject({ page: 1, turn: 1 });
+    expect(step.state.stamp).toMatchObject({ id: "c7", phase: "flip" });
+  });
+
+  it("deals the pages again when they are hidden or shown again", () => {
+    const rows = list(6, "c1", "c2");
+    const start = pagingStart(6, AT, paging(3));
+    expect(start.state.pages).toBe(2);
+
+    const hide = pagingAfter(start.state, config(paging(3, 10_000, true), rows, AT + 1_000));
+    expect(hide.state.pages).toBe(2);
+    const fewer = pagingAfter(hide.state, {
+      kind: "rows",
+      rows: list(6, "c1", "c2", "c3"),
+      at: AT + 2_000,
+    });
+    expect(fewer.state.pages).toBe(1);
+
+    const show = pagingAfter(fewer.state, config(paging(3), list(6, "c1", "c2", "c3"), AT + 3_000));
+    expect(show.state.pages).toBe(2);
   });
 });

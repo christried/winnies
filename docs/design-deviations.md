@@ -1264,3 +1264,133 @@ This is a component change, not a token block.
 **Why.** Ticket #685 of spec #481 (2.0.0 – Showtime, stories 52–56). The built Shared View is the reference for what is built (CODING_STANDARDS § Design), and 30g's notes and markup disagree on the tooltip.
 
 **What the handoff needs to take it in.** 30g with the chips before the Losses and the Counter on a row without a status pill, and chips without `title`. Then this entry goes.
+
+## 2026-12-11 · #688 · Overlay settings: no "Live in OBS" chip, the Profile's nav, Gone's default look, the size as one zoom
+
+**What changed.** The Overlay settings page, its preview and the Overlay's paging (frames 29a, 29a-phone, 29c and 29e) differ from the hand-off in these points:
+
+- The preview has no "Live in OBS" chip, where 29a draws one beside the picker: the app cannot know whether OBS shows the Overlay, and a chip that always says so would say what it does not know (Chris's call on #744).
+- The page is the Profile's surface, under the nav of an Owner without a current Winnie (wordmark, settings, avatar), where 29a draws the wordmark, "Back to the Workspace" and the avatar. "Back to the Workspace" stands beside the page's title. Between the phone's width and 1024px, where the hand-off draws nothing, the page is the phone's: one column with the preview on top, sticky.
+- Signed out, `/overlay` sends to the Landing, where the sign-in is, as the Profile does, but with the page in its address (`/?returnTo=/overlay`): the Landing's sign-in then comes back to the page (story 13). The app has no sign-in page of its own, and the Landing says nothing of why the visitor is there.
+- The groups' headings are `h2` under the page's `h1`, where 29a's markup has `h3`.
+- Until their tickets are in (#689 to #695), the groups Placement, Font, Size, Background, Colours and Motion show their heading and line only, and What shows shows only its Won Challenges row.
+- The sliders are the browser's range input, unseen, under the kit's picture: the thumb, the track and the value are drawn as 29a draws them.
+- Reset to default confirms with a click, not a hold: what it undoes comes back with a few presses. A failed write or reset says "Couldn't save your Overlay settings." or "Couldn't reset your Overlay.", which the hand-off has no words for, and puts the control back, as 29a's notes ask.
+- The links: "Overlay settings" under the Overlay's address in the share menu is a small ghost button with `tune`, and the Profile's stands beside its heading, also with `tune`; the hand-off names both places and draws neither.
+- The preview's Overlay is a `<DialectPart>` that speaks Broadcast in the light theme on a page that speaks none, where CODING_STANDARDS allowed a part only inside a Showcase page; the rule now names this one too.
+- Gone keeps the default look: it has no Owner and no snapshot, so no settings reach it.
+- The size is one factor, `--ov-scale`, which the card's frame takes as its CSS `zoom` (its 48px safe margin divided by it, so it stays 48px), where the kit multiplies each length by `--s`. The picture is the same, and no length of the card needs its own `calc()`. Today it is 1 at every size; #690 drives it.
+- How many rows fit the 1080px frame is worked out from the kit's lengths (`app/utils/overlay-look/fit.ts`): at M with Win Conditions on, 8 fit, where `08-open-questions.md` estimates 7; at XL with Win Conditions, 4, as 29c draws it.
+- The card's colours are `--ov-*` names in the token file, today's tokens until #692's palettes set them. Five names go past 02-tokens.md's table because today's Overlay draws those parts in colours of their own: `--ov-row-lip` (an Open row's lip), `--ov-run-lip` (the running row's lip), `--ov-accent` and `--ov-accent-lip` (the glow, the Face's badge and the Total Timer's disc) and `--ov-prog-lip` (the progress pill's lip).
+  This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #688 of spec #477 (2.0.0 – Showtime, stories 1–14, 25, 39–40, 52–55) and Chris's calls on #744. A page with a nav of its own would need a fourth form of the nav; the guard is the Workspace's; the factor keeps the card's proportions with one value to drive.
+
+**What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Win Conditions, and the five extra names in 02-tokens.md's palettes. Then this entry goes.
+
+## 2026-12-11 · #694 · Winniebert on the Overlay: a stand-in icon, drawn in layers, Cheer as long as the stamp, the card's Complete
+
+**What changed.** Winniebert on the Overlay (frames 29a and 29e, Part 9 of `04-motion-and-sound.md`) differs from the hand-off in these points:
+
+- The hand-off's icon `mood` on his switch's disc has no cut among its icon files: the disc takes `celebration`.
+- He is the app's Winniebert built in layers (`UiWinniebert`), as the Workspace draws him, not the hand-off's static drawings (`winniebert-*.svg`) that 29e places: a 61px body inside the kit's 76 × 77px `.ov-bert` box at M, at the drawing's place for the body, with its drop shadow. Ready shows Ready's face, as 29e's note asks.
+- His Cheer lasts as long as the WON! stamp is on, after Part 9, where the Workspace holds it for `--dur-cheer`; the stamp's landing gives him C01's hop. The Won that completes the Winnie shows Party at once, over Cheer.
+- On the Complete entrance he adds no double jump and no burst of his own (C02): the card's C03 is the moment, and he shows Party with his crown.
+- With the Winnie name off he stays at the header's start.
+- Under Calm his body stands still (no breathing, beat, stage change or hop); the accents of his face (zzz, sparkles, sweat) follow the Calm the rows' Faces follow (#693).
+  This is a component change, not a token block.
+
+**Why.** Ticket #694 of spec #477 (2.0.0 – Showtime, stories 26–27). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design); one Winniebert everywhere keeps his Moods, his beat and his accessories the Workspace's.
+
+**What the handoff needs to take it in.** A cut for `mood`, or 29a with the stand-in; 29e with the layered Winniebert; Part 9 with Cheer for the stamp's length and no C02 of his own on the Overlay. Then this entry goes.
+
+## 2026-12-11 · #693 · Motion: Calm on the surface's root, the confetti off as a token block, the Calm stamp's exit, Winniebert's loops
+
+**What changed.** The Overlay's Full or Calm and its confetti (Part 9 of `04-motion-and-sound.md`, frames 29a and 29e) differ from the hand-off in these points:
+
+- Calm is the token file's `[data-motion-preset="calm"]` on the element that holds the Overlay's surface: `<body>` on the Overlay page, the part that holds the preview's Overlay on the settings page. The engine reads Calm from there (`m.calm()`), live, where the reference's `cfg.calm` is a flag of its own; the two can no longer disagree, and a change from a poll stops or restarts the loops at once. This is an engine change.
+- The confetti off is a block of its own in both copies of the token file, `[data-confetti="off"] { --particle-count: 0; }`, after the Calm preset. A burst or a rain given its own count (`n`) makes none where `--particle-count` is 0, where the reference's explicit count goes past it; so Calm, the confetti off and reduced motion leave no particle anywhere, the hour's sparks and the stage change's puff included. This is an engine change and a token block.
+- Under Calm the WON! stamp leaves by fading out from .92, as it came in; B05 draws only Full's exit, which turns it. The Complete entrance fades in: the banner and the keyline fade over `--dur-base`, and the card does not jelly, nor the digits wave, nor the disc morph. The sparkles of the resting Complete are hidden.
+- `breathe` and `snooze` join the loops that Calm turns off, after Part 9 ("Winniebert stands still in his Mood"), where the loops table keeps them under Calm; under Calm `m.winniebertHop` and `m.winniebertJump` play nothing. Winniebert's place on the Overlay is #694's.
+
+**Why.** Ticket #693 of spec #477 (2.0.0 – Showtime, stories 48–51). The reference had two sources of Calm, a config flag that the app set to false and the preset attribute that nothing set, and a burst's own count went past the particle count, so neither Calm nor the confetti off could promise no particles.
+
+**What the handoff needs to take it in.** Calm read from the preset in `winnies-motion.js`, a burst's `n` capped by `--particle-count`, the `[data-confetti="off"]` block in `02-tokens.md` and the token file, B05's Calm exit, C03's Calm variant, and `breathe` and `snooze` off under Calm in the loops table. Then the block and this entry go.
+
+## 2026-12-11 · #692 · The Overlay's background and colours: the plate's opacity, today's Winnies, the glyph's ink
+
+**What changed.** The Overlay's backgrounds, palettes and own accent (frames 29a, 29b and 29d; 02-tokens.md "Overlay palettes" and "Own accent") differ from the hand-off in these points:
+
+- The opacity lets only the plate's colour through (`--ov-plate`, a `color-mix()`); its keyline, lip and the dark card's outer ring stay solid, where the kit fades the whole `::before` with them. The card's edge holds over any footage, which is what Q7's ring is for.
+- The Winnies palette is today's card: its glow, Face badge and Total Timer disc stay Bubblegum (`--p-pink-500`) with the cocoa glyph, its progress lip today's Matcha lip, and on the light card the rows' lip stays `--p-pink-300` and a running Challenge's digits today's running ink. The kit draws them in the column's ring, lip and ink. The other palettes follow the kit; their running digits are in their ink.
+- The glyph on the ring (the running badge, the Total Timer's disc) is white on the light card and cocoa `#1A0F17` on the dark one and on transparent, each at 3:1 or more; the kit draws it white everywhere, which is near 2:1 on the dark column's lighter rings. With an own accent it is whichever of the two reads better on the accent as picked.
+- The timers' colons, a Not started timer and "No Challenges yet" are in the palette's soft ink (`--ov-soft`, `#5E3A4B` in Winnies light), where today's card has `--color-text-muted` (`#7A5566`): the Overlay's text reads at 7:1. The Losses' number is in the Overlay's own `--ov-loss-ink`, as 02-tokens.md asks.
+- The own accent's progress fill follows the hand-off's rule step by step: `#7C3AED` becomes `#6C32CE` (7.03:1 with white), where 02-tokens.md names `#6B32CC`, one step further. `#E0245E` → `#AA1B47` and `#00D1E0` (kept, cocoa) are as named. A dark accent whose better ink is cocoa is lightened with white by the same rule, though the setting's line says "deepen".
+- The Own accent's row has `tune` on its disc, where 29a draws `palette`, which has no cut in the hand-off. The Winnies tile is named "Winnies (today)" with no line under it, where 29a draws "Winnies" and "today".
+- The hex field is the app's inline text input, `#RRGGBB` in capitals, written when let go (Enter or leaving it); anything else says how to write a colour and writes nothing. 29a draws the field without its states.
+- The Player fills on the Overlay are tokens, `--ov-player-1` to `--ov-player-12`, each the app's colour deepened with black until white reads at 7:1 (the same rule as the accent; they equal 02-tokens.md's table). The Players on the Overlay (#695) read them.
+  This is a component change and a token change in both copies of the token file, not a deviation block.
+
+**Why.** Ticket #692 of spec #477 (2.0.0 – Showtime, stories 41–47) and Chris's calls on the design: opacity on the plate only, none for transparent; the accent as picked on the ring and deepened to 7:1 on the progress; the Losses ink and the deepened Player fills as the Overlay's own colours. The spec asks the default Overlay to look like today, and every text on it to read at 7:1 (`app/assets/css/overlay-palettes.test.ts`).
+
+**What the handoff needs to take it in.** The opacity on the plate's colour only, the Winnies column with today's accent, rows' lip and running ink, the glyph's ink by the card, `#6C32CE` for the violet example, a `palette` icon cut, and the hex field's states. Then this entry goes.
+
+## 2026-12-11 · #690 · Overlay settings: placement, width and size
+
+**What changed.** The Overlay's placements, widths and sizes and their controls (frames 29a and 29c) differ from the hand-off in these points:
+
+- The Complete banner, which drops onto the card from above, hangs 24px below a top corner's card and over the top of the sidebar's (24px below its top edge), where the source has no room above the card. The hand-off draws the Complete only in the bottom right corner.
+- The four sparkles of the resting Complete keep their places to the card's edges at every width: the right-hand two sit 2px and −8px from the right edge, the prototype's 620 and 630px from the left of its 660px card.
+- The WON! stamp is at most as wide as the card (it was at most 620px), so a narrow sidebar's stamp stays on the screen. The hand-off draws no stamp on a narrow card.
+- The sidebar has no "1 / 2" beside its page dots, which `03-components.md` lists for the sidebar variant; 29c draws only the dots, at the sidebar's foot.
+- The sizes' choices read S, M, L and XL in both languages, with no longer name for a screen reader; 29a gives none.
+  This is a component change, not a token block.
+
+**Why.** Ticket #690 of spec #477 (2.0.0 – Showtime, stories 30–33, 37–38). The banner and the stamp must stay inside the 1920 × 1080 source wherever the card sits.
+
+**What the handoff needs to take it in.** The Complete banner and the WON! stamp on a top corner's card and in a narrow sidebar, and the sidebar without "1 / 2". Then this entry goes.
+
+## 2026-12-11 · #689 · What shows: stand-in icons, the Pinned marker on open rows only, the skeleton as today
+
+**What changed.** What shows on the Overlay settings page and the Overlay's card and rows (frames 29a and 29e) differ from the hand-off in these points:
+
+- The hand-off's icons `title` (Winnie name), `avg_pace` (Challenge Timers) and `keep` (Pinned marker) have no cuts among its icon files: the switches' discs take `sell`, `schedule` and `push_pin`, and so does the row's Pinned marker (`push_pin` for `keep`). `sentiment_satisfied` (Faces) joins `app/assets/icons/` from the hand-off's cuts.
+- The Pinned marker shows on a Pinned Challenge that is not Won, as the Workspace's tape does; 29e draws no Won Pinned row. A screen reader hears ", Pinned" after the game, as it hears ", Running" and ", Won".
+- A Challenge without a Win Condition has no line under its game, also with Win Conditions on.
+- With the Winnie name and the progress off, and no chip to show, the header is not drawn, so it leaves no gap; a Given up chip or the offline chip still shows in it, at its right.
+- With more than one page the list is as tall as the fullest page at the rows' least height (66px, or 58px without the Challenge Timers). A Win Condition's line or a game on two lines makes a row taller than that, so with them a page of fewer rows can be shorter than a full one.
+- The loading skeleton is 18a's whatever the settings: it shows before they are known.
+  This is a component change, not a token block.
+
+**Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Win Conditions and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
+
+**What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Win Condition among rows with one; the header with only a chip; and the list's height with Win Conditions. Then this entry goes.
+
+## 2026-12-11 · #695 · Players on the Overlay: `group` for `groups`, the overlap as on the rows, room for the chips
+
+**What changed.** The Players on the Overlay and their switch (frames 29a and 29e) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 29a draws `groups`, which has no cut; as on the Winnie settings' Players switch (#682).
+- With six chips or more on a row, every chip after the first overlaps the one before by 14px, as on the Workspace's and the Shared View's rows (#481, #743, Chris's call on #744); the kit's `.ov-players` overlaps only the sixth and later.
+- All's dot shows the app's twelve Player colours, not the deepened ones: it is no text. A chip and All are each a picture named by the Player's full name or "All Players", in the card's language.
+- With more than one page the list is as tall as the fullest page at the rows' least height (#689's entry): a row with chips is taller than that, so a page of rows with chips can be taller than one without.
+- The fit (`fit.ts`) counts the chips' line on every row while the Winnie has Players on and the switch is on, also on rows that have none, so a page never runs past the 1080px frame.
+  This is a component change, not a token block.
+
+**Why.** Ticket #695 of spec #477 (2.0.0 – Showtime, story 24) and Chris's call on #744 (Players under the game, the overlap as on the rows).
+
+**What the handoff needs to take it in.** A cut of `groups` (or 29a with `group`), 29e's `.ov-players` overlapping every chip from the sixth, and the list's height with chips. Then this entry goes.
+
+## 2026-12-11 · #691 · Overlay fonts: the device's emoji, no Mochiy in the other stacks, the fonts' names untranslated
+
+**What changed.** The Overlay's six fonts and their tiles (frames 29a and 29d) differ from the hand-off in these points:
+
+- Emoji in a name or a game come from the device's emoji font, as everywhere else in the app's pages, where `02-tokens.md` puts Twemoji after M PLUS Rounded 1c. The app's Twemoji file is the Preview Cards' (#471), which no stylesheet names.
+- A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
+- The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
+- The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+  This is a component change, not a token block.
+
+**Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
+
+**What the handoff needs to take it in.** `02-tokens.md`'s Overlay fonts with the device's emoji and the fallback stack above, or Twemoji declared for the app's pages. Then this entry goes.

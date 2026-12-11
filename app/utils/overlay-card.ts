@@ -1,5 +1,8 @@
 import type { ChallengeStatus } from "../../shared/constants";
-import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
+import type { MoodWinnie } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { Placement } from "./players";
+import type { SharedPlayer } from "./shared-view";
 import type { TimerState } from "./total-timer";
 import type { Translate } from "./translate";
 import { overshoot } from "../../shared/utils/counter";
@@ -12,6 +15,8 @@ export interface OverlayRowChallenge {
   id: string;
   /** The game, up to two lines */
   game: string;
+  /** Its Win Condition, empty for none: one line under the game while the settings show them (#689) */
+  spec?: string;
   /** Won or not */
   status: ChallengeStatus;
   /** Pinned only orders the rows; the row shows no word for it */
@@ -26,14 +31,20 @@ export interface OverlayRowChallenge {
   accumulatedSeconds: number;
   /** When the Challenge Timer started running, or null */
   runningSince: string | Date | null;
+  /** The whole team plays it (All, #684): sent only while its Winnie has Players on (#685); its row shows All (#695) */
+  allPlayers?: boolean;
 }
 
-/** What the card reads of the share payload's Winnie. */
-export interface OverlayCardWinnie extends StateWinnie {
+/** What the card reads of the share payload's Winnie: its Challenges' timers too, for Winniebert's Mood (#694). */
+export interface OverlayCardWinnie extends MoodWinnie {
   /** The Winnie's name, up to two lines */
   name: string;
   /** Whether it tracks Losses (#620): its rows show them only then. The Landing's Example run tracks none. */
   trackLosses?: boolean;
+  /** The team, in the order added: sent only while its Winnie has Players on (#685); the rows show their chips (#695) */
+  players?: SharedPlayer[];
+  /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
+  assignments?: Placement[];
 }
 
 /**

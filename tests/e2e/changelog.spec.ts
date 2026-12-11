@@ -143,7 +143,7 @@ test("choosing Deutsch turns the Changelog German in place, its notes and What's
   await expect(release.locator("time")).toHaveAttribute("datetime", "2026-09-11");
   await expect(rail.getByRole("link", { name: /^0\.9\.0/ })).toHaveText("0.9.0Go Live11.09.26");
   await expect(main.getByRole("region", { name: "1.6.0", exact: true }).getByText("Keep score", { exact: true })).toBeVisible();
-  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Zwei Dinge sind unterwegs, ohne Termin.")).toBeVisible();
+  await expect(main.getByRole("region", { name: "Was kommt als Nächstes?" }).getByText("Eine Sache ist unterwegs, ohne Termin.")).toBeVisible();
 
   // The copy link says "Kopiert!" and copies the same address.
   const origin = new URL(page.url()).origin;
@@ -166,13 +166,13 @@ test("the Changelog stays German after a reload, from the server on", async ({ p
   await expect(page.getByText("Das erste öffentliche Release.")).toBeVisible();
 });
 
-test("What's next? is a card with its two items", async ({ page }) => {
+test("What's next? is a card with its one item", async ({ page }) => {
   await visit(page, "/changelog");
 
+  // Overlay settings left it with 2.0.0 (#688).
   const card = page.getByRole("region", { name: "What’s next?" });
-  await expect(card.getByText("Two things are on the way, without dates.")).toBeVisible();
+  await expect(card.getByText("One thing is on the way, without a date.")).toBeVisible();
   await expect(card.getByRole("listitem")).toHaveText([
-    /^Overlay settings\./,
     /^Game Modes\..*Confirmation.*Gauntlet.*Timeboxed.*Cursed/,
   ]);
 });

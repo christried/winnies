@@ -279,18 +279,18 @@ describe("the release files in content/releases", () => {
 });
 
 // What's next? (#465, #560, #641): it promises what has not shipped, and its lead line counts the items it lists, in
-// English and in German.
+// English and in German. Overlay settings left it with 2.0.0, which ships them (#688).
 describe.each([
-  { language: "en", overlay: "Overlay settings", lead: /^Two things are on the way, without dates\./ },
-  { language: "de", overlay: "Overlay-Einstellungen", lead: /^Zwei Dinge sind unterwegs, ohne Termin\./ },
+  { language: "en", overlay: /Overlay settings/, lead: /^One thing is on the way, without a date\./ },
+  { language: "de", overlay: /Overlay-Einstellungen/, lead: /^Eine Sache ist unterwegs, ohne Termin\./ },
 ])("content/whats-next/$language.md", ({ language, overlay, lead }) => {
   const text = readFileSync(join(ROOT, `content/whats-next/${language}.md`), "utf8");
   const items = text.split("\n").filter(line => line.startsWith("- "));
 
-  it("lists Overlay settings and the Game Modes, no longer Play this myself! or Still running?, which shipped", () => {
-    expect(items).toHaveLength(2);
-    expect(items[0]).toMatch(new RegExp(`^- \\*\\*${overlay}\\.\\*\\*`));
-    expect(items[1]).toMatch(/^- \*\*Game Modes\.\*\*/);
+  it("lists the Game Modes, no longer Play this myself!, Still running? or Overlay settings, which shipped", () => {
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatch(/^- \*\*Game Modes\.\*\*/);
+    expect(text).not.toMatch(overlay);
     expect(text).not.toMatch(/Play this myself|Selbst spielen/);
     expect(text).not.toMatch(/Still running|Läuft noch/);
   });
@@ -302,10 +302,10 @@ describe.each([
       "Timeboxed",
       "Cursed",
     ])
-      expect(items[1]).toContain(mode);
+      expect(items[0]).toContain(mode);
   });
 
-  it("leads with a line that counts two items", () => {
+  it("leads with a line that counts one item", () => {
     expect(text).toMatch(lead);
   });
 });

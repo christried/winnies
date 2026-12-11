@@ -4,11 +4,12 @@
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
 // `holdStill` before the picture.
-import type { Component, Slots, VNode } from "vue";
+import type { Component, Ref, Slots, VNode } from "vue";
 import type { Gameplay } from "../../app/utils/gameplay";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
 import type { Language } from "../../shared/constants";
+import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
 import type { FixtureChallenge } from "./run-fixtures";
 import { defineComponent, h } from "vue";
 import OverlayCard from "../../app/components/overlay/overlay-card.vue";
@@ -16,7 +17,10 @@ import OverlayCompleteBanner from "../../app/components/overlay/overlay-complete
 import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
 import { gameplay } from "../../app/utils/gameplay";
-import { pageCount, pageOf, shownRows } from "../../app/utils/overlay-paging";
+import { overlayPaging } from "../../app/utils/overlay-look/paging";
+import { overlayShowsPlayers } from "../../app/utils/overlay-look/players";
+import { pageCount, pagedRows, pageOf, pageRowCount, shownRows } from "../../app/utils/overlay-paging";
+import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { LOSSES_WINNIE, OVERSHOOT_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
 import { HoldClock } from "./winniebert-picture";
@@ -176,6 +180,28 @@ export interface OverlayFramePaging {
   entrance?: boolean;
 }
 
+/** Elden Ring waits for its stamp, its row still open: where a stamp story's pages stand before its play moves them on. */
+export const STAMP_WAITING: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: null,
+  queue: [JUST_WON_ID],
+};
+
+/**
+ * Moves a stamp story's pages on to a phase of Elden Ring's stamp, or past it.
+ * @param paging the story's pages, which its frame reads
+ * @param phase the stamp's phase, or null once it has left
+ */
+export function stampPhase(paging: Ref<OverlayFramePaging>, phase: "show" | "leave" | null) {
+  paging.value = {
+    page: 0,
+    turn: 0,
+    fill: null,
+    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
+  };
+}
+
 /** Page 1 with its dot empty and still. */
 const FIRST_PAGE: OverlayFramePaging = {
   page: 0,
@@ -184,22 +210,28 @@ const FIRST_PAGE: OverlayFramePaging = {
 };
 
 /**
- * The Overlay over a stand-in, dealt into pages of at most 5 as the page deals them (#174, #504), with the WON! stamp over the card while
- * the paging shows one (#449).
+ * The Overlay over a stand-in, dealt into pages as the page deals them (#174, #504): of at most 5, or of the Owner's
+ * chosen count capped at what fits the frame, with the Won ones hidden when asked (#688). The WON! stamp is over the
+ * card while the paging shows one (#449).
  *
  * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)
  * @param background the gameplay stand-in behind it
  * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
  * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
+ * @param settings the Owner's Overlay settings, which the card applies and the pages follow (#688); today's by default
  * @returns the render function
  */
-export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en"): () => VNode {
+export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", settings: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS): () => VNode {
+  const config = overlayPaging(settings, {
+    players: overlayShowsPlayers(winnie, settings),
+  });
   const Card = defineComponent({
     name: "OverlayFrameCard",
     setup: () => () => {
       const { page, turn, fill, stamp = null, queue = [], entrance = false } = paging();
       const shown = shownRows(winnie?.challenges ?? [], { stamp, queue });
+      const paged = pagedRows(winnie?.challenges ?? [], { stamp, queue, config });
       const on = stamp && (stamp.phase === "show" || stamp.phase === "leave")
         ? stamp
         : null;
@@ -210,8 +242,10 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
         language,
         complete,
         entrance,
-        rows: pageOf(shown, page),
-        pages: pageCount(shown.length),
+        settings,
+        rows: pageOf(paged, page, config.size),
+        tallest: pageRowCount(paged.length, config.size),
+        pages: pageCount(paged.length, config.size),
         page,
         turn,
         fill,

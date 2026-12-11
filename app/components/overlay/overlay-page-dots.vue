@@ -54,13 +54,13 @@ watch(() => [props.page, props.fill] as const, async ([page], [oldPage]) => {
       :key="index"
       :data-dot="index - 1"
       :data-dot-active="index - 1 === page ? '' : undefined"
-      class="relative h-3.5 overflow-hidden rounded-[7px] bg-control-lip"
+      class="relative h-3.5 overflow-hidden rounded-[7px] bg-(--ov-dot)"
       :class="index - 1 === page ? 'w-12' : 'w-3.5'"
     >
       <span
         v-if="index - 1 === page"
         data-dot-fill
-        class="absolute inset-0 origin-left rounded-[7px] bg-text"
+        class="absolute inset-0 origin-left rounded-[7px] bg-(--ov-ink)"
         :style="{ transform: `scaleX(${fill?.from ?? 1})` }"
       />
     </span>

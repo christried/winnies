@@ -1,0 +1,189 @@
+/* The Overlay's look by its Owner's settings (#688, spec #477). `app/utils/overlay-look/` works out, one module per group
+   of the settings page, the `data-ov-*` attributes and the `--ov-*` custom properties that the card's frame carries
+   (`overlay-card.vue`); the rules that read them are here, one section a group, each written by its group's ticket. A
+   section holds only selectors under the frame's own attributes, so a rule never reaches the app outside the Overlay.
+
+   The colours the card and its rows read are the `--ov-*` names of `winnies-tokens.css` (layer 3), which its
+   `[data-ov-palette]` blocks set on the frame (#692). The size is no rule: the frame takes `--ov-scale` as its `zoom`. */
+
+/* What shows (#689, #694, #695): a part that is off is left out of the templates; a rule here only for what they cannot. */
+
+/* Where it sits and how wide it is (#690, frame 29c). The frame keeps the 48 px safe margin to the source's edges; its
+   `zoom` (the size) would scale the margin too, so the margin is divided by it. A corner card grows from its corner:
+   upward at the bottom, downward at the top. The sidebar runs from 48 px below the top to 48 px above the bottom, its
+   page dots at its foot, and each row takes two lines: the game, then the pills on the left and the timer on the right.
+   The width is `--overlay-card-w`, which `placement.ts` sets on the frame. */
+[data-overlay-card][data-ov-placement] {
+  --ov-edge: calc(var(--overlay-safe) / var(--ov-scale, 1));
+}
+[data-overlay-card]:is(
+  [data-ov-placement="bottom-right"],
+  [data-ov-placement="top-right"],
+  [data-ov-placement="sidebar-right"]
+) {
+  right: var(--ov-edge);
+}
+[data-overlay-card]:is(
+  [data-ov-placement="bottom-left"],
+  [data-ov-placement="top-left"],
+  [data-ov-placement="sidebar-left"]
+) {
+  left: var(--ov-edge);
+}
+[data-overlay-card]:is([data-ov-placement^="bottom-"], [data-ov-placement^="sidebar-"]) {
+  bottom: var(--ov-edge);
+}
+[data-overlay-card]:is([data-ov-placement^="top-"], [data-ov-placement^="sidebar-"]) {
+  top: var(--ov-edge);
+}
+/* The Complete banner drops onto the card from above; where the source has no room above it, it hangs below a top
+   corner's card, and over the top of the sidebar. */
+[data-overlay-card][data-ov-placement^="top-"] > :has(> [data-complete-banner]) {
+  top: calc(100% + 24px);
+  bottom: auto;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] > :has(> [data-complete-banner]) {
+  top: 24px;
+  bottom: auto;
+  z-index: 3;
+}
+/* The WON! stamp stays inside the card's width, which a narrow sidebar's is less than the stamp's own 620 px. */
+[data-overlay-card] > [data-won-stamp] {
+  max-width: min(620px, 100%);
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] > [data-pose="card-enter"] {
+  height: 100%;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-page-dots] {
+  margin-top: auto;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "face game game" "face end time";
+  row-gap: 6px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+/* Without the Challenge Timers the pills have the second line to themselves; without the Faces the game starts the row. */
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row]:not(:has(> [data-row-time])) {
+  grid-template-areas: "face game game" "face end end";
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row]:not(:has(> [data-row-face])) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "game game" "end time";
+}
+[data-overlay-card][data-ov-placement^="sidebar-"]
+  [data-row]:not(:has(> [data-row-face])):not(:has(> [data-row-time])) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "game" "end";
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-face] {
+  grid-area: face;
+  align-self: start;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-game] {
+  grid-area: game;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-end] {
+  grid-area: end;
+  justify-content: flex-start;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-time] {
+  grid-area: time;
+}
+
+/* The font of the display face (#691, frame 29d). No rule: `font.ts` sets `--font-display` and `--font-weight-display` on
+   the frame, which its names, games, pills, timers, WON! stamp and Complete banner read; the Win Conditions keep the body
+   face. Mochiy Pop One, the default, leaves today's stack. */
+
+/* The background, its opacity, the palette and the accent (#692): each sets the card's `--ov-*` colours. */
+/* The frame carries the Background's theme, the palette and the accent (`colours.ts`, the palettes in
+   `winnies-tokens.css`). The plate is the card itself (`[data-ov-plate]`): the light card's keyline and lip by default,
+   its colour let through at the chosen opacity; the keyline, lip and rings stay solid so the edge holds. */
+[data-overlay-card] {
+  --ov-plate: color-mix(in srgb, var(--ov-card) var(--ov-opacity, 100%), transparent);
+  --ov-plate-shadow:
+    0 0 0 var(--border-keyline) var(--ov-keyline), 0 13px 0 1px var(--ov-lip), 0 30px 50px rgba(74, 43, 58, 0.5);
+}
+/* The timers and the empty line read the palette's inks, not the app's: the colons and a Not started timer in its soft
+   ink, a running Challenge's digits in its running ink, so every one of them reads at 7:1. */
+[data-overlay-card] [role="timer"] {
+  --color-text: var(--ov-ink);
+  --color-text-muted: var(--ov-soft);
+  --color-running-text: var(--ov-run-ink);
+}
+[data-overlay-card] [data-empty] {
+  --color-text-muted: var(--ov-soft);
+}
+/* The light card's timer gloss, also in the preview of a page in dark (the `dark:` variant reads the page's theme). */
+[data-overlay-card][data-theme="light"] [data-variant="overlay"] {
+  --timer-gloss: rgb(255 255 255 / 0.75);
+}
+/* The dark card: the black keyline and, outside it, a 5px ring and the lip in the palette's outer colour, which holds on
+   very dark footage (Q7). */
+[data-overlay-card][data-ov-background="dark"] {
+  --ov-plate-shadow:
+    0 0 0 4px var(--ov-keyline), 0 0 0 9px var(--ov-outer), 0 14px 0 5px var(--ov-outer), 0 30px 50px rgba(0, 0, 0, 0.6);
+}
+/* Below 100 %: the name, which sits on the plate, gets a 6px halo in the plate's own colour, so it keeps 7:1. */
+[data-overlay-card][data-ov-see-through] [data-ov-plate] h1 {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px var(--ov-card);
+}
+/* Transparent: no plates on the card, the rows or the Total Timer's well; the text white with a 7px cocoa outline; the
+   pills, the Faces, the badges and the running ring keep their fills. */
+[data-overlay-card][data-ov-background="transparent"] {
+  --ov-ink: #ffffff;
+  --ov-soft: #ffffff;
+  --ov-run-ink: #ffffff;
+  --ov-dot: rgba(255, 255, 255, 0.55);
+  --ov-plate: transparent;
+  --ov-plate-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-ov-plate] {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 7px #1a0f17;
+  text-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+[data-overlay-card][data-ov-background="transparent"]
+  :is([data-won-pill], [data-counter], [data-losses-pill], [data-badge], [data-disc], [data-pin]) {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-condition] {
+  -webkit-text-stroke-width: 5px;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-row] {
+  background: transparent;
+  box-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-row][data-state="running"] {
+  box-shadow:
+    0 0 0 4px var(--ov-ring),
+    0 0 0 7px #1a0f17;
+}
+[data-overlay-card][data-ov-background="transparent"] [role="timer"] {
+  --color-won-text: #ffffff;
+  --color-gone-text: #ffffff;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-variant="overlay"] {
+  padding-left: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-overlay-card][data-ov-background="transparent"] [data-dot] {
+  box-shadow: 0 0 0 3px #1a0f17;
+}
+
+/* Full or Calm, and the confetti (#693). Motion is the surface's, not the frame's: the host puts the Calm preset and the
+   confetti off on the element that holds the Overlay (`overlayMotion`), where the token file sets their knobs and the
+   engine reads them, so these rules read it from there, and reach only into the card. Under Calm (Part 9, frame 29e)
+   the WON! stamp stands upright at .92, and the resting Complete has no sparkles; its keyline stands, and the sweep
+   never runs (the engine's Calm-off loops). */
+[data-motion-preset="calm"] [data-overlay-card] [data-won-stamp] {
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+}
+[data-motion-preset="calm"] [data-overlay-card] [data-sparkle] {
+  display: none;
+}
