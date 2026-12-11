@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlayFont, OverlaySettings, OverlaySettingsPatch } from "../../shared/schemas/overlay-settings";
+import type { OverlayFont } from "../../shared/schemas/overlay-settings";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
 import OverlaySettingsFont from "../../app/components/overlay-settings/overlay-settings-font.vue";
 import { OVERLAY_FONT_FACES } from "../../app/utils/overlay-look/font";
-import { OVERLAY_FONTS, OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
+import { OVERLAY_FONTS } from "../../shared/schemas/overlay-settings";
 import { withMotionSurface } from "../support/motion-surface";
+import { overlaySettingsColumn } from "../support/overlay-settings-column";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
@@ -26,32 +26,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * The group in the page's column, holding the settings it is told of.
- * @param args the story's spies
- * @returns the render function
- */
-function group(args: Record<string, unknown>) {
-  const Group = defineComponent({
-    name: "OverlaySettingsFontGroup",
-    setup() {
-      const settings = ref<OverlaySettings>({ ...OVERLAY_SETTINGS_DEFAULTS });
-      const update = (patch: OverlaySettingsPatch) => {
-        settings.value = {
-          ...settings.value,
-          ...patch,
-        };
-        (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
-      };
-      return () => h("main", { class: "box-border w-full max-w-[632px] p-4" }, [
-        h("h1", { class: "sr-only" }, t("overlaySettings.title")),
-        h(OverlaySettingsFont, { settings: settings.value, onUpdate: update }),
-      ]);
-    },
-  });
-  return () => h(Group);
-}
 
 /**
  * A font's tile, by the font's name.
@@ -113,7 +87,7 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
 }
 
 export const Desktop: Story = {
-  render: args => group(args),
+  render: args => overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args),
   async play({ canvasElement, args }) {
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
   },
@@ -121,7 +95,7 @@ export const Desktop: Story = {
 
 export const Phone: Story = {
   parameters: PHONE,
-  render: args => group(args),
+  render: args => overlaySettingsColumn("OverlaySettingsFontGroup", [OverlaySettingsFont], args),
   async play({ canvasElement, args }) {
     expectPhoneWidth();
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);

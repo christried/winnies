@@ -1,5 +1,6 @@
 // What the plays of the Overlay's stories (`stories/overlay/`) check and do alike.
 import { expect, waitFor } from "storybook/test";
+import { PAGE_DOTS } from "../../tests/support/overlay-parts";
 import { finish, parkPointer } from "./component-checks";
 import { holdStill } from "./winniebert-picture";
 
@@ -60,7 +61,7 @@ export function gamesOnShow(canvasElement: HTMLElement): string[] {
  */
 export function dots(canvasElement: HTMLElement) {
   const all = [
-    ...canvasElement.querySelectorAll<HTMLElement>("[data-page-dots] [data-dot]"),
+    ...canvasElement.querySelectorAll<HTMLElement>(PAGE_DOTS),
   ];
   return {
     count: all.length,

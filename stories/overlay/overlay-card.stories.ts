@@ -6,7 +6,7 @@ import { FATIGUE_STAGES } from "../../shared/utils/mood";
 import { animations, frames, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, EMPTY_OVERLAY_WINNIE, GIVEN_UP_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, JUST_WON_WINNIE, LONG_NAMES_WINNIE, LOSSES_OVERLAY_WINNIE, OVERLAY_GLOBALS, overlayFrame, OVERSHOOT_OVERLAY_WINNIE, PAGES_WINNIE, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase, UNEVEN_PAGES_WINNIE } from "../support/overlay-frame";
 import { colourOf } from "../support/ui-kit";
 import { speaking } from "../support/words";
 
@@ -394,29 +394,8 @@ export const Frame18dJustWon: Story = {
   },
 };
 
-/** Elden Ring waits for its stamp, its row still open. */
-const WAITING: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: null,
-  queue: [JUST_WON_ID],
-};
-
 /** The stamp story's pages and stamp, which its play moves on. */
-const stampPaging = ref<OverlayFramePaging>(WAITING);
-
-/**
- * Moves the stamp story on to a phase of Elden Ring's stamp, or past it.
- * @param phase the stamp's phase, or null once it has left
- */
-function stampPhase(phase: "show" | "leave" | null) {
-  stampPaging.value = {
-    page: 0,
-    turn: 0,
-    fill: null,
-    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
-  };
-}
+const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 const rowOf = (canvasElement: HTMLElement, id: string) => canvasElement.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
 const stampOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTMLElement>("[data-won-stamp]");
@@ -424,7 +403,7 @@ const stampOf = (canvasElement: HTMLElement) => canvasElement.querySelector<HTML
 export const WonStamp: Story = {
   name: "Won stamp",
   render: () => {
-    stampPaging.value = WAITING;
+    stampPaging.value = STAMP_WAITING;
     return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => stampPaging.value)();
   },
   async play({ canvasElement, step }) {
@@ -454,7 +433,7 @@ export const WonStamp: Story = {
 
     await step("the stamp lands: the card hops, the row jellies with its fountain, the pill rolls", () => withMotion("full", async () => {
       const before = particleCount();
-      stampPhase("show");
+      stampPhase(stampPaging, "show");
       await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
       const stamp = stampOf(canvasElement)!;
       expect(stamp).toHaveTextContent("WON · Elden Ring");
@@ -471,12 +450,12 @@ export const WonStamp: Story = {
       expect(pill.getAnimations().length).toBeGreaterThan(0);
       expect(particleCount()).toBeGreaterThan(before);
 
-      stampPhase("leave");
+      stampPhase(stampPaging, "leave");
       await waitFor(() => expect(stamp.getAnimations().some(a => a.effect?.getComputedTiming().duration === 240)).toBe(true));
       // The row holds its slot until the stamp has left.
       expect(gamesOnShow(canvasElement)).toEqual(BEFORE);
 
-      stampPhase(null);
+      stampPhase(stampPaging, null);
       await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
       // Then it travels down to the Won Group (R17).
       await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
@@ -485,10 +464,10 @@ export const WonStamp: Story = {
     }));
 
     await step("under reduced motion the stamp fades in: no hop, no jelly, no particles, and the row changes place", () => withMotion("reduce", async () => {
-      stampPaging.value = WAITING;
+      stampPaging.value = STAMP_WAITING;
       await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(BEFORE));
       const before = particleCount();
-      stampPhase("show");
+      stampPhase(stampPaging, "show");
       await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
       const stamp = stampOf(canvasElement)!;
       const fades = stamp.getAnimations();
@@ -500,14 +479,14 @@ export const WonStamp: Story = {
       expect(particleCount()).toBe(before);
       expect(canvas.getByText("3 / 5 won")).toBeVisible();
 
-      stampPhase("leave");
-      stampPhase(null);
+      stampPhase(stampPaging, "leave");
+      stampPhase(stampPaging, null);
       await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
       await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
       expect(rowOf(canvasElement, JUST_WON_ID).getAnimations()).toHaveLength(0);
     }));
 
-    stampPhase(null);
+    stampPhase(stampPaging, null);
     await waitFor(() => expect(gamesOnShow(canvasElement)).toEqual(AFTER));
     await picture(canvasElement);
   },

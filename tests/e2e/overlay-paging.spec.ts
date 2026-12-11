@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
 import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { overlayDots, overlayGames } from "./support/overlay";
 
 // The Overlay's pages (#448, #174, #504): at most five Challenges per page, dealt evenly in the Workspace's order, no
 // dots and no rotation for one page, a flip every 10 s for more, the card one height on every page. One real rotation is waited out here; every other rule of the pages is a unit test
@@ -25,21 +26,12 @@ function seedGames(page: Page, name: string, count: number) {
   });
 }
 
-/**
- * The games of the rows on show.
- * @param page the Overlay
- * @returns a locator of their games
- */
-function games(page: Page) {
-  return page.getByRole("listitem").locator("[data-game]");
-}
-
 test("a Winnie with 5 Challenges shows one page, with no dots and no rotation", async ({ page, ownerPage }) => {
   const winnie = await seedGames(ownerPage, "One page test Winnie", 5);
 
   await visit(page, overlayPath(winnie));
 
-  await expect(games(page)).toHaveText([
+  await expect(overlayGames(page)).toHaveText([
     "Game 1",
     "Game 2",
     "Game 3",
@@ -55,20 +47,20 @@ test("a Winnie with 7 Challenges pages them as 4 and 3, flips after 10 s and kee
 
   await visit(page, overlayPath(winnie));
 
-  await expect(games(page)).toHaveText([
+  await expect(overlayGames(page)).toHaveText([
     "Game 1",
     "Game 2",
     "Game 3",
     "Game 4",
   ]);
-  const dots = page.locator("[data-page-dots] [data-dot]");
+  const dots = overlayDots(page);
   await expect(dots).toHaveCount(2);
   await expect(dots.nth(0)).toHaveAttribute("data-dot-active");
   const shown = Date.now();
   const card = page.locator("[data-overlay-card]");
   const height = (await card.boundingBox())!.height;
 
-  await expect(games(page)).toHaveText(["Game 5", "Game 6", "Game 7"], { timeout: 15_000 });
+  await expect(overlayGames(page)).toHaveText(["Game 5", "Game 6", "Game 7"], { timeout: 15_000 });
   await expect(dots.nth(1)).toHaveAttribute("data-dot-active");
   // Not early: page 1 has its 10 s from the card's hydration, a moment before `shown`, which the checks above took.
   expect(Date.now() - shown).toBeGreaterThan(7000);

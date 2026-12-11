@@ -1,11 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlaySettings, OverlaySettingsPatch } from "../../shared/schemas/overlay-settings";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
 import OverlaySettingsPlacement from "../../app/components/overlay-settings/overlay-settings-placement.vue";
 import OverlaySettingsSize from "../../app/components/overlay-settings/overlay-settings-size.vue";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { withMotionSurface } from "../support/motion-surface";
+import { overlaySettingsColumn } from "../support/overlay-settings-column";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
@@ -26,33 +24,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/**
- * The two groups in the page's column, holding the settings they are told of.
- * @param args the story's spies
- * @returns the render function
- */
-function groups(args: Record<string, unknown>) {
-  const Groups = defineComponent({
-    name: "OverlaySettingsPlacementAndSize",
-    setup() {
-      const settings = ref<OverlaySettings>({ ...OVERLAY_SETTINGS_DEFAULTS });
-      const update = (patch: OverlaySettingsPatch) => {
-        settings.value = {
-          ...settings.value,
-          ...patch,
-        };
-        (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
-      };
-      return () => h("main", { class: "box-border w-full max-w-[632px] p-4" }, [
-        h("h1", { class: "sr-only" }, t("overlaySettings.title")),
-        h(OverlaySettingsPlacement, { settings: settings.value, onUpdate: update }),
-        h(OverlaySettingsSize, { settings: settings.value, onUpdate: update }),
-      ]);
-    },
-  });
-  return () => h(Groups);
-}
 
 /**
  * The radio of a group with a name.
@@ -117,7 +88,7 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
 }
 
 export const Desktop: Story = {
-  render: args => groups(args),
+  render: args => overlaySettingsColumn("OverlaySettingsPlacementAndSize", [OverlaySettingsPlacement, OverlaySettingsSize], args),
   async play({ canvasElement, args }) {
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
   },
@@ -125,7 +96,7 @@ export const Desktop: Story = {
 
 export const Phone: Story = {
   parameters: PHONE,
-  render: args => groups(args),
+  render: args => overlaySettingsColumn("OverlaySettingsPlacementAndSize", [OverlaySettingsPlacement, OverlaySettingsSize], args),
   async play({ canvasElement, args }) {
     expectPhoneWidth();
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);

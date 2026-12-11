@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { OverlaySettings, OverlaySettingsPatch } from "../../shared/schemas/overlay-settings";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
 import OverlaySettingsBackground from "../../app/components/overlay-settings/overlay-settings-background.vue";
 import OverlaySettingsColours from "../../app/components/overlay-settings/overlay-settings-colours.vue";
 import OverlaySettingsFont from "../../app/components/overlay-settings/overlay-settings-font.vue";
@@ -10,8 +8,8 @@ import OverlaySettingsPaging from "../../app/components/overlay-settings/overlay
 import OverlaySettingsPlacement from "../../app/components/overlay-settings/overlay-settings-placement.vue";
 import OverlaySettingsShows from "../../app/components/overlay-settings/overlay-settings-shows.vue";
 import OverlaySettingsSize from "../../app/components/overlay-settings/overlay-settings-size.vue";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { withMotionSurface } from "../support/motion-surface";
+import { overlaySettingsColumn } from "../support/overlay-settings-column";
 import { expectPhoneWidth, PHONE } from "../support/phone";
 import { realPointer } from "../support/real-pointer";
 import { t } from "../support/words";
@@ -45,37 +43,6 @@ const GROUPS = [
   OverlaySettingsColours,
   OverlaySettingsMotion,
 ];
-
-/**
- * The column of groups, 600px wide on a desktop and the screen's width on a phone, holding the settings it is told of.
- * @param args the story's spies
- * @returns the render function
- */
-function column(args: Record<string, unknown>) {
-  const Column = defineComponent({
-    name: "OverlaySettingsColumn",
-    setup() {
-      const settings = ref<OverlaySettings>({ ...OVERLAY_SETTINGS_DEFAULTS });
-      const update = (patch: OverlaySettingsPatch) => {
-        settings.value = {
-          ...settings.value,
-          ...patch,
-        };
-        (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
-      };
-      const preview = (patch: OverlaySettingsPatch) => (args.onPreview as (patch: OverlaySettingsPatch) => void)(patch);
-      return () => h("main", { class: "box-border w-full max-w-[632px] p-4" }, [
-        h("h1", { class: "sr-only" }, t("overlaySettings.title")),
-        h("div", { class: "flex flex-col" }, GROUPS.map(group => h(group, {
-          settings: settings.value,
-          onUpdate: update,
-          onPreview: preview,
-        }))),
-      ]);
-    },
-  });
-  return () => h(Column);
-}
 
 /**
  * The checks of both widths: the eight groups, the Won Challenges' choice and the two sliders.
@@ -143,7 +110,7 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
 }
 
 export const Desktop: Story = {
-  render: args => column(args),
+  render: args => overlaySettingsColumn("OverlaySettingsColumn", GROUPS, args),
   async play({ canvasElement, args }) {
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);
     // The thumb is the kit's 32px clay disc.
@@ -153,7 +120,7 @@ export const Desktop: Story = {
 
 export const Phone: Story = {
   parameters: PHONE,
-  render: args => column(args),
+  render: args => overlaySettingsColumn("OverlaySettingsColumn", GROUPS, args),
   async play({ canvasElement, args }) {
     expectPhoneWidth();
     await controls(canvasElement, args as unknown as Record<string, ReturnType<typeof fn>>);

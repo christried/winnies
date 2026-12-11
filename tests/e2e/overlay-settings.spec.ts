@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { seedWinnie } from "../support/owner-api";
 import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
+import { overlayDots, overlayGames } from "./support/overlay";
 
 // Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13 and 39): an Owner opens the page from the
 // share menu and the Profile, sets the Challenges a page, and the Overlay in OBS (here a second, signed-out context)
@@ -14,24 +15,6 @@ test.use({
 
 // The Overlay's poll asks every 5 s (POLL_INTERVAL_MS in app/utils/shared-poll.ts), plus 5 s for the request and the render.
 const POLL_WAIT_MS = 5_000 + 5_000;
-
-/**
- * The games of the Overlay's rows on show.
- * @param page the Overlay
- * @returns a locator of them
- */
-function games(page: Page) {
-  return page.getByRole("listitem").locator("[data-game]");
-}
-
-/**
- * The Overlay's page dots, one a page.
- * @param page the Overlay
- * @returns a locator of them
- */
-function dots(page: Page) {
-  return page.locator("[data-page-dots] [data-dot]");
-}
 
 /**
  * Waits for the page's next write of the Overlay settings to be answered.
@@ -53,7 +36,7 @@ test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows
 
   // The Overlay in OBS: today's pages, 7 dealt as 4 and 3.
   await visit(page, overlayPath(winnie));
-  await expect(games(page)).toHaveCount(4);
+  await expect(overlayGames(page)).toHaveCount(4);
 
   // The Workspace's share menu leads to the page, under the Overlay's address.
   await visit(ownerPage, "/");
@@ -78,8 +61,8 @@ test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows
 
   // The Overlay takes it at its next poll, without a reload: 7 dealt as 3, 2 and 2. It keeps turning meanwhile, so the
   // page on show is any of the three.
-  await expect(dots(page)).toHaveCount(3, { timeout: POLL_WAIT_MS });
-  expect(await games(page).count()).toBeLessThanOrEqual(3);
+  await expect(overlayDots(page)).toHaveCount(3, { timeout: POLL_WAIT_MS });
+  expect(await overlayGames(page).count()).toBeLessThanOrEqual(3);
 
   // The page keeps it: a reload reads it back.
   await ownerPage.reload();
@@ -94,8 +77,8 @@ test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows
   expect((await reset).ok()).toBe(true);
   await expect(dialog).toBeHidden();
   await expect(ownerPage.getByRole("slider", { name: "Challenges per page" })).toHaveValue("5");
-  await expect(dots(page)).toHaveCount(2, { timeout: POLL_WAIT_MS });
-  expect(await games(page).count()).toBeGreaterThanOrEqual(3);
+  await expect(overlayDots(page)).toHaveCount(2, { timeout: POLL_WAIT_MS });
+  expect(await overlayGames(page).count()).toBeGreaterThanOrEqual(3);
 });
 
 test("the Profile links to Overlay settings, and a signed-out visitor is sent to sign in", async ({ page, ownerPage }) => {

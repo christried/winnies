@@ -9,7 +9,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { animations, isLoop, particleCount, runningLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { gamesOnShow, picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
 
 // How much the Overlay moves by its Owner's settings (#693, spec #477 stories 48 to 51; Part 9 of 04-motion-and-sound,
 // frame 29e): a 1920 × 1080 browser source over the busy stand-in, light and Broadcast whatever the toolbar says. The
@@ -109,29 +109,8 @@ function upright(el: Element) {
   return matrix.a === 1 && matrix.b === 0;
 }
 
-/** Elden Ring waits for its stamp, its row still open. */
-const WAITING: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: null,
-  queue: [JUST_WON_ID],
-};
-
 /** The stamp stories' pages and stamp, which their plays move on. */
-const stampPaging = ref<OverlayFramePaging>(WAITING);
-
-/**
- * Moves a stamp story on to a phase of Elden Ring's stamp, or past it.
- * @param phase the stamp's phase, or null once it has left
- */
-function stampPhase(phase: "show" | "leave" | null) {
-  stampPaging.value = {
-    page: 0,
-    turn: 0,
-    fill: null,
-    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
-  };
-}
+const stampPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 /**
  * Elden Ring's stamp shows.
@@ -139,9 +118,9 @@ function stampPhase(phase: "show" | "leave" | null) {
  * @returns the stamp
  */
 async function stampShows(canvasElement: HTMLElement) {
-  stampPaging.value = WAITING;
+  stampPaging.value = STAMP_WAITING;
   await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
-  stampPhase("show");
+  stampPhase(stampPaging, "show");
   await waitFor(() => expect(stampOf(canvasElement)).not.toBeNull());
   return stampOf(canvasElement)!;
 }
@@ -153,7 +132,7 @@ async function stampShows(canvasElement: HTMLElement) {
  */
 function stampFrame(settings: OverlaySettings) {
   return () => {
-    stampPaging.value = WAITING;
+    stampPaging.value = STAMP_WAITING;
     return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => stampPaging.value, {}, "en", settings)();
   };
 }
@@ -177,11 +156,11 @@ export const CalmWon: Story = {
       expect(getComputedStyle(stamp).opacity).toBe("0.92");
 
       // It leaves as it came: a fade from where it rests, still upright.
-      stampPhase("leave");
+      stampPhase(stampPaging, "leave");
       await waitFor(() => expect(played(stamp)).toHaveLength(1));
       fadesOnce(stamp, "0", "0.92");
       expect(upright(stamp)).toBe(true);
-      stampPhase(null);
+      stampPhase(stampPaging, null);
       await waitFor(() => expect(stampOf(canvasElement)).toBeNull());
       expect(particleCount()).toBe(before);
       await Promise.all(animations().filter(a => !isLoop(a)).map(a => a.finished.catch(() => {})));

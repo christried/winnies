@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { PreviewWinnie } from "../../app/utils/overlay-settings/preview";
-import type { OverlaySettings, OverlaySettingsPatch } from "../../shared/schemas/overlay-settings";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { defineComponent, h, ref } from "vue";
+import { h } from "vue";
 import OverlaySettingsMotion from "../../app/components/overlay-settings/overlay-settings-motion.vue";
 import OverlaySettingsPreview from "../../app/components/overlay-settings/overlay-settings-preview.vue";
-import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { withMotionSurface } from "../support/motion-surface";
 import { SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { withOverlaySettings } from "../support/overlay-settings-column";
 import { t } from "../support/words";
 
 // Motion of the Overlay settings (#693, spec #477 stories 48 to 51; frame 29a): Full or Calm as a segmented choice over
@@ -30,32 +29,19 @@ type Story = StoryObj<typeof meta>;
 
 export const FullOrCalm: Story = {
   name: "Full or Calm, and the confetti",
-  render: (args: Record<string, unknown>) => () => h(defineComponent({
-    name: "OverlaySettingsMotionColumn",
-    setup() {
-      const settings = ref<OverlaySettings>({ ...OVERLAY_SETTINGS_DEFAULTS });
-      const update = (patch: OverlaySettingsPatch) => {
-        settings.value = {
-          ...settings.value,
-          ...patch,
-        };
-        (args.onUpdate as (patch: OverlaySettingsPatch) => void)(patch);
-      };
-      return () => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
-        h("div", { class: "w-[600px] flex-none" }, [
-          h(OverlaySettingsMotion, { settings: settings.value, onUpdate: update }),
-        ]),
-        h("div", { class: "min-w-0 flex-1" }, [
-          h(OverlaySettingsPreview, {
-            settings: settings.value,
-            winnies: [],
-            chosen: null,
-            winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
-          }),
-        ]),
-      ]);
-    },
-  })),
+  render: args => withOverlaySettings("OverlaySettingsMotionColumn", args, ({ settings, onUpdate }) => h("main", { class: "box-border flex w-full max-w-[1100px] items-start gap-6 p-4" }, [
+    h("div", { class: "w-[600px] flex-none" }, [
+      h(OverlaySettingsMotion, { settings, onUpdate }),
+    ]),
+    h("div", { class: "min-w-0 flex-1" }, [
+      h(OverlaySettingsPreview, {
+        settings,
+        winnies: [],
+        chosen: null,
+        winnie: SINGLE_PAGE_WINNIE as PreviewWinnie,
+      }),
+    ]),
+  ])),
   async play({ canvasElement, args }) {
     const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
     const canvas = within(canvasElement);

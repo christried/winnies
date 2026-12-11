@@ -4,7 +4,7 @@
 // The story picks the `source` viewport and its own theme and dialect, light and Broadcast whatever the toolbar says
 // (`OVERLAY_GLOBALS`): the Overlay is light only (#171). The page sits in `HoldClock`, so a play can stop the clock with
 // `holdStill` before the picture.
-import type { Component, Slots, VNode } from "vue";
+import type { Component, Ref, Slots, VNode } from "vue";
 import type { Gameplay } from "../../app/utils/gameplay";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
@@ -178,6 +178,28 @@ export interface OverlayFramePaging {
   queue?: readonly string[];
   /** The Complete entrance plays (#450); a new true value plays it */
   entrance?: boolean;
+}
+
+/** Elden Ring waits for its stamp, its row still open: where a stamp story's pages stand before its play moves them on. */
+export const STAMP_WAITING: OverlayFramePaging = {
+  page: 0,
+  turn: 0,
+  fill: null,
+  queue: [JUST_WON_ID],
+};
+
+/**
+ * Moves a stamp story's pages on to a phase of Elden Ring's stamp, or past it.
+ * @param paging the story's pages, which its frame reads
+ * @param phase the stamp's phase, or null once it has left
+ */
+export function stampPhase(paging: Ref<OverlayFramePaging>, phase: "show" | "leave" | null) {
+  paging.value = {
+    page: 0,
+    turn: 0,
+    fill: null,
+    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
+  };
 }
 
 /** Page 1 with its dot empty and still. */

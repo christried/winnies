@@ -8,7 +8,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { isLoop, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { picture, restingCard } from "../support/overlay-checks";
-import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
+import { COMPLETE_OVERLAY_WINNIE, JUST_WON_ID, JUST_WON_SINGLE_PAGE_WINNIE, OVERLAY_GLOBALS, overlayFrame, SINGLE_PAGE_WINNIE, STAMP_WAITING, stampPhase } from "../support/overlay-frame";
 
 // Winniebert on the Overlay (#694, spec #477 stories 26 and 27; frame 29e): small in the card's header, before the
 // Winnie's name, at the 1920 × 1080 source over the busy stand-in. Ready before the Winnie starts; Cheer for as long as
@@ -97,32 +97,11 @@ export const Ready: Story = {
   },
 };
 
-/** The Cheer story's pages and stamp, which its play moves on: Elden Ring waits for its stamp, its row still open. */
-const WAITING: OverlayFramePaging = {
-  page: 0,
-  turn: 0,
-  fill: null,
-  queue: [JUST_WON_ID],
-};
-const cheerPaging = ref<OverlayFramePaging>(WAITING);
-/**
- * Moves the story on to a phase of Elden Ring's stamp, or past it.
- * @param paging the story's pages
- * @param phase the stamp's phase, or null once it has left
- */
-function stampPhase(paging: typeof cheerPaging, phase: "show" | "leave" | null) {
-  paging.value = {
-    page: 0,
-    turn: 0,
-    fill: null,
-    stamp: phase && { id: JUST_WON_ID, phase, until: 0 },
-  };
-}
-
+const cheerPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 export const Cheer: Story = {
   name: "Cheer",
   render: () => {
-    cheerPaging.value = WAITING;
+    cheerPaging.value = STAMP_WAITING;
     return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => cheerPaging.value, {}, "en", WITH_WINNIEBERT)();
   },
   async play({ canvasElement, step }) {
@@ -145,7 +124,7 @@ export const Cheer: Story = {
     }));
 
     // The picture: the stamp on, Winniebert Cheering.
-    cheerPaging.value = WAITING;
+    cheerPaging.value = STAMP_WAITING;
     stampPhase(cheerPaging, "show");
     await waitFor(() => expect(bertOf(canvasElement)).toHaveAttribute("data-mood", "cheer"));
     await picture(canvasElement);
@@ -195,7 +174,7 @@ export const Party: Story = {
   },
 };
 
-const calmPaging = ref<OverlayFramePaging>(WAITING);
+const calmPaging = ref<OverlayFramePaging>(STAMP_WAITING);
 
 export const Calm: Story = {
   name: "Calm",
@@ -210,7 +189,7 @@ export const Calm: Story = {
     },
   },
   render: () => {
-    calmPaging.value = WAITING;
+    calmPaging.value = STAMP_WAITING;
     return overlayFrame(JUST_WON_SINGLE_PAGE_WINNIE, "busy", () => calmPaging.value, {}, "en", CALM)();
   },
   async play({ canvasElement, step }) {
