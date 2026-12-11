@@ -3,7 +3,7 @@ import { db } from "..";
 import { STILL_RUNNING_MINUTES } from "../../../shared/constants";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, winnie } from "../schema";
-import { resumedOnStart } from "./in-order";
+import { resumedOnStart } from "./run-played";
 
 // Last played (#569) in a write that starts the Total Timer: now when it was stopped, untouched when it ran already.
 // A SET expression reads the row's old values, so `totalRunningSince` here is the one before the start.
