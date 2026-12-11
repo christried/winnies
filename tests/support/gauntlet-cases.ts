@@ -1,7 +1,8 @@
 // The Gauntlet rule (spec #698) as one table of cases, as `rule-cases.ts` holds the Workspace's other rules: the server
 // refuses by `shared/utils/gauntlet.ts` and the Workspace predicts by it. Both run every case here: the shared module in
 // its unit test, the server in `tests/api/gauntlet-rule.test.ts`, which builds each case's Run through the routes. A
-// rule changed on one side only fails the other side's test. The Reset (#735) and In order (#739) add their cases here.
+// rule changed on one side only fails the other side's test. The Reset's confirmation (#735) runs on each case's
+// `reset`: the Loss that is the Reset needs it, every other Loss refuses it. In order (#739) adds its cases here.
 
 /** A Gauntlet in the middle of a Run, and what the rule says of it. */
 export interface LivesCase {
@@ -12,7 +13,7 @@ export interface LivesCase {
   runLosses: readonly number[];
   /** The Lives left: Shared, the pool; Per Challenge, each Challenge's own, in list order */
   left: number | readonly number[];
-  /** Whether the next Loss on each Challenge is the Reset, in list order */
+  /** Whether the next Loss on each Challenge is the Reset, which needs the Owner's confirmation, in list order */
   reset: readonly boolean[];
   /** The lowest Lives allowed now */
   floor: number;
