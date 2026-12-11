@@ -10,14 +10,11 @@ const props = defineProps<{
 }>();
 
 const dialog = useTemplateRef("dialog");
-const { runs, error, load } = useRuns(() => `/api/share/${props.code}/runs`);
+const { runs, error, load, open } = useRuns(() => `/api/share/${props.code}/runs`, dialog);
 
 defineExpose({
   /** Opens Runs and loads them. */
-  open: () => {
-    void dialog.value?.open();
-    void load();
-  },
+  open,
 });
 </script>
 

@@ -5,9 +5,11 @@ import { apiErrorMessage } from "~/utils/api-error";
  * A Gauntlet's Runs as a Runs dialog loads them (#736): each time it opens, from the Owner's read or the public one. A
  * later load wins over an earlier one, and a failure is worded for the dialog.
  * @param path where to load them from, read at each load; null loads nothing
- * @returns the Runs once loaded, why they were not, and the load
+ * @param dialog the Runs dialog (`WinnieRunsDialog`) that `open` opens
+ * @param dialog.value the dialog once mounted
+ * @returns the Runs once loaded, why they were not, the load, and the dialog's opening with its load
  */
-export function useRuns(path: () => string | null) {
+export function useRuns(path: () => string | null, dialog: { readonly value: { open: () => unknown } | null }) {
   const { t } = useI18n();
   const runs = ref<Runs | null>(null);
   const error = ref<string | undefined>();
@@ -32,5 +34,11 @@ export function useRuns(path: () => string | null) {
     }
   }
 
-  return { runs, error, load };
+  /** Opens Runs and loads them. */
+  function open() {
+    void dialog.value?.open();
+    void load();
+  }
+
+  return { runs, error, load, open };
 }

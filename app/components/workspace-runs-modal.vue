@@ -3,16 +3,13 @@
 // opens, so the record is as the last Reset left it. `WinnieRunsDialog` draws.
 const { currentWinnie } = storeToRefs(useWinnieStore());
 const dialog = useTemplateRef("dialog");
-const { runs, error, load } = useRuns(() => currentWinnie.value
+const { runs, error, load, open } = useRuns(() => currentWinnie.value
   ? `/api/winnies/${currentWinnie.value.id}/runs`
-  : null);
+  : null, dialog);
 
 defineExpose({
   /** Opens Runs and loads them. */
-  open: () => {
-    void dialog.value?.open();
-    void load();
-  },
+  open,
 });
 </script>
 

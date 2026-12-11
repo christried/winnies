@@ -1,4 +1,4 @@
-import { findRuns, winnieIdByShareCode } from "~~/server/db/queries/runs";
+import { readRuns, winnieIdByShareCode } from "~~/server/db/queries/runs";
 
 // PUBLIC Route so no AuthenticatedEventHandler
 
@@ -7,13 +7,5 @@ import { findRuns, winnieIdByShareCode } from "~~/server/db/queries/runs";
 export default defineEventHandler(async (event) => {
   const { code } = routeParams(event, shareCodeParamSchema);
 
-  const winnieId = await winnieIdByShareCode(code);
-  const runs = winnieId === undefined
-    ? undefined
-    : await findRuns(winnieId);
-  if (runs === undefined)
-    throw apiError("winnie-not-found");
-  if (runs === null)
-    throw apiError("not-a-gauntlet");
-  return runs;
+  return readRuns(await winnieIdByShareCode(code));
 });

@@ -75,12 +75,15 @@ export async function deleteRuns(tx: Tx, winnieId: string) {
   await tx.delete(run).where(eq(run.winnieId, winnieId));
 }
 
+/** What a read of Runs finds: a Gauntlet's Runs; null for a Winnie that plays Standard, which has none; undefined when there is no such Winnie. */
+export type FoundRuns = Runs | null | undefined;
+
 /**
  * Reads a Gauntlet's Runs: the current Run, running, and the ended ones, newest first.
  * @param winnieId The Winnie whose Runs they are.
- * @returns Its Runs; null for a Winnie that plays Standard; undefined when there is no such Winnie.
+ * @returns What the read found.
  */
-export async function findRuns(winnieId: string): Promise<Runs | null | undefined> {
+export async function findRuns(winnieId: string): Promise<FoundRuns> {
   const found = await db.query.winnie.findFirst({
     where: eq(winnie.id, winnieId),
     columns: {
@@ -168,6 +171,23 @@ export async function findRuns(winnieId: string): Promise<Runs | null | undefine
         })),
     })),
   };
+}
+
+/**
+ * A Gauntlet's Runs as the Owner's read and the public one answer them, alike: refused with `winnie-not-found` when
+ * there is no such Winnie, and with `not-a-gauntlet` for one that plays Standard.
+ * @param winnieId The Winnie whose Runs they are; undefined when a share code names none.
+ * @returns Its Runs.
+ */
+export async function readRuns(winnieId: string | undefined): Promise<Runs> {
+  const found: FoundRuns = winnieId === undefined
+    ? undefined
+    : await findRuns(winnieId);
+  if (found === undefined)
+    throw apiError("winnie-not-found");
+  if (found === null)
+    throw apiError("not-a-gauntlet");
+  return found;
 }
 
 /**
