@@ -1287,3 +1287,18 @@ This is a component change, not a token block.
 **Why.** Ticket #688 of spec #477 (2.0.0 – Showtime, stories 1–14, 25, 39–40, 52–55) and Chris's calls on #744. A page with a nav of its own would need a fourth form of the nav; the guard is the Workspace's; the factor keeps the card's proportions with one value to drive.
 
 **What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Win Conditions, and the five extra names in 02-tokens.md's palettes. Then this entry goes.
+
+## 2026-12-11 · #690 · Overlay settings: placement, width and size
+
+**What changed.** The Overlay's placements, widths and sizes and their controls (frames 29a and 29c) differ from the hand-off in these points:
+
+- The Complete banner, which drops onto the card from above, hangs 24px below a top corner's card and over the top of the sidebar's (24px below its top edge), where the source has no room above the card. The hand-off draws the Complete only in the bottom right corner.
+- The four sparkles of the resting Complete keep their places to the card's edges at every width: the right-hand two sit 2px and −8px from the right edge, the prototype's 620 and 630px from the left of its 660px card.
+- The WON! stamp is at most as wide as the card (it was at most 620px), so a narrow sidebar's stamp stays on the screen. The hand-off draws no stamp on a narrow card.
+- The sidebar has no "1 / 2" beside its page dots, which `03-components.md` lists for the sidebar variant; 29c draws only the dots, at the sidebar's foot.
+- The sizes' choices read S, M, L and XL in both languages, with no longer name for a screen reader; 29a gives none.
+  This is a component change, not a token block.
+
+**Why.** Ticket #690 of spec #477 (2.0.0 – Showtime, stories 30–33, 37–38). The banner and the stamp must stay inside the 1920 × 1080 source wherever the card sits.
+
+**What the handoff needs to take it in.** The Complete banner and the WON! stamp on a top corner's card and in a narrow sidebar, and the sidebar without "1 / 2". Then this entry goes.

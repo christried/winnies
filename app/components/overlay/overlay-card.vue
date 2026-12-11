@@ -46,6 +46,8 @@ import { travelRows } from "~/utils/row-travel";
 //
 // Overlay settings (#688, spec #477): `settings` are the Owner's, which the card applies through `overlayLook` (one
 // module a group of the settings page, `~/utils/overlay-look`) as its frame's `data-*` attributes and custom properties.
+// The placement and width set where the frame sits and how wide it is (#690, `overlay-look.css`): a corner, which it grows
+// from, or the sidebar, which it runs the height of, never with its Owner's name.
 // Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame. Its size is one factor,
 // `--ov-scale`, the frame's `zoom`: every length grows together and the 48 px safe margin stays.
 //
@@ -119,12 +121,16 @@ const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
 const t = useTranslateIn(() => props.language);
 
-/** The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left, top and loop delay. */
+/**
+ * The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left or right, top and loop delay.
+ * The right-hand ones keep their place to the card's right edge at every width (#690): the prototype's 620 and 630 px
+ * from the left of its 660 px card.
+ */
 const SPARKLES = [
   { left: "-24px", top: "-26px", delay: 0 },
-  { left: "620px", top: "-30px", delay: 500 },
+  { right: "2px", top: "-30px", delay: 500 },
   { left: "-30px", top: "60%", delay: 900 },
-  { left: "630px", top: "72%", delay: 1300 },
+  { right: "-8px", top: "72%", delay: 1300 },
 ];
 
 /** The skeleton rows' bar widths, the prototype's `skel`. */
@@ -269,7 +275,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
     data-overlay-card
     :data-complete="complete || undefined"
     v-bind="look.attrs"
-    class="absolute right-[calc(var(--overlay-safe)/var(--ov-scale,1))] bottom-[calc(var(--overlay-safe)/var(--ov-scale,1))] w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
+    class="absolute w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
     :style="look.style"
   >
     <slot name="above" />
@@ -293,12 +299,12 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         </span>
         <span
           v-for="sparkle in SPARKLES"
-          :key="sparkle.left"
+          :key="sparkle.delay"
           v-loop="{ name: 'twinkle', delay: sparkle.delay }"
           data-sparkle
           aria-hidden="true"
           class="pointer-events-none absolute z-2 size-[38px] bg-highlight-gold [clip-path:polygon(50%_0,62%_38%,100%_50%,62%_62%,50%_100%,38%_62%,0_50%,38%_38%)] motion-reduce:hidden reduced:hidden"
-          :style="{ left: sparkle.left, top: sparkle.top }"
+          :style="{ left: sparkle.left, right: sparkle.right, top: sparkle.top }"
         />
         <!-- The gloss sweep (A05), off under reduced motion. -->
         <span

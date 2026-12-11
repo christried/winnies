@@ -8,7 +8,76 @@
 
 /* What shows (#689, #694, #695): a part that is off is left out of the templates; a rule here only for what they cannot. */
 
-/* Where it sits and how wide it is (#690). */
+/* Where it sits and how wide it is (#690, frame 29c). The frame keeps the 48 px safe margin to the source's edges; its
+   `zoom` (the size) would scale the margin too, so the margin is divided by it. A corner card grows from its corner:
+   upward at the bottom, downward at the top. The sidebar runs from 48 px below the top to 48 px above the bottom, its
+   page dots at its foot, and each row takes two lines: the game, then the pills on the left and the timer on the right.
+   The width is `--overlay-card-w`, which `placement.ts` sets on the frame. */
+[data-overlay-card][data-ov-placement] {
+  --ov-edge: calc(var(--overlay-safe) / var(--ov-scale, 1));
+}
+[data-overlay-card]:is(
+  [data-ov-placement="bottom-right"],
+  [data-ov-placement="top-right"],
+  [data-ov-placement="sidebar-right"]
+) {
+  right: var(--ov-edge);
+}
+[data-overlay-card]:is(
+  [data-ov-placement="bottom-left"],
+  [data-ov-placement="top-left"],
+  [data-ov-placement="sidebar-left"]
+) {
+  left: var(--ov-edge);
+}
+[data-overlay-card]:is([data-ov-placement^="bottom-"], [data-ov-placement^="sidebar-"]) {
+  bottom: var(--ov-edge);
+}
+[data-overlay-card]:is([data-ov-placement^="top-"], [data-ov-placement^="sidebar-"]) {
+  top: var(--ov-edge);
+}
+/* The Complete banner drops onto the card from above; where the source has no room above it, it hangs below a top
+   corner's card, and over the top of the sidebar. */
+[data-overlay-card][data-ov-placement^="top-"] > :has(> [data-complete-banner]) {
+  top: calc(100% + 24px);
+  bottom: auto;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] > :has(> [data-complete-banner]) {
+  top: 24px;
+  bottom: auto;
+  z-index: 3;
+}
+/* The WON! stamp stays inside the card's width, which a narrow sidebar's is less than the stamp's own 620 px. */
+[data-overlay-card] > [data-won-stamp] {
+  max-width: min(620px, 100%);
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] > [data-pose="card-enter"] {
+  height: 100%;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-page-dots] {
+  margin-top: auto;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas: "face game game" "face end time";
+  row-gap: 6px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-face] {
+  grid-area: face;
+  align-self: start;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-game] {
+  grid-area: game;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-end] {
+  grid-area: end;
+  justify-content: flex-start;
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-time] {
+  grid-area: time;
+}
 
 /* The font of the display face (#691). */
 

@@ -107,7 +107,10 @@ watch(() => props.challenge.losses, (now, before) => {
       class="pointer-events-none absolute -inset-1.5 rounded-[39px] opacity-60 [box-shadow:0_0_22px_6px_var(--ov-accent)]"
     />
 
-    <span class="relative flex origin-[50%_100%]">
+    <span
+      data-row-face
+      class="relative flex origin-[50%_100%]"
+    >
       <UiFace
         ref="face"
         :mood="mood"
@@ -137,7 +140,10 @@ watch(() => props.challenge.losses, (now, before) => {
       class="relative line-clamp-2 min-w-0 font-display text-(length:--overlay-game-size)/[1.4] [font-weight:var(--font-weight-display)] wrap-anywhere"
     >{{ challenge.game }}<span class="sr-only">{{ word }}</span></span>
 
-    <div class="relative flex items-center justify-end gap-2">
+    <div
+      data-row-end
+      class="relative flex items-center justify-end gap-2"
+    >
       <span
         v-if="trackLosses"
         data-losses-pill
@@ -188,7 +194,10 @@ watch(() => props.challenge.losses, (now, before) => {
     </div>
 
     <!-- The prototype's 26px row timer, on the row variant's 0.66em and 0.34em slots. -->
-    <div class="relative flex justify-end [--timer-row-size:26px]">
+    <div
+      data-row-time
+      class="relative flex justify-end [--timer-row-size:26px]"
+    >
       <UiTotalTimer
         variant="row"
         in-overlay
