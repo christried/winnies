@@ -4,7 +4,7 @@ import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { CHALLENGE_RUN_AT_START, livesFloor, livesRefusal, switchedGameMode } from "../../../shared/utils/gauntlet";
+import { CHALLENGE_RUN_AT_START, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
 import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, winnie } from "../schema";
 import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
@@ -359,7 +359,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
     }
 
     // In order (#739): nothing is Pinned, so the list order is the only order
-    if (gameMode === "gauntlet" && inOrder) {
+    if (playsInOrder({ gameMode, inOrder: inOrder === true })) {
       await tx.update(challenge)
         .set({ pinned: false })
         .where(eq(challenge.winnieId, winnieId));

@@ -11,7 +11,7 @@ import type { PlaceChange } from "~/utils/players";
 import type { ResetTold } from "~/utils/reset";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
-import { CHALLENGE_RUN_AT_START, GAUNTLET_DEFAULTS, RUN_AT_START, runIsPlayed, switchedGameMode } from "#shared/utils/gauntlet";
+import { CHALLENGE_RUN_AT_START, GAUNTLET_DEFAULTS, playsInOrder, RUN_AT_START, runIsPlayed, switchedGameMode } from "#shared/utils/gauntlet";
 import { initials } from "#shared/utils/initials";
 import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
@@ -386,7 +386,7 @@ export const useWinnieStore = defineStore("winnies", () => {
         }
         Object.assign(shown, changes);
         // In order (#739): nothing is Pinned, as the server unpins in the same write
-        if (changes.inOrder && shown.gameMode === "gauntlet") {
+        if (changes.inOrder && playsInOrder(shown)) {
           for (const challenge of shown.challenges)
             challenge.pinned = false;
         }
