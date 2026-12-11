@@ -24,8 +24,13 @@ export const API_ERROR_STATUS = {
   "losses-locked": 409,
   /** A Loss recorded on a Challenge at `MAX_LOSSES` (#619). */
   "losses-at-most": 409,
-  /** An undo on a Challenge without a Loss (#619). */
+  /** An undo on a Challenge without a Loss (#619); in a Gauntlet, without a Loss in the current Run (spec #698). */
   "no-loss-to-undo": 409,
+  /**
+   * A Loss that takes a Gauntlet's last Life, and so is the Reset (spec #698), sent without the Owner's confirmation:
+   * a stale Workspace never resets by mistake.
+   */
+  "reset-not-confirmed": 409,
   /**
    * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
    * later one, or the timers have changed since the question showed.
@@ -112,6 +117,10 @@ export const FIELD_ERROR_CODES = [
   "webhook-invite",
   "webhook-not-discord",
   "webhook-invalid",
+  /** A Gauntlet's Lives outside `MIN_LIVES`–`MAX_LIVES`, or not a whole number (spec #698). */
+  "lives-out-of-range",
+  /** A Gauntlet's Lives below the Losses already taken in the Run plus one (`livesFloor`, spec #698). */
+  "lives-below-floor",
 ] as const;
 
 /** A code a field is refused with. */

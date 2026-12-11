@@ -1,0 +1,177 @@
+import type { GameMode } from "../constants";
+import type { FieldErrorCode } from "./api-error";
+import { DEFAULT_LIVES, MAX_LIVES, MIN_LIVES } from "../constants";
+
+// The Gauntlet rule (spec #698, GLOSSARY.md): a Gauntlet's Lives, the Loss that is the Reset, the lowest Lives the Owner
+// may set mid-Run, whether Losses are tracked and whether a switch of Game Mode drops something. One pure module that
+// the server refuses by and the Workspace predicts by, as the Loss and Counter rules are; its cases are one table
+// (`tests/support/gauntlet-cases.ts`) that both sides run. The Reset (#735) and In order (#739) grow it.
+//
+// A Run's numbers are a Challenge's own: its Losses in the current Run (`runLosses`), beside its total.
+
+/** What the rule reads of a Winnie's Lives. */
+export interface GauntletLives {
+  gameMode: GameMode;
+  /** How many Losses a Run can take, 1 to 99 */
+  lives: number;
+  /** The Lives are each Challenge's own; else one pool for the whole Winnie (Shared) */
+  livesPerChallenge: boolean;
+}
+
+/** What the rule reads of a Challenge. */
+export interface RunChallenge {
+  id: string;
+  /** Its Losses in the current Run */
+  runLosses: number;
+}
+
+/**
+ * The Lives left: Shared, the Lives less every Challenge's Losses in the Run; Per Challenge, the Lives less the
+ * Challenge's own. Never below 0.
+ * @param winnie its Lives, Shared or Per Challenge
+ * @param challenges its Challenges
+ * @param challengeId Per Challenge, the Challenge whose Lives are asked for; Shared reads the pool and needs none
+ * @returns the Lives not yet lost in the Run
+ */
+export function livesLeft(winnie: GauntletLives, challenges: readonly RunChallenge[], challengeId?: string): number {
+  const lost = winnie.livesPerChallenge
+    ? challenges.find(challenge => challenge.id === challengeId)?.runLosses ?? 0
+    : challenges.reduce((sum, challenge) => sum + challenge.runLosses, 0);
+  return Math.max(0, winnie.lives - lost);
+}
+
+/**
+ * Whether the next Loss on a Challenge is the Reset: the Loss that takes the last Life, of the pool (Shared) or of the
+ * Challenge (Per Challenge). Never in a Standard Winnie.
+ * @param winnie its Game Mode and Lives
+ * @param challenges its Challenges
+ * @param challengeId the Challenge the Loss is for
+ * @returns true when that Loss ends the Run
+ */
+export function isResetLoss(winnie: GauntletLives, challenges: readonly RunChallenge[], challengeId: string): boolean {
+  return winnie.gameMode === "gauntlet" && livesLeft(winnie, challenges, challengeId) <= 1;
+}
+
+/** The lowest Lives the Owner may set now, and the Losses that set it. */
+export interface LivesFloor<Challenge extends RunChallenge = RunChallenge> {
+  /** The lowest Lives allowed */
+  min: number;
+  /** The Losses in the Run it is one above: Shared, all of them; Per Challenge, the most one Challenge has */
+  lost: number;
+  /** Per Challenge, the Challenge with the most Losses in the Run; none when no Challenge has lost one */
+  challenge: Challenge | null;
+}
+
+/**
+ * The lowest Lives allowed now, so changing them, or switching between Shared and Per Challenge, never causes a Reset:
+ * Shared, the Run's Losses of all Challenges plus one; Per Challenge, the most Losses of one Challenge plus one; never
+ * below 1.
+ * @param livesPerChallenge whether the Lives are, or are to be, Per Challenge
+ * @param challenges the Winnie's Challenges, in list order
+ * @returns the floor, with the Losses and, Per Challenge, the Challenge it comes from
+ */
+export function livesFloor<Challenge extends RunChallenge>(livesPerChallenge: boolean, challenges: readonly Challenge[]): LivesFloor<Challenge> {
+  if (!livesPerChallenge) {
+    const lost = challenges.reduce((sum, challenge) => sum + challenge.runLosses, 0);
+    return {
+      min: Math.max(MIN_LIVES, lost + 1),
+      lost,
+      challenge: null,
+    };
+  }
+  let worst: Challenge | null = null;
+  for (const challenge of challenges) {
+    if (challenge.runLosses > (worst?.runLosses ?? 0))
+      worst = challenge;
+  }
+  const lost = worst?.runLosses ?? 0;
+  return {
+    min: Math.max(MIN_LIVES, lost + 1),
+    lost,
+    challenge: worst,
+  };
+}
+
+/** Why Lives are refused, as the field's code. */
+export type LivesRefusal = Extract<FieldErrorCode, "lives-out-of-range" | "lives-below-floor">;
+
+/**
+ * Whether Lives may be set now, and why not: a whole number from 1 to 99 first, then not below the floor.
+ * @param lives the Lives asked for
+ * @param floor the floor now (`livesFloor`), for the Lives as Shared or Per Challenge as they are to be
+ * @returns null when they may, else the field's code
+ */
+export function livesRefusal(lives: number, floor: Pick<LivesFloor, "min">): LivesRefusal | null {
+  if (!Number.isInteger(lives) || lives < MIN_LIVES || lives > MAX_LIVES)
+    return "lives-out-of-range";
+  if (lives < floor.min)
+    return "lives-below-floor";
+  return null;
+}
+
+/**
+ * Whether a Winnie's Losses are tracked: a Gauntlet always, whatever Track losses says; a Standard Winnie by Track
+ * losses. The Loss rule (`lossRefusal`) reads this in place of the switch.
+ * @param winnie whose Losses are asked about
+ * @param winnie.gameMode its Game Mode
+ * @param winnie.trackLosses its Track losses
+ * @returns true when its Challenges count Losses
+ */
+export function lossesTracked(winnie: { gameMode: GameMode; trackLosses: boolean }): boolean {
+  return winnie.gameMode === "gauntlet" || winnie.trackLosses;
+}
+
+/** What a switch of Game Mode reads of the Winnie. */
+export interface SwitchingWinnie extends GauntletLives {
+  /** The current Run's number: a Run beyond Run 1 means Runs have ended */
+  runNumber: number;
+}
+
+/**
+ * Whether switching a Winnie's Game Mode drops something, so the Owner is asked first: only leaving a Gauntlet can, and
+ * only when its settings are not the defaults or a Run has ended. Wins, timers, Counters, Track losses, Players and
+ * Discord never go.
+ * @param winnie the Winnie as it stands
+ * @param to the Game Mode it is to play by
+ * @returns true when the switch drops something
+ */
+export function switchDrops(winnie: SwitchingWinnie, to: GameMode): boolean {
+  if (winnie.gameMode !== "gauntlet" || to !== "standard")
+    return false;
+  return winnie.lives !== DEFAULT_LIVES || winnie.livesPerChallenge || winnie.runNumber > 1;
+}
+
+/** A Gauntlet's settings as a new Winnie has them, and as a Standard Winnie holds them. */
+export const GAUNTLET_DEFAULTS = { lives: DEFAULT_LIVES, livesPerChallenge: false } as const;
+
+/** A Winnie's Run at its start: Run 1, begun at the Total Timer's zero, not played, never celebrated. */
+export const RUN_AT_START = {
+  runNumber: 1,
+  runStartSeconds: 0,
+  runPlayed: false,
+  celebratedRun: null,
+} as const;
+
+/** A Challenge's part of the Run at its start: no Loss in it, begun at its timer's zero. */
+export const CHALLENGE_RUN_AT_START = { runLosses: 0, runStartSeconds: 0 } as const;
+
+/**
+ * What a switch of the Game Mode writes on the Winnie, beside `CHALLENGE_RUN_AT_START` on each Challenge: to Gauntlet,
+ * Run 1 with every Run-start time at zero, so Run 1 holds everything played so far and the Losses before it cost no
+ * Life; to Standard, the Gauntlet's settings back to their defaults and the Run to its start. Nothing else changes.
+ * A Winnie that already plays by the mode is no switch.
+ * @param from the Game Mode it plays by
+ * @param to the Game Mode it is to play by
+ * @returns the Winnie's fields to write, or null for no switch
+ */
+export function switchedGameMode(from: GameMode, to: GameMode) {
+  if (from === to)
+    return null;
+  return to === "standard"
+    ? {
+        gameMode: to,
+        ...GAUNTLET_DEFAULTS,
+        ...RUN_AT_START,
+      }
+    : { gameMode: to, ...RUN_AT_START };
+}

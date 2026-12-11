@@ -158,6 +158,7 @@
     "lossesLocked": "Gewonnen. Niederlagen sind festgeschrieben.",
     "lossesAtMost": "Eine Challenge kann {limit} Niederlagen halten.",
     "noLossToUndo": "Es gibt keine Niederlage mehr zum Zurücknehmen.",
+    "resetNotConfirmed": "Diese Niederlage kostet das letzte Leben und beendet den Run. Dafür braucht es erst dein OK.",
     "orderMismatch": "Die Reihenfolge muss jede Challenge genau einmal enthalten.",
     "winnieQuota": "Du kannst {limit} Winnies pro Tag erstellen.",
     "challengeQuota": "Du kannst {limit} Challenges pro Tag hinzufügen.",
@@ -185,7 +186,10 @@
       "webhookRequired": "Füg zuerst eine Webhook-URL ein.",
       "webhookInvite": "Das ist ein Einladungslink, kein Webhook. In Discord: Kanal bearbeiten → Integrationen → Webhooks → Webhook-URL kopieren.",
       "webhookNotDiscord": "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
-      "webhookInvalid": "Diese Webhook-URL ist ungültig."
+      "webhookInvalid": "Diese Webhook-URL ist ungültig.",
+      "livesOutOfRange": "Von {min} bis {max}.",
+      "livesBelowFloor": "Mindestens {min}: Dieser Run hat {lost} verloren.",
+      "livesBelowFloorPerChallenge": "Mindestens {min}: {challenge} hat in diesem Run {lost} verloren."
     }
   },
   "workspace": {
