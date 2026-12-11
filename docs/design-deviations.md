@@ -1305,6 +1305,7 @@ This is a component change, not a token block.
 **Why.** Ticket #692 of spec #477 (2.0.0 – Showtime, stories 41–47) and Chris's calls on the design: opacity on the plate only, none for transparent; the accent as picked on the ring and deepened to 7:1 on the progress; the Losses ink and the deepened Player fills as the Overlay's own colours. The spec asks the default Overlay to look like today, and every text on it to read at 7:1 (`app/assets/css/overlay-palettes.test.ts`).
 
 **What the handoff needs to take it in.** The opacity on the plate's colour only, the Winnies column with today's accent, rows' lip and running ink, the glyph's ink by the card, `#6C32CE` for the violet example, a `palette` icon cut, and the hex field's states. Then this entry goes.
+
 ## 2026-12-11 · #690 · Overlay settings: placement, width and size
 
 **What changed.** The Overlay's placements, widths and sizes and their controls (frames 29a and 29c) differ from the hand-off in these points:
