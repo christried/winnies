@@ -1203,12 +1203,14 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
         { transform: "translate(-50%,-50%) scale(1.2) rotate(-8deg)", opacity: 0 },
       ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
   // Part 10 · The Gauntlet, the Overlay (#737): the Reset card enters as the WON! stamp does, upright, and leaves as it;
-  // under Calm and reduced motion it fades in and out.
+  // under Calm it fades in and out. It is not one of the Overlay's calm variants under reduced motion
+  // (CODING_STANDARDS.md § Motion): there it shows and goes at once, as it rests.
   m.resetCardIn = (el) => {
-    if (fades()) {
-      return fade("cel", el, 0, 1, calmReduced()
-        ? {}
-        : { fill: "backwards" });
+    if (calm()) {
+      return m.play("cel", el, [
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: tk().D.base, fill: "backwards" });
     }
     return m.play("cel", el, [
       { transform: "translate(-50%,-50%) scale(2.4)", opacity: 0 },

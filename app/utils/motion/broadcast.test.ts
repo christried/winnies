@@ -671,6 +671,36 @@ describe("stampIn on a surface whose reduced motion takes the calm variants (the
   });
 });
 
+describe("the Reset card under reduced motion (#737)", () => {
+  // Not one of the Overlay's calm variants (CODING_STANDARDS.md § Motion): the card shows at once, as it rests
+  it.each([
+    [
+      "on the Overlay",
+      { reduced: true, reducedIsCalm: true },
+      false,
+    ],
+    [
+      "on the Overlay under Calm",
+      { reduced: true, reducedIsCalm: true },
+      true,
+    ],
+    [
+      "on any other surface",
+      { reduced: true },
+      false,
+    ],
+  ])("enters and leaves with no animation %s", async (_, cfg, calm) => {
+    const h = motionHarness({
+      cfg,
+      calm,
+      tokens: { "--dur-base": "0ms" },
+    });
+    h.m.resetCardIn(h.el());
+    await h.m.resetCardOut(h.el());
+    expect(h.log).toEqual([]);
+  });
+});
+
 describe("bannerDrop on a surface whose reduced motion takes the calm variants (the Overlay, #450)", () => {
   it("fades the Complete banner in over the handoff's --dur-base, though the reduce block has zeroed the token", () => {
     const h = motionHarness({
