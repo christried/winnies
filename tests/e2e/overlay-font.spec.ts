@@ -6,7 +6,8 @@ import { expect, test, visit } from "./fixtures";
 // The Overlay's font in the built app (#691, spec #477 stories 34 to 36): the Overlay in OBS (here a signed-out context)
 // downloads the display font its Owner chose, from Winnies itself, and none of the other five: neither the default Mochiy
 // Pop One once another is chosen. Only the body face, M PLUS Rounded 1c, may come along, for the Win Conditions and
-// small text. The fonts' look is the stories'.
+// small text. The settings page downloads a font when its tile comes into view or it is chosen, not all six on render.
+// The fonts' look is the stories'.
 
 test.use({
   viewport: { width: 1920, height: 1080 },
@@ -23,6 +24,23 @@ const DISPLAY_FAMILIES = [
 ];
 
 /**
+ * The display fonts a page has downloaded, once its fonts are ready.
+ * @param page the page
+ * @returns the families of the display fonts it downloaded
+ */
+async function displayFontsOf(page: Page): Promise<string[]> {
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter(face => face.status !== "unloaded")
+      .map(face => face.family.replace(/["']/g, ""));
+  });
+  return [
+    ...new Set(loaded.filter(family => DISPLAY_FAMILIES.includes(family))),
+  ];
+}
+
+/**
  * Opens the Overlay, waits for its fonts, and tells which faces it downloaded and from where.
  * @param page the signed-out page
  * @param path the Overlay's address
@@ -36,16 +54,8 @@ async function fontsOf(page: Page, path: string): Promise<{ display: string[]; f
   });
   await visit(page, path);
   await expect(page.locator("[data-row]").first()).toBeVisible();
-  const loaded = await page.evaluate(async () => {
-    await document.fonts.ready;
-    return [...document.fonts]
-      .filter(face => face.status !== "unloaded")
-      .map(face => face.family.replace(/["']/g, ""));
-  });
   return {
-    display: [
-      ...new Set(loaded.filter(family => DISPLAY_FAMILIES.includes(family))),
-    ],
+    display: await displayFontsOf(page),
     files,
   };
 }
@@ -84,4 +94,19 @@ test("the Overlay downloads only the font its Owner chose, from Winnies itself",
     expect(font.pathname).toMatch(/^\/_nuxt\/.+\.woff2$/);
   }
   await context.close();
+});
+
+test("the settings page downloads a font when its tile comes into view, not all six on render", async ({ ownerPage }) => {
+  // Short enough that the Font group starts out of view, under What shows and Placement.
+  await ownerPage.setViewportSize({ width: 1280, height: 720 });
+  await visit(ownerPage, "/overlay");
+  const fonts = ownerPage.locator("[data-overlay-settings=\"font\"]");
+  await expect(fonts).not.toBeInViewport();
+
+  // Only the chosen font, Mochiy Pop One, which is also the page's own display face.
+  expect(await displayFontsOf(ownerPage)).toEqual(["Mochiy Pop One"]);
+
+  // In view, each tile's sample downloads its font.
+  await fonts.getByRole("radiogroup").scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await displayFontsOf(ownerPage)).sort()).toEqual([...DISPLAY_FAMILIES].sort());
 });

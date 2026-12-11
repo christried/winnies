@@ -53,15 +53,16 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   // Six fonts in the hand-off's order, each with its line and its sample in its own face; Mochiy Pop One chosen.
   const tiles = within(fonts).getAllByRole("radio");
   expect(tiles).toHaveLength(6);
-  OVERLAY_FONTS.forEach((font, i) => {
+  // A sample takes its face once its tile is in view, as all six are here.
+  for (const [i, font] of OVERLAY_FONTS.entries()) {
     const { family, weight } = OVERLAY_FONT_FACES[font];
     expect(tiles[i]).toHaveTextContent(family);
     expect(tiles[i]).toHaveTextContent(t(`overlaySettings.font.note.${font}`));
     const sample = tiles[i]!.querySelector<HTMLElement>("[data-font-sample]")!;
     expect(sample).toHaveTextContent(t("overlaySettings.font.sample"));
-    expect(getComputedStyle(sample).fontFamily.split(",")[0]!.replace(/["']/g, "")).toBe(family);
+    await waitFor(() => expect(getComputedStyle(sample).fontFamily.split(",")[0]!.replace(/["']/g, "")).toBe(family));
     expect(getComputedStyle(sample).fontWeight).toBe(String(weight));
-  });
+  }
   expect(tile(fonts, "mochiy")).toBeChecked();
 
   // Each tile, once shown, has its font loaded.
