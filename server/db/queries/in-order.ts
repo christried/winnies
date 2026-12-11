@@ -1,5 +1,6 @@
 import type { Tx } from "./completion";
 import { and, eq } from "drizzle-orm";
+import { retargetedChallenge } from "../../../shared/utils/counter";
 import { orderLocked, outOfOrder, playsInOrder } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
 
@@ -46,11 +47,71 @@ export async function playChallenge(tx: Tx, winnieId: string, challengeId: strin
       throw apiError("out-of-order");
   }
 
+  await markPlayed(tx, winnieId, played);
+}
+
+/**
+ * Marks a Gauntlet's Run played, once.
+ * @param tx the run write's transaction
+ * @param winnieId the Gauntlet
+ * @param played whether its Run has been played already
+ * @param played.runPlayed whether its Run has been played already
+ */
+async function markPlayed(tx: Tx, winnieId: string, played: { runPlayed: boolean }): Promise<void> {
   if (!played.runPlayed) {
     await tx.update(winnie)
       .set({ runPlayed: true })
       .where(and(eq(winnie.id, winnieId), eq(winnie.runPlayed, false)));
   }
+}
+
+/**
+ * The Challenges whose timers Start Winnie resumes (#180): the ones Pause Winnie marked that are still Open, but In order
+ * none locked behind the Challenge Up now, whose timer stays paused. A resumed timer is a Challenge Timer start, so it
+ * plays a Gauntlet's Run.
+ * @param tx the start's transaction, before any timer is resumed
+ * @param winnieId the Winnie whose Total Timer starts
+ * @returns the ids of the Challenges to resume
+ */
+export async function resumedOnStart(tx: Tx, winnieId: string): Promise<string[]> {
+  const played = await inOrderOf(tx, winnieId);
+  const challenges = await tx.select({
+    id: challenge.id,
+    pinned: challenge.pinned,
+    status: challenge.status,
+    position: challenge.position,
+    resumeOnStart: challenge.resumeOnStart,
+  })
+    .from(challenge)
+    .where(eq(challenge.winnieId, winnieId));
+  const resumed = challenges
+    .filter(row => row.resumeOnStart && row.status !== "won" && !outOfOrder(played, challenges, row.id))
+    .map(row => row.id);
+  if (resumed.length > 0 && played.gameMode === "gauntlet")
+    await markPlayed(tx, winnieId, played);
+  return resumed;
+}
+
+/**
+ * Plays a Challenge when a new Target wins it: a Target is an edit, but one the count has reached sets Won, and a Won is
+ * a play. In order it is refused on a locked Challenge (`out-of-order`), and it plays a Gauntlet's Run. A Target that
+ * only un-wins, or leaves the status as it is, always goes through.
+ * @param tx the run write's transaction, before the Target is written
+ * @param winnieId the Winnie written to
+ * @param challengeId the Challenge whose Target changes
+ * @param target the new Target, 0 for none
+ */
+export async function playIfTargetWins(tx: Tx, winnieId: string, challengeId: string, target: number): Promise<void> {
+  const [stored] = await tx.select({
+    status: challenge.status,
+    count: challenge.count,
+    target: challenge.target,
+    runningSince: challenge.runningSince,
+  })
+    .from(challenge)
+    .where(eq(challenge.id, challengeId));
+  if (stored && stored.status !== "won" && retargetedChallenge(stored, target).status === "won")
+    await playChallenge(tx, winnieId, challengeId);
 }
 
 /**

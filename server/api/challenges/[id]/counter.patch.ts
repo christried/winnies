@@ -1,5 +1,5 @@
 import { adjustChallengeCount, setChallengeCounter, setChallengeTarget } from "~~/server/db/queries/challenge";
-import { playChallenge } from "~~/server/db/queries/in-order";
+import { playChallenge, playIfTargetWins } from "~~/server/db/queries/in-order";
 import { writeToRun } from "~~/server/db/queries/ownership";
 import { discordEventsOf, postToDiscordAfter } from "~~/server/utils/discord-notifications";
 
@@ -13,10 +13,12 @@ export default defineAuthenticatedEventHandler(async (event) => {
 
   // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165).
   // Reaching the Target wins the Challenge (and maybe the Winnie) in the same write
-  // A Counter change plays the Challenge (In order, #739); a Target is an edit
+  // A Counter change plays the Challenge (In order, #739); a Target is an edit, unless it wins the Challenge
   const updatedChallenge = await writeToRun({ challengeId }, event.context.user.id, async (tx, winnieId) => {
-    if (counter.op === "target")
+    if (counter.op === "target") {
+      await playIfTargetWins(tx, winnieId, challengeId, counter.target ?? 0);
       return setChallengeTarget(tx, challengeId, counter.target ?? 0);
+    }
     await playChallenge(tx, winnieId, challengeId);
     return counter.op === "step"
       ? adjustChallengeCount(tx, challengeId, counter.delta)

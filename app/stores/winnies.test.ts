@@ -2247,6 +2247,29 @@ describe("a Gauntlet's Run played (#739)", () => {
     }
   });
 
+  it("is marked by an answer that wins a Challenge, as a Target saved in the edit card, and never in a Standard Winnie", () => {
+    for (const gameMode of ["gauntlet", "standard"] as const) {
+      setActivePinia(createPinia());
+      const store = storeShowing(winnie([
+        challenge("a", { count: 3, target: 5 }),
+      ], { gameMode }));
+
+      store.replaceChallenge(challenge("a", { count: 3, target: 3, status: "won" }));
+
+      expect(store.currentWinnie?.runPlayed).toBe(gameMode === "gauntlet");
+    }
+  });
+
+  it("is not marked by an answer that leaves a Won Challenge Won, as a Pin's", () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+    ], { gameMode: "gauntlet" }));
+
+    store.replaceChallenge(challenge("a", { status: "won", pinned: true }));
+
+    expect(store.currentWinnie?.runPlayed).toBe(false);
+  });
+
   it("goes back with a refused Won", async () => {
     const store = storeShowing(winnie([
       challenge("a"),
