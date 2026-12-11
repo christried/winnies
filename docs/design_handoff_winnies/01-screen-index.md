@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–28 are held by the open `Claude Design:` issues (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
+Frame series 26–28 are held by the open `Claude Design:` issues (26 Minimal look #716, 27 Surprise me #710, 28 focus ring #696); 25 is the Gauntlet (#733, Part 10 below); 29 is Overlay settings (#687, Part 9 below); 30 is Players (#681, Part 8 below). Next free series: **31**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -172,3 +172,28 @@ A page of its own where the Streamer sets, once, how their Overlay looks for eve
 | 29d | Overlay · fonts, palettes, own accent | The six fonts with a long German game and Winnie name; the six palettes' swatches; Sky and Graphite on the card; an own accent (violet, cyan) on both cards and how it keeps 7:1. |
 | 29e | Overlay · motion and what shows | A Won under Full, Full without confetti, Calm (light, dark); Won at the end and hidden; Challenge Timers off (rows tighten) and everything off but the names; Players' chips and All (corner and sidebar); Winniebert in the header in Ready, Cheer and Party. |
 
+### Part 10 · The Gauntlet (2.0 Showtime, #698)
+
+A Game Mode with Lives where the last Loss resets the Run: the picker in Create Winnie and the Winnie settings, the card and rows of a Gauntlet, In order, the last-Life dialog and the Reset, Runs, the Shared View's banner, the Overlay's line and Reset card, and Discord's Reset switch. Tickets #734 (Game Mode, Lives), #735 (the Reset), #736 (Runs), #737 (Viewers), #738 (Discord), #739 (In order). A Standard Winnie shows none of it. Kit: the Gauntlet block at the end of `kit/winnies-kit.css`; specimens on `00 Design System`.
+
+| # | Frame | Notes |
+|---|---|---|
+| 25a | Create Winnie · the Game Mode · 1440 | Advanced settings with the Game Mode group first: Standard picked (default); Gauntlet picked with Lives (stepper), Lives are Shared / Per Challenge, In order; Track losses locked on; German. |
+| 25a-phone | Create Winnie · the Game Mode · 390 | The same in the sheet, the modes stacked, the Gauntlet's controls full width under their text. |
+| 25b | Winnie settings · the Game Mode section · 1440 | The section mid-Run; Lives below the floor (Shared “At least 3: this Run has lost 2.”, Per Challenge, German); the dialog before switching to Standard (what goes, what stays). |
+| 25b-phone | Winnie settings · the Game Mode section · 390 | The section, the floor error and the switch dialog as a sheet. |
+| 25c | Workspace · the card of a Gauntlet · 1440 | Chip, Run chip (opens Runs), Lives as shields with the number, “This Run” beside the Total Timer; 5 of 5, 1 of 5 (last Life), 1 Life, 37 of 50, Per Challenge, German, a Standard card; a Loss draining a shield with the Undo toast. |
+| 25c-phone | Workspace · the card of a Gauntlet · 390 | The same states in the phone card; this Run's time as a line under the Total Timer. |
+| 25d | Workspace · rows of a Gauntlet · 1440 | This Run's Losses and time large, totals small; Ready by this Run's time; Per Challenge Lives pills (3 each, 8 each); the danger ring on the Loss that would be the Reset; German. |
+| 25d-phone | Workspace · rows of a Gauntlet · 390 | A line of their own for the totals and the Lives pill. |
+| 25e | Workspace · In order · 1440 | “Up now” on the topmost Open row, locked rows (lock in place of Start), the chip beside Challenges; after the Run is played the grips lock and the chip says “Order locked until the Reset”; tooltip. |
+| 25e-phone | Workspace · In order · 390 | The same two states. Tall frames. |
+| 25f | Workspace · the last Life and the Reset · 1440 | The alert dialog (Cocoa confirm, held a second), held halfway, German; the Reset moment (stamp, rows turning Ready, shields filling); the note under the card after it. |
+| 25f-phone | Workspace · the last Life and the Reset · 390 | The dialog as a sheet; the moment; the note. |
+| 25g | Runs · 1440 | Dialog: none yet, three (Run 3 open with its table), thirty (scrolling); the Shared View's read-only Runs (light, dark German). |
+| 25g-phone | Runs · 390 | The full sheet: none yet, three, thirty, Shared View. |
+| 25h | Shared View · a Gauntlet and its Reset banner · 1440 | The banner for about 20 s with the summary's highlight chip “Run 5”; then the line in the summary; a Gauntlet mid-Run for reference. |
+| 25h-phone | Shared View · a Gauntlet · 390 | Banner, line, mid-Run. Tall frames. |
+| 25i | Overlay · the Gauntlet line and the Reset card · 1920 × 1080 | The line (chip, Run, Lives) in the corner (light; dark at the last Life) and close up; in the sidebar (Per Challenge; 37 of 50); the centred Reset card on light and dark cards. |
+| 25j | Winnie settings · Discord, the Reset switch · 1440 | The fifth switch “A Run is reset” (Gauntlet only), off and on; the preview of the Reset post; German. |
+| 25j-phone | Winnie settings · Discord · 390 | The switch and the preview in the sheet. |

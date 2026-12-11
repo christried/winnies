@@ -404,3 +404,13 @@ Nothing moves differently on the Profile.
 - **Winniebert on the Overlay** (#694): his Mood follows the Winnie as in the Workspace; Cheer for the length of the Won stamp, then back; Party while Complete. No Boop (nothing on the Overlay is touched).
 - **Reduced motion** in the browser source still wins over Full.
 - **Sound:** none; the Overlay is silent.
+
+### Part 10 · The Gauntlet
+
+- **A Life drains** (a Loss with Lives left): the lost shield grows and tilts (scale 1.25, −8°) and empties, `--dur-base`, `--ease-in`; Undo fills it again with the fill below. The last remaining shield then pulses gently (scale 1.12, 1.6 s loop) while it is the last.
+- **The Reset moment** (Workspace, about 1.5 s): a Cocoa stamp “Run N over” lands over the list (the WON! stamp's land, −6°) with the Challenge that ended it, and leaves; the rows turn Open and Ready top to bottom with the change highlight's gold ring passing (`--stagger-list`); the shields fill one after another (`--ease-spring`, 60 ms apart); the Run chip counts up as a digit hop. Then the `reset-note` slides in under the card. Other devices of the Owner play the same moment through the live Workspace.
+- **Shared View:** the banner drops in (`--dur-page`), stays about 20 s, folds away (height and fade, `--dur-base`) into the summary's line; the summary gets the change highlight once with the chip “Run 5”.
+- **Overlay:** the Reset card enters as the WON! stamp does (Full), fades in and out under Calm, about 8 s; its last two shields fill while it shows.
+- **Reduced motion** (and Calm on the Overlay where named): no drain, no pulse, no stamp, no wave, no fill; states change at once, the note, banner and card appear and go without movement.
+- **Sound:** none.
+

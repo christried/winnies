@@ -74,3 +74,21 @@ What the frames assume where the spec and tickets leave it open (the spec wins; 
 - **Winniebert's Ready** drawing: the artifact has no Ready Winniebert, the frames show run-0 as a stand-in; the build uses the Workspace's Ready.
 - **Preview's Winnie** is a device-local choice (the Workspace's last open Winnie), not saved with the settings.
 - **The “Live in OBS” chip** is static: it says the settings are live, not that an OBS source is connected (the app can't know).
+
+## The Gauntlet (25a–25j, #698)
+What the frames assume where the spec and tickets leave it open (the spec wins; Chris decides):
+
+- **Hold to confirm the Reset.** The frames make the last-Life confirm a Cocoa button held for a second, as Give up's (23b), to be “weightier than a Loss”. If a plain press is wanted, drop the hold; the Cocoa button stays.
+- **The Gauntlet chip's colour** is the planned `--mode-gauntlet-*` pair (cherry-100 / cherry-700), close to the Losses chip. It sits only on the card, the Shared View and the Overlay, never on a row, so the frames keep it; a calmer pair is a token change.
+- **Icons:** Gauntlet `local_fire_department` (crossed `swords` read as an X at 17 px), Lives as drawn shields (hearts are Losses), the Reset `restart_alt`, Runs `history`.
+- **This Run's time on the Shared View and the Overlay.** The spec names it for the card; the Shared View shows it too (same card), the Overlay does not (rows show this Run's time; totals stay off the Overlay).
+- **The Loss toast's text** names the Lives left (“Loss on Elden Ring. 2 of 5 Lives left.”); today's wording otherwise.
+- **The note after a Reset** stays until dismissed or until the new Run is played; the spec only asks for “a clear moment”.
+- **The Shared View's line** after the banner stays until the next Run's first Loss or Won.
+- **Run chip and Runs:** Runs opens from the Run chip on the card and from the Winnie menu (…); the menu item is not drawn.
+- **Per Challenge on the card** shows no pool (“3 Lives · Per Challenge”); the danger ring marks only the rows on their last Life.
+- **Runs' dates** are short (“Dec 10, 21:14”); “how far it got” is shown as “2 / 4 won”, read from the outcomes.
+- **Discord Reset post:** title “Run 4 is over!”, fields Run length, Won in the Run, Total Timer; cherry bar. The Celebration's line for a Gauntlet reads “Once per Run, when every Challenge is Won within it.”
+- **In order's “Up now” sticker** takes the Pinned tape's place (nothing is Pinned in order). Locked rows keep More (edit, Notes, delete).
+- **Kit in `next` vs the artifact.** `next`'s kit lacks the 27/28 blocks (#745, #746 into staging); the Gauntlet block is appended at the end of both, so the files differ only by those blocks.
+
