@@ -123,10 +123,11 @@ export interface ResettingChallenge extends TimerStatus {
  * @returns the fields the Reset changes
  */
 export function resetChallengeAt(seconds: number) {
+  const status: ChallengeStatus = seconds > 0
+    ? "active"
+    : "todo";
   return {
-    status: (seconds > 0
-      ? "active"
-      : "todo") satisfies ChallengeStatus,
+    status,
     count: 0,
     accumulatedSeconds: seconds,
     runningSince: null,
