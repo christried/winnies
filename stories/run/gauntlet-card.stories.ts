@@ -82,7 +82,10 @@ function expectCards(canvasElement: HTMLElement) {
   const [threeOfFive, lastOfFive, oneLife, many, perChallenge, standard] = [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-hero]"),
   ];
-  const lives = (card: HTMLElement) => within(card).getByRole("img", { name: / left$| übrig$/ });
+  // The pool's Lives, one image named as the message files say it ("3 of 5 Lives left")
+  const lives = (card: HTMLElement, left: number, of: number) => within(card).getByRole("img", {
+    name: t("ui.lives.label", { left, lives: of }, of),
+  });
 
   // The chip and the Run, under the name.
   const card = within(threeOfFive!);
@@ -97,26 +100,23 @@ function expectCards(canvasElement: HTMLElement) {
   expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.getBoundingClientRect().bottom - 1);
 
   // 3 of 5: three full shields, two lost, the number; no tag.
-  expect(lives(threeOfFive!)).toHaveAccessibleName(t("ui.lives.label", { left: 3, lives: 5 }, 5));
   expect([
-    ...lives(threeOfFive!).querySelectorAll("[data-shield]"),
+    ...lives(threeOfFive!, 3, 5).querySelectorAll("[data-shield]"),
   ].map(s => s.getAttribute("data-shield")))
     .toEqual(["full", "full", "full", "lost", "lost"]);
   expect(within(threeOfFive!).queryByText(t("ui.lives.lastLife"))).toBeNull();
 
   // The last Life: the one shield in Cherry and the tag; a Gauntlet with 1 Life is always there.
-  expect(lives(lastOfFive!)).toHaveAccessibleName(t("ui.lives.label", { left: 1, lives: 5 }, 5));
-  expect(lives(lastOfFive!).querySelector("[data-shield]")).toHaveAttribute("data-shield", "last");
+  expect(lives(lastOfFive!, 1, 5).querySelector("[data-shield]")).toHaveAttribute("data-shield", "last");
   expect(within(lastOfFive!).getByText(t("ui.lives.lastLife"))).toBeVisible();
-  expect(lives(oneLife!)).toHaveAccessibleName(t("ui.lives.label", { left: 1, lives: 1 }, 1));
+  expect(lives(oneLife!, 1, 1)).toBeVisible();
   expect(within(oneLife!).getByText(t("workspace.summary.gauntlet.run", { run: 7 }))).toBeVisible();
 
   // Above 10 Lives one shield stands for the pool.
-  expect(lives(many!)).toHaveAccessibleName(t("ui.lives.label", { left: 37, lives: 50 }, 50));
-  expect(lives(many!).querySelectorAll("[data-shield]")).toHaveLength(1);
+  expect(lives(many!, 37, 50).querySelectorAll("[data-shield]")).toHaveLength(1);
 
   // Per Challenge: the setting named, no pool.
-  expect(within(perChallenge!).queryByRole("img", { name: / left$| übrig$/ })).toBeNull();
+  expect(perChallenge!.querySelector("[data-lives]")).toBeNull();
   expect(within(perChallenge!).getByText(t("workspace.summary.gauntlet.perChallenge", { lives: 3 }, 3))).toBeVisible();
 
   // The Run's time beside the Total Timer: the Total Timer less the Run's start
