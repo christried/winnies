@@ -285,6 +285,7 @@ export const Discord: Story = {
         notifyComplete: false,
         notifyLoss: false,
         notifyGiveUp: false,
+        notifyReset: false,
       },
     });
 

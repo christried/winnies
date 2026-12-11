@@ -53,6 +53,7 @@ export function savedDiscord(changes: Partial<DiscordSummaryRow> = {}): DiscordS
     notifyComplete: false,
     notifyLoss: false,
     notifyGiveUp: false,
+    notifyReset: false,
     pausedAt: null,
     lastAnswer: null,
     ...changes,
