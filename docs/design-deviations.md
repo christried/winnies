@@ -1302,3 +1302,19 @@ This is a component change, not a token block.
 **Why.** Ticket #690 of spec #477 (2.0.0 – Showtime, stories 30–33, 37–38). The banner and the stamp must stay inside the 1920 × 1080 source wherever the card sits.
 
 **What the handoff needs to take it in.** The Complete banner and the WON! stamp on a top corner's card and in a narrow sidebar, and the sidebar without "1 / 2". Then this entry goes.
+
+## 2026-12-11 · #689 · What shows: stand-in icons, the Pinned marker on open rows only, the skeleton as today
+
+**What changed.** What shows on the Overlay settings page and the Overlay's card and rows (frames 29a and 29e) differ from the hand-off in these points:
+
+- The hand-off's icons `title` (Winnie name), `avg_pace` (Challenge Timers) and `keep` (Pinned marker) have no cuts among its icon files: the switches' discs take `sell`, `schedule` and `push_pin`, and so does the row's Pinned marker (`push_pin` for `keep`). `sentiment_satisfied` (Faces) joins `app/assets/icons/` from the hand-off's cuts.
+- The Pinned marker shows on a Pinned Challenge that is not Won, as the Workspace's tape does; 29e draws no Won Pinned row. A screen reader hears ", Pinned" after the game, as it hears ", Running" and ", Won".
+- A Challenge without a Win Condition has no line under its game, also with Win Conditions on.
+- With the Winnie name and the progress off, and no chip to show, the header is not drawn, so it leaves no gap; a Given up chip or the offline chip still shows in it, at its right.
+- With more than one page the list is as tall as the fullest page at the rows' least height (66px, or 58px without the Challenge Timers). A Win Condition's line or a game on two lines makes a row taller than that, so with them a page of fewer rows can be shorter than a full one.
+- The loading skeleton is 18a's whatever the settings: it shows before they are known.
+  This is a component change, not a token block.
+
+**Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Win Conditions and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
+
+**What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Win Condition among rows with one; the header with only a chip; and the list's height with Win Conditions. Then this entry goes.

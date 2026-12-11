@@ -58,17 +58,30 @@
   margin-top: auto;
 }
 [data-overlay-card][data-ov-placement^="sidebar-"] [data-row] {
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "face game game" "face end time";
   row-gap: 6px;
   padding-top: 10px;
   padding-bottom: 10px;
 }
+/* Without the Challenge Timers the pills have the second line to themselves; without the Faces the game starts the row. */
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row]:not(:has(> [data-row-time])) {
+  grid-template-areas: "face game game" "face end end";
+}
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row]:not(:has(> [data-row-face])) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "game game" "end time";
+}
+[data-overlay-card][data-ov-placement^="sidebar-"]
+  [data-row]:not(:has(> [data-row-face])):not(:has(> [data-row-time])) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "game" "end";
+}
 [data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-face] {
   grid-area: face;
   align-self: start;
 }
-[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-game] {
+[data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-game] {
   grid-area: game;
 }
 [data-overlay-card][data-ov-placement^="sidebar-"] [data-row] > [data-row-end] {

@@ -84,14 +84,16 @@ function rowsOnTwoLines(canvasElement: HTMLElement) {
   ];
   expect(rows.length).toBeGreaterThan(0);
   for (const row of rows) {
-    const game = row.querySelector<HTMLElement>("[data-game]")!.getBoundingClientRect();
+    const game = row.querySelector<HTMLElement>("[data-row-game]")!.getBoundingClientRect();
     const end = row.querySelector<HTMLElement>("[data-row-end]")!.getBoundingClientRect();
-    const time = row.querySelector<HTMLElement>("[data-row-time]")!.getBoundingClientRect();
+    const time = row.querySelector<HTMLElement>("[data-row-time]")?.getBoundingClientRect();
     expect(end.top).toBeGreaterThanOrEqual(game.bottom);
-    expect(time.top).toBeGreaterThanOrEqual(game.bottom);
-    // The pills start the line under the game, the timer ends it.
+    // The pills start the line under the game, the timer, if shown, ends it.
     expect(end.left).toBeCloseTo(game.left, 0);
-    expect(time.right).toBeGreaterThan(game.right - 1);
+    if (time) {
+      expect(time.top).toBeGreaterThanOrEqual(game.bottom);
+      expect(time.right).toBeGreaterThan(game.right - 1);
+    }
   }
 }
 
@@ -296,6 +298,22 @@ export const SidebarComplete: Story = {
     const banner = canvasElement.querySelector<HTMLElement>("[data-complete-banner]")!;
     await Promise.all(banner.getAnimations().map(a => a.finished));
     insideSource(banner);
+    await picture(canvasElement);
+  },
+};
+
+export const SidebarWithoutFacesAndTimers: Story = {
+  name: "Sidebar left, no Faces and no Challenge Timers",
+  // The rows keep their two lines: the game on its own, then the pills, from the row's left edge.
+  render: overlayFrame(LOSSES_OVERLAY_WINNIE, "busy", undefined, {}, "en", placed({
+    placement: "sidebar-left",
+    showFaces: false,
+    showTimers: false,
+  })),
+  async play({ canvasElement }) {
+    await cardBox(canvasElement);
+    expect(canvasElement.querySelector("[data-row-time]")).toBeNull();
+    rowsOnTwoLines(canvasElement);
     await picture(canvasElement);
   },
 };
