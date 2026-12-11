@@ -39,6 +39,9 @@ function apply(count: number) {
     ...shown,
     ...next,
   });
+  // A Counter change plays a Gauntlet's Run, as on the server (#739)
+  if (winnieStore.currentWinnie)
+    predictPlayed(winnieStore.currentWinnie);
   schedule(next.count, shown);
   return true;
 }

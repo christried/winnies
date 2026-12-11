@@ -82,6 +82,7 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     gameMode: "standard",
     lives: 1,
     livesPerChallenge: false,
+    inOrder: false,
     runNumber: 1,
     runStartSeconds: 0,
     runPlayed: false,
@@ -690,6 +691,33 @@ describe("a Winnie settings change", () => {
       runStartSeconds: 0,
     });
     expect(store.currentWinnie?.challenges[0]).toMatchObject({ losses: 3, runLosses: 0 });
+  });
+
+  it("that switches In order on unpins every Challenge at once, and a failure pins them again (#739)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { pinned: true }),
+      challenge("b", { pinned: true, status: "won", position: 1 }),
+    ], { gameMode: "gauntlet" }));
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+
+    const saving = store.saveWinnieSettings({ inOrder: true }, vi.fn());
+
+    expect(store.currentWinnie?.inOrder).toBe(true);
+    expect(store.currentWinnie?.challenges.map(c => c.pinned)).toEqual([false, false]);
+    answer.reject(refused());
+    expect(await saving).toBe(false);
+    expect(store.currentWinnie?.inOrder).toBe(false);
+    expect(store.currentWinnie?.challenges.map(c => c.pinned)).toEqual([true, true]);
+  });
+
+  it("that switches a Gauntlet In order to Standard switches In order off at once (#739)", async () => {
+    const store = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", inOrder: true }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "standard" });
+
+    expect(store.currentWinnie).toMatchObject({ gameMode: "standard", inOrder: false });
   });
 
   it("that fails to switch brings the Gauntlet and its Run back", async () => {
@@ -2190,5 +2218,36 @@ describe("a Reset", () => {
     await store.poll();
 
     expect(store.firstCompletions).toBe(1);
+  });
+});
+
+describe("a Gauntlet's Run played (#739)", () => {
+  it("is marked at once by a Won, a Loss and a Challenge Timer start, and never in a Standard Winnie", async () => {
+    for (const play of [
+      (store: ReturnType<typeof useWinnieStore>) => store.toggleWin("a"),
+      (store: ReturnType<typeof useWinnieStore>) => store.recordLoss("a"),
+      (store: ReturnType<typeof useWinnieStore>) => store.toggleChallengeTimer("a"),
+    ]) {
+      setActivePinia(createPinia());
+      api.mockReturnValue(new Promise(() => {}));
+      const gauntlet = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", lives: 3 }));
+      void play(gauntlet);
+      expect(gauntlet.currentWinnie?.runPlayed).toBe(true);
+
+      setActivePinia(createPinia());
+      const standard = storeShowing(winnie([challenge("a")], { trackLosses: true }));
+      void play(standard);
+      expect(standard.currentWinnie?.runPlayed).toBe(false);
+    }
+  });
+
+  it("goes back with a refused Won", async () => {
+    const store = storeShowing(winnie([challenge("a")], { gameMode: "gauntlet", inOrder: true }));
+    api.mockRejectedValue(apiError("out-of-order"));
+
+    await store.toggleWin("a");
+
+    expect(store.currentWinnie?.runPlayed).toBe(false);
+    expect(store.currentWinnie?.challenges[0]?.status).toBe("todo");
   });
 });

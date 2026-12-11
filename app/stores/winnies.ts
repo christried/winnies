@@ -19,7 +19,7 @@ import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictAssign, predictRemovePlayer, predictWonPlayers } from "~/utils/players";
 import { runIsPlayed } from "~/utils/reset";
-import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictPlayed, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
 
@@ -335,6 +335,7 @@ export const useWinnieStore = defineStore("winnies", () => {
    * the Winnie and the list, and goes back if the server refuses it or cannot be reached, with the API error toast or
    * `failed` in its place. A switch of the Game Mode (spec #698) shows what the server will write at once: Run 1 on the
    * Winnie and every Challenge, and to Standard the Gauntlet's settings back to their defaults (`switchedGameMode`).
+   * Switching In order on unpins every Challenge (#739).
    * @param changes the settings that changed, such as `{ trackLosses: true }`
    * @param failed says the failure in place of the toast: the dialog's scrim would cover it
    * @returns whether the server took it, for the dialog's saved feedback
@@ -352,6 +353,11 @@ export const useWinnieStore = defineStore("winnies", () => {
             Object.assign(challenge, CHALLENGE_RUN_AT_START);
         }
         Object.assign(shown, changes);
+        // In order (#739): nothing is Pinned, as the server unpins in the same write
+        if (changes.inOrder && shown.gameMode === "gauntlet") {
+          for (const challenge of shown.challenges)
+            challenge.pinned = false;
+        }
       },
       // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
       request: () => $fetch<WinnieRow>(`/api/winnies/${id}`, {
@@ -1231,6 +1237,8 @@ export const useWinnieStore = defineStore("winnies", () => {
       await optimistic({
         apply: (winnie) => {
           predictWin(winnie, challengeId, won, useServerClock().now());
+          if (won)
+            predictPlayed(winnie);
           // Its Players go back to the Bench (#683); an un-win moves nobody
           if (won)
             predictWonPlayers(winnie, challengeId);
@@ -1354,7 +1362,12 @@ export const useWinnieStore = defineStore("winnies", () => {
     if (!shownChallenge(challengeId))
       return false;
     return optimistic({
-      apply: winnie => predictLoss(winnie, challengeId, step),
+      apply: (winnie) => {
+        predictLoss(winnie, challengeId, step);
+        // A Loss plays the Run (#739); its Undo does not
+        if (step > 0)
+          predictPlayed(winnie);
+      },
       request: () => queueLossWrite(challengeId, () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
         method: step > 0
           ? "POST"
@@ -1469,6 +1482,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge: { ...challenge },
       totalRunningSince: winnie.totalRunningSince,
       totalAloneSince: winnie.totalAloneSince,
+      runPlayed: winnie.runPlayed,
     };
 
     const starting = challenge.runningSince === null;
@@ -1479,6 +1493,8 @@ export const useWinnieStore = defineStore("winnies", () => {
       challenge.status = "active";
 
       winnie.totalRunningSince ??= optimisticNow;
+      // A start plays a Gauntlet's Run (#739)
+      predictPlayed(winnie);
     }
     else {
       challenge.accumulatedSeconds = elapsedSeconds(challenge, clock.now());
@@ -1505,6 +1521,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       Object.assign(challenge, fallbackSnapshot.challenge);
       winnie.totalRunningSince = fallbackSnapshot.totalRunningSince;
       winnie.totalAloneSince = fallbackSnapshot.totalAloneSince;
+      winnie.runPlayed = fallbackSnapshot.runPlayed;
       toastApiError(error);
     }
     finally {

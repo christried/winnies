@@ -3,7 +3,7 @@ import { GAUNTLET_DEFAULTS } from "../../shared/utils/gauntlet";
 
 /**
  * The Winnie settings the Winnie's own row holds (#618, spec #603): Track losses, Players (#682), "several at once"
- * (#684), and the Game Mode with a Gauntlet's Lives (spec #698). The Create Winnie dialog sends them with the name, the
+ * (#684), and the Game Mode with a Gauntlet's Lives and In order (spec #698). The Create Winnie dialog sends them with the name, the
  * Winnie settings dialog saves each change through the Winnie's update. The Discord notifications (#623) live in a
  * table of their own and join the settings component beside these.
  */
@@ -20,6 +20,8 @@ export interface WinnieSettings {
   lives: number;
   /** A Gauntlet's Lives are each Challenge's own; else Shared. */
   livesPerChallenge: boolean;
+  /** A Gauntlet's Challenges are won top to bottom (#739). */
+  inOrder: boolean;
 }
 
 /**
@@ -46,9 +48,10 @@ export function defaultWinnieSettings(): WinnieSettings {
  * @param winnie.gameMode its Game Mode
  * @param winnie.lives a Gauntlet's Lives
  * @param winnie.livesPerChallenge whether they are Per Challenge
+ * @param winnie.inOrder whether its Challenges are won top to bottom
  * @returns its settings
  */
-export function winnieSettingsOf({ trackLosses, playersOn, severalAtOnce, gameMode, lives, livesPerChallenge }: WinnieSettings): WinnieSettings {
+export function winnieSettingsOf({ trackLosses, playersOn, severalAtOnce, gameMode, lives, livesPerChallenge, inOrder }: WinnieSettings): WinnieSettings {
   return {
     trackLosses,
     playersOn,
@@ -56,5 +59,6 @@ export function winnieSettingsOf({ trackLosses, playersOn, severalAtOnce, gameMo
     gameMode,
     lives,
     livesPerChallenge,
+    inOrder,
   };
 }
