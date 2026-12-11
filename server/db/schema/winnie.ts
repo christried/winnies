@@ -46,6 +46,9 @@ export const winnie = pgTable("winnie", {
   // Challenge) or the Winnie has one pool (Shared, the default)
   lives: integer().notNull().default(DEFAULT_LIVES),
   livesPerChallenge: boolean().notNull().default(false),
+  // In order (#739): a Gauntlet's Challenges are won top to bottom. Switching it on unpins every Challenge; a Standard
+  // Winnie holds it off.
+  inOrder: boolean().notNull().default(false),
   // The current Run of a Gauntlet: its number, from 1; the Total Timer's time when it began, so the Run's time is the
   // Total Timer's less it; whether it has been played (In order's lock, #739); and the Run in which the Complete moment
   // was last celebrated, none before the first (#735). Switching the Game Mode either way puts them back to their start.
@@ -103,18 +106,21 @@ const INVALID: FieldErrorCode = "invalid";
 
 /**
  * Which of a Gauntlet's settings a body sets on a Winnie that plays Standard, which holds them at their defaults (spec
- * #698): Lives other than the default, or Per Challenge. Create checks it in its schema, the Winnie settings once they
+ * #698): Lives other than the default, Per Challenge, or In order (#739). Create checks it in its schema, the Winnie settings once they
  * know the Game Mode the Winnie is to play by.
  * @param body the body's Lives and Per Challenge, either left out
  * @param body.lives the Lives it sets
  * @param body.livesPerChallenge the Per Challenge it sets
+ * @param body.inOrder the In order it sets
  * @returns the field to refuse, or null when it sets none
  */
-export function gauntletSettingOnStandard(body: { lives?: number; livesPerChallenge?: boolean }): "lives" | "livesPerChallenge" | null {
+export function gauntletSettingOnStandard(body: { lives?: number; livesPerChallenge?: boolean; inOrder?: boolean }): "lives" | "livesPerChallenge" | "inOrder" | null {
   if (body.lives !== undefined && body.lives !== DEFAULT_LIVES)
     return "lives";
   if (body.livesPerChallenge)
     return "livesPerChallenge";
+  if (body.inOrder)
+    return "inOrder";
   return null;
 }
 
@@ -124,10 +130,11 @@ export function gauntletSettingOnStandard(body: { lives?: number; livesPerChalle
  * @param body.gameMode the Game Mode it names; Standard when left out
  * @param body.lives the Lives it sets
  * @param body.livesPerChallenge the Per Challenge it sets
+ * @param body.inOrder the In order it sets
  * @param context zod's refinement context
  */
 export function refuseGauntletSettingOnStandard(
-  body: { gameMode?: string; lives?: number; livesPerChallenge?: boolean },
+  body: { gameMode?: string; lives?: number; livesPerChallenge?: boolean; inOrder?: boolean },
   context: z.RefinementCtx,
 ): void {
   const field = (body.gameMode ?? "standard") === "standard"
@@ -170,7 +177,7 @@ export const insertWinnieSchema = createInsertSchema(winnie,
 
 /**
  * The Winnie's own update (#618): a rename, Track losses, Players (#682), "several at once" (#684), the Game Mode, the
- * Lives and Per Challenge (spec #698), or any of them together. Each part may come alone, as the Winnie settings dialog
+ * Lives, Per Challenge and In order (spec #698), or any of them together. Each part may come alone, as the Winnie settings dialog
  * saves each change on its own; a body with none is refused on the name, as a rename without one always was. Whether
  * Lives fit the Game Mode and the Run is the update's to check (`updateWinnie`).
  */
@@ -182,6 +189,7 @@ export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body
     body.gameMode,
     body.lives,
     body.livesPerChallenge,
+    body.inOrder,
   ];
   if (body.name === undefined && settings.every(setting => setting === undefined)) {
     context.addIssue({

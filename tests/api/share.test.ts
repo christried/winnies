@@ -360,7 +360,8 @@ describe("a Gauntlet's Share Link (spec #698, #737)", () => {
       livesPerChallenge: false,
       runNumber: 1,
       runStartSeconds: 0,
-      runPlayed: false,
+      // The Loss played the Run (#739)
+      runPlayed: true,
       lastReset: null,
     });
     expect(body.winnie.challenges[0]).toMatchObject({

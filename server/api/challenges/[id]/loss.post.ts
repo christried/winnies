@@ -1,4 +1,5 @@
 import { stepLosses } from "~~/server/db/queries/losses";
+import { playChallenge } from "~~/server/db/queries/in-order";
 import { writeToRun } from "~~/server/db/queries/ownership";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 import { postToDiscordAfter } from "~~/server/utils/discord-notifications";
@@ -21,7 +22,11 @@ export default defineAuthenticatedEventHandler(async (event) => {
   const confirmReset = body.data.confirmReset ?? false;
 
   // Another Owner's Challenge is refused, and so is one of a Given up Winnie, which stands still (spec #165)
-  const updatedChallenge = await writeToRun({ challengeId }, event.context.user.id, tx => stepLosses(tx, challengeId, 1, confirmReset));
+  // A Loss plays the Challenge: In order (#739) only the topmost Open one
+  const updatedChallenge = await writeToRun({ challengeId }, event.context.user.id, async (tx, winnieId) => {
+    await playChallenge(tx, winnieId, challengeId);
+    return stepLosses(tx, challengeId, 1, confirmReset);
+  });
   if (!updatedChallenge)
     throw apiError("challenge-not-updated");
 

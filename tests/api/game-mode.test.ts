@@ -25,6 +25,7 @@ const STANDARD_AT_START = {
   gameMode: "standard",
   lives: 1,
   livesPerChallenge: false,
+  inOrder: false,
   runNumber: 1,
   runStartSeconds: 0,
   runPlayed: false,
@@ -230,7 +231,7 @@ describe("switching the Game Mode", () => {
   it("to Standard keeps the run state and puts the Gauntlet's settings and its Run back to their start", async () => {
     const owner = await signInAsOwner();
     const { winnie } = await playedWinnie(owner, "gauntlet");
-    await changed(owner, winnie.id, { livesPerChallenge: true });
+    await changed(owner, winnie.id, { livesPerChallenge: true, inOrder: true });
     // A Run beyond the first, as a Reset (#735) leaves it
     await db.update(winnieTable)
       .set({
@@ -341,7 +342,7 @@ describe("a Copy of a Gauntlet", () => {
    * @returns the Gauntlet
    */
   async function playedGauntlet(owner: SignedInOwner) {
-    const gauntlet = await createGauntlet(owner, { lives: 4, livesPerChallenge: true });
+    const gauntlet = await createGauntlet(owner, { lives: 4, livesPerChallenge: true, inOrder: true });
     const challenge = await createChallenge(owner, gauntlet.id, { game: "Celeste" });
     await lose(owner, challenge.id);
     await db.update(winnieTable).set({ runNumber: 3, runStartSeconds: 40, runPlayed: true }).where(eq(winnieTable.id, gauntlet.id));
@@ -352,13 +353,14 @@ describe("a Copy of a Gauntlet", () => {
     gameMode: "gauntlet",
     lives: 4,
     livesPerChallenge: true,
+    inOrder: true,
     runNumber: 1,
     runStartSeconds: 0,
     runPlayed: false,
     celebratedRun: null,
   };
 
-  it("by Duplicate carries the Game Mode, the Lives and Per Challenge, at Run 1", async () => {
+  it("by Duplicate carries the Game Mode, the Lives, Per Challenge and In order, at Run 1", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await playedGauntlet(owner);
 
@@ -370,7 +372,7 @@ describe("a Copy of a Gauntlet", () => {
     expect((await readWinnie(owner, copy.id)).challenges[0]).toMatchObject({ losses: 0, ...RUN_AT_START });
   });
 
-  it("by Play this myself! carries the Game Mode, the Lives and Per Challenge, at Run 1", async () => {
+  it("by Play this myself! carries the Game Mode, the Lives, Per Challenge and In order, at Run 1", async () => {
     const owner = await signInAsOwner();
     const viewer = await signInAsOwner();
     const gauntlet = await playedGauntlet(owner);

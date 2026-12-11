@@ -39,6 +39,15 @@ export const API_ERROR_STATUS = {
    */
   "reset-not-due": 409,
   /**
+   * A timer start, Won, Counter change or Loss on an Open Challenge of an In order Gauntlet that is not the topmost Open
+   * one (#739): its Challenges are won top to bottom.
+   */
+  "out-of-order": 409,
+  /** A Pin in an In order Gauntlet (#739): nothing is Pinned In order. */
+  "pinned-in-order": 409,
+  /** A reorder of an In order Gauntlet whose Run has been played (#739): the order is fixed until the Reset. */
+  "order-locked": 409,
+  /**
    * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
    * later one, or the timers have changed since the question showed.
    */

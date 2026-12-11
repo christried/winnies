@@ -134,10 +134,11 @@ export function createWinnie(
  */
 export interface CopySource {
   trackLosses: boolean;
-  /** Its Game Mode, Lives and Per Challenge (spec #698): every Copy carries them, at Run 1. */
+  /** Its Game Mode, Lives, Per Challenge and In order (spec #698): every Copy carries them, at Run 1. */
   gameMode: SelectWinnie["gameMode"];
   lives: number;
   livesPerChallenge: boolean;
+  inOrder: boolean;
   /** Its Players switch and its team (spec #481): what a Duplicate carries, none for Play this myself! */
   playersOn: boolean;
   /** Its "several at once" switch (#684): a Duplicate carries it, Play this myself! starts with it off. */
@@ -148,7 +149,7 @@ export interface CopySource {
 
 /**
  * Makes a Copy (#177, #488): a new Not started Winnie of the new Owner with the source's Track losses (#618), its Game
- * Mode with its Lives and Per Challenge at Run 1 (spec #698), and each
+ * Mode with its Lives, Per Challenge and In order at Run 1 (spec #698), and each
  * of the source's Challenges' game, Win Condition, Note, Target, Pinned and position. Counts, Won, timers, pause marks and first completed at
  * start empty, the Share Link is new, and the source is not touched. Each copied Challenge points to its original's Game
  * (ADR 0011), and counts toward its name.
@@ -188,6 +189,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
       gameMode: source.gameMode,
       lives: source.lives,
       livesPerChallenge: source.livesPerChallenge,
+      inOrder: source.inOrder,
       playersOn: source.playersOn,
       severalAtOnce: source.severalAtOnce,
       name: typeof name === "string"
@@ -246,7 +248,7 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
 /**
  * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618), its Game Mode with its
- * Lives and Per Challenge (spec #698), and its Challenges'
+ * Lives, Per Challenge and In order (spec #698), and its Challenges'
  * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
  * Nor is the team (spec #481): a Viewer's Copy starts with Players off and nobody on it.
  * @param shareCode The share code taken from the Share Link.
@@ -261,6 +263,7 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
       gameMode: true,
       lives: true,
       livesPerChallenge: true,
+      inOrder: true,
     },
     with: {
       challenges: {
@@ -286,16 +289,17 @@ export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Prom
 }
 
 /** What the Winnie's own update may change. */
-export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce" | "gameMode" | "lives" | "livesPerChallenge">>;
+export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce" | "gameMode" | "lives" | "livesPerChallenge" | "inOrder">>;
 
 /**
  * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), its "several at once" (#684),
- * its Game Mode, Lives and Per Challenge (spec #698), or any of them. Switching Players off or on changes nothing of the
+ * its Game Mode, Lives, Per Challenge and In order (spec #698), or any of them. Switching Players off or on changes nothing of the
  * team, and switching "several at once" off moves nobody (spec #481).
  *
  * A switch of the Game Mode (`switchedGameMode`) starts Run 1 on the Winnie and on every Challenge; to Standard it puts
  * the Gauntlet's settings back to their defaults and deletes its Runs (#736). Wins, timers, Counters, total Losses,
- * Track losses, Players and Discord stay. A Standard Winnie takes no Lives of its own, and a Gauntlet's Lives are refused below the floor of the Run under
+ * Track losses, Players and Discord stay. Switching In order on unpins every Challenge in the same write (#739). A
+ * Standard Winnie takes no Lives or In order of its own, and a Gauntlet's Lives are refused below the floor of the Run under
  * way (`livesFloor`), so a change never causes a Reset. The Winnie's row is locked for the write as a run write locks it
  * (`writeToRun`), so a Loss and a change of the Lives never cross. Not a run write: a Given up Winnie changes too.
  * @param winnieId The Winnie being updated.
@@ -314,11 +318,11 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
     if (!current)
       throw apiError("winnie-not-found");
 
-    const { gameMode = current.gameMode, lives, livesPerChallenge, ...rest } = changes;
+    const { gameMode = current.gameMode, lives, livesPerChallenge, inOrder, ...rest } = changes;
     const switched = switchedGameMode(current.gameMode, gameMode);
 
     if (gameMode === "standard") {
-      const field = gauntletSettingOnStandard({ lives, livesPerChallenge });
+      const field = gauntletSettingOnStandard({ lives, livesPerChallenge, inOrder });
       if (field)
         throw fieldError(field, "invalid");
     }
@@ -332,6 +336,13 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
       const refusal = livesRefusal(lives ?? current.lives, livesFloor(livesPerChallenge ?? current.livesPerChallenge, runLosses));
       if (refusal)
         throw fieldError("lives", refusal);
+    }
+
+    // In order (#739): nothing is Pinned, so the list order is the only order
+    if (gameMode === "gauntlet" && inOrder) {
+      await tx.update(challenge)
+        .set({ pinned: false })
+        .where(eq(challenge.winnieId, winnieId));
     }
 
     if (switched) {
@@ -350,7 +361,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
         gameMode,
         ...rest,
         ...switched,
-        ...(gameMode === "gauntlet" && { lives, livesPerChallenge }),
+        ...(gameMode === "gauntlet" && { lives, livesPerChallenge, inOrder }),
       })
       .where(eq(winnie.id, winnieId))
       .returning();
