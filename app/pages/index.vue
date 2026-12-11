@@ -98,6 +98,9 @@ async function retry() {
       <div v-show="!loading" class="contents">
         <WorkspaceWinnieSummary ref="summary" />
 
+        <!-- A Gauntlet's Reset leaves its note under the card (#735). -->
+        <WorkspaceResetNote />
+
         <WorkspaceCompleteArea ref="completeArea" />
 
         <!-- The team, between the Winnie and its add row, while Players is on (spec #481). -->

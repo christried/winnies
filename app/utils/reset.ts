@@ -101,19 +101,37 @@ export interface ResetTold {
   game: string | null;
 }
 
+/** What the note under the card says: its title and its line under it, and the live region's sentence. */
+export interface ResetNote {
+  /** "Run 4 is over. Elden Ring took the last Life." */
+  title: string;
+  /** What was reset and that the next Run has begun */
+  body: string;
+  /** Both, in one message, for the live region */
+  announced: string;
+}
+
 /**
- * What the note under the card says after a Reset, and the live region with it: which Run ended, which Challenge took
- * the last Life, what was reset and that the next Run has begun (Chris's call on #698: it begins at the Reset, not at the
- * next timer, as frame 25f has it).
+ * What the note under the card says after a Reset (frame 25f), and the live region with it: which Run ended, which
+ * Challenge took the last Life, what was reset and that the next Run has begun (Chris's call on #698: it begins at the
+ * Reset, not at the next timer, as the frame has it).
  * @param reset the Run it ended and the game that took the last Life
  * @param t the reader's translate function
- * @returns what the note says, in one piece
+ * @returns the note's words
  */
-export function resetNoteSentence(reset: ResetTold, t: Translate): string {
+export function resetNote(reset: ResetTold, t: Translate): ResetNote {
   const values = { run: reset.endedRun, next: reset.endedRun + 1 };
   return reset.game === null
-    ? t("workspace.reset.noteNoGame", values)
-    : t("workspace.reset.note", { ...values, game: reset.game });
+    ? {
+        title: t("workspace.reset.noteTitleNoGame", values),
+        body: t("workspace.reset.noteBody", values),
+        announced: t("workspace.reset.noteNoGame", values),
+      }
+    : {
+        title: t("workspace.reset.noteTitle", { ...values, game: reset.game }),
+        body: t("workspace.reset.noteBody", values),
+        announced: t("workspace.reset.note", { ...values, game: reset.game }),
+      };
 }
 
 /**

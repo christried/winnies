@@ -603,7 +603,10 @@
       },
       "note": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
       "noteNoGame": "Run {run} ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
-      "endsRun": "Diese Niederlage beendet Run {run}."
+      "endsRun": "Diese Niederlage beendet Run {run}.",
+      "noteTitle": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet.",
+      "noteTitleNoGame": "Run {run} ist vorbei.",
+      "noteBody": "Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft."
     }
   },
   "ui": {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
-import { livesLeft } from "#shared/utils/gauntlet";
+import { livesLeft, runTimer } from "#shared/utils/gauntlet";
 import { winnieStateSentence } from "~/utils/live-sentences";
 import { isWonNews } from "~/utils/won-news";
 
@@ -39,6 +39,10 @@ const total = computed(() => ({
   accumulatedSeconds: currentWinnie.value?.totalAccumulatedSeconds ?? 0,
   runningSince: currentWinnie.value?.totalRunningSince ?? null,
 }));
+// A Gauntlet's Run by the Total Timer, from the Run's start (#735)
+const run = computed(() => currentWinnie.value?.gameMode === "gauntlet"
+  ? runTimer(total.value, currentWinnie.value.runStartSeconds)
+  : undefined);
 
 // Every Won of the shown Winnie Cheers (a switch of Winnie is not a Won, and neither is a row that is Won again because
 // a refused un-win was put back). Winniebert itself lets Party win over it.
@@ -99,6 +103,7 @@ defineExpose({
     :won="wonCount"
     :challenge-count="totalCount"
     :gauntlet="gauntlet"
+    :run="run"
     :rename-error="renameError"
     :rename-draft="renameDraft"
     :toggling="timerInFlight"

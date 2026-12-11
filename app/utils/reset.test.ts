@@ -1,7 +1,7 @@
 import type { ResetWinnie } from "./reset";
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { lastLifeDialog, resetNoteSentence, runIsPlayed } from "./reset";
+import { lastLifeDialog, resetNote, runIsPlayed } from "./reset";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -128,23 +128,29 @@ describe("lastLifeDialog", () => {
   });
 });
 
-describe("resetNoteSentence", () => {
+describe("resetNote", () => {
   it("says which Run ended, which Challenge took the last Life, what was reset and that the next Run has begun", () => {
-    expect(resetNoteSentence({ endedRun: 4, game: "Elden Ring" }, en)).toBe(
-      "Run 4 is over. Elden Ring took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run 5 has begun.",
-    );
-    expect(resetNoteSentence({ endedRun: 4, game: "Elden Ring" }, de)).toBe(
-      "Run 4 ist vorbei. Elden Ring hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
-    );
+    expect(resetNote({ endedRun: 4, game: "Elden Ring" }, en)).toEqual({
+      title: "Run 4 is over. Elden Ring took the last Life.",
+      body: "Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run 5 has begun.",
+      announced: "Run 4 is over. Elden Ring took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run 5 has begun.",
+    });
+    expect(resetNote({ endedRun: 4, game: "Elden Ring" }, de)).toEqual({
+      title: "Run 4 ist vorbei. Elden Ring hat das letzte Leben gekostet.",
+      body: "Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
+      announced: "Run 4 ist vorbei. Elden Ring hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
+    });
   });
 
   it("leaves the Challenge out when it is not known", () => {
-    expect(resetNoteSentence({ endedRun: 4, game: null }, en)).toBe(
-      "Run 4 is over. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run 5 has begun.",
-    );
-    expect(resetNoteSentence({ endedRun: 4, game: null }, de)).toBe(
-      "Run 4 ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
-    );
+    expect(resetNote({ endedRun: 4, game: null }, en)).toMatchObject({
+      title: "Run 4 is over.",
+      announced: "Run 4 is over. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run 5 has begun.",
+    });
+    expect(resetNote({ endedRun: 4, game: null }, de)).toMatchObject({
+      title: "Run 4 ist vorbei.",
+      announced: "Run 4 ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
+    });
   });
 });
 

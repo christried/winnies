@@ -139,6 +139,12 @@ const addRow = useTemplateRef("addRow");
 const deleteModal = useTemplateRef("deleteModal");
 provideDeleteChallenge(challenge => deleteModal.value?.open(challenge));
 
+// THE LAST LIFE (#735)
+
+// One dialog for the whole list: a row's Loss counter asks through `useAskReset` for the Loss that would be the Reset.
+const lastLifeModal = useTemplateRef("lastLifeModal");
+provideAskReset(challengeId => lastLifeModal.value?.open(challengeId));
+
 /**
  * Deletes the confirmed Challenge without waiting for the server (#524). The store sends the delete at the confirm, for
  * the Winnie it was confirmed on. Once the modal has closed the row leaves (R14), the others close the gap, and the
@@ -232,4 +238,5 @@ async function deleteConfirmed(id: string, closed: Promise<void>) {
   </ChallengeRows>
 
   <WorkspaceDeleteChallengeModal ref="deleteModal" @confirmed="deleteConfirmed" />
+  <WorkspaceLastLifeModal ref="lastLifeModal" />
 </template>

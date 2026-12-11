@@ -17,6 +17,12 @@ describe("shieldsOf", () => {
     expect(shieldsOf(1, 1)).toEqual(["last"]);
   });
 
+  it("draws a row's Lives pill with at most 5 shields, and its last Life as one shield (#735, frame 25d)", () => {
+    expect(shieldsOf(3, 2, 5)).toEqual(["full", "full", "lost"]);
+    expect(shieldsOf(8, 6, 5)).toEqual(["full"]);
+    expect(shieldsOf(3, 1, 5)).toEqual(["last", "lost", "lost"]);
+  });
+
   it("draws one shield for all above 10 Lives, the number carrying them", () => {
     expect(shieldsOf(50, 37)).toEqual(["full"]);
     expect(shieldsOf(50, 1)).toEqual(["last"]);

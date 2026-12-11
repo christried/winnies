@@ -26,7 +26,9 @@ import { progressLine } from "~/utils/progress-bar";
 // renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
 //
 // A Gauntlet's card (spec #698, frame 25c) carries a line under the name: the Gauntlet chip, the Run and the Lives
-// (`WinnieGauntletLine`); on a phone it spans the card under Winniebert's row. A Standard Winnie's card has none.
+// (`WinnieGauntletLine`); on a phone it spans the card under Winniebert's row. Beside the Total Timer a second well says
+// the current Run's time ("This Run", 34px digits, #735), so the Total Timer stays the big clock; on a phone it is a line
+// under the Total Timer. A Standard Winnie's card has neither.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -43,6 +45,8 @@ const props = withDefaults(defineProps<{
   challengeCount: number;
   /** A Gauntlet's Run and Lives, for the line under the name (spec #698); none for a Standard Winnie */
   gauntlet?: GauntletLine;
+  /** A Gauntlet's Run by the Total Timer, for the "This Run" well (#735); none for a Standard Winnie */
+  run?: TimerStatus;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
   /** The text the rename opens with when not the name: what a failed save had typed */
@@ -56,6 +60,7 @@ const props = withDefaults(defineProps<{
   togglesOnly?: boolean;
 }>(), {
   gauntlet: undefined,
+  run: undefined,
   renameError: undefined,
   renameDraft: undefined,
   toggling: false,
@@ -267,13 +272,32 @@ defineExpose({
       class="ml-auto flex flex-none flex-col items-end gap-[18px] max-sm:col-span-2 max-sm:ml-0 max-sm:items-stretch max-sm:gap-4 @min-[944px]:self-end"
       :class="renaming && !togglesOnly ? 'max-sm:hidden' : undefined"
     >
-      <UiTotalTimer
-        ref="timer"
-        variant="workspace"
-        :timer="total"
-        :state="timerState"
-        class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
-      />
+      <div class="flex items-center gap-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
+        <!-- A Gauntlet's Run (frame 25c): a well left of the Total Timer, a line under it on a phone. -->
+        <div
+          v-if="run"
+          data-run-well
+          class="flex h-[100px] flex-col items-start justify-center gap-1 rounded-[34px] bg-surface-sunken px-6 shadow-well max-sm:order-last max-sm:h-auto max-sm:min-h-11 max-sm:flex-row max-sm:items-center max-sm:justify-center max-sm:gap-2.5 max-sm:rounded-pill max-sm:px-[18px] max-sm:py-1.5"
+        >
+          <span aria-hidden="true" class="font-body text-[13px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted">
+            {{ t("workspace.summary.gauntlet.thisRun") }}
+          </span>
+          <UiTotalTimer
+            variant="row"
+            :timer="run"
+            :state="timerState"
+            :label="t('workspace.summary.gauntlet.thisRun')"
+            class="[--timer-row-size:34px] max-sm:[--timer-row-size:24px]"
+          />
+        </div>
+        <UiTotalTimer
+          ref="timer"
+          variant="workspace"
+          :timer="total"
+          :state="timerState"
+          class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
+        />
+      </div>
       <div class="flex gap-3 max-sm:[--btn-h-lg:56px] max-sm:[--icon-btn:56px] @min-[944px]:items-end">
         <UiButton
           v-if="givenUp"

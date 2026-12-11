@@ -4,8 +4,9 @@ import type { WinnieState } from "#shared/utils/winnie-state";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { GroupPlace } from "~/utils/reorder";
+import { runTimer } from "#shared/utils/gauntlet";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
-import { hasStarted } from "#shared/utils/timer";
+import { elapsedSeconds, formatDuration, hasStarted } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
@@ -59,10 +60,24 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // moves the play bar and the Counter one line down; a row without chips has no such line. While a carried chip would
 // land on the row (`dropTarget`) a dashed outline in the focus colour stands 5px outside it.
 //
+// A Gauntlet's row (spec #698, #735, frame 25d) reads the current Run first: its Challenge Timer and the Loss counter show
+// the Run's time and Losses, each with its total across all Runs small and muted under it, in a timer column of 128px;
+// the Face reads the Run's time too, so it is Ready again after a Reset. With Lives Per Challenge the row's own Lives
+// (`UiLifePill`) come before the Losses. On a phone the totals and the Lives pill take a line of their own between the
+// game and the play bar ("Total 3:12:44 · 9 losses").
+//
 // A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip and its play and Win toggles
 // are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
 // still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
 // control shows the not-allowed cursor, the row the arrow (#726): the add row's line says why.
+/** A row's own Lives, with Lives Per Challenge (`UiLifePill`). */
+interface RowLives {
+  /** The Lives each Challenge has in a Run */
+  lives: number;
+  /** This Challenge's Lives not yet lost in the Run */
+  left: number;
+}
+
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -83,6 +98,10 @@ const props = withDefaults(defineProps<{
   togglesOnly?: boolean;
   /** A carried Player's chip would land on the row: the dashed outline shows (#683) */
   dropTarget?: boolean;
+  /** A Gauntlet's row (spec #698): the Run's time with the totals under it, and the totals' line on a phone */
+  inRun?: boolean;
+  /** The row's own Lives, with Lives Per Challenge: the Lives of a Run and the ones left; none for Shared */
+  lives?: RowLives;
 }>(), {
   busy: false,
   dragging: false,
@@ -90,6 +109,8 @@ const props = withDefaults(defineProps<{
   gripDescription: undefined,
   togglesOnly: false,
   dropTarget: false,
+  inRun: false,
+  lives: undefined,
 });
 
 const emit = defineEmits<{
@@ -137,25 +158,41 @@ interface FaceHandle {
 const face = useTemplateRef<FaceHandle>("face");
 const sticker = useTemplateRef<HTMLElement>("sticker");
 
-const look = computed(() => challengeRowLook(props.challenge));
+/** The Challenge Timer the row shows: a Gauntlet's in the current Run, else the timer itself. */
+const timer = computed(() => props.inRun
+  ? runTimer(props.challenge, props.challenge.runStartSeconds)
+  : props.challenge);
+const look = computed(() => challengeRowLook({
+  ...props.challenge,
+  ...timer.value,
+}));
+/** A Gauntlet's total time across all Runs, as the row writes it under the Run's ("3:12:44"). */
+const totalTime = computed(() => formatDuration(elapsedSeconds(props.challenge, clock.now.value)));
+
+/** Each phone line the play bar and the Counter go below: the players' line (#683), then a Gauntlet's totals' line. */
+const BAR_ROWS = ["max-sm:row-start-3", "max-sm:row-start-4", "max-sm:row-start-5"] as const;
+const COUNTER_ROWS = ["max-sm:row-start-4", "max-sm:row-start-5", "max-sm:row-start-6"] as const;
+const TOTALS_ROWS = ["max-sm:row-start-3", "max-sm:row-start-4"] as const;
 /**
- * The play bar's line on a phone: the fourth under a line of chips (#683), else the third. Read at each render: the
- * slots are no reactive state.
+ * How many lines a phone row has between its game and its play bar. Read at each render: the slots are no reactive state.
+ * @returns 0, 1 or 2
+ */
+function linesAbove(): 0 | 1 | 2 {
+  return ((slots.players ? 1 : 0) + (props.inRun ? 1 : 0)) as 0 | 1 | 2;
+}
+/**
+ * The play bar's line on a phone: the third, one lower for a line of chips (#683) and one for a Gauntlet's totals.
  * @returns its grid row class
  */
 function barRow() {
-  return slots.players
-    ? "max-sm:row-start-4"
-    : "max-sm:row-start-3";
+  return BAR_ROWS[linesAbove()];
 }
 /**
  * The Counter's line on a phone: one below the play bar.
  * @returns its grid row class
  */
 function counterRow() {
-  return slots.players
-    ? "max-sm:row-start-5"
-    : "max-sm:row-start-4";
+  return COUNTER_ROWS[linesAbove()];
 }
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const game = computed(() => props.challenge.game);
@@ -186,8 +223,9 @@ useBeat((beat) => {
 });
 
 // R34: a Challenge Timer set back to zero (Reset timer, #418) hops every digit of its row, staggered; the Face plays its
-// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started.
-watch(() => hasStarted(props.challenge), async (started, before) => {
+// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started; in a Gauntlet, the Run's
+// time, which a Reset takes back too.
+watch(() => hasStarted(timer.value), async (started, before) => {
   if (started || !before)
     return;
   await nextTick();
@@ -223,11 +261,12 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
           SURFACE_CLASSES[look.state],
           draggable ? 'cursor-grab' : undefined,
           dragging && 'select-none',
+          inRun && '[--row-timer-w:128px]',
         ]"
         @pointerdown="draggable && emit('press', $event)"
       >
@@ -325,6 +364,11 @@ defineExpose({
           >
             <slot name="players" />
           </span>
+          <UiLifePill
+            v-if="lives"
+            v-bind="lives"
+            class="max-sm:hidden"
+          />
           <span
             v-if="slots.losses"
             data-no-drag
@@ -345,16 +389,44 @@ defineExpose({
           </span>
         </div>
 
+        <!-- A Gauntlet's totals on a phone (frame 25d-phone): a line of their own, with the row's Lives pill. -->
+        <div
+          v-if="inRun"
+          data-row-totals
+          class="hidden items-center gap-2.5 max-sm:col-span-full max-sm:mt-2 max-sm:flex max-sm:pl-9"
+          :class="TOTALS_ROWS[slots.players ? 1 : 0]"
+        >
+          <UiLifePill v-if="lives" v-bind="lives" />
+          <span class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] text-text-muted">
+            {{ t("workspace.row.totals", { time: totalTime, count: challenge.losses }, challenge.losses) }}
+          </span>
+        </div>
+
         <div
           class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:mt-2 max-sm:justify-start"
           :class="barRow()"
         >
-          <UiTotalTimer
-            variant="row"
-            :timer="challenge"
-            :state="look.timer"
-            :label="controlName(t, t('ui.timer.challenge'), game)"
-          />
+          <span class="flex flex-col items-end gap-[3px]">
+            <UiTotalTimer
+              variant="row"
+              :timer="timer"
+              :state="look.timer"
+              :label="controlName(t, t('ui.timer.challenge'), game)"
+            />
+            <!-- A Gauntlet's total under the Run's time; a phone has it on the totals' line -->
+            <i18n-t
+              v-if="inRun"
+              keypath="workspace.row.timeTotal"
+              tag="span"
+              scope="global"
+              data-time-total
+              class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] whitespace-nowrap text-text-muted max-sm:hidden"
+            >
+              <template #time>
+                <b class="[font-family:var(--font-display)] [font-weight:var(--font-weight-display)]">{{ totalTime }}</b>
+              </template>
+            </i18n-t>
+          </span>
         </div>
 
         <UiPlayToggle

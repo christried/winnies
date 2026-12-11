@@ -31,20 +31,24 @@ export type ShieldState = "full" | "lost" | "last";
 /** The most shields drawn one per Life: above it one shield stands for the pool and the number carries it. */
 export const MAX_SHIELDS = 10;
 
+/** The most shields a row's Lives pill draws one per Life (frame 25d): above it one shield and the number. */
+export const MAX_PILL_SHIELDS = 5;
+
 /**
- * The shields of a pool of Lives: one per Life up to 10, the Lives left first, the lost ones after them, the only one
- * left drawn as the last Life; above 10 Lives one shield for all.
+ * The shields of a pool of Lives: one per Life up to 10 (a row's pill: 5), the Lives left first, the lost ones after
+ * them, the only one left drawn as the last Life; above that many Lives one shield for all.
  * @param lives the Lives of a Run
  * @param left the Lives not yet lost
+ * @param max the most shields drawn one per Life
  * @returns each shield's state, in order
  */
-export function shieldsOf(lives: number, left: number): ShieldState[] {
+export function shieldsOf(lives: number, left: number, max = MAX_SHIELDS): ShieldState[] {
   const lit = (index: number): ShieldState => index >= left
     ? "lost"
     : left === 1
       ? "last"
       : "full";
-  return lives > MAX_SHIELDS
+  return lives > max
     ? [
         lit(0),
       ]

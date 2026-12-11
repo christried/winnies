@@ -603,7 +603,10 @@
       },
       "note": "Run {run} is over. {game} took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
       "noteNoGame": "Run {run} is over. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
-      "endsRun": "This Loss ends Run {run}."
+      "endsRun": "This Loss ends Run {run}.",
+      "noteTitle": "Run {run} is over. {game} took the last Life.",
+      "noteTitleNoGame": "Run {run} is over.",
+      "noteBody": "Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun."
     }
   },
   "ui": {

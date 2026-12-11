@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import type { SnapshotChip } from "~/utils/snapshot-comparison";
-import { lossesTracked } from "#shared/utils/gauntlet";
+import { livesLeft, lossesTracked } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
@@ -32,6 +32,17 @@ const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
 const givenUp = computed(() => state.value === "given-up");
+// A Gauntlet's row reads the Run (spec #698, #735); with Lives Per Challenge it shows its own
+const inRun = computed(() => currentWinnie.value?.gameMode === "gauntlet");
+const lives = computed(() => {
+  const winnie = currentWinnie.value;
+  return inRun.value && winnie?.livesPerChallenge
+    ? {
+        lives: winnie.lives,
+        left: livesLeft(winnie, winnie.challenges, props.challenge.id),
+      }
+    : undefined;
+});
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -157,6 +168,8 @@ function win(next: boolean) {
     :busy="isTogglingTimer"
     :class="chip && 'mt-3 max-sm:mt-3.5'"
     :drop-target="landing"
+    :in-run="inRun"
+    :lives="lives"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
