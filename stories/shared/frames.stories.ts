@@ -1,15 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import type { FreshnessLook } from "../../app/utils/freshness-line";
 import type { SharedWinnie } from "../../app/utils/shared-view";
-import type { Translate } from "../../app/utils/translate";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { h, provide, ref, shallowRef } from "vue";
+import { h, provide, shallowRef } from "vue";
 import { i18n } from "../../.storybook/i18n";
 import SharedFreshnessLine from "../../app/components/shared/shared-freshness-line.vue";
 import SharedReconnectBanner from "../../app/components/shared/shared-reconnect-banner.vue";
 import SharedView from "../../app/components/shared/shared-view.vue";
-import UiToastStack from "../../app/components/ui/toast-stack.vue";
-import { clipboardBlockedMessage } from "../../app/utils/clipboard-copy";
 import { freshnessLine } from "../../app/utils/freshness-line";
 import { reconnectBanner } from "../../app/utils/reconnect-banner";
 import { cheerClockKey } from "../../app/utils/winniebert";
@@ -21,7 +17,7 @@ import { noteShown } from "../support/note-checks";
 import { PHONE } from "../support/phone";
 import { moodOf, rowOf } from "../support/run-rows";
 import { changed, SHARED_COMPLETE, SHARED_EMPTY, SHARED_LOSSES, SHARED_LOSSES_OFF, SHARED_NOTES, SHARED_OVERSHOOT, SHARED_SAMPLE } from "../support/shared-fixtures";
-import { sharedPage } from "../support/shared-frame";
+import { sharedFrame, sharedPage } from "../support/shared-frame";
 import { OWNER, SHARE_URL } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
 import { colourOf } from "../support/ui-kit";
@@ -55,54 +51,6 @@ type Story = StoryObj<typeof meta>;
 type Spy = ReturnType<typeof fn>;
 interface Spied { onTheme: Spy; onMotion: Spy; onRetry: Spy }
 const spied = (args: unknown) => args as Spied;
-
-/**
- * The freshness line just after an answer, in the language the story speaks.
- * @param t the story's translate function
- * @returns its look
- */
-const JUST_NOW = (t: Translate) => freshnessLine(t, 0, "live");
-
-/**
- * The Shared View of a Winnie, on the layout's page.
- * @param winnie the snapshot's Winnie, or where to read it as a play changes it
- * @param freshness what the freshness line shows, in the language the story speaks
- * @returns the render function
- */
-function sharedFrame(winnie: SharedWinnie | (() => SharedWinnie), freshness: (t: Translate) => FreshnessLook = JUST_NOW) {
-  return (args: unknown) => {
-    // The toast the page shows when Copy link is refused (`pages/s/[segment]/index.vue`), in the layout's stack.
-    const toasts = ref<{ id: string; kind: "error"; message: string }[]>([]);
-    return () => sharedPage(() => [
-      h(SharedView, {
-        winnie: typeof winnie === "function"
-          ? winnie()
-          : winnie,
-        shareUrl: SHARE_URL,
-        themePreference: "system",
-        systemTheme: "light",
-        reduceMotion: false,
-        deviceReducesMotion: false,
-        language: i18n.global.locale.value,
-        onTheme: spied(args).onTheme,
-        onMotion: spied(args).onMotion,
-        onCopyRefused: () => toasts.value.push({
-          id: crypto.randomUUID(),
-          kind: "error",
-          message: clipboardBlockedMessage(i18n.global.t),
-        }),
-      }, {
-        footer: () => h(SharedFreshnessLine, {
-          look: freshness(i18n.global.t),
-        }),
-      }),
-      h(UiToastStack, {
-        toasts: toasts.value,
-        onDismiss: (id: string) => (toasts.value = toasts.value.filter(t => t.id !== id)),
-      }),
-    ]);
-  };
-}
 
 /**
  * Winniebert in the summary of the story's page.

@@ -30,7 +30,7 @@ const run = computed(() => props.line.livesPerChallenge
 <template>
   <div
     data-reset-card
-    class="pointer-events-none fixed top-1/2 left-1/2 z-70 box-border flex w-[760px] [transform:translate(-50%,-50%)] flex-col items-center gap-2.5 rounded-[48px] bg-(--p-cocoa-900) px-12 pt-[30px] pb-9 text-center text-(--p-pink-50) [box-shadow:0_0_0_5px_var(--p-pink-50),0_0_0_10px_#000,0_16px_0_6px_#2A1823,0_40px_60px_rgba(0,0,0,.5)]"
+    class="pointer-events-none absolute top-1/2 left-1/2 z-70 box-border flex w-[760px] [transform:translate(-50%,-50%)] flex-col items-center gap-2.5 rounded-[48px] bg-(--p-cocoa-900) px-12 pt-[30px] pb-9 text-center text-(--p-pink-50) [box-shadow:0_0_0_5px_var(--p-pink-50),0_0_0_10px_#000,0_16px_0_6px_#2A1823,0_40px_60px_rgba(0,0,0,.5)]"
   >
     <span
       aria-hidden="true"
