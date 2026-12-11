@@ -8,6 +8,7 @@ import type { EditFocus } from "~/utils/edit-challenge-form";
 import type { ElsewhereChange } from "~/utils/elsewhere-change";
 import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { PlaceChange } from "~/utils/players";
+import type { ResetTold } from "~/utils/reset";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
 import { CHALLENGE_RUN_AT_START, switchedGameMode } from "#shared/utils/gauntlet";
@@ -17,7 +18,7 @@ import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/d
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictAssign, predictRemovePlayer, predictWonPlayers } from "~/utils/players";
-import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictTimerReset, predictWin } from "~/utils/win-prediction";
+import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
 
@@ -63,6 +64,22 @@ interface WinnieWrite<Answer> extends Omit<OptimisticWrite<WinnieWithChallenges,
    * for the Winnie that is shown now.
    */
   moment?: () => Promise<unknown>;
+}
+
+/**
+ * What the Loss that is a Gauntlet's Reset answers (#735), as it arrives as JSON: the Challenge, the Run it ended, and
+ * the Winnie as the Reset left it with the server's clock, as the timer routes answer.
+ */
+export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieWithChallenges; serverNow: string };
+
+/**
+ * A Reset this device made or a poll brought (#735): the note under the card tells it until it is dismissed or the
+ * next Run is played. A new one has a new `key`, so its moment plays again.
+ */
+export interface LastReset extends ResetTold {
+  key: number;
+  /** The Gauntlet it ended a Run of: a note shows only on it */
+  winnieId: string;
 }
 
 /** How the id of a Player still being added starts: the server has not named them yet. */
@@ -769,6 +786,40 @@ export const useWinnieStore = defineStore("winnies", () => {
     changedElsewhere.value = null;
   }, { flush: "sync" });
 
+  /**
+   * The last Reset of the open Gauntlet (#735), made here or on another device, for its note under the card; null once
+   * dismissed, and on a switch of Winnie.
+   */
+  const lastReset = ref<LastReset | null>(null);
+  let resetsTold = 0;
+  watch(() => currentWinnie.value?.id, (id) => {
+    if (lastReset.value && lastReset.value.winnieId !== id)
+      lastReset.value = null;
+  }, { flush: "sync" });
+
+  /**
+   * Keeps a Reset for its note.
+   * @param winnieId the Gauntlet
+   * @param endedRun the Run it ended
+   * @param game the game of the Challenge whose Loss took the last Life, null when unknown
+   * @returns what is kept
+   */
+  function tellReset(winnieId: string, endedRun: number, game: string | null): LastReset {
+    resetsTold += 1;
+    lastReset.value = {
+      key: resetsTold,
+      winnieId,
+      endedRun,
+      game,
+    };
+    return lastReset.value;
+  }
+
+  /** The note under the card was dismissed, or the next Run was played. */
+  function dismissReset() {
+    lastReset.value = null;
+  }
+
   /** The Challenge whose menu is open on this device: deleted on another device, the menu goes with its row. */
   const menuChallengeId = ref<string | null>(null);
 
@@ -877,8 +928,15 @@ export const useWinnieStore = defineStore("winnies", () => {
       changesElsewhere += 1;
       changedElsewhere.value = { ...change, key: changesElsewhere };
     }
+    // A Reset on another device leaves its note here too (#735)
+    if (change?.reset) {
+      const { endedRun, challengeId } = change.reset;
+      const lost = open.challenges.find(c => c.id === challengeId);
+      tellReset(open.id, endedRun, lost?.game ?? null);
+    }
     show(open);
-    // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once.
+    // The first Complete made elsewhere is celebrated here as one made on this device: first completed at is set once, a
+    // Gauntlet's Run is celebrated once.
     if (change?.firstCompletion)
       firstCompletions.value += 1;
   }
@@ -1235,6 +1293,34 @@ export const useWinnieStore = defineStore("winnies", () => {
   const lossWrites = new Map<string, Promise<unknown>>();
 
   /**
+   * Sends a Challenge's Loss write once its Loss write before it was answered.
+   * @param challengeId the Challenge
+   * @param send the request
+   * @returns the request's answer
+   */
+  function queueLossWrite<Answer>(challengeId: string, send: () => Promise<Answer>): Promise<Answer> {
+    const sent = (lossWrites.get(challengeId) ?? Promise.resolve()).then(send);
+    const answered = sent.catch(() => {});
+    lossWrites.set(challengeId, answered);
+    void answered.then(() => {
+      if (lossWrites.get(challengeId) === answered)
+        lossWrites.delete(challengeId);
+    });
+    return sent;
+  }
+
+  /**
+   * After a Loss the server refused for the Reset (#735), the Workspace's Run was not the server's: it loads the Winnie
+   * again, so the Lives and the dialog follow the server.
+   * @param error the refusal
+   */
+  function reloadIfRunStale(error: unknown) {
+    const code = apiErrorCode(error);
+    if (code === "reset-not-confirmed" || code === "reset-not-due")
+      void refreshCurrentWinnie().catch(() => {});
+  }
+
+  /**
    * A Loss's write either way, predicted by the Loss rule (`predictLoss`). It shows at once, and goes to the server once
    * the Challenge's Loss write before it was answered, so an Undo never reaches the server before the Loss it takes back.
    * @param challengeId The Challenge.
@@ -1247,22 +1333,49 @@ export const useWinnieStore = defineStore("winnies", () => {
       return false;
     return optimistic({
       apply: winnie => predictLoss(winnie, challengeId, step),
-      request: () => {
-        const sent = (lossWrites.get(challengeId) ?? Promise.resolve()).then(() => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
-          method: step > 0
-            ? "POST"
-            : "DELETE",
-        }));
-        const answered = sent.catch(() => {});
-        lossWrites.set(challengeId, answered);
-        void answered.then(() => {
-          if (lossWrites.get(challengeId) === answered)
-            lossWrites.delete(challengeId);
-        });
-        return sent;
-      },
+      request: () => queueLossWrite(challengeId, () => $fetch<ChallengeRow>(`/api/challenges/${challengeId}/loss`, {
+        method: step > 0
+          ? "POST"
+          : "DELETE",
+      })),
       commit: replaceChallenge,
-      failed,
+      failed: (error) => {
+        (failed ?? toastApiError)(error);
+        reloadIfRunStale(error);
+      },
+    });
+  }
+
+  /**
+   * The Reset (#735): the Loss that takes a Gauntlet's last Life, confirmed in the last-Life dialog. It shows at once as
+   * the server will make it (`predictReset`): the Loss counted, every Challenge Open with its Counter at zero and its
+   * timer paused, the next Run begun; and it is kept for the note under the card. The server's Winnie replaces the
+   * prediction. A refusal (the Run changed meanwhile) puts it back, the note goes, the toast says why and the Winnie is
+   * loaded again.
+   * @param challengeId the Challenge whose Loss takes the last Life
+   * @returns whether the server reset the Run
+   */
+  async function confirmReset(challengeId: string): Promise<boolean> {
+    const winnie = currentWinnie.value;
+    const challenge = shownChallenge(challengeId);
+    if (!winnie || !challenge)
+      return false;
+    const run = winnie.runNumber;
+    const told = tellReset(winnie.id, run, challenge.game);
+    return optimistic({
+      apply: shown => predictReset(shown, challengeId, run, useServerClock().now()),
+      // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.
+      request: () => queueLossWrite(challengeId, () => $fetch<ResetAnswer>(`/api/challenges/${challengeId}/loss`, {
+        method: "POST",
+        body: { confirmReset: true },
+      })),
+      commit: answer => takeTimerAnswer({ changed: true, winnie: answer.winnie, serverNow: answer.serverNow }),
+      failed: (error) => {
+        if (lastReset.value === told)
+          lastReset.value = null;
+        toastApiError(error);
+        reloadIfRunStale(error);
+      },
     });
   }
 
@@ -1409,6 +1522,8 @@ export const useWinnieStore = defineStore("winnies", () => {
     welcomeTyped,
     menuToggled,
     changedElsewhere,
+    lastReset,
+    dismissReset,
 
     // WINNIE Timer Exports
     timerInFlight,
@@ -1441,6 +1556,7 @@ export const useWinnieStore = defineStore("winnies", () => {
     removeCounter,
     recordLoss,
     undoLoss,
+    confirmReset,
 
     // CHALLENGE Timer Exports
     timerRequestsInFlight,

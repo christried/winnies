@@ -2,8 +2,8 @@ import type { SignedInOwner } from "../support/owner";
 import type { ChallengeRow, CompletionResult, WinnieRow } from "../support/rows";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { MAX_LOSSES } from "../../shared/constants";
 import { challenge as challengeTable, winnie as winnieTable } from "../../server/db/schema";
+import { MAX_LOSSES } from "../../shared/constants";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
@@ -107,7 +107,12 @@ describe("the Loss that takes the last Life", () => {
 
     const answer = await confirmReset(owner, challenge.id);
 
-    expect(answer).toMatchObject({ id: challenge.id, losses: 2, runLosses: 0, endedRun: 1 });
+    expect(answer).toMatchObject({
+      id: challenge.id,
+      losses: 2,
+      runLosses: 0,
+      endedRun: 1,
+    });
     expect(answer.winnie).toMatchObject({ id: gauntlet.id, runNumber: 2 });
     expect(await readWinnie(owner, gauntlet.id)).toMatchObject({ runNumber: 2, runPlayed: false });
   });
@@ -158,16 +163,30 @@ describe("after the Reset", () => {
     expect(after.runStartSeconds).toBeGreaterThanOrEqual(1060);
     expect(after.runStartSeconds).toBeLessThan(1070);
     const [eldenAfter, marioAfter, celesteAfter] = after.challenges;
-    expect(eldenAfter).toMatchObject({ status: "active", runningSince: null, resumeOnStart: false, losses: 1, runLosses: 0 });
+    expect(eldenAfter).toMatchObject({
+      status: "active",
+      runningSince: null,
+      resumeOnStart: false,
+      losses: 1,
+      runLosses: 0,
+    });
     expect(eldenAfter!.accumulatedSeconds).toBeGreaterThanOrEqual(660);
     expect(eldenAfter!.runStartSeconds).toBe(eldenAfter!.accumulatedSeconds);
-    expect(marioAfter).toMatchObject({ status: "active", count: 0, target: 120, accumulatedSeconds: 300, runStartSeconds: 300, losses: 1, runLosses: 0 });
+    expect(marioAfter).toMatchObject({
+      status: "active",
+      count: 0,
+      target: 120,
+      accumulatedSeconds: 300,
+      runStartSeconds: 300,
+      losses: 1,
+      runLosses: 0,
+    });
     expect(celesteAfter).toMatchObject({ status: "todo", accumulatedSeconds: 0, runStartSeconds: 0 });
     // The Total Timer runs alone now, so Still running? starts counting
     expect(after.totalAloneSince).not.toBeNull();
   });
 
-  it("Notes, Pinned, the order and the Players where they stand stay; who won a Challenge is forgotten", async () => {
+  it("notes, Pinned, the order and the Players where they stand stay; who won a Challenge is forgotten", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner);
     await setPlayerSwitches(owner, gauntlet.id, { playersOn: true });
@@ -227,7 +246,7 @@ describe("after the Reset", () => {
   });
 });
 
-describe("Per Challenge Lives", () => {
+describe("per Challenge Lives", () => {
   it("the Challenge whose own Lives run out resets everything; Losses on the others don't", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner, { lives: 2, livesPerChallenge: true });
@@ -243,11 +262,15 @@ describe("Per Challenge Lives", () => {
 
     const after = await readWinnie(owner, gauntlet.id);
     expect(after.runNumber).toBe(2);
-    expect(after.challenges.map(c => [c.losses, c.runLosses])).toEqual([[1, 0], [2, 0], [0, 0]]);
+    expect(after.challenges.map(c => [c.losses, c.runLosses])).toEqual([
+      [1, 0],
+      [2, 0],
+      [0, 0],
+    ]);
   });
 });
 
-describe("Reset timer on a Gauntlet's Challenge", () => {
+describe("reset timer on a Gauntlet's Challenge", () => {
   it("sets its time back to the Run's start, so earlier Runs keep theirs", async () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner);
@@ -256,7 +279,11 @@ describe("Reset timer on a Gauntlet's Challenge", () => {
     await confirmReset(owner, challenge.id);
     await timerAt(challenge.id, 740, 30);
 
-    const reset = await api(`/api/challenges/${challenge.id}/timer`, { as: owner, method: "POST", json: { action: "reset" } });
+    const reset = await api(`/api/challenges/${challenge.id}/timer`, {
+      as: owner,
+      method: "POST",
+      json: { action: "reset" },
+    });
 
     expect(reset.status).toBe(200);
     expect((await readWinnie(owner, gauntlet.id)).challenges[0]).toMatchObject({ accumulatedSeconds: 500, runStartSeconds: 500, runningSince: null });
@@ -268,7 +295,11 @@ describe("Reset timer on a Gauntlet's Challenge", () => {
     const challenge = await createChallenge(owner, plain.id, { game: "Celeste" });
     await timerAt(challenge.id, 500, null);
 
-    await api(`/api/challenges/${challenge.id}/timer`, { as: owner, method: "POST", json: { action: "reset" } });
+    await api(`/api/challenges/${challenge.id}/timer`, {
+      as: owner,
+      method: "POST",
+      json: { action: "reset" },
+    });
 
     expect((await readWinnie(owner, plain.id)).challenges[0]).toMatchObject({ accumulatedSeconds: 0 });
   });

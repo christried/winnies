@@ -206,7 +206,8 @@
       "gauntlet": {
         "chip": "Gauntlet",
         "run": "Run {run}",
-        "perChallenge": "{lives} Leben · Pro Challenge | {lives} Leben · Pro Challenge"
+        "perChallenge": "{lives} Leben · Pro Challenge | {lives} Leben · Pro Challenge",
+        "thisRun": "Dieser Run"
       }
     },
     "complete": {
@@ -287,7 +288,10 @@
       "sortable": "sortierbar",
       "pickedUp": "Aufgehoben",
       "pickedUpKeys": "↑ ↓ verschieben · Leertaste ablegen · Esc abbrechen",
-      "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab."
+      "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+      "lossesTotal": "{count} insgesamt",
+      "timeTotal": "Gesamt {time}",
+      "totals": "Gesamt {time} · {count} Niederlage | Gesamt {time} · {count} Niederlagen"
     },
     "challengeMenu": {
       "trigger": "Weitere Optionen für {game}",
@@ -576,6 +580,30 @@
       "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
       "gauntletRecorded": "Niederlage bei {game}. Noch {left} von {lives} Leben. | Niederlage bei {game}. Noch {left} von {lives} Leben.",
       "undo": "Rückgängig"
+    },
+    "reset": {
+      "dialog": {
+        "title": "Das letzte Leben verlieren?",
+        "body": "Das beendet Run {run} und setzt alles zurück.",
+        "undoable": "Das lässt sich nicht rückgängig machen.",
+        "resets": "Wird zurückgesetzt",
+        "stays": "Bleibt",
+        "reopensOne": "{game} ist wieder offen",
+        "reopens": "{count} gewonnene Challenge ist wieder offen | {count} gewonnene Challenges sind wieder offen",
+        "counters": "Zähler gehen auf null",
+        "timers": "Challenge-Timer pausieren",
+        "livesAgain": "Wieder {lives} Leben, Run {run} beginnt | Wieder {lives} Leben, Run {run} beginnt",
+        "livesAgainPerChallenge": "Wieder {lives} Leben pro Challenge, Run {run} beginnt | Wieder {lives} Leben pro Challenge, Run {run} beginnt",
+        "totals": "Gesamtzeit und Niederlagen jeder Challenge",
+        "totalTimerRunning": "Der Gesamt-Timer, er läuft weiter",
+        "totalTimer": "Der Gesamt-Timer und seine Zeit",
+        "order": "Notizen, Angepinntes und die Reihenfolge",
+        "players": "Spieler, wo sie stehen",
+        "action": "Run {run} beenden"
+      },
+      "note": "Run {run} ist vorbei. {game} hat das letzte Leben gekostet. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
+      "noteNoGame": "Run {run} ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft.",
+      "endsRun": "Diese Niederlage beendet Run {run}."
     }
   },
   "ui": {
@@ -649,12 +677,15 @@
       "recordFor": "{count} Niederlage. Niederlage für {subject} zählen. | {count} Niederlagen. Niederlage für {subject} zählen.",
       "lockedFor": "{count} Niederlage, {subject} | {count} Niederlagen, {subject}",
       "locked": "Gewonnen. Niederlagen sind festgeschrieben.",
-      "word": "Niederlage | Niederlagen"
+      "word": "Niederlage | Niederlagen",
+      "recordForRun": "{count} Niederlage in diesem Run, {total} insgesamt. Niederlage für {subject} zählen. | {count} Niederlagen in diesem Run, {total} insgesamt. Niederlage für {subject} zählen.",
+      "lockedForRun": "{count} Niederlage in diesem Run, {total} insgesamt, {subject} | {count} Niederlagen in diesem Run, {total} insgesamt, {subject}"
     },
     "lives": {
       "label": "{left} von {lives} Leben übrig | {left} von {lives} Leben übrig",
       "count": "{left} / {lives} Leben | {left} / {lives} Leben",
-      "lastLife": "Letztes Leben"
+      "lastLife": "Letztes Leben",
+      "short": "{left} / {lives}"
     }
   },
   "overlay": {

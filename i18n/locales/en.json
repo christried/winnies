@@ -206,7 +206,8 @@
       "gauntlet": {
         "chip": "Gauntlet",
         "run": "Run {run}",
-        "perChallenge": "{lives} Life · Per Challenge | {lives} Lives · Per Challenge"
+        "perChallenge": "{lives} Life · Per Challenge | {lives} Lives · Per Challenge",
+        "thisRun": "This Run"
       }
     },
     "complete": {
@@ -287,7 +288,10 @@
       "sortable": "sortable",
       "pickedUp": "Picked up",
       "pickedUpKeys": "↑ ↓ move · Space drops · Esc cancels",
-      "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel."
+      "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
+      "lossesTotal": "{count} in total",
+      "timeTotal": "Total {time}",
+      "totals": "Total {time} · {count} loss | Total {time} · {count} losses"
     },
     "challengeMenu": {
       "trigger": "More options for {game}",
@@ -576,6 +580,30 @@
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
       "gauntletRecorded": "Loss on {game}. {left} of {lives} Life left. | Loss on {game}. {left} of {lives} Lives left.",
       "undo": "Undo"
+    },
+    "reset": {
+      "dialog": {
+        "title": "Lose the last Life?",
+        "body": "This ends Run {run} and resets everything.",
+        "undoable": "This can’t be undone.",
+        "resets": "Resets",
+        "stays": "Stays",
+        "reopensOne": "{game} is Open again",
+        "reopens": "{count} Won Challenge is Open again | {count} Won Challenges are Open again",
+        "counters": "Counters go back to zero",
+        "timers": "Challenge Timers pause",
+        "livesAgain": "{lives} Life again, Run {run} begins | {lives} Lives again, Run {run} begins",
+        "livesAgainPerChallenge": "{lives} Life each again, Run {run} begins | {lives} Lives each again, Run {run} begins",
+        "totals": "Each Challenge’s total time and Losses",
+        "totalTimerRunning": "The Total Timer, still running",
+        "totalTimer": "The Total Timer and its time",
+        "order": "Notes, Pinned and the order",
+        "players": "Players where they stand",
+        "action": "End Run {run}"
+      },
+      "note": "Run {run} is over. {game} took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
+      "noteNoGame": "Run {run} is over. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
+      "endsRun": "This Loss ends Run {run}."
     }
   },
   "ui": {
@@ -649,12 +677,15 @@
       "recordFor": "{count} loss. Record a loss for {subject}. | {count} losses. Record a loss for {subject}.",
       "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
       "locked": "Won. Losses are locked in.",
-      "word": "loss | losses"
+      "word": "loss | losses",
+      "recordForRun": "{count} loss in this Run, {total} in total. Record a loss for {subject}. | {count} losses in this Run, {total} in total. Record a loss for {subject}.",
+      "lockedForRun": "{count} loss in this Run, {total} in total, {subject} | {count} losses in this Run, {total} in total, {subject}"
     },
     "lives": {
       "label": "{left} of {lives} Life left | {left} of {lives} Lives left",
       "count": "{left} / {lives} Life | {left} / {lives} Lives",
-      "lastLife": "Last Life"
+      "lastLife": "Last Life",
+      "short": "{left} / {lives}"
     }
   },
   "overlay": {

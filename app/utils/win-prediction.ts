@@ -1,15 +1,15 @@
 import type { CountedChallenge } from "../../shared/utils/counter";
-import type { GauntletLives } from "../../shared/utils/gauntlet";
+import type { GauntletLives, ResettingChallenge } from "../../shared/utils/gauntlet";
 import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
 import { retargetedChallenge } from "../../shared/utils/counter";
-import { isResetLoss } from "../../shared/utils/gauntlet";
+import { isResetLoss, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 
 // What the Workspace shows of a Won, an un-win (#521), a Pin, a Reset timer, a Remove counter (#522), a Delete Challenge
-// (#524) or a Loss (#619) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
+// (#524), a Loss (#619) or a Gauntlet's Reset (#735) before the server answered, by the rules the server applies (`shared/utils/win.ts`, `shared/utils/counter.ts`).
 // Each makes its change in place and reads nothing but the Winnie, so the optimistic write can make it again
 // (`optimistic-write.ts`). Explicit imports only, so a node test and a story run it.
 
@@ -88,19 +88,20 @@ export function predictPin(winnie: { challenges: { id: string; pinned: boolean }
 }
 
 /**
- * Stops a Challenge Timer and sets it to zero, in place (#522): the Challenge reads as never started.
+ * Stops a Challenge Timer and sets it back to the start of the Run, in place (#522): the Challenge reads as never started
+ * in it. A Standard Winnie's Run begins at zero; a Gauntlet's earlier Runs keep their time (spec #698).
  * @param winnie the Winnie that is shown
  * @param winnie.challenges its Challenges
  * @param challengeId the Challenge whose timer is reset
  */
 export function predictTimerReset(
-  winnie: { challenges: { id: string; accumulatedSeconds: number; runningSince: string | null }[] },
+  winnie: { challenges: { id: string; accumulatedSeconds: number; runningSince: string | null; runStartSeconds: number }[] },
   challengeId: string,
 ): void {
   const challenge = winnie.challenges.find(c => c.id === challengeId);
   if (!challenge)
     return;
-  challenge.accumulatedSeconds = 0;
+  challenge.accumulatedSeconds = challenge.runStartSeconds;
   challenge.runningSince = null;
 }
 
@@ -118,8 +119,8 @@ export function predictCounterRemoved(winnie: { challenges: (CountedChallenge & 
 
 /**
  * Records a Loss on a Challenge or takes one back, in place, as the server will (#619): only where the Loss rule lets it.
- * In a Gauntlet (spec #698) the Loss counts in the Run too, and the Loss that would take the last Life, the Reset, is
- * refused until the Reset is built (#735): it changes nothing.
+ * In a Gauntlet (spec #698) the Loss counts in the Run too. The Loss that would take the last Life is the Reset, which
+ * the Owner confirms first (`predictReset`): unconfirmed, the server refuses it, and it changes nothing.
  * @param winnie the Winnie that is shown
  * @param winnie.trackLosses whether it tracks Losses
  * @param winnie.challenges its Challenges
@@ -139,4 +140,43 @@ export function predictLoss(
   challenge.losses += step;
   if (winnie.gameMode === "gauntlet")
     challenge.runLosses += step;
+}
+
+/** What the Reset reads and changes of a Gauntlet. */
+export interface ResetPredictedWinnie extends GauntletLives {
+  trackLosses: boolean;
+  runNumber: number;
+  runStartSeconds: number;
+  runPlayed: boolean;
+  totalAccumulatedSeconds: number;
+  totalRunningSince: string | null;
+  challenges: (ResettingChallenge & {
+    id: string;
+    runningSince: string | null;
+    losses: number;
+    runLosses: number;
+    resumeOnStart: boolean;
+    runStartSeconds: number;
+  })[];
+}
+
+/**
+ * Makes the Reset on a Gauntlet, in place, as the server will (#735): the confirmed Loss that takes the last Life is
+ * counted, every Challenge is Open with its Counter at zero, its timer paused with nothing to resume and its Run begun
+ * at its time now, and the next Run begins at the Total Timer's time, which runs on. Made again on a Gauntlet past that
+ * Run, or on a Loss that is no Reset (Lives given back meanwhile), it changes nothing: the server refuses such a
+ * confirmation.
+ * @param winnie the Gauntlet that is shown
+ * @param challengeId the Challenge whose Loss takes the last Life
+ * @param run the Run the Owner confirmed to end
+ * @param now the moment of the confirm, by the server's clock
+ */
+export function predictReset(winnie: ResetPredictedWinnie, challengeId: string, run: number, now: number): void {
+  const lost = winnie.challenges.find(c => c.id === challengeId);
+  if (!lost || winnie.runNumber !== run || lossRefusal(winnie, lost, 1) || !isResetLoss(winnie, winnie.challenges, challengeId))
+    return;
+  lost.losses += 1;
+  for (const challenge of winnie.challenges)
+    Object.assign(challenge, resetChallenge(challenge, now));
+  Object.assign(winnie, resetWinnie(winnie, now));
 }

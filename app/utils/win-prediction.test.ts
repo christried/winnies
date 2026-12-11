@@ -1,6 +1,6 @@
 import type { PredictedWinnie } from "./win-prediction";
 import { describe, expect, it } from "vitest";
-import { predictLoss, predictWin } from "./win-prediction";
+import { predictLoss, predictReset, predictWin } from "./win-prediction";
 
 // What the Workspace shows of a Won or an un-win before the server answered (#521): the Challenge by the shared rules,
 // and every timer stopped by a Won that makes the Winnie Complete.
@@ -195,5 +195,140 @@ describe("predictLoss", () => {
       predictLoss(winnie, "a", step);
       expect(winnie.challenges[0]!.losses).toBe(before);
     }
+  });
+});
+
+describe("predictReset", () => {
+  /**
+   * Frame 25f's Gauntlet in Run 4, one Life left of 5, Shared, the Total Timer running: Elden Ring running, Mario's
+   * Counter at 87, Cuphead Won.
+   * @returns the Gauntlet
+   */
+  function lastLife() {
+    const row = (id: string, fields: object) => ({
+      id,
+      status: "active" as "todo" | "active" | "won",
+      count: 0,
+      target: 0,
+      accumulatedSeconds: 100,
+      runningSince: null as string | null,
+      resumeOnStart: false,
+      losses: 3,
+      runLosses: 0,
+      runStartSeconds: 40,
+      ...fields,
+    });
+    return {
+      gameMode: "gauntlet" as const,
+      trackLosses: false,
+      lives: 5,
+      livesPerChallenge: false,
+      runNumber: 4,
+      runStartSeconds: 500,
+      runPlayed: true,
+      totalAccumulatedSeconds: 900,
+      totalRunningSince: TEN_SECONDS_AGO as string | null,
+      challenges: [
+        row("elden", {
+          runLosses: 2,
+          losses: 9,
+          runningSince: TEN_SECONDS_AGO,
+          resumeOnStart: false,
+        }),
+        row("mario", { runLosses: 1, target: 120, count: 87 }),
+        row("celeste", { runLosses: 1 }),
+        row("cuphead", { status: "won" }),
+      ],
+    };
+  }
+
+  it("counts the Loss and opens the next Run, as the server will", () => {
+    const winnie = lastLife();
+
+    predictReset(winnie, "celeste", 4, NOW);
+
+    expect(winnie).toMatchObject({
+      runNumber: 5,
+      runStartSeconds: 910,
+      runPlayed: false,
+      totalRunningSince: TEN_SECONDS_AGO,
+    });
+    expect(winnie.challenges.map(c => [
+      c.id,
+      c.status,
+      c.count,
+      c.runningSince,
+      c.runLosses,
+      c.losses,
+      c.accumulatedSeconds,
+      c.runStartSeconds,
+    ])).toEqual([
+      [
+        "elden",
+        "active",
+        0,
+        null,
+        0,
+        9,
+        110,
+        110,
+      ],
+      [
+        "mario",
+        "active",
+        0,
+        null,
+        0,
+        3,
+        100,
+        100,
+      ],
+      [
+        "celeste",
+        "active",
+        0,
+        null,
+        0,
+        4,
+        100,
+        100,
+      ],
+      [
+        "cuphead",
+        "active",
+        0,
+        null,
+        0,
+        3,
+        100,
+        100,
+      ],
+    ]);
+  });
+
+  it("made again on the next Run never resets twice, also with one Life, which is always the last", () => {
+    const winnie = {
+      ...lastLife(),
+      lives: 1,
+      challenges: lastLife().challenges.map(c => ({ ...c, runLosses: 0 })),
+    };
+    predictReset(winnie, "celeste", 4, NOW);
+    const once = structuredClone(winnie);
+
+    predictReset(winnie, "celeste", 4, NOW);
+
+    expect(winnie).toEqual(once);
+  });
+
+  it("does nothing for a Loss that is no Reset", () => {
+    const winnie = {
+      ...lastLife(),
+      lives: 9,
+    };
+    const before = structuredClone(winnie);
+
+    predictReset(winnie, "celeste", 4, NOW);
+
+    expect(winnie).toEqual(before);
   });
 });

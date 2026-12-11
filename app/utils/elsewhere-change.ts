@@ -19,12 +19,43 @@ export interface ElsewhereChange {
    * picked up again (#722), which the live region already says
    */
   summary: boolean;
-  /** The Winnie became Complete for the first time: its celebration plays */
+  /**
+   * The Winnie became Complete for the first time, a Gauntlet for the first time in its Run (spec #698): its celebration
+   * plays
+   */
   firstCompletion: boolean;
+  /**
+   * A Gauntlet's Run ended in a Reset (#735): the Run it ended and the Challenge whose Loss took the last Life, none when
+   * the answer cannot tell. The Reset is one change: its rows get no ring of their own.
+   */
+  reset: { endedRun: number; challengeId: string | null } | null;
 }
 
-/** A Winnie as the Workspace shows it: a snapshot, and when it was given up, if it was (#722). */
-export type ShownWinnie = Snapshot & { givenUpAt?: string | Date | null };
+/**
+ * A Winnie as the Workspace shows it: a snapshot, when it was given up, if it was (#722), and a Gauntlet's Run with the
+ * Run it last celebrated (spec #698). A Challenge's `losses` are its total.
+ */
+export type ShownWinnie = Snapshot & {
+  givenUpAt?: string | Date | null;
+  runNumber?: number;
+  celebratedRun?: number | null;
+  challenges: { id: string; losses?: number }[];
+};
+
+/**
+ * The Reset between what the Workspace shows and a poll's answer: the Run went up. The Challenge that took the last Life
+ * is the one whose total Losses went up; with several, the first in the list.
+ * @param shown the Winnie as the Workspace shows it
+ * @param answer the same Winnie as the poll answered it
+ * @returns the Reset, or null when the Run is the same
+ */
+function resetBetween(shown: ShownWinnie, answer: ShownWinnie): ElsewhereChange["reset"] {
+  if (shown.runNumber === undefined || answer.runNumber === undefined || answer.runNumber <= shown.runNumber)
+    return null;
+  const lost = new Map(shown.challenges.map(c => [c.id, c.losses ?? 0]));
+  const ended = answer.challenges.find(c => (c.losses ?? 0) > (lost.get(c.id) ?? Infinity));
+  return { endedRun: answer.runNumber - 1, challengeId: ended?.id ?? null };
+}
 
 /**
  * Counts what the progress shows.
@@ -49,14 +80,21 @@ export function changeElsewhere(shown: ShownWinnie, answer: ShownWinnie): Elsewh
   const comparison = compareSnapshots(shown, answer);
   const before = progressOf(shown);
   const after = progressOf(answer);
+  const reset = resetBetween(shown, answer);
+  const celebrated = (answer.celebratedRun ?? null) !== null && answer.celebratedRun !== shown.celebratedRun;
   const change: ElsewhereChange = {
-    rows: rowHighlights(comparison),
-    wons: comparison.wons,
+    rows: reset
+      ? []
+      : rowHighlights(comparison),
+    wons: reset
+      ? []
+      : comparison.wons,
     summary: before.won !== after.won || before.total !== after.total
       || (shown.givenUpAt ?? null) === null !== ((answer.givenUpAt ?? null) === null),
-    firstCompletion: comparison.firstCompletion,
+    firstCompletion: comparison.firstCompletion || celebrated,
+    reset,
   };
-  return change.rows.length || change.summary || change.firstCompletion
+  return change.rows.length || change.summary || change.firstCompletion || change.reset
     ? change
     : null;
 }
