@@ -7,9 +7,11 @@ import type { Placement, ShownPlayer } from "./players";
 import type { SharedReset, ViewerGauntlet } from "./shared-reset";
 import type { TimerState } from "./total-timer";
 import type { MessageKey, Translate } from "./translate";
-import { livesLeft, runTimer } from "../../shared/utils/gauntlet";
+import { DEFAULT_LIVES } from "../../shared/constants";
+import { CHALLENGE_RUN_AT_START, livesLeft, RUN_AT_START, runTimer } from "../../shared/utils/gauntlet";
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
+import { gauntletLine } from "./lives";
 import { allOn, chipsOn } from "./players";
 
 /**
@@ -209,25 +211,20 @@ export interface SharedGauntlet {
 export function sharedGauntlet(winnie: SharedWinnie): SharedGauntlet | null {
   if (winnie.gameMode !== "gauntlet")
     return null;
-  const settings = { gameMode: winnie.gameMode, lives: winnie.lives ?? 1, livesPerChallenge: winnie.livesPerChallenge ?? false };
+  const settings = { gameMode: winnie.gameMode, lives: winnie.lives ?? DEFAULT_LIVES, livesPerChallenge: winnie.livesPerChallenge ?? false };
   const challenges = winnie.challenges.map(challenge => ({
     ...challenge,
-    runLosses: challenge.runLosses ?? 0,
-    runStartSeconds: challenge.runStartSeconds ?? 0,
+    runLosses: challenge.runLosses ?? CHALLENGE_RUN_AT_START.runLosses,
+    runStartSeconds: challenge.runStartSeconds ?? CHALLENGE_RUN_AT_START.runStartSeconds,
   }));
   return {
-    line: {
-      runNumber: winnie.runNumber ?? 1,
-      lives: settings.lives,
-      livesPerChallenge: settings.livesPerChallenge,
-      left: livesLeft(settings, challenges),
-    },
+    line: gauntletLine({ ...settings, runNumber: winnie.runNumber ?? RUN_AT_START.runNumber, challenges }),
     run: runTimer({
       accumulatedSeconds: winnie.totalAccumulatedSeconds,
       runningSince: winnie.totalRunningSince,
-    }, winnie.runStartSeconds ?? 0),
+    }, winnie.runStartSeconds ?? RUN_AT_START.runStartSeconds),
     reset: {
-      runPlayed: winnie.runPlayed ?? false,
+      runPlayed: winnie.runPlayed ?? RUN_AT_START.runPlayed,
       lastReset: winnie.lastReset ?? null,
       challenges,
     },

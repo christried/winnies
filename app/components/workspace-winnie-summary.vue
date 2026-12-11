@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
-import { livesLeft, runTimer } from "#shared/utils/gauntlet";
+import { runTimer } from "#shared/utils/gauntlet";
 import { winnieStateSentence } from "~/utils/live-sentences";
+import { gauntletLine } from "~/utils/lives";
 import { isWonNews } from "~/utils/won-news";
 
 // The container of the Winnie's summary (#412): the store and the clock in, the rename (the store's, shown at once,
@@ -24,18 +25,9 @@ const mood = computed(() => currentWinnie.value
   ? winniebertMood(currentWinnie.value, clock.now.value)
   : "ready");
 // A Gauntlet's line under the name (spec #698): its Run and the Lives left of the pool
-const gauntlet = computed(() => {
-  const winnie = currentWinnie.value;
-  if (winnie?.gameMode !== "gauntlet")
-    return undefined;
-  const { runNumber, lives, livesPerChallenge } = winnie;
-  return {
-    runNumber,
-    lives,
-    livesPerChallenge,
-    left: livesLeft(winnie, winnie.challenges),
-  };
-});
+const gauntlet = computed(() => currentWinnie.value?.gameMode === "gauntlet"
+  ? gauntletLine(currentWinnie.value)
+  : undefined);
 const total = computed(() => ({
   accumulatedSeconds: currentWinnie.value?.totalAccumulatedSeconds ?? 0,
   runningSince: currentWinnie.value?.totalRunningSince ?? null,

@@ -25,6 +25,21 @@ export interface GauntletLine {
   left: number;
 }
 
+/**
+ * What the card of a Gauntlet shows under its name, by the Gauntlet rule: its Run, its Lives and the pool's Lives left.
+ * The Workspace's card and the Shared View's summary both draw it.
+ * @param winnie the Gauntlet: its Lives, Shared or Per Challenge, its current Run and its Challenges
+ * @returns the Run, the Lives and the pool's Lives left, as `WinnieGauntletLine` draws them
+ */
+export function gauntletLine(winnie: GauntletLives & { runNumber: number; challenges: readonly RunChallenge[] }): GauntletLine {
+  return {
+    runNumber: winnie.runNumber,
+    lives: winnie.lives,
+    livesPerChallenge: winnie.livesPerChallenge,
+    left: livesLeft(winnie, winnie.challenges),
+  };
+}
+
 /** How one shield is drawn: a Life left, a Life lost, or the last Life left. */
 export type ShieldState = "full" | "lost" | "last";
 
