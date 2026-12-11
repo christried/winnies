@@ -630,7 +630,8 @@
     "saveFailed": "Deine Overlay-Einstellungen konnten nicht gespeichert werden.",
     "preview": {
       "picker": "Vorschau: {winnie}",
-      "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen."
+      "note": "1920 × 1080 über Gameplay. Dein Overlay in OBS zieht in wenigen Sekunden nach, ohne Neuladen.",
+      "description": "Dein Overlay in der Vorschau: {placement}, Breite {width}. Größe {size}. Schrift {font}. Hintergrund {background}. Bewegung {motion}."
     },
     "shows": {
       "title": "Was zu sehen ist",
@@ -686,7 +687,11 @@
     },
     "size": {
       "title": "Größe",
-      "lead": "Alles wächst mit. M ist die Größe, die du kennst."
+      "lead": "Alles wächst mit. M ist die Größe, die du kennst.",
+      "s": "Klein",
+      "m": "Mittel",
+      "l": "Groß",
+      "xl": "Sehr groß"
     },
     "paging": {
       "title": "Seiten",
@@ -725,7 +730,17 @@
       "palettes": "Palette",
       "swatches": "Akzentfarbe",
       "hex": "Hex-Farbe",
-      "hexInvalid": "Eine Farbe als # und sechs Ziffern oder Buchstaben A bis F, etwa #7C3AED."
+      "hexInvalid": "Eine Farbe als # und sechs Ziffern oder Buchstaben A bis F, etwa #7C3AED.",
+      "swatch": {
+        "pink": "Pink",
+        "purple": "Lila",
+        "blue": "Blau",
+        "turquoise": "Türkis",
+        "green": "Grün",
+        "yellow": "Gelb",
+        "orange": "Orange",
+        "raspberry": "Himbeere"
+      }
     },
     "motion": {
       "title": "Bewegung",

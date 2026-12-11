@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import type { MessageKey } from "../../app/utils/translate";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import OverlaySettingsBackground from "../../app/components/overlay-settings/overlay-settings-background.vue";
 import OverlaySettingsColours from "../../app/components/overlay-settings/overlay-settings-colours.vue";
@@ -84,9 +85,19 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   const swatches = await canvas.findByRole("radiogroup", {
     name: t("overlaySettings.colours.swatches"),
   });
-  expect(within(swatches).getAllByRole("radio")).toHaveLength(8);
-  expect(radio(swatches, "#FF6FAE")).toBeChecked();
-  await userEvent.click(radio(swatches, "#7C3AED"));
+  // Each swatch named by its colour, not its hex (story 58).
+  expect(within(swatches).getAllByRole("radio").map(r => r.getAttribute("aria-label"))).toEqual([
+    "pink",
+    "purple",
+    "blue",
+    "turquoise",
+    "green",
+    "yellow",
+    "orange",
+    "raspberry",
+  ].map(name => t(`overlaySettings.colours.swatch.${name}` as MessageKey)));
+  expect(radio(swatches, t("overlaySettings.colours.swatch.pink"))).toBeChecked();
+  await userEvent.click(radio(swatches, t("overlaySettings.colours.swatch.purple")));
   expect(args.onUpdate).toHaveBeenLastCalledWith({ accent: "#7C3AED" });
 
   // The hex field takes any colour when let go; anything else says how to write one and writes nothing.

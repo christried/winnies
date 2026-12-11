@@ -120,7 +120,10 @@ export function overlayPlayerFill(colour: string): string {
   return deepened(colour, OVERLAY_INK.white);
 }
 
-/** The eight colours of the Own accent's swatches (`02-tokens.md` "Own accent"); switching it on picks the first. */
+/**
+ * The eight colours of the Own accent's swatches (`02-tokens.md` "Own accent"); switching it on picks the first. Each
+ * has a name in `overlaySettings.colours.swatch`, in this order (`OVERLAY_ACCENT_SWATCH_NAMES`).
+ */
 export const OVERLAY_ACCENT_SWATCHES = [
   "#FF6FAE",
   "#7C3AED",
@@ -130,4 +133,16 @@ export const OVERLAY_ACCENT_SWATCHES = [
   "#FFC23D",
   "#FF7A1A",
   "#E0245E",
+] as const;
+
+/** The swatches' names, in their order, the keys under `overlaySettings.colours.swatch` (spec #477 story 58). */
+export const OVERLAY_ACCENT_SWATCH_NAMES = [
+  "pink",
+  "purple",
+  "blue",
+  "turquoise",
+  "green",
+  "yellow",
+  "orange",
+  "raspberry",
 ] as const;

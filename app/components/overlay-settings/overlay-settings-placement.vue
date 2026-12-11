@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { OverlayPlacement, OverlaySettings, OverlaySettingsPatch, OverlayWidth } from "#shared/schemas/overlay-settings";
-import type { MessageKey } from "~/utils/translate";
+import type { OverlayPlacement, OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
 import { OVERLAY_PLACEMENTS, OVERLAY_WIDTHS } from "#shared/schemas/overlay-settings";
+import { PLACEMENT_NAMES, WIDTH_NAMES } from "~/utils/overlay-settings/describe";
 
 // Placement (#690, frame 29a), a group of the Overlay settings: where the Overlay sits, six picture tiles (the four
 // corners and the sidebar left and right), each a mini 16:9 screen with the card in its place; then its width, Narrow,
@@ -21,18 +21,15 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-/** A place's name, and where the card sits on its tile's mini screen. */
+/** Where the card sits on a place's tile's mini screen. */
 interface Place {
-  /** Its name */
-  label: MessageKey;
   /** The card's box on the mini screen, as CSS lengths */
   card: Record<string, string>;
 }
 
-/** Each place's name, and where the card sits on the tile's mini screen (frame 29a). */
+/** Where the card sits on each place's tile's mini screen (frame 29a). */
 const PLACES: Record<OverlayPlacement, Place> = {
   "bottom-right": {
-    label: "overlaySettings.placement.bottomRight",
     card: {
       right: "6%",
       bottom: "8%",
@@ -41,7 +38,6 @@ const PLACES: Record<OverlayPlacement, Place> = {
     },
   },
   "bottom-left": {
-    label: "overlaySettings.placement.bottomLeft",
     card: {
       left: "6%",
       bottom: "8%",
@@ -50,7 +46,6 @@ const PLACES: Record<OverlayPlacement, Place> = {
     },
   },
   "top-right": {
-    label: "overlaySettings.placement.topRight",
     card: {
       right: "6%",
       top: "8%",
@@ -59,7 +54,6 @@ const PLACES: Record<OverlayPlacement, Place> = {
     },
   },
   "top-left": {
-    label: "overlaySettings.placement.topLeft",
     card: {
       left: "6%",
       top: "8%",
@@ -68,7 +62,6 @@ const PLACES: Record<OverlayPlacement, Place> = {
     },
   },
   "sidebar-left": {
-    label: "overlaySettings.placement.sidebarLeft",
     card: {
       left: "4%",
       top: "7%",
@@ -77,7 +70,6 @@ const PLACES: Record<OverlayPlacement, Place> = {
     },
   },
   "sidebar-right": {
-    label: "overlaySettings.placement.sidebarRight",
     card: {
       right: "4%",
       top: "7%",
@@ -87,19 +79,13 @@ const PLACES: Record<OverlayPlacement, Place> = {
   },
 };
 
-const WIDTHS: Record<OverlayWidth, MessageKey> = {
-  narrow: "overlaySettings.width.narrow",
-  normal: "overlaySettings.width.normal",
-  wide: "overlaySettings.width.wide",
-};
-
 const placements = computed(() => OVERLAY_PLACEMENTS.map(value => ({
   value,
-  label: t(PLACES[value].label),
+  label: t(PLACEMENT_NAMES[value]),
 })));
 const widths = computed(() => OVERLAY_WIDTHS.map(value => ({
   value,
-  label: t(WIDTHS[value]),
+  label: t(WIDTH_NAMES[value]),
 })));
 </script>
 

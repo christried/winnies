@@ -2,6 +2,7 @@
 import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { PreviewChoice, PreviewWinnie } from "~/utils/overlay-settings/preview";
 import { overlayMotion } from "~/utils/overlay-look/motion";
+import { previewDescription } from "~/utils/overlay-settings/describe";
 
 // The Overlay settings' preview (#688, spec #477 stories 4 to 8; frames 29a and 29a-phone, the kit's `pv`): the real
 // Overlay with the settings in hand, in a 1920 × 1080 source scaled to the box's width over the Example run's game
@@ -9,6 +10,7 @@ import { overlayMotion } from "~/utils/overlay-look/motion";
 // stands above them, the picker without its "Preview:". No "Live in OBS" chip (docs/design-deviations.md).
 // Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`. The part that holds the
 // Overlay carries the motion settings (#693), as the Overlay's <body> does: Calm and the confetti show here at once.
+// The Overlay itself is inert and hidden from a screen reader; a sentence says its look instead (story 58).
 const props = defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -48,6 +50,7 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const name = computed(() => props.winnie?.name ?? props.chosen?.name ?? "");
+const description = computed(() => previewDescription(props.settings, t));
 /**
  * Whether a menu's trigger has its menu open.
  * @param trigger what `UiMenu` hands its trigger
@@ -104,7 +107,10 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
       </span>
     </div>
 
-    <!-- The source, decorative: the settings are the controls. -->
+    <!-- The source, decorative: the settings are the controls, and this sentence says what it shows. -->
+    <p data-preview-description class="sr-only">
+      {{ description }}
+    </p>
     <div
       ref="stage"
       data-preview-stage

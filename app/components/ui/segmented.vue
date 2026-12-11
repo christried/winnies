@@ -12,8 +12,10 @@ import { stepIndex } from "~/utils/theme-switch";
 interface SegmentOption<Value> {
   /** What choosing it reports. */
   value: Value;
-  /** The word it shows, which is its accessible name. */
+  /** The word it shows, which is its accessible name unless it has a `name`. */
   label: string;
+  /** Its accessible name where the word is short for it, as Size's "XL" for "Extra large". */
+  name?: string;
   /** A glyph before the word. */
   icon?: MaterialIconName;
 }
@@ -77,6 +79,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       ref="radios"
       type="button"
       role="radio"
+      :aria-label="option.name"
       :aria-checked="modelValue === option.value ? 'true' : 'false'"
       :tabindex="modelValue === option.value ? 0 : -1"
       class="inline-flex h-10 min-w-0 flex-[1_1_0] cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-pill border-0 px-4 text-[15px] leading-none [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text focus-visible:outline-[length:var(--focus-width)] focus-visible:outline-offset-1 focus-visible:outline-focus focus-visible:outline-solid max-sm:px-2"

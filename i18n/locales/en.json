@@ -630,7 +630,8 @@
     "saveFailed": "Couldn’t save your Overlay settings.",
     "preview": {
       "picker": "Preview: {winnie}",
-      "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it."
+      "note": "1920 × 1080 over gameplay. Your Overlay in OBS follows within a few seconds; no need to reload it.",
+      "description": "Your Overlay in the preview: {placement}, width {width}. Size {size}. Font {font}. Background {background}. Motion {motion}."
     },
     "shows": {
       "title": "What shows",
@@ -686,7 +687,11 @@
     },
     "size": {
       "title": "Size",
-      "lead": "Everything grows together. M is the size you know."
+      "lead": "Everything grows together. M is the size you know.",
+      "s": "Small",
+      "m": "Medium",
+      "l": "Large",
+      "xl": "Extra large"
     },
     "paging": {
       "title": "Paging",
@@ -725,7 +730,17 @@
       "palettes": "Palette",
       "swatches": "Accent colour",
       "hex": "Hex colour",
-      "hexInvalid": "A colour as # and six digits or letters A to F, like #7C3AED."
+      "hexInvalid": "A colour as # and six digits or letters A to F, like #7C3AED.",
+      "swatch": {
+        "pink": "Pink",
+        "purple": "Purple",
+        "blue": "Blue",
+        "turquoise": "Turquoise",
+        "green": "Green",
+        "yellow": "Yellow",
+        "orange": "Orange",
+        "raspberry": "Raspberry"
+      }
     },
     "motion": {
       "title": "Motion",

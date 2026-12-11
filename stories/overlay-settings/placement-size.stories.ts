@@ -63,8 +63,15 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   ]);
   expect(radio(placement, t("overlaySettings.placement.bottomRight"))).toBeChecked();
   expect(radio(width, t("overlaySettings.width.normal"))).toBeChecked();
+  // The letters, each named in full for a screen reader (story 58).
   expect(within(size).getAllByRole("radio").map(r => r.textContent!.trim())).toEqual(["S", "M", "L", "XL"]);
-  expect(radio(size, "M")).toBeChecked();
+  expect(within(size).getAllByRole("radio").map(r => r.getAttribute("aria-label"))).toEqual([
+    t("overlaySettings.size.s"),
+    t("overlaySettings.size.m"),
+    t("overlaySettings.size.l"),
+    t("overlaySettings.size.xl"),
+  ]);
+  expect(radio(size, t("overlaySettings.size.m"))).toBeChecked();
 
   await userEvent.click(radio(placement, t("overlaySettings.placement.sidebarLeft")));
   expect(args.onUpdate).toHaveBeenLastCalledWith({ placement: "sidebar-left" });
@@ -73,9 +80,9 @@ async function controls(canvasElement: HTMLElement, args: Record<string, ReturnT
   await userEvent.click(radio(width, t("overlaySettings.width.wide")));
   expect(args.onUpdate).toHaveBeenLastCalledWith({ width: "wide" });
 
-  await userEvent.click(radio(size, "XL"));
+  await userEvent.click(radio(size, t("overlaySettings.size.xl")));
   expect(args.onUpdate).toHaveBeenLastCalledWith({ size: "xl" });
-  await waitFor(() => expect(radio(size, "XL")).toBeChecked());
+  await waitFor(() => expect(radio(size, t("overlaySettings.size.xl"))).toBeChecked());
 
   // The arrows move along the tiles and choose.
   const keys = await realPointer();

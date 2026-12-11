@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { OverlaySettings, OverlaySettingsPatch, OverlaySize } from "#shared/schemas/overlay-settings";
+import type { OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
 import { OVERLAY_SIZES } from "#shared/schemas/overlay-settings";
+import { SIZE_LETTERS, SIZE_NAMES } from "~/utils/overlay-settings/describe";
 
-// Size (#690, frame 29a), a group of the Overlay settings: S, M, L or XL, one segmented choice over the row. The size
-// scales the whole Overlay by one factor (`OVERLAY_SIZE_SCALE`), M as today. A choice is an `update`, which the page
+// Size (#690, frame 29a), a group of the Overlay settings: S, M, L or XL, one segmented choice over the row, each named
+// in full for a screen reader (Small to Extra large, story 58). The size scales the whole Overlay by one factor
+// (`OVERLAY_SIZE_SCALE`), M as today. A choice is an `update`, which the page
 // shows and writes.
 defineProps<{
   /** The settings in hand */
@@ -19,9 +21,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-/** The sizes' letters, the same in every language (frame 29a). */
-const LETTERS: Record<OverlaySize, string> = { s: "S", m: "M", l: "L", xl: "XL" };
-const sizes = OVERLAY_SIZES.map(value => ({ value, label: LETTERS[value] }));
+const sizes = computed(() => OVERLAY_SIZES.map(value => ({
+  value,
+  label: SIZE_LETTERS[value],
+  name: t(SIZE_NAMES[value]),
+})));
 </script>
 
 <template>

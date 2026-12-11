@@ -3,7 +3,7 @@
 import { stepIndex } from "~/utils/theme-switch";
 
 // The kit's accent swatches and hex field (`accs`, `acc`, `hex`; frame 29a, `03-components.md` Part 9 "Colours"; #692):
-// a row of round swatches, one of a few colours, then a field for any colour as `#RRGGBB` with a dot of it. The chosen
+// a row of round swatches, one of a few colours, each named for a screen reader, then a field for any colour as `#RRGGBB` with a dot of it. The chosen
 // swatch wears a ring in the text's colour. The swatches are a radiogroup: the arrows move and choose, as in
 // `UiSegmented`. The field reports a colour when it is let go (Enter or leaving it) and is a whole hex colour; anything
 // else says how to write one and reports nothing. It holds no state but what is typed: the parent takes the value, and a
@@ -14,6 +14,8 @@ const props = defineProps<{
   modelValue: string;
   /** The swatches, `#RRGGBB` each. */
   colours: readonly string[];
+  /** Each swatch's name, in the swatches' order, which a screen reader hears; the hex where a name is missing. */
+  names?: readonly string[];
   /** The swatches' accessible name. */
   label: string;
   /** The field's accessible name. */
@@ -94,7 +96,7 @@ const tabStop = computed(() => Math.max(0, props.colours.findIndex(chosen)));
         ref="radios"
         type="button"
         role="radio"
-        :aria-label="colour"
+        :aria-label="names?.[index] ?? colour"
         :aria-checked="chosen(colour) ? 'true' : 'false'"
         :tabindex="index === tabStop ? 0 : -1"
         :data-swatch="colour"

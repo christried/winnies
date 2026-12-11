@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { OverlayPalette, OverlaySettings, OverlaySettingsPatch } from "#shared/schemas/overlay-settings";
 import { OVERLAY_PALETTES } from "#shared/schemas/overlay-settings";
-import { OVERLAY_ACCENT_SWATCHES } from "~/utils/overlay-look/accent";
+import { OVERLAY_ACCENT_SWATCH_NAMES, OVERLAY_ACCENT_SWATCHES } from "~/utils/overlay-look/accent";
 
 // Colours (#692, frame 29a; spec #477 stories 45–47), a group of the Overlay settings: the six palettes as tiles, each
 // with its swatch (the card, the running row, the ring, the progress and the ink of its light card, the token file's own
@@ -21,6 +21,9 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+// The swatches' names, which a screen reader hears for the colours (story 58).
+const swatchNames = computed(() => OVERLAY_ACCENT_SWATCH_NAMES.map(name => t(`overlaySettings.colours.swatch.${name}`)));
 
 const OPTIONS = computed(() => OVERLAY_PALETTES.map(palette => ({
   value: palette as OverlayPalette,
@@ -84,6 +87,7 @@ const STRIPES = [
           <UiColourSwatches
             :model-value="settings.accent"
             :colours="OVERLAY_ACCENT_SWATCHES"
+            :names="swatchNames"
             :label="t('overlaySettings.colours.swatches')"
             :field-label="t('overlaySettings.colours.hex')"
             :invalid="t('overlaySettings.colours.hexInvalid')"

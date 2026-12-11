@@ -75,6 +75,10 @@ export const FullOrCalm: Story = {
     expect(part).not.toHaveAttribute("data-motion-preset");
     expect(part).not.toHaveAttribute("data-confetti");
     expect(particles()).toBe("28");
+    // A screen reader hears the preview's look in a sentence, not the inert Overlay (story 58).
+    const description = canvasElement.querySelector("[data-preview-description]")!;
+    expect(description).toHaveTextContent(t("overlaySettings.motion.full"));
+    expect(canvasElement.querySelector("[data-preview-stage]")).toHaveAttribute("aria-hidden", "true");
 
     // Calm: one press, shown at once in the preview.
     await userEvent.click(calm);
@@ -82,6 +86,7 @@ export const FullOrCalm: Story = {
     await waitFor(() => expect(calm).toBeChecked());
     await waitFor(() => expect(part).toHaveAttribute("data-motion-preset", "calm"));
     expect(particles()).toBe("0");
+    expect(description).toHaveTextContent(`${t("overlaySettings.motion.title")} ${t("overlaySettings.motion.calm")}.`);
 
     // Back to Full, then the confetti off: Full's motion, and still no particle.
     await userEvent.click(full);
