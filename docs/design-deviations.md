@@ -1435,13 +1435,13 @@ This is a component change, not a token block.
 - When a Run ended reads as the app writes dates in each language: "10 Dec, 21:14" in English (`en-GB`), where 25g has "Dec 10, 21:14"; German as drawn, "10. Dez., 21:14".
 - The current Run of a Per Challenge Gauntlet names the Lives each Challenge has ("3 Lives per Challenge"), and so does the subtitle ("Gauntlet, 3 Lives per Challenge"); 25g draws only Shared. On a phone a Challenge's time reads as its timer does ("Time 31:12", not "0:31:12").
 - The Shared View's "View only" ("Nur zuschauen") is one sentence with the subtitle, and the German toggle reads "Run 4 zeigen" where 25g writes "Run zeigen 4".
-- Runs opens from the card's Run chip, from Runs in the Winnie menu (after Settings, a Gauntlet's only; not drawn, Chris's call on #698) and from the Reset's note. The Shared View's read-only Runs is built (`SharedRunsModal`), but its Run chip comes with the Shared View's Gauntlet line (#737), so nothing on the Shared View opens it yet.
+- Runs opens from the card's Run chip, from Runs in the Winnie menu (after Settings, a Gauntlet's only; not drawn, Chris's call on #698) and from the Reset's note. The Shared View's read-only Runs (`SharedRunsModal`) opens from the Run chip of its Gauntlet line (#737).
 - While Runs loads, its body says "Loading Runs…"; a failed load says why, with Try again. Neither is drawn.
   This is a component change, not a token block.
 
 **Why.** Ticket #736 of spec #698 (2.0.0 – Showtime, stories 55–60, 78). The app's dialog and dates as they are, Chris's call on the menu item, and what the hand-off does not draw.
 
-**What the handoff needs to take it in.** 25g in the 800px settings dialog, the dates as the app writes them, the Per Challenge lines, Runs in the Winnie menu, and the loading and error states. Then this entry goes, once #737 opens Runs from the Shared View.
+**What the handoff needs to take it in.** 25g in the 800px settings dialog, the dates as the app writes them, the Per Challenge lines, Runs in the Winnie menu, and the loading and error states. Then this entry goes.
 **What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes, once Runs (#736) gives the note its button and its record.
 
 ## 2026-12-11 · #738 · Discord's Reset switch: the preview shows the post as it is posted
@@ -1457,3 +1457,20 @@ This is a component change, not a token block.
 **Why.** Ticket #738 of spec #698 (2.0.0 – Showtime, stories 84–89): a preview is only honest if it shows what the channel gets, and the posts are plain text since #624. The design's Run length and Won in the Run are taken, as lines of the post.
 
 **What the handoff needs to take it in.** 25j's preview as a plain-text post with the title, the Played by line and the numbers' line, a Winniebert avatar the app ships, and the empty preview's line. Then this entry goes.
+
+## 2026-12-11 · #737 · The Gauntlet for Viewers: the banner's timing and motion, the Overlay's card, and a Preview Card the hand-off does not draw
+
+**What changed.** The Shared View's Gauntlet (frames 25h, 25h-phone), the Overlay's line and Reset card (25i) and the Preview Card differ from the hand-off in these points:
+
+- The banner and the Overlay's card follow the Reset's moment, which the snapshot carries, on the surface clock: the banner for 20 seconds from it, the card for 8. A Viewer who opens the Shared View within the 20 seconds sees the banner for what is left of them; an Overlay that loads within the 8 seconds shows the card for what is left. Each shows at the poll that brings the Reset, up to a poll late.
+- The line after the banner goes once the next Run is played (a timer start, a Won, a Counter step or a Loss), the Workspace note's rule (Chris's call on #698), where 25h says the first Loss or Won. It reads "just now" in the first minute, minutes up to an hour and hours after (DE "gerade eben", "vor 3 Min.", "vor 2 Std."); 25h draws the minutes only.
+- Screen readers hear "Run 4 is over. Elden Ring took the last Life. Run 5 has begun." in the page's live region, once, at the poll that brings the Reset (Chris's call on #698, as the Workspace's note says it), where 25h has "Run 5 begins." The banner itself is no live region, so it is not said twice.
+- The banner drops in over `--dur-page-x` (460 ms), not `--dur-page`, which is the Overlay's 10-second page; it folds away over `--dur-base` as drawn. The Overlay's card lands as the WON! stamp does, upright, and leaves as it does; its last shields do not fill while it shows: the new Run's Lives are drawn full from the start. The engine's recipes are `resetBannerIn`, `resetBannerOut`, `resetCardIn` and `resetCardOut`.
+- The Shared View's rows keep their 140px timer column, where 25h draws 128px; the totals sit under the Run's numbers as drawn.
+- On the Overlay a Per Challenge row's Lives pill is the Workspace row's (`UiLifePill`), 34px tall beside the 40px pills.
+- The Preview Card of a Gauntlet (not drawn) names it in a chip under the name, "Gauntlet · Run 4", in the Gauntlet chip's Cherry pair with its fire, and the name keeps one line for it; the alt line says "a Gauntlet in Run 4".
+  This is a component change, not a token block.
+
+**Why.** Ticket #737 of spec #698 (2.0.0 – Showtime, stories 75–77, 79–83). A Viewer's surfaces read only snapshots, so the moment is the Reset's own; the rest are Chris's calls on #698 and what the hand-off leaves out.
+
+**What the handoff needs to take it in.** 25h's banner and line timed from the Reset and ending on the Run played, with the hours and the first minute; the screen-reader line "Run 5 has begun."; 04-motion's Part 10 naming the banner's drop at `--dur-page-x` and the card without the shields' fill; the Shared View's rows at 140px; the Overlay's Per Challenge pill; and the Preview Card's Gauntlet chip. Then this entry goes.
