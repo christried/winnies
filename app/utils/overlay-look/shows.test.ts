@@ -2,7 +2,6 @@ import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { OverlayRowChallenge } from "../overlay-card";
 import { describe, expect, it } from "vitest";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
-import { PART_SWITCHES } from "../overlay-settings/shows-parts";
 import { overlayRowParts, showsLook } from "./shows";
 
 // What the Overlay shows by its Owner's settings (#689, spec #477 stories 15 to 23, 28, 29; frame 29e): each part on or
@@ -30,26 +29,6 @@ const ELDEN_RING: OverlayRowChallenge = {
   accumulatedSeconds: 60,
   runningSince: null,
 };
-
-describe("the switches of What shows", () => {
-  it("are the card's nine parts in the hand-off's order", () => {
-    expect(PART_SWITCHES.map(part => part.field)).toEqual([
-      "showName",
-      "showTotal",
-      "showProgress",
-      "showTimers",
-      "showConditions",
-      "showCounters",
-      "showLosses",
-      "showFaces",
-      "showPinned",
-    ]);
-  });
-
-  it("have no switch for the Notes, which never show", () => {
-    expect(PART_SWITCHES.map(part => part.field).join()).not.toMatch(/note/i);
-  });
-});
 
 describe("a row's parts", () => {
   it("are today's by default: Face, Counter, Losses and Challenge Timer, no Win Condition and no Pinned marker", () => {

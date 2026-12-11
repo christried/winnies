@@ -3,8 +3,8 @@ import type { OverlaySettings, OverlaySettingsPatch, OverlayWon } from "#shared/
 import { SHOW_SWITCHES } from "~/utils/overlay-settings/shows";
 
 // What shows (#688, frame 29a): one switch a part of the card, then where the Won Challenges go. The switches are
-// `SHOW_SWITCHES` (`~/utils/overlay-settings/shows.ts`), which the parts' ticket (#689), the Players' (#695) and
-// Winniebert's (#694) each fill in their own file; this group draws whatever they hold. The Won Challenges' choice is
+// `SHOW_SWITCHES` (`~/utils/overlay-settings/shows.ts`): the card's parts (#689), the Players (#695) and Winniebert
+// (#694); this group draws whatever it holds. The Won Challenges' choice is
 // #688's: at the end, as today, or hidden from the pages.
 defineProps<{
   /** The settings in hand */

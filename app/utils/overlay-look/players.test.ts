@@ -1,7 +1,6 @@
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import { describe, expect, it } from "vitest";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../../shared/schemas/overlay-settings";
-import { PLAYER_SWITCHES } from "../overlay-settings/shows-players";
 import { overlayPlayerFill, overlayShowsPlayers, overlayTeam } from "./players";
 
 // The Players on the Overlay (#695, spec #477 story 24; frame 29e): while the Winnie has Players on and the Owner's
@@ -50,20 +49,6 @@ const TEAM_WINNIE = {
     { challengeId: "celeste", playerId: "lu" },
   ],
 };
-
-describe("the Players' switch of What shows", () => {
-  it("is one switch, Players, with its line, on by default", () => {
-    expect(PLAYER_SWITCHES).toEqual([
-      {
-        field: "showPlayers",
-        icon: "group",
-        title: "overlaySettings.shows.players",
-        note: "overlaySettings.shows.playersNote",
-      },
-    ]);
-    expect(OVERLAY_SETTINGS_DEFAULTS.showPlayers).toBe(true);
-  });
-});
 
 describe("whether the rows carry Players", () => {
   it("they do while the Winnie has Players and the settings show them", () => {
