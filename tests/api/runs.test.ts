@@ -4,7 +4,7 @@ import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { runsApiPath, unusedShareCode } from "../support/share-address";
 import { api } from "./api";
-import { confirmReset, createChallenge, createGauntlet, createWinnie, deleteChallenge, expectError, ISO, lose, NOT_SIGNED_IN, patchChallenge, patchWinnie, timerAt, totalRunningAt } from "./helpers";
+import { confirmReset, createChallenge, createGauntlet, createWinnie, deleteChallenge, expectError, ISO, lose, NOT_SIGNED_IN, patchChallenge, patchWinnie, readWinnie, timerAt, totalRunningAt } from "./helpers";
 
 // Runs (#736, spec #698): the record of a Gauntlet's ended Runs. The Reset writes the Run it ends, with its length by
 // the Total Timer, the Challenge that ended it and every Challenge's time, Losses and outcome in it. The Owner reads them
@@ -220,6 +220,20 @@ describe("a Gauntlet's Runs", () => {
 
     await expectError(await runs(owner, standard.id), 404, "not-a-gauntlet");
     await expectError(await api(runsApiPath(standard)), 404, "not-a-gauntlet");
+  });
+});
+
+describe("the Workspace's read of a Gauntlet", () => {
+  it("carries the last Reset, so its note survives a reload, and none before the first or in Standard", async () => {
+    const owner = await signInAsOwner();
+    const fresh = await createGauntlet(owner);
+    expect((await readWinnie(owner, fresh.id)).lastReset).toBeNull();
+
+    const { gauntlet } = await endedRun(owner);
+    expect((await readWinnie(owner, gauntlet.id)).lastReset).toEqual({ endedRun: 1, game: "Elden Ring" });
+
+    const standard = await createWinnie(owner);
+    expect((await readWinnie(owner, standard.id)).lastReset).toBeNull();
   });
 });
 

@@ -18,6 +18,8 @@ export type WinnieRow = Json<SelectWinnie> & {
   discord: DiscordSummaryRow | null;
   players: PlayerRow[];
   assignments: AssignmentRow[];
+  /** A Gauntlet's last Reset (#736): the Run it ended and the game that took the last Life; null before one and in Standard */
+  lastReset?: { endedRun: number; game: string } | null;
 };
 
 /** What a timer endpoint answers */

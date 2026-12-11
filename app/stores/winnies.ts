@@ -18,6 +18,7 @@ import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/d
 import { changeElsewhere } from "~/utils/elsewhere-change";
 import { optimisticWrites } from "~/utils/optimistic-write";
 import { predictAssign, predictRemovePlayer, predictWonPlayers } from "~/utils/players";
+import { runIsPlayed } from "~/utils/reset";
 import { predictCounterRemoved, predictDelete, predictLoss, predictPin, predictReset, predictTimerReset, predictWin } from "~/utils/win-prediction";
 import { renameOutcome } from "~/utils/winnie-name";
 import { writeFence } from "~/utils/write-fence";
@@ -50,6 +51,8 @@ export interface WinnieWithChallenges extends WinnieRow {
   players: PlayerRow[];
   /** Who plays what (#683), in the order the Players were put on; a Player on none is on the Bench. */
   assignments: AssignmentRow[];
+  /** A Gauntlet's last Reset (#736), for its note after a reload; null before one and in Standard. */
+  lastReset?: ResetTold | null;
 }
 
 /**
@@ -80,6 +83,8 @@ export interface LastReset extends ResetTold {
   key: number;
   /** The Gauntlet it ended a Run of: a note shows only on it */
   winnieId: string;
+  /** Brought back by a load (#736), not made or seen now: the live region does not say it again */
+  restored?: boolean;
 }
 
 /** How the id of a Player still being added starts: the server has not named them yet. */
@@ -814,6 +819,23 @@ export const useWinnieStore = defineStore("winnies", () => {
     };
     return lastReset.value;
   }
+
+  // A load of a Gauntlet whose last Reset's note is still due brings it back (#736): the Run it began is not played yet.
+  // A note this device keeps already, or dismissed since the load, stays as it is; a reload brings a dismissed one back.
+  watch(() => [currentWinnie.value?.id, currentWinnie.value?.lastReset?.endedRun] as const, ([id]) => {
+    const winnie = currentWinnie.value;
+    const last = winnie?.lastReset;
+    if (!id || !winnie || !last || lastReset.value || runIsPlayed(winnie))
+      return;
+    resetsTold += 1;
+    lastReset.value = {
+      key: resetsTold,
+      winnieId: id,
+      endedRun: last.endedRun,
+      game: last.game,
+      restored: true,
+    };
+  }, { flush: "sync", immediate: true });
 
   /** The note under the card was dismissed, or the next Run was played. */
   function dismissReset() {

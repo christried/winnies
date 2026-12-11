@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { CurrentRun, EndedRun, Runs } from "../../../shared/utils/runs";
 import type { Tx } from "./completion";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
 import { livesLeft } from "../../../shared/utils/gauntlet";
 import { challenge, run, runChallenge, winnie } from "../schema";
@@ -168,6 +168,21 @@ export async function findRuns(winnieId: string): Promise<Runs | null | undefine
         })),
     })),
   };
+}
+
+/**
+ * A Gauntlet's last Reset, for the note under the card that a reload brings back (#735, #736): the Run before the
+ * current one, if it ended in a Reset.
+ * @param within The transaction or database to read in.
+ * @param winnieId The Gauntlet.
+ * @param runNumber Its current Run.
+ * @returns The Run it ended and the game that took the last Life, or null before the first Reset.
+ */
+export async function findLastReset(within: Tx | typeof db, winnieId: string, runNumber: number) {
+  const [last] = await within.select({ endedRun: run.number, game: run.endedByGame })
+    .from(run)
+    .where(and(eq(run.winnieId, winnieId), eq(run.number, runNumber - 1)));
+  return last ?? null;
 }
 
 /**

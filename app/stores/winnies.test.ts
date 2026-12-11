@@ -2134,6 +2134,17 @@ describe("a Reset", () => {
     expect(store.lastReset).toBeNull();
   });
 
+  it("left before a load brings its note back while the next Run is unplayed (#736)", () => {
+    const lastReset = { endedRun: 4, game: "Celeste" };
+    const store = storeShowing({ ...afterReset(), lastReset });
+    expect(store.lastReset).toMatchObject({ winnieId: "w", endedRun: 4, game: "Celeste", restored: true });
+  });
+
+  it("left before a load stays gone once the next Run is played", () => {
+    const store = storeShowing({ ...afterReset(), runPlayed: true, lastReset: { endedRun: 4, game: "Celeste" } });
+    expect(store.lastReset).toBeNull();
+  });
+
   it("made on another device comes with a poll: its note names the Challenge that took the last Life, and no row gets a chip", async () => {
     const store = storeShowing(lastLife());
     serverHolds(afterReset());

@@ -10,7 +10,7 @@ import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
-import { deleteRuns } from "./runs";
+import { deleteRuns, findLastReset } from "./runs";
 
 /**
  * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
@@ -42,7 +42,7 @@ export async function findWinniesByOwner(ownerId: string) {
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
  * @returns The Winnie with its challenges, the summary of its Discord notifications, its team and who plays what (spec
  *   #481, also while Players is off: the Owner's switch hides it, the read does not), or undefined if none exists with
- *   the param ID.
+ *   the param ID; and a Gauntlet's last Reset (#736), null before one and in Standard.
  */
 export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
   const found = await within.query.winnie.findFirst({
@@ -64,6 +64,10 @@ export async function findWinnieWithChallenges(winnieId: string, within: Tx | ty
     ...found,
     players: found.players.map(playerView),
     assignments: await assignmentsOf(within, winnieId),
+    // A Gauntlet's last Reset, so its note under the card survives a reload (#736)
+    lastReset: found.gameMode === "gauntlet"
+      ? await findLastReset(within, winnieId, found.runNumber)
+      : null,
   };
 }
 
