@@ -4,10 +4,11 @@ import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { overlayDots, overlayGames } from "./support/overlay";
 
-// Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13 and 39): an Owner opens the page from the
-// share menu and the Profile, sets the Challenges a page, and the Overlay in OBS (here a second, signed-out context)
-// takes it at its next poll, without a reload; Reset to default brings today's pages back. The controls' look and keys
-// are the stories', the rules of the pages and the cap the unit tests', the API's answers the API tests'.
+// Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13, 18 and 39): an Owner opens the page from
+// the share menu and the Profile, sets the Challenges a page and turns the Challenge Timers off, and the Overlay in OBS
+// (here a second, signed-out context) takes each at its next poll, without a reload; Reset to default brings today's
+// look back. The controls' look and keys are the stories', the rules of the pages and the cap the unit tests', the
+// API's answers the API tests'.
 
 test.use({
   viewport: { width: 1920, height: 1080 },
@@ -27,7 +28,7 @@ function written(page: Page, path: string, method: string) {
   return page.waitForResponse(response => new URL(response.url()).pathname === path && response.request().method() === method);
 }
 
-test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows, and Reset brings 5 back", async ({ page, ownerPage }) => {
+test("an Owner sets 3 Challenges a page and the Challenge Timers off, the Overlay follows, and Reset brings both back", async ({ page, ownerPage }) => {
   test.slow();
   const winnie = await seedWinnie(ownerPage.request, {
     name: "Overlay settings test Winnie",
@@ -64,9 +65,23 @@ test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows
   await expect(overlayDots(page)).toHaveCount(3, { timeout: POLL_WAIT_MS });
   expect(await overlayGames(page).count()).toBeLessThanOrEqual(3);
 
+  // The Challenge Timers off (story 18): the switch writes at once, and the Overlay drops them at its next poll.
+  await expect(overlayGames(page).first()).toBeVisible();
+  await expect(page.locator("[data-row] [data-row-time]").first()).toBeVisible();
+  const timers = ownerPage.getByRole("switch", { name: "Challenge Timers" });
+  await expect(timers).toBeChecked();
+  const timersOff = written(ownerPage, "/api/user/overlay-settings", "PATCH");
+  await timers.click();
+  expect((await timersOff).ok()).toBe(true);
+  await expect(timers).not.toBeChecked();
+  await expect(preview.locator("[data-preview-stage] [data-row-time]")).toHaveCount(0);
+  await expect(page.locator("[data-row] [data-row-time]")).toHaveCount(0, { timeout: POLL_WAIT_MS });
+  await expect(overlayGames(page).first()).toBeVisible();
+
   // The page keeps it: a reload reads it back.
   await ownerPage.reload();
   await expect(ownerPage.getByRole("slider", { name: "Challenges per page" })).toHaveValue("3");
+  await expect(ownerPage.getByRole("switch", { name: "Challenge Timers" })).not.toBeChecked();
 
   // Reset to default asks first, then brings 5 a page back, on the page and on the Overlay.
   await ownerPage.getByRole("button", { name: "Reset to default" }).click();
@@ -77,7 +92,9 @@ test("an Owner sets 3 Challenges a page from the share menu, the Overlay follows
   expect((await reset).ok()).toBe(true);
   await expect(dialog).toBeHidden();
   await expect(ownerPage.getByRole("slider", { name: "Challenges per page" })).toHaveValue("5");
+  await expect(ownerPage.getByRole("switch", { name: "Challenge Timers" })).toBeChecked();
   await expect(overlayDots(page)).toHaveCount(2, { timeout: POLL_WAIT_MS });
+  await expect(page.locator("[data-row] [data-row-time]").first()).toBeVisible();
   expect(await overlayGames(page).count()).toBeGreaterThanOrEqual(3);
 });
 
