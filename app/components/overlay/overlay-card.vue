@@ -46,8 +46,16 @@ import { travelRows } from "~/utils/row-travel";
 //
 // Overlay settings (#688, spec #477): `settings` are the Owner's, which the card applies through `overlayLook` (one
 // module a group of the settings page, `~/utils/overlay-look`) as its frame's `data-*` attributes and custom properties.
-// Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame. Its size is one factor,
+// The placement and width set where the frame sits and how wide it is (#690, `overlay-look.css`): a corner, which it grows
+// from, or the sidebar, which it runs the height of, never with its Owner's name.
+// Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame; its plate is
+// `--ov-plate` with its keyline, lip and rings, which the Background and the opacity set (#692, `overlay-look.css`).
+// Its size is one factor,
 // `--ov-scale`, the frame's `zoom`: every length grows together and the 48 px safe margin stays.
+//
+// What shows (#689, frame 29e): the name, the won-count pill and the Total Timer each leave the card when the settings
+// turn them off, and leave no gap: a header with nothing in it is not drawn. The rows leave out their own parts
+// (`overlay-row.vue`) and, without their Challenge Timers, sit 8px apart instead of 10. The skeleton stays as 18a.
 //
 // Complete (#450, frames 18e and 18f): `complete` is the resting Complete, which the page sets once the Winnie is
 // Complete and the last stamp has left. Then the card wears the gold keyline that breathes, four sparkles that twinkle
@@ -125,12 +133,16 @@ const m = useWinniesMotion();
 const card = useTemplateRef<HTMLElement>("card");
 const t = useTranslateIn(() => props.language);
 
-/** The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left, top and loop delay. */
+/**
+ * The four sparkles of the resting Complete (C04), the prototype's corner `sparkles`: left or right, top and loop delay.
+ * The right-hand ones keep their place to the card's right edge at every width (#690): the prototype's 620 and 630 px
+ * from the left of its 660 px card.
+ */
 const SPARKLES = [
   { left: "-24px", top: "-26px", delay: 0 },
-  { left: "620px", top: "-30px", delay: 500 },
+  { right: "2px", top: "-30px", delay: 500 },
   { left: "-30px", top: "60%", delay: 900 },
-  { left: "630px", top: "72%", delay: 1300 },
+  { right: "-8px", top: "72%", delay: 1300 },
 ];
 
 /** The skeleton rows' bar widths, the prototype's `skel`. */
@@ -160,7 +172,9 @@ const listHeight = computed(() => {
   if (props.pages <= 1)
     return undefined;
   const rows = props.tallest ?? pageRowCount(total.value);
-  return `calc(${rows} * var(--overlay-row-h) + ${rows - 1} * var(--spacing) * 2.5)`;
+  return props.settings.showTimers
+    ? `calc(${rows} * var(--overlay-row-h) + ${rows - 1} * var(--spacing) * 2.5)`
+    : `${rows * 58 + (rows - 1) * 8}px`;
 });
 
 onMounted(() => {
@@ -280,14 +294,15 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
     data-overlay-card
     :data-complete="complete || undefined"
     v-bind="look.attrs"
-    class="absolute right-[calc(var(--overlay-safe)/var(--ov-scale,1))] bottom-[calc(var(--overlay-safe)/var(--ov-scale,1))] w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
+    class="absolute w-(--overlay-card-w) [zoom:var(--ov-scale,1)]"
     :style="look.style"
   >
     <slot name="above" />
     <div
       ref="card"
       data-pose="card-enter"
-      class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--ov-card) p-(--overlay-pad) text-(--ov-ink) [box-shadow:0_0_0_var(--border-keyline)_var(--ov-keyline),0_13px_0_1px_var(--ov-lip),0_30px_50px_rgba(74,43,58,.5)]"
+      data-ov-plate
+      class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--ov-plate) p-(--overlay-pad) text-(--ov-ink) [box-shadow:var(--ov-plate-shadow)]"
     >
       <template v-if="complete">
         <!-- C04: the gold keyline breathes, four sparkles twinkle (none under reduced motion). -->
@@ -304,12 +319,12 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         </span>
         <span
           v-for="sparkle in SPARKLES"
-          :key="sparkle.left"
+          :key="sparkle.delay"
           v-loop="{ name: 'twinkle', delay: sparkle.delay }"
           data-sparkle
           aria-hidden="true"
           class="pointer-events-none absolute z-2 size-[38px] bg-highlight-gold [clip-path:polygon(50%_0,62%_38%,100%_50%,62%_62%,50%_100%,38%_62%,0_50%,38%_38%)] motion-reduce:hidden reduced:hidden"
-          :style="{ left: sparkle.left, top: sparkle.top }"
+          :style="{ left: sparkle.left, right: sparkle.right, top: sparkle.top }"
         />
         <!-- The gloss sweep (A05), off under reduced motion. -->
         <span
@@ -361,8 +376,15 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
       </template>
 
       <template v-else>
-        <div class="flex items-center gap-3.5 pr-1 pl-2">
-          <h1 class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere">
+        <!-- Empty (every part off, no chip) it is not drawn, so it leaves no gap. -->
+        <div
+          data-head
+          class="flex items-center justify-end gap-3.5 pr-1 pl-2 empty:hidden"
+        >
+          <h1
+            v-if="settings.showName"
+            class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere"
+          >
             {{ winnie.name }}
           </h1>
           <OverlayGivenUpChip
@@ -371,6 +393,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           />
           <slot name="chip" />
           <span
+            v-if="settings.showProgress"
             data-won-pill
             class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap"
             :class="complete
@@ -389,6 +412,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         </div>
 
         <UiTotalTimer
+          v-if="settings.showTotal"
           variant="overlay"
           :timer="totalTimer"
           :state="overlayTimerState(state)"
@@ -400,7 +424,8 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           role="list"
           :aria-label="t('overlay.challenges')"
           data-rows
-          class="flex flex-col gap-2.5 [perspective:900px]"
+          class="flex flex-col [perspective:900px]"
+          :class="settings.showTimers ? 'gap-2.5' : 'gap-2'"
           :style="{ minHeight: listHeight }"
         >
           <OverlayRow
@@ -410,6 +435,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :winnie-state="state"
             :language="language"
             :track-losses="winnie.trackLosses ?? false"
+            :settings="settings"
           />
         </div>
         <p

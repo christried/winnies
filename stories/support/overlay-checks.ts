@@ -9,15 +9,25 @@ import { holdStill } from "./winniebert-picture";
  * @returns the card that entered
  */
 export async function restingCard(canvasElement: HTMLElement) {
+  const card = await enteredCard(canvasElement);
+  const box = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
+  expect(box.width).toBe(660);
+  expect(box.right).toBe(1920 - 48);
+  expect(box.bottom).toBe(1080 - 48);
+  return card;
+}
+
+/**
+ * The card on the page, light, once it has entered, wherever the Owner's Overlay settings put it (#690).
+ * @param canvasElement the story's canvas
+ * @returns the card that entered
+ */
+export async function enteredCard(canvasElement: HTMLElement) {
   expect(document.documentElement.dataset.theme).toBe("light");
   const card = canvasElement.querySelector<HTMLElement>("[data-pose=\"card-enter\"]")!;
   await waitFor(() => expect(getComputedStyle(card).animationName).toBe("none"));
   // B07 has landed: the bouncy entrance, or under reduced motion its calm fade.
   await Promise.all(card.getAnimations().map(a => a.finished));
-  const box = canvasElement.querySelector<HTMLElement>("[data-overlay-card]")!.getBoundingClientRect();
-  expect(box.width).toBe(660);
-  expect(box.right).toBe(1920 - 48);
-  expect(box.bottom).toBe(1080 - 48);
   return card;
 }
 
@@ -37,10 +47,10 @@ export async function picture(canvasElement: HTMLElement) {
  * @returns each row's game
  */
 export function gamesOnShow(canvasElement: HTMLElement): string[] {
-  // Without the state word a screen reader hears after the game (", Running", ", Won").
+  // Without the words a screen reader hears after the game (", Running", ", Won", ", Pinned").
   return [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-row] [data-game]"),
-  ].map(g => g.textContent!.trim().replace(/, (?:Running|Won)$/, ""));
+  ].map(g => g.textContent!.trim().replace(/(?:, (?:Running|Won|Pinned))+$/, ""));
 }
 
 /**

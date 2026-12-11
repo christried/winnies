@@ -78,6 +78,7 @@ export const MATERIAL_ICON_NAMES = [
   "sell",
   "send",
   "sensors",
+  "sentiment_satisfied",
   "settings",
   "share",
   "shield",

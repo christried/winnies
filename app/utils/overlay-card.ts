@@ -12,6 +12,8 @@ export interface OverlayRowChallenge {
   id: string;
   /** The game, up to two lines */
   game: string;
+  /** Its Win Condition, empty for none: one line under the game while the settings show them (#689) */
+  spec?: string;
   /** Won or not */
   status: ChallengeStatus;
   /** Pinned only orders the rows; the row shows no word for it */

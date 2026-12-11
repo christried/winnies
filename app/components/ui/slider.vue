@@ -19,9 +19,12 @@ const props = withDefaults(defineProps<{
   format?: (value: number) => string;
   /** The value as a screen reader says it, "10 seconds"; what is shown by default. */
   spoken?: (value: number) => string;
+  /** Out of reach, as the Opacity under Transparent (#692): dimmed to the kit's .45, no drag, no key. */
+  disabled?: boolean;
 }>(), {
   format: (value: number) => String(value),
   spoken: undefined,
+  disabled: false,
 });
 
 const emit = defineEmits<{
@@ -63,7 +66,11 @@ function letGo(event: Event) {
 </script>
 
 <template>
-  <div data-slider class="flex flex-col gap-1.5 [--thumb:32px] max-sm:[--thumb:44px]">
+  <div
+    data-slider
+    class="flex flex-col gap-1.5 [--thumb:32px] max-sm:[--thumb:44px]"
+    :class="disabled && 'opacity-45'"
+  >
     <span :id="labelId" class="text-base leading-[1.3] [font-weight:var(--font-weight-heavy)] text-text">{{ label }}</span>
     <div class="flex min-h-11 items-center gap-3.5">
       <div class="relative h-11 min-w-0 flex-1">
@@ -75,7 +82,8 @@ function letGo(event: Event) {
           :value="live"
           :aria-labelledby="labelId"
           :aria-valuetext="valueText"
-          class="peer absolute inset-y-0 left-[calc(var(--thumb)/-2)] m-0 h-full w-[calc(100%+var(--thumb))] cursor-pointer appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:size-(--thumb) [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-(--thumb) [&::-webkit-slider-thumb]:appearance-none"
+          :disabled="disabled"
+          class="peer absolute inset-y-0 left-[calc(var(--thumb)/-2)] m-0 h-full w-[calc(100%+var(--thumb))] cursor-pointer appearance-none bg-transparent opacity-0 disabled:cursor-not-allowed [&::-moz-range-thumb]:size-(--thumb) [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-(--thumb) [&::-webkit-slider-thumb]:appearance-none"
           @input="dragged"
           @change="letGo"
         >
