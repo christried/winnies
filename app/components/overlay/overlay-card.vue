@@ -16,8 +16,8 @@ import { travelRows } from "~/utils/row-travel";
 // page's, the size of the browser source) with the 48px safe margin, growing upward. Light only: the page sets the
 // theme, the card reads no Preference. It holds the Winnie's name, the Total Timer, the "{won} / {n} won" pill and the rows of the page on show; with no Challenges, one
 // muted "No Challenges yet" where the rows go (no frame: docs/design-deviations.md); with the Won ones hidden and all of them
-// Won, no rows at all (frame 29e). No Owner name, no Winniebert, no
-// controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
+// Won, no rows at all (frame 29e). No Owner name, no Winniebert
+// unless the settings show him (#694), no controls, no hover. Presentational: the page hands it the Winnie and the page's rows.
 //
 // While the page has no data (`winnie` null) the card holds the skeleton of 18a, with a spinner and "Loading…" in the
 // Total well, the offline chip in its header's `#chip` while the poll is Reconnecting for the first snapshot (spec #432
@@ -52,6 +52,9 @@ import { travelRows } from "~/utils/row-travel";
 // `--ov-plate` with its keyline, lip and rings, which the Background and the opacity set (#692, `overlay-look.css`).
 // Its size is one factor,
 // `--ov-scale`, the frame's `zoom`: every length grows together and the 48 px safe margin stays.
+//
+// Winniebert (#694, frame 29e): small in the header before the name while the settings show him
+// (`overlay-winniebert.vue`), in the Winnie's Mood, Cheer under a WON! stamp, Party while Complete; still under Calm.
 //
 // What shows (#689, frame 29e): the name, the won-count pill and the Total Timer each leave the card when the settings
 // turn them off, and leave no gap: a header with nothing in it is not drawn. The rows leave out their own parts
@@ -370,6 +373,18 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           data-head
           class="flex items-center justify-end gap-3.5 pr-1 pl-2 empty:hidden"
         >
+          <!-- Winniebert (#694, frame 29e): first in the header, and at its start also without the name. -->
+          <template v-if="settings.showWinniebert">
+            <OverlayWinniebert
+              :winnie="winnie"
+              :won="props.won"
+              :still="settings.motion === 'calm'"
+            />
+            <span
+              v-if="!settings.showName"
+              class="flex-1"
+            />
+          </template>
           <h1
             v-if="settings.showName"
             class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere"

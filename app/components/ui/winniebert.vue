@@ -20,6 +20,9 @@ import { winniebertLook } from "~/utils/winniebert";
 // - C01's Cheer: the hop, and the Cheer face for `--dur-cheer`, then the given Mood again (`cheer()`).
 // - C02's double jump and its 50-particle burst (`celebrate()`).
 // Any other change of Mood draws the new one with no motion of its own.
+//
+// `still` stands him still in his Mood, as a Calm Overlay has him (#694, `04-motion-and-sound.md` Part 9): no breathing,
+// no beat, no stage change; his face still changes.
 const props = withDefaults(defineProps<{
   /** The Mood to draw, from `winniebertMood`; Cheer too, for a caller that holds it itself */
   mood: WinniebertFace;
@@ -29,7 +32,9 @@ const props = withDefaults(defineProps<{
   headband?: boolean;
   /** False to stand still on the clock's beat at a Fatigue stage: the 500 page's, which the prototype gives no beat wrapper */
   beat?: boolean;
-}>(), { size: 180, headband: true, beat: true });
+  /** True to stand still in his Mood: no loop, no beat, no stage change (a Calm Overlay, #694) */
+  still?: boolean;
+}>(), { size: 180, headband: true, beat: true, still: false });
 
 const m = useWinniesMotion();
 const vLoop = useLoopDirective();
@@ -49,12 +54,12 @@ const stage = computed(() => FATIGUE_STAGES.indexOf(face.value as typeof FATIGUE
 
 watch(() => props.mood, (next, prev) => {
   const isStage = (mood: WinniebertFace) => (FATIGUE_STAGES as readonly string[]).includes(mood);
-  if (isStage(next) && isStage(prev))
+  if (!props.still && isStage(next) && isStage(prev))
     m.stageChange(inner.value);
 }, { flush: "post" });
 
 useBeat((tick) => {
-  if (props.beat && stage.value >= 0)
+  if (props.beat && !props.still && stage.value >= 0)
     m.beat(inner.value, stage.value as FatigueStage, tick !== "sec");
 });
 
@@ -106,7 +111,7 @@ defineExpose({
 <template>
   <div
     ref="outer"
-    v-loop="face === 'snooze' ? 'snooze' : 'breathe'"
+    v-loop="!still && (face === 'snooze' ? 'snooze' : 'breathe')"
     aria-hidden="true"
     data-winniebert
     :data-mood="face"

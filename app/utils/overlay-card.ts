@@ -1,5 +1,6 @@
 import type { ChallengeStatus } from "../../shared/constants";
-import type { StateWinnie, WinnieState } from "../../shared/utils/winnie-state";
+import type { MoodWinnie } from "../../shared/utils/mood";
+import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { TimerState } from "./total-timer";
 import type { Translate } from "./translate";
 import { overshoot } from "../../shared/utils/counter";
@@ -30,8 +31,8 @@ export interface OverlayRowChallenge {
   runningSince: string | Date | null;
 }
 
-/** What the card reads of the share payload's Winnie. */
-export interface OverlayCardWinnie extends StateWinnie {
+/** What the card reads of the share payload's Winnie: its Challenges' timers too, for Winniebert's Mood (#694). */
+export interface OverlayCardWinnie extends MoodWinnie {
   /** The Winnie's name, up to two lines */
   name: string;
   /** Whether it tracks Losses (#620): its rows show them only then. The Landing's Example run tracks none. */
