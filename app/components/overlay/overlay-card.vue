@@ -48,7 +48,9 @@ import { travelRows } from "~/utils/row-travel";
 // module a group of the settings page, `~/utils/overlay-look`) as its frame's `data-*` attributes and custom properties.
 // The placement and width set where the frame sits and how wide it is (#690, `overlay-look.css`): a corner, which it grows
 // from, or the sidebar, which it runs the height of, never with its Owner's name.
-// Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame. Its size is one factor,
+// Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame; its plate is
+// `--ov-plate` with its keyline, lip and rings, which the Background and the opacity set (#692, `overlay-look.css`).
+// Its size is one factor,
 // `--ov-scale`, the frame's `zoom`: every length grows together and the 48 px safe margin stays.
 //
 // What shows (#689, frame 29e): the name, the won-count pill and the Total Timer each leave the card when the settings
@@ -63,6 +65,12 @@ import { travelRows } from "~/utils/row-travel";
 // card's top corners and confetti rains over the whole source from the surface's particle layer. Under reduced motion
 // the Overlay's calm Complete shows: the banner fades in, the keyline stands, and there are no sparkles, no sweep and no
 // particles.
+//
+// Motion (#693, Part 9): the Owner's Full or Calm, and the confetti, are the surface's (`overlayMotion` on the element
+// that holds it), which the engine and the token file read. Under Calm the rows do not tick, the pages fade, the stamp
+// fades in upright and the card does not hop; the Complete entrance fades in (the banner and the keyline, with no jelly,
+// wave or morph), its keyline then stands, and there are no sparkles (`overlay-look.css`), no sweep and no particles.
+// With the confetti off the motion is Full and no particle flies.
 
 const props = withDefaults(defineProps<{
   /** The Winnie, or null while the page has none yet: the skeleton shows */
@@ -243,11 +251,16 @@ watch(() => props.entrance, (on) => {
   if (!on)
     return;
   const el = card.value;
-  m.jelly("cel", el);
+  // Under Calm (#693) the entrance fades in: the banner and the keyline fade, and nothing jellies, waves or morphs.
+  const calm = m.calm();
+  if (!calm)
+    m.jelly("cel", el);
   m.bannerDrop(frame.value?.querySelector<HTMLElement>("[data-complete-banner]") ?? null);
   m.ringIn(glow.value);
-  m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
-  m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  if (!calm) {
+    m.wave(el?.querySelectorAll<HTMLElement>("[data-digits] [data-pos]") ?? [], 1.4);
+    m.morph(el?.querySelector<HTMLElement>("[data-disc]") ?? null);
+  }
   m.burst("cel", el, {
     ox: 0,
     oy: 0,
@@ -288,7 +301,8 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
     <div
       ref="card"
       data-pose="card-enter"
-      class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--ov-card) p-(--overlay-pad) text-(--ov-ink) [box-shadow:0_0_0_var(--border-keyline)_var(--ov-keyline),0_13px_0_1px_var(--ov-lip),0_30px_50px_rgba(74,43,58,.5)]"
+      data-ov-plate
+      class="relative box-border flex flex-col gap-3.5 rounded-(--overlay-radius) bg-(--ov-plate) p-(--overlay-pad) text-(--ov-ink) [box-shadow:var(--ov-plate-shadow)]"
     >
       <template v-if="complete">
         <!-- C04: the gold keyline breathes, four sparkles twinkle (none under reduced motion). -->

@@ -100,10 +100,11 @@ const ROWS: [name: string, run: (h: MotionHarness, e: FakeElement) => void, norm
       ],
       { duration: 240, easing: EASE.in, fill: "forwards" },
     ],
+    // Calm's stamp stands upright (29e), so it leaves by fading, not turned as B05's exit has it (#693).
     [
       [
-        { transform: `${STAMP} rotate(-8deg)`, opacity: 1 },
-        { transform: `${STAMP} scale(1.2) rotate(-8deg)`, opacity: 0 },
+        { opacity: 1 },
+        { opacity: 0 },
       ],
       { duration: 240, easing: EASE.in, fill: "forwards" },
     ],
@@ -135,9 +136,7 @@ describe("every Broadcast recipe with one element", () => {
   });
 
   it.each(ROWS)("%s under calm", (_name, run, _normal, calm) => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     const e = h.el();
     run(h, e);
     expect(h.log.map(c => [e === c.target, c.keyframes, c.options])).toEqual(calm
@@ -334,9 +333,7 @@ describe("pageFlipOut and pageFlipIn", () => {
   });
 
   it("fades rows out together under calm", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     void h.m.pageFlipOut([
       h.el(),
       h.el(),
@@ -385,9 +382,7 @@ describe("pageFlipOut and pageFlipIn", () => {
   });
 
   it("fades rows in together under calm", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     h.m.pageFlipIn([
       h.el(),
       h.el(),

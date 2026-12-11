@@ -317,15 +317,18 @@ describe("lOOPS", () => {
 });
 
 describe("cALM_OFF, RESPONSIVE_LOOPS and loopTier", () => {
-  it("calm turns off exactly these 13 loops", () => {
+  // Winniebert's two (#693, #694): he stands still on a Calm Overlay (`04-motion-and-sound.md` Part 9).
+  it("calm turns off exactly these 15 loops", () => {
     expect([...CALM_OFF].sort()).toEqual([
       "bob",
+      "breathe",
       "drift",
       "drip",
       "float",
       "glow",
       "sheen",
       "shimmer",
+      "snooze",
       "steam",
       "twinkle",
       "vein",
@@ -362,11 +365,9 @@ describe("the wordmark's wave (#511)", () => {
     expect(h.log).toHaveLength(0);
   });
 
-  it("does not start inside a calm preset", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
-    expect(h.m.loop(h.el({ calmPreset: true }), "wordmark")).toBeNull();
+  it("does not start on a surface under the Calm preset", () => {
+    const h = motionHarness({ calm: true });
+    expect(h.m.loop(h.el(), "wordmark")).toBeNull();
   });
 
   it("lifts a letter for under half a second of its six-second period, and rests the rest", () => {
@@ -442,27 +443,18 @@ describe("m.loop", () => {
     expect(h.m.loop(h.el(), "spin")).not.toBeNull();
   });
 
-  it("honours Calm: a Calm-off loop inside a calm preset does not start", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
-    expect(h.m.loop(h.el({ calmPreset: true }), "drift")).toBeNull();
+  // Calm is the surface's (#693): its root in the preset turns the loop off on every element of the surface, where a
+  // flag once did it only for an element inside the preset.
+  it("honours Calm: a Calm-off loop does not start on a surface under the preset", () => {
+    const h = motionHarness({ calm: true });
+    expect(h.m.loop(h.el(), "drift")).toBeNull();
+    expect(h.m.loop(h.el(), "shimmer")).toBeNull();
   });
 
-  it("starts a Calm-off loop outside a calm preset, and a Calm-on loop inside one", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
-    expect(h.m.loop(h.el(), "drift")).not.toBeNull();
-    expect(h.m.loop(h.el({ calmPreset: true }), "breathe")).not.toBeNull();
-  });
-
-  it("slows shimmer under calm", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
-    h.m.loop(h.el(), "shimmer");
-    expect(h.log[0]?.options.duration).toBe(18000);
+  it("starts a Calm-off loop on a Full surface, and a Calm-on loop under the preset at Calm's rate", () => {
+    expect(motionHarness().m.loop(motionHarness().el(), "drift")).not.toBeNull();
+    const h = motionHarness({ calm: true });
+    expect(h.m.loop(h.el(), "ring")?.playbackRate).toBe(0.5);
   });
 
   it("stopLoop cancels the animation", () => {

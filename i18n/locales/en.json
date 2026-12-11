@@ -705,7 +705,9 @@
       "transparent": "Transparent",
       "transparentNote": "outlined text",
       "opacity": "Opacity",
-      "opacityNote": "Only the card lets the game through. Rows and timers stay solid."
+      "opacityNote": "Only the card lets the game through. Rows and timers stay solid.",
+      "opacityValue": "{percent} %",
+      "opacitySpoken": "{percent} percent"
     },
     "colours": {
       "title": "Colours",
@@ -719,7 +721,11 @@
         "graphite": "Graphite"
       },
       "accent": "Own accent",
-      "accentNote": "For the running ring and the progress. We deepen it where text needs it."
+      "accentNote": "For the running ring and the progress. We deepen it where text needs it.",
+      "palettes": "Palette",
+      "swatches": "Accent colour",
+      "hex": "Hex colour",
+      "hexInvalid": "A colour as # and six digits or letters A to F, like #7C3AED."
     },
     "motion": {
       "title": "Motion",
