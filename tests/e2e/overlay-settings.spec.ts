@@ -3,6 +3,8 @@ import { seedWinnie } from "../support/owner-api";
 import { overlayPath } from "../support/share-address";
 import { expect, test, visit } from "./fixtures";
 import { overlayDots, overlayGames } from "./support/overlay";
+import { holdProvider, SIGN_IN_START } from "./support/providers";
+import { signInWithDiscordFromNav } from "./support/sign-in";
 
 // Overlay settings in the built app (#688, spec #477 stories 1–3, 10, 11, 13, 18 and 39): an Owner opens the page from
 // the share menu and the Profile, sets the Challenges a page and turns the Challenge Timers off, and the Overlay in OBS
@@ -98,7 +100,7 @@ test("an Owner sets 3 Challenges a page and the Challenge Timers off, the Overla
   expect(await overlayGames(page).count()).toBeGreaterThanOrEqual(3);
 });
 
-test("the Profile links to Overlay settings, and a signed-out visitor is sent to sign in", async ({ page, ownerPage }) => {
+test("the Profile links to Overlay settings, and a signed-out visitor is sent to sign in and back", async ({ page, ownerPage }) => {
   await visit(ownerPage, "/profile");
   await ownerPage.getByRole("link", { name: "Overlay settings" }).click();
   await expect(ownerPage.getByRole("heading", { level: 1, name: "Overlay settings" })).toBeVisible();
@@ -106,7 +108,14 @@ test("the Profile links to Overlay settings, and a signed-out visitor is sent to
   await expect(ownerPage.locator("[data-preview-picker]")).toContainText("Kitty vs. the world");
   await expect(ownerPage.getByRole("button", { name: /^Preview:/ })).toHaveCount(0);
 
-  // The Landing, where the sign-in is.
+  // Signed out: the Landing, where the sign-in is, whose sign-in comes back to the page (story 13).
+  await holdProvider(page, "discord");
   await visit(page, "/overlay");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/\?returnTo=%2Foverlay$/);
+  const started = page.waitForRequest(SIGN_IN_START);
+  await signInWithDiscordFromNav(page);
+  expect((await started).postDataJSON()).toEqual({
+    provider: "discord",
+    callbackURL: "/overlay",
+  });
 });

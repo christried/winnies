@@ -7,7 +7,7 @@ import { previewWinnie } from "~/utils/overlay-settings/preview";
 
 // Overlay settings (#688, spec #477; frames 29a and 29a-phone): the signed-in Owner's page where they set, once, how
 // their Overlay looks for every Winnie. Behind the Workspace's guard: signed out it sends to the Landing, where the
-// sign-in is (docs/design-deviations.md). It is the Profile's surface: no Dialect, the nav of an Owner without a current
+// sign-in is, which comes back here once signed in (story 13, docs/design-deviations.md). It is the Profile's surface: no Dialect, the nav of an Owner without a current
 // Winnie. Its title and line, then the settings in eight groups with Reset to default under them, and the preview
 // beside them; on a phone the preview stands above them.
 //
@@ -17,6 +17,7 @@ import { previewWinnie } from "~/utils/overlay-settings/preview";
 definePageMeta({
   layout: "profile",
   middleware: "auth",
+  signInReturns: true,
 });
 
 const { t } = useI18n();
