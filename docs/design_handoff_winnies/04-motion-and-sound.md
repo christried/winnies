@@ -393,3 +393,14 @@ Nothing moves differently on the Profile.
 - **Menu, sheet, rename field:** today's menu and sheet motion (R04/R05); the field swaps in for the seat without motion.
 - **Reduced motion:** no lift scale or tilt (the dragged chip just follows with its drop shadow), no flight, no hop: chips appear in their new place. The outline and slot stay.
 - **Sound:** none new; a landing uses no cue.
+
+### Part 9 · Overlay settings
+
+- **The page:** no motion of its own. A control's change shows in the preview at once with the Overlay's own motion (a size or placement change jumps, no tween); switches, tiles and segments use today's switch and press motion.
+- **OBS:** the Overlay takes the new settings with its next poll and re-renders in place, no card entrance, no flip. A change of rows per page or seconds starts the next page with the new values.
+- **Motion Full** (default): today's broadcast dialect, unchanged.
+- **Motion Calm** (#693): the 18g preset on the Overlay: no ambient float, no row ticks, pages fade (`--dur-base`) instead of flipping, the WON! stamp fades in upright with no card hop, the Complete entrance fades in and its sustained glow stays still, no sparkles, no particles. Winniebert stands still in his Mood (no Cheer bounce; his face still changes).
+- **Confetti off:** Full motion without any burst or rain on Won or Complete; the stamp, hop and Complete entrance still play. Both Calm and confetti off mean `--particle-count: 0`.
+- **Winniebert on the Overlay** (#694): his Mood follows the Winnie as in the Workspace; Cheer for the length of the Won stamp, then back; Party while Complete. No Boop (nothing on the Overlay is touched).
+- **Reduced motion** in the browser source still wins over Full.
+- **Sound:** none; the Overlay is silent.
