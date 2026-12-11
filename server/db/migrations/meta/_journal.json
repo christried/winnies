@@ -197,6 +197,34 @@
       "when": 1796976261563,
       "tag": "0027_goofy_captain_flint",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796994439903,
+      "tag": "0028_huge_wallop",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797001356312,
+      "tag": "0029_huge_agent_zero",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797002648378,
+      "tag": "0030_broken_morlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797006053721,
+      "tag": "0031_breezy_thunderbolts",
+      "breakpoints": true
     }
   ]
 }

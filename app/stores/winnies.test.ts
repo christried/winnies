@@ -58,6 +58,8 @@ function challenge(id: string, fields: Partial<ChallengeRow> = {}): ChallengeRow
     target: 0,
     count: 0,
     losses: 0,
+    runLosses: 0,
+    runStartSeconds: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,
@@ -77,6 +79,14 @@ function winnie(challenges: ChallengeRow[], fields: Partial<WinnieWithChallenges
     playersOn: false,
     severalAtOnce: false,
     trackLosses: false,
+    gameMode: "standard",
+    lives: 1,
+    livesPerChallenge: false,
+    inOrder: false,
+    runNumber: 1,
+    runStartSeconds: 0,
+    runPlayed: false,
+    celebratedRun: null,
     totalAccumulatedSeconds: 100,
     totalRunningSince: null,
     firstCompletedAt: null,
@@ -636,6 +646,92 @@ describe("a Winnie settings change", () => {
     expect(store.currentWinnie?.trackLosses).toBe(false);
     expect(failed).toHaveBeenCalledOnce();
     expect(toastMessages()).toEqual([]);
+  });
+
+  it("that switches to Gauntlet shows Run 1 at once, every Challenge with no Loss in it, and keeps the rest", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, status: "won" }),
+      challenge("b", { losses: 1, position: 1 }),
+    ], { trackLosses: true }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "gauntlet", lives: 3 });
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "gauntlet",
+      lives: 3,
+      runNumber: 1,
+      trackLosses: true,
+    });
+    expect(store.currentWinnie?.challenges.map(c => [c.status, c.losses, c.runLosses])).toEqual([
+      ["won", 3, 0],
+      ["todo", 1, 0],
+    ]);
+  });
+
+  it("that switches to Standard puts the Gauntlet's settings and its Run back to their start at once", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, runLosses: 2 }),
+    ], {
+      gameMode: "gauntlet",
+      lives: 5,
+      livesPerChallenge: true,
+      runNumber: 3,
+      runStartSeconds: 40,
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "standard" });
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "standard",
+      lives: 1,
+      livesPerChallenge: false,
+      runNumber: 1,
+      runStartSeconds: 0,
+    });
+    expect(store.currentWinnie?.challenges[0]).toMatchObject({ losses: 3, runLosses: 0 });
+  });
+
+  it("that switches In order on unpins every Challenge at once, and a failure pins them again (#739)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { pinned: true }),
+      challenge("b", { pinned: true, status: "won", position: 1 }),
+    ], { gameMode: "gauntlet" }));
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+
+    const saving = store.saveWinnieSettings({ inOrder: true }, vi.fn());
+
+    expect(store.currentWinnie?.inOrder).toBe(true);
+    expect(store.currentWinnie?.challenges.map(c => c.pinned)).toEqual([false, false]);
+    answer.reject(refused());
+    expect(await saving).toBe(false);
+    expect(store.currentWinnie?.inOrder).toBe(false);
+    expect(store.currentWinnie?.challenges.map(c => c.pinned)).toEqual([true, true]);
+  });
+
+  it("that switches a Gauntlet In order to Standard switches In order off at once (#739)", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { gameMode: "gauntlet", inOrder: true }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "standard" });
+
+    expect(store.currentWinnie).toMatchObject({ gameMode: "standard", inOrder: false });
+  });
+
+  it("that fails to switch brings the Gauntlet and its Run back", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, runLosses: 2 }),
+    ], { gameMode: "gauntlet", lives: 5, runNumber: 3 }));
+    api.mockRejectedValue(refused());
+
+    expect(await store.saveWinnieSettings({ gameMode: "standard" }, vi.fn())).toBe(false);
+
+    expect(store.currentWinnie).toMatchObject({ gameMode: "gauntlet", lives: 5, runNumber: 3 });
+    expect(store.currentWinnie?.challenges[0]?.runLosses).toBe(2);
   });
 });
 
@@ -1929,5 +2025,287 @@ describe("putting a Player on a Challenge", () => {
 
     expect(store.currentWinnie).toEqual(elsewhere);
     expect(store.changedElsewhere).toBeNull();
+  });
+});
+
+// The Reset (#735, spec #698): the confirmed Loss that takes a Gauntlet's last Life shows at once as the next Run, and
+// the store keeps the Reset for the note under the card until it is dismissed; another device's Reset comes with a poll.
+describe("a Reset", () => {
+  /**
+   * A Gauntlet in Run 4 on its last Life: Celeste lost three, Cuphead is Won.
+   * @param fields what differs
+   * @returns the Gauntlet
+   */
+  function lastLife(fields: Partial<WinnieWithChallenges> = {}) {
+    return winnie([
+      challenge("celeste", {
+        game: "Celeste",
+        status: "active",
+        accumulatedSeconds: 50,
+        runLosses: 3,
+        losses: 5,
+      }),
+      challenge("cuphead", {
+        game: "Cuphead",
+        position: 1,
+        status: "won",
+        accumulatedSeconds: 30,
+      }),
+    ], {
+      gameMode: "gauntlet",
+      lives: 4,
+      runNumber: 4,
+      runPlayed: true,
+      totalRunningSince: TEN_SECONDS_AGO,
+      ...fields,
+    });
+  }
+
+  /**
+   * The Gauntlet as the server holds it after the Reset of Run 4.
+   * @returns the Gauntlet in Run 5
+   */
+  function afterReset() {
+    return winnie([
+      challenge("celeste", {
+        game: "Celeste",
+        status: "active",
+        accumulatedSeconds: 50,
+        runStartSeconds: 50,
+        losses: 6,
+      }),
+      challenge("cuphead", {
+        game: "Cuphead",
+        position: 1,
+        status: "active",
+        accumulatedSeconds: 30,
+        runStartSeconds: 30,
+      }),
+    ], {
+      gameMode: "gauntlet",
+      lives: 4,
+      runNumber: 5,
+      runStartSeconds: 110,
+      totalRunningSince: TEN_SECONDS_AGO,
+    });
+  }
+
+  it("shows the next Run before the server answers, sends the confirmation and keeps the Reset for its note", async () => {
+    const store = storeShowing(lastLife());
+    const answer = deferred<unknown>();
+    api.mockReturnValue(answer.promise);
+    reload.mockReturnValue(deferred<never>().promise);
+
+    const confirming = store.confirmReset("celeste");
+
+    expect(store.currentWinnie).toMatchObject({ runNumber: 5, runPlayed: false });
+    expect(store.currentWinnie?.challenges.map(c => [c.status, c.runLosses, c.losses])).toEqual([
+      ["active", 0, 6],
+      ["active", 0, 0],
+    ]);
+    expect(store.lastReset).toMatchObject({ winnieId: "w", endedRun: 4, game: "Celeste" });
+    await Promise.resolve();
+    expect(api).toHaveBeenCalledExactlyOnceWith("/api/challenges/celeste/loss", {
+      method: "POST",
+      body: { confirmReset: true },
+    });
+
+    answer.resolve({
+      ...afterReset().challenges[0],
+      endedRun: 4,
+      winnie: afterReset(),
+      serverNow: NOW_ISO,
+    });
+
+    expect(await confirming).toBe(true);
+    expect(store.currentWinnie).toMatchObject({ runNumber: 5, runStartSeconds: 110 });
+    expect(store.lastReset).not.toBeNull();
+  });
+
+  it("that the server refuses goes back, and its note with it", async () => {
+    const before = lastLife();
+    const store = storeShowing(structuredClone(before));
+    api.mockRejectedValue(apiError("reset-not-due"));
+    reload.mockReturnValue(deferred<never>().promise);
+
+    expect(await store.confirmReset("celeste")).toBe(false);
+
+    expect(store.currentWinnie).toEqual(before);
+    expect(store.lastReset).toBeNull();
+    expect(toastMessages()).toEqual([
+      ["error", "This Loss doesn’t end the Run any more, so nothing was counted. Try it again."],
+    ]);
+  });
+
+  it("keeps its note until it is dismissed, or another Winnie is shown", async () => {
+    const store = storeShowing(lastLife());
+    api.mockResolvedValue({
+      ...afterReset().challenges[0],
+      endedRun: 4,
+      winnie: afterReset(),
+      serverNow: NOW_ISO,
+    });
+    reload.mockReturnValue(deferred<never>().promise);
+    await store.confirmReset("celeste");
+
+    store.dismissReset();
+    expect(store.lastReset).toBeNull();
+
+    api.mockResolvedValue({
+      ...afterReset().challenges[0],
+      endedRun: 4,
+      winnie: afterReset(),
+      serverNow: NOW_ISO,
+    });
+    store.currentWinnie = lastLife();
+    await store.confirmReset("celeste");
+    serverHolds(winnie([], { id: "v", name: "Other run" }), afterReset());
+    await store.selectWinnie("v");
+    expect(store.lastReset).toBeNull();
+  });
+
+  it("left before a load brings its note back while the next Run is unplayed (#736)", () => {
+    const lastReset = { endedRun: 4, game: "Celeste" };
+    const store = storeShowing({
+      ...afterReset(),
+      lastReset,
+    });
+    expect(store.lastReset).toMatchObject({
+      winnieId: "w",
+      endedRun: 4,
+      game: "Celeste",
+      restored: true,
+    });
+  });
+
+  it("left before a load stays gone once the next Run is played", () => {
+    const store = storeShowing({
+      ...afterReset(),
+      runPlayed: true,
+      lastReset: { endedRun: 4, game: "Celeste" },
+    });
+    expect(store.lastReset).toBeNull();
+  });
+
+  it("made on another device comes with a poll: its note names the Challenge that took the last Life, and no row gets a chip", async () => {
+    const store = storeShowing(lastLife());
+    serverHolds(afterReset());
+
+    await store.poll();
+
+    expect(store.currentWinnie?.runNumber).toBe(5);
+    expect(store.lastReset).toMatchObject({ winnieId: "w", endedRun: 4, game: "Celeste" });
+    expect(store.changedElsewhere?.rows ?? []).toEqual([]);
+  });
+
+  it("celebrates a Gauntlet made Complete elsewhere once in each Run", async () => {
+    const at = "2026-10-03T18:09:00.000Z";
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], {
+      gameMode: "gauntlet",
+      runNumber: 2,
+      celebratedRun: 1,
+      firstCompletedAt: at,
+    }));
+    serverHolds(winnie([
+      challenge("a", { status: "won" }),
+    ], {
+      gameMode: "gauntlet",
+      runNumber: 2,
+      celebratedRun: 2,
+      firstCompletedAt: at,
+    }));
+
+    await store.poll();
+
+    expect(store.firstCompletions).toBe(1);
+  });
+});
+
+describe("a Gauntlet's Run played (#739)", () => {
+  it("is marked at once by a Won, a Loss and a Challenge Timer start, and never in a Standard Winnie", async () => {
+    for (const play of [
+      (store: ReturnType<typeof useWinnieStore>) => store.toggleWin("a"),
+      (store: ReturnType<typeof useWinnieStore>) => store.recordLoss("a"),
+      (store: ReturnType<typeof useWinnieStore>) => store.toggleChallengeTimer("a"),
+    ]) {
+      setActivePinia(createPinia());
+      api.mockReturnValue(new Promise(() => {}));
+      const gauntlet = storeShowing(winnie([
+        challenge("a"),
+      ], { gameMode: "gauntlet", lives: 3 }));
+      void play(gauntlet);
+      expect(gauntlet.currentWinnie?.runPlayed).toBe(true);
+
+      setActivePinia(createPinia());
+      const standard = storeShowing(winnie([
+        challenge("a"),
+      ], { trackLosses: true }));
+      void play(standard);
+      expect(standard.currentWinnie?.runPlayed).toBe(false);
+    }
+  });
+
+  it("is marked by an answer that wins a Challenge, as a Target saved in the edit card, and never in a Standard Winnie", () => {
+    for (const gameMode of ["gauntlet", "standard"] as const) {
+      setActivePinia(createPinia());
+      const store = storeShowing(winnie([
+        challenge("a", { count: 3, target: 5 }),
+      ], { gameMode }));
+
+      store.replaceChallenge(challenge("a", { count: 3, target: 3, status: "won" }));
+
+      expect(store.currentWinnie?.runPlayed).toBe(gameMode === "gauntlet");
+    }
+  });
+
+  it("is not marked by an answer that leaves a Won Challenge Won, as a Pin's", () => {
+    const store = storeShowing(winnie([
+      challenge("a", { status: "won" }),
+    ], { gameMode: "gauntlet" }));
+
+    store.replaceChallenge(challenge("a", { status: "won", pinned: true }));
+
+    expect(store.currentWinnie?.runPlayed).toBe(false);
+  });
+
+  it("goes back with a refused Won", async () => {
+    const store = storeShowing(winnie([
+      challenge("a"),
+    ], { gameMode: "gauntlet", inOrder: true }));
+    api.mockRejectedValue(apiError("out-of-order"));
+
+    await store.toggleWin("a");
+
+    expect(store.currentWinnie?.runPlayed).toBe(false);
+    expect(store.currentWinnie?.challenges[0]?.status).toBe("todo");
+  });
+});
+
+describe("the Owner's read of a Standard Winnie (spec #698)", () => {
+  it("carries only its Game Mode, and the Workspace shows it with the Gauntlet's settings and Run at their start", async () => {
+    const { lives: _lives, livesPerChallenge: _perChallenge, inOrder: _inOrder, runNumber: _run, runStartSeconds: _start, runPlayed: _played, celebratedRun: _celebrated, challenges, ...read } = winnie([
+      challenge("a", { accumulatedSeconds: 90 }),
+    ]);
+    reload.mockResolvedValue({
+      ...read,
+      challenges: challenges.map(({ runLosses: _losses, runStartSeconds: _runStart, ...row }) => row),
+    });
+    const store = useWinnieStore();
+
+    await store.selectWinnie("w");
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "standard",
+      lives: 1,
+      livesPerChallenge: false,
+      inOrder: false,
+      runNumber: 1,
+      runStartSeconds: 0,
+      runPlayed: false,
+      celebratedRun: null,
+    });
+    expect(store.currentWinnie?.challenges[0]).toMatchObject({ accumulatedSeconds: 90, runLosses: 0, runStartSeconds: 0 });
   });
 });

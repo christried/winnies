@@ -28,6 +28,9 @@ const WINNIES: AdminWinnie[] = [
     owner: { id: "00000000-0000-4000-8000-000000000001", name: "kittyspeedruns" },
     challengeCount: 7,
     state: "running",
+    // A Gauntlet names its Run (spec #698)
+    gameMode: "gauntlet",
+    runNumber: 4,
   },
   {
     id: "00000000-0000-4000-8000-0000000000a2",
@@ -36,6 +39,8 @@ const WINNIES: AdminWinnie[] = [
     owner: { id: "00000000-0000-4000-8000-000000000002", name: "moth" },
     challengeCount: 3,
     state: "paused",
+    gameMode: "standard",
+    runNumber: null,
   },
   {
     id: "00000000-0000-4000-8000-0000000000a3",
@@ -44,6 +49,8 @@ const WINNIES: AdminWinnie[] = [
     owner: { id: "00000000-0000-4000-8000-000000000001", name: "kittyspeedruns" },
     challengeCount: 50,
     state: "complete",
+    gameMode: "standard",
+    runNumber: null,
   },
   {
     id: "00000000-0000-4000-8000-0000000000a4",
@@ -52,6 +59,8 @@ const WINNIES: AdminWinnie[] = [
     owner: { id: "00000000-0000-4000-8000-000000000003", name: "pip" },
     challengeCount: 0,
     state: "not-started",
+    gameMode: "standard",
+    runNumber: null,
   },
 ];
 
@@ -99,10 +108,11 @@ export const Default: Story = {
       t("admin.winnies.columns.owner"),
       t("admin.winnies.columns.created"),
       t("admin.winnies.columns.challenges"),
+      t("admin.winnies.columns.gameMode"),
       t("admin.winnies.columns.state"),
     ]);
 
-    // Each Winnie with its Owner, created date, number of Challenges and Winnie state, in the order given.
+    // Each Winnie with its Owner, created date, number of Challenges, Game Mode and Winnie state, in the order given.
     const rows = rowsOf(canvasElement);
     expect(rows).toHaveLength(4);
     const cells = (row: HTMLElement) => [
@@ -113,15 +123,18 @@ export const Default: Story = {
       "kittyspeedruns",
       inLanguage({ en: "06/12/26", de: "06.12.26" }),
       "7",
+      t("admin.winnies.gameMode.gauntlet", { run: 4 }),
       t("admin.winnies.state.running"),
     ]);
     expect(cells(rows[1]!).at(-1)).toBe(t("admin.winnies.state.paused"));
-    expect(cells(rows[2]!).slice(-2)).toEqual([
+    expect(cells(rows[2]!).slice(-3)).toEqual([
       "50",
+      t("admin.winnies.gameMode.standard"),
       t("admin.winnies.state.complete"),
     ]);
-    expect(cells(rows[3]!).slice(-2)).toEqual([
+    expect(cells(rows[3]!).slice(-3)).toEqual([
       "0",
+      t("admin.winnies.gameMode.standard"),
       t("admin.winnies.state.notStarted"),
     ]);
     expect(within(rows[0]!).getByRole("rowheader", { name: "Kitty vs. the world" })).toBeVisible();

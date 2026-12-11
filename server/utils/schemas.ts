@@ -83,6 +83,12 @@ export const roleBodySchema = z.object({
   role: z.enum(ROLES),
 });
 
+// A recorded Loss (#619). In a Gauntlet (spec #698) the Loss that takes the last Life carries the Owner's confirmation
+// of the Reset (#735); any other Loss carries none.
+export const lossBodySchema = z.object({
+  confirmReset: z.boolean().optional(),
+});
+
 export const timerActionSchema = z.object({
   action: z.enum(["start", "stop", "reset"]),
 });
@@ -193,12 +199,13 @@ export const discordTestAlongSchema = discordWebhookBodySchema.extend({
   winnie: winnieNameSchema.optional(),
 });
 
-// The four switches of the Discord notifications: any of them.
+// The five switches of the Discord notifications: any of them.
 export const discordSwitchesSchema = z.object({
   notifyWon: z.boolean().optional(),
   notifyComplete: z.boolean().optional(),
   notifyLoss: z.boolean().optional(),
   notifyGiveUp: z.boolean().optional(),
+  notifyReset: z.boolean().optional(),
 }).refine(body => Object.values(body).some(switched => switched !== undefined), NOTHING_TO_UPDATE);
 
 // The Discord notifications sent with Create (#623): a webhook and its switches, each off unless sent.
@@ -208,4 +215,5 @@ export const createDiscordSchema = z.object({
   notifyComplete: z.boolean().default(false),
   notifyLoss: z.boolean().default(false),
   notifyGiveUp: z.boolean().default(false),
+  notifyReset: z.boolean().default(false),
 });

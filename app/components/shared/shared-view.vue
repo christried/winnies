@@ -7,7 +7,8 @@ import type { ResolvedTheme } from "~/utils/theme-switch";
 import { winniebertMood } from "#shared/utils/mood";
 import { sortChallenges } from "#shared/utils/sort-challenge";
 import { isPhoneWidth } from "~/utils/phone-width";
-import { sharedSummary, sharedTeam } from "~/utils/shared-view";
+import { resetBannerWords, resetLine, sharedResetPhase } from "~/utils/shared-reset";
+import { sharedGauntlet, sharedSummary, sharedTeam } from "~/utils/shared-view";
 
 // The Shared View of a Winnie (#435, frame 17b; SharedView.dc.html), in the Broadcast Dialect: the header with the
 // wordmark, "View only" and R3a's theme popover (#171, #397; `SharedHeader`, which Gone shares); the summary; the
@@ -27,6 +28,12 @@ import { sharedSummary, sharedTeam } from "~/utils/shared-view";
 // shows (17c-phone), so the chip on a row's top edge never touches the row above. The page's parts keep their 24px, where
 // the frame has 16px: the header's and the summary's shadows end inside the gap below them (#498). The first Complete's rain is 28
 // particles there (C05 on a phone), Broadcast's particle count once, where a desktop rains it twice.
+//
+// A Gauntlet (spec #698, #737; frame 25h) shows the Workspace card's chip, Run chip and Lives and the "This Run" well in
+// the summary, and its rows the Run's numbers with their totals. The Run chip asks the page to open Runs, read-only
+// (`runs`). For about 20 seconds after a Reset its banner shows under the summary (`SharedResetBanner`), dropping in
+// and folding away (`resetBannerIn`, `resetBannerOut`); then its line stays in the summary until the next Run is played
+// (`sharedResetPhase` on the surface clock). A Standard Winnie shows none of it.
 const props = defineProps<{
   /** The snapshot's Winnie */
   winnie: SharedWinnie;
@@ -59,6 +66,8 @@ const emit = defineEmits<{
   copyRefused: [];
   /** "Play this myself!" was pressed */
   play: [];
+  /** A Gauntlet's Run chip was pressed: Runs opens, read-only (#737) */
+  runs: [];
 }>();
 
 defineSlots<{
@@ -81,6 +90,20 @@ const team = computed(() => sharedTeam(props.winnie));
 const clock = useSurfaceClock();
 const mood = computed(() => winniebertMood(props.winnie, clock.now.value));
 const challenges = computed(() => sortChallenges(props.winnie.challenges));
+// A Gauntlet's line, Run and rows (spec #698, #737); null for a Standard Winnie
+const gauntlet = computed(() => sharedGauntlet(props.winnie));
+const { t } = useI18n();
+// The Reset's banner, then its line, by the surface clock
+const resetPhase = computed(() => gauntlet.value && sharedResetPhase(gauntlet.value.reset, clock.now.value));
+const lastReset = computed(() => gauntlet.value?.reset.lastReset ?? null);
+const bannerWords = computed(() => lastReset.value && resetBannerWords(lastReset.value, t));
+const shownResetLine = computed(() => resetPhase.value?.phase === "line" && lastReset.value
+  ? resetLine(lastReset.value, clock.now.value, t)
+  : undefined);
+const bannerMotion = useMotionTransition({
+  enter: (m, el) => m.resetBannerIn(el),
+  leave: (m, el) => m.resetBannerOut(el),
+});
 // The change highlight and the rows' travel when a new snapshot comes in (B01, #438).
 const root = useTemplateRef<HTMLElement>("root");
 const { highlights, chipOf, faded, summary: summaryHighlight, summaryChip, summaryFaded } = useSharedChanges({
@@ -155,6 +178,10 @@ defineExpose({
         :won="summary.won"
         :challenge-count="summary.count"
         :mood="mood"
+        :gauntlet="gauntlet?.line"
+        :run="gauntlet?.run"
+        :reset-line="shownResetLine"
+        @runs="emit('runs')"
       >
         <!-- A give up or a pick up again (spec #165, #723): the summary's ring with "Given up" or "Paused". -->
         <template #highlight>
@@ -163,10 +190,26 @@ defineExpose({
             :key="summaryHighlight.key"
             place="summary"
             :chip="summaryChip()"
+            :icon="summaryHighlight.chip.kind === 'run' ? 'restart_alt' : undefined"
             @done="summaryFaded(summaryHighlight.key)"
           />
         </template>
       </SharedSummary>
+
+      <!-- A Gauntlet's Reset (#737, frame 25h): the banner for its first 20 seconds. -->
+      <Transition
+        :css="false"
+        @enter="bannerMotion.onEnter"
+        @leave="bannerMotion.onLeave"
+        @enter-cancelled="bannerMotion.onEnterCancelled"
+        @leave-cancelled="bannerMotion.onLeaveCancelled"
+      >
+        <SharedResetBanner
+          v-if="resetPhase?.phase === 'banner' && bannerWords"
+          :words="bannerWords"
+          :left="resetPhase.left"
+        />
+      </Transition>
 
       <SharedComplete
         v-if="summary.state === 'complete'"
@@ -207,6 +250,8 @@ defineExpose({
             :challenge="challenge"
             :winnie-state="summary.state"
             :track-losses="winnie.trackLosses"
+            :in-run="!!gauntlet"
+            :lives="gauntlet?.rowLives(challenge.id)"
             :players="team?.chipsOn(challenge.id)"
             :all="team?.allOn(challenge.id)"
           >

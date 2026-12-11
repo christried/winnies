@@ -5,12 +5,15 @@ import type { FixtureChallenge } from "../support/run-fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h, ref } from "vue";
 import UiToastStack from "../../app/components/ui/toast-stack.vue";
+import { lossSentences } from "../../app/utils/lives";
 import { predictLoss } from "../../app/utils/win-prediction";
+import { lossesTracked } from "../../shared/utils/gauntlet";
 import { finish, parkPointer } from "../support/component-checks";
 import { live, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
+import { STANDARD } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
 import { page } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -72,15 +75,21 @@ const TETRIS = challenge(33, SAMPLE_WINNIE.id, {
 });
 
 /**
- * Rows of a Winnie with their Loss counters, which record a Loss by the app's rule and show its toast with Undo.
+ * Rows of a Winnie with their Loss counters, which record a Loss by the app's rule and show its toast with Undo, in the
+ * app's words (`lossSentences`).
  * @param title the page's heading
  * @param challenges the rows
  * @param trackLosses whether the Winnie tracks Losses
+ * @param gauntlet a Gauntlet's Lives (spec #698): the toast names the Lives left
+ * @param gauntlet.lives its Lives
+ * @param gauntlet.livesPerChallenge whether they are Per Challenge
  * @returns the render function
  */
-function rows(title: string, challenges: readonly FixtureChallenge[], trackLosses = true) {
+function rows(title: string, challenges: readonly FixtureChallenge[], trackLosses = true, gauntlet?: { lives: number; livesPerChallenge: boolean }) {
   return () => {
     const winnie = ref({
+      ...STANDARD,
+      ...(gauntlet && { gameMode: "gauntlet" as const, ...gauntlet }),
       trackLosses,
       challenges: challenges.map(c => ({ ...c })),
     });
@@ -94,7 +103,7 @@ function rows(title: string, challenges: readonly FixtureChallenge[], trackLosse
           id: `${id}-${recorded.losses}`,
           kind: "info",
           ttl: null,
-          message: t("workspace.losses.recorded", { game: recorded.game, count: recorded.losses }),
+          message: lossSentences(winnie.value, id, t).recorded,
           action: {
             label: t("workspace.losses.undo"),
             run: () => predictLoss(winnie.value, id, -1),
@@ -104,7 +113,10 @@ function rows(title: string, challenges: readonly FixtureChallenge[], trackLosse
     };
     return () => h("div", [
       page(title, h("div", { style: "max-width:1080px;padding-top:12px" }, [
-        challengeList(winnie.value.challenges, "paused", { trackLosses: winnie.value.trackLosses, onLoss }),
+        challengeList(winnie.value.challenges, "paused", {
+          trackLosses: lossesTracked(winnie.value),
+          onLoss,
+        }),
       ])),
       h(UiToastStack, {
         toasts: toasts.value,
@@ -281,6 +293,41 @@ export const LockedGerman: Story = {
   async play({ canvasElement }) {
     await locked(canvasElement);
     stillLoops(canvasElement);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// A Gauntlet's Loss with Lives left (spec #698, frame 25c): it costs a Life, its toast names the Lives left and keeps
+// its Undo, which gives the Life back.
+export const GauntletLoss: Story = {
+  name: "25c A Loss with Lives left",
+  render: rows("A Gauntlet's Loss", [
+    { ...ELDEN_RING, runLosses: 2 },
+    { ...CUPHEAD, runLosses: 0 },
+  ], false, { lives: 5, livesPerChallenge: false }),
+  async play({ canvasElement }) {
+    const scope = within(canvasElement);
+    // A Gauntlet counts Losses with Track losses off
+    const counter = await scope.findByRole("button", {
+      name: recordName("Elden Ring", 31),
+    });
+
+    await userEvent.click(counter);
+    await waitFor(() => expect(counter).toHaveAccessibleName(recordName("Elden Ring", 32)));
+    const stack = scope.getByRole("region", {
+      name: t("common.notifications"),
+    });
+    const toast = await within(stack).findByText(t("workspace.losses.gauntletRecorded", { game: "Elden Ring", left: 2, lives: 5 }, 5));
+    await waitFor(() => expect(toast).toBeVisible());
+
+    await userEvent.click(within(stack).getByRole("button", {
+      name: t("workspace.losses.undo"),
+    }));
+    await waitFor(() => expect(counter).toHaveAccessibleName(recordName("Elden Ring", 31)));
+
+    await userEvent.click(counter);
+    await within(stack).findByText(t("workspace.losses.gauntletRecorded", { game: "Elden Ring", left: 2, lives: 5 }, 5));
     await parkPointer();
     await finish(canvasElement);
   },

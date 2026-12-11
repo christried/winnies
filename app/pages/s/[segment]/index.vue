@@ -12,6 +12,7 @@ import { freshnessAfter } from "~/utils/freshness-line";
 import { sharedSentence } from "~/utils/live-sentences";
 import { PLAY_MARKER } from "~/utils/play-myself-prompt";
 import { reconnectBanner } from "~/utils/reconnect-banner";
+import { resetBannerWords } from "~/utils/shared-reset";
 import { snapshotComparison } from "~/utils/snapshot-comparison";
 
 // The Shared View's address is `/s/<name>-<code>` (ADR 0009, #610). The alias is the address from before 1.5.0: the
@@ -113,6 +114,7 @@ const banner = computed(() => phase.value && reconnectBanner(t, phase.value, sho
 // Play this myself! (#489): the header's button opens the prompt, which copies by this page's Share Link. The prompt
 // keeps the last snapshot shown, so a poll that finds the Winnie Gone does not pull it from under an open prompt.
 const playMyself = useTemplateRef("playMyself");
+const runsDialog = useTemplateRef("runsDialog");
 const playSource = ref<SharedWinnie>();
 watch(shown, (value) => {
   if (value)
@@ -163,8 +165,13 @@ watch(shown, (after, before) => {
     won: after.challenges.filter(c => c.status === "won").length,
     total: after.challenges.length,
   });
-  if (sentence)
-    announce(sentence);
+  // A Gauntlet's Reset (#737) is said once, with its banner: which Run ended, who took the last Life, the next Run
+  const reset = comparison.summary?.kind === "run" && after.lastReset
+    ? resetBannerWords(after.lastReset, t).announced
+    : null;
+  const said = [sentence, reset].filter(Boolean).join(" ");
+  if (said)
+    announce(said);
   if (comparison.firstCompletion)
     view.value?.celebrate();
 }, { flush: "post" });
@@ -243,6 +250,7 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
       @language="setLanguage"
       @copy-refused="onCopyRefused"
       @play="playMyself?.open()"
+      @runs="runsDialog?.open()"
     >
       <template v-if="banner" #banner>
         <SharedReconnectBanner
@@ -257,6 +265,14 @@ const freshness = computed<FreshnessLook>(shown => freshnessAfter(t, shown, {
         <SharedFreshnessLine :look="freshness" />
       </template>
     </SharedView>
+
+    <!-- A Gauntlet's Runs, read-only (#736, #737): the summary's Run chip opens them. -->
+    <SharedRunsModal
+      v-if="code && shown?.gameMode === 'gauntlet'"
+      ref="runsDialog"
+      :code="code"
+      :name="shown.name"
+    />
 
     <SharedPlayMyselfModal
       v-if="playSource"

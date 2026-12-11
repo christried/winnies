@@ -190,3 +190,72 @@ export const SHARED_TEAM: SharedWinnie = {
     ...playing("Hades", ["Chris"]),
   ],
 };
+
+/** Frame 25h's moment: the stories' clock, which stands still at the run fixtures' start. */
+const NOW = Date.parse("2026-01-01T09:59:50.000Z");
+
+/**
+ * The sample as a Gauntlet (spec #698, #737; frame 25h "During a Run"): Run 4 of 5 Shared Lives, 3 left, 1:31:40 into the
+ * Run; Elden Ring has lost 2 in it and 9 in all, Celeste 2 in all; each Challenge 10 minutes into the Run, Elden Ring 41:20.
+ */
+export const SHARED_GAUNTLET: SharedWinnie = {
+  ...SHARED_SAMPLE,
+  gameMode: "gauntlet",
+  lives: 5,
+  livesPerChallenge: false,
+  runNumber: 4,
+  runStartSeconds: SHARED_SAMPLE.totalAccumulatedSeconds - 5500,
+  runPlayed: true,
+  lastReset: { endedRun: 3, game: "Celeste", endedAt: "2026-01-01T08:00:00.000Z" },
+  challenges: SHARED_SAMPLE.challenges.map(c => c.game === "Elden Ring"
+    ? {
+        ...c,
+        losses: 9,
+        runLosses: 2,
+        runStartSeconds: c.accumulatedSeconds - 2480,
+      }
+    : {
+        ...c,
+        losses: c.game === "Celeste"
+          ? 2
+          : 0,
+        runLosses: 0,
+        runStartSeconds: Math.max(0, c.accumulatedSeconds - 600),
+      }),
+};
+
+/** The same Gauntlet with 3 Lives Per Challenge: Elden Ring has 1 left, the rest all 3. */
+export const SHARED_GAUNTLET_PER_CHALLENGE: SharedWinnie = { ...SHARED_GAUNTLET, lives: 3, livesPerChallenge: true };
+
+/**
+ * Frame 25h's Reset: Elden Ring took Run 4's last Life some seconds before the clock, Run 5 has begun, every Challenge
+ * Open, its Counter at 0, its timer paused and its Run's time and Losses at 0, the totals kept, the Total Timer running.
+ * @param secondsAgo how long before the clock the Reset was
+ * @returns the snapshot
+ */
+export function sharedReset(secondsAgo: number): SharedWinnie {
+  return {
+    ...SHARED_GAUNTLET,
+    runNumber: 5,
+    runStartSeconds: SHARED_SAMPLE.totalAccumulatedSeconds - secondsAgo,
+    runPlayed: false,
+    lastReset: {
+      endedRun: 4,
+      game: "Elden Ring",
+      endedAt: new Date(NOW - secondsAgo * 1000).toISOString(),
+    },
+    challenges: SHARED_GAUNTLET.challenges.map(c => ({
+      ...c,
+      status: c.status === "won"
+        ? "todo"
+        : c.status,
+      count: 0,
+      runningSince: null,
+      runLosses: 0,
+      runStartSeconds: c.accumulatedSeconds,
+      losses: c.game === "Elden Ring"
+        ? 10
+        : c.losses,
+    })),
+  };
+}

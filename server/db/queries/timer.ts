@@ -1,8 +1,9 @@
-import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "..";
 import { STILL_RUNNING_MINUTES } from "../../../shared/constants";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, winnie } from "../schema";
+import { resumedOnStart } from "./run-played";
 
 // Last played (#569) in a write that starts the Total Timer: now when it was stopped, untouched when it ran already.
 // A SET expression reads the row's old values, so `totalRunningSince` here is the one before the start.
@@ -10,7 +11,8 @@ const lastPlayedOnStart = sql`case when ${winnie.totalRunningSince} is null then
 
 /**
  * Query Function called when starting a Winnie timer (the total one). Resumes the Challenge Timers
- * that Pause Winnie remembered (#180).
+ * that Pause Winnie remembered (#180), but In order none locked behind the Challenge Up now; a resumed one plays a
+ * Gauntlet's Run (#739).
  * @param tx The open transaction of the write (`writeToRun`).
  * @param winnieId The ID of the Winnie being started/continued.
  * @returns The touched Winnie rows — empty when it was complete or empty.
@@ -30,10 +32,12 @@ export async function startWinnieTimer(tx: Tx, winnieId: string) {
   if (started.length === 0)
     return started;
 
-  // Winning drops the mark, so every marked Challenge is still Open
-  await tx.update(challenge)
-    .set({ runningSince: sql`coalesce(${challenge.runningSince}, now())`, status: "active" })
-    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.resumeOnStart, true), ne(challenge.status, "won")));
+  const resumed = await resumedOnStart(tx, winnieId);
+  if (resumed.length > 0) {
+    await tx.update(challenge)
+      .set({ runningSince: sql`coalesce(${challenge.runningSince}, now())`, status: "active" })
+      .where(inArray(challenge.id, resumed));
+  }
 
   await forgetPause(tx, winnieId);
   await followAloneSince(tx, winnieId);
@@ -250,14 +254,15 @@ export async function startChallengeAndWinnieTimers(tx: Tx, challengeId: string)
 }
 
 /**
- * Resets a Challenge timer to 0, stopping it if it was running.
+ * Resets a Challenge timer to 0, stopping it if it was running. In a Gauntlet (spec #698) it goes back to its time when
+ * the Run began, so it clears only the Run's time and earlier Runs keep theirs; a Standard Winnie's Run begins at 0.
  * @param tx The open transaction of the write (`writeToRun`).
  * @param challengeId The challenge being reset.
  * @returns The updated Challenge row, or undefined when no row matched.
  */
 export async function resetChallengeTimer(tx: Tx, challengeId: string) {
   const [resetChallenge] = await tx.update(challenge)
-    .set({ accumulatedSeconds: 0, runningSince: null })
+    .set({ accumulatedSeconds: sql`${challenge.runStartSeconds}`, runningSince: null })
     .where(eq(challenge.id, challengeId))
     .returning();
 

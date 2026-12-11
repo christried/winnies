@@ -1068,6 +1068,24 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "none" },
     { transform: "translateY(-140%)" },
   ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  // Part 10 · The Gauntlet, the Shared View (#737): the Reset banner drops in under the card, and after its 20 s folds
+  // away, its height and its fade. Under reduced motion it appears and goes without moving.
+  m.resetBannerIn = el => m.play("resp", el, [
+    { transform: "translateY(-28px) scale(.96)", opacity: 0 },
+    { transform: "none", opacity: 1 },
+  ], { duration: tk().D["page-x"], easing: tk().E.out });
+  m.resetBannerOut = (el) => {
+    const height = el?.offsetHeight ?? 0;
+    return m.done(m.play("resp", el, [
+      { height: `${height}px`, opacity: 1 },
+      {
+        height: "0px",
+        paddingTop: "0px",
+        paddingBottom: "0px",
+        opacity: 0,
+      },
+    ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  };
   // The one place the port leaves the reference (line 278): under reduced motion no animation is created, so the
   // muted look is landed as inline styles with the reference's own values. Every call clears both first, so un-muting
   // works whichever way the look was landed.
@@ -1183,6 +1201,32 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     : [
         { transform: "translate(-50%,-50%) rotate(-8deg)", opacity: 1 },
         { transform: "translate(-50%,-50%) scale(1.2) rotate(-8deg)", opacity: 0 },
+      ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
+  // Part 10 · The Gauntlet, the Overlay (#737): the Reset card enters as the WON! stamp does, upright, and leaves as it;
+  // under Calm it fades in and out. It is not one of the Overlay's calm variants under reduced motion
+  // (CODING_STANDARDS.md § Motion): there it shows and goes at once, as it rests.
+  m.resetCardIn = (el) => {
+    if (calm()) {
+      return m.play("cel", el, [
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: tk().D.base, fill: "backwards" });
+    }
+    return m.play("cel", el, [
+      { transform: "translate(-50%,-50%) scale(2.4)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(.9)", opacity: 1, offset: 0.55 },
+      { transform: "translate(-50%,-50%) scale(1.05)", offset: 0.75 },
+      { transform: "translate(-50%,-50%)" },
+    ], { duration: tk().D.stamp, easing: tk().E.out });
+  };
+  m.resetCardOut = el => m.done(m.play("cel", el, calm()
+    ? [
+        { opacity: 1 },
+        { opacity: 0 },
+      ]
+    : [
+        { transform: "translate(-50%,-50%)", opacity: 1 },
+        { transform: "translate(-50%,-50%) scale(1.2)", opacity: 0 },
       ], { duration: tk().D.base, easing: tk().E.in, fill: "forwards" }));
   m.cardHop = (el) => {
     if (!calm()) {

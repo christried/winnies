@@ -15,6 +15,10 @@ import { lossCounterView } from "~/utils/loss-counter";
 // Motion (04-motion-and-sound.md, "Loss counter"): a Loss pops the icon (1.4 → 1), rolls the count (R23) and shakes the
 // counter (R33); an undone one rolls the count down.
 //
+// A Gauntlet's (spec #698, #735, frame 25d) shows the Losses of the current Run, with the total under it, small and muted
+// ("9 in total"), which its name says too; on a phone the row's totals line says the total instead. The counter whose
+// Loss would be the Reset wears a 3px danger ring and is described "This Loss ends Run 4.".
+//
 // On a phone (#673, 03-components.md December 2026 `loss-counter`) it is the broken heart and the count at 16px, at least
 // 60px wide; the word stays in its accessible name, which already starts with "31 losses". They follow the prop, not the click, so a refused Loss that goes back
 // only rolls back. Every recipe returns null under reduced motion: the number changes without its motion.
@@ -27,9 +31,15 @@ const props = withDefaults(defineProps<{
   locked?: boolean;
   /** Its Winnie is Given up: the counter shows its count, takes no focus and asks nothing. */
   disabled?: boolean;
+  /** A Gauntlet's Losses in all Runs, under the count (`losses` is the Run's); none for a Standard Winnie. */
+  total?: number;
+  /** The Loss would end this Run, the Reset: the danger ring and the description that says it. */
+  endsRun?: number;
 }>(), {
   locked: false,
   disabled: false,
+  total: undefined,
+  endsRun: undefined,
 });
 
 const emit = defineEmits<{
@@ -45,6 +55,7 @@ const count = useTemplateRef<HTMLElement>("count");
 
 // Off, it is named as a locked one: its count and its game, with no action.
 const view = computed(() => lossCounterView(t, { ...props, locked: props.locked || props.disabled }));
+const endsRunId = useId();
 
 /**
  * A press. `UiButton` swallows it while locked; at 9999 the counter shakes and asks nothing.
@@ -73,7 +84,7 @@ watch(() => props.losses, (now, before) => {
   <span
     ref="frame"
     data-loss-counter
-    class="inline-flex"
+    class="inline-flex flex-col items-end gap-[3px]"
   >
     <UiTooltip
       v-slot="{ trigger }"
@@ -87,8 +98,10 @@ watch(() => props.losses, (now, before) => {
         size="sm"
         :disabled="locked || disabled"
         :focusable-when-disabled="!disabled"
-        :class="disabled && 'cursor-not-allowed'"
+        :class="[disabled && 'cursor-not-allowed', endsRun !== undefined && 'shadow-[0_3px_0_-1px_var(--color-danger),0_0_0_3px_var(--color-danger)]!']"
+        :data-ends-run="endsRun"
         :aria-label="view.label"
+        :aria-describedby="endsRun === undefined ? trigger['aria-describedby'] : endsRunId"
         class="gap-1.5! pr-[13px]! pl-[9px]! max-sm:min-w-[60px] max-sm:gap-[5px]! max-sm:pr-3! max-sm:pl-2.5! max-sm:text-base"
         @click="press"
       >
@@ -115,5 +128,16 @@ watch(() => props.losses, (now, before) => {
         <span class="font-body text-[12px]/[1] font-[800] max-sm:hidden">{{ view.word }}</span>
       </UiButton>
     </UiTooltip>
+    <span
+      v-if="total !== undefined"
+      data-losses-total
+      aria-hidden="true"
+      class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] whitespace-nowrap text-text-muted max-sm:hidden"
+    >{{ t("workspace.row.lossesTotal", { count: total }) }}</span>
+    <span
+      v-if="endsRun !== undefined"
+      :id="endsRunId"
+      class="sr-only"
+    >{{ t("workspace.reset.endsRun", { run: endsRun }) }}</span>
   </span>
 </template>

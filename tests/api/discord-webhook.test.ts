@@ -85,6 +85,7 @@ describe("saving a webhook", () => {
       notifyComplete: false,
       notifyLoss: false,
       notifyGiveUp: false,
+      notifyReset: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -106,6 +107,7 @@ describe("saving a webhook", () => {
       notifyComplete: false,
       notifyLoss: false,
       notifyGiveUp: false,
+      notifyReset: false,
       pausedAt: null,
       lastAnswer: null,
     });
@@ -276,6 +278,9 @@ describe("the switches", () => {
       notifyGiveUp: true,
     });
     expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyGiveUp: true });
+    const reset = await setSwitches(owner, winnie.id, { notifyReset: true });
+    expect(await reset.json()).toMatchObject({ notifyGiveUp: true, notifyReset: true });
+    expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({ notifyReset: true });
   });
 
   it("are refused while no webhook is saved", async () => {
@@ -294,6 +299,7 @@ describe("the switches", () => {
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyWon: "yes" }), "notifyWon", "invalid");
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyLoss: 1 }), "notifyLoss", "invalid");
     await expectValidationError(await setSwitches(owner, winnie.id, { notifyGiveUp: "yes" }), "notifyGiveUp", "invalid");
+    await expectValidationError(await setSwitches(owner, winnie.id, { notifyReset: "yes" }), "notifyReset", "invalid");
     expect((await readWinnie(owner, winnie.id)).discord).toMatchObject({
       notifyWon: false,
       notifyComplete: false,
@@ -377,6 +383,7 @@ describe("the test message with the saved webhook", () => {
         notifyComplete: false,
         notifyLoss: false,
         notifyGiveUp: false,
+        notifyReset: false,
         pausedAt: null,
         lastAnswer: null,
       },
@@ -537,6 +544,7 @@ describe("creating a Winnie with its Discord notifications", () => {
       notifyComplete: false,
       notifyLoss: true,
       notifyGiveUp: true,
+      notifyReset: false,
       pausedAt: null,
       lastAnswer: null,
     });

@@ -40,6 +40,11 @@ export const challenge = pgTable("challenge", {
 
   // Losses (#619): recorded one press at a time while the Winnie tracks them, never touching Won or Complete
   losses: integer().notNull().default(0),
+  // A Gauntlet's current Run (spec #698): its Losses in the Run, which cost Lives, and its Challenge Timer's time when the
+  // Run began, so its time in the Run is its time less it. `losses` and the timer stay the totals across all Runs. A
+  // Standard Winnie's Challenges hold them at 0 and read neither.
+  runLosses: integer().notNull().default(0),
+  runStartSeconds: integer().notNull().default(0),
 
   // Timer
   accumulatedSeconds: integer().notNull().default(0),
@@ -89,6 +94,8 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     position: true,
     count: true,
     losses: true,
+    runLosses: true,
+    runStartSeconds: true,
     accumulatedSeconds: true,
     runningSince: true,
     resumeOnStart: true,

@@ -14,6 +14,8 @@ export const API_ERROR_STATUS = {
   "account-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
+  /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
+  "not-a-gauntlet": 404,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
@@ -24,8 +26,27 @@ export const API_ERROR_STATUS = {
   "losses-locked": 409,
   /** A Loss recorded on a Challenge at `MAX_LOSSES` (#619). */
   "losses-at-most": 409,
-  /** An undo on a Challenge without a Loss (#619). */
+  /** An undo on a Challenge without a Loss (#619); in a Gauntlet, without a Loss in the current Run (spec #698). */
   "no-loss-to-undo": 409,
+  /**
+   * A Loss that takes a Gauntlet's last Life, and so is the Reset (spec #698), sent without the Owner's confirmation:
+   * a stale Workspace never resets by mistake.
+   */
+  "reset-not-confirmed": 409,
+  /**
+   * A Loss sent with the confirmation of the Reset that is not the Reset (spec #698): Lives were given back meanwhile, or
+   * the Winnie is no Gauntlet any more, and the Owner confirmed something else.
+   */
+  "reset-not-due": 409,
+  /**
+   * A timer start, Won, Counter change or Loss on an Open Challenge of an In order Gauntlet that is not the topmost Open
+   * one (#739): its Challenges are won top to bottom.
+   */
+  "out-of-order": 409,
+  /** A Pin in an In order Gauntlet (#739): nothing is Pinned In order. */
+  "pinned-in-order": 409,
+  /** A reorder of an In order Gauntlet whose Run has been played (#739): the order is fixed until the Reset. */
+  "order-locked": 409,
   /**
    * A Pause from Still running? (#622) as of a moment that is not the Winnie's stored alone-since moment: an earlier or a
    * later one, or the timers have changed since the question showed.
@@ -112,6 +133,10 @@ export const FIELD_ERROR_CODES = [
   "webhook-invite",
   "webhook-not-discord",
   "webhook-invalid",
+  /** A Gauntlet's Lives outside `MIN_LIVES`–`MAX_LIVES`, or not a whole number (spec #698). */
+  "lives-out-of-range",
+  /** A Gauntlet's Lives below the Losses already taken in the Run plus one (`livesFloor`, spec #698). */
+  "lives-below-floor",
 ] as const;
 
 /** A code a field is refused with. */

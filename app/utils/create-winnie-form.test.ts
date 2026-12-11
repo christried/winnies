@@ -43,6 +43,14 @@ function form(
   return { f, onCreated };
 }
 
+/** What a new Winnie's settings hold of the Game Mode until the Owner picks another (spec #698). */
+const STANDARD = {
+  gameMode: "standard",
+  lives: 1,
+  livesPerChallenge: false,
+  inOrder: false,
+} as const;
+
 describe("createWinnieForm", () => {
   it("sends the trimmed name and hands on what the server created", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
@@ -51,7 +59,12 @@ describe("createWinnieForm", () => {
     f.name.value = "  Kitty vs. the world ";
     expect(await f.submit()).toBe(true);
 
-    expect(create).toHaveBeenCalledWith("Kitty vs. the world", { trackLosses: false, playersOn: false, severalAtOnce: false }, null);
+    expect(create).toHaveBeenCalledWith("Kitty vs. the world", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, null);
     expect(onCreated).toHaveBeenCalledWith({ id: "w1", name: "Kitty vs. the world" });
     expect(f.pending.value).toBe(false);
   });
@@ -64,10 +77,51 @@ describe("createWinnieForm", () => {
     f.changeSettings({ trackLosses: true });
     f.changeSettings({ playersOn: true });
     f.changeSettings({ severalAtOnce: true });
-    expect(f.settings.value).toEqual({ trackLosses: true, playersOn: true, severalAtOnce: true });
+    expect(f.settings.value).toEqual({
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: true,
+      ...STANDARD,
+    });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: true, playersOn: true, severalAtOnce: true }, null);
+    expect(create).toHaveBeenCalledWith("Kitty", {
+      trackLosses: true,
+      playersOn: true,
+      severalAtOnce: true,
+      ...STANDARD,
+    }, null);
+  });
+
+  it("sends the Game Mode, a Gauntlet's Lives and In order picked under Advanced settings with the name", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    f.changeSettings({ gameMode: "gauntlet" });
+    f.changeSettings({ lives: 3, livesPerChallenge: true });
+    f.changeSettings({ inOrder: true });
+    await f.submit();
+
+    expect(create).toHaveBeenCalledWith("Kitty", expect.objectContaining({
+      gameMode: "gauntlet",
+      lives: 3,
+      livesPerChallenge: true,
+      inOrder: true,
+    }), null);
+  });
+
+  it("creates nothing while a setting holds what it cannot take, the Lives field's number out of bounds", async () => {
+    const create = vi.fn(async (name: string) => ({ id: "w1", name }));
+    const { f } = form(create);
+
+    f.name.value = "Kitty";
+    f.settingsHeld.value = true;
+    expect(await f.submit()).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+
+    f.settingsHeld.value = false;
+    expect(await f.submit()).toBe(true);
   });
 
   it("sends the Discord notifications kept under Advanced settings with the name, and none once the form is reset (#623)", async () => {
@@ -81,18 +135,29 @@ describe("createWinnieForm", () => {
     await f.discord.changeSwitches({ notifyGiveUp: true });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: false, playersOn: false, severalAtOnce: false }, {
+    expect(create).toHaveBeenCalledWith("Kitty", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, {
       webhook,
       notifyWon: false,
       notifyComplete: true,
       notifyLoss: false,
       notifyGiveUp: true,
+      notifyReset: false,
     });
     f.reset();
     expect(f.discord.summary.value).toBeNull();
     f.name.value = "Again";
     await f.submit();
-    expect(create).toHaveBeenLastCalledWith("Again", { trackLosses: false, playersOn: false, severalAtOnce: false }, null);
+    expect(create).toHaveBeenLastCalledWith("Again", {
+      trackLosses: false,
+      playersOn: false,
+      severalAtOnce: false,
+      ...STANDARD,
+    }, null);
   });
 
   it("sends the test message with the name typed so far, and none while the name is empty or too long (#633)", async () => {
@@ -252,7 +317,12 @@ describe("createWinnieForm", () => {
       undefined,
       undefined,
       null,
-      { trackLosses: false, playersOn: false, severalAtOnce: false },
+      {
+        trackLosses: false,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
     ]);
   });
 });

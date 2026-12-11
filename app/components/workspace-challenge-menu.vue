@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ChallengeRow } from "~/stores/winnies";
+import { playsInOrder } from "#shared/utils/gauntlet";
 import { duplicateRefusalMessage } from "~/utils/duplicate-challenge";
 
 // The Workspace's Challenge menu (#418): the requests and the store around the presentational `ChallengeOverflowMenu`.
@@ -14,6 +15,9 @@ const props = defineProps<{
 }>();
 
 const winnieStore = useWinnieStore();
+const { currentWinnie } = storeToRefs(winnieStore);
+// In order (#739) offers no Pin
+const pinOffered = computed(() => !currentWinnie.value || !playsInOrder(currentWinnie.value));
 const clock = useSurfaceClock();
 const { t } = useI18n();
 const showDuplicate = useShowDuplicate();
@@ -46,6 +50,7 @@ const askDelete = useDeleteChallenge();
   <ChallengeOverflowMenu
     :challenge="challenge"
     :disabled="disabled"
+    :pin-offered="pinOffered"
     @edit="winnieStore.startEdit(challenge.id)"
     @add-counter="winnieStore.startEdit(challenge.id, 'target')"
     @edit-note="winnieStore.startEdit(challenge.id, 'note')"

@@ -49,6 +49,23 @@ export const MAX_LOSSES = MAX_COUNT;
 // The Target's well: two digits wide, growing to the largest Target's
 export const TARGET_DIGITS = { min: 2, max: String(MAX_TARGET).length };
 
+// The Game Modes a Winnie plays by (spec #698): Standard, as every Winnie played before 2.0, and the Gauntlet
+export const GAME_MODES = ["standard", "gauntlet"] as const;
+/**
+ * A Game Mode (GLOSSARY.md).
+ */
+export type GameMode = typeof GAME_MODES[number];
+// A Gauntlet's Lives (spec #698): how many Losses a Run can take, one by default
+export const MIN_LIVES = 1;
+export const MAX_LIVES = 99;
+export const DEFAULT_LIVES = 1;
+// How a Challenge ended a Run (spec #698, #736): Won in it, the one whose Loss took the last Life, or still Open
+export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
+/**
+ * How a Challenge ended a Run, in Runs.
+ */
+export type RunOutcome = typeof RUN_OUTCOMES[number];
+
 // Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
 // long Keep running holds the question
 export const STILL_RUNNING_MINUTES = 30;

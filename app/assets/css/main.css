@@ -9,6 +9,7 @@
 @import "./dialect-parts.css";
 @import "./cursors.css";
 @import "./overlay-look.css";
+@import "./shields.css";
 @import "../fonts/fonts.css";
 
 /* Tailwind generates a utility only for a class name it finds in a scanned file, and Nuxt 4 serves Vite from app/.

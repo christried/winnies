@@ -1,11 +1,18 @@
-import type { AdminWinnie } from "../../shared/utils/admin-winnie";
+import type { AdminWinnie, AdminWinnieDetail } from "../../shared/utils/admin-winnie";
 import type { SignedInOwner } from "../support/owner";
-import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterAll, describe, expect, it } from "vitest";
+import { winnie as winnieTable } from "../../server/db/schema";
+import { createTestDb } from "../support/db";
 import { signInAsAdmin, signInAsOwner } from "../support/owner";
-import { challengeTimerOk, createWinnie, ISO, listAdminWinnies, patchChallenge, winnieTimer, winnieWith } from "./helpers";
+import { api } from "./api";
+import { challengeTimerOk, createWinnie, ISO, listAdminWinnies, patchChallenge, postWinnie, winnieTimer, winnieWith } from "./helpers";
 
 // The admin panel's list (#584, spec #566 story 34): every Winnie across all Owners, with its Owner, name, created
-// date, number of Challenges and Winnie state.
+// date, number of Challenges and Winnie state; and its Game Mode with, for a Gauntlet, its Run (spec #698).
+
+const { pool, db } = createTestDb();
+afterAll(() => pool.end());
 
 /** The listed Winnie with this id; the test database holds other tests' Winnies too. */
 async function listed(admin: SignedInOwner, winnieId: string): Promise<AdminWinnie> {
@@ -36,6 +43,9 @@ describe("the admin panel's list of Winnies", () => {
       owner: { id: kitty.user.id, name: "kittyspeedruns" },
       challengeCount: 2,
       state: "not-started",
+      // Its Game Mode (spec #698): a Standard Winnie has no Run of its own
+      gameMode: "standard",
+      runNumber: null,
     });
     expect(all.find(winnie => winnie.id === second.id)).toMatchObject({
       name: "Moth's Winnie",
@@ -58,9 +68,11 @@ describe("the admin panel's list of Winnies", () => {
     expect(Object.keys(row).sort()).toEqual([
       "challengeCount",
       "createdAt",
+      "gameMode",
       "id",
       "name",
       "owner",
+      "runNumber",
       "state",
     ]);
     expect(Object.keys(row.owner).sort()).toEqual(["id", "name"]);
@@ -108,5 +120,25 @@ describe("the admin panel's list of Winnies", () => {
     expect(stateOf(paused.id)).toBe("paused");
     expect(stateOf(complete.id)).toBe("complete");
     expect(stateOf(empty.id)).toBe("not-started");
+  });
+});
+
+describe("the Game Mode in the admin panel", () => {
+  it("names each Winnie's Game Mode and, for a Gauntlet, its Run, in the list and on the Winnie's page", async () => {
+    const admin = await signInAsAdmin();
+    const owner = await signInAsOwner();
+    const standard = await createWinnie(owner, "Plain");
+    const created = await postWinnie(owner, { name: "Stakes", gameMode: "gauntlet", lives: 3 });
+    expect(created.status).toBe(200);
+    const gauntlet = await created.json() as { id: string };
+    // A Run beyond the first, as a Reset (#735) leaves it
+    await db.update(winnieTable).set({ runNumber: 4 }).where(eq(winnieTable.id, gauntlet.id));
+
+    expect(await listed(admin, standard.id)).toMatchObject({ gameMode: "standard", runNumber: null });
+    expect(await listed(admin, gauntlet.id)).toMatchObject({ gameMode: "gauntlet", runNumber: 4 });
+
+    const opened = async (winnieId: string) => (await api(`/api/admin/winnies/${winnieId}`, { as: admin }).then(r => r.json())) as AdminWinnieDetail;
+    expect(await opened(standard.id)).toMatchObject({ gameMode: "standard", runNumber: null });
+    expect(await opened(gauntlet.id)).toMatchObject({ gameMode: "gauntlet", runNumber: 4 });
   });
 });

@@ -4,8 +4,9 @@ import type { WinnieState } from "#shared/utils/winnie-state";
 import type { ChallengeRow } from "~/stores/winnies";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { GroupPlace } from "~/utils/reorder";
+import { runTimer } from "#shared/utils/gauntlet";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
-import { hasStarted } from "#shared/utils/timer";
+import { elapsedSeconds, formatDuration, hasStarted } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 
@@ -59,10 +60,31 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // moves the play bar and the Counter one line down; a row without chips has no such line. While a carried chip would
 // land on the row (`dropTarget`) a dashed outline in the focus colour stands 5px outside it.
 //
+// A Gauntlet's row (spec #698, #735, frame 25d) reads the current Run first: its Challenge Timer and the Loss counter show
+// the Run's time and Losses, each with its total across all Runs small and muted under it, in a timer column of 128px;
+// the Face reads the Run's time too, so it is Ready again after a Reset. With Lives Per Challenge the row's own Lives
+// (`UiLifePill`) come before the Losses. On a phone the totals and the Lives pill take a line of their own between the
+// game and the play bar ("Total 3:12:44 · 9 losses").
+//
+// In order (#739, frame 25e, 03-components.md Part 10): the Challenge Up now wears the "Up now" sticker where the Pinned
+// tape sits (nothing is Pinned In order), and a visually hidden "Up now" after its game says it. Every other Open row is
+// locked behind it (`lockedBy`): the sunken lock takes Start's place (a running timer still pauses), Won is off, the
+// Face sits at 62 % and the game takes the muted colour, where the hand-off fades the text to 62 %, so it keeps its
+// contrast (docs/design-deviations.md); the container turns off its Losses and Counter. Its game still opens the edit card and
+// its menu stays. Once the Run is played the order is locked (`orderLocked`): the grip is the lock, and nothing drags.
+//
 // A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip and its play and Win toggles
 // are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
 // still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
 // control shows the not-allowed cursor, the row the arrow (#726): the add row's line says why.
+/** A row's own Lives, with Lives Per Challenge (`UiLifePill`). */
+interface RowLives {
+  /** The Lives each Challenge has in a Run */
+  lives: number;
+  /** This Challenge's Lives not yet lost in the Run */
+  left: number;
+}
+
 const props = withDefaults(defineProps<{
   /** The Challenge the row shows */
   challenge: ChallengeRow;
@@ -83,6 +105,16 @@ const props = withDefaults(defineProps<{
   togglesOnly?: boolean;
   /** A carried Player's chip would land on the row: the dashed outline shows (#683) */
   dropTarget?: boolean;
+  /** A Gauntlet's row (spec #698): the Run's time with the totals under it, and the totals' line on a phone */
+  inRun?: boolean;
+  /** The row's own Lives, with Lives Per Challenge: the Lives of a Run and the ones left; none for Shared */
+  lives?: RowLives;
+  /** In order (#739): the Challenge is Up now, the only Open one that plays */
+  upNow?: boolean;
+  /** In order (#739): the game of the Challenge Up now, when this Open one is locked behind it */
+  lockedBy?: string;
+  /** In order (#739): the Run has been played, so the order is locked until the Reset */
+  orderLocked?: boolean;
 }>(), {
   busy: false,
   dragging: false,
@@ -90,6 +122,11 @@ const props = withDefaults(defineProps<{
   gripDescription: undefined,
   togglesOnly: false,
   dropTarget: false,
+  inRun: false,
+  lives: undefined,
+  upNow: false,
+  lockedBy: undefined,
+  orderLocked: false,
 });
 
 const emit = defineEmits<{
@@ -137,25 +174,43 @@ interface FaceHandle {
 const face = useTemplateRef<FaceHandle>("face");
 const sticker = useTemplateRef<HTMLElement>("sticker");
 
-const look = computed(() => challengeRowLook(props.challenge));
+/** The Challenge Timer the row shows: a Gauntlet's in the current Run, else the timer itself. */
+const timer = computed(() => props.inRun
+  ? runTimer(props.challenge, props.challenge.runStartSeconds)
+  : props.challenge);
+const look = computed(() => challengeRowLook({
+  ...props.challenge,
+  ...timer.value,
+}));
+/** A Gauntlet's total time across all Runs, as the row writes it under the Run's ("3:12:44"); none for a Standard row. */
+const totalTime = computed(() => props.inRun
+  ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
+  : "");
+
+/** Each phone line the play bar and the Counter go below: the players' line (#683), then a Gauntlet's totals' line. */
+const BAR_ROWS = ["max-sm:row-start-3", "max-sm:row-start-4", "max-sm:row-start-5"] as const;
+const COUNTER_ROWS = ["max-sm:row-start-4", "max-sm:row-start-5", "max-sm:row-start-6"] as const;
+const TOTALS_ROWS = ["max-sm:row-start-3", "max-sm:row-start-4"] as const;
 /**
- * The play bar's line on a phone: the fourth under a line of chips (#683), else the third. Read at each render: the
- * slots are no reactive state.
+ * How many lines a phone row has between its game and its play bar. Read at each render: the slots are no reactive state.
+ * @returns 0, 1 or 2
+ */
+function linesAbove(): 0 | 1 | 2 {
+  return ((slots.players ? 1 : 0) + (props.inRun ? 1 : 0)) as 0 | 1 | 2;
+}
+/**
+ * The play bar's line on a phone: the third, one lower for a line of chips (#683) and one for a Gauntlet's totals.
  * @returns its grid row class
  */
 function barRow() {
-  return slots.players
-    ? "max-sm:row-start-4"
-    : "max-sm:row-start-3";
+  return BAR_ROWS[linesAbove()];
 }
 /**
  * The Counter's line on a phone: one below the play bar.
  * @returns its grid row class
  */
 function counterRow() {
-  return slots.players
-    ? "max-sm:row-start-5"
-    : "max-sm:row-start-4";
+  return COUNTER_ROWS[linesAbove()];
 }
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const game = computed(() => props.challenge.game);
@@ -163,8 +218,10 @@ const game = computed(() => props.challenge.game);
 const still = computed(() => props.winnieState === "given-up");
 /** Whether a click on the game opens the edit card: its pencil, its "Click to edit" and the click itself go together. */
 const editable = computed(() => !props.togglesOnly && !still.value);
-/** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up. */
-const draggable = computed(() => !props.togglesOnly && !still.value);
+/** Whether the row drags: never on the Landing's example run, nor while its Winnie is Given up or its order is locked. */
+const draggable = computed(() => !props.togglesOnly && !still.value && !props.orderLocked);
+/** In order, locked behind the Challenge Up now (the kit's `row--locked`). */
+const locked = computed(() => props.lockedBy !== undefined);
 
 // The prototype's row surfaces (WinniesWorkspace.dc.html `rowVM`): the running row's 4px ring and deep lip, the Won
 // row's flat Matcha lip, the raised surface otherwise.
@@ -186,8 +243,9 @@ useBeat((beat) => {
 });
 
 // R34: a Challenge Timer set back to zero (Reset timer, #418) hops every digit of its row, staggered; the Face plays its
-// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started.
-watch(() => hasStarted(props.challenge), async (started, before) => {
+// own jelly as its Mood turns Ready. Only a reset takes a started timer back to never started; in a Gauntlet, the Run's
+// time, which a Reset takes back too.
+watch(() => hasStarted(timer.value), async (started, before) => {
   if (started || !before)
     return;
   await nextTick();
@@ -223,11 +281,12 @@ defineExpose({
       />
       <div
         v-else
-        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_112px_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
+        class="group/row relative grid h-(--row-h) grid-cols-[22px_50px_minmax(0,1fr)_auto_var(--row-timer-w,112px)_50px_50px_42px] items-center gap-3.5 rounded-(--row-radius) pr-3.5 pl-2.5 [transition:translate_var(--dur-hover)_var(--ease-hover),rotate_var(--dur-hover)_var(--ease-hover)] max-sm:h-auto max-sm:grid-cols-[30px_44px_minmax(0,1fr)_auto_48px_48px] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-[30px] max-sm:pt-2.5 max-sm:pr-2.5 max-sm:pb-3 max-sm:pl-1.5 max-sm:[--btn-h-sm:44px] max-sm:[--icon-btn-sm:44px] max-sm:[--icon-btn:48px] max-sm:[--toggle-size:48px] hovering:[translate:0_var(--hover-lift)] hovering:[rotate:var(--tilt-hover)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[translate:0_var(--hover-lift)] [@media(hover:hover)]:has-[[aria-haspopup=menu][aria-expanded=true]]:[rotate:var(--tilt-hover)]"
         :class="[
           SURFACE_CLASSES[look.state],
           draggable ? 'cursor-grab' : undefined,
           dragging && 'select-none',
+          inRun && '[--row-timer-w:128px]',
         ]"
         @pointerdown="draggable && emit('press', $event)"
       >
@@ -249,6 +308,22 @@ defineExpose({
           aria-hidden="true"
           class="pointer-events-none absolute -top-2.5 -left-3 z-1 flex h-6 w-[92px] [transform:rotate(-10deg)] items-center justify-center font-body text-[12px]/[1] font-[800] tracking-[.04em] text-tape-ink opacity-92 shadow-[0_2px_4px_rgba(0,0,0,.1)] select-none [background:repeating-linear-gradient(90deg,var(--color-tape)_0_10px,var(--color-tape-stripe)_10px_20px)]"
         >{{ t("workspace.row.pinned") }}</span>
+        <!-- In order's "Up now" sticker (the kit's `tag-up`): the accent pill at −4° where the tape sits. Its arrow is
+             `arrow_upward` turned round: the app ships no `arrow_downward` (docs/design-deviations.md). -->
+        <span
+          v-if="upNow"
+          data-up-now
+          aria-hidden="true"
+          class="pointer-events-none absolute -top-3 left-[18px] z-2 inline-flex h-6 [transform:rotate(-4deg)] items-center gap-1 rounded-pill bg-accent pr-2.5 pl-[7px] font-body text-[12px]/[1] font-[800] whitespace-nowrap text-on-accent shadow-[0_3px_0_-1px_var(--color-accent-lip)] select-none"
+        >
+          <UiIcon
+            name="arrow_upward"
+            fill
+            :weight="600"
+            class="rotate-180"
+            style="font-size: 15px"
+          />{{ t("workspace.row.upNow") }}
+        </span>
 
         <!-- The grip (#421): out of sight until the row is hovered or holds the focus, in view while it is dragged and
              always where nothing can hover, and always on a phone (#673). It is a Tab stop: the keyboard picks the row
@@ -256,7 +331,8 @@ defineExpose({
         <span v-if="togglesOnly" aria-hidden="true" />
         <UiDragHandle
           v-else
-          :label="controlName(t, t('workspace.row.drag'), game)"
+          :label="controlName(t, orderLocked ? t('workspace.row.orderLocked') : t('workspace.row.drag'), game)"
+          :locked="orderLocked"
           :held="dragging && !pickedUp"
           :picked="!!pickedUp"
           :describedby="gripDescription"
@@ -271,6 +347,7 @@ defineExpose({
           ref="face"
           :mood="mood"
           class="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:[zoom:0.88]"
+          :class="locked && 'opacity-62'"
         />
 
         <div class="flex min-w-0 flex-col gap-0.5 max-sm:contents">
@@ -283,6 +360,7 @@ defineExpose({
               :class="[
                 challenge.note ? 'max-sm:col-end-5' : 'max-sm:col-end-6',
                 challenge.spec ? undefined : 'max-sm:row-span-2 max-sm:self-center',
+                locked && 'text-text-muted',
               ]"
               @click="editable && emit('edit')"
             />
@@ -292,6 +370,10 @@ defineExpose({
               data-pinned
               class="sr-only"
             >{{ t("workspace.row.pinned") }}</span>
+            <span
+              v-if="upNow"
+              class="sr-only"
+            >{{ t("workspace.row.upNow") }}</span>
             <!-- The Note (#581, frame 09a): the button right after the game previews it on a resting mouse, a click pins it. -->
             <span
               v-if="challenge.note"
@@ -325,6 +407,11 @@ defineExpose({
           >
             <slot name="players" />
           </span>
+          <UiLifePill
+            v-if="lives"
+            v-bind="lives"
+            class="max-sm:hidden"
+          />
           <span
             v-if="slots.losses"
             data-no-drag
@@ -345,16 +432,33 @@ defineExpose({
           </span>
         </div>
 
+        <!-- A Gauntlet's totals on a phone (frame 25d-phone): a line of their own, with the row's Lives pill. -->
+        <div
+          v-if="inRun"
+          data-row-totals
+          class="hidden items-center gap-2.5 max-sm:col-span-full max-sm:mt-2 max-sm:flex max-sm:pl-9"
+          :class="TOTALS_ROWS[slots.players ? 1 : 0]"
+        >
+          <UiLifePill v-if="lives" v-bind="lives" />
+          <span class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] text-text-muted">
+            {{ t("workspace.row.totals", { time: totalTime, count: challenge.losses }, challenge.losses) }}
+          </span>
+        </div>
+
         <div
           class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:mt-2 max-sm:justify-start"
           :class="barRow()"
         >
-          <UiTotalTimer
-            variant="row"
-            :timer="challenge"
-            :state="look.timer"
-            :label="controlName(t, t('ui.timer.challenge'), game)"
-          />
+          <span class="flex flex-col items-end gap-[3px]">
+            <UiTotalTimer
+              variant="row"
+              :timer="timer"
+              :state="look.timer"
+              :label="controlName(t, t('ui.timer.challenge'), game)"
+            />
+            <!-- A Gauntlet's total under the Run's time; a phone has it on the totals' line -->
+            <UiTimeTotal v-if="inRun" :time="totalTime" />
+          </span>
         </div>
 
         <UiPlayToggle
@@ -363,13 +467,14 @@ defineExpose({
           :busy="busy"
           :disabled="still"
           :subject="game"
+          :locked-by="lockedBy"
           class="justify-self-center max-sm:col-start-5 max-sm:mt-2"
           :class="[barRow(), still && 'cursor-not-allowed']"
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
           :won="look.state === 'won'"
-          :disabled="still"
+          :disabled="still || locked"
           :subject="game"
           :counter="challenge.target > 0"
           class="justify-self-center max-sm:col-start-6 max-sm:mt-2"

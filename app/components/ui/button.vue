@@ -9,8 +9,10 @@ const props = withDefaults(defineProps<{
    * `avatar` is the nav's account control (#568), icon-only: the slot draws the face, the button is the icon button's disc
    * (its size, its lip, its lift and press, #638) on its own Lilac lip, matte.
    * `discord` and `twitch` are the primary button in a sign-in provider's brand colour (#574): `SignInButton`, and the nav's busy Sign in (#575).
+   * `heavy` is the kit's `btn--heavy` (frame 25f, #735): weightier than an action, not Delete's danger, for the confirm of
+   * a Gauntlet's Reset.
    */
-  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "ghost" | "avatar" | "discord" | "twitch";
+  variant?: "primary" | "secondary" | "won" | "pinned" | "danger" | "heavy" | "ghost" | "avatar" | "discord" | "twitch";
   /** Height: `sm` 38px, `md` 50px, `lg` 62px. */
   size?: "sm" | "md" | "lg";
   /** A leading icon. While `busy` the spinner takes its place. */
@@ -67,6 +69,8 @@ const VARIANT_CLASSES = {
   won: "bg-won text-on-accent [--lip:var(--color-won-lip)]",
   pinned: "bg-pinned text-on-accent [--lip:var(--color-pinned-lip)]",
   danger: "bg-danger-surface text-danger-text [--lip:var(--color-danger)]",
+  // The kit's `btn--heavy`: the text colour's fill, the surface's ink, a lip of the fill deepened
+  heavy: "bg-text text-surface [--lip:color-mix(in_srgb,var(--color-text)_55%,#000)]",
   // No lip, no lift: the one variant whose hover and press change the colour instead.
   ghost: "bg-transparent text-text",
   // The face is the slot's (the picture, or the initial on Lilac); the button draws the lip under it.

@@ -48,6 +48,7 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "player-not-found": { en: "That Player is no longer on this Winnie.", de: "Diesen Spieler gibt es in dieser Winnie nicht mehr." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "avatar-not-found": GENERAL,
+  "not-a-gauntlet": { en: "This Winnie plays Standard now, so it has no Runs.", de: "Diese Winnie spielt jetzt Standard und hat deshalb keine Runs." },
   "own-account": {
     en: "Not on your own account: you can’t delete it or take away its role.",
     de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
@@ -63,6 +64,26 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "losses-locked": { en: "Won. Losses are locked in.", de: "Gewonnen. Niederlagen sind festgeschrieben." },
   "losses-at-most": { en: "A Challenge can hold 9999 Losses.", de: "Eine Challenge kann 9999 Niederlagen halten." },
   "no-loss-to-undo": { en: "There’s no Loss left to undo.", de: "Es gibt keine Niederlage mehr zum Zurücknehmen." },
+  "reset-not-confirmed": {
+    en: "This Loss takes the last Life and ends the Run, so it needs your OK first.",
+    de: "Diese Niederlage kostet das letzte Leben und beendet den Run. Dafür braucht es erst dein OK.",
+  },
+  "reset-not-due": {
+    en: "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
+    de: "Diese Niederlage beendet den Run nicht mehr, deshalb wurde nichts gezählt. Versuch es nochmal.",
+  },
+  "out-of-order": {
+    en: "This Gauntlet is played In order: only the topmost Open Challenge can be played.",
+    de: "Dieser Gauntlet wird der Reihe nach gespielt: Nur die oberste offene Challenge ist spielbar.",
+  },
+  "pinned-in-order": {
+    en: "Nothing is Pinned in a Gauntlet played In order.",
+    de: "In einem Gauntlet, der der Reihe nach gespielt wird, ist nichts angepinnt.",
+  },
+  "order-locked": {
+    en: "The order is locked until the Reset.",
+    de: "Die Reihenfolge ist fest bis zum Reset.",
+  },
   "not-alone-since": {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",
@@ -222,13 +243,20 @@ const FIELD_SENTENCES: Record<FieldErrorCode, { en: string; de: string }> = (() 
       de: "Das sieht nicht nach einem Discord-Webhook aus. Er beginnt mit https://discord.com/api/webhooks/",
     },
     "webhook-invalid": { en: "This webhook URL isn’t valid.", de: "Diese Webhook-URL ist ungültig." },
+    "lives-out-of-range": { en: "From 1 to 99.", de: "Von 1 bis 99." },
+    "lives-below-floor": { en: "At least 3: this Run has lost 2.", de: "Mindestens 3: Dieser Run hat 2 verloren." },
   };
 })();
 
+/** The values a field's code is worded with where it has some of its own: the floor of the Lives (spec #698). */
+const FIELD_VALUES: Partial<Record<FieldErrorCode, Record<string, unknown>>> = {
+  "lives-below-floor": { min: 3, lost: 2 },
+};
+
 describe("fieldErrorMessage", () => {
   it.each(FIELD_ERROR_CODES)("words %s in English and in German", (code) => {
-    expect(fieldErrorMessage(code, en)).toBe(FIELD_SENTENCES[code].en);
-    expect(fieldErrorMessage(code, de)).toBe(FIELD_SENTENCES[code].de);
+    expect(fieldErrorMessage(code, en, FIELD_VALUES[code])).toBe(FIELD_SENTENCES[code].en);
+    expect(fieldErrorMessage(code, de, FIELD_VALUES[code])).toBe(FIELD_SENTENCES[code].de);
   });
 
   it("words anything that is not a code as an invalid field, never as it came", () => {

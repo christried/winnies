@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
-import type { SharedChallenge, SharedPlayer } from "~/utils/shared-view";
+import type { RowLives, SharedChallenge, SharedPlayer } from "~/utils/shared-view";
 import { overshoot } from "#shared/utils/counter";
+import { runTimer } from "#shared/utils/gauntlet";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
+import { elapsedSeconds, formatDuration } from "#shared/utils/timer";
 import { challengeRowLook, controlName } from "~/utils/challenge-row";
 import { statusChip } from "~/utils/shared-view";
 
@@ -45,6 +47,12 @@ import { statusChip } from "~/utils/shared-view";
 // While its Winnie has Players on (spec #481, #685; frames 30g and 30g-phone) the row shows its Players' chips or All,
 // read-only (`SharedPlayerChips`): on a desktop in a column of their own before the Losses and the Counter, on a phone on a
 // line of their own under the game. A row without chips has the grid it always had.
+//
+// A Gauntlet's row (spec #698, #737, frame 25h) reads the current Run as the Workspace's does (frame 25d): the Losses
+// pill and the Challenge Timer show the Run's, each with its total across all Runs small and muted under it (`UiTimeTotal`),
+// in a timer column of 128px; the Face reads the Run's time, so it is Ready again after a Reset. Lives Per Challenge
+// add the row's own (`UiLifePill`) before the Losses. On a phone the totals take a line under the game, with the Lives
+// pill ("Total 3:12:44 · 9 losses", frame 25h-phone). A Gauntlet always shows its Losses.
 const props = defineProps<{
   /** The Challenge, as the snapshot carries it */
   challenge: SharedChallenge;
@@ -56,6 +64,10 @@ const props = defineProps<{
   players?: readonly SharedPlayer[];
   /** The whole team plays it (All, #684): the All chip in the Players' place */
   all?: boolean;
+  /** A Gauntlet's row (spec #698, #737): the Run's Losses and time, with the totals under them */
+  inRun?: boolean;
+  /** The row's own Lives, with Lives Per Challenge; none for Shared */
+  lives?: RowLives;
 }>();
 
 defineSlots<{
@@ -76,7 +88,22 @@ interface FaceHandle {
 const face = useTemplateRef<FaceHandle>("face");
 const mid = useTemplateRef<HTMLElement>("mid");
 
-const look = computed(() => challengeRowLook(props.challenge));
+/** The Challenge Timer the row shows: a Gauntlet's in the current Run, else the timer itself. */
+const timer = computed(() => props.inRun
+  ? runTimer(props.challenge, props.challenge.runStartSeconds ?? 0)
+  : props.challenge);
+const look = computed(() => challengeRowLook({
+  ...props.challenge,
+  ...timer.value,
+}));
+/** The Losses the pill counts: a Gauntlet's in the Run, else all of them. */
+const losses = computed(() => props.inRun
+  ? props.challenge.runLosses ?? 0
+  : props.challenge.losses);
+/** A Gauntlet's total time across all Runs ("3:12:44"); none for a Standard row. */
+const totalTime = computed(() => props.inRun
+  ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
+  : "");
 const chip = computed(() => statusChip(look.value.timer));
 
 const CHIP_TONES = {
@@ -251,6 +278,18 @@ defineExpose({
           >{{ challenge.spec }}</span>
         </div>
 
+        <!-- A Gauntlet's totals on a phone (frame 25h-phone): a line of their own under the game, with the row's Lives. -->
+        <div
+          v-if="inRun"
+          data-row-totals
+          class="hidden items-center gap-2.5 max-sm:col-span-3 max-sm:flex"
+        >
+          <UiLifePill v-if="lives" v-bind="lives" />
+          <span class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] text-text-muted">
+            {{ t("workspace.row.totals", { time: totalTime, count: challenge.losses }, challenge.losses) }}
+          </span>
+        </div>
+
         <!-- Who plays it (#685): before the Losses and the Counter; on a phone a line of its own under the game. -->
         <SharedPlayerChips
           v-if="hasChips"
@@ -275,21 +314,36 @@ defineExpose({
               style="font-size: 18px"
             />{{ $t(chip.word) }}
           </span>
+          <UiLifePill
+            v-if="lives"
+            v-bind="lives"
+            class="max-sm:hidden"
+          />
           <span
-            v-if="trackLosses"
-            data-losses-pill
-            class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
+            v-if="trackLosses || inRun"
+            class="flex flex-none flex-col items-end gap-[3px]"
           >
-            <UiIcon
-              name="heart_broken"
-              fill
-              style="font-size: 20px"
-            />
-            <!-- The window clips the roll of a Loss the poll brought (R23). -->
-            <span class="inline-flex h-5 items-center overflow-hidden"><span data-losses class="inline-block">{{ challenge.losses }}</span></span>
-            <!-- The space keeps "31 losses" one phrase in the text; the flex box draws none. -->
-            {{ " " }}
-            <span class="font-body text-[13px] font-[800] max-sm:text-[14px]">{{ t("ui.lossCounter.word", {}, challenge.losses) }}</span>
+            <span
+              data-losses-pill
+              class="flex h-10 flex-none items-center gap-1.5 rounded-[20px] bg-danger-surface pr-3.5 pl-2.5 font-display text-[18px] leading-none whitespace-nowrap text-danger-text [box-shadow:inset_0_0_0_2px_var(--color-danger)] max-sm:h-8 max-sm:rounded-pill max-sm:px-3 max-sm:font-body max-sm:text-[14px] max-sm:font-[800]"
+            >
+              <UiIcon
+                name="heart_broken"
+                fill
+                style="font-size: 20px"
+              />
+              <!-- The window clips the roll of a Loss the poll brought (R23). -->
+              <span class="inline-flex h-5 items-center overflow-hidden"><span data-losses class="inline-block">{{ losses }}</span></span>
+              <!-- The space keeps "31 losses" one phrase in the text; the flex box draws none. -->
+              {{ " " }}
+              <span class="font-body text-[13px] font-[800] max-sm:text-[14px]">{{ t("ui.lossCounter.word", {}, losses) }}</span>
+            </span>
+            <!-- A Gauntlet's total under the Run's (frame 25h); a phone has it on the totals' line -->
+            <span
+              v-if="inRun"
+              data-losses-total
+              class="font-body text-[12.5px] leading-none [font-weight:var(--font-weight-strong)] whitespace-nowrap text-text-muted max-sm:hidden"
+            >{{ t("workspace.row.lossesTotal", { count: challenge.losses }) }}</span>
           </span>
           <!-- The well clips its count, so the sticker of the Overshoot (#621, 07a) sits beside it, on the frame the two share. -->
           <span
@@ -330,13 +384,14 @@ defineExpose({
           />
         </div>
 
-        <div class="flex justify-end max-sm:self-center">
+        <div class="flex flex-col items-end justify-end gap-[3px] max-sm:self-center">
           <UiTotalTimer
             variant="row"
-            :timer="challenge"
+            :timer="timer"
             :state="look.timer"
             :label="controlName(t, t('shared.list.challengeTimer'), challenge.game)"
           />
+          <UiTimeTotal v-if="inRun" :time="totalTime" />
         </div>
 
         <!-- The phone's open Note (6a-09b-phone): under the chips, the row's full width, with its 44px close. -->

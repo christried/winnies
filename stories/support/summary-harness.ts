@@ -13,6 +13,7 @@ import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
 import { renameOutcome } from "../../app/utils/winnie-name";
+import { livesLeft, runTimer } from "../../shared/utils/gauntlet";
 import { winniebertMood } from "../../shared/utils/mood";
 import { winnieState } from "../../shared/utils/winnie-state";
 
@@ -93,6 +94,19 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
           "total": { accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince },
           "won": winnie.challenges.filter(c => c.status === "won").length,
           "challengeCount": winnie.challenges.length,
+          // A Gauntlet's line under the name (spec #698), as `WorkspaceWinnieSummary` makes it
+          "gauntlet": winnie.gameMode === "gauntlet"
+            ? {
+                runNumber: winnie.runNumber,
+                lives: winnie.lives,
+                livesPerChallenge: winnie.livesPerChallenge,
+                left: livesLeft(winnie, winnie.challenges),
+              }
+            : undefined,
+          // Its Run by the Total Timer (#735)
+          "run": winnie.gameMode === "gauntlet"
+            ? runTimer({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, winnie.runStartSeconds)
+            : undefined,
           "renaming": renaming.value,
           "renameError": error.value,
           "renameDraft": failedDraft.value,
@@ -110,6 +124,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
           menu: () => h(WinnieOverflowMenu, {
             state,
             attention: options.attention ?? false,
+            gauntlet: winnie.gameMode === "gauntlet",
             onRename: () => {
               renaming.value = true;
             },

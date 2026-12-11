@@ -22,6 +22,27 @@ describe("lossCounterView", () => {
     });
   });
 
+  it("names a Gauntlet's counter by the Run's Losses and the total (spec #698)", () => {
+    expect(lossCounterView(en, {
+      losses: 2,
+      total: 9,
+      subject: "Elden Ring",
+      locked: false,
+    }).label).toBe("2 losses in this Run, 9 in total. Record a loss for Elden Ring.");
+    expect(lossCounterView(en, {
+      losses: 1,
+      total: 4,
+      subject: "Cuphead",
+      locked: true,
+    }).label).toBe("1 loss in this Run, 4 in total, Cuphead");
+    expect(lossCounterView(de, {
+      losses: 2,
+      total: 9,
+      subject: "Elden Ring",
+      locked: false,
+    }).label).toBe("2 Niederlagen in diesem Run, 9 insgesamt. Niederlage für Elden Ring zählen.");
+  });
+
   it("speaks German", () => {
     expect(lossCounterView(de, { losses: 0, subject: "Hades", locked: true })).toEqual({
       label: "0 Niederlagen, Hades",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { discordMessage } from "../../server/utils/discord";
 import { translatorFor } from "../../tests/support/translator";
-import { discordMessage } from "./discord";
-import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordTestMessage, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordResetPost, discordTestMessage, discordWonPost } from "./discord-posts";
 
 // The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won, the
 // Celebration, a Loss and a give up (spec #165), in the Owner's language, each post with the Share Link on its own line so that Discord unfolds the
@@ -417,5 +417,74 @@ describe("mentions", () => {
     expect(discordMessage(celebration).allowed_mentions).toEqual({ parse: [] });
     expect(discordMessage(loss).allowed_mentions).toEqual({ parse: [] });
     expect(discordMessage(test).allowed_mentions).toEqual({ parse: [] });
+  });
+});
+
+const RESET = {
+  game: "Elden Ring",
+  condition: "",
+  winnie: "Kitty vs. the world",
+  run: 4,
+  runSeconds: 5_500,
+  wonInRun: 1,
+  total: 4,
+  totalSeconds: 52_327,
+  totalRunning: true,
+  link: LINK,
+};
+
+describe("the Reset post (spec #698)", () => {
+  it("says loudly which Run ended, which Challenge took the last Life, the Run's numbers and the Total Timer running on", () => {
+    expect(discordResetPost(translatorFor("en"), RESET)).toBe(
+      `💥 RUN 4 IS OVER! 💥
+Elden Ring took the last Life in Kitty vs. the world. Everything starts over in Run 5.
+Run 4 lasted 1:31:40 · Won in Run 4: 1 / 4 · Total Timer 14:32:07, still running.
+${LINK}`,
+    );
+    expect(discordResetPost(translatorFor("de"), RESET)).toBe(
+      `💥 RUN 4 IST VORBEI! 💥
+Elden Ring hat in Kitty vs. the world das letzte Leben gekostet. In Run 5 geht alles von vorn los.
+Run 4 dauerte 1:31:40 · Gewonnen in Run 4: 1 / 4 · Gesamt-Timer 14:32:07, läuft weiter.
+${LINK}`,
+    );
+  });
+
+  it("names the Win Condition with the game, and a paused Total Timer as kept", () => {
+    const paused = { ...RESET, condition: "Malenia, no summons", totalRunning: false };
+
+    expect(discordResetPost(translatorFor("en"), paused)).toContain("Elden Ring (Malenia, no summons) took the last Life");
+    expect(discordResetPost(translatorFor("en"), paused)).toContain("Total Timer 14:32:07, kept.");
+    expect(discordResetPost(translatorFor("de"), paused)).toContain("Elden Ring (Malenia, no summons) hat in");
+    expect(discordResetPost(translatorFor("de"), paused)).toContain("Gesamt-Timer 14:32:07, bleibt erhalten.");
+  });
+
+  it("says no Played by line with no Players", () => {
+    expect(discordResetPost(translatorFor("en"), { ...RESET, playedBy: [] })).toBe(discordResetPost(translatorFor("en"), RESET));
+    expect(discordResetPost(translatorFor("en"), RESET)).not.toContain("Played by");
+    expect(discordResetPost(translatorFor("de"), RESET)).not.toContain("Gespielt von");
+  });
+
+  it("names the Players of the Challenge on a line of its own, as the Loss post does", () => {
+    expect(discordResetPost(translatorFor("en"), {
+      ...RESET,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toBe(
+      `💥 RUN 4 IS OVER! 💥
+Elden Ring took the last Life in Kitty vs. the world. Everything starts over in Run 5.
+Played by Chris, Lars and Steffi.
+Run 4 lasted 1:31:40 · Won in Run 4: 1 / 4 · Total Timer 14:32:07, still running.
+${LINK}`,
+    );
+    expect(discordResetPost(translatorFor("de"), {
+      ...RESET,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
+      "das letzte Leben gekostet. In Run 5 geht alles von vorn los.\nGespielt von Chris und Lars.\nRun 4 dauerte",
+    );
+  });
+
+  it("credits the whole team for a Challenge with All", () => {
+    expect(discordResetPost(translatorFor("en"), { ...RESET, playedBy: "all" })).toContain("Run 5.\nPlayed by everyone.\nRun 4 lasted");
+    expect(discordResetPost(translatorFor("de"), { ...RESET, playedBy: "all" })).toContain("los.\nGespielt von allen.\nRun 4 dauerte");
   });
 });

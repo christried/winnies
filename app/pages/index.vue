@@ -57,6 +57,9 @@ providePlayerDrag(team.put, [
   () => team.placesOf(ALL).join(" "),
 ]);
 const header = useTemplateRef("header");
+// Runs (#736): one dialog, opened from the Run chip, the Winnie menu and the Reset's note
+const runs = useTemplateRef("runs");
+provideOpenRuns(() => runs.value?.open());
 
 /** Try again: fetches the Owner's Winnies again. */
 async function retry() {
@@ -98,6 +101,9 @@ async function retry() {
       <div v-show="!loading" class="contents">
         <WorkspaceWinnieSummary ref="summary" />
 
+        <!-- A Gauntlet's Reset leaves its note under the card (#735). -->
+        <WorkspaceResetNote />
+
         <WorkspaceCompleteArea ref="completeArea" />
 
         <!-- The team, between the Winnie and its add row, while Players is on (spec #481). -->
@@ -109,6 +115,7 @@ async function retry() {
       </div>
       <!-- Outside the hidden part: a dialog under `display: none` would not show. -->
       <WorkspaceStillRunning />
+      <WorkspaceRunsModal ref="runs" />
     </template>
 
     <!-- Whatever the body shows: an Owner with no Winnies is greeted with it too (#631). -->

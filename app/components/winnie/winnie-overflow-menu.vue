@@ -2,7 +2,7 @@
 import type { WinnieState } from "#shared/utils/winnie-state";
 
 // The Winnie's overflow menu (#413, frame 08d, `03-components.md` `winnie-overflow`): Rename, Duplicate, Settings
-// (#618, frame 01b) and Delete. The handoff's Reset all timers is cut (#177, `docs/design-deviations.md`). After the
+// (#618, frame 01b), a Gauntlet's Runs (#736) and Delete. The handoff's Reset all timers is cut (#177, `docs/design-deviations.md`). After the
 // divider, before Delete, a Running or Paused Winnie offers Give up and a Given up one Pick up again in its place (spec
 // #165, frame 23a); a Not started or Complete Winnie offers neither, left out rather than off, since it could never work.
 // It only draws: the container `WorkspaceWinnieMenu` opens the rename, the Duplicate dialog (#508), the Winnie settings
@@ -19,6 +19,8 @@ const props = defineProps<{
   attention?: boolean;
   /** The Winnie's name, the sheet's title on a phone (frame 08d-phone). */
   name?: string;
+  /** The Winnie is a Gauntlet: Runs shows (#736). */
+  gauntlet?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -28,6 +30,8 @@ const emit = defineEmits<{
   duplicate: [];
   /** Settings was chosen. */
   settings: [];
+  /** Runs was chosen, in a Gauntlet. */
+  runs: [];
   /** Give up was chosen: it asks first. */
   giveUp: [];
   /** Pick up again was chosen: it acts at once. */
@@ -78,6 +82,13 @@ const givable = computed(() => props.state === "running" || props.state === "pau
         />
         <span class="sr-only">{{ t("workspace.winnieMenu.attention") }}</span>
       </template>
+    </UiMenuItem>
+    <UiMenuItem
+      v-if="gauntlet"
+      icon="history"
+      @click="emit('runs')"
+    >
+      {{ t("workspace.winnieMenu.runs") }}
     </UiMenuItem>
     <UiMenuItem separator />
     <UiMenuItem

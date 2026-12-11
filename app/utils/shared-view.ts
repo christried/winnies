@@ -1,11 +1,17 @@
-import type { ChallengeStatus } from "../../shared/constants";
+import type { ChallengeStatus, GameMode } from "../../shared/constants";
+import type { TimerStatus } from "../../shared/utils/timer";
 import type { WinnieState } from "../../shared/utils/winnie-state";
+import type { GauntletLine } from "./lives";
 import type { MaterialIconName } from "./material-icons";
 import type { Placement, ShownPlayer } from "./players";
+import type { SharedReset, ViewerGauntlet } from "./shared-reset";
 import type { TimerState } from "./total-timer";
 import type { MessageKey, Translate } from "./translate";
+import { DEFAULT_LIVES } from "../../shared/constants";
+import { CHALLENGE_RUN_AT_START, livesLeft, RUN_AT_START, runTimer } from "../../shared/utils/gauntlet";
 import { formatDuration } from "../../shared/utils/timer";
 import { winnieState } from "../../shared/utils/winnie-state";
+import { gauntletLine } from "./lives";
 import { allOn, chipsOn } from "./players";
 
 /**
@@ -29,6 +35,10 @@ export interface SharedChallenge {
   runningSince: string | null;
   /** The whole team plays it (All, #684): sent only while its Winnie has Players on (#685) */
   allPlayers?: boolean;
+  /** A Gauntlet's (spec #698, #737): its Losses in the current Run, `losses` being the total; none in Standard */
+  runLosses?: number;
+  /** A Gauntlet's: its Challenge Timer's time when the Run began; none in Standard */
+  runStartSeconds?: number;
 }
 
 /** A Player as the snapshot carries them (#685): what the legend and a chip show. */
@@ -50,6 +60,20 @@ export interface SharedWinnie {
   players?: SharedPlayer[];
   /** Who plays what, in the order they were put on: sent only while Players is on (#685) */
   assignments?: Placement[];
+  /** Standard or Gauntlet (spec #698); the rest of the Game Mode only for a Gauntlet (#737) */
+  gameMode?: GameMode;
+  /** A Gauntlet's Lives of a Run */
+  lives?: number;
+  /** A Gauntlet's Lives are Per Challenge */
+  livesPerChallenge?: boolean;
+  /** A Gauntlet's current Run */
+  runNumber?: number;
+  /** The Total Timer's time when the Run began */
+  runStartSeconds?: number;
+  /** The server's word that the Run has been played (#739) */
+  runPlayed?: boolean;
+  /** The last Reset, for the banner, the line and the Overlay's card; null before the first */
+  lastReset?: SharedReset | null;
 }
 
 /** Who plays what on the Shared View (#685): the legend's team, and each row's chips or All. */
@@ -155,4 +179,75 @@ export function statusChip(timer: TimerState): StatusChip | null {
     default:
       return null;
   }
+}
+
+/** A row's own Lives, Per Challenge: the Lives of a Run and the ones left (`UiLifePill`). */
+export interface RowLives {
+  lives: number;
+  left: number;
+}
+
+/** What the Shared View and the Overlay show of a Gauntlet (spec #698, #737). */
+export interface SharedGauntlet {
+  /** The line under the name: the Run, the Lives and the pool's Lives left (`WinnieGauntletLine`) */
+  line: GauntletLine;
+  /** The Run's time by the Total Timer, "This Run" */
+  run: TimerStatus;
+  /** What the Reset's banner, line and card read */
+  reset: ViewerGauntlet;
+  /**
+   * A row's own Lives, Per Challenge.
+   * @param challengeId the row's Challenge
+   * @returns its Lives, or undefined while the Lives are Shared
+   */
+  rowLives: (challengeId: string) => RowLives | undefined;
+}
+
+/**
+ * What a snapshot shows of a Gauntlet, by the shared Gauntlet rule, as the Workspace reads it.
+ * @param winnie the snapshot's Winnie
+ * @returns the Gauntlet's line, its Run's time, its Reset and its rows' Lives; null for a Standard Winnie
+ */
+export function sharedGauntlet(winnie: SharedWinnie): SharedGauntlet | null {
+  if (winnie.gameMode !== "gauntlet")
+    return null;
+  const settings = { gameMode: winnie.gameMode, lives: winnie.lives ?? DEFAULT_LIVES, livesPerChallenge: winnie.livesPerChallenge ?? false };
+  const challenges = winnie.challenges.map(challenge => ({
+    ...challenge,
+    runLosses: challenge.runLosses ?? CHALLENGE_RUN_AT_START.runLosses,
+    runStartSeconds: challenge.runStartSeconds ?? CHALLENGE_RUN_AT_START.runStartSeconds,
+  }));
+  return {
+    line: gauntletLine({ ...settings, runNumber: winnie.runNumber ?? RUN_AT_START.runNumber, challenges }),
+    run: runTimer({
+      accumulatedSeconds: winnie.totalAccumulatedSeconds,
+      runningSince: winnie.totalRunningSince,
+    }, winnie.runStartSeconds ?? RUN_AT_START.runStartSeconds),
+    reset: {
+      runPlayed: winnie.runPlayed ?? RUN_AT_START.runPlayed,
+      lastReset: winnie.lastReset ?? null,
+      challenges,
+    },
+    rowLives: challengeId => settings.livesPerChallenge
+      ? {
+          lives: settings.lives,
+          left: livesLeft(settings, challenges, challengeId),
+        }
+      : undefined,
+  };
+}
+
+/**
+ * A Gauntlet's Challenge as it stands in the current Run, for the Overlay, whose rows show no totals (frame 25i): its
+ * Losses and its Challenge Timer in the Run, which its Face reads too.
+ * @param challenge the Challenge as the snapshot carries it
+ * @returns the same Challenge with its Run's Losses and time in place of its totals
+ */
+export function runView<C extends TimerStatus & { losses: number; runLosses?: number; runStartSeconds?: number }>(challenge: C): C {
+  return {
+    ...challenge,
+    ...runTimer(challenge, challenge.runStartSeconds ?? 0),
+    losses: challenge.runLosses ?? 0,
+    runStartSeconds: 0,
+  };
 }

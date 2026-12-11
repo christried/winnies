@@ -15,6 +15,10 @@ import { triggerAttrs } from "~/utils/tooltip";
 //
 // Off (a Given up Winnie's row, spec #165), it shows at 45 % and takes no pointer, no focus and so no key: nothing
 // picks its row up.
+//
+// Locked (In order once the Run is played, #739, frame 25e, the kit's `grip--locked`), it is a small muted lock that
+// takes no pointer and picks nothing up; it keeps its focus, so its tooltip, "Order locked until the Reset", says why.
+// The list ignores its keys.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
@@ -28,11 +32,14 @@ const props = withDefaults(defineProps<{
   describedby?: string;
   /** Off: no drag, no focus, at 45 % */
   disabled?: boolean;
+  /** Locked by In order: the lock, no drag, focusable for its tooltip; `label` says so */
+  locked?: boolean;
 }>(), {
   held: false,
   picked: false,
   describedby: undefined,
   disabled: false,
+  locked: false,
 });
 
 const emit = defineEmits<{
@@ -51,7 +58,7 @@ const { t } = useI18n();
  * @param event the pointer going down
  */
 function onPointerDown(event: PointerEvent) {
-  if (event.button !== 0 || props.disabled)
+  if (event.button !== 0 || props.disabled || props.locked)
     return;
   event.preventDefault();
   emit("grab", event);
@@ -61,7 +68,7 @@ function onPointerDown(event: PointerEvent) {
 <template>
   <UiTooltip
     v-slot="{ trigger }"
-    :text="t('workspace.row.drag')"
+    :text="locked ? t('workspace.row.orderLocked') : t('workspace.row.drag')"
     :describes="false"
     :enabled="!held && !picked && !disabled"
   >
@@ -72,20 +79,30 @@ function onPointerDown(event: PointerEvent) {
       type="button"
       data-grip
       :aria-label="label"
-      :aria-roledescription="t('workspace.row.sortable')"
+      :aria-roledescription="locked ? undefined : t('workspace.row.sortable')"
+      :aria-disabled="locked || undefined"
+      :data-locked="locked || undefined"
       :aria-describedby="describedby"
       :aria-pressed="picked"
       :disabled="disabled"
       :data-held="held || undefined"
       class="flex h-9 w-[22px] flex-none touch-none appearance-none items-center justify-center rounded-[8px] border-0 p-0 select-none [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:outline-offset-[var(--focus-offset)] [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid"
       :class="[
-        disabled ? 'cursor-not-allowed' : held ? 'cursor-grabbing' : 'cursor-grab',
+        disabled || locked ? 'cursor-not-allowed' : held ? 'cursor-grabbing' : 'cursor-grab',
         picked ? 'bg-focus text-(--p-white) dark:text-(--p-cocoa-900)' : 'bg-transparent text-text-muted',
       ]"
       @pointerdown="onPointerDown"
     >
       <!-- Dimmed on the icon: when the grip shows at all is its row's, on the button. -->
       <UiIcon
+        v-if="locked"
+        name="lock"
+        size="sm"
+        :weight="600"
+        class="opacity-75"
+      />
+      <UiIcon
+        v-else
         :name="picked ? 'pan_tool' : 'drag_indicator'"
         size="md"
         :class="disabled && 'opacity-45'"

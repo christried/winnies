@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { MaterialIconName } from "~/utils/material-icons";
 import UiSheet from "~/components/ui/sheet.vue";
+import { dialogClosed, dialogOpened, isTopDialog } from "~/utils/dialog-stack";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
 import { isPhoneWidth } from "~/utils/phone-width";
 
@@ -24,6 +25,16 @@ const props = defineProps<{
    * the plain control colour, since nothing is lost. The safe action takes the first focus, as with `destructive`.
    */
   mist?: boolean;
+  /**
+   * The last-Life dialog's look (frame 25f, #735): a 600px card, the disc Cherry on its danger surface with a 2px danger
+   * ring, and the action the kit's Cocoa `btn--heavy` (`heavy`), weightier than an action and not Delete's danger. The
+   * safe action takes the first focus, as with `destructive`.
+   */
+  heavy?: boolean;
+  /**
+   * The disc's icon, when it is another than the action's (`heavy`'s broken heart beside an action that restarts).
+   */
+  discIcon?: MaterialIconName;
   /**
    * The handoff's leading disc beside the title (frames 13 and 14), Pinned or, when `destructive`, Cherry, or Mist when
    * `mist`. The action button leads with the same icon.
@@ -77,6 +88,8 @@ defineSlots<{
 }>();
 
 const dialog = useTemplateRef<HTMLDialogElement>("dialog");
+/** This dialog on the page's stack of open dialogs, which gives the top one the keys. */
+const stackId = Symbol("modal");
 const card = useTemplateRef<HTMLElement>("card");
 const titleId = useId();
 /** What `UiHoldButton` exposes. */
@@ -128,9 +141,11 @@ const action = computed(() => ({
   "data-modal-action": "",
   "variant": props.destructive
     ? "danger" as const
-    : props.mist
-      ? "secondary" as const
-      : "primary" as const,
+    : props.heavy
+      ? "heavy" as const
+      : props.mist
+        ? "secondary" as const
+        : "primary" as const,
   "icon": props.icon,
   "busy": props.pending,
   "busyLabel": props.busyLabel,
@@ -142,7 +157,7 @@ function focusInitial() {
   if (!root)
     return;
   const target = root.querySelector<HTMLElement>("[autofocus]")
-    ?? (props.destructive || props.mist
+    ?? (props.destructive || props.mist || props.heavy
       ? root.querySelector<HTMLElement>("[data-modal-cancel]")
       : null)
     ?? tabbables()[0];
@@ -158,6 +173,9 @@ function focusInitial() {
  * @param event the key press
  */
 function onKeydown(event: KeyboardEvent) {
+  // A dialog opened over this one takes the keys (`dialog-stack.ts`).
+  if (!isTopDialog(stackId))
+    return;
   // An inner handler that took the key wins.
   if (event.defaultPrevented)
     return;
@@ -216,6 +234,7 @@ async function open() {
     el.showModal();
   shown.value = true;
   window.addEventListener("keydown", onKeydown);
+  dialogOpened(stackId);
   await nextTick();
   focusInitial();
 }
@@ -226,6 +245,7 @@ function finish() {
   if (shown.value)
     return;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
   dialog.value?.close();
   emit("closed");
 }
@@ -237,9 +257,13 @@ function onNativeClose() {
     return;
   shown.value = false;
   window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
 }
 
-onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onKeydown);
+  dialogClosed(stackId);
+});
 
 /** Moves the focus to the action button: Enter in the Copy dialog's name field goes there instead of submitting (#509). */
 function focusAction() {
@@ -260,8 +284,8 @@ defineExpose({ open, close, focusAction });
     ref="sheetPart"
     :title="title"
     :subtitle="subtitle"
-    :icon="icon"
-    :destructive="destructive"
+    :icon="discIcon ?? icon"
+    :destructive="destructive || heavy"
     :mist="mist"
     :quiet="settingsSize"
     :pending="pending"
@@ -326,7 +350,7 @@ defineExpose({ open, close, focusAction });
           :aria-busy="pending || undefined"
           :class="settingsSize
             ? 'max-h-[calc(100dvh-80px)] max-w-[800px] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[48px]'
-            : [wide ? 'max-w-[660px]' : 'max-w-[520px]', 'gap-x-3 gap-y-4 rounded-[40px] px-7 pt-6.5 pb-7']"
+            : [heavy ? 'max-w-[600px] rounded-[48px]' : wide ? 'max-w-[660px] rounded-[40px]' : 'max-w-[520px] rounded-[40px]', 'gap-x-3 gap-y-4 px-7 pt-6.5 pb-7']"
           class="relative grid w-full grid-cols-[minmax(0,1fr)_auto] bg-surface shadow-raised-lg"
         >
           <div
@@ -336,23 +360,25 @@ defineExpose({ open, close, focusAction });
             <!-- The reference's disc: 48px, a lip of 4px. A title of one line sits on its middle, a longer one wraps beside it.
                  The settings size's is 52px on the sunken surface, without a lip (frame 20a). -->
             <span
-              v-if="icon"
+              v-if="discIcon ?? icon"
               data-modal-disc
               aria-hidden="true"
               class="flex flex-none items-center justify-center rounded-full"
               :class="settingsSize
                 ? 'size-[52px] bg-surface-sunken text-text'
-                : ['size-12', destructive
-                  ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                  : mist
-                    ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
-                    : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
+                : heavy
+                  ? 'size-[52px] bg-danger-surface text-danger-text shadow-[inset_0_0_0_2px_var(--color-danger)]'
+                  : ['size-12', destructive
+                    ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
+                    : mist
+                      ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
+                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
             >
               <UiIcon
-                :name="icon"
+                :name="(discIcon ?? icon)!"
                 size="lg"
-                :weight="settingsSize ? 600 : 700"
-                :fill="destructive || mist || settingsSize"
+                :weight="settingsSize || heavy ? 600 : 700"
+                :fill="destructive || mist || settingsSize || heavy"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">

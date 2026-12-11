@@ -5,6 +5,7 @@ import type { WinnieState } from "#shared/utils/winnie-state";
 import type { FatigueStage } from "~/utils/motion/types";
 import type { OverlayRowChallenge } from "~/utils/overlay-card";
 import type { OverlayRowTeam } from "~/utils/overlay-look/players";
+import type { RowLives } from "~/utils/shared-view";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { faceMood, FATIGUE_STAGES } from "#shared/utils/mood";
 import { challengeRowLook } from "~/utils/challenge-row";
@@ -23,6 +24,9 @@ import { overlayRowParts } from "~/utils/overlay-look/shows";
 //
 // Every state has a colour, a mark and a word: running is the pink surface, its ring and the `timer` badge on the Face;
 // Won the Matcha surface and the `check` badge; the word is for a screen reader only, as the stream reads the marks.
+//
+// A Gauntlet's row (spec #698, #737; frame 25i) is handed in as it stands in the Run, its Losses and time the Run's with
+// no totals; with Lives Per Challenge an Open row shows its own Lives (`UiLifePill`) before its pills.
 //
 // Long content (18i): the game wraps to two lines and is then cut with an ellipsis, with no tooltip. The Counter's and
 // the timer's columns are `auto` and never shrink; only the game's `minmax(0, 1fr)` does.
@@ -49,7 +53,10 @@ const props = withDefaults(defineProps<{
   settings?: OverlaySettings;
   /** Its Players' chips or All (#695), under the game; null for none */
   team?: OverlayRowTeam | null;
+  /** A Gauntlet's row's own Lives, Per Challenge (#737); none otherwise */
+  lives?: RowLives;
 }>(), {
+  lives: undefined,
   trackLosses: false,
   team: null,
   settings: () => OVERLAY_SETTINGS_DEFAULTS,
@@ -202,6 +209,11 @@ watch(() => props.challenge.losses, (now, before) => {
       data-row-end
       class="relative flex items-center justify-end gap-2"
     >
+      <UiLifePill
+        v-if="lives"
+        v-bind="lives"
+        :language="language"
+      />
       <span
         v-if="parts.losses"
         data-losses-pill

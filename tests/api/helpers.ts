@@ -2,13 +2,15 @@ import type { AdminWinnie } from "../../shared/utils/admin-winnie";
 import type { ApiErrorCode, FieldErrorCode } from "../../shared/utils/api-error";
 import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { createTestDb } from "../support/db";
+import type { StandInWebhook } from "../support/discord-stand-in";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { AssignmentRow, ChallengeRow, PlayerRow, TimerResponse, WinnieRow } from "../support/rows";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect } from "vitest";
-import { winner, winnieDiscord } from "../../server/db/schema";
+import { challenge as challengeTable, winner, winnieDiscord, winnie as winnieTable } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
+import { standInWebhook } from "../support/discord-stand-in";
 import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
 
@@ -239,6 +241,48 @@ export function setCount(owner: SignedInOwner, challengeId: string, count: numbe
 }
 
 /**
+ * Changes a Winnie's own settings through its update: its name, Track losses, Players, its Game Mode and Lives.
+ *
+ * @param owner the Owner whose Winnie it is, or nobody
+ * @param winnieId the Winnie to change
+ * @param body what to send, as is
+ * @returns the raw response
+ */
+export function patchWinnie(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: body });
+}
+
+/** The Discord notifications' switches a test sets. */
+export interface DiscordSwitchesSent {
+  notifyWon?: boolean;
+  notifyComplete?: boolean;
+  notifyLoss?: boolean;
+  notifyGiveUp?: boolean;
+  notifyReset?: boolean;
+}
+
+/**
+ * Saves a webhook of the Discord stand-in on a Winnie and sets its switches.
+ *
+ * @param owner the Owner whose Winnie it is
+ * @param winnieId the Winnie
+ * @param switches the switches to set
+ * @returns the stand-in's webhook, whose posts a test reads
+ */
+export async function withWebhook(owner: SignedInOwner, winnieId: string, switches: DiscordSwitchesSent): Promise<StandInWebhook> {
+  const webhook = standInWebhook();
+  const saved = await api(`/api/winnies/${winnieId}/discord`, {
+    as: owner,
+    method: "PUT",
+    json: { webhook: webhook.url },
+  });
+  expect(saved.status).toBe(200);
+  const switched = await api(`/api/winnies/${winnieId}/discord`, { as: owner, method: "PATCH", json: switches });
+  expect(switched.status).toBe(200);
+  return webhook;
+}
+
+/**
  * Switches a Winnie's Loss tracking on or off.
  *
  * @param owner the Owner whose Winnie it is
@@ -259,10 +303,16 @@ export function setTrackLosses(owner: SignedInOwner, winnieId: string, trackLoss
  *
  * @param owner the Owner who records it, or nobody
  * @param challengeId the Challenge that was lost
+ * @param body what the Loss carries: the Owner's confirmation of the Reset (spec #698); none sends no body, as before
+ * @param body.confirmReset whether the Owner confirmed the Loss that takes a Gauntlet's last Life
  * @returns the raw response
  */
-export function recordLoss(owner: SignedInOwner | undefined, challengeId: string): Promise<Response> {
-  return api(`/api/challenges/${challengeId}/loss`, { as: owner, method: "POST" });
+export function recordLoss(owner: SignedInOwner | undefined, challengeId: string, body?: { confirmReset: boolean }): Promise<Response> {
+  return api(`/api/challenges/${challengeId}/loss`, {
+    as: owner,
+    method: "POST",
+    ...(body && { json: body }),
+  });
 }
 
 /**
@@ -573,4 +623,73 @@ export async function teamOnShare(owner: SignedInOwner) {
     lars,
     steffi,
   };
+}
+
+/** The answer of the Loss that is the Reset (spec #698): the Challenge that ended the Run, the Run it ended and the Winnie after it. */
+export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieRow; serverNow: string };
+
+/**
+ * Creates a Gauntlet and checks that it was created.
+ * @param owner its Owner
+ * @param settings its Lives, Per Challenge and any other setting
+ * @returns the created row
+ */
+export async function createGauntlet(owner: SignedInOwner, settings: Record<string, unknown> = {}): Promise<WinnieRow> {
+  const created = await postWinnie(owner, { name: "Kitty vs. the world", gameMode: "gauntlet", ...settings });
+  expect(created.status).toBe(200);
+  return created.json();
+}
+
+/**
+ * Records a Loss and checks that it went through.
+ * @param owner the Owner
+ * @param challengeId the Challenge lost
+ * @returns the Challenge as it stands after it
+ */
+export async function lose(owner: SignedInOwner, challengeId: string): Promise<ChallengeRow> {
+  const response = await recordLoss(owner, challengeId);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Confirms the Loss that is a Gauntlet's Reset and checks that it went through.
+ * @param owner the Owner
+ * @param challengeId the Challenge that takes the last Life
+ * @returns what the Reset answers
+ */
+export async function confirmReset(owner: SignedInOwner, challengeId: string): Promise<ResetAnswer> {
+  const response = await recordLoss(owner, challengeId, { confirmReset: true });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Sets a Challenge Timer's banked time and whether it runs, as if it had run that long: no test waits for minutes.
+ * @param db the test database
+ * @param challengeId the Challenge whose timer it is
+ * @param accumulatedSeconds its banked time
+ * @param runningForSeconds how long it has been running since, or null for paused
+ */
+export async function timerAt(db: ReturnType<typeof createTestDb>["db"], challengeId: string, accumulatedSeconds: number, runningForSeconds: number | null) {
+  await db.update(challengeTable).set({
+    accumulatedSeconds,
+    status: "active",
+    runningSince: runningForSeconds === null
+      ? null
+      : sql`now() - make_interval(secs => ${runningForSeconds})`,
+  }).where(eq(challengeTable.id, challengeId));
+}
+
+/**
+ * Sets the Total Timer's banked time, running since a minute ago.
+ * @param db the test database
+ * @param winnieId the Winnie
+ * @param accumulatedSeconds its banked time
+ */
+export async function totalRunningAt(db: ReturnType<typeof createTestDb>["db"], winnieId: string, accumulatedSeconds: number) {
+  await db.update(winnieTable).set({
+    totalAccumulatedSeconds: accumulatedSeconds,
+    totalRunningSince: sql`now() - make_interval(secs => 60)`,
+  }).where(eq(winnieTable.id, winnieId));
 }

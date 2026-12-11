@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { DiscordSummaryRow } from "../../app/utils/discord-settings";
 import type { DiscordDelivery } from "../../server/db/schema/discord";
+import type { ResetPostFacts } from "../../shared/utils/discord-posts";
 import type { ModalApi } from "../support/modal-frame";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { defineComponent, h, ref } from "vue";
@@ -14,7 +15,8 @@ import { t } from "../support/words";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), frames 02a to 02e: empty, a refused address, an
 // invite link, a saved webhook, the test message sent and failed; and paused after too many failures (#624, 02g's banner);
-// the Loss switch, shown only while the Winnie tracks Losses (spec #629). The dialog and the form are the product's
+// the Loss switch, shown only while the Winnie tracks Losses (spec #629); a Gauntlet's Reset switch and its post's
+// preview (spec #698, #738, frame 25j). The dialog and the form are the product's
 // (`WinnieSettingsModal`, `discordSettingsForm`); the requests are the stories' own (`stories/support/discord-fixtures.ts`).
 
 /**
@@ -23,9 +25,10 @@ import { t } from "../support/words";
  * @param initial the webhook saved when the dialog opens, null for none
  * @param answer what Discord answers the test message
  * @param trackLosses whether the Winnie tracks Losses when the dialog opens; Track losses switches it
+ * @param resetPreview for a Gauntlet, what its Reset post would name now; none for a Standard Winnie
  * @returns the component
  */
-function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, trackLosses = false) {
+function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, trackLosses = false, resetPreview?: ResetPostFacts) {
   return defineComponent({
     name: "DiscordNotificationsHarness",
     setup(_, { expose }) {
@@ -34,6 +37,7 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, tr
       const settings = ref({
         ...defaultWinnieSettings(),
         trackLosses,
+        ...(resetPreview && { gameMode: "gauntlet" as const }),
       });
       expose({
         open: () => {
@@ -41,6 +45,7 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, tr
           settings.value = {
             ...defaultWinnieSettings(),
             trackLosses,
+            ...(resetPreview && { gameMode: "gauntlet" as const }),
           };
           modal?.open();
         },
@@ -52,6 +57,7 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, tr
         settings: settings.value,
         discord,
         saves: 0,
+        resetPreview,
         onChange: (changes: Partial<typeof settings.value>) => {
           settings.value = {
             ...settings.value,
@@ -69,13 +75,14 @@ function harness(initial: DiscordSummaryRow | null, answer?: DiscordDelivery, tr
  * @param initial the webhook saved when the dialog opens, null for none
  * @param answer what Discord answers the test message
  * @param trackLosses whether the Winnie tracks Losses when the dialog opens
+ * @param resetPreview for a Gauntlet, what its Reset post would name now
  * @returns the render function
  */
-function frame(title: string, initial: DiscordSummaryRow | null = null, answer?: DiscordDelivery, trackLosses = false) {
+function frame(title: string, initial: DiscordSummaryRow | null = null, answer?: DiscordDelivery, trackLosses = false, resetPreview?: ResetPostFacts) {
   return modalFrame(title, {
     label: () => t("workspace.winnieMenu.settings"),
     icon: "settings",
-  }, harness(initial, answer, trackLosses));
+  }, harness(initial, answer, trackLosses, resetPreview));
 }
 
 const meta = {
@@ -98,9 +105,8 @@ async function open(canvasElement: HTMLElement) {
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
-  await waitFor(() => expect(within(dialog).getByRole("switch", {
-    name: t("workspace.winnieSettings.trackLosses.title"),
-  })).toHaveFocus());
+  // The first stop is the Game Mode picked (spec #698)
+  await waitFor(() => expect(within(dialog).getAllByRole("radio").find(radio => radio.getAttribute("aria-checked") === "true" || (radio as HTMLInputElement).checked)).toHaveFocus());
   await settled();
   const section = within(dialog).getByRole("region", {
     name: t("workspace.winnieSettings.discord.title"),
@@ -357,6 +363,50 @@ export const LossSwitch: Story = {
     await userEvent.click(trackLosses);
     await waitFor(() => expect(lossSwitch(section)).toHaveAttribute("aria-checked", "true"));
     expect(countOf(2)).toBeVisible();
+    await end(canvasElement);
+  },
+};
+
+/** Frame 25j's Run as if the Reset happened now: Elden Ring takes the last Life of Run 4, Lars plays it. */
+const RUN_4: ResetPostFacts = {
+  game: "Elden Ring",
+  condition: "",
+  winnie: "Kitty vs. the world",
+  run: 4,
+  runSeconds: 5_500,
+  wonInRun: 1,
+  total: 4,
+  totalSeconds: 52_327,
+  totalRunning: true,
+  link: "https://winnies.example/s/kitty-vs-the-world-x7k2qp",
+  playedBy: ["Lars"],
+};
+
+export const ResetSwitch: Story = {
+  name: "25j Discord notifications, a Gauntlet's Reset switch",
+  render: frame("Discord notifications, a Gauntlet", savedDiscord({ notifyWon: true, notifyComplete: true, notifyLoss: true }), undefined, true, RUN_4),
+  async play({ canvasElement }) {
+    const { section } = await open(canvasElement);
+    const resetSwitch = within(section).getByRole("switch", {
+      name: t("workspace.winnieSettings.discord.events.reset.title"),
+    });
+    const preview = t("workspace.winnieSettings.discord.events.reset.preview");
+
+    // A Gauntlet: the Celebration comes once per Run, and a fifth switch, Reset, is off with no preview.
+    expect(completeSwitch(section)).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.complete.gauntlet"));
+    expect(resetSwitch).toHaveAttribute("aria-checked", "false");
+    expect(resetSwitch).toHaveAccessibleDescription(t("workspace.winnieSettings.discord.events.reset.description"));
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 3 }))).toBeVisible();
+    expect(within(section).queryByRole("group", { name: preview })).toBeNull();
+
+    // On, it counts, and the post the channel would get shows under the list: its Run, its Challenge and its Player.
+    await userEvent.click(resetSwitch);
+    await waitFor(() => expect(resetSwitch).toHaveAttribute("aria-checked", "true"));
+    expect(within(section).getByText(t("workspace.winnieSettings.discord.events.count", { count: 4 }))).toBeVisible();
+    const post = await within(section).findByRole("group", { name: preview });
+    expect(within(post).getByText(t("discord.reset.title", { run: 4 }))).toBeVisible();
+    expect(within(post).getByText(t("discord.reset.lastLife", { game: "Elden Ring", winnie: "Kitty vs. the world", next: 5 }))).toBeVisible();
+    expect(within(post).getByText(t("discord.played.by", { players: "Lars" }))).toBeVisible();
     await end(canvasElement);
   },
 };

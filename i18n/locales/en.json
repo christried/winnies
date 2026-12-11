@@ -138,6 +138,7 @@
     "notYourWinnie": "Not your Winnie.",
     "notYourChallenge": "Not your Challenge.",
     "winnieNotFound": "That Winnie no longer exists.",
+    "notAGauntlet": "This Winnie plays Standard now, so it has no Runs.",
     "challengeNotFound": "Challenge not found.",
     "playerNotFound": "That Player is no longer on this Winnie.",
     "teamFull": "A Winnie can have {limit} Players.",
@@ -158,6 +159,11 @@
     "lossesLocked": "Won. Losses are locked in.",
     "lossesAtMost": "A Challenge can hold {limit} Losses.",
     "noLossToUndo": "There’s no Loss left to undo.",
+    "resetNotConfirmed": "This Loss takes the last Life and ends the Run, so it needs your OK first.",
+    "resetNotDue": "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
+    "outOfOrder": "This Gauntlet is played In order: only the topmost Open Challenge can be played.",
+    "pinnedInOrder": "Nothing is Pinned in a Gauntlet played In order.",
+    "orderLocked": "The order is locked until the Reset.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
     "challengeQuota": "You can add {limit} Challenges per day.",
@@ -185,7 +191,10 @@
       "webhookRequired": "Paste a webhook URL first.",
       "webhookInvite": "That’s an invite link, not a webhook. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.",
       "webhookNotDiscord": "That doesn’t look like a Discord webhook. It starts with https://discord.com/api/webhooks/",
-      "webhookInvalid": "This webhook URL isn’t valid."
+      "webhookInvalid": "This webhook URL isn’t valid.",
+      "livesOutOfRange": "From {min} to {max}.",
+      "livesBelowFloor": "At least {min}: this Run has lost {lost}.",
+      "livesBelowFloorPerChallenge": "At least {min}: {challenge} has lost {lost} in this Run."
     }
   },
   "workspace": {
@@ -197,7 +206,13 @@
       "start": "Start Winnie",
       "pause": "Pause Winnie",
       "pickUp": "Pick up again",
-      "givenUpLine": "Everything stands still until you pick it up again."
+      "givenUpLine": "Everything stands still until you pick it up again.",
+      "gauntlet": {
+        "chip": "Gauntlet",
+        "run": "Run {run}",
+        "perChallenge": "{lives} Life · Per Challenge | {lives} Lives · Per Challenge",
+        "thisRun": "This Run"
+      }
     },
     "complete": {
       "line": "{n} Challenge Won in {time} on the Total Timer. Share it, or run it again. | {n} Challenges Won in {time} on the Total Timer. Share it, or run it again.",
@@ -222,6 +237,7 @@
       "rename": "Rename",
       "duplicate": "Duplicate",
       "settings": "Settings",
+      "runs": "Runs",
       "giveUp": "Give up",
       "pickUp": "Pick up again",
       "attention": "Discord notifications are paused.",
@@ -264,6 +280,11 @@
       "quota": "You can create {limit} Challenges per day."
     },
     "heading": "Challenges",
+    "inOrder": {
+      "chip": "In order",
+      "free": "Top to bottom. You can reorder until the Run is played.",
+      "locked": "Order locked until the Reset"
+    },
     "empty": {
       "title": "Create your first Challenge",
       "lead": "Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every Challenge gets its own timer.",
@@ -277,7 +298,12 @@
       "sortable": "sortable",
       "pickedUp": "Picked up",
       "pickedUpKeys": "↑ ↓ move · Space drops · Esc cancels",
-      "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel."
+      "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
+      "lossesTotal": "{count} in total",
+      "timeTotal": "Total {time}",
+      "totals": "Total {time} · {count} loss | Total {time} · {count} losses",
+      "upNow": "Up now",
+      "orderLocked": "Order locked until the Reset"
     },
     "challengeMenu": {
       "trigger": "More options for {game}",
@@ -359,13 +385,43 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "gameMode": {
+        "title": "Game Mode",
+        "description": "The rules this Winnie plays by.",
+        "standard": {
+          "name": "Standard",
+          "rule": "Win every Challenge, in any order, as long as it takes."
+        },
+        "gauntlet": {
+          "name": "Gauntlet",
+          "rule": "Lives you can lose. The Loss that takes the last one resets the Run."
+        },
+        "lives": {
+          "title": "Lives",
+          "description": "How many Losses a Run can take, 1 to 99.",
+          "fewer": "Fewer Lives",
+          "more": "More Lives"
+        },
+        "livesAre": {
+          "title": "Lives are",
+          "shared": "Shared",
+          "perChallenge": "Per Challenge",
+          "sharedLine": "One pool for the whole Winnie.",
+          "perChallengeLine": "Every Challenge gets this many on its own; any Challenge losing its last one resets everything."
+        },
+        "inOrder": {
+          "title": "In order",
+          "description": "Only the topmost Open Challenge can be played. Nothing is Pinned, and the order locks once a Run is played. Off by default."
+        }
+      },
       "losses": {
         "title": "Losses",
         "description": "Count the tries that didn’t work out."
       },
       "trackLosses": {
         "title": "Track losses",
-        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default.",
+        "gauntlet": "A Gauntlet always counts Losses: each one costs a Life."
       },
       "players": {
         "title": "Players",
@@ -432,7 +488,8 @@
           },
           "complete": {
             "title": "Special message when the Winnie is finished",
-            "description": "Once, when every Challenge is Won."
+            "description": "Once, when every Challenge is Won.",
+            "gauntlet": "Once per Run, when every Challenge is Won within it."
           },
           "loss": {
             "title": "A Loss is recorded",
@@ -442,8 +499,30 @@
           "giveUp": {
             "title": "When you give up",
             "description": "Once, when you give up this Winnie."
+          },
+          "reset": {
+            "title": "A Run is reset",
+            "description": "One loud message when a Loss takes the last Life, in place of that Loss’s message. Gauntlet only.",
+            "preview": "Preview of the Reset message",
+            "previewName": "Winnies",
+            "previewApp": "APP",
+            "previewEmpty": "The preview shows once the Winnie has an Open Challenge."
           }
         }
+      },
+      "switchToStandard": {
+        "title": "Switch {name} to Standard?",
+        "body": "It plays on without stakes. What belongs to the Gauntlet goes; everything you played stays.",
+        "goes": "Goes",
+        "stays": "Stays",
+        "lives": "{lives} Life | {lives} Lives",
+        "livesPerChallenge": "{lives} Life, Per Challenge | {lives} Lives, Per Challenge",
+        "inOrder": "In order",
+        "runs": "Runs: {count} ended Run and its record | Runs: {count} ended Runs and their record",
+        "staysPlay": "Wins, Challenge Timers and the Total Timer",
+        "staysCounters": "Counters and every Loss so far",
+        "staysSettings": "Track losses, Players and Discord as they are",
+        "action": "Switch to Standard"
       }
     },
     "deleteWinnie": {
@@ -505,6 +584,8 @@
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
       "lossUndone": "Loss taken back. {game} is at {count}.",
+      "gauntletLossRecorded": "Loss recorded for {game}. {left} of {lives} Life left. | Loss recorded for {game}. {left} of {lives} Lives left.",
+      "gauntletLossUndone": "Loss taken back on {game}. {left} of {lives} Life left. | Loss taken back on {game}. {left} of {lives} Lives left.",
       "elsewhere": "Changed on another device: {game}, {from} of {to}.",
       "playerOn": "{name} is on {game}.",
       "playerBenched": "{name} is back on the Bench.",
@@ -523,8 +604,69 @@
     },
     "losses": {
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "gauntletRecorded": "Loss on {game}. {left} of {lives} Life left. | Loss on {game}. {left} of {lives} Lives left.",
       "undo": "Undo"
+    },
+    "reset": {
+      "dialog": {
+        "title": "Lose the last Life?",
+        "body": "This ends Run {run} and resets everything.",
+        "undoable": "This can’t be undone.",
+        "resets": "Resets",
+        "stays": "Stays",
+        "reopensOne": "{game} is Open again",
+        "reopens": "{count} Won Challenge is Open again | {count} Won Challenges are Open again",
+        "counters": "Counters go back to zero",
+        "timers": "Challenge Timers pause",
+        "livesAgain": "{lives} Life again, Run {run} begins | {lives} Lives again, Run {run} begins",
+        "livesAgainPerChallenge": "{lives} Life each again, Run {run} begins | {lives} Lives each again, Run {run} begins",
+        "totals": "Each Challenge’s total time and Losses",
+        "totalTimerRunning": "The Total Timer, still running",
+        "totalTimer": "The Total Timer and its time",
+        "order": "Notes, Pinned and the order",
+        "players": "Players where they stand",
+        "action": "End Run {run}"
+      },
+      "note": "Run {run} is over. {game} took the last Life. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
+      "noteNoGame": "Run {run} is over. Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun.",
+      "endsRun": "This Loss ends Run {run}.",
+      "noteTitle": "Run {run} is over. {game} took the last Life.",
+      "noteTitleNoGame": "Run {run} is over.",
+      "noteBody": "Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun."
     }
+  },
+  "runs": {
+    "title": "Runs",
+    "subtitle": "{name} · Gauntlet, 1 Life | {name} · Gauntlet, {lives} Lives",
+    "subtitlePerChallenge": "{name} · Gauntlet, 1 Life per Challenge | {name} · Gauntlet, {lives} Lives per Challenge",
+    "subtitleViewOnly": "{name} · Gauntlet, 1 Life · View only | {name} · Gauntlet, {lives} Lives · View only",
+    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Life per Challenge · View only | {name} · Gauntlet, {lives} Lives per Challenge · View only",
+    "run": "Run {run}",
+    "now": "Now",
+    "livesLeft": "{left} / {lives} Life left | {left} / {lives} Lives left",
+    "perChallenge": "1 Life per Challenge | {lives} Lives per Challenge",
+    "endedBy": "Ended by {game} · {when}",
+    "won": "{won} / {total} won",
+    "length": "Time of Run {run}",
+    "show": "Show Run {run}",
+    "hide": "Hide Run {run}",
+    "table": "The Challenges in Run {run}",
+    "columns": {
+      "challenge": "Challenge",
+      "time": "Time",
+      "losses": "Losses",
+      "outcome": "How it ended"
+    },
+    "outcome": {
+      "won": "Won",
+      "ended": "Ended it",
+      "open": "Open"
+    },
+    "part": "Time {time} · 1 Loss | Time {time} · {losses} Losses",
+    "empty": "No Run has ended yet. When a Loss takes the last Life, the Run ends up here with every Challenge’s time and Losses.",
+    "loading": "Loading Runs…",
+    "open": "Runs",
+    "chip": "Run {run}. Open Runs"
   },
   "ui": {
     "playToggle": {
@@ -533,7 +675,8 @@
       "won": "Won",
       "startTip": "Start timer",
       "pauseTip": "Pause timer",
-      "wonTip": "Won. Un-win to run it again"
+      "wonTip": "Won. Un-win to run it again",
+      "locked": "Locked: win {first} first"
     },
     "winToggle": {
       "markWon": "Mark Won",
@@ -597,7 +740,15 @@
       "recordFor": "{count} loss. Record a loss for {subject}. | {count} losses. Record a loss for {subject}.",
       "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
       "locked": "Won. Losses are locked in.",
-      "word": "loss | losses"
+      "word": "loss | losses",
+      "recordForRun": "{count} loss in this Run, {total} in total. Record a loss for {subject}. | {count} losses in this Run, {total} in total. Record a loss for {subject}.",
+      "lockedForRun": "{count} loss in this Run, {total} in total, {subject} | {count} losses in this Run, {total} in total, {subject}"
+    },
+    "lives": {
+      "label": "{left} of {lives} Life left | {left} of {lives} Lives left",
+      "count": "{left} / {lives} Life | {left} / {lives} Lives",
+      "lastLife": "Last Life",
+      "short": "{left} / {lives}"
     }
   },
   "overlay": {
@@ -620,6 +771,12 @@
     "stamp": {
       "title": "WON!",
       "game": "WON · {game}"
+    },
+    "reset": {
+      "title": "Run {run} is over!",
+      "game": "{game} took the last Life",
+      "run": "Run {run} · {left} / {lives} Life | Run {run} · {left} / {lives} Lives",
+      "runPerChallenge": "Run {run} · {lives} Life · Per Challenge | Run {run} · {lives} Lives · Per Challenge"
     }
   },
   "overlaySettings": {
@@ -825,7 +982,8 @@
       "paused": "Paused",
       "new": "New",
       "losses": "{from} → {to} loss | {from} → {to} losses",
-      "givenUp": "Given up"
+      "givenUp": "Given up",
+      "run": "Run {run}"
     },
     "live": {
       "won": "{game} won.",
@@ -898,6 +1056,14 @@
         "offline": "Couldn’t reach winnies, so nothing was copied. Check your connection and try again.",
         "request": "Something went wrong on our side, so nothing was copied. Please try again."
       }
+    },
+    "reset": {
+      "title": "Run {run} is over!",
+      "sub": "{game} took the last Life. Everything starts over in Run {next}.",
+      "announced": "Run {run} is over. {game} took the last Life. Run {next} has begun.",
+      "lineNow": "Run {run} ended just now · {game} took the last Life",
+      "lineMinutes": "Run {run} ended {minutes} min ago · {game} took the last Life | Run {run} ended {minutes} min ago · {game} took the last Life",
+      "lineHours": "Run {run} ended {hours} h ago · {game} took the last Life | Run {run} ended {hours} h ago · {game} took the last Life"
     }
   },
   "landing": {
@@ -977,6 +1143,7 @@
         "owner": "Owner",
         "created": "Created",
         "challenges": "Challenges",
+        "gameMode": "Game Mode",
         "state": "State"
       },
       "state": {
@@ -985,6 +1152,10 @@
         "paused": "Paused",
         "complete": "Complete",
         "givenUp": "Given up"
+      },
+      "gameMode": {
+        "standard": "Standard",
+        "gauntlet": "Gauntlet · Run {run}"
       }
     },
     "nav": {
@@ -1020,6 +1191,7 @@
       "back": "All Winnies",
       "owner": "Owner: {name}",
       "state": "State: {state}",
+      "gameMode": "Game Mode: {mode}",
       "rename": "Rename",
       "nameLabel": "Winnie name",
       "renamed": "Renamed to {name}.",
@@ -1188,7 +1360,10 @@
       "won": "{won} / {total} Challenges won",
       "complete": "The one Challenge won. | All {total} Challenges won.",
       "none": "No Challenges yet"
-    }
+    },
+    "gauntlet": "Gauntlet · Run {run}",
+    "altGauntlet": "{name} on Winnies, a Gauntlet in Run {run}: {won} of {total} Challenges won.",
+    "altGauntletEmpty": "{name} on Winnies, a Gauntlet in Run {run}: No Challenges yet."
   },
   "discord": {
     "testMessage": "Heyhey, quick little test-test for the connection to your Winnie ({winnie})",
@@ -1206,6 +1381,12 @@
     },
     "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
     "lossPlayed": "💀 {game} in {winnie}: Loss #{n}. {played} Keep going!",
+    "reset": {
+      "title": "💥 RUN {run} IS OVER! 💥",
+      "lastLife": "{game} took the last Life in {winnie}. Everything starts over in Run {next}.",
+      "numbers": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, still running.",
+      "numbersPaused": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, kept."
+    },
     "played": {
       "by": "Played by {players}.",
       "all": "Played by everyone.",

@@ -14,9 +14,9 @@ const props = defineProps<{
   icon: MaterialIconName;
   /**
    * The disc's colours: its event's (Won, the finish, a Loss, giving up), Lilac for Players (#682), or the kit's plain
-   * sunken disc for "several at once" (#684, frame 30f).
+   * sunken disc for "several at once" (#684, frame 30f), Cocoa for a Gauntlet's Reset (spec #698, frame 25j).
    */
-  tone: "won" | "complete" | "danger" | "mist" | "lilac" | "plain";
+  tone: "won" | "complete" | "danger" | "mist" | "lilac" | "plain" | "cocoa";
   /** The setting's name, also the switch's. */
   title: string;
   /** What the setting does, in one or two sentences; none for a setting its name says enough of. */
@@ -49,6 +49,7 @@ const TONES = {
   mist: "bg-gone-surface text-gone-text",
   lilac: "bg-pinned text-on-accent",
   plain: "bg-surface-sunken text-text",
+  cocoa: "bg-text text-surface",
 } as const;
 
 /**
@@ -85,6 +86,8 @@ function press(event: MouseEvent) {
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="text-base leading-[1.3] font-extrabold" :class="disabled ? 'text-text-muted' : 'text-text'">
           {{ title }}
+          <!-- What the setting belongs to, after its name, e.g. the Reset switch's Gauntlet chip (frame 25j). -->
+          <slot name="badge" />
         </span>
         <span
           v-if="description"

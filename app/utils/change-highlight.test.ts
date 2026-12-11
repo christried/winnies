@@ -243,3 +243,9 @@ describe("chipWords for the summary (spec #165, #723)", () => {
     expect(chipWords(translatorFor(language), { kind })).toBe(words);
   });
 });
+
+describe("chipWords for a Gauntlet's Reset (spec #698, #737)", () => {
+  it.each(["en", "de"] as const)("in %s names the new Run", (language) => {
+    expect(chipWords(translatorFor(language), { kind: "run", run: 5 })).toBe("Run 5");
+  });
+});

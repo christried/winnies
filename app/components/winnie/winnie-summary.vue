@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
+import type { GauntletLine } from "~/utils/lives";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
 import { progressLine } from "~/utils/progress-bar";
@@ -23,6 +24,11 @@ import { progressLine } from "~/utils/progress-bar";
 // at 80px beside the name at 28px, the progress line at the full width, the Total Timer's well at the full width (84px,
 // digits 50px), then Start or Pause Winnie (56px, the rest of the row) and the Winnie's menu (56px). While the name is
 // renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
+//
+// A Gauntlet's card (spec #698, frame 25c) carries a line under the name: the Gauntlet chip, the Run and the Lives
+// (`WinnieGauntletLine`); on a phone it spans the card under Winniebert's row. Beside the Total Timer a second well says
+// the current Run's time ("This Run", 34px digits, #735), so the Total Timer stays the big clock; on a phone it is a line
+// under the Total Timer. A Standard Winnie's card has neither.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -37,6 +43,10 @@ const props = withDefaults(defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
+  /** A Gauntlet's Run and Lives, for the line under the name (spec #698); none for a Standard Winnie */
+  gauntlet?: GauntletLine;
+  /** A Gauntlet's Run by the Total Timer, for the "This Run" well (#735); none for a Standard Winnie */
+  run?: TimerStatus;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
   /** The text the rename opens with when not the name: what a failed save had typed */
@@ -49,6 +59,8 @@ const props = withDefaults(defineProps<{
    */
   togglesOnly?: boolean;
 }>(), {
+  gauntlet: undefined,
+  run: undefined,
   renameError: undefined,
   renameDraft: undefined,
   toggling: false,
@@ -62,6 +74,8 @@ const emit = defineEmits<{
   toggle: [];
   /** Pick up again was pressed, on a Given up Winnie */
   pickUp: [];
+  /** A Gauntlet's Run chip was pressed: Runs opens (#736) */
+  runs: [];
 }>();
 
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
@@ -227,6 +241,13 @@ defineExpose({
         />
       </div>
 
+      <WinnieGauntletLine
+        v-if="gauntlet"
+        v-bind="gauntlet"
+        class="max-sm:col-span-2"
+        @runs="emit('runs')"
+      />
+
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill
           v-if="givenUp"
@@ -254,13 +275,21 @@ defineExpose({
       class="ml-auto flex flex-none flex-col items-end gap-[18px] max-sm:col-span-2 max-sm:ml-0 max-sm:items-stretch max-sm:gap-4 @min-[944px]:self-end"
       :class="renaming && !togglesOnly ? 'max-sm:hidden' : undefined"
     >
-      <UiTotalTimer
-        ref="timer"
-        variant="workspace"
-        :timer="total"
-        :state="timerState"
-        class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
-      />
+      <div class="flex items-center gap-3.5 max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5">
+        <!-- A Gauntlet's Run (frame 25c): a well left of the Total Timer, a line under it on a phone. -->
+        <WinnieRunWell
+          v-if="run"
+          :run="run"
+          :state="timerState"
+        />
+        <UiTotalTimer
+          ref="timer"
+          variant="workspace"
+          :timer="total"
+          :state="timerState"
+          class="max-sm:justify-center max-sm:[--timer-total-h:84px] max-sm:[--timer-total-pad-x:16px] max-sm:[--timer-total-size:50px]"
+        />
+      </div>
       <div class="flex gap-3 max-sm:[--btn-h-lg:56px] max-sm:[--icon-btn:56px] @min-[944px]:items-end">
         <UiButton
           v-if="givenUp"

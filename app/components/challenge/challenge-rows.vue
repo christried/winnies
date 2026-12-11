@@ -12,11 +12,15 @@ import { TOOLTIPS_OFF } from "~/utils/tooltip";
 // The keyboard (#422) reorders from a row's grip: the list hears the keys of every grip (`data-grip`) and the focus
 // leaving one, describes the keys once for all of them (the prototype's visually hidden `kbd-desc`), and hands what each
 // step says out as `announce` for the page's live region.
+//
+// In order once the Run is played (#739) the order is locked: no row is picked up, by a pointer or by a key.
 const props = defineProps<{
   /** The Challenges, in the list's order (`sortChallenges`) */
   challenges: T[];
   /** Saves a new order, given as every Challenge's id; a rejection puts the saved order back */
   save: (ids: string[]) => Promise<unknown>;
+  /** The order is locked (In order, #739): nothing is picked up */
+  locked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -111,7 +115,7 @@ function gripRow(event: Event): string | null {
  */
 function onKeydown(event: KeyboardEvent) {
   const id = gripRow(event);
-  if (id)
+  if (id && !props.locked)
     reorder.key(event, id);
 }
 
@@ -159,8 +163,8 @@ defineExpose({
         <slot
           :challenge="challenge"
           :dragging="picked === challenge.id"
-          :grab="(event: PointerEvent) => void reorder.grab(event, challenge.id)"
-          :press="(event: PointerEvent) => reorder.press(event, challenge.id)"
+          :grab="(event: PointerEvent) => locked || void reorder.grab(event, challenge.id)"
+          :press="(event: PointerEvent) => locked || reorder.press(event, challenge.id)"
           :picked-up="picked === challenge.id ? place : null"
           :grip-description="description"
         />

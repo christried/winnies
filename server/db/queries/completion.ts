@@ -1,5 +1,6 @@
 import type { db } from "..";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { isGauntlet } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
 import { forgetWinners, recordWinners } from "./players";
 import { followAloneSince } from "./timer";
@@ -10,7 +11,10 @@ import { followAloneSince } from "./timer";
 export interface CompletionResult {
   /** The Winnie's first completed at after the write. */
   firstCompletedAt: Date | null;
-  /** Whether this write set it: the one time a Winnie's completion is celebrated. */
+  /**
+   * Whether this write made the Complete moment due, which is celebrated: a Standard Winnie's the one time it set first
+   * completed at, a Gauntlet's the first time it is Complete in each Run (spec #698, `celebratedRun`).
+   */
   firstCompletedNow: boolean;
 }
 
@@ -84,7 +88,8 @@ export async function winChallengeIn(tx: Tx, challengeId: string, wasWon: boolea
 /**
  * Completes a Winnie whose Challenges are all Won: stops every timer, sets its first completed at
  * while that is still empty, and, when this write made it Complete, its Last played (GLOSSARY.md), also
- * when its Total Timer was stopped. Does nothing to a Winnie with an Open Challenge or with none.
+ * when its Total Timer was stopped. A Gauntlet (spec #698) marks the Run it is Complete in as celebrated, once per Run, so
+ * its Complete moment comes again after a Reset. Does nothing to a Winnie with an Open Challenge or with none.
  * @param tx The open transaction of the write that may have completed the Winnie.
  * @param winnieId The Winnie that write touched.
  * @param closedOpen Whether the write closed an Open Challenge, by winning it or by deleting it: only then did the
@@ -112,9 +117,21 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
     const [firstCompletion] = await tx.update(winnie)
       .set({ firstCompletedAt: sql`now()` })
       .where(and(eq(winnie.id, winnieId), isNull(winnie.firstCompletedAt)))
+      .returning({ firstCompletedAt: winnie.firstCompletedAt, gameMode: winnie.gameMode });
+    // A Gauntlet's Run that has not been celebrated yet is now
+    const [celebration] = await tx.update(winnie)
+      .set({ celebratedRun: sql`${winnie.runNumber}` })
+      .where(and(
+        eq(winnie.id, winnieId),
+        eq(winnie.gameMode, "gauntlet"),
+        sql`${winnie.celebratedRun} is distinct from ${winnie.runNumber}`,
+      ))
       .returning({ firstCompletedAt: winnie.firstCompletedAt });
 
-    if (firstCompletion)
+    if (celebration)
+      return { complete, firstCompletedAt: celebration.firstCompletedAt, firstCompletedNow: true };
+    // A Gauntlet's is the celebration above, also the first time ever
+    if (firstCompletion && !isGauntlet(firstCompletion))
       return { complete, firstCompletedAt: firstCompletion.firstCompletedAt, firstCompletedNow: true };
   }
 
