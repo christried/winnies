@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResetPostFacts } from "#shared/utils/discord-posts";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
@@ -23,8 +24,11 @@ withDefaults(defineProps<{
   discord: DiscordSettingsForm;
   /** No setting takes a change, e.g. while the Winnie is being created. */
   disabled?: boolean;
+  /** What a Gauntlet's Reset post would name if the Run ended now (spec #698, #738); none in Create Winnie. */
+  resetPreview?: ResetPostFacts | null;
 }>(), {
   run: () => [],
+  resetPreview: null,
   disabled: false,
 });
 
@@ -68,6 +72,8 @@ const held = defineModel<boolean>("held", { default: false });
     <WinnieDiscordSettings
       :discord="discord"
       :track-losses="lossesTracked(settings)"
+      :gauntlet="settings.gameMode === 'gauntlet'"
+      :reset-preview="resetPreview"
       :disabled="disabled"
     />
     <WinnieSettingsGroup

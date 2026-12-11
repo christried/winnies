@@ -5,19 +5,19 @@ import { MAX_LOSSES } from "../../../shared/constants";
 import { resetRefusal } from "../../../shared/utils/gauntlet";
 import { lossRefusal } from "../../../shared/utils/losses";
 import { challenge, winnie } from "../schema";
-import { resetRun } from "./reset";
+import { endingRun, resetRun } from "./reset";
 
 /**
  * Records a Loss on a Challenge (+1) or takes one back (−1, the toast's Undo), under the Loss rule (`lossRefusal`). Only
  * `losses` changes: no timer, no Won, no Complete and no Last played (spec #603). In a Gauntlet (spec #698) the Loss
  * counts in the Run too (`runLosses`), so it costs a Life and its Undo gives it back. The Loss that takes the last Life
  * is the Reset (#735): it goes through only with the Owner's confirmation, and a confirmation goes through only on it
- * (`resetRefusal`); counted, it ends the Run in the same write (`resetRun`).
+ * (`resetRefusal`); counted, it ends the Run in the same write (`resetRun`), read first for the Reset post (`endingRun`).
  * @param tx The open transaction of the write (`writeToRun`, which has checked the ownership).
  * @param challengeId The Challenge whose Losses move.
  * @param step 1 records a Loss, −1 undoes one.
  * @param confirmReset Whether a recorded Loss carries the Owner's confirmation of the Reset.
- * @returns The updated row, and for the Reset the Run it ended; undefined when no Challenge matched; a refusal throws
+ * @returns The updated row, and for the Reset the Run it ended and how that Run stood (`ending`); undefined when no Challenge matched; a refusal throws
  * its 409.
  */
 export async function stepLosses(tx: Tx, challengeId: string, step: LossStep, confirmReset = false) {
@@ -74,7 +74,8 @@ export async function stepLosses(tx: Tx, challengeId: string, step: LossStep, co
   if (!row || !reset)
     return row;
 
+  const ending = await endingRun(tx, current.winnieId);
   const endedRun = await resetRun(tx, current.winnieId, challengeId);
   const [after] = await tx.select().from(challenge).where(eq(challenge.id, challengeId));
-  return after && { ...after, endedRun };
+  return after && { ...after, endedRun, ending };
 }

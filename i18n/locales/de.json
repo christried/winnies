@@ -474,7 +474,8 @@
           },
           "complete": {
             "title": "Besondere Nachricht, wenn die Winnie fertig ist",
-            "description": "Einmal, wenn jede Challenge gewonnen ist."
+            "description": "Einmal, wenn jede Challenge gewonnen ist.",
+            "gauntlet": "Einmal pro Run, wenn darin jede Challenge gewonnen ist."
           },
           "loss": {
             "title": "Eine Niederlage gezählt wird",
@@ -484,6 +485,14 @@
           "giveUp": {
             "title": "Wenn du aufgibst",
             "description": "Einmal, wenn du diese Winnie aufgibst."
+          },
+          "reset": {
+            "title": "Ein Run zurückgesetzt wird",
+            "description": "Eine laute Nachricht, wenn eine Niederlage das letzte Leben kostet, statt der Nachricht zu dieser Niederlage. Nur im Gauntlet.",
+            "preview": "Vorschau der Reset-Nachricht",
+            "previewName": "Winnies",
+            "previewApp": "APP",
+            "previewEmpty": "Die Vorschau erscheint, sobald die Winnie eine offene Challenge hat."
           }
         }
       },
@@ -1338,6 +1347,12 @@
     },
     "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
     "lossPlayed": "💀 {game} in {winnie}: Niederlage Nr. {n}. {played} Weiter geht’s!",
+    "reset": {
+      "title": "💥 RUN {run} IST VORBEI! 💥",
+      "lastLife": "{game} hat in {winnie} das letzte Leben gekostet. In Run {next} geht alles von vorn los.",
+      "numbers": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, läuft weiter.",
+      "numbersPaused": "Run {run} dauerte {length} · Gewonnen in Run {run}: {won} / {total} · Gesamt-Timer {time}, bleibt erhalten."
+    },
     "played": {
       "by": "Gespielt von {players}.",
       "all": "Gespielt von allen.",

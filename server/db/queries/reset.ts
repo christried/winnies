@@ -1,5 +1,5 @@
 import type { Tx } from "./completion";
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { challenge, winnie } from "../schema";
 import { forgetWinners } from "./players";
 import { writeEndedRun } from "./runs";
@@ -11,15 +11,45 @@ const challengeTimeNow = sql`${challenge.accumulatedSeconds} + coalesce(extract(
 // The Total Timer's time now, the same way
 const totalTimeNow = sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(epoch from (now() - ${winnie.totalRunningSince}))::int, 0)`;
 
+/** A Run as it stands when the Reset ends it, as the Reset post names it (spec #698, #738). */
+export interface EndingRun {
+  /** How long the Run lasted by the Total Timer, in seconds. */
+  runSeconds: number;
+  /** How many Challenges were Won in it. */
+  wonInRun: number;
+}
+
+/**
+ * Reads the Run the Reset is about to end, before `resetRun` changes anything: its length by the Total Timer and how
+ * many Challenges were Won in it.
+ * @param tx The open transaction of the Loss.
+ * @param winnieId The Gauntlet whose Run ends.
+ * @returns The Run's length and its Wons.
+ */
+export async function endingRun(tx: Tx, winnieId: string): Promise<EndingRun> {
+  const [run] = await tx.select({ runSeconds: sql<number>`(${totalTimeNow} - ${winnie.runStartSeconds})::int` })
+    .from(winnie)
+    .where(eq(winnie.id, winnieId));
+  const [won] = await tx.select({
+    count: count(),
+  })
+    .from(challenge)
+    .where(and(eq(challenge.winnieId, winnieId), eq(challenge.status, "won")));
+  return {
+    runSeconds: Math.max(run?.runSeconds ?? 0, 0),
+    wonInRun: won?.count ?? 0,
+  };
+}
+
 /**
  * The Reset (spec #698, #735): ends a Gauntlet's Run in the write of the Loss that took its last Life, which has counted
  * the Loss already, and begins the next one. Every Challenge is Open (active once its timer has run, as an un-win), its
  * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and
- * the Run begun at its time now; the record of who won it goes. The Run it ends is written into Runs first (#736), as an un-win forgets it (spec #481). The Winnie's Run
+ * the Run begun at its time now; the record of who won it goes, as an un-win forgets it (spec #481). The Winnie's Run
  * number goes up by one, the next Run begins at the Total Timer's time now and is not played yet. The Total Timer keeps
  * its time and runs on if it ran, alone now, so Still running? starts counting (#622). Totals, Notes, Pinned, the order
- * and the Players where they stand stay. `resetChallenge` and `resetWinnie` (`shared/utils/gauntlet.ts`) are the same
- * Reset for what the Workspace predicts.
+ * and the Players where they stand stay. The Run it ends is written into Runs first (#736). `resetChallenge` and
+ * `resetWinnie` (`shared/utils/gauntlet.ts`) are the same Reset for what the Workspace predicts.
  * @param tx The open transaction of the Loss (`writeToRun`, which has locked the Winnie's row).
  * @param winnieId The Gauntlet whose Run ends.
  * @param endedById The Challenge whose Loss took the last Life.

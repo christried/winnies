@@ -135,6 +135,7 @@ describe("createWinnieForm", () => {
       notifyComplete: true,
       notifyLoss: false,
       notifyGiveUp: true,
+      notifyReset: false,
     });
     f.reset();
     expect(f.discord.summary.value).toBeNull();

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResetPostFacts } from "#shared/utils/discord-posts";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
 import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
@@ -27,7 +28,10 @@ const props = withDefaults(defineProps<{
   runNumber?: number;
   /** The shown Winnie's Challenges with their Losses in the Run, for the floor of a Gauntlet's Lives. */
   run?: readonly RunChallengeGame[];
+  /** What a Gauntlet's Reset post would name if the Run ended now (spec #698, #738). */
+  resetPreview?: ResetPostFacts | null;
 }>(), {
+  resetPreview: null,
   error: undefined,
   name: "",
   runNumber: 1,
@@ -89,6 +93,7 @@ defineExpose({
       :settings="settings"
       :discord="discord"
       :run="run"
+      :reset-preview="resetPreview"
       @change="change"
     />
     <template #actions>

@@ -3,7 +3,7 @@ import type { SignedInOwner } from "../support/owner";
 import type { DiscordSwitchesSent } from "./helpers";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { winnieDiscord } from "../../server/db/schema";
+import { winnieDiscord, winnie as winnieTable } from "../../server/db/schema";
 import { DISCORD_PAUSE_AFTER } from "../../shared/constants";
 import { createTestDb } from "../support/db";
 import { answerAs, DISCORD_STAND_IN_ORIGIN, postsTo, standInWebhook } from "../support/discord-stand-in";
@@ -712,6 +712,167 @@ describe("who played (spec #481)", () => {
       expect.stringMatching(/\nTunic was the last one – all 3 Challenges won! 🥳🔥 Total Timer: /),
     ]);
     expect(posted.join("")).not.toMatch(/Played by/);
+  });
+});
+
+describe("a Gauntlet's Reset and Celebration (spec #698)", () => {
+  /** A Gauntlet with two Shared Lives and its Challenges. */
+  async function gauntletWith<const T extends readonly string[]>(owner: SignedInOwner, games: T, settings: Record<string, unknown> = {}) {
+    const created = await postWinnie(owner, {
+      name: "Kitty vs. the world",
+      gameMode: "gauntlet",
+      lives: 2,
+      ...settings,
+    });
+    expect(created.status).toBe(200);
+    const winnie = await created.json() as { id: string; shareCode: string };
+    const challenges: Awaited<ReturnType<typeof createChallenge>>[] = [];
+    for (const game of games)
+      challenges.push(await createChallenge(owner, winnie.id, { game }));
+    return { winnie, challenges: challenges as { -readonly [K in keyof T]: Awaited<ReturnType<typeof createChallenge>> } };
+  }
+
+  async function confirmReset(owner: SignedInOwner, challengeId: string): Promise<void> {
+    expect((await recordLoss(owner, challengeId, { confirmReset: true })).status).toBe(200);
+  }
+
+  /** Sets the Total Timer paused at a time, the Run begun at another, so that the post's numbers can be read. */
+  async function totalAt(winnieId: string, totalSeconds: number, runStartSeconds: number): Promise<void> {
+    await db.update(winnieTable)
+      .set({ totalAccumulatedSeconds: totalSeconds, totalRunningSince: null, runStartSeconds })
+      .where(eq(winnieTable.id, winnieId));
+  }
+
+  it("with the Reset switch on, the Reset posts once in place of its Loss's post, and other Losses post as usual", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste] } = await gauntletWith(owner, ["Hades", "Celeste"]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyLoss: true, notifyReset: true });
+
+    await win(owner, celeste.id);
+    await postsOnceThere(webhook, 1);
+    await lose(owner, hades.id);
+    await postsOnceThere(webhook, 2);
+    await totalAt(winnie.id, 9_000, 3_500);
+    await confirmReset(owner, hades.id);
+
+    const posted = contents(await postsOnceThere(webhook, 3));
+    expect(posted.slice(1)).toEqual([
+      expect.stringMatching(/^💀 Hades in Kitty vs\. the world: Loss #1\. Keep going!\n/),
+      expect.stringMatching(new RegExp(`^💥 RUN 1 IS OVER! 💥
+Hades took the last Life in Kitty vs\\. the world\\. Everything starts over in Run 2\\.
+Run 1 lasted 1:31:40 · Won in Run 1: 1 / 2 · Total Timer 2:30:00, kept\\.
+https?://[^/]+/s/kitty-vs-the-world-${winnie.shareCode}$`)),
+    ]);
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toHaveLength(3);
+  });
+
+  it("with the Reset switch on and the Loss switch off, the Reset still posts", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await gauntletWith(owner, ["Hades"], { lives: 1 });
+    const webhook = await withWebhook(owner, winnie.id, { notifyReset: true });
+
+    await confirmReset(owner, hades.id);
+
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^💥 RUN 1 IS OVER! 💥\nHades took the last Life/),
+    ]);
+  });
+
+  it("with the Reset switch off, the Loss that resets posts its Loss post while the Loss switch is on, and nothing while it is off", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades] } = await gauntletWith(owner, ["Hades"], { lives: 1 });
+    const webhook = await withWebhook(owner, winnie.id, { notifyLoss: true });
+
+    await confirmReset(owner, hades.id);
+    expect(contents(await postsOnceThere(webhook, 1))).toEqual([
+      expect.stringMatching(/^💀 Hades in Kitty vs\. the world: Loss #1\. Keep going!\n/),
+    ]);
+
+    expect((await api(`/api/winnies/${winnie.id}/discord`, {
+      as: owner,
+      method: "PATCH",
+      json: { notifyLoss: false },
+    })).status).toBe(200);
+    await confirmReset(owner, hades.id);
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    expect(await postsTo(webhook)).toHaveLength(1);
+  });
+
+  it("the Reset post names who played the Challenge, as the Loss post does", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste] } = await gauntletWith(owner, ["Hades", "Celeste"], { lives: 1 });
+    expect((await api(`/api/winnies/${winnie.id}`, {
+      as: owner,
+      method: "PATCH",
+      json: { playersOn: true },
+    })).status).toBe(200);
+    const lars = await addPlayer(owner, winnie.id, "Lars");
+    const steffi = await addPlayer(owner, winnie.id, "Steffi");
+    await putOn(owner, winnie.id, lars.id, hades.id);
+    await putOn(owner, winnie.id, steffi.id, hades.id);
+    await putOn(owner, winnie.id, "all", celeste.id);
+    const webhook = await withWebhook(owner, winnie.id, { notifyReset: true });
+
+    await confirmReset(owner, hades.id);
+    await postsOnceThere(webhook, 1);
+    await confirmReset(owner, celeste.id);
+
+    expect(contents(await postsOnceThere(webhook, 2))).toEqual([
+      expect.stringMatching(/Run 2\.\nPlayed by Lars and Steffi\.\nRun 1 lasted /),
+      expect.stringMatching(/^💥 RUN 2 IS OVER! 💥\nCeleste took the last Life in Kitty vs\. the world\. Everything starts over in Run 3\.\nPlayed by everyone\.\nRun 2 lasted /),
+    ]);
+  });
+
+  it("the Celebration comes once per Run: not again after an un-win in the same Run, again in the next Run", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste] } = await gauntletWith(owner, ["Hades", "Celeste"], { lives: 1 });
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
+
+    await win(owner, hades.id);
+    await win(owner, celeste.id);
+    await postsOnceThere(webhook, 2);
+    await unwin(owner, celeste.id);
+    await win(owner, celeste.id);
+    await postsOnceThere(webhook, 3);
+    await unwin(owner, hades.id);
+    await confirmReset(owner, hades.id);
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 4);
+    await win(owner, celeste.id);
+
+    expect(contents(await postsOnceThere(webhook, 5))).toEqual([
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/^🎉🏆🎉 Kitty vs\. the world IS DONE!/),
+      expect.stringMatching(/^Celeste won/),
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/^🎉🏆🎉 Kitty vs\. the world IS DONE!/),
+    ]);
+  });
+
+  it("in a Standard Winnie the Celebration comes once ever", async () => {
+    const owner = await signInAsOwner();
+    const { winnie, challenges: [hades, celeste] } = await winnieWith(owner, [
+      { game: "Hades" },
+      { game: "Celeste" },
+    ]);
+    const webhook = await withWebhook(owner, winnie.id, { notifyWon: true, notifyComplete: true });
+
+    await win(owner, hades.id);
+    await win(owner, celeste.id);
+    await postsOnceThere(webhook, 2);
+    await unwin(owner, hades.id);
+    await unwin(owner, celeste.id);
+    await win(owner, hades.id);
+    await postsOnceThere(webhook, 3);
+    await win(owner, celeste.id);
+
+    expect(contents(await postsOnceThere(webhook, 4))).toEqual([
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/IS DONE!/),
+      expect.stringMatching(/^Hades won/),
+      expect.stringMatching(/^Celeste won/),
+    ]);
   });
 });
 

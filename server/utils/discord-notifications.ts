@@ -1,19 +1,20 @@
 import type { H3Event } from "h3";
 import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
+import type { PlayedBy } from "../../shared/utils/discord-posts";
 import type { DiscordPostWinnie, DiscordSwitches } from "../db/queries/discord";
-import type { PlayedBy } from "./discord-posts";
+import type { EndingRun } from "../db/queries/reset";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
+import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordResetPost, discordWonPost } from "../../shared/utils/discord-posts";
 import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostPlayers, findDiscordPostTarget, findDiscordPostTeam, findDiscordPostWinners, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
-import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordWonPost } from "./discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
 
 // The Discord notifications' posts (#624, spec #603; the Celebration and the Loss of spec #629; the give up of spec #165):
-// a Won, the Celebration, a Loss and a give up of the Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
+// a Won, the Celebration, a Loss, a give up and a Gauntlet's Reset (spec #698) of the Owner's own writes, never of the admin panel's. A route hands what its write did to `postToDiscordAfter` once the
 // write has committed; the posts then run on the request's `waitUntil`, so the Owner's answer never waits for Discord
 // and a Won stands however Discord answers. Each post counts as a success or a failure on the webhook; the tenth failure
 // in a row pauses it.
@@ -26,10 +27,19 @@ export type DiscordEvents
    * first time.
    */
   = | { kind: "progress"; wonChallengeId?: string; firstCompleted: boolean }
-    /** A Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. */
-    | { kind: "loss"; challengeId: string; losses: number }
+    /**
+     * A Loss the write recorded: its Challenge, and its Losses with it. Never for an Undo. A Loss that took a Gauntlet's
+     * last Life also tells of the Reset it was: the Run it ended, how long that Run lasted and how many were Won in it.
+     */
+    | { kind: "loss"; challengeId: string; losses: number; reset?: EndedRun }
     /** The write gave the Winnie up. Never for picking it up again. */
     | { kind: "giveUp" };
+
+/** The Run a Reset ended, as the Reset post names it (`endingRun`). */
+export interface EndedRun extends EndingRun {
+  /** The number of the Run that ended. */
+  run: number;
+}
 
 /** A post a write makes, as the switches pick it from what the write did. */
 export type DiscordPost
@@ -37,6 +47,7 @@ export type DiscordPost
     /** The Challenge whose Won completed the Winnie; null when none did, as when deleting the last Open one did. */
     | { kind: "celebration"; challengeId: string | null }
     | { kind: "loss"; challengeId: string; losses: number }
+    | { kind: "reset"; challengeId: string; ended: EndedRun }
     | { kind: "giveUp" };
 
 /**
@@ -44,7 +55,8 @@ export type DiscordPost
  * the Celebration, in place of the Won that made it; any other Won posts its Won while Won is on. A Complete again
  * after an un-win is no first Complete, so its Won posts as any other. A Loss posts while Loss is on: no write records a
  * Loss on a Winnie that doesn't track them, and none records a Loss and a Won at once. A give up posts while Give up is
- * on (spec #165); it does nothing else.
+ * on (spec #165); it does nothing else. The Loss that is a Gauntlet's Reset posts the Reset while Reset is on (spec #698),
+ * in place of its Loss whether or not Loss is on; while Reset is off it posts its Loss as any other.
  * @param events what the write did
  * @param switches the webhook's switches
  * @returns the posts, in the order they go out
@@ -58,6 +70,11 @@ export function discordPostsFor(events: DiscordEvents, switches: DiscordSwitches
       : [];
   }
   if (events.kind === "loss") {
+    if (events.reset && switches.notifyReset) {
+      return [
+        { kind: "reset", challengeId: events.challengeId, ended: events.reset },
+      ];
+    }
     return switches.notifyLoss
       ? [
           { kind: "loss", challengeId: events.challengeId, losses: events.losses },
@@ -131,6 +148,24 @@ async function postContent(post: DiscordPost, winnieId: string, found: DiscordPo
             condition: lost.spec,
             losses: post.losses,
             winnie: found.name,
+            link,
+            playedBy: await played(() => findDiscordPostPlayers(post.challengeId)),
+          })
+        : null;
+    }
+    case "reset": {
+      const lost = await findDiscordPostChallenge(post.challengeId, false);
+      return lost
+        ? discordResetPost(t, {
+            game: lost.game,
+            condition: lost.spec,
+            winnie: found.name,
+            run: post.ended.run,
+            runSeconds: post.ended.runSeconds,
+            wonInRun: post.ended.wonInRun,
+            total: found.total,
+            totalSeconds: elapsedSeconds({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, now),
+            totalRunning: found.totalRunningSince !== null,
             link,
             playedBy: await played(() => findDiscordPostPlayers(post.challengeId)),
           })

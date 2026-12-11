@@ -258,6 +258,7 @@ export interface DiscordSwitchesSent {
   notifyComplete?: boolean;
   notifyLoss?: boolean;
   notifyGiveUp?: boolean;
+  notifyReset?: boolean;
 }
 
 /**

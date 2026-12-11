@@ -120,6 +120,7 @@ export function createWinnie(
           notifyComplete: discord.notifyComplete,
           notifyLoss: discord.notifyLoss,
           notifyGiveUp: discord.notifyGiveUp,
+          notifyReset: discord.notifyReset,
         }, tx)
       : null;
 
