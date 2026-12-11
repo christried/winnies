@@ -2,7 +2,7 @@ import type { LossStep } from "../../../shared/utils/losses";
 import type { Tx } from "./completion";
 import { eq, sql } from "drizzle-orm";
 import { MAX_LOSSES } from "../../../shared/constants";
-import { resetRefusal } from "../../../shared/utils/gauntlet";
+import { isGauntlet, resetRefusal } from "../../../shared/utils/gauntlet";
 import { lossRefusal } from "../../../shared/utils/losses";
 import { challenge, winnie } from "../schema";
 import { endingRun, resetRun } from "./reset";
@@ -48,7 +48,7 @@ export async function stepLosses(tx: Tx, challengeId: string, step: LossStep, co
       : {});
   }
 
-  const gauntlet = current.gameMode === "gauntlet";
+  const gauntlet = isGauntlet(current);
   let reset = false;
   if (step > 0) {
     // The Winnie's row is locked by the run write (`writeToRun`): no other Loss changes the Run meanwhile

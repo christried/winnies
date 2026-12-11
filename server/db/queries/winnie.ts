@@ -4,7 +4,7 @@ import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { CHALLENGE_RUN_AT_START, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
+import { CHALLENGE_RUN_AT_START, isGauntlet, livesFloor, livesRefusal, playsInOrder, switchedGameMode } from "../../../shared/utils/gauntlet";
 import { challenge, DISCORD_SUMMARY_COLUMNS, gauntletSettingOnStandard, player, winnie } from "../schema";
 import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
@@ -341,7 +341,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
     const { gameMode = current.gameMode, lives, livesPerChallenge, inOrder, ...rest } = changes;
     const switched = switchedGameMode(current, gameMode);
 
-    if (gameMode === "standard") {
+    if (!isGauntlet({ gameMode })) {
       const field = gauntletSettingOnStandard({ lives, livesPerChallenge, inOrder });
       if (field)
         throw fieldError(field, "invalid");
@@ -370,7 +370,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
         .set(CHALLENGE_RUN_AT_START)
         .where(eq(challenge.winnieId, winnieId));
       // Its Runs go with the Gauntlet (#736)
-      if (gameMode === "standard")
+      if (!isGauntlet({ gameMode }))
         await deleteRuns(tx, winnieId);
     }
 
@@ -381,7 +381,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
         gameMode,
         ...rest,
         ...switched,
-        ...(gameMode === "gauntlet" && { lives, livesPerChallenge, inOrder }),
+        ...(isGauntlet({ gameMode }) && { lives, livesPerChallenge, inOrder }),
       })
       .where(eq(winnie.id, winnieId))
       .returning();
@@ -546,7 +546,7 @@ async function readByGameMode<W extends GameModeColumns, C extends { runLosses: 
   winnie: W,
   challenges: C[],
 ) {
-  if (winnie.gameMode === "gauntlet") {
+  if (isGauntlet(winnie)) {
     return {
       winnie: { ...winnie, lastReset: await findLastReset(within, winnieId, winnie.runNumber) },
       challenges,

@@ -1,5 +1,6 @@
 import type { db } from "..";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { isGauntlet } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
 import { forgetWinners, recordWinners } from "./players";
 import { followAloneSince } from "./timer";
@@ -130,7 +131,7 @@ export async function completeIfAllWon(tx: Tx, winnieId: string, closedOpen: boo
     if (celebration)
       return { complete, firstCompletedAt: celebration.firstCompletedAt, firstCompletedNow: true };
     // A Gauntlet's is the celebration above, also the first time ever
-    if (firstCompletion && firstCompletion.gameMode !== "gauntlet")
+    if (firstCompletion && !isGauntlet(firstCompletion))
       return { complete, firstCompletedAt: firstCompletion.firstCompletedAt, firstCompletedNow: true };
   }
 

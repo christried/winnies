@@ -4,7 +4,7 @@ import type { GauntletLives, ResettingChallenge } from "../../shared/utils/gaunt
 import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
 import { retargetedChallenge } from "../../shared/utils/counter";
-import { isResetLoss, playedRun, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
+import { isGauntlet, isResetLoss, playedRun, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -151,7 +151,7 @@ export function predictLoss(
   if (step > 0 && isResetLoss(winnie, winnie.challenges, challengeId))
     return;
   challenge.losses += step;
-  if (winnie.gameMode === "gauntlet")
+  if (isGauntlet(winnie))
     challenge.runLosses += step;
 }
 

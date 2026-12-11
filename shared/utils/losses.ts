@@ -1,7 +1,7 @@
 import type { GameMode } from "../constants";
 import type { ApiErrorCode } from "./api-error";
 import { MAX_LOSSES } from "../constants";
-import { lossesTracked } from "./gauntlet";
+import { isGauntlet, lossesTracked } from "./gauntlet";
 
 // The Loss rule (#619, spec #603): a Challenge's Losses go up by one press at a time and back down only by the toast's
 // Undo, between 0 and `MAX_LOSSES`, only while its Winnie tracks Losses and only while it is not Won. A Gauntlet always
@@ -36,7 +36,7 @@ export function lossRefusal(
     return "losses-not-tracked";
   if (challenge.status === "won")
     return "losses-locked";
-  const gauntlet = winnie.gameMode === "gauntlet";
+  const gauntlet = isGauntlet(winnie);
   if (step > 0 && !gauntlet && challenge.losses >= MAX_LOSSES)
     return "losses-at-most";
   const undoable = gauntlet

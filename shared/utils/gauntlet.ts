@@ -17,6 +17,18 @@ import { elapsedSeconds, hasStarted } from "./timer";
 // last Life: the Owner confirms it first (`resetRefusal`), and it opens the next Run (`resetChallenge`, `resetWinnie`),
 // as the server writes it in one transaction (`server/db/queries/reset.ts`).
 
+/**
+ * Whether a Winnie plays by the Gauntlet rule: a Gauntlet has Lives and Runs, and its Losses count in the Run; a Standard
+ * Winnie has none of them (spec #698). The rule's one test of the Game Mode, for every check that means the rule rather
+ * than what a surface shows.
+ * @param winnie its Game Mode
+ * @param winnie.gameMode Standard or Gauntlet; none in a Standard Winnie's snapshot of before the Game Mode
+ * @returns true for a Gauntlet
+ */
+export function isGauntlet<W extends { gameMode?: GameMode }>(winnie: W): winnie is W & { gameMode: "gauntlet" } {
+  return winnie.gameMode === "gauntlet";
+}
+
 /** What the rule reads of a Winnie's Lives. */
 export interface GauntletLives {
   gameMode: GameMode;
@@ -57,7 +69,7 @@ export function livesLeft(winnie: GauntletLives, challenges: readonly RunChallen
  * @returns true when that Loss ends the Run
  */
 export function isResetLoss(winnie: GauntletLives, challenges: readonly RunChallenge[], challengeId: string): boolean {
-  return winnie.gameMode === "gauntlet" && livesLeft(winnie, challenges, challengeId) <= 1;
+  return isGauntlet(winnie) && livesLeft(winnie, challenges, challengeId) <= 1;
 }
 
 /** Why a Loss is refused for its confirmation of the Reset. */
@@ -233,7 +245,7 @@ export function livesRefusal(lives: number, floor: Pick<LivesFloor, "min">): Liv
  * @returns true when its Challenges count Losses
  */
 export function lossesTracked(winnie: { gameMode: GameMode; trackLosses: boolean }): boolean {
-  return winnie.gameMode === "gauntlet" || winnie.trackLosses;
+  return isGauntlet(winnie) || winnie.trackLosses;
 }
 
 /** What a switch of Game Mode reads of the Winnie. */
@@ -253,7 +265,7 @@ export interface SwitchingWinnie extends GauntletLives {
  * @returns true when the switch drops something
  */
 export function switchDrops(winnie: SwitchingWinnie, to: GameMode): boolean {
-  if (winnie.gameMode !== "gauntlet" || to !== "standard")
+  if (!isGauntlet(winnie) || to !== "standard")
     return false;
   return winnie.lives !== DEFAULT_LIVES || winnie.livesPerChallenge || winnie.inOrder || winnie.runNumber > 1;
 }
@@ -326,7 +338,7 @@ export interface OrderedChallenge extends SortableChallenge {
  * @returns true when its Challenges are won top to bottom
  */
 export function playsInOrder(winnie: InOrderWinnie): boolean {
-  return winnie.gameMode === "gauntlet" && winnie.inOrder;
+  return isGauntlet(winnie) && winnie.inOrder;
 }
 
 /**
@@ -366,7 +378,7 @@ export function outOfOrder(winnie: InOrderWinnie, challenges: readonly OrderedCh
  * @returns the fields to write, or null for none
  */
 export function playedRun(winnie: { gameMode: GameMode }): { runPlayed: true } | null {
-  return winnie.gameMode === "gauntlet"
+  return isGauntlet(winnie)
     ? { runPlayed: true }
     : null;
 }

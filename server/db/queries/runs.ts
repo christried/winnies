@@ -3,7 +3,7 @@ import type { CurrentRun, EndedRun, Runs } from "../../../shared/utils/runs";
 import type { Tx } from "./completion";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { livesLeft, runTimer } from "../../../shared/utils/gauntlet";
+import { isGauntlet, livesLeft, runTimer } from "../../../shared/utils/gauntlet";
 import { challenge, run, runChallenge, winnie } from "../schema";
 
 // Runs (GLOSSARY.md, spec #698, #736): the record of a Gauntlet's ended Runs. The Reset writes the Run it ends
@@ -113,7 +113,7 @@ export async function findRuns(winnieId: string): Promise<FoundRuns> {
   });
   if (!found)
     return undefined;
-  if (found.gameMode !== "gauntlet")
+  if (!isGauntlet(found))
     return null;
 
   const current: CurrentRun = {
