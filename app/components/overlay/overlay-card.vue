@@ -49,6 +49,10 @@ import { travelRows } from "~/utils/row-travel";
 // Its colours are the `--ov-*` names (`winnies-tokens.css`), which a palette sets on the frame. Its size is one factor,
 // `--ov-scale`, the frame's `zoom`: every length grows together and the 48 px safe margin stays.
 //
+// What shows (#689, frame 29e): the name, the won-count pill and the Total Timer each leave the card when the settings
+// turn them off, and leave no gap: a header with nothing in it is not drawn. The rows leave out their own parts
+// (`overlay-row.vue`) and, without their Challenge Timers, sit 8px apart instead of 10. The skeleton stays as 18a.
+//
 // Complete (#450, frames 18e and 18f): `complete` is the resting Complete, which the page sets once the Winnie is
 // Complete and the last stamp has left. Then the card wears the gold keyline that breathes, four sparkles that twinkle
 // and the gloss sweep (C04), and the pill turns Butter with the trophy; the Total Timer shows its trophy by the Winnie's
@@ -154,7 +158,9 @@ const listHeight = computed(() => {
   if (props.pages <= 1)
     return undefined;
   const rows = props.tallest ?? pageRowCount(total.value);
-  return `calc(${rows} * var(--overlay-row-h) + ${rows - 1} * var(--spacing) * 2.5)`;
+  return props.settings.showTimers
+    ? `calc(${rows} * var(--overlay-row-h) + ${rows - 1} * var(--spacing) * 2.5)`
+    : `${rows * 58 + (rows - 1) * 8}px`;
 });
 
 onMounted(() => {
@@ -350,8 +356,15 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
       </template>
 
       <template v-else>
-        <div class="flex items-center gap-3.5 pr-1 pl-2">
-          <h1 class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere">
+        <!-- Empty (every part off, no chip) it is not drawn, so it leaves no gap. -->
+        <div
+          data-head
+          class="flex items-center justify-end gap-3.5 pr-1 pl-2 empty:hidden"
+        >
+          <h1
+            v-if="settings.showName"
+            class="line-clamp-2 min-w-0 flex-1 font-display text-(length:--overlay-title-size)/[1.38] [font-weight:var(--font-weight-display)] wrap-anywhere"
+          >
             {{ winnie.name }}
           </h1>
           <OverlayGivenUpChip
@@ -360,6 +373,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           />
           <slot name="chip" />
           <span
+            v-if="settings.showProgress"
             data-won-pill
             class="flex h-11 flex-none items-center gap-2 rounded-[22px] pr-[18px] pl-2.5 font-display text-[22px]/[1.4] [font-weight:var(--font-weight-display)] whitespace-nowrap"
             :class="complete
@@ -378,6 +392,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
         </div>
 
         <UiTotalTimer
+          v-if="settings.showTotal"
           variant="overlay"
           :timer="totalTimer"
           :state="overlayTimerState(state)"
@@ -389,7 +404,8 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
           role="list"
           :aria-label="t('overlay.challenges')"
           data-rows
-          class="flex flex-col gap-2.5 [perspective:900px]"
+          class="flex flex-col [perspective:900px]"
+          :class="settings.showTimers ? 'gap-2.5' : 'gap-2'"
           :style="{ minHeight: listHeight }"
         >
           <OverlayRow
@@ -399,6 +415,7 @@ watch(() => [won.value, !!props.winnie] as const, ([now, loaded], [before, wasLo
             :winnie-state="state"
             :language="language"
             :track-losses="winnie.trackLosses ?? false"
+            :settings="settings"
           />
         </div>
         <p

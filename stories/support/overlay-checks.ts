@@ -37,10 +37,10 @@ export async function picture(canvasElement: HTMLElement) {
  * @returns each row's game
  */
 export function gamesOnShow(canvasElement: HTMLElement): string[] {
-  // Without the state word a screen reader hears after the game (", Running", ", Won").
+  // Without the words a screen reader hears after the game (", Running", ", Won", ", Pinned").
   return [
     ...canvasElement.querySelectorAll<HTMLElement>("[data-row] [data-game]"),
-  ].map(g => g.textContent!.trim().replace(/, (?:Running|Won)$/, ""));
+  ].map(g => g.textContent!.trim().replace(/(?:, (?:Running|Won|Pinned))+$/, ""));
 }
 
 /**
