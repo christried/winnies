@@ -363,7 +363,12 @@ describe("a Gauntlet's Share Link (spec #698, #737)", () => {
       runPlayed: false,
       lastReset: null,
     });
-    expect(body.winnie.challenges[0]).toMatchObject({ id: celeste.id, losses: 1, runLosses: 1, runStartSeconds: 0 });
+    expect(body.winnie.challenges[0]).toMatchObject({
+      id: celeste.id,
+      losses: 1,
+      runLosses: 1,
+      runStartSeconds: 0,
+    });
   });
 
   it("after a Reset carries the next Run and the last Reset's Run, game and moment, on the Shared View and the Overlay alike", async () => {

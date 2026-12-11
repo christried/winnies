@@ -19,7 +19,16 @@ function gauntlet(fields: Partial<ViewerGauntlet> = {}): ViewerGauntlet {
     runPlayed: false,
     lastReset: { endedRun: 4, game: "Elden Ring", endedAt: ENDED_AT },
     challenges: [
-      { id: "elden", game: "Elden Ring", status: "active", count: 0, runLosses: 0, accumulatedSeconds: 600, runStartSeconds: 600, runningSince: null },
+      {
+        id: "elden",
+        game: "Elden Ring",
+        status: "active",
+        count: 0,
+        runLosses: 0,
+        accumulatedSeconds: 600,
+        runStartSeconds: 600,
+        runningSince: null,
+      },
     ],
     ...fields,
   };
@@ -38,7 +47,16 @@ describe("the Shared View's Reset (frame 25h)", () => {
     expect(sharedResetPhase(gauntlet({ runPlayed: true }), at(30))).toBeNull();
     expect(sharedResetPhase(gauntlet({
       challenges: [
-        { id: "elden", game: "Elden Ring", status: "active", count: 0, runLosses: 1, accumulatedSeconds: 600, runStartSeconds: 600, runningSince: null },
+        {
+          id: "elden",
+          game: "Elden Ring",
+          status: "active",
+          count: 0,
+          runLosses: 1,
+          accumulatedSeconds: 600,
+          runStartSeconds: 600,
+          runningSince: null,
+        },
       ],
     }), at(30))).toBeNull();
   });

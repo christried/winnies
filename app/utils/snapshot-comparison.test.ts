@@ -804,11 +804,19 @@ describe("snapshotComparison", () => {
 });
 
 describe("compareSnapshots and a Gauntlet's Reset (spec #698, #737)", () => {
-  const run = (runNumber: number, challenges: SnapshotChallenge[]): Snapshot => ({ ...snapshot(challenges), runNumber });
+  const run = (runNumber: number, challenges: SnapshotChallenge[]): Snapshot => ({
+    ...snapshot(challenges),
+    runNumber,
+  });
 
   it("takes a Reset as one change: the summary's chip with the new Run, and no row of its own", () => {
     const before = run(4, [
-      challenge("a", 0, { status: "won", count: 10, losses: 2, accumulatedSeconds: 600 }),
+      challenge("a", 0, {
+        status: "won",
+        count: 10,
+        losses: 2,
+        accumulatedSeconds: 600,
+      }),
       challenge("b", 1, { losses: 3, runningSince: RUNNING }),
     ]);
     const after = run(5, [

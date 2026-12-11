@@ -88,7 +88,7 @@ export interface ResetBannerWords {
  * call on #698, as the Workspace's note says it).
  * @param reset the last Reset
  * @param t the reader's translate function
- * @returns the banner's words
+ * @returns its title, the line under it and the live region's sentence
  */
 export function resetBannerWords(reset: SharedReset, t: Translate): ResetBannerWords {
   const values = { run: reset.endedRun, next: reset.endedRun + 1, game: reset.game };

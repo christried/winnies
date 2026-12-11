@@ -1338,7 +1338,10 @@
       "won": "{won} / {total} Challenges gewonnen",
       "complete": "Die eine Challenge gewonnen. | Alle {total} Challenges gewonnen.",
       "none": "Noch keine Challenges"
-    }
+    },
+    "gauntlet": "Gauntlet · Run {run}",
+    "altGauntlet": "{name} auf Winnies, ein Gauntlet in Run {run}: {won} von {total} Challenges gewonnen.",
+    "altGauntletEmpty": "{name} auf Winnies, ein Gauntlet in Run {run}: Noch keine Challenges."
   },
   "discord": {
     "testMessage": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie ({winnie})",
