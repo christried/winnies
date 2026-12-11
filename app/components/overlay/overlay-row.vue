@@ -140,6 +140,7 @@ watch(() => props.challenge.losses, (now, before) => {
 
     <span
       v-if="parts.face"
+      data-row-face
       class="relative flex origin-[50%_100%]"
     >
       <UiFace
@@ -152,10 +153,10 @@ watch(() => props.challenge.losses, (now, before) => {
         v-if="look.state !== 'open'"
         data-badge
         aria-hidden="true"
-        class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px] text-on-accent"
+        class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px]"
         :class="look.state === 'won'
-          ? 'bg-won [box-shadow:0_0_0_3px_var(--color-won-surface)]'
-          : 'bg-(--ov-accent) [box-shadow:0_0_0_3px_var(--ov-run)]'"
+          ? 'bg-won text-on-accent [box-shadow:0_0_0_3px_var(--color-won-surface)]'
+          : 'bg-(--ov-accent) text-(--ov-accent-ink) [box-shadow:0_0_0_3px_var(--ov-run)]'"
       >
         <UiIcon
           :name="look.state === 'won' ? 'check' : 'timer'"
@@ -166,7 +167,10 @@ watch(() => props.challenge.losses, (now, before) => {
       </span>
     </span>
 
-    <span class="relative flex min-w-0 flex-col gap-0.5">
+    <span
+      data-row-game
+      class="relative flex min-w-0 flex-col gap-0.5"
+    >
       <span
         data-game
         class="line-clamp-2 min-w-0 font-display text-(length:--overlay-game-size)/[1.4] [font-weight:var(--font-weight-display)] wrap-anywhere"
@@ -194,7 +198,10 @@ watch(() => props.challenge.losses, (now, before) => {
       />
     </span>
 
-    <div class="relative flex items-center justify-end gap-2">
+    <div
+      data-row-end
+      class="relative flex items-center justify-end gap-2"
+    >
       <span
         v-if="parts.losses"
         data-losses-pill
@@ -247,6 +254,7 @@ watch(() => props.challenge.losses, (now, before) => {
     <!-- The prototype's 26px row timer, on the row variant's 0.66em and 0.34em slots. -->
     <div
       v-if="parts.timer"
+      data-row-time
       class="relative flex justify-end [--timer-row-size:26px]"
     >
       <UiTotalTimer

@@ -96,7 +96,7 @@ const discTone = computed(() => ({
   notStarted: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
   paused: "bg-control text-text shadow-[0_4px_0_-1px_var(--color-control-lip)]",
   // The disc is the Overlay's only: its accent is the Overlay's (#688), which a palette sets (#692).
-  running: "bg-(--ov-accent) text-on-accent shadow-[0_4px_0_-1px_var(--ov-accent-lip)]",
+  running: "bg-(--ov-accent) text-(--ov-accent-ink) shadow-[0_4px_0_-1px_var(--ov-accent-lip)]",
   complete: "bg-complete text-on-accent shadow-[0_4px_0_-1px_var(--color-complete-lip)]",
   // Given up's Mist with its ring, 3px at the Overlay's size (frame 23e), and no lip: it stands still (spec #165,
   // `phone-part5.md`)

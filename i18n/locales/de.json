@@ -704,7 +704,9 @@
       "transparent": "Transparent",
       "transparentNote": "Text mit Kontur",
       "opacity": "Deckkraft",
-      "opacityNote": "Nur die Karte lässt das Spiel durch. Zeilen und Timer bleiben deckend."
+      "opacityNote": "Nur die Karte lässt das Spiel durch. Zeilen und Timer bleiben deckend.",
+      "opacityValue": "{percent} %",
+      "opacitySpoken": "{percent} Prozent"
     },
     "colours": {
       "title": "Farben",
@@ -718,7 +720,11 @@
         "graphite": "Graphit"
       },
       "accent": "Eigene Akzentfarbe",
-      "accentNote": "Für den laufenden Ring und den Fortschritt. Wo Text draufsteht, machen wir sie dunkler."
+      "accentNote": "Für den laufenden Ring und den Fortschritt. Wo Text draufsteht, machen wir sie dunkler.",
+      "palettes": "Palette",
+      "swatches": "Akzentfarbe",
+      "hex": "Hex-Farbe",
+      "hexInvalid": "Eine Farbe als # und sechs Ziffern oder Buchstaben A bis F, etwa #7C3AED."
     },
     "motion": {
       "title": "Bewegung",
