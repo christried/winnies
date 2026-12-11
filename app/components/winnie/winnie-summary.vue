@@ -3,6 +3,7 @@ import type { ComponentPublicInstance } from "vue";
 import type { WinniebertMood } from "#shared/utils/mood";
 import type { TimerStatus } from "#shared/utils/timer";
 import type { WinnieState } from "#shared/utils/winnie-state";
+import type { GauntletLine } from "~/utils/lives";
 import type { TimerState } from "~/utils/total-timer";
 import { MAX_WINNIE_NAME_LENGTH } from "#shared/constants";
 import { progressLine } from "~/utils/progress-bar";
@@ -23,6 +24,9 @@ import { progressLine } from "~/utils/progress-bar";
 // at 80px beside the name at 28px, the progress line at the full width, the Total Timer's well at the full width (84px,
 // digits 50px), then Start or Pause Winnie (56px, the rest of the row) and the Winnie's menu (56px). While the name is
 // renamed the Total Timer and the buttons step aside (frame 06a-phone), so the field and its Save stay above the keyboard.
+//
+// A Gauntlet's card (spec #698, frame 25c) carries a line under the name: the Gauntlet chip, the Run and the Lives
+// (`WinnieGauntletLine`); on a phone it spans the card under Winniebert's row. A Standard Winnie's card has none.
 
 const props = withDefaults(defineProps<{
   /** The Winnie's name, as the server keeps it */
@@ -37,6 +41,8 @@ const props = withDefaults(defineProps<{
   won: number;
   /** All Challenges */
   challengeCount: number;
+  /** A Gauntlet's Run and Lives, for the line under the name (spec #698); none for a Standard Winnie */
+  gauntlet?: GauntletLine;
   /** The rename's message: a refused name or a failed save */
   renameError?: string;
   /** The text the rename opens with when not the name: what a failed save had typed */
@@ -49,6 +55,7 @@ const props = withDefaults(defineProps<{
    */
   togglesOnly?: boolean;
 }>(), {
+  gauntlet: undefined,
   renameError: undefined,
   renameDraft: undefined,
   toggling: false,
@@ -226,6 +233,12 @@ defineExpose({
           @click="renaming = true"
         />
       </div>
+
+      <WinnieGauntletLine
+        v-if="gauntlet"
+        v-bind="gauntlet"
+        class="max-sm:col-span-2"
+      />
 
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">
         <UiStatePill

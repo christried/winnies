@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type WinnieSummary from "~/components/winnie/winnie-summary.vue";
+import { livesLeft } from "#shared/utils/gauntlet";
 import { winnieStateSentence } from "~/utils/live-sentences";
 import { isWonNews } from "~/utils/won-news";
 
@@ -21,6 +22,19 @@ const state = computed(() => currentWinnie.value
 const mood = computed(() => currentWinnie.value
   ? winniebertMood(currentWinnie.value, clock.now.value)
   : "ready");
+// A Gauntlet's line under the name (spec #698): its Run and the Lives left of the pool
+const gauntlet = computed(() => {
+  const winnie = currentWinnie.value;
+  if (winnie?.gameMode !== "gauntlet")
+    return undefined;
+  const { runNumber, lives, livesPerChallenge } = winnie;
+  return {
+    runNumber,
+    lives,
+    livesPerChallenge,
+    left: livesLeft(winnie, winnie.challenges),
+  };
+});
 const total = computed(() => ({
   accumulatedSeconds: currentWinnie.value?.totalAccumulatedSeconds ?? 0,
   runningSince: currentWinnie.value?.totalRunningSince ?? null,
@@ -84,6 +98,7 @@ defineExpose({
     :total="total"
     :won="wonCount"
     :challenge-count="totalCount"
+    :gauntlet="gauntlet"
     :rename-error="renameError"
     :rename-draft="renameDraft"
     :toggling="timerInFlight"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ChallengeRow as Challenge } from "~/stores/winnies";
 import type { SnapshotChip } from "~/utils/snapshot-comparison";
+import { lossesTracked } from "#shared/utils/gauntlet";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
@@ -177,7 +178,8 @@ function win(next: boolean) {
         @press="pressChip"
       />
     </template>
-    <template v-if="currentWinnie?.trackLosses" #losses>
+    <!-- A Gauntlet always tracks Losses (spec #698) -->
+    <template v-if="currentWinnie && lossesTracked(currentWinnie)" #losses>
       <ChallengeLosses :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="challenge.target > 0" #counter>
