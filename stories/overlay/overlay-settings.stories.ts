@@ -4,7 +4,7 @@ import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings
 import { withMotionSurface } from "../support/motion-surface";
 import { dots, gamesOnShow, picture, restingCard } from "../support/overlay-checks";
 import { OVERLAY_GLOBALS, overlayFrame, PAGES_WINNIE } from "../support/overlay-frame";
-import { t } from "../support/words";
+import { speaking } from "../support/words";
 
 // The Overlay by its Owner's Overlay settings (#688, spec #477 stories 25, 39 and 40; frame 29e's "Won hidden"): a
 // 1920 × 1080 browser source over the busy stand-in, light and Broadcast whatever the toolbar says. The settings reach
@@ -47,7 +47,8 @@ export const ThreeAPageWonHidden: Story = {
     expect(canvas.getAllByRole("listitem").map(row => row.dataset.state)).not.toContain("won");
     expect(dots(canvasElement)).toEqual({ count: 2, active: 0 });
     // The progress still counts every Challenge, the hidden Won ones too (frame 29e).
-    expect(canvas.getByText(t("overlay.wonCount", { won: 3, total: 8 }))).toBeVisible();
+    // The card speaks its Owner's language, English here, whatever the toolbar's.
+    expect(canvas.getByText(speaking("en")("overlay.wonCount", { won: 3, total: 8 }))).toBeVisible();
     await picture(canvasElement);
   },
 };
