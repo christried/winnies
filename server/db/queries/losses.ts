@@ -74,7 +74,7 @@ export async function stepLosses(tx: Tx, challengeId: string, step: LossStep, co
   if (!row || !reset)
     return row;
 
-  const endedRun = await resetRun(tx, current.winnieId);
+  const endedRun = await resetRun(tx, current.winnieId, challengeId);
   const [after] = await tx.select().from(challenge).where(eq(challenge.id, challengeId));
   return after && { ...after, endedRun };
 }

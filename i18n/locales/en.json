@@ -138,6 +138,7 @@
     "notYourWinnie": "Not your Winnie.",
     "notYourChallenge": "Not your Challenge.",
     "winnieNotFound": "That Winnie no longer exists.",
+    "notAGauntlet": "This Winnie plays Standard now, so it has no Runs.",
     "challengeNotFound": "Challenge not found.",
     "playerNotFound": "That Player is no longer on this Winnie.",
     "teamFull": "A Winnie can have {limit} Players.",

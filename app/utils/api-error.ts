@@ -22,6 +22,7 @@ const CODE_MESSAGES: Record<ApiErrorCode, MessageKey | null> = {
   "account-not-found": "errors.accountNotFound",
   // Only an address asks for a picture, never a form
   "avatar-not-found": null,
+  "not-a-gauntlet": "errors.notAGauntlet",
   "own-account": "errors.ownAccount",
   "admin-account": "errors.adminAccount",
   "losses-not-tracked": "errors.lossesNotTracked",

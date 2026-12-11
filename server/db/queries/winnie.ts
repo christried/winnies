@@ -10,6 +10,7 @@ import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
 import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
+import { deleteRuns } from "./runs";
 
 /**
  * Lists every Winnie owned by a specific user, each with its won and total Challenge counts (the Profile's list, #612).
@@ -288,8 +289,8 @@ export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | 
  * team, and switching "several at once" off moves nobody (spec #481).
  *
  * A switch of the Game Mode (`switchedGameMode`) starts Run 1 on the Winnie and on every Challenge; to Standard it puts
- * the Gauntlet's settings back to their defaults. Wins, timers, Counters, total Losses, Track losses, Players and Discord
- * stay. A Standard Winnie takes no Lives of its own, and a Gauntlet's Lives are refused below the floor of the Run under
+ * the Gauntlet's settings back to their defaults and deletes its Runs (#736). Wins, timers, Counters, total Losses,
+ * Track losses, Players and Discord stay. A Standard Winnie takes no Lives of its own, and a Gauntlet's Lives are refused below the floor of the Run under
  * way (`livesFloor`), so a change never causes a Reset. The Winnie's row is locked for the write as a run write locks it
  * (`writeToRun`), so a Loss and a change of the Lives never cross. Not a run write: a Given up Winnie changes too.
  * @param winnieId The Winnie being updated.
@@ -332,6 +333,9 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
       await tx.update(challenge)
         .set(CHALLENGE_RUN_AT_START)
         .where(eq(challenge.winnieId, winnieId));
+      // Its Runs go with the Gauntlet (#736)
+      if (gameMode === "standard")
+        await deleteRuns(tx, winnieId);
     }
 
     const [updatedWinnie] = await tx

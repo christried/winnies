@@ -1,0 +1,184 @@
+import type { SQL } from "drizzle-orm";
+import type { CurrentRun, EndedRun, Runs } from "../../../shared/utils/runs";
+import type { Tx } from "./completion";
+import { desc, eq, sql } from "drizzle-orm";
+import { db } from "..";
+import { livesLeft } from "../../../shared/utils/gauntlet";
+import { challenge, run, runChallenge, winnie } from "../schema";
+
+// Runs (GLOSSARY.md, spec #698, #736): the record of a Gauntlet's ended Runs. The Reset writes the Run it ends
+// (`writeEndedRun`); the Owner's read and the public one are the same (`findRuns`).
+
+/**
+ * Writes the Run a Reset ends, as the Loss left it and before the Reset changes anything: its length, the Total Timer's
+ * time now less its time when the Run began; the Challenge whose Loss took the last Life and its game; and every
+ * Challenge's part, its Challenge Timer's time now less its time when the Run began, its Losses in the Run, and Won,
+ * ended (the Challenge that took the last Life) or Open.
+ * @param tx The open transaction of the Reset, which has locked the Winnie's row.
+ * @param winnieId The Gauntlet whose Run ends.
+ * @param endedById The Challenge whose Loss took the last Life.
+ * @param timeNow The Total Timer's and a Challenge Timer's time now, as the Reset reads them.
+ * @param timeNow.total the Total Timer's
+ * @param timeNow.challenge a Challenge Timer's
+ */
+export async function writeEndedRun(tx: Tx, winnieId: string, endedById: string, timeNow: { total: SQL; challenge: SQL }) {
+  const [ending] = await tx.select({
+    number: winnie.runNumber,
+    seconds: sql`greatest(0, ${timeNow.total} - ${winnie.runStartSeconds})`.mapWith(Number),
+  })
+    .from(winnie)
+    .where(eq(winnie.id, winnieId));
+  if (!ending)
+    return;
+
+  const parts = await tx.select({
+    challengeId: challenge.id,
+    game: challenge.game,
+    status: challenge.status,
+    seconds: sql`greatest(0, ${timeNow.challenge} - ${challenge.runStartSeconds})`.mapWith(Number),
+    losses: challenge.runLosses,
+  })
+    .from(challenge)
+    .where(eq(challenge.winnieId, winnieId));
+
+  const [written] = await tx.insert(run)
+    .values({
+      winnieId,
+      number: ending.number,
+      seconds: ending.seconds,
+      endedById,
+      endedByGame: parts.find(part => part.challengeId === endedById)?.game ?? "",
+    })
+    .returning({ id: run.id });
+
+  if (parts.length > 0) {
+    await tx.insert(runChallenge).values(parts.map(part => ({
+      runId: written!.id,
+      challengeId: part.challengeId,
+      seconds: part.seconds,
+      losses: part.losses,
+      outcome: part.challengeId === endedById
+        ? "ended" as const
+        : part.status === "won"
+          ? "won" as const
+          : "open" as const,
+    })));
+  }
+}
+
+/**
+ * Deletes a Winnie's ended Runs: a switch to Standard drops them.
+ * @param tx The open transaction of the switch.
+ * @param winnieId The Winnie whose Runs they are.
+ */
+export async function deleteRuns(tx: Tx, winnieId: string) {
+  await tx.delete(run).where(eq(run.winnieId, winnieId));
+}
+
+/**
+ * Reads a Gauntlet's Runs: the current Run, running, and the ended ones, newest first.
+ * @param winnieId The Winnie whose Runs they are.
+ * @returns Its Runs; null for a Winnie that plays Standard; undefined when there is no such Winnie.
+ */
+export async function findRuns(winnieId: string): Promise<Runs | null | undefined> {
+  const found = await db.query.winnie.findFirst({
+    where: eq(winnie.id, winnieId),
+    columns: {
+      gameMode: true,
+      lives: true,
+      livesPerChallenge: true,
+      runNumber: true,
+      runStartSeconds: true,
+      totalAccumulatedSeconds: true,
+      totalRunningSince: true,
+    },
+    with: {
+      challenges: {
+        orderBy: [challenge.position],
+        columns: {
+          id: true,
+          game: true,
+          status: true,
+          position: true,
+          runLosses: true,
+          runStartSeconds: true,
+          accumulatedSeconds: true,
+          runningSince: true,
+        },
+      },
+    },
+  });
+  if (!found)
+    return undefined;
+  if (found.gameMode !== "gauntlet")
+    return null;
+
+  const current: CurrentRun = {
+    number: found.runNumber,
+    seconds: Math.max(0, found.totalAccumulatedSeconds - found.runStartSeconds),
+    runningSince: found.totalRunningSince?.toISOString() ?? null,
+    livesLeft: found.livesPerChallenge
+      ? null
+      : livesLeft(found, found.challenges),
+    challenges: found.challenges.map(row => ({
+      challengeId: row.id,
+      game: row.game,
+      seconds: Math.max(0, row.accumulatedSeconds - row.runStartSeconds),
+      runningSince: row.runningSince?.toISOString() ?? null,
+      losses: row.runLosses,
+      outcome: row.status === "won"
+        ? "won"
+        : "open",
+    })),
+  };
+
+  const ended = await db.query.run.findMany({
+    where: eq(run.winnieId, winnieId),
+    orderBy: [
+      desc(run.number),
+    ],
+    with: {
+      challenges: {
+        with: {
+          challenge: {
+            columns: { game: true, position: true },
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    lives: found.lives,
+    livesPerChallenge: found.livesPerChallenge,
+    current,
+    ended: ended.map((row): EndedRun => ({
+      number: row.number,
+      seconds: row.seconds,
+      endedAt: row.endedAt.toISOString(),
+      endedBy: row.endedByGame,
+      challenges: row.challenges
+        .toSorted((a, b) => a.challenge.position - b.challenge.position)
+        .map(part => ({
+          challengeId: part.challengeId,
+          game: part.challenge.game,
+          seconds: part.seconds,
+          losses: part.losses,
+          outcome: part.outcome,
+        })),
+    })),
+  };
+}
+
+/**
+ * Finds the Winnie a share code names, for the public read of its Runs.
+ * @param shareCode The share code, already checked.
+ * @returns Its id, or undefined when no Winnie has it.
+ */
+export async function winnieIdByShareCode(shareCode: string): Promise<string | undefined> {
+  const [found] = await db.select({ id: winnie.id })
+    .from(winnie)
+    .where(eq(winnie.shareCode, shareCode))
+    .limit(1);
+  return found?.id;
+}

@@ -2,6 +2,7 @@ import type { Tx } from "./completion";
 import { and, eq, sql } from "drizzle-orm";
 import { challenge, winnie } from "../schema";
 import { forgetWinners } from "./players";
+import { writeEndedRun } from "./runs";
 import { followAloneSince } from "./timer";
 
 // A Challenge Timer's time now: its banked time and, while it runs, the time since it started. A SET expression reads
@@ -14,19 +15,19 @@ const totalTimeNow = sql`${winnie.totalAccumulatedSeconds} + coalesce(extract(ep
  * The Reset (spec #698, #735): ends a Gauntlet's Run in the write of the Loss that took its last Life, which has counted
  * the Loss already, and begins the next one. Every Challenge is Open (active once its timer has run, as an un-win), its
  * Counter at zero, its Challenge Timer paused with its time banked and nothing to resume, no Loss in the new Run, and
- * the Run begun at its time now; the record of who won it goes, as an un-win forgets it (spec #481). The Winnie's Run
+ * the Run begun at its time now; the record of who won it goes. The Run it ends is written into Runs first (#736), as an un-win forgets it (spec #481). The Winnie's Run
  * number goes up by one, the next Run begins at the Total Timer's time now and is not played yet. The Total Timer keeps
  * its time and runs on if it ran, alone now, so Still running? starts counting (#622). Totals, Notes, Pinned, the order
  * and the Players where they stand stay. `resetChallenge` and `resetWinnie` (`shared/utils/gauntlet.ts`) are the same
  * Reset for what the Workspace predicts.
  * @param tx The open transaction of the Loss (`writeToRun`, which has locked the Winnie's row).
  * @param winnieId The Gauntlet whose Run ends.
+ * @param endedById The Challenge whose Loss took the last Life.
  * @returns The number of the Run that ended.
  */
-export async function resetRun(tx: Tx, winnieId: string): Promise<number> {
-  // Runs (#736) writes the ended Run here, before anything below changes: its length by the Total Timer, the Challenge
-  // that took the last Life, and each Challenge's time and Losses in the Run and how it ended, read off the rows as the
-  // Loss left them.
+export async function resetRun(tx: Tx, winnieId: string, endedById: string): Promise<number> {
+  // The ended Run goes into Runs (#736) before anything below changes, read off the rows as the Loss left them
+  await writeEndedRun(tx, winnieId, endedById, { total: totalTimeNow, challenge: challengeTimeNow });
 
   const won = await tx.select({ id: challenge.id })
     .from(challenge)

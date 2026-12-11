@@ -59,6 +59,12 @@ export type GameMode = typeof GAME_MODES[number];
 export const MIN_LIVES = 1;
 export const MAX_LIVES = 99;
 export const DEFAULT_LIVES = 1;
+// How a Challenge ended a Run (spec #698, #736): Won in it, the one whose Loss took the last Life, or still Open
+export const RUN_OUTCOMES = ["won", "ended", "open"] as const;
+/**
+ * How a Challenge ended a Run, in Runs.
+ */
+export type RunOutcome = typeof RUN_OUTCOMES[number];
 
 // Still running? (#622): how long a Total Timer runs with no Challenge Timer running before the Workspace asks, and how
 // long Keep running holds the question

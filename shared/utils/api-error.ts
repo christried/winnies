@@ -14,6 +14,8 @@ export const API_ERROR_STATUS = {
   "account-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
+  /** Runs of a Winnie that plays Standard (#736): only a Gauntlet has Runs. */
+  "not-a-gauntlet": 404,
   /** An admin write on the acting Admin's own account: deleting it or changing its role (#586). */
   "own-account": 409,
   /** An Admin deleting their own account on their Profile (#616): the admin panel never loses its last Admin. */
