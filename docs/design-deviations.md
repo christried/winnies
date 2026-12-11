@@ -1287,3 +1287,16 @@ This is a component change, not a token block.
 **Why.** Ticket #688 of spec #477 (2.0.0 – Showtime, stories 1–14, 25, 39–40, 52–55) and Chris's calls on #744. A page with a nav of its own would need a fourth form of the nav; the guard is the Workspace's; the factor keeps the card's proportions with one value to drive.
 
 **What the handoff needs to take it in.** 29a without the chip, with the Profile's nav and Back beside the title, a tablet width, the error words, both links drawn, the size as a zoom, 7 or 8 at M with Win Conditions, and the five extra names in 02-tokens.md's palettes. Then this entry goes.
+
+## 2026-12-11 · #693 · Motion: Calm on the surface's root, the confetti off as a token block, the Calm stamp's exit, Winniebert's loops
+
+**What changed.** The Overlay's Full or Calm and its confetti (Part 9 of `04-motion-and-sound.md`, frames 29a and 29e) differ from the hand-off in these points:
+
+- Calm is the token file's `[data-motion-preset="calm"]` on the element that holds the Overlay's surface: `<body>` on the Overlay page, the part that holds the preview's Overlay on the settings page. The engine reads Calm from there (`m.calm()`), live, where the reference's `cfg.calm` is a flag of its own; the two can no longer disagree, and a change from a poll stops or restarts the loops at once. This is an engine change.
+- The confetti off is a block of its own in both copies of the token file, `[data-confetti="off"] { --particle-count: 0; }`, after the Calm preset. A burst or a rain given its own count (`n`) makes none where `--particle-count` is 0, where the reference's explicit count goes past it; so Calm, the confetti off and reduced motion leave no particle anywhere, the hour's sparks and the stage change's puff included. This is an engine change and a token block.
+- Under Calm the WON! stamp leaves by fading out from .92, as it came in; B05 draws only Full's exit, which turns it. The Complete entrance fades in: the banner and the keyline fade over `--dur-base`, and the card does not jelly, nor the digits wave, nor the disc morph. The sparkles of the resting Complete are hidden.
+- `breathe` and `snooze` join the loops that Calm turns off, after Part 9 ("Winniebert stands still in his Mood"), where the loops table keeps them under Calm; under Calm `m.winniebertHop` and `m.winniebertJump` play nothing. Winniebert's place on the Overlay is #694's.
+
+**Why.** Ticket #693 of spec #477 (2.0.0 – Showtime, stories 48–51). The reference had two sources of Calm, a config flag that the app set to false and the preset attribute that nothing set, and a burst's own count went past the particle count, so neither Calm nor the confetti off could promise no particles.
+
+**What the handoff needs to take it in.** Calm read from the preset in `winnies-motion.js`, a burst's `n` capped by `--particle-count`, the `[data-confetti="off"]` block in `02-tokens.md` and the token file, B05's Calm exit, C03's Calm variant, and `breathe` and `snooze` off under Calm in the loops table. Then the block and this entry go.

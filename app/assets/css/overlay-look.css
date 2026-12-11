@@ -14,4 +14,15 @@
 
 /* The background, its opacity, the palette and the accent (#692): each sets the card's `--ov-*` colours. */
 
-/* Full or Calm, and the confetti (#693). */
+/* Full or Calm, and the confetti (#693). Motion is the surface's, not the frame's: the host puts the Calm preset and the
+   confetti off on the element that holds the Overlay (`overlayMotion`), where the token file sets their knobs and the
+   engine reads them, so these rules read it from there, and reach only into the card. Under Calm (Part 9, frame 29e)
+   the WON! stamp stands upright at .92, and the resting Complete has no sparkles; its keyline stands, and the sweep
+   never runs (the engine's Calm-off loops). */
+[data-motion-preset="calm"] [data-overlay-card] [data-won-stamp] {
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+}
+[data-motion-preset="calm"] [data-overlay-card] [data-sparkle] {
+  display: none;
+}

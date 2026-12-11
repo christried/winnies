@@ -147,9 +147,7 @@ describe("tick, per-second beat", () => {
   });
 
   it("an Overlay Row digit does not tick under calm, an Overlay Total digit does", () => {
-    const { h, digits } = setup({
-      cfg: { calm: true },
-    });
+    const { h, digits } = setup({ calm: true });
     h.m.tick(digits, "ov-row", "sec");
     expect(h.log).toEqual([]);
     h.m.tick(digits, "ov-total", "sec");
@@ -157,9 +155,7 @@ describe("tick, per-second beat", () => {
   });
 
   it("a page Row digit still ticks under calm", () => {
-    const { h, digits } = setup({
-      cfg: { calm: true },
-    });
+    const { h, digits } = setup({ calm: true });
     h.m.tick(digits, "row", "sec");
     expect(h.log).toHaveLength(1);
   });
@@ -404,9 +400,7 @@ describe("tick, rollovers at interval 1000", () => {
   });
 
   it("under calm an Overlay hour skips the well and the burst but still cues", () => {
-    const { h, digits, well } = setup({
-      cfg: { calm: true },
-    });
+    const { h, digits, well } = setup({ calm: true });
     h.m.tick(digits, "ov-total", "hour", well);
     expect(well.calls).toHaveLength(0);
     expect(h.layer.children).toHaveLength(0);
@@ -417,9 +411,7 @@ describe("tick, rollovers at interval 1000", () => {
   });
 
   it("under calm a page hour keeps the well but skips the burst", () => {
-    const { h, digits, well } = setup({
-      cfg: { calm: true },
-    });
+    const { h, digits, well } = setup({ calm: true });
     h.m.tick(digits, "total", "hour", well);
     expect(well.calls).toHaveLength(1);
     expect(h.layer.children).toHaveLength(0);
@@ -801,9 +793,7 @@ describe("stageChange", () => {
   });
 
   it("under calm there is no puff, but the face still jellies", () => {
-    const { h, well } = setup({
-      cfg: { calm: true },
-    });
+    const { h, well } = setup({ calm: true });
     h.m.stageChange(well);
     expect(h.log).toHaveLength(1);
     expect(h.layer.children).toHaveLength(0);

@@ -4,6 +4,7 @@ import { DEFAULT_LANGUAGE } from "#shared/constants";
 import { OVERLAY_SETTINGS_DEFAULTS } from "#shared/schemas/overlay-settings";
 import { overlayPath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
+import { overlayMotion } from "~/utils/overlay-look/motion";
 import { overlayPaging } from "~/utils/overlay-look/paging";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
@@ -80,6 +81,17 @@ watch(() => gone.value ? DEFAULT_LANGUAGE : shared.value?.language, async (next)
 // The Owner's Overlay settings (#688, spec #477), which every poll brings: a change shows within the poll's wait, without
 // anyone touching OBS. Today's look until the first snapshot.
 const settings = computed(() => shared.value?.overlaySettings ?? OVERLAY_SETTINGS_DEFAULTS);
+// How much it moves (#693, Part 9): Full or Calm, and the confetti, on <body>, above the layout's root that holds the
+// surface. The token file turns them into the motion knobs there, past the Dialect on the same element, and the engine
+// reads Calm from there; a change from a poll restarts or stops the loops at once. The server renders them too, so a
+// first load starts in the Owner's motion.
+const motion = computed(() => overlayMotion(settings.value));
+useHead({
+  bodyAttrs: {
+    "data-motion-preset": computed(() => motion.value["data-motion-preset"]),
+    "data-confetti": computed(() => motion.value["data-confetti"]),
+  },
+});
 
 // Pages in the Workspace's order (#448, #174) of the chosen count, capped at what fits the frame, turned by the chosen
 // seconds, with the Won ones at the end or hidden (#688), and the WON! stamp's queue (#449).

@@ -415,6 +415,12 @@
 [data-motion-preset="calm"] {
   --motion-gain: .6; --tick-hop: -4px; --tick-squash: 0; --amb-rate: .5; --particle-count: 0;
 }
+/* winnies:deviation #693 start · see docs/design-deviations.md */
+/* The Owner's confetti off: Full motion, no burst or rain (Part 9, "Both Calm and confetti off mean --particle-count: 0") */
+[data-confetti="off"] {
+  --particle-count: 0;
+}
+/* winnies:deviation #693 end */
 
 /* Reduced motion: OS setting OR in-app preference (<html data-motion="reduce">). Everything stops; states stay. */
 @media (prefers-reduced-motion: reduce) {

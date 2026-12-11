@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { PreviewChoice, PreviewWinnie } from "~/utils/overlay-settings/preview";
+import { overlayMotion } from "~/utils/overlay-look/motion";
 
 // The Overlay settings' preview (#688, spec #477 stories 4 to 8; frames 29a and 29a-phone, the kit's `pv`): the real
 // Overlay with the settings in hand, in a 1920 × 1080 source scaled to the box's width over the Example run's game
 // footage, the Winnie picker above it and a line under it. It stays in view while the settings scroll; on a phone it
 // stands above them, the picker without its "Preview:". No "Live in OBS" chip (docs/design-deviations.md).
-// Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`.
+// Presentational: the page hands it the Winnie on show, which it picks by the picker's `pick`. The part that holds the
+// Overlay carries the motion settings (#693), as the Overlay's <body> does: Calm and the confetti show here at once.
 const props = defineProps<{
   /** The settings in hand */
   settings: OverlaySettings;
@@ -118,6 +120,7 @@ const isOpen = (trigger: Record<string, unknown>) => trigger["aria-expanded"] ==
         <DialectPart
           dialect="broadcast"
           theme="light"
+          v-bind="overlayMotion(settings)"
           class="size-full font-body text-text"
         >
           <OverlaySettingsPreviewCard
