@@ -2,7 +2,7 @@ import type { Language } from "../../shared/constants";
 import type { DiscordDelivery } from "../db/schema/discord";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { discordPostAddress } from "../../shared/utils/discord-webhook";
-import { discordTestMessage } from "./discord-posts";
+import { discordTestMessage } from "../../shared/utils/discord-posts";
 import { serverWords } from "./server-words";
 
 // The Discord module (#623, spec #603): everything Winnies sends to Discord goes through `postToDiscord`, the test

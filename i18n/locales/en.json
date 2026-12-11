@@ -1303,6 +1303,12 @@
     },
     "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
     "lossPlayed": "💀 {game} in {winnie}: Loss #{n}. {played} Keep going!",
+    "reset": {
+      "title": "💥 RUN {run} IS OVER! 💥",
+      "lastLife": "{game} took the last Life in {winnie}. Everything starts over in Run {next}.",
+      "numbers": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, still running.",
+      "numbersPaused": "Run {run} lasted {length} · Won in Run {run}: {won} / {total} · Total Timer {time}, kept."
+    },
     "played": {
       "by": "Played by {players}.",
       "all": "Played by everyone.",

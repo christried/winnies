@@ -1,5 +1,5 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { PlayedBy } from "../../utils/discord-posts";
+import type { PlayedBy } from "../../../shared/utils/discord-posts";
 import type { DISCORD_SUMMARY_COLUMNS, DiscordSummary } from "../schema";
 import type { DiscordDelivery } from "../schema/discord";
 import type { Tx } from "./quota";

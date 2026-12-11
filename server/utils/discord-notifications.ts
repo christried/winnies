@@ -2,13 +2,13 @@ import type { H3Event } from "h3";
 import type { Translate } from "../../app/utils/translate";
 import type { Language } from "../../shared/constants";
 import type { DiscordPostWinnie, DiscordSwitches } from "../db/queries/discord";
-import type { PlayedBy } from "./discord-posts";
+import type { PlayedBy } from "../../shared/utils/discord-posts";
 import { DEFAULT_LANGUAGE } from "../../shared/constants";
 import { shareLinks } from "../../shared/utils/share-links";
 import { elapsedSeconds } from "../../shared/utils/timer";
 import { findDiscordPostChallenge, findDiscordPostPlayers, findDiscordPostTarget, findDiscordPostTeam, findDiscordPostWinners, findDiscordPostWinnie, recordDiscordDelivery } from "../db/queries/discord";
 import { noDiscordAnswer, postToDiscord } from "./discord";
-import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordWonPost } from "./discord-posts";
+import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordWonPost } from "../../shared/utils/discord-posts";
 import env from "./env";
 import { serverWords } from "./server-words";
 

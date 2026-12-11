@@ -1,8 +1,8 @@
 import type { Translate } from "../../app/utils/translate";
-import { formatChallengeDuration, formatDuration } from "../../shared/utils/timer";
+import { formatChallengeDuration, formatDuration } from "./timer";
 
 // The words of the Discord notifications (#624, spec #603; new words in spec #629): the test message, a Won, the
-// Celebration, a Loss and a give up (spec #165). Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
+// Celebration, a Loss, a give up (spec #165) and a Gauntlet's Reset (spec #698). Pure: the caller hands in the Owner's translate function (`serverWords`), so a node test runs it in both
 // languages. Each post ends with the Share Link on its own line, so that Discord unfolds the Shared View's Preview Card.
 // Names are the Owner's words, never translated; `discordMessage` keeps any mention in them from pinging anyone.
 
@@ -222,5 +222,56 @@ export function discordGiveUpPost(t: Translate, facts: GiveUpPostFacts): string 
       total: facts.total,
       time: formatDuration(facts.totalSeconds),
     }),
+  ], facts.link);
+}
+
+/** What the Reset post names (spec #698): the Run as it stood when the Loss that took its last Life ended it. */
+export interface ResetPostFacts extends PostedChallenge {
+  /** Who plays the Challenge that took the last Life; none for no line. */
+  playedBy?: PlayedBy;
+  /** The Winnie's name. */
+  winnie: string;
+  /** The number of the Run that ended; the next one is one higher. */
+  run: number;
+  /** How long the Run lasted by the Total Timer, in seconds. */
+  runSeconds: number;
+  /** How many Challenges were Won in it. */
+  wonInRun: number;
+  /** How many Challenges the Winnie has. */
+  total: number;
+  /** The Total Timer, in seconds, which keeps its time through the Reset. */
+  totalSeconds: number;
+  /** Whether the Total Timer runs on. */
+  totalRunning: boolean;
+  /** The Winnie's Share Link. */
+  link: string;
+}
+
+/**
+ * The Reset post (spec #698, frame 25j): loud, it says which Run ended and which Challenge took the last Life, who
+ * played it on a line of its own as the Loss post names them, how long the Run lasted, how many were Won in it and that
+ * the Total Timer keeps its time, with the Share Link.
+ * @param t the Owner's translate function
+ * @param facts what the post names
+ * @returns the message's text
+ */
+export function discordResetPost(t: Translate, facts: ResetPostFacts): string {
+  const played = playedSentence(t, facts.playedBy);
+  const numbers = {
+    run: facts.run,
+    length: formatDuration(facts.runSeconds),
+    won: facts.wonInRun,
+    total: facts.total,
+    time: formatDuration(facts.totalSeconds),
+  };
+  return withLink([
+    t("discord.reset.title", { run: facts.run }),
+    t("discord.reset.lastLife", { game: challengeName(facts), winnie: facts.winnie, next: facts.run + 1 }),
+    ...(played
+      ? [
+          played,
+        ]
+      : []),
+    t(facts.totalRunning ? "discord.reset.numbers" : "discord.reset.numbersPaused", numbers),
   ], facts.link);
 }
