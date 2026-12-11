@@ -2,8 +2,7 @@
 // The line a Gauntlet's card carries under its name (spec #698, frame 25c, 03-components.md Part 10 "Card"): the
 // Gauntlet chip, the Run it is in and its Lives. Shared Lives are the pool as shields with the number (`UiLives`); Per
 // Challenge, each row has its own (#735), so the card names the setting with one shield and no pool. A Standard
-// Winnie's card has no such line. The Run chip opens Runs once Runs is built (#736): until then it is a plain chip
-// (`docs/design-deviations.md`). On a phone the line wraps under Winniebert's row. It only draws.
+// Winnie's card has no such line. The Run chip opens Runs (#736). On a phone the line wraps under Winniebert's row. It only draws.
 defineProps<{
   /** The current Run's number, from 1. */
   runNumber: number;
@@ -13,6 +12,11 @@ defineProps<{
   livesPerChallenge: boolean;
   /** The pool's Lives not yet lost in the Run (Shared). */
   left: number;
+}>();
+
+const emit = defineEmits<{
+  /** The Run chip was pressed: Runs opens. */
+  runs: [];
 }>();
 
 const { t } = useI18n();
@@ -35,19 +39,11 @@ const CHIP = "inline-flex h-[34px] flex-none items-center gap-1.5 rounded-pill p
       />
       {{ t("workspace.summary.gauntlet.chip") }}
     </span>
-    <span
-      data-run-chip
-      :class="CHIP"
-      class="bg-surface-sunken text-text"
-    >
-      <UiIcon
-        name="history"
-        size="sm"
-        fill
-        :weight="600"
-      />
-      {{ t("workspace.summary.gauntlet.run", { run: runNumber }) }}
-    </span>
+    <UiRunChip
+      :text="t('workspace.summary.gauntlet.run', { run: runNumber })"
+      :label="t('runs.chip', { run: runNumber })"
+      @click="emit('runs')"
+    />
     <span
       v-if="livesPerChallenge"
       data-lives-per-challenge

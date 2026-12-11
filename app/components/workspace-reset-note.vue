@@ -8,6 +8,7 @@ const winnieStore = useWinnieStore();
 const { currentWinnie, lastReset } = storeToRefs(winnieStore);
 const { announce } = useLiveRegion();
 const { t } = useI18n();
+const openRuns = useOpenRuns();
 
 const shown = computed(() => {
   const reset = lastReset.value;
@@ -33,6 +34,7 @@ watch(() => currentWinnie.value && runIsPlayed(currentWinnie.value), (played) =>
   <WinnieResetNote
     v-if="shown"
     :note="shown"
+    @runs="openRuns()"
     @dismiss="winnieStore.dismissReset()"
   />
 </template>

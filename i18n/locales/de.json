@@ -234,6 +234,7 @@
       "rename": "Umbenennen",
       "duplicate": "Duplizieren",
       "settings": "Einstellungen",
+      "runs": "Runs",
       "giveUp": "Aufgeben",
       "pickUp": "Weitermachen",
       "attention": "Discord-Benachrichtigungen sind pausiert.",
@@ -609,6 +610,39 @@
       "noteTitleNoGame": "Run {run} ist vorbei.",
       "noteBody": "Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run {next} läuft."
     }
+  },
+  "runs": {
+    "title": "Runs",
+    "subtitle": "{name} · Gauntlet, 1 Leben | {name} · Gauntlet, {lives} Leben",
+    "subtitlePerChallenge": "{name} · Gauntlet, 1 Leben pro Challenge | {name} · Gauntlet, {lives} Leben pro Challenge",
+    "subtitleViewOnly": "{name} · Gauntlet, 1 Leben · Nur zuschauen | {name} · Gauntlet, {lives} Leben · Nur zuschauen",
+    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Leben pro Challenge · Nur zuschauen | {name} · Gauntlet, {lives} Leben pro Challenge · Nur zuschauen",
+    "run": "Run {run}",
+    "now": "Jetzt",
+    "livesLeft": "{left} / {lives} Leben übrig | {left} / {lives} Leben übrig",
+    "perChallenge": "1 Leben pro Challenge | {lives} Leben pro Challenge",
+    "endedBy": "Beendet von {game} · {when}",
+    "won": "{won} / {total} gewonnen",
+    "length": "Zeit von Run {run}",
+    "show": "Run {run} zeigen",
+    "hide": "Run {run} ausblenden",
+    "table": "Die Challenges in Run {run}",
+    "columns": {
+      "challenge": "Challenge",
+      "time": "Zeit",
+      "losses": "Niederlagen",
+      "outcome": "Ausgang"
+    },
+    "outcome": {
+      "won": "Gewonnen",
+      "ended": "Hat ihn beendet",
+      "open": "Offen"
+    },
+    "part": "Zeit {time} · 1 Niederlage | Zeit {time} · {losses} Niederlagen",
+    "empty": "Noch kein Run ist zu Ende. Kostet eine Niederlage das letzte Leben, landet der Run hier, mit der Zeit und den Niederlagen jeder Challenge.",
+    "loading": "Runs werden geladen…",
+    "open": "Runs",
+    "chip": "Run {run}. Runs öffnen"
   },
   "ui": {
     "playToggle": {

@@ -48,6 +48,7 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "player-not-found": { en: "That Player is no longer on this Winnie.", de: "Diesen Spieler gibt es in dieser Winnie nicht mehr." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "avatar-not-found": GENERAL,
+  "not-a-gauntlet": { en: "This Winnie plays Standard now, so it has no Runs.", de: "Diese Winnie spielt jetzt Standard und hat deshalb keine Runs." },
   "own-account": {
     en: "Not on your own account: you can’t delete it or take away its role.",
     de: "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",

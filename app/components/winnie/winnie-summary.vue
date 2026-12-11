@@ -74,6 +74,8 @@ const emit = defineEmits<{
   toggle: [];
   /** Pick up again was pressed, on a Given up Winnie */
   pickUp: [];
+  /** A Gauntlet's Run chip was pressed: Runs opens (#736) */
+  runs: [];
 }>();
 
 /** Whether the rename is open. A single click on the name opens it, and so does the menu's Rename through the container. */
@@ -243,6 +245,7 @@ defineExpose({
         v-if="gauntlet"
         v-bind="gauntlet"
         class="max-sm:col-span-2"
+        @runs="emit('runs')"
       />
 
       <div class="flex flex-wrap items-center gap-3.5 max-sm:col-span-2 max-sm:flex-nowrap max-sm:gap-2.5">

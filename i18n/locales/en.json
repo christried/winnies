@@ -234,6 +234,7 @@
       "rename": "Rename",
       "duplicate": "Duplicate",
       "settings": "Settings",
+      "runs": "Runs",
       "giveUp": "Give up",
       "pickUp": "Pick up again",
       "attention": "Discord notifications are paused.",
@@ -609,6 +610,39 @@
       "noteTitleNoGame": "Run {run} is over.",
       "noteBody": "Wins, Counters and Challenge Timers are reset; totals and the Total Timer keep going. Run {next} has begun."
     }
+  },
+  "runs": {
+    "title": "Runs",
+    "subtitle": "{name} · Gauntlet, 1 Life | {name} · Gauntlet, {lives} Lives",
+    "subtitlePerChallenge": "{name} · Gauntlet, 1 Life per Challenge | {name} · Gauntlet, {lives} Lives per Challenge",
+    "subtitleViewOnly": "{name} · Gauntlet, 1 Life · View only | {name} · Gauntlet, {lives} Lives · View only",
+    "subtitlePerChallengeViewOnly": "{name} · Gauntlet, 1 Life per Challenge · View only | {name} · Gauntlet, {lives} Lives per Challenge · View only",
+    "run": "Run {run}",
+    "now": "Now",
+    "livesLeft": "{left} / {lives} Life left | {left} / {lives} Lives left",
+    "perChallenge": "1 Life per Challenge | {lives} Lives per Challenge",
+    "endedBy": "Ended by {game} · {when}",
+    "won": "{won} / {total} won",
+    "length": "Time of Run {run}",
+    "show": "Show Run {run}",
+    "hide": "Hide Run {run}",
+    "table": "The Challenges in Run {run}",
+    "columns": {
+      "challenge": "Challenge",
+      "time": "Time",
+      "losses": "Losses",
+      "outcome": "How it ended"
+    },
+    "outcome": {
+      "won": "Won",
+      "ended": "Ended it",
+      "open": "Open"
+    },
+    "part": "Time {time} · 1 Loss | Time {time} · {losses} Losses",
+    "empty": "No Run has ended yet. When a Loss takes the last Life, the Run ends up here with every Challenge’s time and Losses.",
+    "loading": "Loading Runs…",
+    "open": "Runs",
+    "chip": "Run {run}. Open Runs"
   },
   "ui": {
     "playToggle": {

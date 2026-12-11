@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { FixtureRunWinnie } from "../support/run-fixtures";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import { finish, parkPointer } from "../support/component-checks";
 import { withMotionSurface } from "../support/motion-surface";
@@ -88,6 +88,10 @@ function expectCards(canvasElement: HTMLElement) {
   const card = within(threeOfFive!);
   expect(card.getByText(t("workspace.summary.gauntlet.chip"))).toBeVisible();
   expect(card.getByText(t("workspace.summary.gauntlet.run", { run: 4 }))).toBeVisible();
+  // The Run chip opens Runs (#736), and its name says so
+  expect(card.getByRole("button", {
+    name: t("runs.chip", { run: 4 }),
+  })).toBeVisible();
   const name = card.getByRole("heading", { level: 1 });
   const line = threeOfFive!.querySelector<HTMLElement>("[data-gauntlet-line]")!;
   expect(line.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.getBoundingClientRect().bottom - 1);
@@ -130,11 +134,34 @@ function expectCards(canvasElement: HTMLElement) {
   expect(within(standard!).queryByText(t("workspace.summary.gauntlet.chip"))).toBeNull();
 }
 
+/**
+ * Checks that a card's Winnie menu offers Runs (#736) for a Gauntlet only, after Settings.
+ * @param card the card
+ * @param gauntlet whether it is a Gauntlet's
+ */
+async function expectRunsInMenu(card: HTMLElement, gauntlet: boolean) {
+  const trigger = t("workspace.winnieMenu.trigger");
+  await userEvent.click(within(card).getByRole("button", { name: trigger }));
+  const menu = await within(document.body).findByRole("menu", { name: trigger });
+  const items = within(menu).getAllByRole("menuitem").map(item => item.textContent?.trim());
+  if (gauntlet)
+    expect(items[items.indexOf(t("workspace.winnieMenu.settings")) + 1]).toBe(t("workspace.winnieMenu.runs"));
+  else
+    expect(items).not.toContain(t("workspace.winnieMenu.runs"));
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(within(document.body).queryByRole("menu")).toBeNull());
+}
+
 export const Cards: Story = {
   name: "25c The card of a Gauntlet",
   render: cardsPage("The card of a Gauntlet"),
   async play({ canvasElement }) {
     expectCards(canvasElement);
+    const cards = [
+      ...canvasElement.querySelectorAll<HTMLElement>("[data-hero]"),
+    ];
+    await expectRunsInMenu(cards[0]!, true);
+    await expectRunsInMenu(cards.at(-1)!, false);
     await parkPointer();
     await finish(canvasElement);
   },

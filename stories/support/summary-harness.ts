@@ -124,6 +124,7 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
           menu: () => h(WinnieOverflowMenu, {
             state,
             attention: options.attention ?? false,
+            gauntlet: winnie.gameMode === "gauntlet",
             onRename: () => {
               renaming.value = true;
             },

@@ -15,6 +15,7 @@ const clock = useSurfaceClock();
 const { announce } = useLiveRegion();
 const { t } = useI18n();
 const summary = useTemplateRef<InstanceType<typeof WinnieSummary>>("summary");
+const openRuns = useOpenRuns();
 
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
@@ -110,6 +111,7 @@ defineExpose({
     @rename="winnieStore.rename($event)"
     @toggle="winnieStore.toggleTotalTimer()"
     @pick-up="winnieStore.pickUp()"
+    @runs="openRuns()"
   >
     <template #menu>
       <WorkspaceWinnieMenu />
