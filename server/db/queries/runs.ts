@@ -3,7 +3,7 @@ import type { CurrentRun, EndedRun, Runs } from "../../../shared/utils/runs";
 import type { Tx } from "./completion";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { livesLeft } from "../../../shared/utils/gauntlet";
+import { livesLeft, runTimer } from "../../../shared/utils/gauntlet";
 import { challenge, run, runChallenge, winnie } from "../schema";
 
 // Runs (GLOSSARY.md, spec #698, #736): the record of a Gauntlet's ended Runs. The Reset writes the Run it ends
@@ -115,7 +115,7 @@ export async function findRuns(winnieId: string): Promise<Runs | null | undefine
 
   const current: CurrentRun = {
     number: found.runNumber,
-    seconds: Math.max(0, found.totalAccumulatedSeconds - found.runStartSeconds),
+    seconds: runTimer({ accumulatedSeconds: found.totalAccumulatedSeconds, runningSince: found.totalRunningSince }, found.runStartSeconds).accumulatedSeconds,
     runningSince: found.totalRunningSince?.toISOString() ?? null,
     livesLeft: found.livesPerChallenge
       ? null
@@ -123,7 +123,7 @@ export async function findRuns(winnieId: string): Promise<Runs | null | undefine
     challenges: found.challenges.map(row => ({
       challengeId: row.id,
       game: row.game,
-      seconds: Math.max(0, row.accumulatedSeconds - row.runStartSeconds),
+      seconds: runTimer(row, row.runStartSeconds).accumulatedSeconds,
       runningSince: row.runningSince?.toISOString() ?? null,
       losses: row.runLosses,
       outcome: row.status === "won"
