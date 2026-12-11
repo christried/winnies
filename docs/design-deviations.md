@@ -1394,3 +1394,20 @@ This is a component change, not a token block.
 **Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
 
 **What the handoff needs to take it in.** `02-tokens.md`'s Overlay fonts with the device's emoji and the fallback stack above, or Twemoji declared for the app's pages. Then this entry goes.
+
+## 2026-12-11 · #734 · The Game Mode and the Gauntlet's card: stand-in icons, a plain Run chip, no Life motion yet
+
+**What changed.** The Game Mode in Create Winnie and the Winnie settings, and the card of a Gauntlet (frames 25a–25c), differ from the hand-off in these points:
+
+- Three icons the frames draw have no cut in `assets/icons/`: the "Lives are" row's disc shows `group` for `group_work`, the Per Challenge segment `format_list_bulleted` for `view_agenda`, and the switch dialog's Goes list `remove` for `remove_circle`. `local_fire_department` and `history` are the hand-off's cuts.
+- The Run chip is a plain sunken chip with `history` and "Run N", no chevron and no button, until Runs (#736) gives it something to open.
+- The dialog before a switch to Standard is the app's modal with Give up's Mist disc and its 520px card, where 25b draws the sunken settings disc and a 600px card. Its confirm is the plain control colour with the flag, as drawn.
+- The Lives' number takes the plural: "1 / 1 Life", where 25c reads "/ 1 Lives".
+- Create Winnie's closed Advanced settings keep today's fixed line while every setting is a new Winnie's, and say nothing for a Gauntlet, where 25a's note builds "Gauntlet, 1 Life, losses on, no Discord." (Chris's call on #698).
+- A lost Life does not drain and the last Life does not pulse (04-motion-and-sound.md Part 10): the shields change at once, as under reduced motion. Both need recipes of the motion engine.
+- Not in this ticket and so not drawn yet: In order's row (#739), and the card's "This Run" well with the rows' Run numbers (#735).
+  This is a component change, not a token block.
+
+**Why.** Ticket #734 of spec #698 (2.0.0 – Showtime, stories 1–28, 50–52, 54). Icons are flagged, never improvised (CODING_STANDARDS.md § Design); Runs, the Reset's moment and In order come with their own tickets.
+
+**What the handoff needs to take it in.** Cuts of `group_work`, `view_agenda` and `remove_circle`; the switch dialog in the app's modal; "1 / 1 Life" in 25c; and names for the drain and the pulse in 04-motion's Part 10 that the engine can take. Then this entry goes, once #735, #736 and #739 have built their parts.
