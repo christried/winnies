@@ -98,7 +98,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
   await expect(ownerPage).toHaveTitle(/^Admin · /);
   const row = ownerPage.getByRole("row").filter({ hasText: name });
   await expect(row.getByRole("rowheader")).toHaveText(name);
-  // Its Owner, the day it was created (today, UTC), its two Challenges and its Winnie state.
+  // Its Owner, the day it was created (today, UTC), its two Challenges, its Game Mode and its Winnie state.
   const today = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -109,6 +109,7 @@ test("an Admin finds Admin in their account menu, and behind it every Owner's Wi
     "kittyspeedruns",
     today,
     "2",
+    "Standard",
     "Not started",
   ]);
   await expect(ownerPage.getByRole("row").filter({ hasText: own }).getByRole("cell").first()).toHaveText(owner.user.name);
