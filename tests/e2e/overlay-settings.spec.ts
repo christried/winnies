@@ -111,7 +111,7 @@ test("the Profile links to Overlay settings, and a signed-out visitor is sent to
   // Signed out: the Landing, where the sign-in is, whose sign-in comes back to the page (story 13).
   await holdProvider(page, "discord");
   await visit(page, "/overlay");
-  await expect(page).toHaveURL(/\/\?returnTo=%2Foverlay$/);
+  await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("returnTo") === "/overlay");
   const started = page.waitForRequest(SIGN_IN_START);
   await signInWithDiscordFromNav(page);
   expect((await started).postDataJSON()).toEqual({

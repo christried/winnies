@@ -1271,7 +1271,7 @@ This is a component change, not a token block.
 
 - The preview has no "Live in OBS" chip, where 29a draws one beside the picker: the app cannot know whether OBS shows the Overlay, and a chip that always says so would say what it does not know (Chris's call on #744).
 - The page is the Profile's surface, under the nav of an Owner without a current Winnie (wordmark, settings, avatar), where 29a draws the wordmark, "Back to the Workspace" and the avatar. "Back to the Workspace" stands beside the page's title. Between the phone's width and 1024px, where the hand-off draws nothing, the page is the phone's: one column with the preview on top, sticky.
-- Signed out, `/overlay` sends to the Landing, where the sign-in is, as the Profile does, but with the page in its address (`/?returnTo=%2Foverlay`): the Landing's sign-in then comes back to the page (story 13). The app has no sign-in page of its own, and the Landing says nothing of why the visitor is there.
+- Signed out, `/overlay` sends to the Landing, where the sign-in is, as the Profile does, but with the page in its address (`/?returnTo=/overlay`): the Landing's sign-in then comes back to the page (story 13). The app has no sign-in page of its own, and the Landing says nothing of why the visitor is there.
 - The groups' headings are `h2` under the page's `h1`, where 29a's markup has `h3`.
 - Until their tickets are in (#689 to #695), the groups Placement, Font, Size, Background, Colours and Motion show their heading and line only, and What shows shows only its Won Challenges row.
 - The sliders are the browser's range input, unseen, under the kit's picture: the thumb, the track and the value are drawn as 29a draws them.
