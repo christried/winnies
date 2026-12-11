@@ -1,13 +1,13 @@
 import type { SignedInOwner } from "../support/owner";
-import type { ChallengeRow, CompletionResult, WinnieRow } from "../support/rows";
-import { eq, sql } from "drizzle-orm";
+import type { CompletionResult, WinnieRow } from "../support/rows";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { challenge as challengeTable, winnie as winnieTable } from "../../server/db/schema";
+import { challenge as challengeTable } from "../../server/db/schema";
 import { MAX_LOSSES } from "../../shared/constants";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, createChallenge, expectError, giveUp, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setCount, setPlayerSwitches, storedWinners, undoLoss, winnieTimer } from "./helpers";
+import { addPlayer, confirmReset, createChallenge, createGauntlet, expectError, giveUp, lose, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setCount, setPlayerSwitches, storedWinners, timerAt, totalRunningAt, undoLoss, winnieTimer } from "./helpers";
 
 // The Reset (#735, spec #698): the Loss that takes a Gauntlet's last Life ends the Run, once the Owner confirms it. In
 // one write the Loss is counted, every Challenge is Open with its Counter at zero, its timer paused with nothing to
@@ -17,73 +17,6 @@ import { addPlayer, createChallenge, expectError, giveUp, patchChallenge, pickUp
 
 const { pool, db } = createTestDb();
 afterAll(() => pool.end());
-
-/** The answer of the Loss that is the Reset: the Challenge that ended the Run, the Run it ended and the Winnie after it. */
-type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieRow; serverNow: string };
-
-/**
- * Creates a Gauntlet and checks that it was created.
- * @param owner its Owner
- * @param settings its Lives, Per Challenge and any other setting
- * @returns the created row
- */
-async function createGauntlet(owner: SignedInOwner, settings: Record<string, unknown> = {}): Promise<WinnieRow> {
-  const created = await postWinnie(owner, { name: "Kitty vs. the world", gameMode: "gauntlet", ...settings });
-  expect(created.status).toBe(200);
-  return created.json();
-}
-
-/**
- * Records a Loss and checks that it went through.
- * @param owner the Owner
- * @param challengeId the Challenge lost
- * @returns the Challenge as it stands after it
- */
-async function lose(owner: SignedInOwner, challengeId: string): Promise<ChallengeRow> {
-  const response = await recordLoss(owner, challengeId);
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
-/**
- * Confirms the Loss that is the Reset and checks that it went through.
- * @param owner the Owner
- * @param challengeId the Challenge that takes the last Life
- * @returns what the Reset answers
- */
-async function confirmReset(owner: SignedInOwner, challengeId: string): Promise<ResetAnswer> {
-  const response = await recordLoss(owner, challengeId, { confirmReset: true });
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
-/**
- * Sets a timer's banked time and whether it runs, as if it had run that long: no test waits for minutes.
- * @param challengeId the Challenge whose timer it is
- * @param accumulatedSeconds its banked time
- * @param runningForSeconds how long it has been running since, or null for paused
- */
-async function timerAt(challengeId: string, accumulatedSeconds: number, runningForSeconds: number | null) {
-  await db.update(challengeTable).set({
-    accumulatedSeconds,
-    status: "active",
-    runningSince: runningForSeconds === null
-      ? null
-      : sql`now() - make_interval(secs => ${runningForSeconds})`,
-  }).where(eq(challengeTable.id, challengeId));
-}
-
-/**
- * Sets the Total Timer's banked time, running since a minute ago.
- * @param winnieId the Winnie
- * @param accumulatedSeconds its banked time
- */
-async function totalRunningAt(winnieId: string, accumulatedSeconds: number) {
-  await db.update(winnieTable).set({
-    totalAccumulatedSeconds: accumulatedSeconds,
-    totalRunningSince: sql`now() - make_interval(secs => 60)`,
-  }).where(eq(winnieTable.id, winnieId));
-}
 
 describe("the Loss that takes the last Life", () => {
   it("is refused without the Owner's confirmation and changes nothing", async () => {
@@ -150,9 +83,9 @@ describe("after the Reset", () => {
     const celeste = await createChallenge(owner, gauntlet.id, { game: "Celeste" });
     expect((await setCount(owner, mario.id, 87)).status).toBe(200);
     expect((await patchChallenge(owner, celeste.id, { status: "won" })).status).toBe(200);
-    await totalRunningAt(gauntlet.id, 1000);
-    await timerAt(elden.id, 600, 60);
-    await timerAt(mario.id, 300, null);
+    await totalRunningAt(db, gauntlet.id, 1000);
+    await timerAt(db, elden.id, 600, 60);
+    await timerAt(db, mario.id, 300, null);
     await lose(owner, mario.id);
 
     await confirmReset(owner, elden.id);
@@ -275,9 +208,9 @@ describe("reset timer on a Gauntlet's Challenge", () => {
     const owner = await signInAsOwner();
     const gauntlet = await createGauntlet(owner);
     const challenge = await createChallenge(owner, gauntlet.id, { game: "Celeste" });
-    await timerAt(challenge.id, 500, null);
+    await timerAt(db, challenge.id, 500, null);
     await confirmReset(owner, challenge.id);
-    await timerAt(challenge.id, 740, 30);
+    await timerAt(db, challenge.id, 740, 30);
 
     const reset = await api(`/api/challenges/${challenge.id}/timer`, {
       as: owner,
@@ -293,7 +226,7 @@ describe("reset timer on a Gauntlet's Challenge", () => {
     const owner = await signInAsOwner();
     const plain = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
     const challenge = await createChallenge(owner, plain.id, { game: "Celeste" });
-    await timerAt(challenge.id, 500, null);
+    await timerAt(db, challenge.id, 500, null);
 
     await api(`/api/challenges/${challenge.id}/timer`, {
       as: owner,

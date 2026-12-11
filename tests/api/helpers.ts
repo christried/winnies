@@ -6,9 +6,9 @@ import type { StandInWebhook } from "../support/discord-stand-in";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
 import type { AssignmentRow, ChallengeRow, PlayerRow, TimerResponse, WinnieRow } from "../support/rows";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect } from "vitest";
-import { winner, winnieDiscord } from "../../server/db/schema";
+import { challenge as challengeTable, winner, winnieDiscord, winnie as winnieTable } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
 import { standInWebhook } from "../support/discord-stand-in";
 import { discordPicture } from "../support/provider-sign-in";
@@ -622,4 +622,73 @@ export async function teamOnShare(owner: SignedInOwner) {
     lars,
     steffi,
   };
+}
+
+/** The answer of the Loss that is the Reset (spec #698): the Challenge that ended the Run, the Run it ended and the Winnie after it. */
+export type ResetAnswer = ChallengeRow & { endedRun: number; winnie: WinnieRow; serverNow: string };
+
+/**
+ * Creates a Gauntlet and checks that it was created.
+ * @param owner its Owner
+ * @param settings its Lives, Per Challenge and any other setting
+ * @returns the created row
+ */
+export async function createGauntlet(owner: SignedInOwner, settings: Record<string, unknown> = {}): Promise<WinnieRow> {
+  const created = await postWinnie(owner, { name: "Kitty vs. the world", gameMode: "gauntlet", ...settings });
+  expect(created.status).toBe(200);
+  return created.json();
+}
+
+/**
+ * Records a Loss and checks that it went through.
+ * @param owner the Owner
+ * @param challengeId the Challenge lost
+ * @returns the Challenge as it stands after it
+ */
+export async function lose(owner: SignedInOwner, challengeId: string): Promise<ChallengeRow> {
+  const response = await recordLoss(owner, challengeId);
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Confirms the Loss that is a Gauntlet's Reset and checks that it went through.
+ * @param owner the Owner
+ * @param challengeId the Challenge that takes the last Life
+ * @returns what the Reset answers
+ */
+export async function confirmReset(owner: SignedInOwner, challengeId: string): Promise<ResetAnswer> {
+  const response = await recordLoss(owner, challengeId, { confirmReset: true });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Sets a Challenge Timer's banked time and whether it runs, as if it had run that long: no test waits for minutes.
+ * @param db the test database
+ * @param challengeId the Challenge whose timer it is
+ * @param accumulatedSeconds its banked time
+ * @param runningForSeconds how long it has been running since, or null for paused
+ */
+export async function timerAt(db: ReturnType<typeof createTestDb>["db"], challengeId: string, accumulatedSeconds: number, runningForSeconds: number | null) {
+  await db.update(challengeTable).set({
+    accumulatedSeconds,
+    status: "active",
+    runningSince: runningForSeconds === null
+      ? null
+      : sql`now() - make_interval(secs => ${runningForSeconds})`,
+  }).where(eq(challengeTable.id, challengeId));
+}
+
+/**
+ * Sets the Total Timer's banked time, running since a minute ago.
+ * @param db the test database
+ * @param winnieId the Winnie
+ * @param accumulatedSeconds its banked time
+ */
+export async function totalRunningAt(db: ReturnType<typeof createTestDb>["db"], winnieId: string, accumulatedSeconds: number) {
+  await db.update(winnieTable).set({
+    totalAccumulatedSeconds: accumulatedSeconds,
+    totalRunningSince: sql`now() - make_interval(secs => 60)`,
+  }).where(eq(winnieTable.id, winnieId));
 }

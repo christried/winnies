@@ -1,5 +1,5 @@
 import type { SignedInOwner } from "../support/owner";
-import type { ChallengeRow, WinnieRow } from "../support/rows";
+import type { WinnieRow } from "../support/rows";
 import { setTimeout as sleep } from "node:timers/promises";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { copyApiPath } from "../support/share-address";
 import { api } from "./api";
-import { addPlayer, challengeTimerOk, createChallenge, expectError, expectValidationError, giveUp, listWinnies, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, patchWinnie, postWinnie, readWinnie, recordLoss, setCount, undoLoss, winnieTimer, withWebhook } from "./helpers";
+import { addPlayer, challengeTimerOk, createChallenge, createGauntlet, expectError, expectValidationError, giveUp, listWinnies, lose, MIN_RUN_MS, NOT_SIGNED_IN, patchChallenge, patchWinnie, postWinnie, readWinnie, recordLoss, setCount, undoLoss, winnieTimer, withWebhook } from "./helpers";
 
 // A Winnie's Game Mode (#734, spec #698): Standard, the default, or Gauntlet, with its Lives, Shared or Per Challenge.
 // Picked with Create and changed through the Winnie settings, by the Owner only. A switch either way keeps the run state
@@ -35,18 +35,6 @@ const STANDARD_AT_START = {
 const RUN_AT_START = { runLosses: 0, runStartSeconds: 0 };
 
 /**
- * Creates a Gauntlet and checks that it was created.
- * @param owner its Owner
- * @param settings its Lives, Shared or Per Challenge, and any other setting
- * @returns the created row
- */
-async function createGauntlet(owner: SignedInOwner, settings: Record<string, unknown> = {}): Promise<WinnieRow> {
-  const created = await postWinnie(owner, { name: "Kitty vs. the world", gameMode: "gauntlet", ...settings });
-  expect(created.status).toBe(200);
-  return created.json();
-}
-
-/**
  * Changes a Winnie's settings and checks that they were taken.
  * @param owner its Owner
  * @param winnieId the Winnie
@@ -55,18 +43,6 @@ async function createGauntlet(owner: SignedInOwner, settings: Record<string, unk
  */
 async function changed(owner: SignedInOwner, winnieId: string, body: Record<string, unknown>): Promise<WinnieRow> {
   const response = await patchWinnie(owner, winnieId, body);
-  expect(response.status).toBe(200);
-  return response.json();
-}
-
-/**
- * Records a Loss and checks that it went through.
- * @param owner the Owner
- * @param challengeId the Challenge lost
- * @returns the Challenge as it stands after it
- */
-async function lose(owner: SignedInOwner, challengeId: string): Promise<ChallengeRow> {
-  const response = await recordLoss(owner, challengeId);
   expect(response.status).toBe(200);
   return response.json();
 }
