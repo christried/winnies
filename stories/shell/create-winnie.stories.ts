@@ -664,6 +664,8 @@ export const AdvancedSettingsPhone: Story = {
  */
 async function openGameMode(canvasElement: HTMLElement) {
   const dialog = await open(canvasElement);
+  // The focus lands while the dialog's entrance (R06) still plays: a read before it ends can catch the card at opacity 0.
+  await settled();
   await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
   const group = within(dialog).getByRole("region", {
     name: t("workspace.winnieSettings.gameMode.title"),
