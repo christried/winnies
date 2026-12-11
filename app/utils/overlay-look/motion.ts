@@ -1,6 +1,4 @@
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
-import type { OverlayLook } from "./look";
-import { NO_LOOK } from "./look";
 
 /** The attributes of the Overlay's motion settings, as the surface's root carries them (`MOTION_SETTING_ATTRIBUTES`). */
 export interface OverlayMotionAttrs {
@@ -8,17 +6,6 @@ export interface OverlayMotionAttrs {
   "data-motion-preset": "calm" | null;
   /** The confetti off (`--particle-count: 0`), or no attribute while it is on */
   "data-confetti": "off" | null;
-}
-
-/**
- * How much the Overlay moves (#693): Full or Calm, and the confetti on Won and Complete. Motion is no look of the card's
- * frame: it is the surface's, on the element that holds it (`overlayMotion`), where the token file turns it into the
- * motion knobs and the engine reads it. The card's rules for Calm (`overlay-look.css`) read it from there.
- * @param _settings the Overlay settings
- * @returns nothing for the frame
- */
-export function motionLook(_settings: OverlaySettings): OverlayLook {
-  return NO_LOOK;
 }
 
 /**

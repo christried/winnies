@@ -2,7 +2,6 @@ import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { OverlayLook } from "./look";
 import { coloursLook } from "./colours";
 import { fontLook } from "./font";
-import { motionLook } from "./motion";
 import { placementLook } from "./placement";
 import { showsLook } from "./shows";
 import { overlayScale, sizeLook } from "./size";
@@ -19,9 +18,10 @@ import { overlayScale, sizeLook } from "./size";
 // - `font.ts`: the font of the display face (#691).
 // - `colours.ts`: the background, opacity, palette and accent (#692), which set the card's `--ov-*` colours
 //   (`winnies-tokens.css`, layer 3: today's tokens until a palette sets them).
-// - `motion.ts`: Full or Calm and the confetti (#693).
 //
-// The paging is no look: `paging.ts` hands the settings' count, seconds and Won Challenges to the pages.
+// Two groups are no look of the frame. Motion is the surface's (#693): `overlayMotion` in `motion.ts` gives the
+// attributes its host puts on the surface root. The paging is the pages': `paging.ts` hands them the settings' count,
+// seconds and Won Challenges.
 
 export type { OverlayLook } from "./look";
 export { overlayScale } from "./size";
@@ -38,7 +38,6 @@ export function overlayLook(settings: OverlaySettings): { attrs: Record<string, 
     sizeLook(settings),
     fontLook(settings),
     coloursLook(settings),
-    motionLook(settings),
   ];
   return {
     attrs: Object.assign({}, ...looks.map(look => look.attrs)),

@@ -1,7 +1,6 @@
 import type { OverlaySettings } from "../../../shared/schemas/overlay-settings";
 import type { OverlayRowChallenge } from "../overlay-card";
 import type { OverlayLook } from "./look";
-import { NO_LOOK } from "./look";
 
 // What shows (#689, spec #477 stories 15 to 23, 28, 29; frame 29e): each part of the card on or off. A part that is off
 // is left out of the card's and its rows' templates, and leaves no gap; the rows tighten without their Challenge Timers
@@ -54,10 +53,10 @@ export function overlayRowParts(challenge: OverlayRowChallenge, settings: Overla
  * @returns the frame's attributes
  */
 export function showsLook(settings: OverlaySettings): OverlayLook {
-  return settings.showTimers
-    ? NO_LOOK
-    : {
-        attrs: { "data-ov-tight": "" },
-        vars: {},
-      };
+  return {
+    attrs: settings.showTimers
+      ? {}
+      : { "data-ov-tight": "" },
+    vars: {},
+  };
 }

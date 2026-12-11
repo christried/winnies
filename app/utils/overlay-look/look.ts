@@ -5,6 +5,3 @@ export interface OverlayLook {
   /** CSS custom properties, such as `--ov-card` */
   vars: Record<string, string>;
 }
-
-/** The look of a group that changes nothing (yet). */
-export const NO_LOOK: Readonly<OverlayLook> = Object.freeze({ attrs: {}, vars: {} });
