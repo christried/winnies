@@ -31,6 +31,11 @@ export interface MotionParameters {
   start?: number;
   /** Reduced motion plays the calm variants, as on the Overlay's surface (spec #432). */
   reducedIsCalm?: boolean;
+  /**
+   * Attributes of the surface's root, as a host puts them on the element that holds the surface: the Overlay's motion
+   * settings (`overlayMotion`, #693). A null value leaves one out. A play can change them on the root, which carries them.
+   */
+  rootAttrs?: Record<string, string | null>;
 }
 
 /** A clock source a story steers: it starts at `start`, runs at `rate`, and can be moved. */
@@ -122,7 +127,7 @@ function motionSurface(params: MotionParameters) {
       // The story renders on the first pass, as a layout's children do: the engine reads the tokens on the first call that
       // finds the root, so a recipe or a `v-loop` of the first render needs no gate before `start()`. The layer is the
       // app's own component, not a copy.
-      return () => h("div", { ref: root }, [
+      return () => h("div", { ref: root, ...params.rootAttrs }, [
         h(resolveComponent("story")),
         h(ParticleLayer),
       ]);

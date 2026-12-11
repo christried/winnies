@@ -337,3 +337,41 @@ describe("readTokens --ambient-motion", () => {
     expect(read(WORKSPACE).C.ambientPaused).toBe(false);
   });
 });
+
+// The Overlay's motion settings (#693, Part 9): Calm and the confetti off both mean `--particle-count: 0`. The host
+// puts them on the element that carries the dialect too (the Overlay's <body>), so each block comes after every dialect
+// block, whose --particle-count it overrides there.
+describe("the token file's motion settings", () => {
+  /**
+   * The declarations of a block, by its exact selector.
+   * @param selector the CSS selector, as the file spells it
+   * @returns the block's body and where it starts in the file
+   */
+  function block(selector: string) {
+    const at = TOKEN_FILE.indexOf(`\n${selector} {`);
+    return {
+      at,
+      body: TOKEN_FILE.slice(at, TOKEN_FILE.indexOf("}", at)),
+    };
+  }
+  // Where the last dialect block that sets a particle count starts.
+  const lastDialect = Math.max(...[
+    ...TOKEN_FILE.matchAll(/\n\[data-dialect="\w+"\] \{[^}]*--particle-count/g),
+  ].map(found => found.index));
+
+  it.each([
+    "[data-motion-preset=\"calm\"]",
+    "[data-confetti=\"off\"]",
+  ])("%s sets no particles, after every dialect that sets some", (selector) => {
+    const { at, body } = block(selector);
+    expect(lastDialect).toBeGreaterThan(0);
+    expect(at).toBeGreaterThan(lastDialect);
+    expect(body).toMatch(/--particle-count:\s*0;/);
+  });
+
+  it("the confetti off changes nothing but the particle count: the motion stays Full", () => {
+    expect([
+      ...block("[data-confetti=\"off\"]").body.matchAll(/--([\w-]+)\s*:/g),
+    ].map(([, name]) => name)).toEqual(["particle-count"]);
+  });
+});

@@ -219,8 +219,14 @@ export const LOOPS: Record<LoopName, LoopRecipe> = {
 };
 /* eslint-enable jsdoc/require-jsdoc */
 
-/** The loops the Calm preset turns off. Calm is dormant in 1.0: nothing sets it. */
+/**
+ * The loops the Calm preset turns off (B06), which only the Overlay's settings set (#693). Winniebert's `breathe` and
+ * `snooze` too, where the reference's table keeps them: on a Calm Overlay he stands still in his Mood
+ * (`04-motion-and-sound.md` Part 9, #694).
+ */
 export const CALM_OFF: ReadonlySet<LoopName> = new Set<LoopName>([
+  "breathe",
+  "snooze",
   "drift",
   "float",
   "shimmer",

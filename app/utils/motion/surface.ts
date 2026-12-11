@@ -104,8 +104,6 @@ export function createSurfaceMotion(o: SurfaceMotionOptions): SurfaceMotion {
       // The engine follows the media query and <html data-motion> by itself; this flag is for a setting.
       reduced: false,
       dialect: o.dialect(),
-      // Calm is off in 1.0; the Overlay settings of 6a will drive it.
-      calm: false,
       reducedIsCalm: o.reducedIsCalm ?? false,
       interval: o.interval?.() ?? DEFAULT_TICK_INTERVAL_MS,
     }),

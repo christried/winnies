@@ -73,17 +73,16 @@ describe("won", () => {
     expect(h.layer.children).toHaveLength(24);
   });
 
-  it("an Overlay under calm makes no burst; a page under calm still does", () => {
-    const overlay = motionHarness({
-      cfg: { calm: true },
-    });
+  // Calm's particle count is 0 (#693): its fountain makes none, on the Overlay or anywhere, where a page under Calm once
+  // still burst.
+  it("under calm the jelly takes Calm's gain and there is no fountain, on the Overlay or a page", () => {
+    const overlay = motionHarness({ calm: true });
     overlay.m.won(overlay.el(), overlay.el(), true);
+    expect(overlay.log[0]?.keyframes).toEqual(jellyKf(0.8 * 0.6));
     expect(overlay.layer.children).toHaveLength(0);
-    const page = motionHarness({
-      cfg: { calm: true },
-    });
+    const page = motionHarness({ calm: true });
     page.m.won(page.el(), page.el());
-    expect(page.layer.children).toHaveLength(24);
+    expect(page.layer.children).toHaveLength(0);
   });
 
   it("follows the Showcase knobs: gain 1.6 in the jelly, 48 pieces", () => {
@@ -234,9 +233,7 @@ describe("the other celebratory recipes", () => {
   });
 
   it("bannerDrop under calm only fades", () => {
-    const h = motionHarness({
-      cfg: { calm: true },
-    });
+    const h = motionHarness({ calm: true });
     h.m.bannerDrop(h.el());
     expect(h.log[0]?.keyframes).toEqual([
       { opacity: 0 },

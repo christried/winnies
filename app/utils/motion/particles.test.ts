@@ -1,6 +1,6 @@
 import type { FakeElement } from "../../../tests/support/fake-motion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BROADCAST, EASE, fakeRect, motionHarness, SHOWCASE } from "../../../tests/support/fake-motion";
+import { BROADCAST, EASE, fakeRect, motionHarness, SHOWCASE, withTokens } from "../../../tests/support/fake-motion";
 
 const CONF = [
   "var(--confetti-1)",
@@ -45,10 +45,20 @@ describe("burst", () => {
     }
   });
 
-  it("an explicit n ignores the particle count", () => {
+  it("an explicit n is the recipe's own while the surface has particles", () => {
     const h = motionHarness({ tokens: SHOWCASE });
     h.m.burst("resp", source(h), { n: 5 });
     expect(h.layer.children).toHaveLength(5);
+  });
+
+  // Calm and the Overlay's confetti off set `--particle-count: 0` (#693): no recipe's own count gets past it.
+  it("an explicit n makes nothing where the particle count is 0", () => {
+    const h = motionHarness({
+      tokens: withTokens(BROADCAST, { "--particle-count": "0" }),
+    });
+    h.m.burst("cel", source(h), { n: 50 });
+    h.m.burst("resp", source(h), { n: 14, k: 1 });
+    expect(h.layer.children).toHaveLength(0);
   });
 
   it("an explicit n above the count is not capped", () => {
@@ -330,6 +340,15 @@ describe("rain", () => {
     const h = motionHarness();
     h.m.rain("cel", { n: 10, k: 0.5 });
     expect(h.layer.children).toHaveLength(5);
+  });
+
+  it("makes nothing where the particle count is 0, whatever n it is given", () => {
+    const h = motionHarness({
+      tokens: withTokens(BROADCAST, { "--particle-count": "0" }),
+    });
+    h.m.rain("cel", { n: 10 });
+    h.m.rain("cel", { k: 1.5 });
+    expect(h.layer.children).toHaveLength(0);
   });
 
   it("starts each piece 40 px above the layer at a random x, and cycles shapes and colours", () => {
