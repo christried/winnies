@@ -2,9 +2,12 @@
 // Workspace fills them, without the store. The Loss counter is the app's `UiLossCounter` on a Winnie that tracks Losses
 // (#619). The Counter is the app's `UiCounter`, which asks the story for a count. The
 // menu is the app's presentational `ChallengeOverflowMenu` (#418) when the story listens to it (`onMenu`); else its
-// trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box).
+// trigger alone, as the stories drawn before #418 have it (its `UiMenu` wraps the trigger in a box). A Gauntlet's rows
+// (spec #698, #735) read the Run and, Per Challenge, carry their own Lives, by the app's Gauntlet rule, as
+// `WorkspaceChallengeRow` and `ChallengeLosses` have them.
 import type { VNode } from "vue";
 import type { GroupPlace } from "../../app/utils/reorder";
+import type { GauntletLives } from "../../shared/utils/gauntlet";
 import type { FaceMood } from "../../shared/utils/mood";
 import type { WinnieState } from "../../shared/utils/winnie-state";
 import type { FixtureChallenge } from "./run-fixtures";
@@ -16,6 +19,7 @@ import UiCounter from "../../app/components/ui/counter.vue";
 import UiIconButton from "../../app/components/ui/icon-button.vue";
 import UiLossCounter from "../../app/components/ui/loss-counter.vue";
 import { nextCount } from "../../shared/utils/counter";
+import { isResetLoss, livesLeft } from "../../shared/utils/gauntlet";
 import { realPointer } from "./real-pointer";
 import { SAMPLE_CHALLENGES } from "./run-fixtures";
 
@@ -41,6 +45,14 @@ export interface RowListeners {
   highlight?: (challenge: FixtureChallenge) => (() => VNode) | undefined;
   /** The chips of who plays a row (#683), or undefined for none. */
   players?: (challenge: FixtureChallenge) => (() => VNode) | undefined;
+  /** A Gauntlet's Lives and Run (spec #698): the rows read the Run, and every Loss counter is on */
+  gauntlet?: RowGauntlet;
+}
+
+/** What a Gauntlet's rows read of it: its Lives, its Run and every Challenge's Losses in the Run. */
+export interface RowGauntlet extends GauntletLives {
+  runNumber: number;
+  challenges: readonly FixtureChallenge[];
 }
 
 /** What a list that reorders its rows gives each of them (`ChallengeRows`' slot, #421). */
@@ -76,10 +88,17 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
     onPlay: (next: boolean) => on.onPlay?.(challenge.id, next),
     onWin: (next: boolean) => on.onWin?.(challenge.id, next),
     onEdit: () => on.onEdit?.(challenge.id),
+    inRun: Boolean(on.gauntlet),
+    lives: on.gauntlet?.livesPerChallenge
+      ? {
+          lives: on.gauntlet.lives,
+          left: livesLeft(on.gauntlet, on.gauntlet.challenges, challenge.id),
+        }
+      : undefined,
   }, {
     players: on.players?.(challenge),
-    losses: on.trackLosses
-      ? rowLosses(challenge, on.onLoss, still)
+    losses: on.trackLosses || on.gauntlet
+      ? rowLosses(challenge, on.onLoss, still, on.gauntlet)
       : undefined,
     counter: rowCounter(challenge, on.onCount, still),
     menu: () => on.onMenu
@@ -110,15 +129,26 @@ export function challengeRow(challenge: FixtureChallenge, state: WinnieState, on
 
 /**
  * A row's Loss counter as the Workspace fills the `losses` slot (#619): the app's `UiLossCounter` named after the game,
- * locked while the Challenge is Won.
+ * locked while the Challenge is Won. A Gauntlet's shows the Run's Losses with the total, and the ring on the Loss that
+ * would be the Reset.
  * @param challenge the Challenge
  * @param onLoss hears a press that asks for one Loss
  * @param disabled its Winnie is Given up: the counter is off
+ * @param gauntlet the Gauntlet the row is of, or none
  * @returns the slot
  */
-export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["onLoss"], disabled = false): () => VNode {
+export function rowLosses(challenge: FixtureChallenge, onLoss?: RowListeners["onLoss"], disabled = false, gauntlet?: RowGauntlet): () => VNode {
+  const endsRun = gauntlet && challenge.status !== "won" && isResetLoss(gauntlet, gauntlet.challenges, challenge.id)
+    ? gauntlet.runNumber
+    : undefined;
   return () => h(UiLossCounter, {
-    losses: challenge.losses,
+    losses: gauntlet
+      ? challenge.runLosses
+      : challenge.losses,
+    total: gauntlet
+      ? challenge.losses
+      : undefined,
+    endsRun,
     subject: challenge.game,
     locked: challenge.status === "won",
     disabled,

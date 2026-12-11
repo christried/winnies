@@ -13,7 +13,7 @@ import WinnieOverflowMenu from "../../app/components/winnie/winnie-overflow-menu
 import WinnieSummary from "../../app/components/winnie/winnie-summary.vue";
 import { useSurfaceClock } from "../../app/composables/use-surface-clock";
 import { renameOutcome } from "../../app/utils/winnie-name";
-import { livesLeft } from "../../shared/utils/gauntlet";
+import { livesLeft, runTimer } from "../../shared/utils/gauntlet";
 import { winniebertMood } from "../../shared/utils/mood";
 import { winnieState } from "../../shared/utils/winnie-state";
 
@@ -102,6 +102,10 @@ export function summaryHarness(winnie: FixtureRunWinnie, options: SummaryHarness
                 livesPerChallenge: winnie.livesPerChallenge,
                 left: livesLeft(winnie, winnie.challenges),
               }
+            : undefined,
+          // Its Run by the Total Timer (#735)
+          "run": winnie.gameMode === "gauntlet"
+            ? runTimer({ accumulatedSeconds: winnie.totalAccumulatedSeconds, runningSince: winnie.totalRunningSince }, winnie.runStartSeconds)
             : undefined,
           "renaming": renaming.value,
           "renameError": error.value,

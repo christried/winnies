@@ -12,8 +12,9 @@ import { HoldClock } from "../support/winniebert-picture";
 import { t } from "../support/words";
 
 // The card of a Gauntlet (spec #698, frame 25c): under the name, the Gauntlet chip, the Run it is in and its Lives,
-// Shared as shields with the number, Per Challenge named with no pool. The last Life turns Cherry with its tag. A
-// Standard Winnie's card has none of it. The card is the product's `WinnieSummary` from a fixture Winnie
+// Shared as shields with the number, Per Challenge named with no pool. The last Life turns Cherry with its tag. Beside
+// the Total Timer, the Run's time in a well of its own ("This Run", #735); on a phone a line under it. A Standard
+// Winnie's card has none of it. The card is the product's `WinnieSummary` from a fixture Winnie
 // (`summaryHarness`); the clock is frozen, so every timer holds.
 
 const meta = {
@@ -42,6 +43,8 @@ function gauntlet(run: number, lives: number, runLosses: number[], livesPerChall
     lives,
     livesPerChallenge,
     runNumber: run,
+    // The Run began an hour into the Total Timer
+    runStartSeconds: 3600,
     challenges: SAMPLE_CHALLENGES.map((challenge, index) => ({
       ...challenge,
       runLosses: runLosses[index] ?? 0,
@@ -112,8 +115,18 @@ function expectCards(canvasElement: HTMLElement) {
   expect(within(perChallenge!).queryByRole("img", { name: / left$| übrig$/ })).toBeNull();
   expect(within(perChallenge!).getByText(t("workspace.summary.gauntlet.perChallenge", { lives: 3 }, 3))).toBeVisible();
 
-  // A Standard card: no chip, no Run, no Lives.
+  // The Run's time beside the Total Timer: the Total Timer less the Run's start
+  const well = threeOfFive!.querySelector<HTMLElement>("[data-run-well]")!;
+  expect(within(well).getByRole("timer", {
+    name: new RegExp(`^${t("workspace.summary.gauntlet.thisRun")}`),
+  })).toBeVisible();
+  const runSeconds = SAMPLE_WINNIE.totalAccumulatedSeconds - 3600;
+  const hours = Math.floor(runSeconds / 3600);
+  expect(within(well).getByRole("timer")).toHaveTextContent(new RegExp(`^${hours}:`));
+
+  // A Standard card: no chip, no Run, no Lives, no Run's time.
   expect(standard!.querySelector("[data-gauntlet-line]")).toBeNull();
+  expect(standard!.querySelector("[data-run-well]")).toBeNull();
   expect(within(standard!).queryByText(t("workspace.summary.gauntlet.chip"))).toBeNull();
 }
 
