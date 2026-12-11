@@ -78,3 +78,26 @@ export const Switches: Story = {
     });
   },
 };
+
+export const PlayersSwitch: Story = {
+  name: "Players switch",
+  render: Switches.render,
+  async play({ canvasElement, args }) {
+    const onUpdate = (args as Record<string, ReturnType<typeof fn>>).onUpdate;
+    const canvas = within(canvasElement);
+    // The Players (#695) after the card's parts, on by default, with its line.
+    const players = canvas.getByRole("switch", {
+      name: t("overlaySettings.shows.players"),
+    });
+    const all = canvas.getAllByRole("switch");
+    expect(all.indexOf(players)).toBe(all.indexOf(canvas.getByRole("switch", {
+      name: t("overlaySettings.shows.pinned"),
+    })) + 1);
+    expect(players).toHaveAttribute("aria-checked", "true");
+    expect(canvas.getByText(t("overlaySettings.shows.playersNote"))).toBeVisible();
+
+    await userEvent.click(players);
+    expect(onUpdate).toHaveBeenLastCalledWith({ showPlayers: false });
+    await waitFor(() => expect(players).toHaveAttribute("aria-checked", "false"));
+  },
+};

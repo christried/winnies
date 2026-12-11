@@ -4,6 +4,7 @@ import type { OverlaySettings } from "#shared/schemas/overlay-settings";
 import type { PreviewWinnie } from "~/utils/overlay-settings/preview";
 import { isWinnieComplete } from "#shared/utils/winnie-completion";
 import { overlayPaging } from "~/utils/overlay-look/paging";
+import { overlayShowsPlayers } from "~/utils/overlay-look/players";
 
 // The Overlay inside the Overlay settings' preview (#688, spec #477 story 4): the real corner card, with the settings in
 // hand, as `pages/s/[segment]/overlay.vue` draws it, its pages dealt and turned by them. It sits in the preview's
@@ -26,7 +27,9 @@ const language = computed(() => locale.value as Language);
 const challenges = computed(() => props.winnie.challenges);
 const { shown, rows, tallest, pages, page, turn, fill } = useOverlayPaging(
   challenges,
-  () => overlayPaging(props.settings, { players: false }),
+  () => overlayPaging(props.settings, {
+    players: overlayShowsPlayers(props.winnie, props.settings),
+  }),
 );
 
 const cardWinnie = computed(() => ({ ...props.winnie, challenges: shown.value }));

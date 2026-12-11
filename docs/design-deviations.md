@@ -1365,3 +1365,31 @@ This is a component change, not a token block.
 **Why.** Ticket #689 of spec #477 (2.0.0 – Showtime, stories 15–23, 28–29) and Chris's call on #744 (Win Conditions and the Pinned marker off by default). The icon set is the hand-off's cuts the app ships (CODING_STANDARDS § Design).
 
 **What the handoff needs to take it in.** Cuts for `title`, `avg_pace` and `keep`, or 29a and 29e with the stand-ins; a Won Pinned row in 29e; a row without a Win Condition among rows with one; the header with only a chip; and the list's height with Win Conditions. Then this entry goes.
+
+## 2026-12-11 · #695 · Players on the Overlay: `group` for `groups`, the overlap as on the rows, room for the chips
+
+**What changed.** The Players on the Overlay and their switch (frames 29a and 29e) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 29a draws `groups`, which has no cut; as on the Winnie settings' Players switch (#682).
+- With six chips or more on a row, every chip after the first overlaps the one before by 14px, as on the Workspace's and the Shared View's rows (#481, #743, Chris's call on #744); the kit's `.ov-players` overlaps only the sixth and later.
+- All's dot shows the app's twelve Player colours, not the deepened ones: it is no text. A chip and All are each a picture named by the Player's full name or "All Players", in the card's language.
+- With more than one page the list is as tall as the fullest page at the rows' least height (#689's entry): a row with chips is taller than that, so a page of rows with chips can be taller than one without.
+- The fit (`fit.ts`) counts the chips' line on every row while the Winnie has Players on and the switch is on, also on rows that have none, so a page never runs past the 1080px frame.
+  This is a component change, not a token block.
+
+**Why.** Ticket #695 of spec #477 (2.0.0 – Showtime, story 24) and Chris's call on #744 (Players under the game, the overlap as on the rows).
+
+**What the handoff needs to take it in.** A cut of `groups` (or 29a with `group`), 29e's `.ov-players` overlapping every chip from the sixth, and the list's height with chips. Then this entry goes.
+## 2026-12-11 · #691 · Overlay fonts: the device's emoji, no Mochiy in the other stacks, the fonts' names untranslated
+
+**What changed.** The Overlay's six fonts and their tiles (frames 29a and 29d) differ from the hand-off in these points:
+
+- Emoji in a name or a game come from the device's emoji font, as everywhere else in the app's pages, where `02-tokens.md` puts Twemoji after M PLUS Rounded 1c. The app's Twemoji file is the Preview Cards' (#471), which no stylesheet names.
+- A chosen font other than Mochiy Pop One falls back to M PLUS Rounded 1c and then the device's fonts (`'Fredoka', 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif`), where the kit's `--ov-font` puts the whole display stack after it, Mochiy and the ellipsis face (#525) included. So the Overlay downloads only the chosen font, and the "…" of a cut name is the chosen font's own. Mochiy Pop One keeps today's display stack.
+- The tiles name each font by its family, the same in both languages; only its line and the sample "Bär 1:24" come from the message files.
+- The fonts are set on the card's frame as `--font-display` and `--font-weight-display`, which every display part already reads, where the kit sets `--ov-font` and `--ov-fw`.
+  This is a component change, not a token block.
+
+**Why.** Ticket #691 of spec #477 (2.0.0 – Showtime, stories 34–36, 59–60): the Overlay requests only the chosen font, and no font comes from another company's server. The orchestrator's call on #477: the emoji follow the app's existing approach.
+
+**What the handoff needs to take it in.** `02-tokens.md`'s Overlay fonts with the device's emoji and the fallback stack above, or Twemoji declared for the app's pages. Then this entry goes.

@@ -530,3 +530,47 @@ export async function storedWinners(db: ReturnType<typeof createTestDb>["db"], c
   const rows = await db.select({ playerId: winner.playerId, name: winner.name }).from(winner).where(eq(winner.challengeId, challengeId));
   return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/**
+ * Switches a Winnie's Players, or its "several at once", on or off.
+ * @param owner the Owner
+ * @param winnieId the Winnie
+ * @param switches the switches to set
+ * @param switches.playersOn the Players switch
+ * @param switches.severalAtOnce "A Player can be on several Challenges at once"
+ */
+export async function setPlayerSwitches(owner: SignedInOwner, winnieId: string, switches: { playersOn?: boolean; severalAtOnce?: boolean }) {
+  const response = await api(`/api/winnies/${winnieId}`, { as: owner, method: "PATCH", json: switches });
+  expect(response.status).toBe(200);
+}
+
+/**
+ * A Winnie with Players on, "several at once" on, three Players and four Challenges: Lars and Chris on Elden Ring (in
+ * that order), All on Cuphead, Steffi on Celeste.
+ * @param owner the Owner
+ * @returns the Winnie, its Challenges and its Players
+ */
+export async function teamOnShare(owner: SignedInOwner) {
+  const { winnie, challenges } = await winnieWith(owner, [
+    { game: "Elden Ring" },
+    { game: "Cuphead" },
+    { game: "Celeste" },
+    { game: "Hades" },
+  ], "Team night");
+  const [elden, cuphead, celeste] = challenges;
+  await setPlayerSwitches(owner, winnie.id, { playersOn: true, severalAtOnce: true });
+  const chris = await addPlayer(owner, winnie.id, "Chris");
+  const lars = await addPlayer(owner, winnie.id, "Lars");
+  const steffi = await addPlayer(owner, winnie.id, "Big Steffi");
+  await putOn(owner, winnie.id, lars.id, elden.id);
+  await putOn(owner, winnie.id, chris.id, elden.id);
+  await putOn(owner, winnie.id, steffi.id, celeste.id);
+  await putOn(owner, winnie.id, "all", cuphead.id);
+  return {
+    winnie,
+    challenges,
+    chris,
+    lars,
+    steffi,
+  };
+}

@@ -18,6 +18,7 @@ import OverlayGone from "../../app/components/overlay/overlay-gone.vue";
 import OverlayWonStamp from "../../app/components/overlay/overlay-won-stamp.vue";
 import { gameplay } from "../../app/utils/gameplay";
 import { overlayPaging } from "../../app/utils/overlay-look/paging";
+import { overlayShowsPlayers } from "../../app/utils/overlay-look/players";
 import { pageCount, pagedRows, pageOf, pageRowCount, shownRows } from "../../app/utils/overlay-paging";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -200,7 +201,9 @@ const FIRST_PAGE: OverlayFramePaging = {
  * @returns the render function
  */
 export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", settings: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS): () => VNode {
-  const config = overlayPaging(settings, { players: false });
+  const config = overlayPaging(settings, {
+    players: overlayShowsPlayers(winnie, settings),
+  });
   const Card = defineComponent({
     name: "OverlayFrameCard",
     setup: () => () => {

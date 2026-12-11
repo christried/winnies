@@ -674,6 +674,7 @@
     "font": {
       "title": "Schrift",
       "lead": "Für Namen, Spiele und Timer. Jede Schrift kann ä, ö, ü und ß.",
+      "sample": "Bär 1:24",
       "note": {
         "mochiy": "verspielt · bisher",
         "fredoka": "rund, unbeschwert",

@@ -6,6 +6,7 @@ import { overlayPath } from "#shared/utils/share-links";
 import { textTags } from "#shared/utils/text-tags";
 import { overlayMotion } from "~/utils/overlay-look/motion";
 import { overlayPaging } from "~/utils/overlay-look/paging";
+import { overlayShowsPlayers } from "~/utils/overlay-look/players";
 
 // The layout with no wrapper, padding or background: the transparency comes from the bodyAttrs below and from that
 // layout having no background of its own. The page is a box the size of the browser source, and the corner card (#447)
@@ -94,10 +95,13 @@ useHead({
 });
 
 // Pages in the Workspace's order (#448, #174) of the chosen count, capped at what fits the frame, turned by the chosen
-// seconds, with the Won ones at the end or hidden (#688), and the WON! stamp's queue (#449).
+// seconds, with the Won ones at the end or hidden (#688), and the WON! stamp's queue (#449). Rows that carry their
+// Players' chips (#695) are taller, so fewer fit.
 const { shown, rows: pageRows, tallest, pages, page, turn, fill, stamp, entrance, won } = useOverlayPaging(
   challenges,
-  () => overlayPaging(settings.value, { players: false }),
+  () => overlayPaging(settings.value, {
+    players: overlayShowsPlayers(shared.value?.winnie ?? null, settings.value),
+  }),
 );
 
 // A new Won (#449, B05): every Challenge a snapshot made Won gets its stamp, one after another, also one that was added
