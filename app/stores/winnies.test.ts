@@ -2136,12 +2136,24 @@ describe("a Reset", () => {
 
   it("left before a load brings its note back while the next Run is unplayed (#736)", () => {
     const lastReset = { endedRun: 4, game: "Celeste" };
-    const store = storeShowing({ ...afterReset(), lastReset });
-    expect(store.lastReset).toMatchObject({ winnieId: "w", endedRun: 4, game: "Celeste", restored: true });
+    const store = storeShowing({
+      ...afterReset(),
+      lastReset,
+    });
+    expect(store.lastReset).toMatchObject({
+      winnieId: "w",
+      endedRun: 4,
+      game: "Celeste",
+      restored: true,
+    });
   });
 
   it("left before a load stays gone once the next Run is played", () => {
-    const store = storeShowing({ ...afterReset(), runPlayed: true, lastReset: { endedRun: 4, game: "Celeste" } });
+    const store = storeShowing({
+      ...afterReset(),
+      runPlayed: true,
+      lastReset: { endedRun: 4, game: "Celeste" },
+    });
     expect(store.lastReset).toBeNull();
   });
 

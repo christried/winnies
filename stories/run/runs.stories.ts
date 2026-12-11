@@ -202,7 +202,9 @@ function expectCurrent(dialog: HTMLElement, shown: Runs) {
 async function expectFullSheet(dialog: HTMLElement) {
   await expectDockedSheet(dialog);
   expect(dialog.querySelector("[data-sheet-grabber]")).not.toBeNull();
-  expect(within(dialog).getAllByRole("button", { name: t("common.close") })).toHaveLength(2);
+  expect(within(dialog).getAllByRole("button", {
+    name: t("common.close"),
+  })).toHaveLength(2);
 }
 
 export const Empty: Story = {
