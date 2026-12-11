@@ -9,7 +9,7 @@ import { livesFieldMessage } from "~/utils/lives";
 // The Game Mode group of the Winnie settings (spec #698, frames 25a and 25b, 03-components.md Part 10): the first group,
 // above Losses, in Create Winnie and in the Winnie settings dialog alike. The picker of Standard and Gauntlet, each with
 // its one-line rule; while Gauntlet is picked, a card under it with the Lives (a stepper, 1 to 99) and whether they are
-// Shared or Per Challenge, the line for the one picked. In order comes with #739.
+// Shared or Per Challenge, the line for the one picked, and In order (#739), a switch that is off by default.
 //
 // The Lives are refused outside 1–99 and, mid-Run, below the floor (`livesFloor`), so a change never causes a Reset: the
 // field turns to the error ring and says what it takes, and nothing is asked for until it is fixed. A switch between
@@ -204,6 +204,16 @@ function pickLivesAre(choice: "shared" | "perChallenge") {
           />
         </div>
       </div>
+      <WinnieSettingRow
+        data-in-order
+        icon="format_list_numbered"
+        tone="plain"
+        :title="t('workspace.winnieSettings.gameMode.inOrder.title')"
+        :description="t('workspace.winnieSettings.gameMode.inOrder.description')"
+        :model-value="settings.inOrder"
+        :disabled="disabled"
+        @update:model-value="emit('change', { inOrder: $event })"
+      />
     </WinnieSettingList>
   </WinnieSettingsGroup>
 </template>

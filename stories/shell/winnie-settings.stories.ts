@@ -612,3 +612,64 @@ export const GameModeSectionPhone: Story = {
     await finish(canvasElement);
   },
 };
+
+// In order (#739, frames 25a and 25b): a switch in the Gauntlet's card under Shared or Per Challenge, off by default. On,
+// a switch to Standard names it among what goes.
+
+/**
+ * The In order switch of the Game Mode group.
+ * @param dialog the open settings dialog
+ * @returns the switch
+ */
+function inOrderOf(dialog: HTMLElement) {
+  return within(dialog).getByRole("switch", { name: t("workspace.winnieSettings.gameMode.inOrder.title") });
+}
+
+export const InOrder: Story = {
+  name: "25b Winnie settings, In order",
+  render: frame("Winnie settings, In order", true, null, MID_RUN),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await settled();
+    const inOrder = inOrderOf(dialog);
+    expect(inOrder).toHaveAttribute("aria-checked", "false");
+    expect(inOrder).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.inOrder.description"));
+
+    await userEvent.click(inOrder);
+    expect(inOrder).toHaveAttribute("aria-checked", "true");
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+
+    // On, a switch to Standard names In order among what goes
+    await userEvent.click(gameModeOf(dialog).standard);
+    const asking = await switchDialog();
+    await settled();
+    expect(within(asking).getByText(t("workspace.winnieSettings.switchToStandard.inOrder"))).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog", {
+      name: t("workspace.winnieSettings.switchToStandard.title", { name: MID_RUN.name }),
+    })).toBeNull());
+    expect(inOrderOf(dialog)).toHaveAttribute("aria-checked", "true");
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const InOrderPhone: Story = {
+  name: "25b Winnie settings, In order, phone",
+  parameters: PHONE,
+  render: frame("Winnie settings, In order, on a phone", true, null, MID_RUN),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await expectSheet(dialog);
+    await settled();
+    const inOrder = inOrderOf(dialog);
+    inOrder.scrollIntoView({ block: "center" });
+    await userEvent.click(inOrder);
+    expect(inOrder).toHaveAttribute("aria-checked", "true");
+    expectNoSidewaysScroll(dialog);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

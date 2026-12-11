@@ -126,6 +126,8 @@ export function switchGoes(winnie: SwitchingWinnie, t: Translate): string[] {
     goes.push(t("workspace.winnieSettings.switchToStandard.livesPerChallenge", { lives: winnie.lives }, winnie.lives));
   else if (winnie.lives !== DEFAULT_LIVES)
     goes.push(t("workspace.winnieSettings.switchToStandard.lives", { lives: winnie.lives }, winnie.lives));
+  if (winnie.inOrder)
+    goes.push(t("workspace.winnieSettings.switchToStandard.inOrder"));
   const ended = winnie.runNumber - 1;
   if (ended > 0)
     goes.push(t("workspace.winnieSettings.switchToStandard.runs", { count: ended }, ended));

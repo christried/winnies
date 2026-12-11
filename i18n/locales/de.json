@@ -280,6 +280,11 @@
       "quota": "Du kannst {limit} Challenges pro Tag erstellen."
     },
     "heading": "Challenges",
+    "inOrder": {
+      "chip": "Der Reihe nach",
+      "free": "Von oben nach unten. Du kannst umsortieren, bis der Run gespielt wird.",
+      "locked": "Reihenfolge fest bis zum Reset"
+    },
     "empty": {
       "title": "Erstell deine erste Challenge",
       "lead": "Tipp oben ein Spiel ein. Füg eine Siegbedingung hinzu, wenn du magst, etwa „Alle Sterne“ oder „Ohne Tode“. Jede Challenge bekommt ihren eigenen Timer.",
@@ -296,7 +301,9 @@
       "keyboardReorder": "Leertaste oder Enter hebt auf. Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
       "lossesTotal": "{count} insgesamt",
       "timeTotal": "Gesamt {time}",
-      "totals": "Gesamt {time} · {count} Niederlage | Gesamt {time} · {count} Niederlagen"
+      "totals": "Gesamt {time} · {count} Niederlage | Gesamt {time} · {count} Niederlagen",
+      "upNow": "Jetzt dran",
+      "orderLocked": "Reihenfolge fest bis zum Reset"
     },
     "challengeMenu": {
       "trigger": "Weitere Optionen für {game}",
@@ -401,6 +408,10 @@
           "perChallenge": "Pro Challenge",
           "sharedLine": "Ein Vorrat für die ganze Winnie.",
           "perChallengeLine": "Jede Challenge bekommt so viele für sich; verliert eine ihr letztes, wird alles zurückgesetzt."
+        },
+        "inOrder": {
+          "title": "Der Reihe nach",
+          "description": "Nur die oberste offene Challenge ist spielbar. Nichts ist angepinnt, und die Reihenfolge ist fest, sobald ein Run gespielt wird. Standardmäßig aus."
         }
       },
       "losses": {
@@ -506,6 +517,7 @@
         "stays": "Bleibt",
         "lives": "{lives} Leben | {lives} Leben",
         "livesPerChallenge": "{lives} Leben, Pro Challenge | {lives} Leben, Pro Challenge",
+        "inOrder": "Der Reihe nach",
         "runs": "Runs: {count} beendeter Run und seine Aufzeichnung | Runs: {count} beendete Runs und ihre Aufzeichnung",
         "staysPlay": "Siege, Challenge-Timer und der Gesamt-Timer",
         "staysCounters": "Zähler und alle bisherigen Niederlagen",
@@ -663,7 +675,8 @@
       "won": "Gewonnen",
       "startTip": "Timer starten",
       "pauseTip": "Timer pausieren",
-      "wonTip": "Gewonnen. Mach den Sieg rückgängig, dann läuft er wieder"
+      "wonTip": "Gewonnen. Mach den Sieg rückgängig, dann läuft er wieder",
+      "locked": "Gesperrt: erst {first} gewinnen"
     },
     "winToggle": {
       "markWon": "Als gewonnen markieren",

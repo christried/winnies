@@ -44,7 +44,12 @@ function form(
 }
 
 /** What a new Winnie's settings hold of the Game Mode until the Owner picks another (spec #698). */
-const STANDARD = { gameMode: "standard", lives: 1, livesPerChallenge: false } as const;
+const STANDARD = {
+  gameMode: "standard",
+  lives: 1,
+  livesPerChallenge: false,
+  inOrder: false,
+} as const;
 
 describe("createWinnieForm", () => {
   it("sends the trimmed name and hands on what the server created", async () => {
@@ -88,16 +93,22 @@ describe("createWinnieForm", () => {
     }, null);
   });
 
-  it("sends the Game Mode and a Gauntlet's Lives picked under Advanced settings with the name", async () => {
+  it("sends the Game Mode, a Gauntlet's Lives and In order picked under Advanced settings with the name", async () => {
     const create = vi.fn(async (name: string) => ({ id: "w1", name }));
     const { f } = form(create);
 
     f.name.value = "Kitty";
     f.changeSettings({ gameMode: "gauntlet" });
     f.changeSettings({ lives: 3, livesPerChallenge: true });
+    f.changeSettings({ inOrder: true });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", expect.objectContaining({ gameMode: "gauntlet", lives: 3, livesPerChallenge: true }), null);
+    expect(create).toHaveBeenCalledWith("Kitty", expect.objectContaining({
+      gameMode: "gauntlet",
+      lives: 3,
+      livesPerChallenge: true,
+      inOrder: true,
+    }), null);
   });
 
   it("creates nothing while a setting holds what it cannot take, the Lives field's number out of bounds", async () => {

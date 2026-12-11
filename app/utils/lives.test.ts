@@ -135,6 +135,7 @@ describe("switchGoes", () => {
     gameMode: "gauntlet" as const,
     lives: 1,
     livesPerChallenge: false,
+    inOrder: false,
     runNumber: 1,
   };
 
@@ -143,18 +144,22 @@ describe("switchGoes", () => {
       ...gauntlet,
       lives: 5,
       livesPerChallenge: true,
+      inOrder: true,
       runNumber: 4,
     }, en)).toEqual([
       "5 Lives, Per Challenge",
+      "In order",
       "Runs: 3 ended Runs and their record",
     ]);
     expect(switchGoes({
       ...gauntlet,
       lives: 5,
       livesPerChallenge: true,
+      inOrder: true,
       runNumber: 4,
     }, de)).toEqual([
       "5 Leben, Pro Challenge",
+      "Der Reihe nach",
       "Runs: 3 beendete Runs und ihre Aufzeichnung",
     ]);
   });

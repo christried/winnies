@@ -161,8 +161,8 @@
     "noLossToUndo": "There’s no Loss left to undo.",
     "resetNotConfirmed": "This Loss takes the last Life and ends the Run, so it needs your OK first.",
     "resetNotDue": "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
-    "outOfOrder": "This Gauntlet is played in order: only the topmost Open Challenge can be played.",
-    "pinnedInOrder": "Nothing is Pinned in a Gauntlet played in order.",
+    "outOfOrder": "This Gauntlet is played In order: only the topmost Open Challenge can be played.",
+    "pinnedInOrder": "Nothing is Pinned in a Gauntlet played In order.",
     "orderLocked": "The order is locked until the Reset.",
     "orderMismatch": "Order must list every Challenge exactly once.",
     "winnieQuota": "You can create {limit} Winnies per day.",
@@ -280,6 +280,11 @@
       "quota": "You can create {limit} Challenges per day."
     },
     "heading": "Challenges",
+    "inOrder": {
+      "chip": "In order",
+      "free": "Top to bottom. You can reorder until the Run is played.",
+      "locked": "Order locked until the Reset"
+    },
     "empty": {
       "title": "Create your first Challenge",
       "lead": "Type a game in the field above. Add a Win Condition if you like, such as “All stars” or “No deaths”. Every Challenge gets its own timer.",
@@ -296,7 +301,9 @@
       "keyboardReorder": "Press Space or Enter to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
       "lossesTotal": "{count} in total",
       "timeTotal": "Total {time}",
-      "totals": "Total {time} · {count} loss | Total {time} · {count} losses"
+      "totals": "Total {time} · {count} loss | Total {time} · {count} losses",
+      "upNow": "Up now",
+      "orderLocked": "Order locked until the Reset"
     },
     "challengeMenu": {
       "trigger": "More options for {game}",
@@ -401,6 +408,10 @@
           "perChallenge": "Per Challenge",
           "sharedLine": "One pool for the whole Winnie.",
           "perChallengeLine": "Every Challenge gets this many on its own; any Challenge losing its last one resets everything."
+        },
+        "inOrder": {
+          "title": "In order",
+          "description": "Only the topmost Open Challenge can be played. Nothing is Pinned, and the order locks once a Run is played. Off by default."
         }
       },
       "losses": {
@@ -506,6 +517,7 @@
         "stays": "Stays",
         "lives": "{lives} Life | {lives} Lives",
         "livesPerChallenge": "{lives} Life, Per Challenge | {lives} Lives, Per Challenge",
+        "inOrder": "In order",
         "runs": "Runs: {count} ended Run and its record | Runs: {count} ended Runs and their record",
         "staysPlay": "Wins, Challenge Timers and the Total Timer",
         "staysCounters": "Counters and every Loss so far",
@@ -663,7 +675,8 @@
       "won": "Won",
       "startTip": "Start timer",
       "pauseTip": "Pause timer",
-      "wonTip": "Won. Un-win to run it again"
+      "wonTip": "Won. Un-win to run it again",
+      "locked": "Locked: win {first} first"
     },
     "winToggle": {
       "markWon": "Mark Won",
