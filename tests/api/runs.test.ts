@@ -236,8 +236,9 @@ describe("the Workspace's read of a Gauntlet", () => {
       endedAt: expect.stringMatching(ISO),
     });
 
+    // A Standard Winnie's read carries nothing of the Game Mode but the mode itself (spec #698)
     const standard = await createWinnie(owner);
-    expect((await readWinnie(owner, standard.id)).lastReset).toBeNull();
+    expect(await readWinnie(owner, standard.id)).not.toHaveProperty("lastReset");
   });
 });
 
