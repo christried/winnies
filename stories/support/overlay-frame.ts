@@ -8,6 +8,7 @@ import type { Component, Ref, Slots, VNode } from "vue";
 import type { Gameplay } from "../../app/utils/gameplay";
 import type { OverlayCardWinnie, OverlayRowChallenge } from "../../app/utils/overlay-card";
 import type { PageFill, PagingStamp } from "../../app/utils/overlay-paging";
+import type { SharedWinnie } from "../../app/utils/shared-view";
 import type { Language } from "../../shared/constants";
 import type { OverlaySettings } from "../../shared/schemas/overlay-settings";
 import type { FixtureChallenge } from "./run-fixtures";
@@ -20,6 +21,7 @@ import { gameplay } from "../../app/utils/gameplay";
 import { overlayPaging } from "../../app/utils/overlay-look/paging";
 import { overlayShowsPlayers } from "../../app/utils/overlay-look/players";
 import { pageCount, pagedRows, pageOf, pageRowCount, shownRows } from "../../app/utils/overlay-paging";
+import { runView, sharedGauntlet } from "../../app/utils/shared-view";
 import { OVERLAY_SETTINGS_DEFAULTS } from "../../shared/schemas/overlay-settings";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 import { LOSSES_WINNIE, OVERSHOOT_WINNIE, SAMPLE_CHALLENGES, SAMPLE_WINNIE } from "./run-fixtures";
@@ -214,15 +216,26 @@ const FIRST_PAGE: OverlayFramePaging = {
  * chosen count capped at what fits the frame, with the Won ones hidden when asked (#688). The WON! stamp is over the
  * card while the paging shows one (#449).
  *
- * @param winnie the Winnie on show, or null while the page has none (the skeleton, 18a)
+ * @param snapshot the Winnie on show, or null while the page has none (the skeleton, 18a); a Gauntlet's snapshot shows its line and its Run (#737)
  * @param background the gameplay stand-in behind it
  * @param paging where its pages stand, read on every render so a play can turn them; page 1 by default
  * @param slots what the card's slots hold, such as the offline chip (#451)
  * @param language the language the card, its banner and its stamp speak, as the page hands them its Owner's (#545)
  * @param settings the Owner's Overlay settings, which the card applies and the pages follow (#688); today's by default
+ * @param over what the page lays over the whole source, such as a Gauntlet's Reset card (#737)
  * @returns the render function
  */
-export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", settings: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS): () => VNode {
+export function overlayFrame(snapshot: OverlayFixtureWinnie | SharedWinnie | null, background: Gameplay = "busy", paging: () => OverlayFramePaging = () => FIRST_PAGE, slots: Partial<Slots> = {}, language: Language = "en", settings: OverlaySettings = OVERLAY_SETTINGS_DEFAULTS, over?: () => VNode | null): () => VNode {
+  // A Gauntlet (#737), as the page reads it: its line and rows' Lives, and its rows as they stand in the Run
+  const gauntlet = snapshot && "gameMode" in snapshot
+    ? sharedGauntlet(snapshot)
+    : null;
+  const winnie = snapshot && (gauntlet
+    ? {
+        ...snapshot,
+        challenges: snapshot.challenges.map(runView),
+      }
+    : snapshot) as OverlayFixtureWinnie | null;
   const config = overlayPaging(settings, {
     players: overlayShowsPlayers(winnie, settings),
   });
@@ -237,8 +250,9 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
         : null;
       // The resting Complete (#450) once the last stamp has left, as the page decides it.
       const complete = !!winnie && !stamp && isWinnieComplete(shown);
-      return h(OverlayCard, {
+      const card = h(OverlayCard, {
         winnie: winnie && { ...winnie, challenges: shown },
+        gauntlet,
         language,
         complete,
         entrance,
@@ -268,6 +282,12 @@ export function overlayFrame(winnie: OverlayFixtureWinnie | null, background: Ga
           : null,
         ...slots,
       });
+      return over
+        ? [
+            card,
+            over(),
+          ]
+        : card;
     },
   });
   return sourceFrame(Card, background);
