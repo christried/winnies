@@ -17,18 +17,32 @@ import { t } from "../support/words";
 // The dialog is the product's (`WinnieSettingsModal`); the save is the stories' own, as the container's is the store's:
 // the switch shows the change at once, and the server's answer brings the saved feedback or takes the change back.
 
+/** A Gauntlet in the middle of a Run (spec #698): its settings, Run and Challenges' Losses in the Run. */
+interface GauntletStart {
+  name: string;
+  settings: Partial<WinnieSettings>;
+  runNumber: number;
+  run: { id: string; game: string; runLosses: number }[];
+}
+
 /**
  * The container the stories render: the dialog over settings the story keeps.
  * @param saves whether the server takes a change
  * @param webhook the saved webhook when it opens, null for none
+ * @param start a Gauntlet mid-Run to start from, the Winnie's name, Run and Challenges with it; a new Winnie's settings
+ *   unless given
  * @returns the component
  */
-function harness(saves: boolean, webhook: DiscordSummaryRow | null = null) {
+function harness(saves: boolean, webhook: DiscordSummaryRow | null = null, start?: GauntletStart) {
   return defineComponent({
     name: "WinnieSettingsHarness",
     setup(_, { expose }) {
       let modal: ModalApi | null = null;
-      const settings = ref<WinnieSettings>(defaultWinnieSettings());
+      const settings = ref<WinnieSettings>({
+        ...defaultWinnieSettings(),
+        ...start?.settings,
+      });
+      const runNumber = ref(start?.runNumber ?? 1);
       // The Discord notifications (#623) have stories of their own (`discord-notifications.stories.ts`)
       const discord = storyDiscord({ initial: webhook });
       const taken = ref(0);
@@ -48,8 +62,14 @@ function harness(saves: boolean, webhook: DiscordSummaryRow | null = null) {
         discord,
         saves: taken.value,
         error: error.value,
+        name: start?.name,
+        runNumber: runNumber.value,
+        run: start?.run,
         onChange: (changes: Partial<WinnieSettings>) => {
           const before = settings.value;
+          // A switch of the Game Mode starts Run 1, as the server's does
+          if (changes.gameMode && changes.gameMode !== before.gameMode)
+            runNumber.value = 1;
           settings.value = {
             ...before,
             ...changes,
@@ -72,13 +92,14 @@ function harness(saves: boolean, webhook: DiscordSummaryRow | null = null) {
  * @param title the page's heading
  * @param saves whether the server takes a change
  * @param webhook the saved webhook when it opens, null for none
+ * @param start a Gauntlet mid-Run to start from
  * @returns the render function
  */
-function frame(title: string, saves = true, webhook: DiscordSummaryRow | null = null) {
+function frame(title: string, saves = true, webhook: DiscordSummaryRow | null = null, start?: GauntletStart) {
   return modalFrame(title, {
     label: () => t("workspace.winnieMenu.settings"),
     icon: "settings",
-  }, harness(saves, webhook));
+  }, harness(saves, webhook, start));
 }
 
 const meta = {
@@ -96,27 +117,32 @@ function triggerOf(canvasElement: HTMLElement) {
 }
 
 /**
- * Opens the dialog with the page's button and waits for the focus on Track losses, its first stop.
+ * Opens the dialog with the page's button and waits for the focus on the Game Mode picked, its first stop (spec #698).
  * @param canvasElement the story's canvas
- * @returns the dialog and its switch
+ * @returns the dialog, the Game Mode picked and the Track losses switch
  */
 async function open(canvasElement: HTMLElement) {
   await userEvent.click(triggerOf(canvasElement));
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
+  const standard = within(dialog).getByRole("radio", {
+    name: t("workspace.winnieSettings.gameMode.standard.name"),
+  });
+  // The Game Mode picked: Standard, unless the Winnie is a Gauntlet
+  const picked = within(dialog).getAllByRole("radio").find(radio => radio.getAttribute("aria-checked") === "true")!;
+  await waitFor(() => expect(picked).toHaveFocus());
   const trackLosses = within(dialog).getByRole("switch", {
     name: t("workspace.winnieSettings.trackLosses.title"),
   });
-  await waitFor(() => expect(trackLosses).toHaveFocus());
-  return { dialog, trackLosses };
+  return { dialog, standard, trackLosses };
 }
 
 export const Default: Story = {
   name: "Winnie settings",
   render: frame("Winnie settings"),
   async play({ canvasElement }) {
-    let { dialog, trackLosses } = await open(canvasElement);
+    let { dialog, standard, trackLosses } = await open(canvasElement);
     await settled();
     expect(within(dialog).getByText(t("workspace.winnieSettings.lead"))).toBeVisible();
     expect(trackLosses).toHaveAttribute("aria-checked", "false");
@@ -135,8 +161,8 @@ export const Default: Story = {
       name: t("workspace.winnieSettings.discord.title"),
     })).toBeVisible();
 
-    // The dialog holds the focus: Shift+Tab goes from the switch, its first stop, to Close and Done, its last two, and
-    // Tab back to the switch.
+    // The dialog holds the focus: Shift+Tab goes from the Game Mode, its first stop, to Close and Done, its last two, and
+    // Tab back to the Game Mode, then on to Track losses.
     await userEvent.tab({ shift: true });
     expect(within(dialog).getByRole("button", {
       name: t("common.close"),
@@ -146,6 +172,8 @@ export const Default: Story = {
       name: t("workspace.winnieSettings.done"),
     })).toHaveFocus();
     await userEvent.tab();
+    await userEvent.tab();
+    expect(standard).toHaveFocus();
     await userEvent.tab();
     expect(trackLosses).toHaveFocus();
 
@@ -166,7 +194,7 @@ export const Default: Story = {
     // Esc closes it; opened again, nothing is said until the next change.
     await userEvent.keyboard("{Escape}");
     await expectDialogClosed(canvasElement, triggerOf);
-    ({ dialog, trackLosses } = await open(canvasElement));
+    ({ dialog, standard, trackLosses } = await open(canvasElement));
     expect(within(dialog).queryByRole("status")).toBeNull();
 
     // Done closes it too.
@@ -176,7 +204,7 @@ export const Default: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
 
     // The frame: Track losses switched on and saved.
-    ({ dialog, trackLosses } = await open(canvasElement));
+    ({ dialog, standard, trackLosses } = await open(canvasElement));
     await userEvent.click(trackLosses);
     await within(dialog).findByRole("status");
     await settled();
@@ -210,7 +238,8 @@ export const DefaultGerman: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Einstellungen" }));
     const dialog = await within(canvasElement).findByRole("dialog", { name: "Winnie-Einstellungen" });
     const trackLosses = within(dialog).getByRole("switch", { name: "Niederlagen zählen" });
-    await waitFor(() => expect(trackLosses).toHaveFocus());
+    // The Game Mode is the first stop (spec #698)
+    await waitFor(() => expect(within(dialog).getByRole("radio", { name: "Standard" })).toHaveFocus());
     await settled();
     expect(within(dialog).getByText("Nur du siehst das. Änderungen speichern sich von selbst.")).toBeVisible();
     // The groups' headings (#727)
@@ -403,6 +432,182 @@ export const PlayersPhone: Story = {
     await userEvent.click(several);
     expect(several).toHaveAttribute("aria-checked", "true");
     expectNoSidewaysScroll(dialog);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Game Mode section (spec #698, frame 25b): a Gauntlet in Run 4 with 5 Shared Lives, 3 lost in the Run, 2 of them
+// on Elden Ring. Shared's floor is 4, Per Challenge's 3.
+
+/** Frame 25b's Gauntlet. */
+const MID_RUN: GauntletStart = {
+  name: "Kitty vs. the world",
+  settings: { gameMode: "gauntlet", lives: 5, livesPerChallenge: false },
+  runNumber: 4,
+  run: [
+    { id: "elden", game: "Elden Ring", runLosses: 2 },
+    { id: "celeste", game: "Celeste", runLosses: 1 },
+  ],
+};
+
+/**
+ * The Game Mode group's controls.
+ * @param dialog the open settings dialog
+ * @returns the group, its two modes, the Lives field with − and +, and Shared and Per Challenge
+ */
+function gameModeOf(dialog: HTMLElement) {
+  const group = within(dialog).getByRole("region", {
+    name: t("workspace.winnieSettings.gameMode.title"),
+  });
+  const radio = (name: string) => within(group).getByRole("radio", { name });
+  return {
+    group,
+    standard: radio(t("workspace.winnieSettings.gameMode.standard.name")),
+    gauntlet: radio(t("workspace.winnieSettings.gameMode.gauntlet.name")),
+    lives: () => within(group).getByRole("spinbutton", {
+      name: t("workspace.winnieSettings.gameMode.lives.title"),
+    }),
+    fewer: () => within(group).getByRole("button", {
+      name: t("workspace.winnieSettings.gameMode.lives.fewer"),
+    }),
+    shared: () => radio(t("workspace.winnieSettings.gameMode.livesAre.shared")),
+    perChallenge: () => radio(t("workspace.winnieSettings.gameMode.livesAre.perChallenge")),
+  };
+}
+
+/**
+ * Types a number into the Lives field and leaves it with Enter.
+ * @param field the Lives field
+ * @param lives what to type
+ */
+async function typeLives(field: HTMLElement, lives: string) {
+  await userEvent.clear(field);
+  await userEvent.type(field, `${lives}{Enter}`);
+}
+
+/**
+ * Waits for the dialog before a switch to Standard, over the settings.
+ * @returns the dialog
+ */
+function switchDialog() {
+  return within(document.body).findByRole("dialog", {
+    name: t("workspace.winnieSettings.switchToStandard.title", { name: MID_RUN.name }),
+  });
+}
+
+export const GameModeSection: Story = {
+  name: "25b Winnie settings, the Game Mode section",
+  render: frame("Winnie settings, a Gauntlet mid-Run", true, null, MID_RUN),
+  async play({ canvasElement }) {
+    const { dialog, trackLosses } = await open(canvasElement);
+    const mode = gameModeOf(dialog);
+    await settled();
+    expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
+    expect(mode.gauntlet).toHaveFocus();
+    expect(mode.lives()).toHaveValue("5");
+    expect(trackLosses).toBeDisabled();
+
+    // Below the floor: the field says what it takes and nothing saves. − stops at the floor.
+    await typeLives(mode.lives(), "3");
+    expect(mode.lives()).toHaveAttribute("aria-invalid", "true");
+    expect(mode.lives()).toHaveAccessibleDescription(t("errors.fields.livesBelowFloor", { min: 4, lost: 3 }));
+    expect(within(dialog).queryByRole("status")).toBeNull();
+    await typeLives(mode.lives(), "4");
+    expect(mode.lives()).not.toHaveAttribute("aria-invalid");
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+    expect(mode.fewer()).toBeDisabled();
+
+    // Per Challenge has its own floor, by the Challenge with the most Losses in the Run.
+    await userEvent.click(mode.perChallenge());
+    expect(mode.perChallenge()).toHaveAttribute("aria-checked", "true");
+    await typeLives(mode.lives(), "2");
+    expect(mode.lives()).toHaveAccessibleDescription(t("errors.fields.livesBelowFloorPerChallenge", { min: 3, lost: 2, challenge: "Elden Ring" }));
+    await typeLives(mode.lives(), "3");
+    expect(mode.lives()).not.toHaveAttribute("aria-invalid");
+
+    // Back to Shared under its floor: the choice stays and the Lives field says why.
+    await userEvent.click(mode.shared());
+    expect(mode.perChallenge()).toHaveAttribute("aria-checked", "true");
+    expect(mode.lives()).toHaveAccessibleDescription(t("errors.fields.livesBelowFloor", { min: 4, lost: 3 }));
+    await typeLives(mode.lives(), "4");
+
+    // Switching to Standard drops the Lives, Per Challenge and three ended Runs: a dialog over the settings asks first.
+    // Esc closes only it, and nothing changed.
+    await userEvent.click(mode.standard);
+    let asking = await switchDialog();
+    await settled();
+    expect(within(asking).getByText(t("workspace.winnieSettings.switchToStandard.livesPerChallenge", { lives: 4 }, 4))).toBeVisible();
+    expect(within(asking).getByText(t("workspace.winnieSettings.switchToStandard.runs", { count: 3 }, 3))).toBeVisible();
+    expect(within(asking).getByText(t("workspace.winnieSettings.switchToStandard.staysCounters"))).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog", {
+      name: t("workspace.winnieSettings.switchToStandard.title", { name: MID_RUN.name }),
+    })).toBeNull());
+    expect(dialog).toBeVisible();
+    expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
+
+    // Confirmed, the Winnie plays Standard: no Gauntlet settings, Track losses as the Owner had it.
+    await userEvent.click(mode.standard);
+    asking = await switchDialog();
+    await userEvent.click(within(asking).getByRole("button", {
+      name: t("workspace.winnieSettings.switchToStandard.action"),
+    }));
+    await waitFor(() => expect(mode.standard).toHaveAttribute("aria-checked", "true"));
+    expect(within(mode.group).queryByRole("spinbutton")).toBeNull();
+    expect(trackLosses).not.toBeDisabled();
+
+    // Back to Gauntlet drops nothing: it happens at once, at Run 1 with one Life; and back to Standard from there too.
+    await userEvent.click(mode.gauntlet);
+    expect(mode.gauntlet).toHaveAttribute("aria-checked", "true");
+    expect(mode.lives()).toHaveValue("1");
+    await userEvent.click(mode.standard);
+    expect(mode.standard).toHaveAttribute("aria-checked", "true");
+
+    // The frame: the Gauntlet's section mid-Run.
+    await userEvent.click(mode.gauntlet);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (25b-phone): the section in the sheet, the floor's message under the Lives' text, and the dialog before a
+// switch as a sheet of its own, its actions stacked with the confirm lowest.
+export const GameModeSectionPhone: Story = {
+  name: "25b Winnie settings, the Game Mode section, phone",
+  parameters: PHONE,
+  render: frame("Winnie settings, a Gauntlet mid-Run, on a phone", true, null, MID_RUN),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await expectSheet(dialog);
+    const mode = gameModeOf(dialog);
+    await settled();
+    expectNoSidewaysScroll(dialog);
+
+    await typeLives(mode.lives(), "2");
+    expect(mode.lives()).toHaveAccessibleDescription(t("errors.fields.livesBelowFloor", { min: 4, lost: 3 }));
+    await typeLives(mode.lives(), "6");
+
+    await userEvent.click(mode.standard);
+    const asking = await switchDialog();
+    const card = await expectSheet(asking);
+    const confirm = within(asking).getByRole("button", {
+      name: t("workspace.winnieSettings.switchToStandard.action"),
+    });
+    expectStackedActions(card, [
+      within(asking).getByRole("button", {
+        name: t("ui.modal.cancel"),
+      }),
+      confirm,
+    ]);
+    await settled();
+    expectNoSidewaysScroll(asking);
+    await userEvent.click(confirm);
+    await waitFor(() => expect(mode.standard).toHaveAttribute("aria-checked", "true"));
+
+    await userEvent.click(mode.gauntlet);
+    await settled();
     await parkPointer();
     await finish(canvasElement);
   },

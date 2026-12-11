@@ -646,6 +646,63 @@ describe("a Winnie settings change", () => {
     expect(failed).toHaveBeenCalledOnce();
     expect(toastMessages()).toEqual([]);
   });
+
+  it("that switches to Gauntlet shows Run 1 at once, every Challenge with no Loss in it, and keeps the rest", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, status: "won" }),
+      challenge("b", { losses: 1, position: 1 }),
+    ], { trackLosses: true }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "gauntlet", lives: 3 });
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "gauntlet",
+      lives: 3,
+      runNumber: 1,
+      trackLosses: true,
+    });
+    expect(store.currentWinnie?.challenges.map(c => [c.status, c.losses, c.runLosses])).toEqual([
+      ["won", 3, 0],
+      ["todo", 1, 0],
+    ]);
+  });
+
+  it("that switches to Standard puts the Gauntlet's settings and its Run back to their start at once", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, runLosses: 2 }),
+    ], {
+      gameMode: "gauntlet",
+      lives: 5,
+      livesPerChallenge: true,
+      runNumber: 3,
+      runStartSeconds: 40,
+    }));
+    api.mockReturnValue(new Promise(() => {}));
+
+    void store.saveWinnieSettings({ gameMode: "standard" });
+
+    expect(store.currentWinnie).toMatchObject({
+      gameMode: "standard",
+      lives: 1,
+      livesPerChallenge: false,
+      runNumber: 1,
+      runStartSeconds: 0,
+    });
+    expect(store.currentWinnie?.challenges[0]).toMatchObject({ losses: 3, runLosses: 0 });
+  });
+
+  it("that fails to switch brings the Gauntlet and its Run back", async () => {
+    const store = storeShowing(winnie([
+      challenge("a", { losses: 3, runLosses: 2 }),
+    ], { gameMode: "gauntlet", lives: 5, runNumber: 3 }));
+    api.mockRejectedValue(refused());
+
+    expect(await store.saveWinnieSettings({ gameMode: "standard" }, vi.fn())).toBe(false);
+
+    expect(store.currentWinnie).toMatchObject({ gameMode: "gauntlet", lives: 5, runNumber: 3 });
+    expect(store.currentWinnie?.challenges[0]?.runLosses).toBe(2);
+  });
 });
 
 describe("a Delete Challenge", () => {

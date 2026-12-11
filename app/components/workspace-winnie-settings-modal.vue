@@ -16,6 +16,11 @@ const saves = ref(0);
 const error = ref<string>();
 
 const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? defaultWinnieSettings()));
+// What a Gauntlet's settings read of the Winnie (spec #698): its name and Run for the dialog before a switch, its
+// Challenges' Losses in the Run for the floor of the Lives
+const name = computed(() => winnieStore.currentWinnie?.name ?? "");
+const runNumber = computed(() => winnieStore.currentWinnie?.runNumber ?? 1);
+const run = computed(() => winnieStore.currentWinnie?.challenges ?? []);
 
 // The Discord notifications (#623): each action saves on its own and says itself whether it went through.
 const discord = useSavedDiscord();
@@ -51,6 +56,9 @@ defineExpose({
     :discord="discord.form"
     :saves
     :error
+    :name
+    :run-number
+    :run
     @change="change"
   />
 </template>

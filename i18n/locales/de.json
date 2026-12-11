@@ -201,7 +201,12 @@
       "start": "Winnie starten",
       "pause": "Winnie pausieren",
       "pickUp": "Weitermachen",
-      "givenUpLine": "Alles bleibt stehen, bis du weitermachst."
+      "givenUpLine": "Alles bleibt stehen, bis du weitermachst.",
+      "gauntlet": {
+        "chip": "Gauntlet",
+        "run": "Run {run}",
+        "perChallenge": "{lives} Leben · Pro Challenge | {lives} Leben · Pro Challenge"
+      }
     },
     "complete": {
       "line": "{n} Challenge gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal. | {n} Challenges gewonnen in {time} auf dem Gesamt-Timer. Teil den Sieg oder spiel nochmal.",
@@ -363,13 +368,39 @@
       "saved": "Gespeichert.",
       "on": "An",
       "off": "Aus",
+      "gameMode": {
+        "title": "Spielmodus",
+        "description": "Nach welchen Regeln diese Winnie spielt.",
+        "standard": {
+          "name": "Standard",
+          "rule": "Gewinne jede Challenge, in beliebiger Reihenfolge, egal wie lange es dauert."
+        },
+        "gauntlet": {
+          "name": "Gauntlet",
+          "rule": "Leben, die du verlieren kannst. Die Niederlage, die das letzte kostet, setzt den Run zurück."
+        },
+        "lives": {
+          "title": "Leben",
+          "description": "Wie viele Niederlagen ein Run verkraftet, 1 bis 99.",
+          "fewer": "Weniger Leben",
+          "more": "Mehr Leben"
+        },
+        "livesAre": {
+          "title": "Leben sind",
+          "shared": "Geteilt",
+          "perChallenge": "Pro Challenge",
+          "sharedLine": "Ein Vorrat für die ganze Winnie.",
+          "perChallengeLine": "Jede Challenge bekommt so viele für sich; verliert eine ihr letztes, wird alles zurückgesetzt."
+        }
+      },
       "losses": {
         "title": "Niederlagen",
         "description": "Wie oft ein Versuch nicht geklappt hat."
       },
       "trackLosses": {
         "title": "Niederlagen zählen",
-        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+        "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus.",
+        "gauntlet": "Ein Gauntlet zählt Niederlagen immer: Jede kostet ein Leben."
       },
       "players": {
         "title": "Spieler",
@@ -448,6 +479,19 @@
             "description": "Einmal, wenn du diese Winnie aufgibst."
           }
         }
+      },
+      "switchToStandard": {
+        "title": "{name} auf Standard umstellen?",
+        "body": "Sie spielt ohne Einsatz weiter. Was zum Gauntlet gehört, fällt weg; alles Gespielte bleibt.",
+        "goes": "Fällt weg",
+        "stays": "Bleibt",
+        "lives": "{lives} Leben | {lives} Leben",
+        "livesPerChallenge": "{lives} Leben, Pro Challenge | {lives} Leben, Pro Challenge",
+        "runs": "Runs: {count} beendeter Run und seine Aufzeichnung | Runs: {count} beendete Runs und ihre Aufzeichnung",
+        "staysPlay": "Siege, Challenge-Timer und der Gesamt-Timer",
+        "staysCounters": "Zähler und alle bisherigen Niederlagen",
+        "staysSettings": "Niederlagen zählen, Spieler und Discord wie gehabt",
+        "action": "Auf Standard umstellen"
       }
     },
     "deleteWinnie": {
@@ -509,6 +553,8 @@
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
       "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
+      "gauntletLossRecorded": "Niederlage für {game} gezählt. Noch {left} von {lives} Leben. | Niederlage für {game} gezählt. Noch {left} von {lives} Leben.",
+      "gauntletLossUndone": "Niederlage bei {game} zurückgenommen. Noch {left} von {lives} Leben. | Niederlage bei {game} zurückgenommen. Noch {left} von {lives} Leben.",
       "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}.",
       "playerOn": "{name} ist auf {game}.",
       "playerBenched": "{name} ist zurück auf der Bank.",
@@ -527,6 +573,7 @@
     },
     "losses": {
       "recorded": "Niederlage gezählt. {game} steht bei {count}. Passiert.",
+      "gauntletRecorded": "Niederlage bei {game}. Noch {left} von {lives} Leben. | Niederlage bei {game}. Noch {left} von {lives} Leben.",
       "undo": "Rückgängig"
     }
   },
@@ -602,6 +649,11 @@
       "lockedFor": "{count} Niederlage, {subject} | {count} Niederlagen, {subject}",
       "locked": "Gewonnen. Niederlagen sind festgeschrieben.",
       "word": "Niederlage | Niederlagen"
+    },
+    "lives": {
+      "label": "{left} von {lives} Leben übrig | {left} von {lives} Leben übrig",
+      "count": "{left} / {lives} Leben | {left} / {lives} Leben",
+      "lastLife": "Letztes Leben"
     }
   },
   "overlay": {

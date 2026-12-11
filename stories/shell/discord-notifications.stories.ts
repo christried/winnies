@@ -98,8 +98,9 @@ async function open(canvasElement: HTMLElement) {
   const dialog = await within(canvasElement).findByRole("dialog", {
     name: t("workspace.winnieSettings.title"),
   });
-  await waitFor(() => expect(within(dialog).getByRole("switch", {
-    name: t("workspace.winnieSettings.trackLosses.title"),
+  // The first stop is the Game Mode picked (spec #698)
+  await waitFor(() => expect(within(dialog).getByRole("radio", {
+    name: t("workspace.winnieSettings.gameMode.standard.name"),
   })).toHaveFocus());
   await settled();
   const section = within(dialog).getByRole("region", {

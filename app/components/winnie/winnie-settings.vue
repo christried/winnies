@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
+import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
+import { lossesTracked } from "#shared/utils/gauntlet";
 
 // The Winnie settings (#618, spec #603): one component for both places they are set. The Create Winnie dialog shows it
 // under Advanced settings and sends what it holds with Create; the Winnie settings dialog shows it and saves each change
@@ -8,25 +10,43 @@ import type { WinnieSettings } from "~/utils/winnie-settings";
 // the Discord notifications (#623), whose form the caller hands in: it keeps them for Create in the one dialog and saves
 // each action in the other. The last group is Players (#682, frame 30f): its switch and the sentence that Viewers see
 // the names; the team itself is built on the Bench. While Players is on, a second switch under it: "A Player can be on
-// several Challenges at once" (#684). It only draws and says what changed: the caller keeps the settings.
-defineProps<{
+// several Challenges at once" (#684). The first group is the Game Mode (spec #698, `WinnieGameMode`): in a Gauntlet,
+// which always counts Losses, Track losses shows On and out of reach, and says why (frame 25a); back on Standard it shows
+// what the Owner had set, which a Gauntlet never changes. It only draws and says what changed: the caller keeps the
+// settings.
+withDefaults(defineProps<{
   /** The settings as they stand. */
   settings: WinnieSettings;
+  /** The Winnie's Challenges with their Losses in the Run, for the floor of a Gauntlet's Lives; none in Create Winnie. */
+  run?: readonly RunChallengeGame[];
   /** The Discord notifications' state and actions (#623). */
   discord: DiscordSettingsForm;
   /** No setting takes a change, e.g. while the Winnie is being created. */
   disabled?: boolean;
-}>();
+}>(), {
+  run: () => [],
+  disabled: false,
+});
 
 const emit = defineEmits<{
   /** A setting was changed: only what changed. */
   change: [changes: Partial<WinnieSettings>];
 }>();
+
+/** A setting holds what it refused (the Lives field's number), so nothing can be sent until it is fixed. */
+const held = defineModel<boolean>("held", { default: false });
 </script>
 
 <template>
   <!-- A container: the groups' two columns need the room of the wide dialog, not of the viewport. -->
   <div data-winnie-settings class="@container flex flex-col">
+    <WinnieGameMode
+      v-model:held="held"
+      :settings="settings"
+      :run="run"
+      :disabled="disabled"
+      @change="emit('change', $event)"
+    />
     <WinnieSettingsGroup
       :title="$t('workspace.winnieSettings.losses.title')"
       :description="$t('workspace.winnieSettings.losses.description')"
@@ -36,16 +56,18 @@ const emit = defineEmits<{
           icon="heart_broken"
           tone="danger"
           :title="$t('workspace.winnieSettings.trackLosses.title')"
-          :description="$t('workspace.winnieSettings.trackLosses.description')"
-          :model-value="settings.trackLosses"
-          :disabled="disabled"
+          :description="settings.gameMode === 'gauntlet'
+            ? $t('workspace.winnieSettings.trackLosses.gauntlet')
+            : $t('workspace.winnieSettings.trackLosses.description')"
+          :model-value="lossesTracked(settings)"
+          :disabled="disabled || settings.gameMode === 'gauntlet'"
           @update:model-value="emit('change', { trackLosses: $event })"
         />
       </WinnieSettingList>
     </WinnieSettingsGroup>
     <WinnieDiscordSettings
       :discord="discord"
-      :track-losses="settings.trackLosses"
+      :track-losses="lossesTracked(settings)"
       :disabled="disabled"
     />
     <WinnieSettingsGroup

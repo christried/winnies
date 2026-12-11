@@ -62,6 +62,11 @@ export interface CreateWinnieForm {
   /** Takes a change of the Winnie settings. */
   changeSettings: (changes: Partial<WinnieSettings>) => void;
   /**
+   * A setting holds what it cannot take (spec #698: the Lives field's number out of bounds, which says so itself):
+   * Create waits until it is fixed and sends nothing.
+   */
+  settingsHeld: Ref<boolean>;
+  /**
    * The Discord notifications under Advanced settings (#623): a pasted webhook is checked and kept, with its switches,
    * until Create sends them; the test message sends it along.
    */
@@ -88,6 +93,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
   const pending = ref(false);
   const quota = ref<CreateWinnieQuota | null>(null);
   const settings = ref<WinnieSettings>(defaultWinnieSettings());
+  const settingsHeld = ref(false);
   const kept = draftDiscord(webhook => deps.testWebhook
     ? deps.testWebhook(webhook, winnieNameProblem(deps.t, name.value)
         ? null
@@ -113,7 +119,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
   }
 
   async function submit() {
-    if (pending.value || quota.value)
+    if (pending.value || quota.value || settingsHeld.value)
       return false;
     formError.value = undefined;
     const problem = winnieNameProblem(deps.t, name.value);
@@ -157,6 +163,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     formError.value = undefined;
     quota.value = null;
     settings.value = defaultWinnieSettings();
+    settingsHeld.value = false;
     kept.clear();
     discord.reset(null);
   }
@@ -170,6 +177,7 @@ export function createWinnieForm<T>(deps: CreateWinnieFormDeps<T>): CreateWinnie
     quota,
     settings,
     changeSettings,
+    settingsHeld,
     discord,
     input,
     submit,

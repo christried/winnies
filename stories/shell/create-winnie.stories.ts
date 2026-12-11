@@ -84,6 +84,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** What a new Winnie's settings hold of the Game Mode until the Owner picks another (spec #698). */
+const STANDARD = { gameMode: "standard", lives: 1, livesPerChallenge: false } as const;
+
 const TITLE = "Create Winnie";
 const SUBTITLE = "Name it after the challenge you’re taking on. You can rename it any time.";
 
@@ -204,7 +207,12 @@ export const AdvancedSettings: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
+      settings: {
+        trackLosses: true,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
       discord: null,
     });
 
@@ -265,7 +273,12 @@ export const Discord: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: false, playersOn: false, severalAtOnce: false },
+      settings: {
+        trackLosses: false,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
       discord: {
         webhook: WEBHOOK,
         notifyWon: true,
@@ -327,7 +340,12 @@ export const PlayersOn: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: false, playersOn: true, severalAtOnce: true },
+      settings: {
+        trackLosses: false,
+        playersOn: true,
+        severalAtOnce: true,
+        ...STANDARD,
+      },
       discord: null,
     });
 
@@ -617,11 +635,202 @@ export const AdvancedSettingsPhone: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
+      settings: {
+        trackLosses: true,
+        playersOn: false,
+        severalAtOnce: false,
+        ...STANDARD,
+      },
       discord: null,
     });
 
     await open(canvasElement);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Game Mode (spec #698, frame 25a): the first group under Advanced settings. Standard is picked; Gauntlet opens its
+// card under the picker with the Lives and Shared or Per Challenge, and Track losses shows On, out of reach, with why.
+// The Lives field refuses what is not 1 to 99 and Create waits until it is fixed; back on Standard, the Gauntlet's
+// settings are its defaults again and Track losses shows what the Owner had set.
+
+/**
+ * Opens Create Winnie with Advanced settings open.
+ * @param canvasElement the story's canvas
+ * @returns the dialog and its Game Mode group
+ */
+async function openGameMode(canvasElement: HTMLElement) {
+  const dialog = await open(canvasElement);
+  await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+  const group = within(dialog).getByRole("region", {
+    name: t("workspace.winnieSettings.gameMode.title"),
+  });
+  return { dialog, group };
+}
+
+/**
+ * The Game Mode's two choices.
+ * @param group the Game Mode group
+ * @returns Standard and Gauntlet
+ */
+function modesOf(group: HTMLElement) {
+  return {
+    standard: within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.standard.name"),
+    }),
+    gauntlet: within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.gauntlet.name"),
+    }),
+  };
+}
+
+/**
+ * The Gauntlet's Lives controls, once Gauntlet is picked.
+ * @param group the Game Mode group
+ * @returns the field, − and +
+ */
+function livesOf(group: HTMLElement) {
+  return {
+    field: within(group).getByRole("spinbutton", {
+      name: t("workspace.winnieSettings.gameMode.lives.title"),
+    }),
+    fewer: within(group).getByRole("button", {
+      name: t("workspace.winnieSettings.gameMode.lives.fewer"),
+    }),
+    more: within(group).getByRole("button", {
+      name: t("workspace.winnieSettings.gameMode.lives.more"),
+    }),
+  };
+}
+
+export const GameMode: Story = {
+  name: "25a Create Winnie, the Game Mode",
+  render: frame("Create Winnie, the Game Mode", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    const { dialog, group } = await openGameMode(canvasElement);
+    const { standard, gauntlet } = modesOf(group);
+    const trackLosses = within(dialog).getByRole("switch", {
+      name: t("workspace.winnieSettings.trackLosses.title"),
+    });
+
+    // The first group, Standard picked, each mode with its one-line rule; no Gauntlet settings.
+    expect(within(dialog).getAllByRole("region")[0]).toBe(group);
+    expect(standard).toHaveAttribute("aria-checked", "true");
+    expect(gauntlet).toHaveAttribute("aria-checked", "false");
+    expect(gauntlet).toHaveAccessibleDescription(t("workspace.winnieSettings.gameMode.gauntlet.rule"));
+    expect(within(group).queryByRole("spinbutton")).toBeNull();
+    expect(trackLosses).not.toBeDisabled();
+
+    // The arrows pick Gauntlet: its Lives at 1, − out of reach; Shared, with its line; Track losses On and locked.
+    standard.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(gauntlet).toHaveAttribute("aria-checked", "true");
+    expect(gauntlet).toHaveFocus();
+    const lives = livesOf(group);
+    expect(lives.field).toHaveValue("1");
+    expect(lives.fewer).toBeDisabled();
+    expect(within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.shared"),
+    })).toHaveAttribute("aria-checked", "true");
+    expect(within(group).getByText(t("workspace.winnieSettings.gameMode.livesAre.sharedLine"))).toBeVisible();
+    expect(trackLosses).toHaveAttribute("aria-checked", "true");
+    expect(trackLosses).toBeDisabled();
+    expect(trackLosses).toHaveAccessibleDescription(t("workspace.winnieSettings.trackLosses.gauntlet"));
+
+    // + and the arrow step; a number out of range is refused where it is typed, and Create waits.
+    await userEvent.click(lives.more);
+    expect(lives.field).toHaveValue("2");
+    lives.field.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(lives.field).toHaveValue("3");
+    await userEvent.clear(lives.field);
+    await userEvent.type(lives.field, "0{Enter}");
+    expect(lives.field).toHaveAttribute("aria-invalid", "true");
+    expect(lives.field).toHaveAccessibleDescription(t("errors.fields.livesOutOfRange", { min: 1, max: 99 }));
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    expect(sent).toBeNull();
+    expect(dialog).toBeVisible();
+
+    // Fixed, and Per Challenge with its line: Create sends the Gauntlet with them.
+    await userEvent.clear(lives.field);
+    await userEvent.type(lives.field, "5{Enter}");
+    expect(lives.field).not.toHaveAttribute("aria-invalid");
+    await userEvent.click(within(group).getByRole("radio", {
+      name: t("workspace.winnieSettings.gameMode.livesAre.perChallenge"),
+    }));
+    expect(within(group).getByText(t("workspace.winnieSettings.gameMode.livesAre.perChallengeLine"))).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: {
+        trackLosses: false,
+        playersOn: false,
+        severalAtOnce: false,
+        gameMode: "gauntlet",
+        lives: 5,
+        livesPerChallenge: true,
+      },
+      discord: null,
+    });
+
+    // Back on Standard, Track losses is what the Owner had set, and the Gauntlet's settings are its defaults again.
+    const again = await openGameMode(canvasElement);
+    const modes = modesOf(again.group);
+    await userEvent.click(modes.gauntlet);
+    await userEvent.click(livesOf(again.group).more);
+    await userEvent.click(modes.standard);
+    const switched = within(again.dialog).getByRole("switch", {
+      name: t("workspace.winnieSettings.trackLosses.title"),
+    });
+    expect(switched).toHaveAttribute("aria-checked", "false");
+    expect(switched).not.toBeDisabled();
+    expect(within(again.group).queryByRole("spinbutton")).toBeNull();
+
+    // The frame: Gauntlet picked, at its defaults.
+    await userEvent.click(modes.gauntlet);
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// On a phone (25a-phone): the modes stacked, the stepper and Shared or Per Challenge under their row's text at the full
+// width, every control at least 44px, nothing sideways.
+export const GameModePhone: Story = {
+  name: "25a Create Winnie, the Game Mode, phone",
+  parameters: PHONE,
+  render: frame("Create Winnie, the Game Mode, on a phone", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    const { dialog, group } = await openGameMode(canvasElement);
+    await expectSheet(dialog);
+    const { standard, gauntlet } = modesOf(group);
+    expect(gauntlet.getBoundingClientRect().top).toBeGreaterThanOrEqual(standard.getBoundingClientRect().bottom);
+
+    await userEvent.click(gauntlet);
+    const lives = livesOf(group);
+    for (const control of [lives.fewer, lives.field, lives.more])
+      expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const title = within(group).getByText(t("workspace.winnieSettings.gameMode.lives.description"));
+    expect(lives.field.getBoundingClientRect().top).toBeGreaterThan(title.getBoundingClientRect().bottom);
+    await settled();
+    const root = document.documentElement;
+    expect(root.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(root.clientWidth);
+
+    await userEvent.click(lives.more);
+    await userEvent.type(fieldOf(dialog), NAME);
+    await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toMatchObject({ settings: { gameMode: "gauntlet", lives: 2, livesPerChallenge: false } });
+
+    await openGameMode(canvasElement);
+    await userEvent.click(modesOf(within(document.body).getByRole("region", {
+      name: t("workspace.winnieSettings.gameMode.title"),
+    })).gauntlet);
     await settled();
     await parkPointer();
     await finish(canvasElement);

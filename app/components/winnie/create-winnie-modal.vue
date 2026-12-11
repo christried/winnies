@@ -5,8 +5,9 @@ import type { CreateWinnieForm } from "~/utils/create-winnie-form";
 // `createWinnieForm` (the product's container is `WorkspaceCreateWinnieModal`), so a story renders every state from fixtures.
 // Under the name, Advanced settings (#618) is a disclosure, collapsed whenever the modal opens: opened, it shows the
 // Winnie settings in the same groups as the Winnie settings dialog (#727, frame 13a), which Create sends with the name.
-// Collapsed, it says what a new Winnie gets, for as long as that is still so: Losses off and no Discord. The dialog keeps
-// the kit's 520px, so the groups stack. On a phone it is a sheet, Create Winnie lowest (13a-phone, #674).
+// Collapsed, it says what a new Winnie gets, for as long as that is still so: Standard, Losses off and no Discord. The
+// dialog keeps the kit's 520px, so the groups stack. On a phone it is a sheet, Create Winnie lowest (13a-phone, #674).
+// The Game Mode group comes first (spec #698, frame 25a); while its Lives field holds a number it refused, Create waits.
 
 const props = defineProps<{
   /** The form's state and actions: the product's from `useCreateWinnie`, a story's from fixtures. */
@@ -14,7 +15,7 @@ const props = defineProps<{
 }>();
 
 // One form per modal for its whole life, so its refs are read once.
-const { name, error, refusals, formError, pending, quota, settings } = props.form;
+const { name, error, refusals, formError, pending, quota, settings, settingsHeld } = props.form;
 
 const { t } = useI18n();
 const modal = useTemplateRef("modal");
@@ -23,7 +24,10 @@ const actions = useTemplateRef<HTMLElement>("actions");
 const advancedOpen = ref(false);
 const advancedId = useId();
 // What the collapsed disclosure says holds only while every setting is still its default.
-const defaultsKept = computed(() => !settings.value.trackLosses && !settings.value.playersOn && props.form.discord.summary.value === null);
+const defaultsKept = computed(() => settings.value.gameMode === "standard"
+  && !settings.value.trackLosses
+  && !settings.value.playersOn
+  && props.form.discord.summary.value === null);
 
 // The form goes from under the focus when the Quota state replaces it: the focus moves to "Got it", its one action.
 onQuotaReplacesForm(props.form, () => actions.value?.querySelector("button")?.focus());
@@ -97,6 +101,7 @@ defineExpose({
         <div v-show="advancedOpen" :id="advancedId">
           <!-- The first group under a line too, which divides the settings from the name. -->
           <WinnieSettings
+            v-model:held="settingsHeld"
             class="mt-3 border-t-2 border-border"
             :settings="settings"
             :discord="form.discord"

@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
+import type { RunChallengeGame } from "~/utils/lives";
 import type { WinnieSettings } from "~/utils/winnie-settings";
+import { switchDrops } from "#shared/utils/gauntlet";
+import { switchGoes } from "~/utils/lives";
 
 // The Winnie settings dialog (#618): "Settings" in the Winnie menu opens it. It is the kit's modal in its wide settings
 // size (#727, frame 20a) with the Winnie settings in groups, in place of the hand-off's Settings tab (frames 01a, 01b;
 // `docs/design-deviations.md`). On a phone it is a sheet with the groups stacked (20a-phone, #674). Each change saves on its own, so its one action is Done; beside it, where the scrolling
-// settings never take it out of view, the saved feedback says once per save that it went through, or why it did not. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
-defineProps<{
+// settings never take it out of view, the saved feedback says once per save that it went through, or why it did not.
+// A switch of the Game Mode to Standard that drops something of the Gauntlet (spec #698, frame 25b, `switchDrops`) is
+// asked first, in a dialog over this one (`WinnieSwitchToStandardModal`); every other change, and every switch that
+// drops nothing, goes at once. It only draws: the container `WorkspaceWinnieSettingsModal` saves.
+const props = withDefaults(defineProps<{
   /** The shown Winnie's settings. */
   settings: WinnieSettings;
   /** The shown Winnie's Discord notifications, each action saved on its own (#623). */
@@ -15,7 +21,18 @@ defineProps<{
   saves: number;
   /** Why the last change was not saved. */
   error?: string;
-}>();
+  /** The shown Winnie's name, which the dialog before a switch names. */
+  name?: string;
+  /** The shown Winnie's current Run: a Run beyond the first means ended Runs that a switch to Standard drops. */
+  runNumber?: number;
+  /** The shown Winnie's Challenges with their Losses in the Run, for the floor of a Gauntlet's Lives. */
+  run?: readonly RunChallengeGame[];
+}>(), {
+  error: undefined,
+  name: "",
+  runNumber: 1,
+  run: () => [],
+});
 
 const emit = defineEmits<{
   /** A setting was changed: only what changed. */
@@ -24,6 +41,32 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const modal = useTemplateRef("modal");
+const switchModal = useTemplateRef("switchModal");
+
+/** The switch to Standard the dialog over this one asks about, until it is confirmed. */
+const asked = ref<Partial<WinnieSettings> | null>(null);
+const goes = computed(() => switchGoes({ ...props.settings, runNumber: props.runNumber }, t));
+
+/**
+ * Takes a change: a switch that drops something is asked first.
+ * @param changes only what changed
+ */
+function change(changes: Partial<WinnieSettings>) {
+  if (changes.gameMode && switchDrops({ ...props.settings, runNumber: props.runNumber }, changes.gameMode)) {
+    asked.value = changes;
+    void switchModal.value?.open();
+    return;
+  }
+  emit("change", changes);
+}
+
+/** The switch was confirmed: it goes, and the dialog over this one closes. */
+function confirmSwitch() {
+  if (asked.value)
+    emit("change", asked.value);
+  asked.value = null;
+  switchModal.value?.close();
+}
 
 defineExpose({
   open: () => modal.value?.open(),
@@ -45,7 +88,8 @@ defineExpose({
     <WinnieSettings
       :settings="settings"
       :discord="discord"
-      @change="emit('change', $event)"
+      :run="run"
+      @change="change"
     />
     <template #actions>
       <!-- Keyed by the save, so each save is announced again, also with the same words. -->
@@ -74,4 +118,10 @@ defineExpose({
       </UiButton>
     </template>
   </UiModal>
+  <WinnieSwitchToStandardModal
+    ref="switchModal"
+    :name="name"
+    :goes="goes"
+    @confirm="confirmSwitch"
+  />
 </template>

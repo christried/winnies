@@ -10,6 +10,7 @@ import type { OptimisticWrite } from "~/utils/optimistic-write";
 import type { PlaceChange } from "~/utils/players";
 import type { WinnieSettings } from "~/utils/winnie-settings";
 import { STILL_RUNNING_MINUTES } from "#shared/constants";
+import { CHALLENGE_RUN_AT_START, switchedGameMode } from "#shared/utils/gauntlet";
 import { initials } from "#shared/utils/initials";
 import { firstFreeColour } from "#shared/utils/player-colour";
 import { CHALLENGE_DELETED_ELSEWHERE, WINNIE_DELETED_ELSEWHERE } from "~/utils/deleted-elsewhere";
@@ -310,7 +311,8 @@ export const useWinnieStore = defineStore("winnies", () => {
   /**
    * Saves a change of the shown Winnie's settings on its own (#618, the Winnie settings dialog): it shows at once, in
    * the Winnie and the list, and goes back if the server refuses it or cannot be reached, with the API error toast or
-   * `failed` in its place.
+   * `failed` in its place. A switch of the Game Mode (spec #698) shows what the server will write at once: Run 1 on the
+   * Winnie and every Challenge, and to Standard the Gauntlet's settings back to their defaults (`switchedGameMode`).
    * @param changes the settings that changed, such as `{ trackLosses: true }`
    * @param failed says the failure in place of the toast: the dialog's scrim would cover it
    * @returns whether the server took it, for the dialog's saved feedback
@@ -321,6 +323,12 @@ export const useWinnieStore = defineStore("winnies", () => {
       return Promise.resolve(false);
     return optimistic({
       apply: (shown) => {
+        const switched = changes.gameMode && switchedGameMode(shown.gameMode, changes.gameMode);
+        if (switched) {
+          Object.assign(shown, switched);
+          for (const challenge of shown.challenges)
+            Object.assign(challenge, CHALLENGE_RUN_AT_START);
+        }
         Object.assign(shown, changes);
       },
       // The answer's type is spelled out: inferred through `optimistic`, the route's type is too deep for the compiler.

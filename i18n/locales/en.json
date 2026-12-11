@@ -201,7 +201,12 @@
       "start": "Start Winnie",
       "pause": "Pause Winnie",
       "pickUp": "Pick up again",
-      "givenUpLine": "Everything stands still until you pick it up again."
+      "givenUpLine": "Everything stands still until you pick it up again.",
+      "gauntlet": {
+        "chip": "Gauntlet",
+        "run": "Run {run}",
+        "perChallenge": "{lives} Life · Per Challenge | {lives} Lives · Per Challenge"
+      }
     },
     "complete": {
       "line": "{n} Challenge Won in {time} on the Total Timer. Share it, or run it again. | {n} Challenges Won in {time} on the Total Timer. Share it, or run it again.",
@@ -363,13 +368,39 @@
       "saved": "Saved.",
       "on": "On",
       "off": "Off",
+      "gameMode": {
+        "title": "Game Mode",
+        "description": "The rules this Winnie plays by.",
+        "standard": {
+          "name": "Standard",
+          "rule": "Win every Challenge, in any order, as long as it takes."
+        },
+        "gauntlet": {
+          "name": "Gauntlet",
+          "rule": "Lives you can lose. The Loss that takes the last one resets the Run."
+        },
+        "lives": {
+          "title": "Lives",
+          "description": "How many Losses a Run can take, 1 to 99.",
+          "fewer": "Fewer Lives",
+          "more": "More Lives"
+        },
+        "livesAre": {
+          "title": "Lives are",
+          "shared": "Shared",
+          "perChallenge": "Per Challenge",
+          "sharedLine": "One pool for the whole Winnie.",
+          "perChallengeLine": "Every Challenge gets this many on its own; any Challenge losing its last one resets everything."
+        }
+      },
       "losses": {
         "title": "Losses",
         "description": "Count the tries that didn’t work out."
       },
       "trackLosses": {
         "title": "Track losses",
-        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+        "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default.",
+        "gauntlet": "A Gauntlet always counts Losses: each one costs a Life."
       },
       "players": {
         "title": "Players",
@@ -448,6 +479,19 @@
             "description": "Once, when you give up this Winnie."
           }
         }
+      },
+      "switchToStandard": {
+        "title": "Switch {name} to Standard?",
+        "body": "It plays on without stakes. What belongs to the Gauntlet goes; everything you played stays.",
+        "goes": "Goes",
+        "stays": "Stays",
+        "lives": "{lives} Life | {lives} Lives",
+        "livesPerChallenge": "{lives} Life, Per Challenge | {lives} Lives, Per Challenge",
+        "runs": "Runs: {count} ended Run and its record | Runs: {count} ended Runs and their record",
+        "staysPlay": "Wins, Challenge Timers and the Total Timer",
+        "staysCounters": "Counters and every Loss so far",
+        "staysSettings": "Track losses, Players and Discord as they are",
+        "action": "Switch to Standard"
       }
     },
     "deleteWinnie": {
@@ -509,6 +553,8 @@
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
       "lossUndone": "Loss taken back. {game} is at {count}.",
+      "gauntletLossRecorded": "Loss recorded for {game}. {left} of {lives} Life left. | Loss recorded for {game}. {left} of {lives} Lives left.",
+      "gauntletLossUndone": "Loss taken back on {game}. {left} of {lives} Life left. | Loss taken back on {game}. {left} of {lives} Lives left.",
       "elsewhere": "Changed on another device: {game}, {from} of {to}.",
       "playerOn": "{name} is on {game}.",
       "playerBenched": "{name} is back on the Bench.",
@@ -527,6 +573,7 @@
     },
     "losses": {
       "recorded": "Loss recorded. {game} is at {count}. It happens.",
+      "gauntletRecorded": "Loss on {game}. {left} of {lives} Life left. | Loss on {game}. {left} of {lives} Lives left.",
       "undo": "Undo"
     }
   },
@@ -602,6 +649,11 @@
       "lockedFor": "{count} loss, {subject} | {count} losses, {subject}",
       "locked": "Won. Losses are locked in.",
       "word": "loss | losses"
+    },
+    "lives": {
+      "label": "{left} of {lives} Life left | {left} of {lives} Lives left",
+      "count": "{left} / {lives} Life | {left} / {lives} Lives",
+      "lastLife": "Last Life"
     }
   },
   "overlay": {
