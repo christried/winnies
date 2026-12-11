@@ -416,6 +416,7 @@ export async function findWinnieByShareCode(shareCode: string) {
       gameMode: true,
       lives: true,
       livesPerChallenge: true,
+      inOrder: true,
       runNumber: true,
       runStartSeconds: true,
       runPlayed: true,
@@ -505,7 +506,7 @@ export function findShareAddressBySlug(shareSlug: string) {
  * @returns the Winnie and its Challenges as the Share Link sends them
  */
 async function sharedGauntlet<
-  W extends { gameMode: SelectWinnie["gameMode"]; lives: number; livesPerChallenge: boolean; runNumber: number; runStartSeconds: number; runPlayed: boolean },
+  W extends { gameMode: SelectWinnie["gameMode"]; lives: number; livesPerChallenge: boolean; inOrder: boolean; runNumber: number; runStartSeconds: number; runPlayed: boolean },
   C extends { runLosses: number; runStartSeconds: number },
 >(winnieId: string, winnie: W, challenges: C[]) {
   if (winnie.gameMode === "gauntlet") {
@@ -514,7 +515,7 @@ async function sharedGauntlet<
       challenges,
     };
   }
-  const { lives: _lives, livesPerChallenge: _perChallenge, runNumber: _run, runStartSeconds: _start, runPlayed: _played, ...standard } = winnie;
+  const { lives: _lives, livesPerChallenge: _perChallenge, inOrder: _inOrder, runNumber: _run, runStartSeconds: _start, runPlayed: _played, ...standard } = winnie;
   return {
     shared: standard,
     challenges: challenges.map(({ runLosses: _losses, runStartSeconds: _runStart, ...challenge }) => challenge),

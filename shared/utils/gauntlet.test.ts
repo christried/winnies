@@ -243,7 +243,7 @@ function rowsOf(states: readonly ("open" | "won")[]) {
 
 const IN_ORDER = { gameMode: "gauntlet" as const, inOrder: true };
 
-describe.each(PLAYABLE_CASES)("In order's playable Challenge: $name", ({ challenges: states, playable }) => {
+describe.each(PLAYABLE_CASES)("in order's playable Challenge: $name", ({ challenges: states, playable }) => {
   const challenges = rowsOf(states);
 
   it("is the topmost Open one", () => {
@@ -261,8 +261,18 @@ describe.each(PLAYABLE_CASES)("In order's playable Challenge: $name", ({ challen
 describe("upNow", () => {
   it("reads the list's order, not the order the Challenges were added in", () => {
     const challenges = [
-      { id: "added-first", pinned: false, position: 2, status: "todo" as const },
-      { id: "added-second", pinned: false, position: 1, status: "active" as const },
+      {
+        id: "added-first",
+        pinned: false,
+        position: 2,
+        status: "todo" as const,
+      },
+      {
+        id: "added-second",
+        pinned: false,
+        position: 1,
+        status: "active" as const,
+      },
     ];
     expect(upNow(IN_ORDER, challenges)?.id).toBe("added-second");
   });
@@ -270,14 +280,22 @@ describe("upNow", () => {
   it("puts a Pinned Challenge first, as the list does", () => {
     const challenges = [
       ...rowsOf(["open", "open"]),
-      { id: "pinned", pinned: true, position: 5, status: "todo" as const },
+      {
+        id: "pinned",
+        pinned: true,
+        position: 5,
+        status: "todo" as const,
+      },
     ];
     expect(upNow(IN_ORDER, challenges)?.id).toBe("pinned");
   });
 
   it("is none, and locks nothing, without In order or in a Standard Winnie", () => {
     const challenges = rowsOf(["open", "open"]);
-    for (const winnie of [{ gameMode: "gauntlet" as const, inOrder: false }, { gameMode: "standard" as const, inOrder: true }]) {
+    for (const winnie of [
+      { gameMode: "gauntlet" as const, inOrder: false },
+      { gameMode: "standard" as const, inOrder: true },
+    ]) {
       expect(upNow(winnie, challenges)).toBeNull();
       expect(outOfOrder(winnie, challenges, "c1")).toBe(false);
     }
@@ -292,7 +310,7 @@ describe("playsInOrder", () => {
   });
 });
 
-describe.each(ORDER_LOCK_CASES)("In order's lock of the order: $name", ({ inOrder, moment, locked }) => {
+describe.each(ORDER_LOCK_CASES)("in order's lock of the order: $name", ({ inOrder, moment, locked }) => {
   it(locked
     ? "locks reordering"
     : "leaves reordering free", () => {

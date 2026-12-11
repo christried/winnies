@@ -22,7 +22,12 @@ async function inOrderGauntlet(owner: SignedInOwner, settings: Record<string, un
   const top = await createChallenge(owner, gauntlet.id, { game: "Super Mario 64", target: 5 });
   const second = await createChallenge(owner, gauntlet.id, { game: "Celeste", target: 5 });
   const third = await createChallenge(owner, gauntlet.id, { game: "Elden Ring" });
-  return { gauntlet, top: top.id, second: second.id, third: third.id };
+  return {
+    gauntlet,
+    top: top.id,
+    second: second.id,
+    third: third.id,
+  };
 }
 
 /**
@@ -139,8 +144,18 @@ describe("playing In order", () => {
     const after = await readWinnie(owner, gauntlet.id);
     expect(after.runPlayed).toBe(false);
     expect(after.challenges.slice(1)).toMatchObject([
-      { status: "todo", count: 0, runLosses: 0, runningSince: null },
-      { status: "todo", count: 0, runLosses: 0, runningSince: null },
+      {
+        status: "todo",
+        count: 0,
+        runLosses: 0,
+        runningSince: null,
+      },
+      {
+        status: "todo",
+        count: 0,
+        runLosses: 0,
+        runningSince: null,
+      },
     ]);
   });
 
@@ -215,10 +230,22 @@ describe("the order In order", () => {
   });
 
   it.each([
-    ["a timer start", (owner: SignedInOwner, top: string) => timer(owner, top, "start")],
-    ["a Won", (owner: SignedInOwner, top: string) => patchChallenge(owner, top, { status: "won" })],
-    ["a Counter change", (owner: SignedInOwner, top: string) => stepCounter(owner, top)],
-    ["a Loss", (owner: SignedInOwner, top: string) => recordLoss(owner, top)],
+    [
+      "a timer start",
+      (owner: SignedInOwner, top: string) => timer(owner, top, "start"),
+    ],
+    [
+      "a Won",
+      (owner: SignedInOwner, top: string) => patchChallenge(owner, top, { status: "won" }),
+    ],
+    [
+      "a Counter change",
+      (owner: SignedInOwner, top: string) => stepCounter(owner, top),
+    ],
+    [
+      "a Loss",
+      (owner: SignedInOwner, top: string) => recordLoss(owner, top),
+    ],
   ])("locks once %s plays the Run", async (_, play) => {
     const owner = await signInAsOwner();
     const { gauntlet, top, second, third } = await inOrderGauntlet(owner);

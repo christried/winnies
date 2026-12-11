@@ -358,6 +358,7 @@ describe("a Gauntlet's Share Link (spec #698, #737)", () => {
       gameMode: "gauntlet",
       lives: 2,
       livesPerChallenge: false,
+      inOrder: false,
       runNumber: 1,
       runStartSeconds: 0,
       // The Loss played the Run (#739)

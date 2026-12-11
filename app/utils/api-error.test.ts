@@ -72,6 +72,18 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
     en: "This Loss doesn’t end the Run any more, so nothing was counted. Try it again.",
     de: "Diese Niederlage beendet den Run nicht mehr, deshalb wurde nichts gezählt. Versuch es nochmal.",
   },
+  "out-of-order": {
+    en: "This Gauntlet is played In order: only the topmost Open Challenge can be played.",
+    de: "Dieser Gauntlet wird der Reihe nach gespielt: Nur die oberste offene Challenge ist spielbar.",
+  },
+  "pinned-in-order": {
+    en: "Nothing is Pinned in a Gauntlet played In order.",
+    de: "In einem Gauntlet, der der Reihe nach gespielt wird, ist nichts angepinnt.",
+  },
+  "order-locked": {
+    en: "The order is locked until the Reset.",
+    de: "Die Reihenfolge ist fest bis zum Reset.",
+  },
   "not-alone-since": {
     en: "Your timers have changed in the meantime, so nothing was paused.",
     de: "Deine Timer haben sich inzwischen geändert, also wurde nichts pausiert.",

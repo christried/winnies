@@ -1,5 +1,5 @@
-import { stepLosses } from "~~/server/db/queries/losses";
 import { playChallenge } from "~~/server/db/queries/in-order";
+import { stepLosses } from "~~/server/db/queries/losses";
 import { writeToRun } from "~~/server/db/queries/ownership";
 import { findWinnieWithChallenges } from "~~/server/db/queries/winnie";
 import { postToDiscordAfter } from "~~/server/utils/discord-notifications";

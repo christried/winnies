@@ -100,21 +100,20 @@ describe.each(PLAYABLE_CASES)("the server's playable Challenge In order: $name",
     const created = await postWinnie(owner, { name: "In order", gameMode: "gauntlet", lives: 3 });
     const { id } = await created.json() as WinnieRow;
     const ids: string[] = [];
-    for (const [index, state] of run.challenges.entries()) {
-      const challenge = await createChallenge(owner, id, { game: `Game ${index + 1}` });
-      ids.push(challenge.id);
-      if (state === "won")
-        expect((await patchChallenge(owner, challenge.id, { status: "won" })).status).toBe(200);
-    }
+    for (const index of run.challenges.keys())
+      ids.push((await createChallenge(owner, id, { game: `Game ${index + 1}` })).id);
+    const at = (state: "open" | "won") => ids.filter((_, index) => run.challenges[index] === state);
+    for (const won of at("won"))
+      expect((await patchChallenge(owner, won, { status: "won" })).status).toBe(200);
     expect((await patchWinnie(owner, id, { inOrder: true })).status).toBe(200);
 
-    for (const [index, state] of run.challenges.entries()) {
-      if (state === "won" || index === run.playable)
-        continue;
-      await expectError(await startTimer(owner, ids[index]!), 409, "out-of-order");
-    }
-    if (run.playable !== null)
-      expect((await startTimer(owner, ids[run.playable]!)).status).toBe(200);
+    const playable = run.playable === null
+      ? []
+      : [ids[run.playable]!];
+    for (const locked of at("open").filter(open => !playable.includes(open)))
+      await expectError(await startTimer(owner, locked), 409, "out-of-order");
+    for (const open of playable)
+      expect((await startTimer(owner, open)).status).toBe(200);
   });
 });
 
