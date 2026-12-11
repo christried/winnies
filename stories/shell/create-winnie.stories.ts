@@ -204,7 +204,7 @@ export const AdvancedSettings: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true },
+      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
       discord: null,
     });
 
@@ -265,7 +265,7 @@ export const Discord: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: false },
+      settings: { trackLosses: false, playersOn: false, severalAtOnce: false },
       discord: {
         webhook: WEBHOOK,
         notifyWon: true,
@@ -282,6 +282,62 @@ export const Discord: Story = {
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Webhook URL" }), `${WEBHOOK}{Enter}`);
     await userEvent.click(await within(dialog).findByRole("button", { name: "Send test message" }));
     expect(await within(dialog).findByRole("status")).toHaveTextContent("Test message sent.");
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+// The Players group under Advanced settings (#682, frame 30f): the same as in the Winnie settings, and Create sends the
+// switch with the name, so the Winnie starts with a Bench.
+export const PlayersOn: Story = {
+  name: "13a Create Winnie, Players on",
+  render: frame("Create Winnie, Players on", recorded),
+  async play({ canvasElement }) {
+    sent = null;
+    const dialog = await open(canvasElement);
+    await settled();
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    const group = within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.players.title"),
+    });
+    expect(within(group).getByText(t("workspace.winnieSettings.players.description"))).toBeVisible();
+    expect(within(group).getByText(t("workspace.winnieSettings.players.public"))).toBeVisible();
+    const players = within(group).getByRole("switch", {
+      name: t("workspace.winnieSettings.playersOn.title"),
+    });
+    expect(players).toHaveAttribute("aria-checked", "false");
+    expect(within(group).queryByRole("switch", {
+      name: t("workspace.winnieSettings.severalAtOnce.title"),
+    })).toBeNull();
+
+    // Switched on, the collapsed disclosure no longer says the defaults are kept, and Create sends it, with the second
+    // switch that follows it (#684).
+    await userEvent.click(players);
+    expect(players).toHaveAttribute("aria-checked", "true");
+    const several = within(group).getByRole("switch", {
+      name: t("workspace.winnieSettings.severalAtOnce.title"),
+    });
+    expect(several).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(several);
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    expect(within(dialog).queryByText(summaryLine())).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: ADVANCED }));
+    await userEvent.type(fieldOf(dialog), `${NAME}{Enter}`);
+    await expectDialogClosed(canvasElement, triggerOf);
+    expect(sent).toEqual({
+      name: NAME,
+      settings: { trackLosses: false, playersOn: true, severalAtOnce: true },
+      discord: null,
+    });
+
+    // The frame: opened again, Players on.
+    const again = await open(canvasElement);
+    await userEvent.click(within(again).getByRole("button", { name: ADVANCED }));
+    await userEvent.click(within(again).getByRole("switch", {
+      name: t("workspace.winnieSettings.playersOn.title"),
+    }));
+    fieldOf(again).focus();
     await settled();
     await parkPointer();
     await finish(canvasElement);
@@ -561,7 +617,7 @@ export const AdvancedSettingsPhone: Story = {
     await expectDialogClosed(canvasElement, triggerOf);
     expect(sent).toEqual({
       name: NAME,
-      settings: { trackLosses: true },
+      settings: { trackLosses: true, playersOn: false, severalAtOnce: false },
       discord: null,
     });
 

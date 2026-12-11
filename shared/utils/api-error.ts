@@ -9,6 +9,8 @@ export const API_ERROR_STATUS = {
   "not-your-challenge": 403,
   "winnie-not-found": 404,
   "challenge-not-found": 404,
+  /** A Player who is not on the Winnie the request names (spec #481): another Winnie's, or removed. */
+  "player-not-found": 404,
   "account-not-found": 404,
   /** No uploaded Avatar of the asking Owner's has this address (#614): another Owner's, a replaced or a removed one. */
   "avatar-not-found": 404,
@@ -38,6 +40,10 @@ export const API_ERROR_STATUS = {
    * still until it is picked up again.
    */
   "winnie-given-up": 409,
+  /** A Player put on a Won Challenge (#683, spec #481): only Open Challenges take Players. */
+  "challenge-won": 409,
+  /** A Player added to a Winnie whose team has `MAX_PLAYERS_PER_WINNIE` (spec #481): `data` is `{ limit }`. */
+  "team-full": 409,
   /** A switch or a test message of the Discord notifications on a Winnie that has no webhook saved (#623). */
   "no-discord-webhook": 409,
   /** A Copy of a Winnie that has no Challenges. */

@@ -1,12 +1,13 @@
 import type { DiscordWebhook } from "../../../shared/utils/discord-webhook";
-import type { InsertWinnie, SelectChallenge } from "../schema";
+import type { InsertWinnie, SelectChallenge, SelectPlayer } from "../schema";
 import type { DiscordSwitches } from "./discord";
 import type { Tx } from "./quota";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "..";
-import { challenge, DISCORD_SUMMARY_COLUMNS, winnie } from "../schema";
+import { challenge, DISCORD_SUMMARY_COLUMNS, player, winnie } from "../schema";
 import { deletingChallengesOf, nameGames } from "./catalog";
 import { saveDiscordWebhook } from "./discord";
+import { assignmentsOf, playerView, TEAM_ORDER } from "./players";
 import { claimQuota, lockCreations } from "./quota";
 
 /**
@@ -37,10 +38,12 @@ export async function findWinniesByOwner(ownerId: string) {
  * Looks for one Winnie with its related Challenges.
  * @param winnieId The Winnie in question.
  * @param within The transaction to read in, for a read that belongs to a write; the database itself unless given.
- * @returns The Winnie with its challenges and the summary of its Discord notifications, or undefined if none exists with the param ID.
+ * @returns The Winnie with its challenges, the summary of its Discord notifications, its team and who plays what (spec
+ *   #481, also while Players is off: the Owner's switch hides it, the read does not), or undefined if none exists with
+ *   the param ID.
  */
-export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
-  return within.query.winnie.findFirst({
+export async function findWinnieWithChallenges(winnieId: string, within: Tx | typeof db = db) {
+  const found = await within.query.winnie.findFirst({
     where: eq(winnie.id, winnieId),
     with: {
       challenges: {
@@ -50,8 +53,16 @@ export function findWinnieWithChallenges(winnieId: string, within: Tx | typeof d
       discord: {
         columns: DISCORD_SUMMARY_COLUMNS,
       },
+      players: {
+        orderBy: TEAM_ORDER,
+      },
     },
   });
+  return found && {
+    ...found,
+    players: found.players.map(playerView),
+    assignments: await assignmentsOf(within, winnieId),
+  };
 }
 
 // How often a Winnie's insert draws a share code before it gives up. One draw meets a taken code about once in
@@ -116,6 +127,11 @@ export function createWinnie(
  */
 export interface CopySource {
   trackLosses: boolean;
+  /** Its Players switch and its team (spec #481): what a Duplicate carries, none for Play this myself! */
+  playersOn: boolean;
+  /** Its "several at once" switch (#684): a Duplicate carries it, Play this myself! starts with it off. */
+  severalAtOnce: boolean;
+  players: Pick<SelectPlayer, "name" | "colour">[];
   challenges: Pick<SelectChallenge, "game" | "gameId" | "spec" | "note" | "target" | "pinned" | "position">[];
 }
 
@@ -157,6 +173,8 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
     const copy = await insertWinnie(tx, {
       ownerId,
       trackLosses: source.trackLosses,
+      playersOn: source.playersOn,
+      severalAtOnce: source.severalAtOnce,
       name: typeof name === "string"
         ? name
         : name(source),
@@ -184,9 +202,27 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 
     await nameGames(tx, challenges.map(created => created.gameId));
 
+    // The team with its names and colours, each a Player of the Copy's own; no Quota counts them. One insert at a time,
+    // each at the clock's moment rather than the transaction's, so the Copy's team keeps its order.
+    const players = [];
+    for (const { name, colour } of source.players) {
+      const [added] = await tx.insert(player)
+        .values({
+          winnieId: copy.id,
+          name,
+          colour,
+          createdAt: sql`clock_timestamp()`,
+        })
+        .returning();
+      players.push(playerView(added!));
+    }
+
     return {
       ...copy,
       challenges: challenges.sort((a, b) => a.position - b.position),
+      players,
+      // Everybody on the Bench (spec #481): a Copy carries no assignments
+      assignments: [],
       // A Copy carries no Discord notifications (#623): its payload says so, as the Winnie's read does
       discord: null,
     };
@@ -196,12 +232,13 @@ export function copyWinnie<Source extends CopySource>({ readSource, ownerId, nam
 /**
  * Reads the Winnie behind a Share Link as the source of a Copy (#489): its Track losses (#618) and its Challenges'
  * definitions, in position order. Nothing of the Owner, the Winnie's id or its play is read, so nothing of them can reach a Viewer.
+ * Nor is the team (spec #481): a Viewer's Copy starts with Players off and nobody on it.
  * @param shareCode The share code taken from the Share Link.
  * @param tx The Copy's transaction.
  * @returns The Copy's source, or undefined when no Winnie has that Share Link (Gone).
  */
-export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
-  return tx.query.winnie.findFirst({
+export async function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<CopySource | undefined> {
+  const found = await tx.query.winnie.findFirst({
     where: eq(winnie.shareCode, shareCode),
     columns: { trackLosses: true },
     with: {
@@ -219,15 +256,23 @@ export function findCopySourceByShareCode(shareCode: string, tx: Tx): Promise<Co
       },
     },
   });
+  return found && {
+    ...found,
+    playersOn: false,
+    severalAtOnce: false,
+    players: [],
+  };
 }
 
 /**
- * Updates a Winnie in the DB: its name, its Track losses (#618), or both.
+ * Updates a Winnie in the DB: its name, its Track losses (#618), its Players switch (#682), its "several at once" (#684),
+ * or any of them. Switching Players off or on changes nothing of the team, and switching "several at once" off moves
+ * nobody (spec #481).
  * @param winnieId The Winnie being updated.
  * @param changes The validated changes; a part left out stays as it is.
  * @returns The updated row as a whole including all of the db-generated data even though that did not change.
  */
-export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses">>) {
+export async function updateWinnie(winnieId: string, changes: Partial<Pick<InsertWinnie, "name" | "trackLosses" | "playersOn" | "severalAtOnce">>) {
   const [updatedWinnie] = await db
     .update(winnie)
     .set(changes)
@@ -279,6 +324,9 @@ export async function findWinnieByShareCode(shareCode: string) {
       // Given up (spec #165): the Shared View and the Overlay read the Winnie state off it
       givenUpAt: true,
       createdAt: true,
+      // Read to decide what of the team is shared (#685); never sent itself
+      id: true,
+      playersOn: true,
     },
     with: {
       challenges: {
@@ -297,18 +345,46 @@ export async function findWinnieByShareCode(shareCode: string) {
           losses: true,
           accumulatedSeconds: true,
           runningSince: true,
+          // All (#684), shared only while Players is on (#685)
+          allPlayers: true,
         },
       },
       owner: {
         columns: { language: true },
+      },
+      players: {
+        orderBy: TEAM_ORDER,
       },
     },
   });
   if (!found)
     return undefined;
 
-  const { owner, ...shared } = found;
-  return { winnie: shared, ownerLanguage: owner.language };
+  const { owner, id, playersOn, players, challenges, ...shared } = found;
+  if (!playersOn) {
+    // Players off (spec #481): the payload is as if Players never existed, without a word of the team.
+    return {
+      winnie: {
+        ...shared,
+        challenges: challenges.map(({ allPlayers: _all, ...c }) => c),
+      },
+      ownerLanguage: owner.language,
+    };
+  }
+  // Players on (#685): the team as the legend and the chips show it (no creation time, no Winnie), who plays what, and
+  // All. Neither switch is named: the Owner's settings are not the Viewers' business.
+  return {
+    winnie: {
+      ...shared,
+      challenges,
+      players: players.map((row) => {
+        const { id: playerId, name, colour, initials } = playerView(row);
+        return { id: playerId, name, colour, initials };
+      }),
+      assignments: await assignmentsOf(db, id),
+    },
+    ownerLanguage: owner.language,
+  };
 }
 
 /**

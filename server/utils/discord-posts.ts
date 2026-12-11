@@ -14,8 +14,16 @@ export interface PostedChallenge {
   condition: string;
 }
 
+/**
+ * Who played what a post is about (spec #481): the Players' names in their order, or "all" for a Challenge with
+ * All. No names, or none given, says no line, as for a Winnie with Players off.
+ */
+export type PlayedBy = readonly string[] | "all";
+
 /** What a Won's post names. */
 export interface WonPostFacts extends PostedChallenge {
+  /** Who won it; none for no line. */
+  playedBy?: PlayedBy;
   /** Its Challenge Timer, in seconds: 0 when it never ran. */
   challengeSeconds: number;
   /** How many of the Winnie's Challenges are Won, this one included. */
@@ -30,6 +38,8 @@ export interface WonPostFacts extends PostedChallenge {
 
 /** What the Celebration names. */
 export interface CelebrationPostFacts {
+  /** Every Player the Winnie has; none for no line. */
+  playedBy?: PlayedBy;
   /** The Winnie's name. */
   winnie: string;
   /** The Challenge whose Won completed it; null when none did, as when deleting the last Open one completed it. */
@@ -44,6 +54,8 @@ export interface CelebrationPostFacts {
 
 /** What a Loss's post names. */
 export interface LossPostFacts extends PostedChallenge {
+  /** Who plays the Challenge; none for no line. */
+  playedBy?: PlayedBy;
   /** The Challenge's Losses, this one included: the Loss's number. */
   losses: number;
   /** The Winnie's name. */
@@ -88,6 +100,29 @@ function withLink(lines: string[], link: string): string {
 }
 
 /**
+ * The sentence of who played (spec #481): "Played by Chris, Lars and Steffi.", with commas and "and" before the last
+ * name and no comma before it, which `Intl.ListFormat` would put in English; "Played by everyone." for All.
+ * @param t the Owner's translate function
+ * @param playedBy who played
+ * @returns the sentence, or null when nobody is named
+ */
+function playedSentence(t: Translate, playedBy: PlayedBy | undefined): string | null {
+  if (playedBy === "all")
+    return t("discord.played.all");
+  if (!playedBy?.length)
+    return null;
+  // Every name but the last joins the list with the language's comma, the last with its "and"
+  const [first, ...rest] = playedBy;
+  const players = rest.length
+    ? t("discord.played.list", {
+        names: rest.slice(0, -1).reduce((names, next) => t("discord.played.more", { names, next }), first),
+        last: rest.at(-1),
+      })
+    : first;
+  return t("discord.played.by", { players });
+}
+
+/**
  * The test message: a hello that names the Winnie, so the Owner sees their webhook works.
  * @param t the Owner's translate function
  * @param winnie the Winnie's name; null while it has none, before the Create Winnie dialog has one
@@ -100,63 +135,75 @@ export function discordTestMessage(t: Translate, winnie: string | null): string 
 }
 
 /**
- * The post of a Won: the Challenge, the Winnie, how long it took and the progress N / M, with the Share Link. A
- * Challenge Timer that never ran leaves the time out.
+ * The post of a Won: the Challenge, the Winnie, how long it took, who played it and the progress N / M, with the Share
+ * Link. A Challenge Timer that never ran leaves the time out.
  * @param t the Owner's translate function
  * @param facts what the post names
  * @returns the message's text
  */
 export function discordWonPost(t: Translate, facts: WonPostFacts): string {
+  const played = playedSentence(t, facts.playedBy);
   const named = {
     game: challengeName(facts),
     winnie: facts.winnie,
     time: formatChallengeDuration(facts.challengeSeconds, true),
     won: facts.won,
     total: facts.total,
+    played,
   };
+  const timed = facts.challengeSeconds > 0;
+  if (played) {
+    return withLink([
+      t(timed ? "discord.wonPlayed" : "discord.wonUntimedPlayed", named),
+    ], facts.link);
+  }
   return withLink([
-    facts.challengeSeconds > 0
-      ? t("discord.won", named)
-      : t("discord.wonUntimed", named),
+    t(timed ? "discord.won" : "discord.wonUntimed", named),
   ], facts.link);
 }
 
 /**
  * The Celebration, the post of the first Complete: the Winnie, the Challenge that completed it, how many Challenges it
- * had and its Total Timer, with the Share Link. One Challenge is said as one.
+ * had, its team and its Total Timer, with the Share Link. One Challenge is said as one.
  * @param t the Owner's translate function
  * @param facts what the post names
  * @returns the message's text
  */
 export function discordCelebrationPost(t: Translate, facts: CelebrationPostFacts): string {
+  const played = playedSentence(t, facts.playedBy);
   const named = {
     total: facts.challenges,
     time: formatDuration(facts.totalSeconds),
+    played,
   };
+  const words = facts.last
+    ? t(played ? "discord.celebration.lastPlayed" : "discord.celebration.last", {
+        ...named,
+        game: challengeName(facts.last),
+      }, facts.challenges)
+    : t(played ? "discord.celebration.allPlayed" : "discord.celebration.all", named, facts.challenges);
   return withLink([
     t("discord.celebration.title", { winnie: facts.winnie }),
-    facts.last
-      ? t("discord.celebration.last", {
-          ...named,
-          game: challengeName(facts.last),
-        }, facts.challenges)
-      : t("discord.celebration.all", named, facts.challenges),
+    words,
   ], facts.link);
 }
 
 /**
- * The post of a Loss (spec #629): the Challenge, the Winnie and the Loss's number, with the Share Link.
+ * The post of a Loss (spec #629): the Challenge, the Winnie, the Loss's number and who plays it, with the Share Link.
  * @param t the Owner's translate function
  * @param facts what the post names
  * @returns the message's text
  */
 export function discordLossPost(t: Translate, facts: LossPostFacts): string {
+  const played = playedSentence(t, facts.playedBy);
+  const named = {
+    game: challengeName(facts),
+    winnie: facts.winnie,
+    n: facts.losses,
+    played,
+  };
   return withLink([
-    t("discord.loss", {
-      game: challengeName(facts),
-      winnie: facts.winnie,
-      n: facts.losses,
-    }),
+    t(played ? "discord.lossPlayed" : "discord.loss", named),
   ], facts.link);
 }
 

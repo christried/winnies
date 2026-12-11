@@ -793,6 +793,30 @@ export function createMotionEngine(o: MotionOptions): WinniesMotion {
     { transform: "scale(.97,1.03)", offset: 0.45 },
     { transform: "none" },
   ], { duration: tk().D.jelly * 0.6, easing: tk().E.snappy });
+  // A Player's chip (#683, 04-motion-and-sound.md Part 8): lifted as a row is (`pick`), to the dragged pose the
+  // floating chip holds by its own style (scale 1.18, tilt -8deg); flown from where it was to its new place (FLIP, both
+  // ways); and one squash-and-hop of the row's height (`--hop-row`, -7px) as it lands on a row. No sound.
+  m.chipPick = el => m.play("resp", el, [
+    { transform: "none" },
+    { transform: "scale(1.18) rotate(-8deg)" },
+  ], { duration: tk().D.fast, easing: tk().E.snappy });
+  m.chipFly = (el, dx, dy, delay = 0) => Math.hypot(dx, dy) < 1
+    ? null
+    : m.play("resp", el, [
+        { transform: `translate(${dx}px,${dy}px)` },
+        { transform: "none" },
+      ], {
+        duration: tk().D.travel,
+        easing: tk().E.snappy,
+        delay,
+        fill: "backwards",
+      });
+  m.chipHop = (el, delay = 0) => m.play("resp", el, [
+    { transform: "none" },
+    { transform: `translateY(${-7 * g()}px) scale(.94,1.06)`, offset: 0.4 },
+    { transform: "scale(1.06,.94)", offset: 0.75 },
+    { transform: "none" },
+  ], { duration: tk().D.flick, easing: tk().E.spring, delay });
   // The drag-over move (R20, #421): a dragged row's neighbours and the dashed slot go to where they make room. The
   // prototype's stylesheet transition (`transform var(--dur-base) var(--spring-snappy)`) as a recipe, so it is gated
   // like every other move. Nothing is held: the caller's own `transform` is the resting place.

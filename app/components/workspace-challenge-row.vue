@@ -4,12 +4,17 @@ import type { SnapshotChip } from "~/utils/snapshot-comparison";
 import { winnieState } from "#shared/utils/winnie-state";
 import { chipWords } from "~/utils/change-highlight";
 import { holdDigits } from "~/utils/changed-digits";
+import { ALL } from "~/utils/players";
 import { playWon } from "~/utils/win-motion";
 
 // The Workspace's Challenge row: the store and the requests around the presentational `ChallengeRow`. The Loss counter
 // shows while the Winnie tracks Losses (#619), the Counter is the handoff's (#417), the menu the Workspace's (#418), the
 // editor the edit card (#419), which a click on the game opens. On a Given up Winnie (spec #165) the slots' controls are
 // off as the row's own are: the Loss counter, the Counter and the menu's items.
+//
+// Players (#683): while the Winnie has Players on, the row shows the chips of who plays it (`PlayerChips`), or the one
+// All chip (#684). A chip's menu puts its Player elsewhere, renames or removes them; a chip drags (`usePlayerDrag`, which
+// the page provides), and while a carried chip would land here the row shows its dashed outline and the chips their slot.
 const props = defineProps<{
   /** The Challenge the row shows */
   challenge: Challenge;
@@ -25,7 +30,7 @@ const row = useTemplateRef("row");
 const state = computed(() => currentWinnie.value
   ? winnieState(currentWinnie.value)
   : "not-started");
-const still = computed(() => state.value === "given-up");
+const givenUp = computed(() => state.value === "given-up");
 const isEditing = computed(() => editingChallengeId.value === props.challenge.id);
 const isTogglingTimer = computed(() => timerRequestsInFlight.value.has(props.challenge.id));
 
@@ -49,6 +54,24 @@ async function hopName() {
 }
 
 const holdRow = useRowHold();
+
+// WHO PLAYS IT (#683)
+
+const team = useTeam();
+const drag = usePlayerDrag();
+const chips = computed(() => currentWinnie.value?.playersOn
+  ? team.chipsOf(props.challenge.id)
+  : []);
+const all = computed(() => currentWinnie.value?.playersOn === true && team.allOn(props.challenge.id));
+const landing = computed(() => drag?.landing.value?.kind === "row" && drag.landing.value.challengeId === props.challenge.id);
+// A chip's press may carry its Player, or All
+const { ghost, press: pressChip } = useChipPress(
+  () => props.challenge.id,
+  who => who === ALL
+    ? (all.value ? ALL : undefined)
+    : chips.value.find(p => p.id === who),
+  () => givenUp.value,
+);
 
 /**
  * C01 on the row, which its list holds in its Group meanwhile: it travels once the jelly has squashed (#420). Mark Won
@@ -132,22 +155,40 @@ function win(next: boolean) {
     :winnie-state="state"
     :busy="isTogglingTimer"
     :class="chip && 'mt-3 max-sm:mt-3.5'"
+    :drop-target="landing"
     @play="winnieStore.toggleChallengeTimer(challenge.id)"
     @win="win"
     @edit="winnieStore.startEdit(challenge.id)"
   >
+    <template v-if="chips.length || all || landing" #players>
+      <PlayerChips
+        :lands="landing"
+        :players="chips"
+        :all="all"
+        :at="challenge.id"
+        :places="team.places.value"
+        :places-of="team.placesOf"
+        :several="team.several.value"
+        :disabled="givenUp"
+        :ghost="ghost"
+        @put="team.put"
+        @rename="(playerId, name) => winnieStore.renamePlayer(playerId, name)"
+        @remove="playerId => winnieStore.removePlayer(playerId)"
+        @press="pressChip"
+      />
+    </template>
     <template v-if="currentWinnie?.trackLosses" #losses>
-      <ChallengeLosses :challenge="challenge" :disabled="still" />
+      <ChallengeLosses :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="challenge.target > 0" #counter>
       <ChallengeCounter
         :challenge="challenge"
-        :disabled="still"
+        :disabled="givenUp"
         @won="playWonMoment"
       />
     </template>
     <template #menu>
-      <WorkspaceChallengeMenu :challenge="challenge" :disabled="still" />
+      <WorkspaceChallengeMenu :challenge="challenge" :disabled="givenUp" />
     </template>
     <template v-if="highlight" #highlight>
       <WorkspaceHighlight

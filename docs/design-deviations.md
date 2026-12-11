@@ -1204,3 +1204,63 @@ This is a component change, not a token block.
 **Why.** Ticket #680 of spec #213 (2.0.0 – Showtime, stories 22 to 28): the spec's key is the Catalog's one rule for the same text and wins over the hand-off; an emptied field with no list would leave the Owner with nothing to pick, and one width rule for every list keeps the component one.
 
 **What the handoff needs to take it in.** In `combobox`: "known" by the key, the list on an emptied field, and the add row's Win Condition list at `max(100%, 360px)` in 24b. Then this entry goes.
+
+## 2026-12-10 · #682 · Players: `group` for `groups`, a text head on the Player's menu, the seat not yet a drag handle
+
+**What changed.** The Players group of the Winnie settings and the Bench (frames 30a, 30b, 30d, 30f and their -phone frames) differ from the hand-off in these points:
+
+- The Players switch's disc shows `group`, where 30f draws `groups`: the hand-off ships no cut of `groups`, and 05-assets.md lists `group` for Players. `group` and `person_remove` are copied into `app/assets/icons/`.
+- The Player's menu is the kit's `UiMenu` with the full name as its text heading, where 30d draws the chip and the name in bold as the head; the phone's sheet is titled by the name, without the chip.
+- A seat is a pointer, not a grab cursor: a click opens its menu, and from #683 on a press that moves drags it (`touch-action: none`).
+- A phone's seat is named by the name it shows, without the `aria-label` 30b-phone gives it: axe asks a control's visible text to be part of its name, and the chip's initials are hidden from it.
+- The name field cancels when the focus leaves it on a desktop too, as 30d says for a phone; a desktop's Escape cancels as drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #682 of spec #481 (2.0.0 – Showtime, stories 1–3, 5–19, 47–51, 65–69). An icon is never improvised (CODING_STANDARDS § Design); the menu's head would need a heading slot `UiMenu` doesn't have; dragging is the next ticket's.
+
+**What the handoff needs to take it in.** The four cuts of `groups` (or 30f with `group`), 30d's head as text only (or a head slot in `menu`), and the field's blur in 30d for both widths. Then this entry goes.
+
+## 2026-12-10 · #683 · Put on… in the menu's place, `arrow_forward` for `input`, the app's radio items, a row chip's rename on a phone
+
+**What changed.** Who plays what on the rows, Put on… and the drag (frames 30a, 30c, 30d, 30e and their -phone frames) differ from the hand-off in these points:
+
+- Put on… shows its list in the menu's own place on a desktop too, where 30d opens a second menu beside the first, and the list starts with a Back item (`arrow_back`; ArrowLeft too) on both widths, where 30d-phone puts a back arrow in the sheet's head. Its head is the text "Put {name} on…".
+- Put on… carries `arrow_forward`, where 30d draws `input`: the hand-off ships no cut of `input`. The Bench item's `weekend` leads the item instead of trailing it; `weekend` is copied into `app/assets/icons/`.
+- The places are the kit's radio menu items (`menuitemradio`, #725): the one the Player stands on has the sunken fill and the trailing check, where 30d draws a leading radio circle on each. A place's Win Condition is its second line and its description, not part of its name.
+- Rename from a row's chip puts the field in the chip's place on a desktop and on the chips' whole line on a phone; 30d-phone draws only the Bench's field.
+- What a carried chip would land on is what lies under the pointer (the finger on a phone), not under the floating chip 24px above it. The Winnie's summary counts as off the list, so a chip let go there goes back to the Bench; 30e names the summary both as a place that takes nothing and as off the list.
+- A drop that changes nothing, Escape and a pointer taken away fly the chip home with no hop.
+  This is a component change, not a token block.
+
+**Why.** Ticket #683 of spec #481 (2.0.0 – Showtime, stories 20–27, 33–34, 42, 44–46, 57, 70). `UiMenu` has no second popover or head slot, and one menu that swaps its list keeps the keys, the focus and the phone's sheet as they are. An icon is never improvised (CODING_STANDARDS § Design). The radio items are the app's own since #725. Where the finger is, is where the Owner aims.
+
+**What the handoff needs to take it in.** 30d with Put on…'s list in the menu's place and a Back item, `arrow_forward` (or a cut of `input`), the kit's radio items with a leading `weekend` on the Bench, a row chip's rename on a phone, and 30e with the summary off the list. Then this entry goes.
+
+## 2026-12-10 · #684 · `control_point_duplicate` for `call_split`, the app's check items, the "several" line in the list, a check closes the menu
+
+**What changed.** "Several at once" and All (frames 30a–30d, 30f and their -phone frames) differ from the hand-off in these points:
+
+- The second switch in the Players group carries `control_point_duplicate`, where 30f draws `call_split`: the hand-off ships no cut of `call_split`.
+- Put on…'s check boxes (`menuitemcheckbox`) look like the kit's radio items (#725): a ticked place has the sunken fill and the trailing check, where 30d-phone draws a leading `check_box` or `check_box_outline_blank` on each; the hand-off ships no cut of either. The Bench item's `weekend` leads it, as in #683.
+- The line "{name} can be on several Challenges at once." is the first line of Put on…'s list, above Back, where 30d-phone puts it in the sheet's head under the title; on a desktop the list has the same line and the same check boxes, which the desktop frames never draw.
+- Ticking or unticking a place closes the menu, as choosing a radio does: the chip that opened it can leave its row.
+- A carried All chip leaves a dashed pill of its own size as its ghost, where 30a draws the ghost of a round chip only.
+- The live region says "All Players are on {game}.", "All Players are off {game}.", "All Players are off every Challenge." and "{name} is off {game}.", which the hand-off has no words for.
+  This is a component change, not a token block.
+
+**Why.** Ticket #684 of spec #481 (2.0.0 – Showtime, stories 4, 28–32, 35–41, 43). An icon is never improvised (CODING_STANDARDS § Design). `UiMenu` has no slot in its head, and the kit's own items keep one look for a chosen place. The trigger of a closed menu may be gone, so the menu closes like a radio's.
+
+**What the handoff needs to take it in.** A cut of `call_split` (or 30f with `control_point_duplicate`), cuts of `check_box` and `check_box_outline_blank` (or 30d-phone with the kit's items), the "several" line in the list on both widths, All's ghost and the live sentences in 30a and 30e. Then this entry goes.
+
+## 2026-12-10 · #685 · The Shared View's chips without a status pill to stand before, and without a tooltip
+
+**What changed.** The chips and the legend on the Shared View (frames 30g and 30g-phone) differ from the hand-off in these points:
+
+- On a desktop a row's chips stand in a column of their own before the Losses and the Counter, where 30g puts them before the row's status pill: the built row has had no status pill since #499. A row without chips keeps the grid it had.
+- The chips carry no `title`, where 30g's markup gives each one: the frame's own notes say the Viewer's chips have no tooltip, as the Broadcast Dialect has none. Each chip is a picture named by the full name ("All Players" for All).
+- The legend is a region named by its heading "Players", where 30g names the section with an `aria-label` beside the same heading.
+  This is a component change, not a token block.
+
+**Why.** Ticket #685 of spec #481 (2.0.0 – Showtime, stories 52–56). The built Shared View is the reference for what is built (CODING_STANDARDS § Design), and 30g's notes and markup disagree on the tooltip.
+
+**What the handoff needs to take it in.** 30g with the chips before the Losses and the Counter on a row without a status pill, and chips without `title`. Then this entry goes.

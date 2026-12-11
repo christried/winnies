@@ -162,6 +162,34 @@
       "when": 1796904118603,
       "tag": "0022_late_energizer",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796928338169,
+      "tag": "0023_gifted_amphibian",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796930100618,
+      "tag": "0024_brave_greymalkin",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796932893254,
+      "tag": "0025_majestic_mandroid",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796935086265,
+      "tag": "0026_dear_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

@@ -139,6 +139,9 @@
     "notYourChallenge": "Das ist nicht deine Challenge.",
     "winnieNotFound": "Diese Winnie gibt es nicht mehr.",
     "challengeNotFound": "Challenge nicht gefunden.",
+    "playerNotFound": "Diesen Spieler gibt es in dieser Winnie nicht mehr.",
+    "teamFull": "Eine Winnie kann {limit} Spieler haben.",
+    "challengeWon": "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
     "accountNotFound": "Dieses Konto gibt es nicht mehr.",
     "ownAccount": "Nicht bei deinem eigenen Konto: Du kannst es weder löschen noch ihm die Rolle nehmen.",
     "adminAccount": "Ein Admin kann sein eigenes Konto nicht löschen.",
@@ -324,7 +327,29 @@
       "gotIt": "Alles klar",
       "created": "{name} ist bereit. Füg deine erste Challenge hinzu.",
       "advanced": "Erweiterte Einstellungen",
-      "advancedSummary": "Niederlagen aus, kein Discord. Beides kannst du später in den Winnie-Einstellungen ändern."
+      "advancedSummary": "Niederlagen aus, kein Discord, keine Spieler. Alles davon kannst du später in den Winnie-Einstellungen ändern."
+    },
+    "bench": {
+      "title": "Bank",
+      "count": "{n} / {max} Spieler",
+      "empty": "Füg hinzu, wer diese Winnie mit dir spielt, und zieh sie dann auf die Challenges, die sie spielen.",
+      "add": "Spieler",
+      "addLabel": "Spieler hinzufügen",
+      "rename": "Umbenennen",
+      "remove": "Entfernen",
+      "renameHint": "Enter speichert · Esc bricht ab",
+      "nameCount": "{n} / {max}",
+      "nameLabel": "Name des Spielers",
+      "putOn": "Setzen auf…",
+      "putOnTitle": "{name} setzen auf…",
+      "benchPlace": "Bank",
+      "back": "Zurück",
+      "everyonePlaying": "Alle sind auf einer Challenge.",
+      "backToBench": "Zurück auf die Bank",
+      "all": "Alle",
+      "allName": "Alle Spieler",
+      "offEveryChallenge": "Von allen Challenges runter",
+      "severalNote": "{name} kann auf mehreren Challenges gleichzeitig sein."
     },
     "winnieSettings": {
       "title": "Winnie-Einstellungen",
@@ -340,6 +365,19 @@
       "trackLosses": {
         "title": "Niederlagen zählen",
         "description": "Jede Challenge bekommt einen Zähler für Niederlagen. Niederlagen ändern nie, ob eine Challenge gewonnen oder die Winnie fertig ist. Standardmäßig aus."
+      },
+      "players": {
+        "title": "Spieler",
+        "description": "Wer diese Winnie mit dir spielt.",
+        "public": "Zuschauer sehen die Namen der Spieler in der Zuschauer-Ansicht."
+      },
+      "playersOn": {
+        "title": "Spieler",
+        "description": "Fügt über deinen Challenges eine Bank hinzu: Stell dort dein Team zusammen und setz es auf die Challenges, die es spielt. Standardmäßig aus."
+      },
+      "severalAtOnce": {
+        "title": "Ein Spieler kann auf mehreren Challenges gleichzeitig sein",
+        "description": "Aus: Setzt du einen Spieler auf eine Challenge, geht er von der bisherigen runter."
       },
       "discord": {
         "title": "Discord-Benachrichtigungen",
@@ -466,7 +504,13 @@
       "won": "{game} gewonnen. {won} / {total} gewonnen.",
       "lossRecorded": "Niederlage für {game} gezählt. Bisher {count}.",
       "lossUndone": "Niederlage zurückgenommen. {game} steht bei {count}.",
-      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}."
+      "elsewhere": "Auf einem anderen Gerät geändert: {game}, {from} von {to}.",
+      "playerOn": "{name} ist auf {game}.",
+      "playerBenched": "{name} ist zurück auf der Bank.",
+      "playerOff": "{name} ist von {game} runter.",
+      "allOn": "Alle Spieler sind auf {game}.",
+      "allOff": "Alle Spieler sind von {game} runter.",
+      "allOffEverywhere": "Alle Spieler sind von allen Challenges runter."
     },
     "offline": {
       "banner": "Offline. Änderungen werden erst gespeichert, wenn du wieder da bist.",
@@ -587,6 +631,9 @@
     "summary": {
       "label": "Winnie-Übersicht",
       "progress": "Fortschritt"
+    },
+    "players": {
+      "heading": "Spieler"
     },
     "list": {
       "heading": "Challenges",
@@ -1008,12 +1055,23 @@
     "testMessageUnnamed": "Heyhey, kleiner Testitest zur Anbindung an deine Winnie",
     "won": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. Bisher {won} / {total} Challenges gewonnen.",
     "wonUntimed": "{game} gewonnen in {winnie}! Bisher {won} / {total} Challenges gewonnen.",
+    "wonPlayed": "{game} gewonnen in {winnie}! Hat nur {time} gedauert. {played} Bisher {won} / {total} Challenges gewonnen.",
+    "wonUntimedPlayed": "{game} gewonnen in {winnie}! {played} Bisher {won} / {total} Challenges gewonnen.",
     "celebration": {
       "title": "🎉🏆🎉 {winnie} IST FERTIG! 🎉🏆🎉",
       "last": "{game} war die einzige – und ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
-      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨"
+      "all": "Die eine Challenge ist gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 Gesamt-Timer: {time}. GG! 👑✨",
+      "lastPlayed": "{game} war die einzige – und ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | {game} war die letzte – alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨",
+      "allPlayed": "Die eine Challenge ist gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨ | Alle {total} Challenges gewonnen! 🥳🔥 {played} Gesamt-Timer: {time}. GG! 👑✨"
     },
     "loss": "💀 {game} in {winnie}: Niederlage Nr. {n}. Weiter geht’s!",
+    "lossPlayed": "💀 {game} in {winnie}: Niederlage Nr. {n}. {played} Weiter geht’s!",
+    "played": {
+      "by": "Gespielt von {players}.",
+      "all": "Gespielt von allen.",
+      "more": "{names}, {next}",
+      "list": "{names} und {last}"
+    },
     "giveUp": "🏳️ {winnie} wurde aufgegeben. {won} / {total} Challenges gewonnen, nach {time} war Schluss. Skill Issue? 🫠"
   }
 }

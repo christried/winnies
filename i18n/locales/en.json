@@ -139,6 +139,9 @@
     "notYourChallenge": "Not your Challenge.",
     "winnieNotFound": "That Winnie no longer exists.",
     "challengeNotFound": "Challenge not found.",
+    "playerNotFound": "That Player is no longer on this Winnie.",
+    "teamFull": "A Winnie can have {limit} Players.",
+    "challengeWon": "That Challenge is Won: only Open Challenges take Players.",
     "accountNotFound": "That account no longer exists.",
     "ownAccount": "Not on your own account: you can’t delete it or take away its role.",
     "adminAccount": "An Admin can’t delete their own account.",
@@ -324,7 +327,29 @@
       "gotIt": "Got it",
       "created": "{name} is ready. Add your first Challenge.",
       "advanced": "Advanced settings",
-      "advancedSummary": "Losses off, no Discord. You can change both later in Winnie settings."
+      "advancedSummary": "Losses off, no Discord, no Players. You can change all of them later in Winnie settings."
+    },
+    "bench": {
+      "title": "Bench",
+      "count": "{n} / {max} Players",
+      "empty": "Add who plays this Winnie with you, then drag them onto the Challenges they play.",
+      "add": "Player",
+      "addLabel": "Add a Player",
+      "rename": "Rename",
+      "remove": "Remove",
+      "renameHint": "Enter saves · Esc cancels",
+      "nameCount": "{n} / {max}",
+      "nameLabel": "Player’s name",
+      "putOn": "Put on…",
+      "putOnTitle": "Put {name} on…",
+      "benchPlace": "Bench",
+      "back": "Back",
+      "everyonePlaying": "Everyone is on a Challenge.",
+      "backToBench": "Back to the Bench",
+      "all": "All",
+      "allName": "All Players",
+      "offEveryChallenge": "Off every Challenge",
+      "severalNote": "{name} can be on several Challenges at once."
     },
     "winnieSettings": {
       "title": "Winnie settings",
@@ -340,6 +365,19 @@
       "trackLosses": {
         "title": "Track losses",
         "description": "Every Challenge gets a Loss counter. Losses never change Won or Complete. Off by default."
+      },
+      "players": {
+        "title": "Players",
+        "description": "Who plays this Winnie with you.",
+        "public": "Viewers see the Players’ names on the Shared View."
+      },
+      "playersOn": {
+        "title": "Players",
+        "description": "Adds a Bench to the Workspace: build your team there and put them on the Challenges they play. Off by default."
+      },
+      "severalAtOnce": {
+        "title": "A Player can be on several Challenges at once",
+        "description": "Off: putting a Player on a Challenge takes them off the one they were on."
       },
       "discord": {
         "title": "Discord notifications",
@@ -466,7 +504,13 @@
       "won": "{game} Won. {won} / {total} won.",
       "lossRecorded": "Loss recorded for {game}. {count} so far.",
       "lossUndone": "Loss taken back. {game} is at {count}.",
-      "elsewhere": "Changed on another device: {game}, {from} of {to}."
+      "elsewhere": "Changed on another device: {game}, {from} of {to}.",
+      "playerOn": "{name} is on {game}.",
+      "playerBenched": "{name} is back on the Bench.",
+      "playerOff": "{name} is off {game}.",
+      "allOn": "All Players are on {game}.",
+      "allOff": "All Players are off {game}.",
+      "allOffEverywhere": "All Players are off every Challenge."
     },
     "offline": {
       "banner": "Offline. Changes won’t save until you’re back.",
@@ -587,6 +631,9 @@
     "summary": {
       "label": "Winnie summary",
       "progress": "Progress"
+    },
+    "players": {
+      "heading": "Players"
     },
     "list": {
       "heading": "Challenges",
@@ -1008,12 +1055,23 @@
     "testMessageUnnamed": "Heyhey, quick little test-test for the connection to your Winnie",
     "won": "{game} won in {winnie}! Only took {time}. {won} / {total} Challenges won so far.",
     "wonUntimed": "{game} won in {winnie}! {won} / {total} Challenges won so far.",
+    "wonPlayed": "{game} won in {winnie}! Only took {time}. {played} {won} / {total} Challenges won so far.",
+    "wonUntimedPlayed": "{game} won in {winnie}! {played} {won} / {total} Challenges won so far.",
     "celebration": {
       "title": "🎉🏆🎉 {winnie} IS DONE! 🎉🏆🎉",
       "last": "{game} was the only one – and it’s won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
-      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨"
+      "all": "The one Challenge is won! 🥳🔥 Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 Total Timer: {time}. GG! 👑✨",
+      "lastPlayed": "{game} was the only one – and it’s won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨ | {game} was the last one – all {total} Challenges won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨",
+      "allPlayed": "The one Challenge is won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨ | All {total} Challenges won! 🥳🔥 {played} Total Timer: {time}. GG! 👑✨"
     },
     "loss": "💀 {game} in {winnie}: Loss #{n}. Keep going!",
+    "lossPlayed": "💀 {game} in {winnie}: Loss #{n}. {played} Keep going!",
+    "played": {
+      "by": "Played by {players}.",
+      "all": "Played by everyone.",
+      "more": "{names}, {next}",
+      "list": "{names} and {last}"
+    },
     "giveUp": "🏳️ {winnie} was given up. {won} / {total} Challenges won, then it was over after {time}. Skill issue? 🫠"
   }
 }

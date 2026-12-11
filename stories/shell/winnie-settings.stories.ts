@@ -312,3 +312,98 @@ export const PhoneWebhookSaved: Story = {
     await finish(canvasElement);
   },
 };
+
+/**
+ * The Players group (#682, frame 30f): its heading and line, the Players switch, off by default, and the sentence that
+ * Viewers see the names under it.
+ * @param dialog the open dialog
+ * @returns the group and its switch
+ */
+function playersGroup(dialog: HTMLElement) {
+  const group = within(dialog).getByRole("region", {
+    name: t("workspace.winnieSettings.players.title"),
+  });
+  expect(within(group).getByText(t("workspace.winnieSettings.players.description"))).toBeVisible();
+  expect(within(group).getByText(t("workspace.winnieSettings.players.public"))).toBeVisible();
+  const players = within(group).getByRole("switch", {
+    name: t("workspace.winnieSettings.playersOn.title"),
+  });
+  expect(players).toHaveAccessibleDescription(t("workspace.winnieSettings.playersOn.description"));
+  return { group, players };
+}
+
+/**
+ * The second switch of the Players group (#684, frame 30f), shown only while Players is on.
+ * @param group the Players group
+ * @returns the switch, or null while Players is off
+ */
+function severalSwitch(group: HTMLElement) {
+  return within(group).queryByRole("switch", {
+    name: t("workspace.winnieSettings.severalAtOnce.title"),
+  });
+}
+
+// The Players group (#682, frame 30f): the last group, after the Discord notifications. Players switches on and off and
+// saves each change, as Track losses does; the sentence that Viewers see the names stays under it either way.
+export const Players: Story = {
+  name: "30f Winnie settings, Players",
+  render: frame("Winnie settings, Players"),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await settled();
+    const { group, players } = playersGroup(dialog);
+    const discord = within(dialog).getByRole("region", {
+      name: t("workspace.winnieSettings.discord.title"),
+    });
+    expect(discord.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(players).toHaveAttribute("aria-checked", "false");
+    // Off, the second switch is gone, not greyed
+    expect(severalSwitch(group)).toBeNull();
+
+    await userEvent.click(players);
+    expect(players).toHaveAttribute("aria-checked", "true");
+    expect(await within(dialog).findByRole("status")).toHaveTextContent(t("workspace.winnieSettings.saved"));
+    expect(within(group).getByText(t("workspace.winnieSettings.players.public"))).toBeVisible();
+
+    // On, "A Player can be on several Challenges at once" follows it, off, and saves on its own (#684)
+    const several = severalSwitch(group)!;
+    expect(several).toHaveAttribute("aria-checked", "false");
+    expect(several).toHaveAccessibleDescription(t("workspace.winnieSettings.severalAtOnce.description"));
+    expect(players.compareDocumentPosition(several) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(several);
+    expect(several).toHaveAttribute("aria-checked", "true");
+    // Players off hides it; on again, it kept its setting
+    await userEvent.click(players);
+    expect(severalSwitch(group)).toBeNull();
+    await userEvent.click(players);
+    expect(severalSwitch(group)).toHaveAttribute("aria-checked", "true");
+    await settled();
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};
+
+export const PlayersPhone: Story = {
+  name: "30f Winnie settings, Players, phone",
+  parameters: PHONE,
+  render: frame("Winnie settings, Players, on a phone"),
+  async play({ canvasElement }) {
+    const { dialog } = await open(canvasElement);
+    await expectSheet(dialog);
+    await settled();
+    await document.fonts.ready;
+    expectNoSidewaysScroll(dialog);
+    const { group, players } = playersGroup(dialog);
+    group.scrollIntoView({ block: "center" });
+    await userEvent.click(players);
+    expect(players).toHaveAttribute("aria-checked", "true");
+    // The second switch follows it (#684)
+    const several = severalSwitch(group)!;
+    several.scrollIntoView({ block: "center" });
+    await userEvent.click(several);
+    expect(several).toHaveAttribute("aria-checked", "true");
+    expectNoSidewaysScroll(dialog);
+    await parkPointer();
+    await finish(canvasElement);
+  },
+};

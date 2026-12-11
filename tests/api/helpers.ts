@@ -4,10 +4,10 @@ import type { SignInProvider } from "../../shared/utils/sign-in-provider";
 import type { createTestDb } from "../support/db";
 import type { SignedInOwner } from "../support/owner";
 import type { ProviderProfile, ProviderSignIn } from "../support/provider-sign-in";
-import type { ChallengeRow, TimerResponse, WinnieRow } from "../support/rows";
+import type { AssignmentRow, ChallengeRow, PlayerRow, TimerResponse, WinnieRow } from "../support/rows";
 import { eq } from "drizzle-orm";
 import { expect } from "vitest";
-import { winnieDiscord } from "../../server/db/schema";
+import { winner, winnieDiscord } from "../../server/db/schema";
 import { FIELD_ERROR_CODES } from "../../shared/utils/api-error";
 import { discordPicture } from "../support/provider-sign-in";
 import { api } from "./api";
@@ -413,4 +413,120 @@ export async function suggestGames(owner: SignedInOwner, text: string): Promise<
   const response = await api(`/api/catalog/games?text=${encodeURIComponent(text)}`, { as: owner });
   expect(response.status).toBe(200);
   return response.json();
+}
+
+// Players (spec #481): the Bench's add, rename and remove, under the Winnie. Each answers the Winnie's Players in the order
+// they were added.
+
+/**
+ * Adds a Player to a Winnie.
+ *
+ * @param owner the Owner who adds them, or nobody
+ * @param winnieId the Winnie
+ * @param body what to send, as is (`{ name }`)
+ * @returns the raw response
+ */
+export function postPlayer(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players`, { as: owner, method: "POST", json: body });
+}
+
+/**
+ * Adds a Player and checks that they were added.
+ *
+ * @param owner the Owner who adds them
+ * @param winnieId the Winnie
+ * @param name the Player's name
+ * @returns the added Player, as the answer lists them
+ */
+export async function addPlayer(owner: SignedInOwner, winnieId: string, name: string): Promise<PlayerRow> {
+  const response = await postPlayer(owner, winnieId, { name });
+  expect(response.status).toBe(200);
+  const players: PlayerRow[] = await response.json();
+  return players.at(-1)!;
+}
+
+/**
+ * Renames a Player.
+ *
+ * @param owner the Owner who renames them, or nobody
+ * @param winnieId the Winnie the Player is on
+ * @param playerId the Player
+ * @param body what to send, as is (`{ name }`)
+ * @returns the raw response
+ */
+export function patchPlayer(owner: SignedInOwner | undefined, winnieId: string, playerId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players/${playerId}`, { as: owner, method: "PATCH", json: body });
+}
+
+/**
+ * Removes a Player.
+ *
+ * @param owner the Owner who removes them, or nobody
+ * @param winnieId the Winnie the Player is on
+ * @param playerId the Player
+ * @returns the raw response
+ */
+export function deletePlayer(owner: SignedInOwner | undefined, winnieId: string, playerId: string): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/players/${playerId}`, { as: owner, method: "DELETE" });
+}
+
+/**
+ * Puts a Player or All on a Challenge or on the Bench (spec #481, #683, #684).
+ *
+ * @param owner the Owner who puts them, or nobody
+ * @param winnieId the Winnie the Player is on
+ * @param body what to send, as is (`{ player, target, mode, from }`: the Player's id or `"all"`, a Challenge's id or
+ *   `"bench"`, `add`, `move` or `remove`, and the Challenge a move leaves)
+ * @returns the raw response
+ */
+export function postAssign(owner: SignedInOwner | undefined, winnieId: string, body: unknown): Promise<Response> {
+  return api(`/api/winnies/${winnieId}/assign`, { as: owner, method: "POST", json: body });
+}
+
+/** How an assign puts a Player or All (#684): adds them, moves them from one Challenge, or takes them off one. */
+export interface AssignMode {
+  mode?: "add" | "move" | "remove";
+  from?: string;
+}
+
+/**
+ * Puts a Player or All on a Challenge or on the Bench and checks that the server took it.
+ *
+ * @param owner the Owner who puts them
+ * @param winnieId the Winnie the Player is on
+ * @param player the Player's id, or `"all"`
+ * @param target the Challenge's id, or `"bench"`
+ * @param how the mode and the Challenge a move leaves; none is an add
+ * @returns the Winnie's assignments, as the answer lists them
+ */
+export async function putOn(owner: SignedInOwner, winnieId: string, player: string, target: string, how: AssignMode = {}): Promise<AssignmentRow[]> {
+  return (await assignAnswer(owner, winnieId, player, target, how)).assignments;
+}
+
+/**
+ * Puts a Player or All somewhere, as `putOn`, and answers the whole answer.
+ *
+ * @param owner the Owner who puts them
+ * @param winnieId the Winnie the Player is on
+ * @param player the Player's id, or `"all"`
+ * @param target the Challenge's id, or `"bench"`
+ * @param how the mode and the Challenge a move leaves; none is an add
+ * @returns the Winnie's assignments and the Challenges that have All
+ */
+export async function assignAnswer(owner: SignedInOwner, winnieId: string, player: string, target: string, how: AssignMode = {}): Promise<{ assignments: AssignmentRow[]; all: string[] }> {
+  const response = await postAssign(owner, winnieId, { player, target, ...how });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+/**
+ * Who won a Challenge, as the database keeps it (spec #481): the Players on it at its Won, with their names then. No
+ * answer of the API carries it yet (#478, #686).
+ * @param db the test file's database (`createTestDb`)
+ * @param challengeId the Challenge
+ * @returns each winner's Player (null once removed) and name, by name
+ */
+export async function storedWinners(db: ReturnType<typeof createTestDb>["db"], challengeId: string) {
+  const rows = await db.select({ playerId: winner.playerId, name: winner.name }).from(winner).where(eq(winner.challengeId, challengeId));
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
 }

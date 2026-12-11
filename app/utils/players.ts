@@ -1,0 +1,216 @@
+// Who plays what, as the Workspace shows it (#683, #684, spec #481): the Players on each Challenge and on the Bench, and
+// All, worked out from the Winnie's team, its assignments and its Challenges' All, and the changes a write makes before
+// the server answers, by the rules the server applies (`server/db/queries/players.ts`). A Won Challenge shows no chips: the
+// server took its Players off with the Won, whichever write it was (the Win toggle, the Counter, an edit of the Target).
+// Each prediction replaces the assignments with a new list, and sets only the All marks it changes, so the optimistic
+// write can put the old ones back. Explicit imports only, so a node test and a story run it.
+
+import type { AssignMode } from "../../shared/schemas/player";
+
+/** A Player on a Challenge: the Winnie's assignments stand in the order the Players were put on. */
+export interface Placement {
+  challengeId: string;
+  playerId: string;
+}
+
+/** A Player as a seat, a chip or a menu shows them. */
+export interface ShownPlayer {
+  /** The id the server gave them. */
+  id: string;
+  /** The full name. */
+  name: string;
+  /** What their chip shows. */
+  initials: string;
+  /** Their colour index, 0 to 11. */
+  colour: number;
+  /** Being added: the server has not named them yet, so their menu takes nothing and they don't drag. */
+  pending?: boolean;
+}
+
+/** An Open Challenge as a Player's Put on… lists it. */
+export interface PlayerPlace {
+  /** The Challenge's id. */
+  id: string;
+  /** Its game: the item's label. */
+  game: string;
+  /** Its Win Condition, the item's second line; empty for none. */
+  spec: string;
+}
+
+/** Where a Player is put: a Challenge's id, or the Bench. */
+export type PlaceTarget = string | "bench";
+
+/** Whom a put moves: a Player, by id, or All (#684), which stands for the whole team. */
+export const ALL = "all";
+
+/**
+ * What a put asks (the assign's body without whom, #684): where to, how (`add`, `move` from a Challenge, or `remove` from
+ * the target), and the Challenge a move leaves.
+ */
+export interface PlaceChange {
+  target: PlaceTarget;
+  mode: AssignMode;
+  from?: string;
+}
+
+/** What a Winnie holds of who plays what. */
+export interface TeamWinnie<P extends { id: string } = { id: string }> {
+  /** "A Player can be on several Challenges at once" (#684); absent is off */
+  severalAtOnce?: boolean;
+  /** The team, in the order the Players were added */
+  players: P[];
+  /** Its Challenges, in the list's order: `allPlayers` is All (#684) */
+  challenges: { id: string; status: string; allPlayers?: boolean }[];
+  assignments: Placement[];
+}
+
+/**
+ * The assignments on Open Challenges: those on a Won one are gone on the server.
+ * @param winnie its team, Challenges and assignments
+ * @returns them, in their order
+ */
+function liveAssignments(winnie: TeamWinnie): Placement[] {
+  const open = new Set(winnie.challenges.filter(c => c.status !== "won").map(c => c.id));
+  return winnie.assignments.filter(a => open.has(a.challengeId));
+}
+
+/**
+ * The Players on a Challenge, in the order they were put on; none on a Won one.
+ * @param winnie its team, Challenges and assignments
+ * @param challengeId whose chips they are
+ * @returns its Players
+ */
+export function chipsOn<P extends { id: string }>(winnie: TeamWinnie<P>, challengeId: string): P[] {
+  const byId = new Map(winnie.players.map(p => [p.id, p]));
+  return liveAssignments(winnie)
+    .filter(a => a.challengeId === challengeId)
+    .flatMap(a => byId.get(a.playerId) ?? []);
+}
+
+/**
+ * Whether a Challenge shows All (#684): an Open one marked All; a Won one never.
+ * @param winnie its Challenges
+ * @param challengeId which
+ * @returns true when the whole team plays it
+ */
+export function allOn(winnie: TeamWinnie, challengeId: string): boolean {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  return challenge?.allPlayers === true && challenge.status !== "won";
+}
+
+/**
+ * The Players on the Bench: those on no Open Challenge, in the team's order.
+ * @param winnie its team, Challenges and assignments
+ * @returns them
+ */
+export function benchOf<P extends { id: string }>(winnie: TeamWinnie<P>): P[] {
+  const playing = new Set(liveAssignments(winnie).map(a => a.playerId));
+  return winnie.players.filter(p => !playing.has(p.id));
+}
+
+/**
+ * Where a Player or All stands: the Open Challenges they are on, none on the Bench.
+ * @param winnie its team, Challenges and assignments
+ * @param who a Player's id, or `ALL`
+ * @returns the Challenges' ids: a Player's in the order they were put on, All's in the list's order
+ */
+export function placesOf(winnie: TeamWinnie, who: string): string[] {
+  if (who === ALL)
+    return winnie.challenges.filter(c => allOn(winnie, c.id)).map(c => c.id);
+  return liveAssignments(winnie).filter(a => a.playerId === who).map(a => a.challengeId);
+}
+
+/**
+ * Sets a Challenge's All, in place: only one whose All changes is touched, so the write puts back only what it changed.
+ * @param winnie the Winnie that is shown
+ * @param challengeId which; one not on the Winnie is left alone
+ * @param all whether the whole team plays it
+ */
+function markAll(winnie: TeamWinnie, challengeId: string, all: boolean): void {
+  const challenge = winnie.challenges.find(c => c.id === challengeId);
+  if (challenge && (challenge.allPlayers ?? false) !== all)
+    challenge.allPlayers = all;
+}
+
+/**
+ * Puts a Player or All on a Challenge, takes them off one, or puts them back on the Bench, as the server will
+ * (`server/db/queries/players.ts`). A Player put on a Challenge stands last on it. Under the one-Challenge rule an add or
+ * a move takes them off every other Challenge; with "several at once" an add keeps them where they were, and a move
+ * takes them off the Challenge it leaves alone. A single Player ends All where they are put; All sends the Challenge's
+ * own Players off it and moves nobody else. Put where they already stand, nothing changes.
+ * @param winnie the Winnie that is shown
+ * @param who a Player's id, or `ALL`
+ * @param change where to, and how
+ */
+export function predictAssign(winnie: TeamWinnie, who: string, change: PlaceChange): void {
+  const { target, mode, from } = change;
+  if (who === ALL) {
+    predictAll(winnie, change);
+    return;
+  }
+  const mine = (a: Placement) => a.playerId === who;
+  if (target === "bench" || mode === "remove") {
+    const off = (a: Placement) => mine(a) && (target === "bench" || a.challengeId === target);
+    if (winnie.assignments.some(off))
+      winnie.assignments = winnie.assignments.filter(a => !off(a));
+    return;
+  }
+  const leaves = winnie.severalAtOnce
+    ? (a: Placement) => mode === "move" && a.challengeId === from && from !== target
+    : (a: Placement) => a.challengeId !== target;
+  const kept = winnie.assignments.filter(a => !(mine(a) && leaves(a)));
+  const there = kept.some(a => mine(a) && a.challengeId === target);
+  if (there && kept.length !== winnie.assignments.length) {
+    winnie.assignments = kept;
+  }
+  else if (!there) {
+    winnie.assignments = [
+      ...kept,
+      { challengeId: target, playerId: who },
+    ];
+  }
+  markAll(winnie, target, false);
+}
+
+/**
+ * All's part of `predictAssign`.
+ * @param winnie the Winnie that is shown
+ * @param change where to, and how
+ */
+function predictAll(winnie: TeamWinnie, change: PlaceChange): void {
+  const { target, mode, from } = change;
+  if (target === "bench") {
+    for (const challenge of winnie.challenges)
+      markAll(winnie, challenge.id, false);
+    return;
+  }
+  if (mode === "remove") {
+    markAll(winnie, target, false);
+    return;
+  }
+  if (mode === "move" && from !== undefined && from !== target)
+    markAll(winnie, from, false);
+  markAll(winnie, target, true);
+  if (winnie.assignments.some(a => a.challengeId === target))
+    winnie.assignments = winnie.assignments.filter(a => a.challengeId !== target);
+}
+
+/**
+ * A removed Player leaves every Challenge, as the server's delete takes their assignments with them.
+ * @param winnie the Winnie that is shown
+ * @param playerId who was removed, by id
+ */
+export function predictRemovePlayer(winnie: TeamWinnie, playerId: string): void {
+  winnie.assignments = winnie.assignments.filter(a => a.playerId !== playerId);
+}
+
+/**
+ * A Won sends its Challenge's Players back to the Bench and ends its All; nobody else moves.
+ * @param winnie the Winnie that is shown
+ * @param challengeId the Challenge that was Won
+ */
+export function predictWonPlayers(winnie: TeamWinnie, challengeId: string): void {
+  if (winnie.assignments.some(a => a.challengeId === challengeId))
+    winnie.assignments = winnie.assignments.filter(a => a.challengeId !== challengeId);
+  markAll(winnie, challengeId, false);
+}

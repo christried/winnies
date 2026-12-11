@@ -9,6 +9,7 @@ import { winnieNameSchema } from "../../../shared/schemas/winnie";
 import { user } from "./auth";
 import { challenge } from "./challenge";
 import { winnieDiscord } from "./discord";
+import { player } from "./player";
 
 export const winnie = pgTable("winnie", {
   id: uuid().primaryKey().defaultRandom(),
@@ -23,8 +24,13 @@ export const winnie = pgTable("winnie", {
   // The Share Link's key before 1.5.0: read only to lead an old `/shared/<uuid>` address to the new one.
   shareSlug: uuid().notNull().defaultRandom(),
 
-  // for players feature (out of scope in version 1)
+  // Winnie settings (GLOSSARY.md, spec #481): whether the Winnie has Players, with the Bench in the Workspace. Off hides
+  // the team and keeps it. A Duplicate carries it; Play this myself! starts with it off.
   playersOn: boolean().notNull().default(false),
+  // Winnie settings (spec #481, #684): whether a Player can be on several Challenges at once. Off, putting a Player on a
+  // Challenge takes them off the one they were on; switching it off moves nobody. A Duplicate carries it; Play this
+  // myself! starts with it off.
+  severalAtOnce: boolean().notNull().default(false),
 
   // Winnie settings (GLOSSARY.md, spec #603): whether its Challenges count their Losses. A Copy carries it (#618).
   trackLosses: boolean().notNull().default(false),
@@ -62,6 +68,8 @@ tableColumns => [
 
 export const winnieRelations = relations(winnie, ({ many, one }) => ({
   challenges: many(challenge),
+  // Its team (spec #481), kept while Players is off
+  players: many(player),
   // Its Discord notifications (#623): a row of their own, read only through an allow list of columns.
   discord: one(winnieDiscord),
   // The Owner, for what a public read may know of them: their language, which the Overlay speaks (#545).
@@ -82,7 +90,6 @@ export const insertWinnieSchema = createInsertSchema(winnie,
   ownerId: true,
   shareCode: true,
   shareSlug: true,
-  playersOn: true,
   totalAccumulatedSeconds: true,
   totalRunningSince: true,
   firstCompletedAt: true,
@@ -95,11 +102,12 @@ export const insertWinnieSchema = createInsertSchema(winnie,
 });
 
 /**
- * The Winnie's own update (#618): a rename, Track losses, or both. Each part may come alone, as the Winnie settings
- * dialog saves each change on its own; a body with neither is refused on the name, as a rename without one always was.
+ * The Winnie's own update (#618): a rename, Track losses, Players (#682), "several at once" (#684), or any of them together. Each part may come
+ * alone, as the Winnie settings dialog saves each change on its own; a body with none is refused on the name, as a
+ * rename without one always was.
  */
 export const updateWinnieSchema = insertWinnieSchema.partial().superRefine((body, context) => {
-  if (body.name === undefined && body.trackLosses === undefined) {
+  if (body.name === undefined && body.trackLosses === undefined && body.playersOn === undefined && body.severalAtOnce === undefined) {
     context.addIssue({
       code: "custom",
       path: ["name"],

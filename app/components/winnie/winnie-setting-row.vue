@@ -11,8 +11,11 @@ import type { MaterialIconName } from "~/utils/material-icons";
 const props = defineProps<{
   /** The setting's icon, on the disc. */
   icon: MaterialIconName;
-  /** The disc's colours: its event's (Won, the finish, a Loss, giving up). */
-  tone: "won" | "complete" | "danger" | "mist";
+  /**
+   * The disc's colours: its event's (Won, the finish, a Loss, giving up), Lilac for Players (#682), or the kit's plain
+   * sunken disc for "several at once" (#684, frame 30f).
+   */
+  tone: "won" | "complete" | "danger" | "mist" | "lilac" | "plain";
   /** The setting's name, also the switch's. */
   title: string;
   /** What the setting does, in one or two sentences. */
@@ -38,6 +41,8 @@ const TONES = {
   complete: "bg-complete-surface text-text",
   danger: "bg-danger-surface text-danger-text",
   mist: "bg-gone-surface text-gone-text",
+  lilac: "bg-pinned text-on-accent",
+  plain: "bg-surface-sunken text-text",
 } as const;
 
 /**

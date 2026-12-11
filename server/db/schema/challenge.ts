@@ -29,6 +29,9 @@ export const challenge = pgTable("challenge", {
   note: text(),
   status: challengeStatus().notNull().default("todo"),
   pinned: boolean().notNull().default(false),
+  // All (GLOSSARY.md, spec #481, #684): the whole team plays it, in place of single Players. Written only through
+  // `server/db/queries/players.ts`: only an Open Challenge takes it, and a Won ends it.
+  allPlayers: boolean().notNull().default(false),
   position: integer().notNull(), // Dodging "order" because it's reserved in SQL
 
   // Counter Variables
@@ -82,6 +85,7 @@ export const insertChallengeSchema = createInsertSchema(challenge,
     gameId: true,
     status: true,
     pinned: true,
+    allPlayers: true,
     position: true,
     count: true,
     losses: true,

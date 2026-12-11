@@ -54,6 +54,11 @@ import { PICKED_UP, PICKED_UP_KEYS } from "~/utils/reorder";
 // Picked up with the keyboard (#422, 6a frame 10a), the row wears the Lilac focus ring and the chip that says where it
 // stands in its Group and which keys move it; the list pops the chip (`data-pick-chip`) and hears the grip's keys.
 //
+// Players (#683, frames 30c and 30e): the `players` slot holds the chips of who plays the Challenge, just before the
+// Losses or the Counter on a desktop, and on a line of their own between the game and the play bar on a phone, which
+// moves the play bar and the Counter one line down; a row without chips has no such line. While a carried chip would
+// land on the row (`dropTarget`) a dashed outline in the focus colour stands 5px outside it.
+//
 // A Given up Winnie's row stands still (spec #165, frame 23c): drawn at full colour, its grip and its play and Win toggles
 // are off and nothing drags it, and its game opens no edit card. Its Note still opens: the run stands still, but it is
 // still read. The slots' controls are the container's to turn off; the menu still opens, with its items off. Each off
@@ -76,12 +81,15 @@ const props = withDefaults(defineProps<{
    * opens no edit card. The grip's column stays, empty.
    */
   togglesOnly?: boolean;
+  /** A carried Player's chip would land on the row: the dashed outline shows (#683) */
+  dropTarget?: boolean;
 }>(), {
   busy: false,
   dragging: false,
   pickedUp: null,
   gripDescription: undefined,
   togglesOnly: false,
+  dropTarget: false,
 });
 
 const emit = defineEmits<{
@@ -98,6 +106,8 @@ const emit = defineEmits<{
 }>();
 
 const slots = defineSlots<{
+  /** The chips of the Players on the Challenge (#683): before the Losses and the Counter, a line of its own on a phone */
+  players?: () => unknown;
   /** The Loss counter, on a Winnie that tracks Losses (#619): before the Counter, as frame 06a draws it */
   losses?: () => unknown;
   /** The Counter, for a Challenge with a Target */
@@ -128,6 +138,25 @@ const face = useTemplateRef<FaceHandle>("face");
 const sticker = useTemplateRef<HTMLElement>("sticker");
 
 const look = computed(() => challengeRowLook(props.challenge));
+/**
+ * The play bar's line on a phone: the fourth under a line of chips (#683), else the third. Read at each render: the
+ * slots are no reactive state.
+ * @returns its grid row class
+ */
+function barRow() {
+  return slots.players
+    ? "max-sm:row-start-4"
+    : "max-sm:row-start-3";
+}
+/**
+ * The Counter's line on a phone: one below the play bar.
+ * @returns its grid row class
+ */
+function counterRow() {
+  return slots.players
+    ? "max-sm:row-start-5"
+    : "max-sm:row-start-4";
+}
 const mood = computed(() => faceMood(props.challenge, { state: props.winnieState, now: clock.now.value }));
 const game = computed(() => props.challenge.game);
 /** A Given up Winnie's row stands still: its controls are off (spec #165). */
@@ -289,10 +318,19 @@ defineExpose({
           class="flex items-center justify-end gap-2 max-sm:contents"
         >
           <span
+            v-if="slots.players"
+            data-no-drag
+            data-row-players
+            class="flex min-w-0 max-sm:col-span-full max-sm:row-start-3 max-sm:mt-2 max-sm:justify-center"
+          >
+            <slot name="players" />
+          </span>
+          <span
             v-if="slots.losses"
             data-no-drag
             data-row-losses
-            class="flex max-sm:col-start-4 max-sm:row-start-3 max-sm:mt-2"
+            class="flex max-sm:col-start-4 max-sm:mt-2"
+            :class="barRow()"
           >
             <slot name="losses" />
           </span>
@@ -300,13 +338,17 @@ defineExpose({
             v-if="slots.counter"
             data-no-drag
             data-row-counter
-            class="flex max-sm:col-span-full max-sm:row-start-4 max-sm:mt-2 max-sm:justify-center"
+            class="flex max-sm:col-span-full max-sm:mt-2 max-sm:justify-center"
+            :class="counterRow()"
           >
             <slot name="counter" />
           </span>
         </div>
 
-        <div class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-start">
+        <div
+          class="flex justify-end max-sm:col-start-2 max-sm:col-end-4 max-sm:mt-2 max-sm:justify-start"
+          :class="barRow()"
+        >
           <UiTotalTimer
             variant="row"
             :timer="challenge"
@@ -321,8 +363,8 @@ defineExpose({
           :busy="busy"
           :disabled="still"
           :subject="game"
-          class="justify-self-center max-sm:col-start-5 max-sm:row-start-3 max-sm:mt-2"
-          :class="still && 'cursor-not-allowed'"
+          class="justify-self-center max-sm:col-start-5 max-sm:mt-2"
+          :class="[barRow(), still && 'cursor-not-allowed']"
           @toggle="emit('play', $event)"
         />
         <UiWinToggle
@@ -330,8 +372,8 @@ defineExpose({
           :disabled="still"
           :subject="game"
           :counter="challenge.target > 0"
-          class="justify-self-center max-sm:col-start-6 max-sm:row-start-3 max-sm:mt-2"
-          :class="still && 'cursor-not-allowed'"
+          class="justify-self-center max-sm:col-start-6 max-sm:mt-2"
+          :class="[barRow(), still && 'cursor-not-allowed']"
           @toggle="emit('win', $event)"
         />
         <div
@@ -373,6 +415,14 @@ defineExpose({
           aria-hidden="true"
           class="pointer-events-none absolute -top-3 left-[62px] flex size-[30px] [transform:rotate(12deg)] items-center justify-center rounded-round border-3 border-solid [border-color:var(--p-white)] bg-complete font-body text-[16px] font-[800] text-(--p-pink-700) [box-shadow:var(--shadow-sticker)] max-sm:left-[54px]"
         >★</span>
+
+        <!-- A carried Player's chip would land here (#683, frame 30e): the dashed focus-colour outline 5px out. -->
+        <span
+          v-if="dropTarget"
+          data-drop-outline
+          aria-hidden="true"
+          class="pointer-events-none absolute -inset-[5px] rounded-[calc(var(--row-radius)_+_5px)] border-3 border-dashed border-focus max-sm:rounded-[35px]"
+        />
 
         <slot name="highlight" />
       </div>

@@ -157,6 +157,15 @@ describe("the clay cursors", () => {
     ]);
   });
 
+  it("are not-allowed on the whole page while a Player's chip is carried where nothing takes it (#683), after the closed hand", () => {
+    const none = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging=\"nowhere\"] *")));
+    expect(rules[none]?.declarations).toEqual([
+      "cursor: var(--clay-cursor-not-allowed)",
+    ]);
+    const dragging = rules.findIndex(rule => rule.selectors.some(selector => selector.endsWith("[data-dragging] *")));
+    expect(none).toBeGreaterThan(dragging);
+  });
+
   it("are the pencil over a Challenge's game on the Workspace, which the closed hand still beats while dragging", () => {
     const pencil = rules.findIndex(rule => rule.declarations.includes("cursor: var(--clay-cursor-pencil)"));
     expect(rules[pencil]?.selectors).toEqual([

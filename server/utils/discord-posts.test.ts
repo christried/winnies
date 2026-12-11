@@ -80,6 +80,88 @@ describe("the post of a Won", () => {
   });
 });
 
+describe("who played a Won (spec #481)", () => {
+  it("says no line when nobody played it", () => {
+    expect(discordWonPost(translatorFor("en"), { ...WON, playedBy: [] })).toBe(
+      `Hades won in Kitty vs. the world! Only took 0:52:40. 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), { ...WON, playedBy: [] })).toBe(
+      `Hades gewonnen in Kitty vs. the world! Hat nur 0:52:40 gedauert. Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
+    );
+  });
+
+  it("names one Player before the progress", () => {
+    expect(discordWonPost(translatorFor("en"), {
+      ...WON,
+      playedBy: ["Chris"],
+    })).toBe(
+      `Hades won in Kitty vs. the world! Only took 0:52:40. Played by Chris. 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), {
+      ...WON,
+      playedBy: ["Chris"],
+    })).toBe(
+      `Hades gewonnen in Kitty vs. the world! Hat nur 0:52:40 gedauert. Gespielt von Chris. Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
+    );
+  });
+
+  it("joins two Players with and", () => {
+    expect(discordWonPost(translatorFor("en"), {
+      ...WON,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
+      "Only took 0:52:40. Played by Chris and Lars. 3 / 8 Challenges won so far.",
+    );
+    expect(discordWonPost(translatorFor("de"), {
+      ...WON,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
+      "Hat nur 0:52:40 gedauert. Gespielt von Chris und Lars. Bisher 3 / 8 Challenges gewonnen.",
+    );
+  });
+
+  it("joins three Players with commas and and before the last, without a comma before it", () => {
+    expect(discordWonPost(translatorFor("en"), {
+      ...WON,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toContain(
+      "Played by Chris, Lars and Steffi. 3 / 8",
+    );
+    expect(discordWonPost(translatorFor("de"), {
+      ...WON,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toContain(
+      "Gespielt von Chris, Lars und Steffi. Bisher 3 / 8",
+    );
+  });
+
+  it("credits the whole team when the Challenge had All", () => {
+    expect(discordWonPost(translatorFor("en"), { ...WON, playedBy: "all" })).toContain(
+      "Only took 0:52:40. Played by everyone. 3 / 8 Challenges won so far.",
+    );
+    expect(discordWonPost(translatorFor("de"), { ...WON, playedBy: "all" })).toContain(
+      "Hat nur 0:52:40 gedauert. Gespielt von allen. Bisher 3 / 8 Challenges gewonnen.",
+    );
+  });
+
+  it("says it in an untimed Won too", () => {
+    expect(discordWonPost(translatorFor("en"), {
+      ...WON,
+      challengeSeconds: 0,
+      playedBy: ["Chris", "Lars"],
+    })).toBe(
+      `Hades won in Kitty vs. the world! Played by Chris and Lars. 3 / 8 Challenges won so far.\n${LINK}`,
+    );
+    expect(discordWonPost(translatorFor("de"), {
+      ...WON,
+      challengeSeconds: 0,
+      playedBy: ["Chris", "Lars"],
+    })).toBe(
+      `Hades gewonnen in Kitty vs. the world! Gespielt von Chris und Lars. Bisher 3 / 8 Challenges gewonnen.\n${LINK}`,
+    );
+  });
+});
+
 describe("the Celebration", () => {
   it("shouts the Winnie, names the last Challenge, how many there were and the Total Timer, with the Share Link", () => {
     expect(discordCelebrationPost(translatorFor("en"), CELEBRATION)).toBe(
@@ -140,6 +222,63 @@ describe("the Celebration", () => {
   });
 });
 
+describe("who played, in the Celebration (spec #481)", () => {
+  it("names every Player of the team before the Total Timer", () => {
+    const team = {
+      ...CELEBRATION,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    };
+
+    expect(discordCelebrationPost(translatorFor("en"), team)).toContain(
+      "\nHades was the last one – all 8 Challenges won! 🥳🔥 Played by Chris, Lars and Steffi. Total Timer: 14:32:07. GG! 👑✨\n",
+    );
+    expect(discordCelebrationPost(translatorFor("de"), team)).toContain(
+      "\nHades war die letzte – alle 8 Challenges gewonnen! 🥳🔥 Gespielt von Chris, Lars und Steffi. Gesamt-Timer: 14:32:07. GG! 👑✨\n",
+    );
+  });
+
+  it("names one and two Players, also when no game completed it and for a single Challenge", () => {
+    expect(discordCelebrationPost(translatorFor("en"), {
+      ...CELEBRATION,
+      last: null,
+      playedBy: ["Chris"],
+    })).toContain(
+      "\nAll 8 Challenges won! 🥳🔥 Played by Chris. Total Timer: 14:32:07. GG! 👑✨\n",
+    );
+    expect(discordCelebrationPost(translatorFor("de"), {
+      ...CELEBRATION,
+      last: null,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
+      "\nAlle 8 Challenges gewonnen! 🥳🔥 Gespielt von Chris und Lars. Gesamt-Timer: 14:32:07. GG! 👑✨\n",
+    );
+    expect(discordCelebrationPost(translatorFor("en"), {
+      ...CELEBRATION,
+      challenges: 1,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
+      "\nHades was the only one – and it’s won! 🥳🔥 Played by Chris and Lars. Total Timer: 14:32:07. GG! 👑✨\n",
+    );
+    expect(discordCelebrationPost(translatorFor("de"), {
+      ...CELEBRATION,
+      last: null,
+      challenges: 1,
+      playedBy: ["Chris"],
+    })).toContain(
+      "\nDie eine Challenge ist gewonnen! 🥳🔥 Gespielt von Chris. Gesamt-Timer: 14:32:07. GG! 👑✨\n",
+    );
+  });
+
+  it("says no line without Players", () => {
+    expect(discordCelebrationPost(translatorFor("en"), { ...CELEBRATION, playedBy: [] })).toBe(
+      discordCelebrationPost(translatorFor("en"), CELEBRATION),
+    );
+    expect(discordCelebrationPost(translatorFor("de"), { ...CELEBRATION, playedBy: [] })).toBe(
+      discordCelebrationPost(translatorFor("de"), CELEBRATION),
+    );
+  });
+});
+
 const LOSS = {
   game: "Hades",
   condition: "",
@@ -171,6 +310,49 @@ ${LINK}`,
       `💀 Hades (Heat 16 clear) in Kitty vs. the world: Niederlage Nr. 1. Weiter geht’s!
 ${LINK}`,
     );
+  });
+});
+
+describe("who played, in the post of a Loss (spec #481)", () => {
+  it("says no line when nobody plays the Challenge", () => {
+    expect(discordLossPost(translatorFor("en"), { ...LOSS, playedBy: [] })).toBe(`💀 Hades in Kitty vs. the world: Loss #3. Keep going!\n${LINK}`);
+    expect(discordLossPost(translatorFor("de"), { ...LOSS, playedBy: [] })).toBe(`💀 Hades in Kitty vs. the world: Niederlage Nr. 3. Weiter geht’s!\n${LINK}`);
+  });
+
+  it("names one, two and three Players after the Loss's number", () => {
+    expect(discordLossPost(translatorFor("en"), {
+      ...LOSS,
+      playedBy: ["Chris"],
+    })).toBe(
+      `💀 Hades in Kitty vs. the world: Loss #3. Played by Chris. Keep going!\n${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("de"), {
+      ...LOSS,
+      playedBy: ["Chris"],
+    })).toBe(
+      `💀 Hades in Kitty vs. the world: Niederlage Nr. 3. Gespielt von Chris. Weiter geht’s!\n${LINK}`,
+    );
+    expect(discordLossPost(translatorFor("en"), {
+      ...LOSS,
+      playedBy: ["Chris", "Lars"],
+    })).toContain("Loss #3. Played by Chris and Lars. Keep going!");
+    expect(discordLossPost(translatorFor("de"), {
+      ...LOSS,
+      playedBy: ["Chris", "Lars"],
+    })).toContain("Nr. 3. Gespielt von Chris und Lars. Weiter");
+    expect(discordLossPost(translatorFor("en"), {
+      ...LOSS,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toContain("Played by Chris, Lars and Steffi. Keep");
+    expect(discordLossPost(translatorFor("de"), {
+      ...LOSS,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toContain("Gespielt von Chris, Lars und Steffi. Weiter");
+  });
+
+  it("credits the whole team when the Challenge has All", () => {
+    expect(discordLossPost(translatorFor("en"), { ...LOSS, playedBy: "all" })).toContain("Loss #3. Played by everyone. Keep going!");
+    expect(discordLossPost(translatorFor("de"), { ...LOSS, playedBy: "all" })).toContain("Nr. 3. Gespielt von allen. Weiter geht’s!");
   });
 });
 

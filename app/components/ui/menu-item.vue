@@ -13,6 +13,12 @@ import type { MaterialIconName } from "~/utils/material-icons";
 // With `to` the item is a link instead (#584, the account menu's Admin): a `<NuxtLink role="menuitem">` of the same
 // look, which the menu finds, focuses and closes on like any item. Enter is a link's own click; Space is not, so the
 // item clicks itself on it, as a menu item must (07-accessibility.md). A link is never disabled.
+//
+// An item can lead to more items inside the same menu (`submenu`, a Player's Put on…, #683): it says so with
+// `aria-haspopup` and a trailing chevron, and its click leaves the menu open (`stay`, which a Back item has too). A
+// `detail` is a second, muted line under the label: a Challenge's Win Condition in Put on…; the item grows to hold it.
+// The label alone names the item, and the detail describes it. A check box item (`checkbox`, Put on… with "several at
+// once", #684) looks as a radio item does: ticked, the sunken fill and the trailing check.
 const props = withDefaults(defineProps<{
   /** Where the item leads: it is a link then, not a button. */
   to?: string;
@@ -24,7 +30,9 @@ const props = withDefaults(defineProps<{
   current?: boolean;
   /** One of a menu's radio items (`menuitemradio`, #725), which picks one of several: it says `aria-checked`. */
   radio?: boolean;
-  /** With `radio`: the one picked, with the look of `current`. Opening the menu focuses it. */
+  /** One of a menu's check box items (`menuitemcheckbox`, #684), any number of which are ticked: it says `aria-checked`. */
+  checkbox?: boolean;
+  /** With `radio` or `checkbox`: picked or ticked, with the look of `current`. Opening the menu focuses the first such. */
   checked?: boolean;
   /** Cherry text. The word and the icon carry it too. */
   danger?: boolean;
@@ -32,19 +40,30 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** Draws a rule instead; every other prop is ignored. */
   separator?: boolean;
+  /** A muted second line under the label; type-ahead reads the label alone. */
+  detail?: string;
+  /** Leads to more items in the same menu: a trailing chevron, and the click leaves the menu open. */
+  submenu?: boolean;
+  /** The click leaves the menu open: the item changes what the menu shows (a Back item). */
+  stay?: boolean;
 }>(), {
   to: undefined,
   icon: undefined,
   meta: undefined,
   current: false,
   radio: false,
+  checkbox: false,
   checked: false,
   danger: false,
   disabled: false,
   separator: false,
+  detail: undefined,
+  submenu: false,
+  stay: false,
 });
 
 const NuxtLink = resolveComponent("NuxtLink");
+const detailId = useId();
 // What makes the root a link or a button; everything else is the same for both.
 const root = computed(() => props.to === undefined
   ? {
@@ -78,15 +97,19 @@ function onSpace(event: KeyboardEvent) {
     :is="root.is"
     v-else
     v-bind="root.attrs"
-    :role="radio ? 'menuitemradio' : 'menuitem'"
+    :role="radio ? 'menuitemradio' : checkbox ? 'menuitemcheckbox' : 'menuitem'"
     tabindex="-1"
     :aria-current="current ? 'true' : undefined"
-    :aria-checked="radio ? String(checked) : undefined"
-    class="box-border flex h-11 w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 max-sm:h-13 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
+    :aria-checked="radio || checkbox ? String(checked) : undefined"
+    :aria-haspopup="submenu ? 'menu' : undefined"
+    :aria-describedby="detail ? detailId : undefined"
+    :data-menu-stay="submenu || stay ? '' : undefined"
+    class="box-border flex w-full flex-none appearance-none items-center gap-3 rounded-[22px] border-0 px-3.5 text-left font-body text-sm leading-none [font-weight:var(--font-weight-strong)] no-underline disabled:opacity-45 max-sm:gap-3.5 max-sm:rounded-[20px] max-sm:text-base [&:is(:focus,.is-focus)]:bg-surface-sunken [&:is(:focus-visible,.is-focus)]:outline-[length:var(--focus-width)] [&:is(:focus-visible,.is-focus)]:-outline-offset-2 [&:is(:focus-visible,.is-focus)]:outline-focus [&:is(:focus-visible,.is-focus)]:outline-solid [&:is(:hover,.is-hover):not(:disabled)]:bg-surface-sunken"
     :class="[
       current || checked ? 'bg-surface-sunken' : 'bg-transparent',
       danger ? 'text-danger-text' : 'text-text',
       disabled ? '' : 'cursor-pointer',
+      detail ? 'min-h-11 py-2 max-sm:min-h-13' : 'h-11 max-sm:h-13',
     ]"
     @keydown.space="onSpace"
   >
@@ -95,7 +118,22 @@ function onSpace(event: KeyboardEvent) {
       :name="icon"
       size="md"
     />
-    <span data-menu-label class="min-w-0 flex-1 truncate text-left">
+    <span v-if="detail" class="flex min-w-0 flex-1 flex-col gap-1">
+      <span data-menu-label class="truncate text-left">
+        <slot />
+      </span>
+      <span
+        :id="detailId"
+        data-menu-detail
+        aria-hidden="true"
+        class="truncate text-left text-xs [font-weight:var(--font-weight-strong)] text-text-muted"
+      >{{ detail }}</span>
+    </span>
+    <span
+      v-else
+      data-menu-label
+      class="min-w-0 flex-1 truncate text-left"
+    >
       <slot />
     </span>
     <span
@@ -107,6 +145,11 @@ function onSpace(event: KeyboardEvent) {
       name="check"
       size="md"
       :weight="700"
+    />
+    <UiIcon
+      v-else-if="submenu"
+      name="chevron_right"
+      size="md"
     />
   </component>
 </template>

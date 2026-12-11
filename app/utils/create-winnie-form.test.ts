@@ -51,7 +51,7 @@ describe("createWinnieForm", () => {
     f.name.value = "  Kitty vs. the world ";
     expect(await f.submit()).toBe(true);
 
-    expect(create).toHaveBeenCalledWith("Kitty vs. the world", { trackLosses: false }, null);
+    expect(create).toHaveBeenCalledWith("Kitty vs. the world", { trackLosses: false, playersOn: false, severalAtOnce: false }, null);
     expect(onCreated).toHaveBeenCalledWith({ id: "w1", name: "Kitty vs. the world" });
     expect(f.pending.value).toBe(false);
   });
@@ -62,10 +62,12 @@ describe("createWinnieForm", () => {
 
     f.name.value = "Kitty";
     f.changeSettings({ trackLosses: true });
-    expect(f.settings.value).toEqual({ trackLosses: true });
+    f.changeSettings({ playersOn: true });
+    f.changeSettings({ severalAtOnce: true });
+    expect(f.settings.value).toEqual({ trackLosses: true, playersOn: true, severalAtOnce: true });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: true }, null);
+    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: true, playersOn: true, severalAtOnce: true }, null);
   });
 
   it("sends the Discord notifications kept under Advanced settings with the name, and none once the form is reset (#623)", async () => {
@@ -79,7 +81,7 @@ describe("createWinnieForm", () => {
     await f.discord.changeSwitches({ notifyGiveUp: true });
     await f.submit();
 
-    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: false }, {
+    expect(create).toHaveBeenCalledWith("Kitty", { trackLosses: false, playersOn: false, severalAtOnce: false }, {
       webhook,
       notifyWon: false,
       notifyComplete: true,
@@ -90,7 +92,7 @@ describe("createWinnieForm", () => {
     expect(f.discord.summary.value).toBeNull();
     f.name.value = "Again";
     await f.submit();
-    expect(create).toHaveBeenLastCalledWith("Again", { trackLosses: false }, null);
+    expect(create).toHaveBeenLastCalledWith("Again", { trackLosses: false, playersOn: false, severalAtOnce: false }, null);
   });
 
   it("sends the test message with the name typed so far, and none while the name is empty or too long (#633)", async () => {
@@ -250,7 +252,7 @@ describe("createWinnieForm", () => {
       undefined,
       undefined,
       null,
-      { trackLosses: false },
+      { trackLosses: false, playersOn: false, severalAtOnce: false },
     ]);
   });
 });

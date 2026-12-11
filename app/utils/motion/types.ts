@@ -255,6 +255,12 @@ export interface WinniesMotion {
   pick: (el: MaybeEl) => Animation | null;
   over: (el: MaybeEl, from: number, to: number) => Animation | null;
   drop: (el: MaybeEl) => Animation | null;
+  /** A Player's chip lifted into the drag (#683). */
+  chipPick: (el: MaybeEl) => Animation | null;
+  /** A Player's chip flown from `dx`, `dy` away to where it stands now (#683); none under 1px. */
+  chipFly: (el: MaybeEl, dx: number, dy: number, delay?: number) => Animation | null;
+  /** A Player's chip landing on a row: one squash-and-hop (#683). */
+  chipHop: (el: MaybeEl, delay?: number) => Animation | null;
   revert: (outer: MaybeEl, mid: MaybeEl, dy: number) => void;
   roll: (el: MaybeEl, dir: number) => Animation | null;
   full: (well: MaybeEl, ov?: boolean) => void;

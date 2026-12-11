@@ -1,9 +1,12 @@
-import type { Tx } from "./completion";
 import { and, count, countDistinct, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "..";
 import { MAX_SUGGESTIONS } from "../../../shared/constants";
 import { catalogKey } from "../../../shared/utils/catalog-key";
 import { challenge, game, winnie } from "../schema";
+
+// An open transaction, as `completion.ts` has it. Not imported from there: the test suites type this module (the dev
+// reset), and `completion.ts` reaches the server's auto-imports through the Players rules (#683).
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // The Games every Challenge points to (ADR 0011, spec #213). Every write that creates a Challenge or changes its game
 // points it with `gameFor`, and every write that adds, changes or removes a Challenge ends on `nameGames` for the Games

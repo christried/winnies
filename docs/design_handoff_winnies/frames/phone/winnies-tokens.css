@@ -52,15 +52,10 @@
   --p-wm-n1: #FFD84D; --p-wm-n1-lip: #B88A00; --p-wm-n2: #4FD18B; --p-wm-n2-lip: #1F8A52;
   --p-wm-i2: #5CB8FF; --p-wm-i2-lip: #1F6FB8; --p-wm-e: #A985FF; --p-wm-e-lip: #6A44C9;
   --p-wm-s: #FF6FAE; --p-wm-s-lip: #B0175A;
-  /* players (fill / ink) */
-  --p-player-1: #FF7A1A; --p-player-1-ink: #4A2B3A;
-  --p-player-2: #0A7F86; --p-player-2-ink: #FFFFFF;
-  --p-player-3: #3B5BFF; --p-player-3-ink: #FFFFFF;
-  --p-player-4: #8A3FFC; --p-player-4-ink: #FFFFFF;
-  --p-player-5: #9C5A22; --p-player-5-ink: #FFFFFF;
-  --p-player-6: #5C7A12; --p-player-6-ink: #FFFFFF;
-  --p-player-7: #4E5D7A; --p-player-7-ink: #FFFFFF;
-  --p-player-8: #C2298A; --p-player-8-ink: #FFFFFF;
+  /* players (#481): twelve fills, the same in light and dark, all under one white ink; the first five differ most */
+  --p-player-1: #4568EA; --p-player-2: #BD5401; --p-player-3: #026C2F; --p-player-4: #8037BD;
+  --p-player-5: #B81924; --p-player-6: #09817C; --p-player-7: #926E07; --p-player-8: #904079;
+  --p-player-9: #09749C; --p-player-10: #646706; --p-player-11: #7E4312; --p-player-12: #4B516F;
   --p-white: #FFFFFF; --p-black: #000000;
   /* v1.2 additions */
   --p-lilac-200: #E4D9FF;                                        /* pinned tape stripe */
@@ -187,10 +182,10 @@
   --fatigue-lip-3: var(--p-fatigue-lip-3); --fatigue-lip-4: var(--p-fatigue-lip-4); --fatigue-lip-5: var(--p-fatigue-lip-5);
   --fatigue-threshold-1: 1200s; --fatigue-threshold-2: 3600s; --fatigue-threshold-3: 7200s;
   --fatigue-threshold-4: 10800s; --fatigue-threshold-5: 14400s;
-  --player-1: var(--p-player-1); --player-1-ink: var(--p-player-1-ink); --player-2: var(--p-player-2); --player-2-ink: var(--p-player-2-ink);
-  --player-3: var(--p-player-3); --player-3-ink: var(--p-player-3-ink); --player-4: var(--p-player-4); --player-4-ink: var(--p-player-4-ink);
-  --player-5: var(--p-player-5); --player-5-ink: var(--p-player-5-ink); --player-6: var(--p-player-6); --player-6-ink: var(--p-player-6-ink);
-  --player-7: var(--p-player-7); --player-7-ink: var(--p-player-7-ink); --player-8: var(--p-player-8); --player-8-ink: var(--p-player-8-ink);
+  --player-1: var(--p-player-1); --player-2: var(--p-player-2); --player-3: var(--p-player-3); --player-4: var(--p-player-4);
+  --player-5: var(--p-player-5); --player-6: var(--p-player-6); --player-7: var(--p-player-7); --player-8: var(--p-player-8);
+  --player-9: var(--p-player-9); --player-10: var(--p-player-10); --player-11: var(--p-player-11); --player-12: var(--p-player-12);
+  --player-ink: var(--p-white);
   /* v1.2 */
   --color-tape: var(--p-lilac-300); --color-tape-stripe: var(--p-lilac-200);
   /* winnies:deviation #500 start · see docs/design-deviations.md */
@@ -224,6 +219,7 @@
   --color-control-hover: var(--p-pink-50);
   --color-border: var(--p-pink-300);
   --color-focus: var(--p-lilac-700);
+  --color-player-ring: var(--p-white);         /* a Player chip's 2px edge (#481) */
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-100);
   --color-danger-text: var(--p-cherry-700);
@@ -283,6 +279,7 @@
   --color-control-hover: #574050;
   --color-border: var(--p-night-600);
   --color-focus: var(--p-lilac-300);
+  --color-player-ring: var(--p-night-muted);   /* 5.3–8.0:1 on night surfaces */
   --color-danger: var(--p-cherry-500);
   --color-danger-surface: var(--p-cherry-night);
   --color-danger-text: var(--p-cherry-night-text);

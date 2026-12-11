@@ -18,6 +18,8 @@ export const MAX_CHALLENGES_PER_DAY = 200;
 export const MAX_AVATAR_UPLOADS_PER_DAY = 3;
 // The limit of Challenges on one Winnie
 export const MAX_CHALLENGES_PER_WINNIE = 50;
+// The most Players one Winnie's team holds (spec #481): one for each Player colour. Players count against no Quota.
+export const MAX_PLAYERS_PER_WINNIE = 12;
 
 // What the record of creations counts
 export const CREATION_KINDS = ["winnie", "challenge", "avatar"] as const;
@@ -29,6 +31,8 @@ export type CreationKind = typeof CREATION_KINDS[number];
 // Field limits: Game and Win Condition share one, the Winnie name has its own
 export const MAX_CHALLENGE_TEXT_LENGTH = 80;
 export const MAX_WINNIE_NAME_LENGTH = 30;
+// A Player's name (spec #481): short, so the chips' tooltips and the legend stay readable
+export const MAX_PLAYER_NAME_LENGTH = 20;
 // The most suggestions the Catalog answers for a field (spec #213)
 export const MAX_SUGGESTIONS = 8;
 // An Owner's Display name (#613)

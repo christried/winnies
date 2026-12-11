@@ -222,6 +222,21 @@ const RECIPES: [name: string, tier: Tier, call: Call][] = [
     (h, e) => h.m.drop(e),
   ],
   [
+    "chipPick",
+    "resp",
+    (h, e) => h.m.chipPick(e),
+  ],
+  [
+    "chipFly",
+    "resp",
+    (h, e) => h.m.chipFly(e, 40, -20),
+  ],
+  [
+    "chipHop",
+    "resp",
+    (h, e) => h.m.chipHop(e),
+  ],
+  [
     "revert",
     "resp",
     (h, e) => h.m.revert(e, h.el(), 40),
@@ -509,6 +524,18 @@ const NULLABLE: [name: string, call: (h: MotionHarness, e: null | undefined) => 
   [
     "drop",
     (h, e) => h.m.drop(e),
+  ],
+  [
+    "chipPick",
+    (h, e) => h.m.chipPick(e),
+  ],
+  [
+    "chipFly",
+    (h, e) => h.m.chipFly(e, 40, -20),
+  ],
+  [
+    "chipHop",
+    (h, e) => h.m.chipHop(e),
   ],
   [
     "revert",

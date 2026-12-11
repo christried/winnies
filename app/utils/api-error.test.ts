@@ -29,6 +29,7 @@ const VALUES: Partial<Record<ApiErrorCode, object>> = {
     retryAt: "2026-12-06T10:00:00.000Z",
   },
   "winnie-full": { limit: 50 },
+  "team-full": { limit: 12 },
   "losses-at-most": { limit: 9999 },
 };
 
@@ -44,6 +45,7 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "not-your-challenge": { en: "Not your Challenge.", de: "Das ist nicht deine Challenge." },
   "winnie-not-found": { en: "That Winnie no longer exists.", de: "Diese Winnie gibt es nicht mehr." },
   "challenge-not-found": { en: "Challenge not found.", de: "Challenge nicht gefunden." },
+  "player-not-found": { en: "That Player is no longer on this Winnie.", de: "Diesen Spieler gibt es in dieser Winnie nicht mehr." },
   "account-not-found": { en: "That account no longer exists.", de: "Dieses Konto gibt es nicht mehr." },
   "avatar-not-found": GENERAL,
   "own-account": {
@@ -73,6 +75,11 @@ const SENTENCES: Record<ApiErrorCode, { en: string; de: string }> = {
   "winnie-given-up": {
     en: "This Winnie is given up: pick it up again to change it.",
     de: "Diese Winnie ist aufgegeben: Mach mit ihr weiter, um sie zu ändern.",
+  },
+  "team-full": { en: "A Winnie can have 12 Players.", de: "Eine Winnie kann 12 Spieler haben." },
+  "challenge-won": {
+    en: "That Challenge is Won: only Open Challenges take Players.",
+    de: "Diese Challenge ist gewonnen: Nur offene Challenges nehmen Spieler.",
   },
   "no-discord-webhook": {
     en: "This Winnie has no webhook saved. Save one first.",
