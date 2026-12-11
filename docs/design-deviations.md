@@ -1474,3 +1474,19 @@ This is a component change, not a token block.
 **Why.** Ticket #737 of spec #698 (2.0.0 – Showtime, stories 75–77, 79–83). A Viewer's surfaces read only snapshots, so the moment is the Reset's own; the rest are Chris's calls on #698 and what the hand-off leaves out.
 
 **What the handoff needs to take it in.** 25h's banner and line timed from the Reset and ending on the Run played, with the hours and the first minute; the screen-reader line "Run 5 has begun."; 04-motion's Part 10 naming the banner's drop at `--dur-page-x` and the card without the shields' fill; the Shared View's rows at 140px; the Overlay's Per Challenge pill; and the Preview Card's Gauntlet chip. Then this entry goes.
+
+## 2026-12-11 · #739 · In order: the locked rows' text, the sticker's arrow, and what the hand-off does not draw
+
+**What changed.** In order (frames 25a, 25b, 25e, 25e-phone) differs from the hand-off in these points:
+
+- A locked row's game takes the muted text colour and its Win Condition stays as it is, where 25e fades the game to 62 % and the Win Condition to 80 %: faded, neither meets 4.5:1 on the row's surface (the axe check fails at 3.8:1). The Face sits at 62 % as drawn.
+- The "Up now" sticker's arrow is `arrow_upward` turned round: the app ships no `arrow_downward` and the hand-off's icons have none.
+- A locked row whose Challenge Timer runs (In order switched on mid-Run) keeps its Pause, not the lock: pausing always goes through (story 68). Not drawn.
+- The locked grip keeps its focus, so its tooltip "Order locked until the Reset" shows on focus too; its name is that sentence with the game, as every row control's is.
+- Switching In order on unpins every row at once, with no dialog, and switching it off brings Pin and the grips back at once; neither is drawn. A switch to Standard names "In order" among what goes, as 25b's Goes list does.
+- The refusals a stale Workspace can meet (playing out of order, a Pin, a reorder once the Run is played) are the API error toast with their own sentences; not drawn.
+  This is a component change, not a token block.
+
+**Why.** Ticket #739 of spec #698 (2.0.0 – Showtime, stories 64–74). The contrast is the a11y check's; the rest is what the spec asks and the hand-off leaves out.
+
+**What the handoff needs to take it in.** 25e's locked rows with the muted game and an unfaded Win Condition, an `arrow_downward` cut (or the turned arrow), a locked row with a running timer, the locked grip's focus, and the refusal toasts. Then this entry goes.
