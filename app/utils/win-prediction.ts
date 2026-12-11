@@ -1,7 +1,9 @@
 import type { CountedChallenge } from "../../shared/utils/counter";
+import type { GauntletLives } from "../../shared/utils/gauntlet";
 import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
 import { retargetedChallenge } from "../../shared/utils/counter";
+import { isResetLoss } from "../../shared/utils/gauntlet";
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -116,6 +118,8 @@ export function predictCounterRemoved(winnie: { challenges: (CountedChallenge & 
 
 /**
  * Records a Loss on a Challenge or takes one back, in place, as the server will (#619): only where the Loss rule lets it.
+ * In a Gauntlet (spec #698) the Loss counts in the Run too, and the Loss that would take the last Life, the Reset, is
+ * refused until the Reset is built (#735): it changes nothing.
  * @param winnie the Winnie that is shown
  * @param winnie.trackLosses whether it tracks Losses
  * @param winnie.challenges its Challenges
@@ -123,11 +127,16 @@ export function predictCounterRemoved(winnie: { challenges: (CountedChallenge & 
  * @param step 1 records a Loss, −1 undoes one
  */
 export function predictLoss(
-  winnie: { trackLosses: boolean; challenges: { id: string; status: string; losses: number }[] },
+  winnie: GauntletLives & { trackLosses: boolean; challenges: { id: string; status: string; losses: number; runLosses: number }[] },
   challengeId: string,
   step: LossStep,
 ): void {
   const challenge = winnie.challenges.find(c => c.id === challengeId);
-  if (challenge && !lossRefusal(winnie, challenge, step))
-    challenge.losses += step;
+  if (!challenge || lossRefusal(winnie, challenge, step))
+    return;
+  if (step > 0 && isResetLoss(winnie, winnie.challenges, challengeId))
+    return;
+  challenge.losses += step;
+  if (winnie.gameMode === "gauntlet")
+    challenge.runLosses += step;
 }

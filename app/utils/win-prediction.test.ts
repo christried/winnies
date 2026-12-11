@@ -93,11 +93,71 @@ describe("predictWin", () => {
 
 describe("predictLoss", () => {
   const winnieWith = (trackLosses: boolean, status: string, losses: number) => ({
+    gameMode: "standard" as const,
     trackLosses,
+    lives: 1,
+    livesPerChallenge: false,
     challenges: [
-      { id: "a", status, losses },
-      { id: "b", status: "todo", losses: 4 },
+      {
+        id: "a",
+        status,
+        losses,
+        runLosses: 0,
+      },
+      {
+        id: "b",
+        status: "todo",
+        losses: 4,
+        runLosses: 0,
+      },
     ],
+  });
+  const gauntletWith = (lives: number, runLosses: number) => ({
+    gameMode: "gauntlet" as const,
+    trackLosses: false,
+    lives,
+    livesPerChallenge: false,
+    challenges: [
+      {
+        id: "a",
+        status: "todo",
+        losses: runLosses + 3,
+        runLosses,
+      },
+      {
+        id: "b",
+        status: "todo",
+        losses: 0,
+        runLosses: 0,
+      },
+    ],
+  });
+
+  it("in a Gauntlet, counts the Loss in the Run and in total, and Undo takes it from both", () => {
+    const winnie = gauntletWith(3, 0);
+
+    predictLoss(winnie, "a", 1);
+    expect(winnie.challenges[0]).toMatchObject({ losses: 4, runLosses: 1 });
+
+    predictLoss(winnie, "a", -1);
+    expect(winnie.challenges[0]).toMatchObject({ losses: 3, runLosses: 0 });
+  });
+
+  it("in a Gauntlet, changes nothing for the Loss that would take the last Life, which the server refuses", () => {
+    const winnie = gauntletWith(2, 1);
+
+    predictLoss(winnie, "b", 1);
+
+    expect(winnie.challenges.map(c => c.runLosses)).toEqual([1, 0]);
+    expect(winnie.challenges.map(c => c.losses)).toEqual([4, 0]);
+  });
+
+  it("in a Standard Winnie, leaves the Run's Losses alone", () => {
+    const winnie = winnieWith(true, "todo", 2);
+
+    predictLoss(winnie, "a", 1);
+
+    expect(winnie.challenges[0]).toMatchObject({ losses: 3, runLosses: 0 });
   });
 
   it("records a Loss and takes one back on that Challenge only", () => {

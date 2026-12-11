@@ -11,6 +11,7 @@ import { live, stillLoops, withMotion } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { challenge, SAMPLE_WINNIE } from "../support/run-fixtures";
 import { challengeList } from "../support/run-rows";
+import { STANDARD } from "../support/shell-fixtures";
 import { expectTooltip } from "../support/tooltip";
 import { page } from "../support/ui-kit";
 import { t } from "../support/words";
@@ -81,6 +82,7 @@ const TETRIS = challenge(33, SAMPLE_WINNIE.id, {
 function rows(title: string, challenges: readonly FixtureChallenge[], trackLosses = true) {
   return () => {
     const winnie = ref({
+      ...STANDARD,
       trackLosses,
       challenges: challenges.map(c => ({ ...c })),
     });
