@@ -4,7 +4,7 @@ import type { SortableChallenge } from "./sort-challenge";
 import type { TimerStatus } from "./timer";
 import { DEFAULT_LIVES, MAX_LIVES, MIN_LIVES } from "../constants";
 import { sortChallenges } from "./sort-challenge";
-import { elapsedSeconds } from "./timer";
+import { elapsedSeconds, hasStarted } from "./timer";
 
 // The Gauntlet rule (spec #698, GLOSSARY.md): a Gauntlet's Lives, the Loss that is the Reset, the lowest Lives the Owner
 // may set mid-Run, whether Losses are tracked and whether a switch of Game Mode drops something. One pure module that
@@ -355,6 +355,45 @@ export function outOfOrder(winnie: InOrderWinnie, challenges: readonly OrderedCh
   if (!challenge || challenge.status === "won" || !playsInOrder(winnie))
     return false;
   return upNow(winnie, challenges)?.id !== challengeId;
+}
+
+/**
+ * What a play writes on the Winnie: a Challenge Timer start (Start Winnie's resume of one too), a Won, a Counter change or
+ * a Loss plays a Gauntlet's Run, which counts as played from then on until the Reset (spec #698, #739). A Standard Winnie
+ * has no Run to play. The server writes it (`server/db/queries/run-played.ts`), the Workspace predicts it.
+ * @param winnie its Game Mode
+ * @param winnie.gameMode its Game Mode
+ * @returns the fields to write, or null for none
+ */
+export function playedRun(winnie: { gameMode: GameMode }): { runPlayed: true } | null {
+  return winnie.gameMode === "gauntlet"
+    ? { runPlayed: true }
+    : null;
+}
+
+/** What `runIsPlayed` reads of a Challenge. */
+export interface PlayedChallenge extends TimerStatus {
+  status: ChallengeStatus;
+  count: number;
+  /** Its Losses in the current Run */
+  runLosses: number;
+  /** Its Challenge Timer's time when the Run began */
+  runStartSeconds: number;
+}
+
+/**
+ * Whether the Run has been played since it began: the mark a play writes (`playedRun`), or, until the mark arrives, the
+ * rows themselves: a Challenge Timer started in the Run, a Won, a Counter moved or a Loss recorded.
+ * @param winnie the Gauntlet as it stands
+ * @param winnie.runPlayed the mark a play writes
+ * @param winnie.challenges its Challenges
+ * @returns true once anything of the Run has been played
+ */
+export function runIsPlayed(winnie: { runPlayed: boolean; challenges: readonly PlayedChallenge[] }): boolean {
+  return winnie.runPlayed || winnie.challenges.some(challenge => challenge.status === "won"
+    || challenge.count > 0
+    || challenge.runLosses > 0
+    || hasStarted(runTimer(challenge, challenge.runStartSeconds)));
 }
 
 /**

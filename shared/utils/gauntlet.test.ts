@@ -1,6 +1,7 @@
+import type { ChallengeStatus } from "../constants";
 import { describe, expect, it } from "vitest";
 import { LIVES_CASES, ORDER_LOCK_CASES, PLAYABLE_CASES, SWITCH_CASES } from "../../tests/support/gauntlet-cases";
-import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, orderLocked, outOfOrder, playsInOrder, resetChallenge, resetRefusal, resetWinnie, runTimer, switchDrops, switchedGameMode, upNow } from "./gauntlet";
+import { isResetLoss, livesFloor, livesLeft, livesRefusal, lossesTracked, orderLocked, outOfOrder, playedRun, playsInOrder, resetChallenge, resetRefusal, resetWinnie, runIsPlayed, runTimer, switchDrops, switchedGameMode, upNow } from "./gauntlet";
 
 /**
  * A case's Gauntlet as the rule reads it.
@@ -330,5 +331,75 @@ describe.each(ORDER_LOCK_CASES)("in order's lock of the order: $name", ({ inOrde
 describe("orderLocked", () => {
   it("never locks a Standard Winnie", () => {
     expect(orderLocked({ gameMode: "standard", inOrder: true, runPlayed: true })).toBe(false);
+  });
+});
+
+describe("playedRun", () => {
+  it("plays a Gauntlet's Run, and a Standard Winnie has none to play", () => {
+    expect(playedRun({ gameMode: "gauntlet" })).toEqual({ runPlayed: true });
+    expect(playedRun({ gameMode: "standard" })).toBeNull();
+  });
+});
+
+describe("runIsPlayed", () => {
+  // Right after a Reset: one Challenge with time from earlier Runs, one never started
+  const fresh = () => ({
+    runPlayed: false,
+    challenges: [
+      {
+        status: "active" as ChallengeStatus,
+        count: 0,
+        runLosses: 0,
+        accumulatedSeconds: 600,
+        runStartSeconds: 600,
+        runningSince: null as string | null,
+      },
+      {
+        status: "todo" as ChallengeStatus,
+        count: 0,
+        runLosses: 0,
+        accumulatedSeconds: 0,
+        runStartSeconds: 0,
+        runningSince: null as string | null,
+      },
+    ],
+  });
+
+  it("is not, right after a Reset", () => {
+    expect(runIsPlayed(fresh())).toBe(false);
+  });
+
+  it.each([
+    [
+      "a Challenge Timer runs",
+      { runningSince: "2026-12-11T12:00:00.000Z" },
+    ],
+    [
+      "a Challenge has time in the Run",
+      { accumulatedSeconds: 601 },
+    ],
+    [
+      "a Challenge is Won",
+      { status: "won" as const },
+    ],
+    [
+      "a Counter moved",
+      { count: 1 },
+    ],
+    [
+      "a Loss was recorded",
+      { runLosses: 1 },
+    ],
+  ])("is once %s", (_, fields) => {
+    const played = fresh();
+    Object.assign(played.challenges[0]!, fields);
+    expect(runIsPlayed(played)).toBe(true);
+  });
+
+  it("is once the server says so", () => {
+    expect(runIsPlayed({
+      ...fresh(),
+      runPlayed: true,
+    })).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import type { db } from "..";
+import type { GameMode } from "../../../shared/constants";
 import { and, eq } from "drizzle-orm";
-import { outOfOrder } from "../../../shared/utils/gauntlet";
+import { outOfOrder, playedRun } from "../../../shared/utils/gauntlet";
 import { challenge, winnie } from "../schema";
 
 // A Gauntlet's Run played (#739, spec #698) on the server: what In order reads of a Winnie, the mark a play sets, and
@@ -24,16 +25,18 @@ export async function inOrderOf(tx: Tx, winnieId: string) {
 }
 
 /**
- * Marks a Gauntlet's Run played, once.
+ * Writes what a play writes on the Winnie (`playedRun`): a Gauntlet's Run played, once.
  * @param tx the run write's transaction
- * @param winnieId the Gauntlet
- * @param played whether its Run has been played already
+ * @param winnieId the Winnie written to
+ * @param played its Game Mode and whether its Run has been played already
+ * @param played.gameMode Standard or Gauntlet: only a Gauntlet has a Run to play
  * @param played.runPlayed whether its Run has been played already
  */
-export async function markPlayed(tx: Tx, winnieId: string, played: { runPlayed: boolean }): Promise<void> {
-  if (!played.runPlayed) {
+export async function markPlayed(tx: Tx, winnieId: string, played: { gameMode: GameMode; runPlayed: boolean }): Promise<void> {
+  const fields = playedRun(played);
+  if (fields && !played.runPlayed) {
     await tx.update(winnie)
-      .set({ runPlayed: true })
+      .set(fields)
       .where(and(eq(winnie.id, winnieId), eq(winnie.runPlayed, false)));
   }
 }
@@ -60,7 +63,7 @@ export async function resumedOnStart(tx: Tx, winnieId: string): Promise<string[]
   const resumed = challenges
     .filter(row => row.resumeOnStart && row.status !== "won" && !outOfOrder(played, challenges, row.id))
     .map(row => row.id);
-  if (resumed.length > 0 && played.gameMode === "gauntlet")
+  if (resumed.length > 0)
     await markPlayed(tx, winnieId, played);
   return resumed;
 }

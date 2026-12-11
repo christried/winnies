@@ -1,6 +1,6 @@
 import type { ResetWinnie } from "./reset";
 import type { Translate } from "./translate";
-import { runIsPlayed } from "./reset";
+import { runIsPlayed } from "../../shared/utils/gauntlet";
 
 // A Reset as the Viewers see it (spec #698, #737; frames 25h and 25i): the Shared View's banner for about 20 seconds,
 // then a line in the summary until the next Run is played (the Workspace note's rule, Chris's call on #698); the

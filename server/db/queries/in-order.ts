@@ -19,9 +19,6 @@ import { inOrderOf, markPlayed } from "./run-played";
  */
 export async function playChallenge(tx: Tx, winnieId: string, challengeId: string): Promise<void> {
   const played = await inOrderOf(tx, winnieId);
-  if (played.gameMode !== "gauntlet")
-    return;
-
   if (playsInOrder(played)) {
     const challenges = await tx.select({
       id: challenge.id,

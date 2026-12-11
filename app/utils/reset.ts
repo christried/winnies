@@ -2,12 +2,10 @@ import type { ChallengeStatus } from "../../shared/constants";
 import type { GauntletLives } from "../../shared/utils/gauntlet";
 import type { TimerStatus } from "../../shared/utils/timer";
 import type { Translate } from "./translate";
-import { runTimer } from "../../shared/utils/gauntlet";
-import { hasStarted } from "../../shared/utils/timer";
 
 // The Reset as the Workspace words it (spec #698, #735, frame 25f): the last-Life dialog's lines, with this Winnie's
-// names, and the note the Reset leaves under the card, which the live region says too. Whether the new Run has been
-// played, which ends the note. Pure, so a node test runs it in both languages.
+// names, and the note the Reset leaves under the card, which the live region says too, until the new Run is played
+// (`runIsPlayed`, the Gauntlet rule's). Pure, so a node test runs it in both languages.
 
 /** A Gauntlet as the Reset's words read it. */
 export interface ResetWinnie extends GauntletLives {
@@ -132,18 +130,4 @@ export function resetNote(reset: ResetTold, t: Translate): ResetNote {
         body: t("workspace.reset.noteBody", values),
         announced: t("workspace.reset.note", { ...values, game: reset.game }),
       };
-}
-
-/**
- * Whether the Run has been played since it began: a Challenge Timer started, a Won, a Counter moved or a Loss recorded
- * (spec #698's "played"). The server says so once it marks it (#739); until then it reads off the rows. A Reset's note
- * goes once it is.
- * @param winnie the Gauntlet as it stands
- * @returns true once anything of the Run has been played
- */
-export function runIsPlayed(winnie: Pick<ResetWinnie, "runPlayed" | "challenges">): boolean {
-  return winnie.runPlayed || winnie.challenges.some(challenge => challenge.status === "won"
-    || challenge.count > 0
-    || challenge.runLosses > 0
-    || hasStarted(runTimer(challenge, challenge.runStartSeconds)));
 }

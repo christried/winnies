@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { resetNote, runIsPlayed } from "~/utils/reset";
+import { runIsPlayed } from "#shared/utils/gauntlet";
+import { resetNote } from "~/utils/reset";
 
 // The container of the Reset's note (#735): the store's last Reset of the open Gauntlet, made here or on another device,
 // or brought back by a load while its Run is unplayed (#736).

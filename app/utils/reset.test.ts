@@ -1,7 +1,7 @@
 import type { ResetWinnie } from "./reset";
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { lastLifeDialog, resetNote, runIsPlayed } from "./reset";
+import { lastLifeDialog, resetNote } from "./reset";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -151,53 +151,5 @@ describe("resetNote", () => {
       title: "Run 4 ist vorbei.",
       announced: "Run 4 ist vorbei. Siege, Zähler und Challenge-Timer sind zurückgesetzt; Gesamtwerte und der Gesamt-Timer laufen weiter. Run 5 läuft.",
     });
-  });
-});
-
-describe("runIsPlayed", () => {
-  const fresh = () => gauntlet({
-    runPlayed: false,
-    challenges: [
-      challenge("Elden Ring"),
-      challenge("Celeste", { status: "todo", accumulatedSeconds: 0, runStartSeconds: 0 }),
-    ],
-  });
-
-  it("is not, right after a Reset", () => {
-    expect(runIsPlayed(fresh())).toBe(false);
-  });
-
-  it.each([
-    [
-      "a Challenge Timer runs",
-      { runningSince: "2026-12-11T12:00:00.000Z" },
-    ],
-    [
-      "a Challenge has time in the Run",
-      { accumulatedSeconds: 601 },
-    ],
-    [
-      "a Challenge is Won",
-      { status: "won" as const },
-    ],
-    [
-      "a Counter moved",
-      { count: 1 },
-    ],
-    [
-      "a Loss was recorded",
-      { runLosses: 1 },
-    ],
-  ])("is once %s", (_, fields) => {
-    const played = fresh();
-    Object.assign(played.challenges[0]!, fields);
-    expect(runIsPlayed(played)).toBe(true);
-  });
-
-  it("is once the server says so", () => {
-    expect(runIsPlayed({
-      ...fresh(),
-      runPlayed: true,
-    })).toBe(true);
   });
 });

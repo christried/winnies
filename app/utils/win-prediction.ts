@@ -4,7 +4,7 @@ import type { GauntletLives, ResettingChallenge } from "../../shared/utils/gaunt
 import type { LossStep } from "../../shared/utils/losses";
 import type { WinnableChallenge } from "../../shared/utils/win";
 import { retargetedChallenge } from "../../shared/utils/counter";
-import { isResetLoss, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
+import { isResetLoss, playedRun, resetChallenge, resetWinnie } from "../../shared/utils/gauntlet";
 import { lossRefusal } from "../../shared/utils/losses";
 import { stoppedTimer, unwonChallenge, wonChallenge } from "../../shared/utils/win";
 import { isWinnieComplete } from "../../shared/utils/winnie-completion";
@@ -15,15 +15,15 @@ import { isWinnieComplete } from "../../shared/utils/winnie-completion";
 // (`optimistic-write.ts`). Explicit imports only, so a node test and a story run it.
 
 /**
- * Marks a Gauntlet's Run played, in place, as the server does on a Challenge Timer start, a Won, a Counter change or a
- * Loss (#739): In order, its order is locked from then on until the Reset. A Standard Winnie has no Run to play.
+ * Writes what a play writes on the Winnie (`playedRun`), in place, as the server does on a Challenge Timer start, a Won,
+ * a Counter change or a Loss (#739): a Gauntlet's Run is played, and In order its order is locked from then on until the
+ * Reset.
  * @param winnie the Winnie that is shown
  * @param winnie.gameMode its Game Mode
  * @param winnie.runPlayed whether its Run has been played
  */
 export function predictPlayed(winnie: { gameMode: GameMode; runPlayed: boolean }): void {
-  if (winnie.gameMode === "gauntlet")
-    winnie.runPlayed = true;
+  Object.assign(winnie, playedRun(winnie));
 }
 
 /** What a Won, an un-win or a delete reads and changes of a Winnie. */
