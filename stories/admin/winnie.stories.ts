@@ -32,6 +32,9 @@ const WINNIE: AdminWinnieDetail = {
   name: "Kitty vs. the world",
   owner: { id: "00000000-0000-4000-8000-000000000001", name: "kittyspeedruns" },
   state: "paused",
+  // A Gauntlet names its Run (spec #698)
+  gameMode: "gauntlet",
+  runNumber: 4,
   challenges: [
     {
       id: "00000000-0000-4000-8000-0000000000c1",
@@ -147,6 +150,9 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     expect(canvas.getByRole("heading", { level: 1, name: "Kitty vs. the world" })).toBeVisible();
     expect(canvas.getByText(t("admin.winnie.owner", { name: "kittyspeedruns" }))).toBeVisible();
+    expect(canvas.getByText(t("admin.winnie.gameMode", {
+      mode: t("admin.winnies.gameMode.gauntlet", { run: 4 }),
+    }))).toBeVisible();
     expect(canvas.getByRole("link", {
       name: t("admin.winnie.back"),
     })).toHaveAttribute("href", "/admin");

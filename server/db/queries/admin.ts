@@ -4,6 +4,7 @@ import type { AdminWinnie, AdminWinnieDetail } from "../../../shared/utils/admin
 import type { ChallengeEdit } from "./challenge";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "..";
+import { adminGameMode } from "../../../shared/utils/admin-winnie";
 import { winnieState } from "../../../shared/utils/winnie-state";
 import { challenge, user, winnie } from "../schema";
 import { deletingChallengesOf } from "./catalog";
@@ -25,7 +26,7 @@ export async function findRole(userId: string): Promise<Role | undefined> {
 
 /**
  * Lists every Winnie of every Owner, newest first.
- * @returns Each Winnie with its Owner, how many Challenges it has and its Winnie state.
+ * @returns Each Winnie with its Owner, how many Challenges it has, its Winnie state and its Game Mode (spec #698).
  */
 export async function findAllWinnies(): Promise<AdminWinnie[]> {
   const winnies = await db.query.winnie.findMany({
@@ -36,6 +37,8 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       givenUpAt: true,
+      gameMode: true,
+      runNumber: true,
     },
     with: {
       owner: {
@@ -51,20 +54,22 @@ export async function findAllWinnies(): Promise<AdminWinnie[]> {
     ],
   });
 
-  return winnies.map(({ id, name, createdAt, owner, challenges, ...total }) => ({
+  return winnies.map(({ id, name, createdAt, owner, challenges, gameMode, runNumber, ...total }) => ({
     id,
     name,
     createdAt,
     owner,
     challengeCount: challenges.length,
     state: winnieState({ ...total, challenges }),
+    ...adminGameMode({ gameMode, runNumber }),
   }));
 }
 
 /**
  * One Winnie as the admin panel opens it (#585), whoever owns it.
  * @param winnieId The Winnie to open, whoever owns it.
- * @returns The Winnie with its Owner, its Winnie state and its Challenges in the Owner's order; undefined when there is none.
+ * @returns The Winnie with its Owner, its Winnie state, its Game Mode (spec #698) and its Challenges in the Owner's
+ *   order; undefined when there is none.
  */
 export async function findAdminWinnie(winnieId: string): Promise<AdminWinnieDetail | undefined> {
   const found = await db.query.winnie.findFirst({
@@ -75,6 +80,8 @@ export async function findAdminWinnie(winnieId: string): Promise<AdminWinnieDeta
       totalAccumulatedSeconds: true,
       totalRunningSince: true,
       givenUpAt: true,
+      gameMode: true,
+      runNumber: true,
     },
     with: {
       owner: {
@@ -97,12 +104,13 @@ export async function findAdminWinnie(winnieId: string): Promise<AdminWinnieDeta
   if (!found)
     return undefined;
 
-  const { id, name, owner, challenges, ...total } = found;
+  const { id, name, owner, challenges, gameMode, runNumber, ...total } = found;
   return {
     id,
     name,
     owner,
     state: winnieState({ ...total, challenges }),
+    ...adminGameMode({ gameMode, runNumber }),
     challenges: challenges.map(({ status, ...shown }) => ({ ...shown, won: status === "won" })),
   };
 }

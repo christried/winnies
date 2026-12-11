@@ -3,7 +3,7 @@ import type { Language } from "#shared/constants";
 import type { AdminWinnie } from "#shared/utils/admin-winnie";
 
 // The admin panel's list of Winnies (#584, spec #566 story 34): every Winnie of every Owner with its Owner, name,
-// created date, number of Challenges and Winnie state; its name leads to its page (#585). A drawing only: the page fetches. A plain table on a raised
+// created date, number of Challenges, Game Mode with a Gauntlet's Run (spec #698) and Winnie state; its name leads to its page (#585). A drawing only: the page fetches. A plain table on a raised
 // card, in the Workspace's look; the hand-off has no admin panel (`docs/design-deviations.md`). A long name wraps
 // inside its cell, and a table wider than the card scrolls inside it, with the app's scrollbar.
 defineProps<{
@@ -11,7 +11,7 @@ defineProps<{
   winnies: readonly AdminWinnie[];
 }>();
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const language = computed(() => locale.value as Language);
 
 const HEAD = "px-4 py-3 text-left text-xs [font-weight:var(--font-weight-heavy)] whitespace-nowrap text-text-muted";
@@ -73,6 +73,9 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
               {{ $t("admin.winnies.columns.challenges") }}
             </th>
             <th scope="col" :class="HEAD">
+              {{ $t("admin.winnies.columns.gameMode") }}
+            </th>
+            <th scope="col" :class="HEAD">
               {{ $t("admin.winnies.columns.state") }}
             </th>
           </tr>
@@ -105,6 +108,13 @@ const CELL = "px-4 py-3.5 align-top text-sm [font-weight:var(--font-weight-stron
             </td>
             <td class="text-right tabular-nums" :class="[CELL]">
               {{ winnie.challengeCount }}
+            </td>
+            <td
+              class="whitespace-nowrap"
+              :class="[CELL]"
+              :data-game-mode="winnie.gameMode"
+            >
+              {{ adminGameModeLabel(winnie, t) }}
             </td>
             <td
               class="whitespace-nowrap"

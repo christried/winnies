@@ -77,6 +77,9 @@ describe("an Admin opens a Winnie", () => {
       name: "Kitty vs. the world",
       owner: { id: owner.user.id, name: "kittyspeedruns" },
       state: "not-started",
+      // Its Game Mode (spec #698): a Standard Winnie has no Run of its own
+      gameMode: "standard",
+      runNumber: null,
       challenges: [
         {
           id: tunic.id,

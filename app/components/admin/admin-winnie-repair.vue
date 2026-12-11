@@ -244,6 +244,7 @@ function counterText(challenge: AdminChallenge) {
       <p class="m-0 flex flex-wrap gap-x-5 gap-y-1 text-sm [font-weight:var(--font-weight-strong)] text-text-muted">
         <span data-admin-owner class="[overflow-wrap:anywhere]">{{ $t("admin.winnie.owner", { name: winnie.owner.name }) }}</span>
         <span :data-state="winnie.state">{{ $t("admin.winnie.state", { state: $t(ADMIN_STATE_WORDS[winnie.state]) }) }}</span>
+        <span :data-game-mode="winnie.gameMode">{{ $t("admin.winnie.gameMode", { mode: adminGameModeLabel(winnie, t) }) }}</span>
       </p>
     </div>
 

@@ -1,6 +1,7 @@
 import type { Language } from "../../shared/constants";
+import type { AdminGameMode } from "../../shared/utils/admin-winnie";
 import type { WinnieState } from "../../shared/utils/winnie-state";
-import type { MessageKey } from "./translate";
+import type { MessageKey, Translate } from "./translate";
 import { DATE_FORMAT, DATE_LOCALES } from "../../shared/constants";
 
 // The words and dates of the admin panel's list of Winnies (#584).
@@ -36,4 +37,16 @@ export function adminDateLabel(createdAt: string | Date, language: Language): st
  */
 export function adminDateIso(createdAt: string | Date): string {
   return new Date(createdAt).toISOString().slice(0, 10);
+}
+
+/**
+ * A Winnie's Game Mode as the admin panel names it (spec #698): "Standard", or "Gauntlet · Run 4".
+ * @param winnie the Winnie as the admin API reads it
+ * @param t the reader's translate function
+ * @returns the words
+ */
+export function adminGameModeLabel(winnie: AdminGameMode, t: Translate): string {
+  return winnie.gameMode === "gauntlet"
+    ? t("admin.winnies.gameMode.gauntlet", { run: winnie.runNumber ?? 1 })
+    : t("admin.winnies.gameMode.standard");
 }

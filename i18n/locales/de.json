@@ -981,6 +981,7 @@
         "owner": "Owner",
         "created": "Erstellt",
         "challenges": "Challenges",
+        "gameMode": "Spielmodus",
         "state": "Status"
       },
       "state": {
@@ -989,6 +990,10 @@
         "paused": "Pausiert",
         "complete": "Fertig",
         "givenUp": "Aufgegeben"
+      },
+      "gameMode": {
+        "standard": "Standard",
+        "gauntlet": "Gauntlet · Run {run}"
       }
     },
     "nav": {
@@ -1024,6 +1029,7 @@
       "back": "Alle Winnies",
       "owner": "Owner: {name}",
       "state": "Status: {state}",
+      "gameMode": "Spielmodus: {mode}",
       "rename": "Umbenennen",
       "nameLabel": "Name der Winnie",
       "renamed": "Umbenannt in {name}.",
