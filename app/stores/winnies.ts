@@ -346,7 +346,7 @@ export const useWinnieStore = defineStore("winnies", () => {
       return Promise.resolve(false);
     return optimistic({
       apply: (shown) => {
-        const switched = changes.gameMode && switchedGameMode(shown.gameMode, changes.gameMode);
+        const switched = changes.gameMode && switchedGameMode(shown, changes.gameMode);
         if (switched) {
           Object.assign(shown, switched);
           for (const challenge of shown.challenges)

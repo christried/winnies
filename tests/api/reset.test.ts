@@ -7,7 +7,7 @@ import { MAX_LOSSES } from "../../shared/constants";
 import { createTestDb } from "../support/db";
 import { signInAsOwner } from "../support/owner";
 import { api } from "./api";
-import { addPlayer, confirmReset, createChallenge, createGauntlet, expectError, giveUp, lose, patchChallenge, pickUp, postWinnie, putOn, readWinnie, recordLoss, setCount, setPlayerSwitches, storedWinners, timerAt, totalRunningAt, undoLoss, winnieTimer } from "./helpers";
+import { addPlayer, confirmReset, createChallenge, createGauntlet, expectError, giveUp, lose, patchChallenge, patchWinnie, pickUp, postWinnie, putOn, readWinnie, recordLoss, setCount, setPlayerSwitches, storedWinners, timerAt, totalRunningAt, undoLoss, winnieTimer } from "./helpers";
 
 // The Reset (#735, spec #698): the Loss that takes a Gauntlet's last Life ends the Run, once the Owner confirms it. In
 // one write the Loss is counted, every Challenge is Open with its Counter at zero, its timer paused with nothing to
@@ -282,6 +282,31 @@ describe("the Complete moment in a Gauntlet", () => {
     expect((await patchChallenge(owner, challenge.id, { status: "active" })).status).toBe(200);
     expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: false });
     expect((await readWinnie(owner, plain.id)).celebratedRun).toBeNull();
+  });
+
+  it("comes no second time in Run 1 when a Standard Winnie that was celebrated switches to Gauntlet", async () => {
+    const owner = await signInAsOwner();
+    const plain = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
+    const challenge = await createChallenge(owner, plain.id, { game: "Celeste" });
+    expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: true });
+
+    expect((await patchWinnie(owner, plain.id, { gameMode: "gauntlet" })).status).toBe(200);
+
+    // Run 1 holds everything played so far, its Complete moment included
+    expect((await readWinnie(owner, plain.id)).celebratedRun).toBe(1);
+    expect((await patchChallenge(owner, challenge.id, { status: "active" })).status).toBe(200);
+    expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: false });
+  });
+
+  it("comes in Run 1 when a Standard Winnie that was never Complete switches to Gauntlet", async () => {
+    const owner = await signInAsOwner();
+    const plain = await (await postWinnie(owner, { name: "Plain" })).json() as WinnieRow;
+    const challenge = await createChallenge(owner, plain.id, { game: "Celeste" });
+
+    expect((await patchWinnie(owner, plain.id, { gameMode: "gauntlet" })).status).toBe(200);
+
+    expect(await win(owner, challenge.id)).toMatchObject({ firstCompletedNow: true });
+    expect((await readWinnie(owner, plain.id)).celebratedRun).toBe(1);
   });
 });
 

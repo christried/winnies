@@ -196,8 +196,10 @@ describe.each(SWITCH_CASES)("switching the Game Mode: $name", ({ from, to, drops
 });
 
 describe("switchedGameMode", () => {
+  const NEVER_COMPLETE = { firstCompletedAt: null };
+
   it("to Gauntlet starts Run 1 and leaves the Lives to the Owner", () => {
-    expect(switchedGameMode("standard", "gauntlet")).toEqual({
+    expect(switchedGameMode({ gameMode: "standard", ...NEVER_COMPLETE }, "gauntlet")).toEqual({
       gameMode: "gauntlet",
       runNumber: 1,
       runStartSeconds: 0,
@@ -206,8 +208,15 @@ describe("switchedGameMode", () => {
     });
   });
 
+  it("to Gauntlet counts Run 1 as celebrated when the Winnie was ever Complete, since it holds everything played so far", () => {
+    expect(switchedGameMode({ gameMode: "standard", firstCompletedAt: "2026-12-01T20:00:00.000Z" }, "gauntlet")).toMatchObject({
+      runNumber: 1,
+      celebratedRun: 1,
+    });
+  });
+
   it("to Standard puts the Lives, Per Challenge, In order and the Run back to their start", () => {
-    expect(switchedGameMode("gauntlet", "standard")).toEqual({
+    expect(switchedGameMode({ gameMode: "gauntlet", firstCompletedAt: "2026-12-01T20:00:00.000Z" }, "standard")).toEqual({
       gameMode: "standard",
       lives: 1,
       livesPerChallenge: false,
@@ -220,8 +229,8 @@ describe("switchedGameMode", () => {
   });
 
   it("is no switch to the mode the Winnie already plays by", () => {
-    expect(switchedGameMode("gauntlet", "gauntlet")).toBeNull();
-    expect(switchedGameMode("standard", "standard")).toBeNull();
+    expect(switchedGameMode({ gameMode: "gauntlet", ...NEVER_COMPLETE }, "gauntlet")).toBeNull();
+    expect(switchedGameMode({ gameMode: "standard", ...NEVER_COMPLETE }, "standard")).toBeNull();
   });
 });
 

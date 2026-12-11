@@ -251,17 +251,26 @@ export const RUN_AT_START = {
 /** A Challenge's part of the Run at its start: no Loss in it, begun at its timer's zero. */
 export const CHALLENGE_RUN_AT_START = { runLosses: 0, runStartSeconds: 0 } as const;
 
+/** What a switch of the Game Mode reads of the Winnie. */
+export interface ModeSwitchingWinnie {
+  /** The Game Mode it plays by */
+  gameMode: GameMode;
+  /** When it was first Complete, the moment it was celebrated; null while it never was */
+  firstCompletedAt: string | Date | null;
+}
+
 /**
  * What a switch of the Game Mode writes on the Winnie, beside `CHALLENGE_RUN_AT_START` on each Challenge: to Gauntlet,
  * Run 1 with every Run-start time at zero, so Run 1 holds everything played so far and the Losses before it cost no
- * Life; to Standard, the Gauntlet's settings back to their defaults, In order off, and the Run to its start. Nothing else changes.
- * A Winnie that already plays by the mode is no switch.
- * @param from the Game Mode it plays by
+ * Life, and Run 1 counts as celebrated when the Winnie ever was, so its Complete moment and Celebration never come twice;
+ * to Standard, the Gauntlet's settings back to their defaults, In order off, and the Run to its start. Nothing else
+ * changes. A Winnie that already plays by the mode is no switch.
+ * @param from the Winnie as it stands: its Game Mode and whether it was ever celebrated
  * @param to the Game Mode it is to play by
  * @returns the Winnie's fields to write, or null for no switch
  */
-export function switchedGameMode(from: GameMode, to: GameMode) {
-  if (from === to)
+export function switchedGameMode(from: ModeSwitchingWinnie, to: GameMode) {
+  if (from.gameMode === to)
     return null;
   return to === "standard"
     ? {
@@ -269,7 +278,13 @@ export function switchedGameMode(from: GameMode, to: GameMode) {
         ...GAUNTLET_DEFAULTS,
         ...RUN_AT_START,
       }
-    : { gameMode: to, ...RUN_AT_START };
+    : {
+        gameMode: to,
+        ...RUN_AT_START,
+        celebratedRun: from.firstCompletedAt === null
+          ? null
+          : RUN_AT_START.runNumber,
+      };
 }
 
 /** What In order (#739) reads of a Winnie. */

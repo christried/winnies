@@ -311,7 +311,12 @@ export type WinnieChanges = Partial<Pick<InsertWinnie, "name" | "trackLosses" | 
 export function updateWinnie(winnieId: string, changes: WinnieChanges) {
   return db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ gameMode: winnie.gameMode, lives: winnie.lives, livesPerChallenge: winnie.livesPerChallenge })
+      .select({
+        gameMode: winnie.gameMode,
+        lives: winnie.lives,
+        livesPerChallenge: winnie.livesPerChallenge,
+        firstCompletedAt: winnie.firstCompletedAt,
+      })
       .from(winnie)
       .where(eq(winnie.id, winnieId))
       .for("no key update");
@@ -321,7 +326,7 @@ export function updateWinnie(winnieId: string, changes: WinnieChanges) {
       throw apiError("winnie-not-found");
 
     const { gameMode = current.gameMode, lives, livesPerChallenge, inOrder, ...rest } = changes;
-    const switched = switchedGameMode(current.gameMode, gameMode);
+    const switched = switchedGameMode(current, gameMode);
 
     if (gameMode === "standard") {
       const field = gauntletSettingOnStandard({ lives, livesPerChallenge, inOrder });
