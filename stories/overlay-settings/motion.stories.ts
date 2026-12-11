@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { h } from "vue";
 import OverlaySettingsMotion from "../../app/components/overlay-settings/overlay-settings-motion.vue";
 import OverlaySettingsPreview from "../../app/components/overlay-settings/overlay-settings-preview.vue";
+import { browserPrefersReduced } from "../support/motion-play";
 import { withMotionSurface } from "../support/motion-surface";
 import { SINGLE_PAGE_WINNIE } from "../support/overlay-frame";
 import { withOverlaySettings } from "../support/overlay-settings-column";
@@ -63,6 +64,10 @@ export const FullOrCalm: Story = {
     // The part that holds the preview's Overlay, and how many particles a burst there makes.
     const part = canvasElement.querySelector<HTMLElement>("[data-overlay-preview] [data-dialect=\"broadcast\"]")!;
     const particles = () => getComputedStyle(part).getPropertyValue("--particle-count").trim();
+    // Full's burst: none where the browser itself asks for reduced motion, which leaves every Overlay no particle.
+    const fullBurst = browserPrefersReduced()
+      ? "0"
+      : "28";
 
     // Full and the confetti on by default, the lines under them; the preview moves as the Overlay does.
     expect(full).toBeChecked();
@@ -74,7 +79,7 @@ export const FullOrCalm: Story = {
     expect(motion.getBoundingClientRect().width).toBe(group.getBoundingClientRect().width);
     expect(part).not.toHaveAttribute("data-motion-preset");
     expect(part).not.toHaveAttribute("data-confetti");
-    expect(particles()).toBe("28");
+    expect(particles()).toBe(fullBurst);
     // A screen reader hears the preview's look in a sentence, not the inert Overlay (story 58).
     const description = canvasElement.querySelector("[data-preview-description]")!;
     expect(description).toHaveTextContent(t("overlaySettings.motion.full"));
@@ -92,7 +97,7 @@ export const FullOrCalm: Story = {
     await userEvent.click(full);
     expect(onUpdate).toHaveBeenLastCalledWith({ motion: "full" });
     await waitFor(() => expect(part).not.toHaveAttribute("data-motion-preset"));
-    expect(particles()).toBe("28");
+    expect(particles()).toBe(fullBurst);
     await userEvent.click(confetti);
     expect(onUpdate).toHaveBeenLastCalledWith({ confetti: false });
     await waitFor(() => expect(confetti).toHaveAttribute("aria-checked", "false"));

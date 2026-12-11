@@ -12,9 +12,12 @@ import { checkedTheme, openSettingsPopover, pickTheme, settingsButton } from "./
 // gets before any script runs.
 
 /**
- * Every tag after <html> that carries a `data-theme`, and so sets a theme of its own for what it holds. One is allowed:
- * the Landing's example run shows the Overlay in a `<DialectPart dialect="broadcast" theme="light">` (#462), since the
- * Overlay is light only (#171) whatever the page's theme.
+ * Every tag after <html> that carries a `data-theme`, and so sets a theme of its own for what it holds. Two shapes are
+ * allowed, as the token file keys light and dark on `[data-theme]` on any element:
+ * - the Landing's example run shows the Overlay in a `<DialectPart dialect="broadcast" theme="light">` (#462), since the
+ *   Overlay is light only (#171) whatever the page's theme;
+ * - the Overlay's card takes its theme from its own Background (#692, spec #477): light for the light card, dark for the
+ *   dark card and transparent, so the Owner's Preference never reaches it.
  *
  * @param html the served HTML
  * @returns the opening tags, none when the page's theme is on <html> alone
@@ -25,7 +28,24 @@ function strayThemes(html: string) {
     ...html.slice(html.indexOf(root) + root.length).matchAll(/<[a-z][^>]*\sdata-theme="[^"]*"[^>]*>/gi),
   ]
     .map(([tag]) => tag)
-    .filter(tag => !(/\sdata-dialect="broadcast"/.test(tag) && /\sdata-theme="light"/.test(tag)));
+    .filter(tag => !(/\sdata-dialect="broadcast"/.test(tag) && /\sdata-theme="light"/.test(tag)))
+    .filter(tag => !isOverlayCardTheme(tag));
+}
+
+/**
+ * Whether a tag is the Overlay's card with the theme its Background gives it.
+ *
+ * @param tag an opening tag
+ * @returns true for `data-overlay-card` with `data-ov-background="light"` and `data-theme="light"`, or a dark or
+ * transparent Background and `data-theme="dark"`
+ */
+function isOverlayCardTheme(tag: string) {
+  const background = /\sdata-ov-background="([^"]*)"/.exec(tag)?.[1];
+  const theme = /\sdata-theme="([^"]*)"/.exec(tag)?.[1];
+  return /\sdata-overlay-card[\s>=]/.test(tag)
+    && (background === "light"
+      ? theme === "light"
+      : (background === "dark" || background === "transparent") && theme === "dark");
 }
 
 /** The `data-theme` on the opening <html> tag of a served page, or undefined when the server left it off. */
