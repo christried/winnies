@@ -825,7 +825,9 @@ export const GameModePhone: Story = {
     await userEvent.type(fieldOf(dialog), NAME);
     await userEvent.click(within(dialog).getByRole("button", { name: TITLE }));
     await expectDialogClosed(canvasElement, triggerOf);
-    expect(sent).toMatchObject({ settings: { gameMode: "gauntlet", lives: 2, livesPerChallenge: false } });
+    expect(sent).toMatchObject({
+      settings: { gameMode: "gauntlet", lives: 2, livesPerChallenge: false },
+    });
 
     await openGameMode(canvasElement);
     await userEvent.click(modesOf(within(document.body).getByRole("region", {
