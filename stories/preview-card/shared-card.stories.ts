@@ -145,3 +145,18 @@ export const GermanComplete = cardStory({
 }, de("previewCard.count", { won: 2, total: 2 }), (root) => {
   expect(within(root).getByText(de("previewCard.complete"))).toBeVisible();
 });
+
+// A Gauntlet's card (spec #698, #737; not drawn, docs/design-deviations.md): the Gauntlet and its Run in a chip under the
+// name, in the Gauntlet chip's Cherry pair; the name keeps one line for it.
+export const Gauntlet = cardStory({
+  name: "Kitty vs. the world",
+  won: 1,
+  total: 4,
+  run: 4,
+}, "1 / 4 won", (root) => {
+  const chip = within(root).getByTestId("gauntlet");
+  expect(chip).toBeVisible();
+  expect(chip).toHaveTextContent("Gauntlet · Run 4");
+  const name = within(root).getByTestId("name").getBoundingClientRect();
+  expect(chip.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.bottom);
+});
