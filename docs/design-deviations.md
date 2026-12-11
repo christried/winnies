@@ -1427,3 +1427,17 @@ This is a component change, not a token block.
 **Why.** Ticket #735 of spec #698 (2.0.0 – Showtime, stories 29–49, 53, 61–63). The moment's motion is new and needs recipes of the motion engine under names in 04-motion-and-sound.md (CODING_STANDARDS.md § Motion), as #734's drain and pulse do; the rest are the app's dialogs as they are, and Chris's calls on #698.
 
 **What the handoff needs to take it in.** Names in 04-motion's Part 10 for the Reset stamp's land and leave, the rows' wave, the shields' fill and the Run chip's hop that the engine can take; 25f's note with "Run 5 has begun." and the Players line in Stays; the dialog in the app's modal; and 25c's card with the large Pause Winnie. Then this entry goes, once Runs (#736) gives the note its button and its record.
+
+## 2026-12-11 · #738 · Discord's Reset switch: the preview shows the post as it is posted
+
+**What changed.** The Reset switch and its preview (frame 25j, `winnie-discord-settings.vue`) differ from the hand-off in these points:
+
+- The preview shows the post's own words as Discord gets them, plain message text in the Owner's language with the Share Link last, as every post of the app is (#624's entry): the loud title "💥 RUN 4 IS OVER! 💥", which Challenge took the last Life and that Run 5 starts over, "Played by …" on its own line while Players is on, then one line with the Run's length, how many were Won in it and the Total Timer ("…, still running." or, paused, "…, kept."). 25j's embed with a cherry bar, three fields and the footer "Kitty vs. the world · Gauntlet, 5 Lives" is not built, and neither is the time "Today at 21:14".
+- The preview's avatar is a plain Pink disc: the app ships no Winniebert cheer picture to put in it.
+- The Challenge in the preview is the one running, else the topmost Open one; a Winnie with no Open Challenge, as in Create Winnie, shows "The preview shows once the Winnie has an Open Challenge." in its place.
+- The Reset switch shows in Create Winnie too once the Game Mode is a Gauntlet, and is kept for Create as the other switches are.
+  This is a component change, not a token block.
+
+**Why.** Ticket #738 of spec #698 (2.0.0 – Showtime, stories 84–89): a preview is only honest if it shows what the channel gets, and the posts are plain text since #624. The design's Run length and Won in the Run are taken, as lines of the post.
+
+**What the handoff needs to take it in.** 25j's preview as a plain-text post with the title, the Played by line and the numbers' line, a Winniebert avatar the app ships, and the empty preview's line. Then this entry goes.

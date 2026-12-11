@@ -29,10 +29,15 @@ export async function endingRun(tx: Tx, winnieId: string): Promise<EndingRun> {
   const [run] = await tx.select({ runSeconds: sql<number>`(${totalTimeNow} - ${winnie.runStartSeconds})::int` })
     .from(winnie)
     .where(eq(winnie.id, winnieId));
-  const [won] = await tx.select({ count: count() })
+  const [won] = await tx.select({
+    count: count(),
+  })
     .from(challenge)
     .where(and(eq(challenge.winnieId, winnieId), eq(challenge.status, "won")));
-  return { runSeconds: Math.max(run?.runSeconds ?? 0, 0), wonInRun: won?.count ?? 0 };
+  return {
+    runSeconds: Math.max(run?.runSeconds ?? 0, 0),
+    wonInRun: won?.count ?? 0,
+  };
 }
 
 /**

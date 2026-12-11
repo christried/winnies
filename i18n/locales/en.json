@@ -472,7 +472,8 @@
           },
           "complete": {
             "title": "Special message when the Winnie is finished",
-            "description": "Once, when every Challenge is Won."
+            "description": "Once, when every Challenge is Won.",
+            "gauntlet": "Once per Run, when every Challenge is Won within it."
           },
           "loss": {
             "title": "A Loss is recorded",
@@ -482,6 +483,14 @@
           "giveUp": {
             "title": "When you give up",
             "description": "Once, when you give up this Winnie."
+          },
+          "reset": {
+            "title": "A Run is reset",
+            "description": "One loud message when a Loss takes the last Life, in place of that Loss’s message. Gauntlet only.",
+            "preview": "Preview of the Reset message",
+            "previewName": "Winnies",
+            "previewApp": "APP",
+            "previewEmpty": "The preview shows once the Winnie has an Open Challenge."
           }
         }
       },

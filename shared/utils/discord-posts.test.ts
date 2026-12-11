@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { translatorFor } from "../../tests/support/translator";
 import { discordMessage } from "../../server/utils/discord";
+import { translatorFor } from "../../tests/support/translator";
 import { discordCelebrationPost, discordGiveUpPost, discordLossPost, discordResetPost, discordTestMessage, discordWonPost } from "./discord-posts";
 
 // The Discord notifications' words (#624, spec #603; new words in spec #629): the test message, a Won, the
@@ -465,14 +465,20 @@ ${LINK}`,
   });
 
   it("names the Players of the Challenge on a line of its own, as the Loss post does", () => {
-    expect(discordResetPost(translatorFor("en"), { ...RESET, playedBy: ["Chris", "Lars", "Steffi"] })).toBe(
+    expect(discordResetPost(translatorFor("en"), {
+      ...RESET,
+      playedBy: ["Chris", "Lars", "Steffi"],
+    })).toBe(
       `💥 RUN 4 IS OVER! 💥
 Elden Ring took the last Life in Kitty vs. the world. Everything starts over in Run 5.
 Played by Chris, Lars and Steffi.
 Run 4 lasted 1:31:40 · Won in Run 4: 1 / 4 · Total Timer 14:32:07, still running.
 ${LINK}`,
     );
-    expect(discordResetPost(translatorFor("de"), { ...RESET, playedBy: ["Chris", "Lars"] })).toContain(
+    expect(discordResetPost(translatorFor("de"), {
+      ...RESET,
+      playedBy: ["Chris", "Lars"],
+    })).toContain(
       "das letzte Leben gekostet. In Run 5 geht alles von vorn los.\nGespielt von Chris und Lars.\nRun 4 dauerte",
     );
   });

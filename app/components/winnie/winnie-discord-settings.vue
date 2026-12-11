@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Language } from "~~/shared/constants";
+import type { ResetPostFacts } from "~~/shared/utils/discord-posts";
 import type { DiscordSettingsForm } from "~/utils/discord-settings";
+import { discordResetPost } from "~~/shared/utils/discord-posts";
 import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
 
 // The Discord notifications of the Winnie settings (#623, spec #603), a group of their own (#727, frames 20a and 13a):
@@ -11,7 +13,10 @@ import { discordPausedWords, discordTestWords } from "~/utils/discord-settings";
 // banner says since when and what Discord last answered, with Replace and Send test message. The Loss switch (spec #629)
 // is out of reach and off while the Winnie tracks no Losses, and says why (#727); switching tracking off keeps its
 // stored value. The give up switch (spec #165, #724) is the fourth row, a Mist disc with `flag`. It only draws: the form (`discordSettingsForm`) holds the state and does the work, saving each action
-// in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog.
+// in the Winnie settings dialog and keeping it for Create in the Create Winnie dialog. A Gauntlet (spec #698, #738, frame
+// 25j) gets a fifth row, "A Run is reset", a Cocoa disc with `restart_alt` and the Gauntlet chip, and the Celebration's
+// line says once per Run; while Reset is on, the post the channel would get if the Run ended now shows under the list,
+// in Discord's own dark look: the post's own words (`discordResetPost`), as plain text as it is posted.
 
 const props = defineProps<{
   /** The Discord notifications' state and actions. */
@@ -20,6 +25,10 @@ const props = defineProps<{
   trackLosses: boolean;
   /** Nothing takes a press, e.g. while the Winnie is being created. */
   disabled?: boolean;
+  /** Whether the Winnie is a Gauntlet: only then is there a Reset to post (spec #698). */
+  gauntlet?: boolean;
+  /** What the Reset post would name if the Run ended now; null while there is no Winnie or no Open Challenge. */
+  resetPreview?: ResetPostFacts | null;
 }>();
 
 // One form for the component's whole life, so its refs are read once.
@@ -44,7 +53,12 @@ const editing = computed(() => !saved.value || replacing.value);
 const onCount = computed(() => Number(summary.value?.notifyWon ?? false)
   + Number(summary.value?.notifyComplete ?? false)
   + Number(props.trackLosses && (summary.value?.notifyLoss ?? false))
-  + Number(summary.value?.notifyGiveUp ?? false));
+  + Number(summary.value?.notifyGiveUp ?? false)
+  + Number(props.gauntlet && (summary.value?.notifyReset ?? false)));
+// The Reset post's lines as the channel would get them, the Share Link last.
+const resetLines = computed(() => props.resetPreview
+  ? discordResetPost(t, props.resetPreview).split("\n")
+  : null);
 // The field's info popover: while replacing, what replacing does comes first, then where to find a webhook (#664).
 const fieldInfo = computed(() => t(replacing.value
   ? "workspace.winnieSettings.discord.infoReplace"
@@ -411,7 +425,9 @@ async function remove() {
           icon="emoji_events"
           tone="complete"
           :title="t('workspace.winnieSettings.discord.events.complete.title')"
-          :description="t('workspace.winnieSettings.discord.events.complete.description')"
+          :description="gauntlet
+            ? t('workspace.winnieSettings.discord.events.complete.gauntlet')
+            : t('workspace.winnieSettings.discord.events.complete.description')"
           :model-value="summary?.notifyComplete ?? false"
           :disabled="disabled || !saved"
           @update:model-value="discord.changeSwitches({ notifyComplete: $event })"
@@ -437,7 +453,67 @@ async function remove() {
           :disabled="disabled || !saved"
           @update:model-value="discord.changeSwitches({ notifyGiveUp: $event })"
         />
+        <WinnieSettingRow
+          v-if="gauntlet"
+          data-reset-switch
+          icon="restart_alt"
+          tone="cocoa"
+          :title="t('workspace.winnieSettings.discord.events.reset.title')"
+          :description="t('workspace.winnieSettings.discord.events.reset.description')"
+          :model-value="summary?.notifyReset ?? false"
+          :disabled="disabled || !saved"
+          @update:model-value="discord.changeSwitches({ notifyReset: $event })"
+        >
+          <template #badge>
+            <span class="ml-1.5 inline-flex h-[22px] items-center gap-1 rounded-full bg-(--mode-gauntlet-disc) pr-2 pl-1.5 align-[1px] text-[11.5px] font-extrabold text-(--mode-gauntlet-ink)">
+              <UiIcon
+                name="local_fire_department"
+                size="sm"
+                fill
+                :weight="600"
+              />
+              {{ t("workspace.summary.gauntlet.chip") }}
+            </span>
+          </template>
+        </WinnieSettingRow>
       </WinnieSettingList>
+      <!-- The Reset post's preview (frame 25j), in Discord's own dark look whatever the app's theme. -->
+      <div
+        v-if="gauntlet && summary?.notifyReset"
+        data-reset-preview
+        class="mt-2 flex flex-col gap-2"
+      >
+        <span class="px-1.5 text-sm font-extrabold text-text-muted">
+          {{ t("workspace.winnieSettings.discord.events.reset.preview") }}
+        </span>
+        <div
+          v-if="resetLines"
+          role="group"
+          :aria-label="t('workspace.winnieSettings.discord.events.reset.preview')"
+          class="flex gap-3.5 rounded-[18px] bg-[#313338] px-[18px] pt-4 pb-[18px] text-[15px] leading-[1.4] font-medium text-[#DBDEE1]"
+        >
+          <span aria-hidden="true" class="size-10 flex-none rounded-full bg-[#FF6FAE]" />
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <span class="flex items-center gap-1.5 font-semibold text-[#F2F3F5]">
+              {{ t("workspace.winnieSettings.discord.events.reset.previewName") }}
+              <span class="rounded-[4px] bg-[#5865F2] px-[5px] py-px text-[10px] leading-[1.4] font-bold text-[#FFFFFF]">
+                {{ t("workspace.winnieSettings.discord.events.reset.previewApp") }}
+              </span>
+            </span>
+            <p
+              v-for="(line, index) in resetLines"
+              :key="index"
+              class="m-0 [overflow-wrap:anywhere]"
+              :class="index === resetLines.length - 1 && 'text-[#00A8FC]'"
+            >
+              {{ line }}
+            </p>
+          </div>
+        </div>
+        <p v-else class="m-0 px-1.5 text-sm leading-normal font-semibold text-text-muted">
+          {{ t("workspace.winnieSettings.discord.events.reset.previewEmpty") }}
+        </p>
+      </div>
     </div>
   </WinnieSettingsGroup>
 </template>

@@ -210,7 +210,12 @@ describe("the Create Winnie dialog's keeping", () => {
     await f.changeSwitches({ notifyGiveUp: true });
     await f.changeSwitches({ notifyReset: true });
 
-    expect(f.summary.value).toEqual(summary({ notifyWon: true, notifyLoss: true, notifyGiveUp: true, notifyReset: true }));
+    expect(f.summary.value).toEqual(summary({
+      notifyWon: true,
+      notifyLoss: true,
+      notifyGiveUp: true,
+      notifyReset: true,
+    }));
     expect(kept.draft()).toEqual({
       webhook: WEBHOOK,
       notifyWon: true,

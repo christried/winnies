@@ -266,7 +266,11 @@ export function discordResetPost(t: Translate, facts: ResetPostFacts): string {
   };
   return withLink([
     t("discord.reset.title", { run: facts.run }),
-    t("discord.reset.lastLife", { game: challengeName(facts), winnie: facts.winnie, next: facts.run + 1 }),
+    t("discord.reset.lastLife", {
+      game: challengeName(facts),
+      winnie: facts.winnie,
+      next: facts.run + 1,
+    }),
     ...(played
       ? [
           played,

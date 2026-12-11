@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { WinnieSettings } from "~/utils/winnie-settings";
+import { shareLinks } from "#shared/utils/share-links";
 import { apiErrorMessage } from "~/utils/api-error";
+import { resetPreviewFacts } from "~/utils/reset-preview";
 import { defaultWinnieSettings, winnieSettingsOf } from "~/utils/winnie-settings";
 
 // The container of the Winnie settings dialog (#618): the shown Winnie's settings in, each change saved on its own
@@ -21,6 +23,15 @@ const settings = computed(() => winnieSettingsOf(winnieStore.currentWinnie ?? de
 const name = computed(() => winnieStore.currentWinnie?.name ?? "");
 const runNumber = computed(() => winnieStore.currentWinnie?.runNumber ?? 1);
 const run = computed(() => winnieStore.currentWinnie?.challenges ?? []);
+// The Reset post's preview (#738, frame 25j): this Winnie's numbers as if the Reset happened now, on the surface's clock
+const clock = useSurfaceClock();
+const requestUrl = useRequestURL();
+const resetPreview = computed(() => {
+  const winnie = winnieStore.currentWinnie;
+  return winnie
+    ? resetPreviewFacts(winnie, clock.now.value, shareLinks(requestUrl.origin, winnie).view)
+    : null;
+});
 
 // The Discord notifications (#623): each action saves on its own and says itself whether it went through.
 const discord = useSavedDiscord();
@@ -59,6 +70,7 @@ defineExpose({
     :name
     :run-number
     :run
+    :reset-preview
     @change="change"
   />
 </template>
