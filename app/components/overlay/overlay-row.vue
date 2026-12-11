@@ -118,10 +118,10 @@ watch(() => props.challenge.losses, (now, before) => {
         v-if="look.state !== 'open'"
         data-badge
         aria-hidden="true"
-        class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px] text-on-accent"
+        class="absolute -right-[7px] -bottom-[5px] flex size-[26px] items-center justify-center rounded-round text-[19px]"
         :class="look.state === 'won'
-          ? 'bg-won [box-shadow:0_0_0_3px_var(--color-won-surface)]'
-          : 'bg-(--ov-accent) [box-shadow:0_0_0_3px_var(--ov-run)]'"
+          ? 'bg-won text-on-accent [box-shadow:0_0_0_3px_var(--color-won-surface)]'
+          : 'bg-(--ov-accent) text-(--ov-accent-ink) [box-shadow:0_0_0_3px_var(--ov-run)]'"
       >
         <UiIcon
           :name="look.state === 'won' ? 'check' : 'timer'"
