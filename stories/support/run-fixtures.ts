@@ -7,7 +7,7 @@ import type { AddChallengeBody } from "../../app/utils/add-challenge-form";
 import type { ChallengeStatus } from "../../shared/constants";
 import type { FixtureWinnie } from "./shell-fixtures";
 import { challengeQuotaError } from "../../tests/support/fetch-error";
-import { CURRENT_WINNIE, WINNIES } from "./shell-fixtures";
+import { CURRENT_WINNIE, STANDARD, WINNIES } from "./shell-fixtures";
 
 /**
  * A Challenge as `/api/winnies/:id` sends it (the store's `FixtureChallenge`), with ISO timestamps. Spelled out here: the
@@ -28,6 +28,9 @@ export interface FixtureChallenge {
   count: number;
   // The Challenge's Losses (#619)
   losses: number;
+  /** A Gauntlet's: its Losses in the current Run and its timer's time when the Run began (spec #698). */
+  runLosses: number;
+  runStartSeconds: number;
   accumulatedSeconds: number;
   runningSince: string | null;
   resumeOnStart: boolean;
@@ -56,6 +59,7 @@ export const EMPTY_WINNIE: FixtureRunWinnie = {
   playersOn: false,
   severalAtOnce: false,
   trackLosses: false,
+  ...STANDARD,
   totalAccumulatedSeconds: 0,
   totalRunningSince: null,
   firstCompletedAt: null,
@@ -114,6 +118,8 @@ export function challenge(n: number, winnieId: string, fields: Partial<FixtureCh
     target: 0,
     count: 0,
     losses: 0,
+    runLosses: 0,
+    runStartSeconds: 0,
     accumulatedSeconds: 0,
     runningSince: null,
     resumeOnStart: false,

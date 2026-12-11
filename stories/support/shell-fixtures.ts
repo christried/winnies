@@ -30,6 +30,15 @@ export interface FixtureWinnie {
   severalAtOnce: boolean;
   /** Track losses, a Winnie setting (#618). */
   trackLosses: boolean;
+  /** The Game Mode and a Gauntlet's Lives (spec #698). */
+  gameMode: "standard" | "gauntlet";
+  lives: number;
+  livesPerChallenge: boolean;
+  /** A Gauntlet's current Run (spec #698). */
+  runNumber: number;
+  runStartSeconds: number;
+  runPlayed: boolean;
+  celebratedRun: number | null;
   totalAccumulatedSeconds: number;
   totalRunningSince: string | null;
   lastPlayedAt: string | null;
@@ -40,6 +49,17 @@ export interface FixtureWinnie {
 }
 
 const OWNER_ID = "00000000-0000-4000-8000-000000000001";
+
+/** What a Standard Winnie holds of the Game Mode (spec #698): the Gauntlet's defaults, at the start of Run 1. */
+export const STANDARD = {
+  gameMode: "standard",
+  lives: 1,
+  livesPerChallenge: false,
+  runNumber: 1,
+  runStartSeconds: 0,
+  runPlayed: false,
+  celebratedRun: null,
+} as const satisfies Partial<FixtureWinnie>;
 
 /** When the Total Timer of a Running fixture Winnie was started. */
 const RUNNING_SINCE = "2026-01-01T09:00:00.000Z";
@@ -66,6 +86,7 @@ function winnie(n: number, name: string, createdAt: string, play: string | null 
     playersOn: false,
     severalAtOnce: false,
     trackLosses: false,
+    ...STANDARD,
     totalAccumulatedSeconds: play === null
       ? 0
       : 3600 * n,
