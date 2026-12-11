@@ -166,8 +166,10 @@ const look = computed(() => challengeRowLook({
   ...props.challenge,
   ...timer.value,
 }));
-/** A Gauntlet's total time across all Runs, as the row writes it under the Run's ("3:12:44"). */
-const totalTime = computed(() => formatDuration(elapsedSeconds(props.challenge, clock.now.value)));
+/** A Gauntlet's total time across all Runs, as the row writes it under the Run's ("3:12:44"); none for a Standard row. */
+const totalTime = computed(() => props.inRun
+  ? formatDuration(elapsedSeconds(props.challenge, clock.now.value))
+  : "");
 
 /** Each phone line the play bar and the Counter go below: the players' line (#683), then a Gauntlet's totals' line. */
 const BAR_ROWS = ["max-sm:row-start-3", "max-sm:row-start-4", "max-sm:row-start-5"] as const;
