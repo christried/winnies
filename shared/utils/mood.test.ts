@@ -126,6 +126,41 @@ describe("faceMood", () => {
   });
 });
 
+describe("faceMood in a Gauntlet's Run (spec #698)", () => {
+  /**
+   * A Gauntlet's Challenge whose Run began when its timer had `runStart` seconds.
+   * @param challenge the Challenge's status and timer
+   * @param runStart its time when the Run began
+   * @returns the Challenge as the Face reads it
+   */
+  function inRun(challenge: MoodChallenge, runStart: number): MoodChallenge {
+    return { ...challenge, runStartSeconds: runStart };
+  }
+
+  it("is Ready while the Challenge has no time in the Run and does not run, whatever its total", () => {
+    expect(faceMood(inRun(stopped(2 * HOUR, "active"), 2 * HOUR), { state: "running", now: NOW })).toBe("ready");
+  });
+
+  it("is Snooze once the Challenge has time in the Run and is paused", () => {
+    expect(faceMood(inRun(stopped(2 * HOUR + 1, "active"), 2 * HOUR), { state: "paused", now: NOW })).toBe("snooze");
+  });
+
+  it("reads its Fatigue from the Run's time, not the total", () => {
+    // 3 hours in total, 10 minutes of them in this Run: Fired up, not Grumpy
+    expect(faceMood(inRun(running(2 * HOUR + 50 * MINUTE, 10 * MINUTE), 2 * HOUR + 50 * MINUTE), { state: "running", now: NOW })).toBe("fired-up");
+    expect(faceMood(inRun(running(3 * HOUR, 30 * MINUTE), 0), { state: "running", now: NOW })).toBe("grumpy");
+  });
+
+  it("reads a Won Challenge's Mood from the Run's time", () => {
+    // Won after 20 minutes in the Run, 4 hours in total: Too easy
+    expect(faceMood(inRun(stopped(4 * HOUR, "won"), 4 * HOUR - 20 * MINUTE), { state: "running", now: NOW })).toBe("too-easy");
+  });
+
+  it("reads the whole timer without a Run's start, as a Standard Winnie's", () => {
+    expect(faceMood(stopped(2 * HOUR, "active"), { state: "paused", now: NOW })).toBe("snooze");
+  });
+});
+
 // A Winnie whose Total Timer is running (since a minute ago), paused, or never ran, with these Challenges, given up a
 // minute ago or not
 function winnie(total: "running" | "paused" | "never", challenges: MoodChallenge[], givenUp = false): MoodWinnie {
