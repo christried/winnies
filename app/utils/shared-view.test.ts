@@ -1,7 +1,7 @@
 import type { SharedChallenge, SharedWinnie } from "./shared-view";
 import { describe, expect, it } from "vitest";
 import { translatorFor } from "../../tests/support/translator";
-import { sharedCompleteLine, sharedSummary, statusChip } from "./shared-view";
+import { runView, sharedCompleteLine, sharedGauntlet, sharedSummary, statusChip } from "./shared-view";
 
 const en = translatorFor("en");
 const de = translatorFor("de");
@@ -123,5 +123,58 @@ describe("statusChip", () => {
 
   it("shows nothing on a row never started", () => {
     expect(statusChip("notStarted")).toBeNull();
+  });
+});
+
+describe("a Gauntlet on the Shared View and the Overlay (spec #698, #737)", () => {
+  const RESET = { endedRun: 4, game: "Celeste", endedAt: AT };
+  const gauntlet = (fields: Partial<SharedWinnie> = {}) => winnie({
+    gameMode: "gauntlet",
+    lives: 5,
+    livesPerChallenge: false,
+    runNumber: 5,
+    runStartSeconds: 3000,
+    runPlayed: false,
+    lastReset: RESET,
+    totalAccumulatedSeconds: 3600,
+    totalRunningSince: AT,
+    challenges: [
+      challenge({ id: "a", losses: 6, runLosses: 2, accumulatedSeconds: 900, runStartSeconds: 600 }),
+      challenge({ id: "b", losses: 1, runLosses: 1, accumulatedSeconds: 60, runStartSeconds: 60 }),
+    ],
+    ...fields,
+  });
+
+  it("reads the line under the name: the Run, the Lives and the pool's Lives left", () => {
+    expect(sharedGauntlet(gauntlet())?.line).toEqual({ runNumber: 5, lives: 5, livesPerChallenge: false, left: 2 });
+  });
+
+  it("reads the Run's time off the Total Timer, from the Run's start", () => {
+    expect(sharedGauntlet(gauntlet())?.run).toEqual({ accumulatedSeconds: 600, runningSince: AT });
+  });
+
+  it("gives each row its own Lives only Per Challenge", () => {
+    expect(sharedGauntlet(gauntlet())?.rowLives("a")).toBeUndefined();
+    const perChallenge = sharedGauntlet(gauntlet({ livesPerChallenge: true }));
+    expect(perChallenge?.rowLives("a")).toEqual({ lives: 5, left: 3 });
+    expect(perChallenge?.rowLives("b")).toEqual({ lives: 5, left: 4 });
+  });
+
+  it("carries the last Reset for its banner and line", () => {
+    expect(sharedGauntlet(gauntlet())?.reset.lastReset).toEqual(RESET);
+  });
+
+  it("is nothing for a Standard Winnie", () => {
+    expect(sharedGauntlet(winnie())).toBeNull();
+    expect(sharedGauntlet(winnie({ gameMode: "standard" }))).toBeNull();
+  });
+
+  it("shows a Challenge as it stands in the Run: its Losses and its time in the Run, with no totals", () => {
+    expect(runView(challenge({ losses: 6, runLosses: 2, accumulatedSeconds: 900, runStartSeconds: 600, runningSince: AT }))).toMatchObject({
+      losses: 2,
+      accumulatedSeconds: 300,
+      runStartSeconds: 0,
+      runningSince: AT,
+    });
   });
 });
