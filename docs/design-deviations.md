@@ -1364,6 +1364,7 @@ This is a component change, not a token block.
 **Why.** Ticket #695 of spec #477 (2.0.0 – Showtime, story 24) and Chris's call on #744 (Players under the game, the overlap as on the rows).
 
 **What the handoff needs to take it in.** A cut of `groups` (or 29a with `group`), 29e's `.ov-players` overlapping every chip from the sixth, and the list's height with chips. Then this entry goes.
+
 ## 2026-12-11 · #691 · Overlay fonts: the device's emoji, no Mochiy in the other stacks, the fonts' names untranslated
 
 **What changed.** The Overlay's six fonts and their tiles (frames 29a and 29d) differ from the hand-off in these points:
