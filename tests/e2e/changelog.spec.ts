@@ -263,6 +263,8 @@ test("the rail goes to a release on a press, marks it current and stays in view"
   // Tall enough for the whole rail: the press needs no scroll to reach its link first.
   await page.setViewportSize(TALL);
   await visit(page, "/changelog");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(page);
 
   const links = rail(page).getByRole("link");
   await expect(links.first()).toHaveText(/^1\.7\.1/);
@@ -344,6 +346,9 @@ test("in a 1280x720 window the rail stays whole at its sticky top and only its l
 test("the rail scrolls its list to the release marked current, and the page does not move for it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await visit(page, "/changelog");
+  // The entrance (#729) has played: the rail's box is read against its list's, and a part still coming in is moved and
+  // scaled.
+  await entranceInView(page);
   const list = rail(page);
   expect(await list.evaluate(el => el.scrollTop)).toBe(0);
 
@@ -391,6 +396,9 @@ for (const by of ["the device", "the Preference"] as const) {
 
 test("scrolling down to a release moves the rail's current mark to it", async ({ page }) => {
   await visit(page, "/changelog");
+  // The entrance (#729) has played: the wheel's distance is a card's top read from its box, and a part still coming in is
+  // moved.
+  await entranceInView(page);
   const current = rail(page).locator("[aria-current]");
   await expect(current).toHaveText(/^1\.7\.1/);
 

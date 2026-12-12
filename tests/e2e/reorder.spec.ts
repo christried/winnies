@@ -77,6 +77,9 @@ async function hold(page: Page, part: Locator, onto: string | number) {
  */
 async function dragOnto(page: Page, game: string, onto: string) {
   const grip = page.getByRole("button", { name: `Drag to reorder, ${game}` });
+  // The entrance (#729) has played: the press goes down where the grip was measured, and a part still coming in is moved
+  // and scaled, so a press taken from a box read before it came to rest misses the grip.
+  await entranceInView(page);
   // The grip shows once its row is hovered.
   await gameOf(page, game).hover();
   await expect(grip).toBeVisible();
@@ -328,6 +331,8 @@ async function phoneWith(browser: Browser, owner: SignedInOwner, games: string[]
   });
   await visit(phone.page, "/");
   await expect.poll(() => gamesOf(phone.page)).toEqual(games);
+  // The entrance (#729) has played: a swipe starts at a box measured, and a part still coming in is moved and scaled.
+  await entranceInView(phone.page);
   return phone;
 }
 
@@ -408,6 +413,8 @@ test("with a mouse, a row carried to the window's top edge scrolls the page with
   await ownerPage.setViewportSize({ width: 1280, height: 600 });
   await visit(ownerPage, "/");
   await expect.poll(() => gamesOf(ownerPage)).toEqual(MANY);
+  // The entrance (#729) has played: the press goes down at a box measured, and a part still coming in is moved and scaled.
+  await entranceInView(ownerPage);
   const last = MANY.at(-1)!;
   await gameOf(ownerPage, last).scrollIntoViewIfNeeded();
   await ownerPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

@@ -290,6 +290,8 @@ test("an empty Winnie: the summary and the add row, without hover", async ({ pho
   await seedWinnie(phone.request, { name: NAME });
   await visit(phone, "/");
   await expect(phone.getByRole("heading", { level: 1, name: NAME, exact: true })).toBeVisible();
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectNoSidewaysScroll(phone);
 
   // Start Winnie waits for a first Challenge: it is in view and disabled.
@@ -323,6 +325,8 @@ test("a Winnie mid-way: every row's controls and menu, the grip always shown, wi
   await seedMidwayWinnie(phone, NAME);
   await visit(phone, "/");
   await expect(phone.locator("li [data-name]")).toHaveCount(4);
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectNoSidewaysScroll(phone);
 
   await expectReachable(phone.getByRole("button", { name: "Pause Winnie" }));
@@ -445,6 +449,8 @@ test("the summary on a phone: the Total Timer and its buttons at the card's widt
 test("the add row on a phone: one field under the other, and Add Challenge on its own line at full width", async ({ phone }) => {
   await seedWinnie(phone.request, { name: NAME });
   await visit(phone, "/");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   const row = phone.getByRole("form", { name: "Add Challenge" });
   const form = await boxOf(row);
   const game = row.getByRole("textbox", { name: "Game" });
@@ -495,6 +501,8 @@ test("a Complete Winnie on a phone: the Complete area before the list", async ({
   await phone.waitForTimeout(1500);
   await ownerRequest(phone.request, "PATCH", `/api/challenges/${winnie.challengeIds[0]}`, { status: "won" });
   await visit(phone, "/");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   const area = await boxOf(phone.getByRole("region", { name: "Winnie Complete" }));
   const row = await boxOf(phone.locator("li [data-name]").first());
   expect(area.y, "the Complete area above the list").toBeLessThan(row.y);
@@ -545,6 +553,8 @@ test("a full Winnie: the locked add row and its link, and the last row, without 
   await seedWinnie(phone.request, { name: NAME, challenges });
   await visit(phone, "/");
   await expect(phone.locator("li [data-name]")).toHaveCount(50);
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectNoSidewaysScroll(phone);
 
   const row = phone.getByRole("form", { name: "Add Challenge" });
@@ -574,6 +584,8 @@ test("a Complete Winnie: the Complete area and the Won rows, without hover", asy
 
   const area = phone.getByRole("region", { name: "Winnie Complete" });
   await expect(area).toBeVisible();
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectInsideWidth(area);
   await expectNoSidewaysScroll(phone);
   await expectReachable(area.getByRole("button", { name: "Share the win" }));
@@ -593,6 +605,8 @@ test("long content: the cut lines keep the row inside the phone, and a tap on th
   });
   await visit(phone, "/");
   await expect(phone.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectNoSidewaysScroll(phone);
   await expectRowReachable(phone, LONG_GAME, { counter: true });
   await expectRowReachable(phone, "Celeste");
@@ -1189,10 +1203,15 @@ const sharedHeader = (page: Page) => page.getByRole("banner");
  * Seeds a Winnie as the Owner and opens its Shared View on the Viewer's phone, checking the floor of what loaded.
  * @param visitor the Viewer's phone
  * @param path the Shared View's path
+ * @param options what the page has
+ * @param options.entrance whether it has an entrance (#729) to wait out: a Gone Winnie's page has none
  */
-async function visitShared(visitor: Page, path: string) {
+async function visitShared(visitor: Page, path: string, { entrance = true } = {}) {
   await visit(visitor, path);
   await expect(sharedHeader(visitor)).toBeVisible();
+  // The entrance (#729) has played: a part still coming in is moved and scaled, and the tests measure the parts' boxes.
+  if (entrance)
+    await entranceInView(visitor);
   await expectNoSidewaysScroll(visitor);
   await expectNothingOnHover(visitor);
 }
@@ -1349,7 +1368,7 @@ test("the Shared View while Reconnecting: the banner fits and Retry now works by
 });
 
 test("the Shared View when Gone: Make your own Winnie by a tap", async ({ visitor }) => {
-  await visitShared(visitor, goneSharePath());
+  await visitShared(visitor, goneSharePath(), { entrance: false });
   const gone = visitor.getByRole("region", { name: "This Winnie doesn’t exist (anymore)." });
   await expectInsideWidth(gone);
   await expectReachable(sharedHeader(visitor).getByRole("button", { name: "Settings" }));
@@ -1424,6 +1443,8 @@ test("the Changelog: the rail is a plain list above the releases, every action b
 test("the Changelog when the clipboard refuses: the release's link fits under its heading", async ({ visitor }) => {
   await visitor.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await visit(visitor, "/changelog");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(visitor);
 
   await tap(visitor.getByRole("button", { name: "Copy link to 0.9.0" }));
   await expectInsideWidth(visitor.locator("[data-release-link]"));
@@ -1806,6 +1827,8 @@ test("the Profile: every part's action by a tap, and Delete account a sheet held
   await phone.route("https://discord.com/**", route => route.fulfill({ status: 204 }));
   await phone.route("https://id.twitch.tv/**", route => route.fulfill({ status: 204 }));
   await visit(phone, "/profile");
+  // The entrance (#729) has played: a part still coming in is moved and scaled.
+  await entranceInView(phone);
   await expectNoSidewaysScroll(phone);
   await expectReachable(navOf(phone).getByRole("button", { name: "Settings" }));
   await expectReachable(navOf(phone).getByRole("button", { name: /^Account, / }));
