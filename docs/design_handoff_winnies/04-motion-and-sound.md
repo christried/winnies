@@ -382,3 +382,10 @@ Nothing moves differently on the Profile.
 ### Part 7 · Wider Winnie settings and Create Winnie
 
 - Nothing new: the modal and sheet open with today's motion, switches flip with today's switch motion, and Advanced settings expands with the disclosure's height ease.
+
+### Part 13 · The Briefing
+
+- **Open and fold:** the body's height eases open or shut with the disclosure's height ease (Part 7's Advanced settings), the chevron turns 180°, the pill's word swaps at the midpoint. Reduced motion: at once.
+- **The Winnie starts while a Viewer or the Owner watches** (and they haven't chosen): the card folds with the same ease, after the start's own moment has played, so the two don't compete.
+- **A changed or new Briefing on the Shared View:** B01 on the card, as on a row (ring, chip pop, fade over `--dur-highlight`), with `shared.update`'s sound where sound is on. Folded, it lights up as one line and stays folded. A removed Briefing leaves with the list's standard exit; the Challenges move up with the reorder motion.
+- **The dialog** opens and closes as every modal and sheet does. A refused Save shakes the field (R33), as the Note's does.
