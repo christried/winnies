@@ -268,3 +268,37 @@ mark { font: inherit; }
 .brief-sheet { top: 52px; bottom: 291px; padding-bottom: 0; gap: 12px; }
 .brief-sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .brief-sheet-foot { display: flex; gap: 12px; margin: 0 -16px; padding: 10px 16px 12px; background: var(--color-surface); box-shadow: 0 -10px 24px -14px var(--color-drop-strong); }
+
+/* ---------- Glum and the give-up moment (32a–32d, #767) ----------
+   Glum is a Given up Winnie's Mood: a Mist disc (proposed tokens --color-glum / --color-glum-lip, in a
+   <style id="glum-tokens"> block on each 32 page until the build moves them into winnies-tokens.css).
+   The .sb pieces draw a storyboard of key poses on a design board; they are not app pieces. */
+.face--glum { --face-bg: var(--color-glum, #DCCFD6); --face-lip: var(--color-glum-lip, #8C7A84); }
+.sb { display: flex; gap: 18px; align-items: flex-start; }
+.sb-pose { display: flex; flex-direction: column; gap: 10px; width: 236px; flex: none; }
+.sb-pose--phone { width: 200px; }
+.sb-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font: 400 16px/1.2 var(--font-display); color: var(--color-text); }
+.sb-t small { font: 800 12px/1.2 var(--font-body); color: var(--color-text-muted); }
+.sb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; padding: 16px 14px 18px; border-radius: 32px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-raised); font-family: var(--font-body); }
+.sb-stage--shared { margin-top: 12px; box-shadow: var(--shadow-raised-shared); }
+.sb-name { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; font: 400 15px/1.2 var(--font-display); }
+.sb-wb { position: relative; width: 150px; height: 152px; transform-origin: 50% 100%; }
+.sb-wb--80 { width: 80px; height: 81px; }
+.sb-wb > img, .sb-wb > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sb-faces { display: flex; gap: 10px; padding-top: 4px; }
+.sb-faces .face { transform-origin: 50% 100%; }
+.sb-cap { margin: 0; font: 600 13.5px/1.45 var(--font-body); color: var(--color-text); }
+.sb-cap b { font-weight: 800; }
+.puff { position: absolute; border-radius: 50%; background: var(--color-glum, #DCCFD6); box-shadow: inset 0 2px 3px rgba(255,255,255,.55), 0 0 0 2px color-mix(in srgb, var(--color-glum-lip, #8C7A84) 60%, transparent); pointer-events: none; }
+.sb-hl { position: absolute; inset: -7px; border-radius: 38px; box-shadow: 0 0 0 4px var(--color-highlight-gold); pointer-events: none; }
+.sb-arrow { position: absolute; font: 800 11px/1 var(--font-body); color: var(--color-text-muted); white-space: nowrap; }
+/* The timeline under a storyboard: one lane per element, bars placed by inline left/width in % of the moment */
+.tl { flex: none; display: grid; grid-template-columns: 140px 1fr; row-gap: 8px; column-gap: 14px; width: 1260px; font-family: var(--font-body); color: var(--color-text); }
+.tl-l { font: 800 13px/22px var(--font-body); color: var(--color-text-muted); text-align: right; }
+.tl-lane { position: relative; height: 22px; border-radius: 999px; background: var(--color-surface-sunken); }
+.tl-bar { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; padding: 0 8px; border-radius: 999px; background: var(--color-glum, #DCCFD6); color: #4A2B3A; font: 800 11px/1 var(--font-body); white-space: nowrap; overflow: hidden; box-sizing: border-box; }
+.tl-bar--accent { background: var(--color-accent); color: var(--color-on-accent); }
+.tl-bar--gold { background: var(--color-highlight-gold); color: var(--color-on-accent); }
+.tl-bar--quiet { background: var(--color-control); color: var(--color-text); box-shadow: inset 0 0 0 2px var(--color-border); }
+.tl-axis { position: relative; height: 18px; font: 800 11px/18px var(--font-body); color: var(--color-text-muted); }
+.tl-axis span { position: absolute; transform: translateX(-50%); }
