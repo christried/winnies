@@ -1192,6 +1192,7 @@ This is a component change, not a token block.
 **Why.** Spec #763, story 17: the Copy dialog names the Briefing when there is one, as it names the Notes (#583 entry). The hand-off draws no such line, and the Briefing's own design (frame series 31) was not there yet, so the line follows the Notes' and takes an icon the app already ships.
 
 **What the handoff needs to take it in.** In the Copy dialog's "Comes with you", a line for the Briefing with its icon and words, or other words the code then follows. Then this entry goes.
+
 ## 2026-12-12 · #764 · The Changelog without What's next?
 
 **What changed.** The Changelog (`app/pages/changelog.vue`, `app/components/changelog/`) shows only the Releases. Frame CL-a and `ChangelogPage.dc.html` draw What's next? as a sunken section card above the releases, with the Sky disc, and as the rail's first entry, "What's next?" over "Coming up"; both are gone, with `content/whats-next/`, its component and its strings. The rail starts with the newest Release, which is marked current at the top of the page. This is a component change, not a token block.
