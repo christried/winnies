@@ -2,6 +2,7 @@
 import type { MaterialIconName } from "~/utils/material-icons";
 import UiSheet from "~/components/ui/sheet.vue";
 import { nextFocusIndex, tabbablesIn } from "~/utils/focus-trap";
+import { DISC_TONES, discTone } from "~/utils/modal-disc";
 import { isPhoneWidth } from "~/utils/phone-width";
 
 const props = defineProps<{
@@ -126,6 +127,7 @@ function tabbables(): HTMLElement[] {
 
 /** The `wide-settings` size: the header and the actions stay put, the body between them scrolls. */
 const settingsSize = computed(() => props.size === "wide-settings");
+const disc = computed(() => DISC_TONES[discTone({ ...props, quiet: settingsSize.value })]);
 
 /** What the action button is, held or clicked: its look, its icon and its busy state. */
 const action = computed(() => ({
@@ -345,21 +347,13 @@ defineExpose({ open, close, focusAction });
               data-modal-disc
               aria-hidden="true"
               class="flex flex-none items-center justify-center rounded-full"
-              :class="settingsSize
-                ? 'size-[52px] bg-surface-sunken text-text'
-                : [ready ? 'size-[52px]' : 'size-12', destructive
-                  ? 'bg-danger-surface text-danger-text shadow-[0_4px_0_-1px_var(--color-danger)]'
-                  : mist
-                    ? 'bg-gone-surface text-gone-text shadow-[inset_0_0_0_2px_var(--color-gone-border)]'
-                    : ready
-                      ? 'bg-ready text-on-accent shadow-[0_4px_0_-1px_var(--color-ready-lip)]'
-                      : 'bg-pinned text-on-accent shadow-[0_4px_0_-1px_var(--color-pinned-lip)]']"
+              :class="[settingsSize || ready ? 'size-[52px]' : 'size-12', disc.classes]"
             >
               <UiIcon
                 :name="icon"
                 size="lg"
                 :weight="settingsSize ? 600 : 700"
-                :fill="destructive || mist || settingsSize || ready"
+                :fill="disc.fill"
               />
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-px" :class="icon && !subtitle && 'mt-1.5'">
