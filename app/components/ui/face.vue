@@ -29,7 +29,8 @@ const m = useWinniesMotion();
 const el = useTemplateRef<HTMLElement>("el");
 const glumLayer = useTemplateRef<HTMLElement>("glumLayer");
 
-const MOTIONLESS: ReadonlySet<FaceMood> = new Set<FaceMood>([
+// The Moods a change into plays no jelly: another moment (C01, C02, the give-up moment) moves the Face, or none does.
+const NO_JELLY: ReadonlySet<FaceMood> = new Set<FaceMood>([
   "too-easy",
   "won",
   "finally",
@@ -50,7 +51,7 @@ const hold = useGlumHold(() => props.mood, () => {
 watch(() => props.mood, (next, prev) => {
   if (isStage(next) && isStage(prev))
     m.stageChange(el.value);
-  else if (!MOTIONLESS.has(next))
+  else if (!NO_JELLY.has(next))
     m.jelly("resp", el.value, 0.7);
 }, { flush: "post" });
 
