@@ -291,10 +291,11 @@ html[data-theme-reveal="fade"] *::after {
   }
 }
 /* The Landing's entrance (#650). `[data-pose="hero-entrance"]` is the hero's headline, its buttons and Winniebert with his
-   chips; `[data-entrance]` is every part below the hero that comes in as it scrolls into view, the hero clip first. Both
+   chips; `[data-entrance]` is every part below the hero that comes in as it scrolls into view, the hero clip first, and
+   every part of the Changelog, the Profile, the Shared View and the Workspace that comes in (#729). Both
    wait out of sight from the first paint where motion is allowed, under the same conditions as the wordmark's pose and
    with the same safety timeout, until the engine takes over: the hero's parts with `m.heroEntrance`, whose first
-   keyframe holds them through their delays, the parts below with `[data-entrance-wait]`, which the Landing's entrance
+   keyframe holds them through their delays, the parts below with `[data-entrance-wait]`, which a page's entrance
    (`utils/motion/entrance.ts`) keeps on each part until it comes into view. The wait is a style, not an animation, and
    only where motion is allowed: a Reduce motion that comes on shows every waiting part at once. */
 @keyframes winnies-pose-entrance {

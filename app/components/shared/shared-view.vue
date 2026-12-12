@@ -146,6 +146,7 @@ defineExpose({
     <main ref="content" class="relative flex flex-col gap-6 pb-3 max-sm:pb-0">
       <SharedSummary
         ref="summaryPart"
+        data-entrance="rise"
         :name="winnie.name"
         :state="summary.state"
         :total="total"
@@ -168,19 +169,20 @@ defineExpose({
       <SharedComplete
         v-if="summary.state === 'complete'"
         ref="completePart"
+        data-entrance="rise"
         :won="summary.won"
         :total="total"
       />
 
       <!-- The heading stacks above the list (`z-1`), so the topmost Pinned row's tape never covers it (#500). -->
-      <div class="relative z-2 px-4 pt-1 max-sm:px-1">
+      <div data-entrance="drop" class="relative z-2 px-4 pt-1 max-sm:px-1">
         <h2 class="m-0 font-display text-[23px]/[1.45] max-sm:text-[22px]/[1.3]">
           {{ $t("shared.list.heading") }}
         </h2>
       </div>
 
       <slot v-if="!challenges.length" name="empty">
-        <SharedEmpty />
+        <SharedEmpty data-entrance="rise" />
       </slot>
 
       <ul
@@ -194,7 +196,9 @@ defineExpose({
           :key="challenge.id"
           :data-row="challenge.id"
         >
+          <!-- The row inside its list item, which is what travels, comes in (#729, the page's entrance). -->
           <SharedChallengeRow
+            data-entrance="rise"
             :challenge="challenge"
             :winnie-state="summary.state"
             :track-losses="winnie.trackLosses"

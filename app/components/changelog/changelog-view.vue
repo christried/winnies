@@ -36,6 +36,7 @@ const current = useCurrentSection(() => railAnchors(props.releases, Boolean(slot
 
     <div class="grid grid-cols-[280px_minmax(0,880px)] items-start justify-center gap-[52px] px-6 max-lg:grid-cols-1 max-lg:gap-8 max-sm:px-0">
       <ChangelogRail
+        data-entrance="left"
         :releases
         :whats-next="Boolean(slots['whats-next'])"
         :current
@@ -49,6 +50,7 @@ const current = useCurrentSection(() => railAnchors(props.releases, Boolean(slot
         <ChangelogRelease
           v-for="release in releases"
           :key="release.version"
+          data-entrance="rise"
           :release
         >
           <slot name="notes" :release />

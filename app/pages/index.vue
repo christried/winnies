@@ -25,6 +25,10 @@ const user = useCurrentUser();
 // return to the tab, which replaces its refresh on return. A visitor's Landing asks nothing.
 if (user.value)
   useWorkspacePoll();
+// The Workspace's entrance (#729): its summary and the rows in view come in once per page load. The Landing has its own.
+const workspace = useTemplateRef<HTMLElement>("workspace");
+if (user.value)
+  useWorkspaceEntrance(() => workspace.value);
 // Text tags (#469, #189): the Landing's, indexable, for the visitor an unfurler is. The Workspace carries none.
 useTextTags(() => user.value
   ? null
@@ -64,7 +68,11 @@ async function retry() {
 <template>
   <LandingPage v-if="!user" />
 
-  <div v-else class="flex flex-col gap-2">
+  <div
+    v-else
+    ref="workspace"
+    class="flex flex-col gap-2"
+  >
     <AppHeader ref="header" />
 
     <!-- Under the nav, on the Workspace only (#401): not on the Landing, the Shared View, the Overlay or an error page. -->
@@ -87,7 +95,7 @@ async function retry() {
       <WinnieSkeleton v-if="loading" />
       <!-- Hidden, not unmounted, under the skeleton: the list keeps its modal and the add row its state. -->
       <div v-show="!loading" class="contents">
-        <WorkspaceWinnieSummary ref="summary" />
+        <WorkspaceWinnieSummary ref="summary" data-entrance="rise" />
 
         <WorkspaceCompleteArea ref="completeArea" />
 
