@@ -14,7 +14,7 @@ The frames that exist today, by ID. Every frame is a static page in `frames/` (t
 | Profile | `app/pages/profile.vue`, `app/components/profile/` |
 | The pieces | `app/components/ui/`, shown on `frames/00 Design System.dc.html` |
 
-Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below); 31 is the Briefing (#765, Part 13 below). Next free series: **32**.
+Frame series 25–27, 29 and 30 are held by 2.x designs that live on `next` (25 Gauntlet #733, 26 Minimal look #716, 27 Surprise me #710, 29 Overlay settings #687, 30 Players #681); 28 is the focus ring (#696, Part 12 below); 31 is the Briefing (#765, Part 13 below); 32 is the give-up moment and Glum (#767, Part 14 below). Next free series: **33**.
 
 ## 00 · Design System
 `00 Design System.dc.html`: tokens, type, material, state pills, faces and Winniebert, buttons, fields, rows, sheet, menu, dialog, banner, toast, and the skeleton of a new page. Built from `frames/kit/winnies-kit.css`.
@@ -165,3 +165,14 @@ A Winnie's Briefing: written by the Owner, shown in the Workspace's summary and 
 | 31e | Briefing · The change highlight · 1440 | Gold ring and the chip “Briefing updated”, on the open card and on the folded line. |
 | 31e-phone | Briefing · The change highlight · 390 | The same two. |
 | 31f-phone | Briefing · Duplicate and Play this myself! · 390 | “Comes with you” ends with Briefing, “The Briefing comes along.” |
+
+### Part 14 · The give-up moment and Glum (1.7.1, #763, #767, #721)
+
+Giving up gets its own beat, as Complete gets its celebration, and a Given up Winnie shows a new Mood, **Glum**, instead of Snooze. Kit: `.face--glum`, and the board-only storyboard pieces `.sb`, `.puff`, `.tl`. Proposed tokens `--color-glum` / `--color-glum-lip` in a `<style id="glum-tokens">` block on each page.
+
+| # | Frame | Notes |
+|---|---|---|
+| 32a | Give up · Glum, the new Mood · light / dark | The Face (120, 50, 44, 28 px) and Winniebert (170 and 80 px) beside Snooze; what makes it Glum; a Paused row beside a Given up one. |
+| 32b | Give up · The moment on the Workspace · 1440 and 390, light / dark | Five key poses from the hold's end to rest (hold ends, breath in, the sigh, the tear, at rest) at both widths, the timeline, then 23c's Given up Workspace at rest with Glum. |
+| 32c | Give up · The moment on the Shared View · 390 and 1440, light / dark | The same five poses under the summary's highlight with the chip “Given up”, the timeline, then 23d at rest with Glum; picked up again shows Snooze. |
+| 32d | Give up · Glum on the Overlay · 1920 × 1080, light / dark | 23e's Given up card with Glum Faces, at rest; no moment. |
